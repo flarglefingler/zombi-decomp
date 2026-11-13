@@ -151,9 +151,9 @@ public:
     // pause this frame. The current application's entry (+0x5C + type × 0x1C: its m_Group) holds 2 or more
     // (the minimap's), or the type is 0x12 or 0x13; an application of group 0 or 1 (the backpack's group, the
     // sniper's, the workbench's, the digicode's...) takes the key itself (0x102AD320 closes a group-1 one on Esc).
-    // [I] With none current (−1) the DLL reads 0x1C bytes before the table, the manager's +0x40 (the application
-    // list's own header word, in front of its data pointer +0x44 and count +0x48): taken as 2 or more, as any
-    // list of the campaign's 28 entries leaves it
+    // With none current (−1) the DLL reads 0x1C bytes before the table, the manager's +0x40 (the application
+    // list's allocator slot, in front of its data pointer +0x44 and count +0x48): 0 (the allocator zeroes the
+    // instance, nothing writes the slot), so the gate is false with nothing current
     bool pauseMayCome() const;
     // 0x102AC480 / 0x102ACBB0: the aim behaviour's held sniper Pad application.
     void sniperOpen();

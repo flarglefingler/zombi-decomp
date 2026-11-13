@@ -26,7 +26,7 @@ By module group (the six groups are also the six agents of category A):
 | sound-misc | 41 | 49 | 36 | 69 | 41 |
 | player-ui | 78 | 53 | 35 | 21 | 8 |
 | enemies-combat | 18 | 46 | 29 | 19 | 2 |
-| flow-gpe | 6 | 59 | 50 | 39 | 23 |
+| flow-gpe | 2 | 59 | 52 | 39 | 23 |
 
 Category A by size (S about an agent-hour, M a few hours, L a day or more): S 184, M 99, L 27 (Round 4 of the flow-gpe group closed 27 of its 33: 18 S, 9 M).
 
@@ -52,7 +52,7 @@ IDs are `OT-0001` and up, numbered by category, group and source, and are stable
 | Agent A3: sound, animation, base, host, tools, abi, reflection | [a-sound-misc.md](open-traces/a-sound-misc.md) | 63 | 48 / 13 / 2 | `engine/sound/snd` 30, `engine/animation/act` 11, `engine/animation/eve` 6, `engine/animation/skl` 3, `host/tools` 2, `gamecode/reflx` 2 |
 | Agent A4: player, GamePad and UI | [a-player-ui.md](open-traces/a-player-ui.md) | 78 | 58 / 30 / 1 | `gamecode/rabbids/player` 30, `engine/ui/fire` 22, `gamecode/rabbids/drc` 20, `gamecode/rabbids/camera` 2, `gamecode/rabbids/player (player_manager_touch)` 2, `gamecode/rabbids/inventory` 2 |
 | Agent A5: enemies and combat | [a-enemies-combat.md](open-traces/a-enemies-combat.md) | 18 | 15 / 3 / 0 | `gamecode/rabbids/bunny` 12, `gamecode/rabbids/weapons` 7, `gamecode/rabbids/behaviours` 6, `gamecode/rabbids/entity` 5, `gamecode/rabbids/puppet` 4, `gamecode/rabbids/projectiles` 1 |
-| Agent A6: game flow, world gameplay and scripts | [a-flow-gpe.md](open-traces/a-flow-gpe.md) | 6 | 5 / 0 / 1 | `gamecode/rabbids/gpe` 15, `gamecode/rabbids/managers` 13, `gamecode/rabbids/flow` 13, `gamecode/rabbids/scripts` 6, `gamecode/rabbids/missions` 4, `gamecode/rabbids/gpe (door_blocker)` 2 |
+| Agent A6: game flow, world gameplay and scripts | [a-flow-gpe.md](open-traces/a-flow-gpe.md) | 2 | 1 / 1 / 0 | `gamecode/rabbids/gpe` 15, `gamecode/rabbids/managers` 13, `gamecode/rabbids/flow` 13, `gamecode/rabbids/scripts` 6, `gamecode/rabbids/missions` 4, `gamecode/rabbids/gpe (door_blocker)` 2 |
 
 Cross-group dependencies to schedule: the occluder groups and sun-cascade hull planes (A1 builds the volumes in `wor`, A2 draws and culls with them); the MOTION trees (A1 only, a full-suite round, do them alone); render collection order ties (A2 with `sector` arrays from A1: agree the interface first); score awards (A6) and the zombie class by score (A5); the sound RNG (A3, `DAT_00DB9360`) and the particle RNG (A2, `0x4E60A0`) both stand in for the exe's shared random generators and may be one generator: look at both before choosing, and do them in one branch if so.
 
@@ -65,7 +65,6 @@ Cross-group dependencies to schedule: the occluder groups and sun-cascade hull p
 | OT-0116 | L | Render collection order for ties between different items: the exe's sector item arrays (insertion 0x4A1CC0, re-sorted 0x4A25C0, equal distances in reverse insertion order) are not reproduced; engine collects scene load order, t... | rendering |
 | OT-0028 | L | Triangle mesh AABB tree (builder 0x884FB0 top-down split, 0x889880 12-byte quantised nodes, box query 0x886F40) not built: engine tests every kept triangle in index order; mesh pair contact order into the patch sort 0x909270 (u... | physics-world |
 | OT-0041 | L | First-load object reinit ordering: the host runs the objects' first updates before its first WOR_Reinit, whereas the exe's reinit (0x632250, 0x6CDCF0) precedes them; the host's first-update/reinit scheduling remains distinct (f... | physics-world |
-| OT-0387 | L | C runtime rand() is counted only for the DLL's own calls from seed 1; the exe's calls on the same thread (0x520DF0, 0x521110, 0x76C080, 0x9C2C40 ...) share the CRT state and are not mirrored, so loot shuffles (0x102C2FE0) diverge | flow-gpe |
 | OT-0008 | L | The engine's world takes in only level objects whose AI class the gamecode implements plus zone/event/prop objects (selective loading); the 47 inert classes' objects are not in the world; the world doesn't run every object of i... | physics-world |
 | OT-0044 | L | Object pass (0x601010): a copy (OBJ_Duplicate's, +0x18 & 0x10000000) that applied at the pass's start still applies once after an earlier rank switches it off; the exe would skip it; the difference comes from our load's timing... | physics-world |
 | OT-0134 | L | Effect-runtime limits: kit-template representation, first-step/prewarm timing, particle RNG, PAR registration/setter/getter paths and effect MOTION activation (T42); projector command timing, collection order, coplanar depth ma... | rendering |
@@ -83,7 +82,7 @@ Proposed split: three agents, (physics-world + sound-misc), (rendering + player-
 | Area | Checks |
 |---|---:|
 | Ending, credits and campaign route | 10 |
-| Safe House, shelters and the subway | 44 |
+| Safe House, shelters and the subway | 45 |
 | Front Gates and the Bunker | 29 |
 | Brick Lane, the supermarket (M02) and early levels | 23 |
 | Circus, Nightmare, Nursery and Church | 12 |

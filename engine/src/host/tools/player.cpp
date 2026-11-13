@@ -227,6 +227,7 @@
 #include "motion/physics_entity.h"
 #include "obj/game_object.h"
 #include "vfx/modifier.h"
+#include "core/crt_rand.h"
 #include "core/log.h"
 #include "k3d/gpu_sprite/shape_sprite_gen_modifier.h"
 #include "k3d/scene.h"
@@ -1010,6 +1011,12 @@ int headlessMain(int argc, char** argv) {
             torchFull = true;
         } else if (a == "--kit-triggers") {
             kitTriggers = true;
+        } else if (a == "--crt-rand") {
+            // The first N draws of the game thread's C runtime rand() the gamecode shares with the
+            // engine (core/crt_rand.h; tools/check_crt_rand.py), then exit
+            const int count = std::atoi(value().c_str());
+            for (int i = 0; i < count; i++) std::printf("crt-rand %d %d\n", i, core::crtRand().next());
+            return 0;
         } else if (a == "--sound") {
             withSound = true;
         } else if (a == "--sound-keyed") {

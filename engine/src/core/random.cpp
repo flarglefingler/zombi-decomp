@@ -1,5 +1,7 @@
 #include "core/random.h"
 
+#include "core/crt_rand.h"
+
 namespace core {
 
 namespace {
@@ -19,6 +21,15 @@ RandomTable& randomTable() {
 Rand17& rand17() {
     randomTable();
     return generator;
+}
+
+CrtRand& crtRand() {
+    static CrtRand state = [] {
+        CrtRand s;                                   // _holdrand 1
+        for (int i = 0; i < 0x24C2; i++) s.next();  // 0x520DF0's table of rand() words
+        return s;
+    }();
+    return state;
 }
 
 Rand16x4& rand16x4() {

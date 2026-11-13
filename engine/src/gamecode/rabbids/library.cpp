@@ -9,6 +9,7 @@
 #include "rabbids/flow/map_overwriter.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/flow/player_zombie_spawner.h"
+#include "rabbids/managers/ai_director.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/managers/weather_manager.h"
 #include "rabbids/managers/outgame_manager.h"
@@ -157,6 +158,7 @@ loading::Interface* g_loading_Interface = nullptr;
 lynutils::DisplayInterface* g_lynutils_DisplayInterface = nullptr;
 savegame::SaveInterface* g_savegame_SaveInterface = nullptr;
 bootEnvironment::Interface* g_bootEnvironment_Interface = nullptr;
+msvcr110::Interface* g_msvcr110_Interface = nullptr;
 core::Rand17 g_zd_Random;
 zd_RandomTable g_zd_RandomTable;
 zd_CrtRand g_zd_CrtRand;
@@ -197,6 +199,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     g_savegame_SaveInterface = static_cast<savegame::SaveInterface*>(registry.zd_InterfaceGet("savegame::SaveInterface"));
     g_bootEnvironment_Interface =
         static_cast<bootEnvironment::Interface*>(registry.zd_InterfaceGet("bootEnvironment::Interface"));
+    // [I] The CRT's rand(), shared with the exe through MSVCR110.DLL in the original (T335)
+    g_msvcr110_Interface = static_cast<msvcr110::Interface*>(registry.zd_InterfaceGet("msvcr110::Interface"));
     g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
     g_reflx_ClassRegistratorInterface->zd_TriggerStockRegister(&ai::zd_TriggerStockCreate);
     g_reflx_ClassRegistratorInterface->zd_EventTriggerRegister(&ai::zd_EventTriggerRun);
@@ -221,6 +225,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<SoundBankObject>();           // 0x102BDDC0
     registerClass<GMatManager>();               // 0x102A92A0
     registerClass<AIManager>();                 // 0x102850A0
+    registerClass<AIDirector>();                // 0x102A0AA0
     registerClass<WeatherManager>();            // 0x102BB210
     WeatherManager::methodsRegister();
     registerClass<OutgameManager>();            // 0x102EECA0

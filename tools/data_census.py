@@ -19,6 +19,7 @@ Usage (from the repo root):
     worldmods   the modifiers the worlds list themselves, by tag (OT-0035)
     orphans     the .obj files no world lists, and those no resource names (OT-0076; slow)
     steering    the puppets' m_Steering blocks: STEERING_SPEED_MAX_RUN_CURVE and SlopeGravityCurve, class defaults and instances
+    fauna       the GPE_Raven animals' components (a zone among them?) and the objects' list bits (OT-0394, OT-0388)
 
 Prints to stdout only; the first run indexes the archives (about 30 s). Needs `dissect.util` (requirements.txt).
 """
@@ -545,6 +546,36 @@ def groups(d):
     print("objects with a group component: %d, of them with an AI instance: %d" % (grouped, both))
 
 
+def fauna(d):
+    """The animals (rabbids::GPE_Raven: crows and rats) against the zone queries: open-traces OT-0394. Every zone paf
+    of the DLL (Effect_Explosion::pafPass 0x10041610, rabbids::ZonePaf, the mines') is a ZDE_OverlapSnPBvBvGet* query,
+    which keeps a pair only when the other body's modifier is a zone (class 0x13, reference role 19) of ID 13; an
+    object with no zone modifier is never in its answer. Also the objects' list bits (m_ListFlagInit, .obj +0x50):
+    which of the engine's object lists (LST_ObjectNbGet) any object starts in, the AI director's list 2 among them
+    (OT-0388)."""
+    animals = collections.Counter()
+    for key, name, cls, reflx in d.instances("rabbids::GPE_Raven"):
+        o = obj.parse(d.lib.read(key))
+        roles = tuple(sorted({r.role for r in o.refs if not r.flags & 0x10000000}))
+        animals[roles] += 1
+    total = sum(animals.values())
+    with_zone = sum(n for roles, n in animals.items() if 19 in roles)
+    print("GPE_Raven objects: %d, with a ZDE zone (role 19): %d" % (total, with_zone))
+    for roles, n in animals.most_common():
+        print("  %3d with roles %s" % (n, list(roles)))
+    bits = collections.Counter()
+    objects = 0
+    for key, name, data in entries(d, ".obj"):
+        try:
+            o = obj.parse(data)
+        except Exception:
+            continue
+        objects += 1
+        for b in range(16):
+            bits[b] += o.list_flag_init >> b & 1
+    print("%d objects; list bits set (m_ListFlagInit): %s" % (objects, {b: n for b, n in sorted(bits.items()) if n}))
+
+
 def controls(d):
     """The objects' control flags (file field mu32_ControlFlags, obj+0x14) and the modifier headers' flag bits above
     the apply/render ones: open-traces OT-0005, OT-0022, OT-0025."""
@@ -667,7 +698,7 @@ def steering(d):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("data")
-    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers", "skips", "scr", "hordes", "ladders", "world", "steering", "dynamics", "groups", "controls", "worldmods", "orphans"))
+    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers", "skips", "scr", "hordes", "ladders", "world", "steering", "dynamics", "groups", "controls", "worldmods", "fauna", "orphans"))
     a = ap.parse_args()
     data_dir = Path(a.data)
     d = Data(data_dir, data_dir.parent)
@@ -675,7 +706,8 @@ def main():
         print("== %s" % census)
         {"animation": animations, "modifiers": modifiers, "zones": zones, "fields": fields, "movers": movers,
          "skips": skips, "scr": scr_waits, "hordes": hordes, "ladders": ladders, "world": world, "steering": steering,
-         "dynamics": dynamics, "groups": groups, "controls": controls, "worldmods": worldmods, "orphans": orphans}[census](d)
+         "dynamics": dynamics, "groups": groups, "controls": controls, "worldmods": worldmods, "fauna": fauna,
+         "orphans": orphans}[census](d)
 
 
 if __name__ == "__main__":

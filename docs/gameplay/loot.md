@@ -365,7 +365,7 @@ the game player has seen (`0x1019A090`) is lost when it's not in the chest's rec
 `0x101C0E70`), not the L9A1 (1), the bat (6) or 10, the player's actor has an inventory, none of the
 inventory's item instances is of the type (`0x1024A3A0(t, t)`), and the previous survivor's zombie of the
 current map (`0x101BCD00`, its items at `+0x18`, their count's byte `+0x1C`) doesn't carry it. The list is
-shuffled (`0x102C2180`: Visual C++'s `std::random_shuffle` on the C runtime's `rand()`, `0x102C2FE0`), and
+shuffled (`0x102C2180`: Visual C++'s `std::random_shuffle` on the C runtime's `rand()`, `0x102C2FE0`; the game thread's one generator, which starts after the 0x24C2 draws of the exe's post chain table, T335), and
 each weapon given a random area among the bindings' that the macro map has visited (`0x10214990`:
 `MTH_IntRand(0, their count)`). True. A dropped gun keeps its instance unless its slot's count was 0 (the
 drop forgets it only then, inventory.md 7.3), so it isn't lost while the survivor lives.

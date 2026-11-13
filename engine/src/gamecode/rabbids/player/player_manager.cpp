@@ -826,9 +826,6 @@ bool PlayerManager::zd_LookMouse(core::Vec3* out) const {
 }
 
 ControlInput PlayerManager::controlInput() {
-    // [I] Step the AI rumble manager once per player frame (docs/deviations.md T64); its exact
-    // position in the original AI manager's update has not been recovered.
-    PadRumble::update(g_AIFunctionTable->TIME_GetDT());
     // The controller's update (vt+0x3C, 0x10197FE0) first: the platform to the movies
     initializeEventSend();
     readActions();

@@ -15,6 +15,7 @@
 #include "ai/engine.h"
 #include "ai/interface_registry.h"
 #include "ai/library.h"
+#include "ai/msvcr110.h"
 #include "ai/universe.h"
 #include "big/archive.h"
 #include "core/math.h"
@@ -547,6 +548,7 @@ private:
     ai::ClassRegistrator classes_;
     reflx::IdentifiableServices identifiableServices_{classes_};
     bootEnvironment::Implementation bootEnvironment_;
+    ai::Msvcr110 msvcr110_;  // the C runtime's rand() the gamecode shares with the engine (T335)
     lyn::UserManager users_;
     cam::DisplayInterface displays_;  // lynutils::DisplayInterface: the views' displays
     // K3D's render parameters: before the objects, whose worlds' blocks register with it
