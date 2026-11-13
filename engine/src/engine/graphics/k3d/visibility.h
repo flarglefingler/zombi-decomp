@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "core/inline_vec.h"
 #include "core/math.h"
 #include "k3d/occluder/occluder_select.h"
 #include "wor/world.h"
@@ -133,7 +134,9 @@ public:
 
     // 0x602340: ViD_SectoUpdateApply searches with spheres of radius .1, 1, then 10 until
     // it finds a sector, before limiting the actor's list to its requested capacity.
-    std::vector<u16> applyQuery(core::Vec3 point, u32 max) const;
+    // (the list of a query's sectors: at most 10, kept on the stack)
+    using Found = core::InlineVec<u16, 16>;
+    Found applyQuery(core::Vec3 point, u32 max) const;
     // 0x600E50: raising a sector also raises the sectors in its au32_Actif list.
     const std::vector<u16>& activeLinks(u16 sector) const;
     bool registered(u16 sector) const { return sector < sectors_.size() && sectors_[sector].used; }
@@ -197,11 +200,14 @@ private:
     };
     i32 buildTree(const std::vector<u16>& list);
 
-    std::vector<u16> pointQuery(core::Vec3 p, u8 mask, u32 max) const;       // 0x4A3000
-    std::vector<u16> boxQuery(const WorldBox& box, u8 mask, u32 max) const;  // 0x4A2EC0
-    void boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap, std::vector<Hit>& hits,
-                      std::vector<u8>& visited) const;                          // 0x4A2AB0
-    std::vector<u16> keepHighest(const std::vector<Hit>& hits, u32 max) const;  // 0x4A28D0
+    // The queries' working lists stay on the stack: a query keeps at most twice `max` hits (max <= 10 in every
+    // caller) and the sectors are 256.
+    using Hits = core::InlineVec<Hit, 32>;
+    using Visited = std::array<u8, 256>;
+    Found pointQuery(core::Vec3 p, u8 mask, u32 max) const;       // 0x4A3000
+    Found boxQuery(const WorldBox& box, u8 mask, u32 max) const;  // 0x4A2EC0
+    void boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap, Hits& hits, Visited& visited) const;  // 0x4A2AB0
+    Found keepHighest(const Hits& hits, u32 max) const;  // 0x4A28D0
     // The occluders of a view: its working copies, the stamp the manager counts sector entries with (+0x34)
     // and each sector's list of them (the sector's +0xC array)
     struct OccluderPass {

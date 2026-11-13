@@ -233,7 +233,8 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
     if (0.0f <= dt - kMaxDt) dt = kMaxDt;
     const core::Mat4 inv = inverseAffine(world);  // 0x4B0A90
     if (views.empty()) return;
-    std::vector<core::Vec3> points;
+    // (kept between calls, with their storage: a call makes no list of its own)
+    thread_local std::vector<core::Vec3> points, cameras, ahead;
     points.reserve(kOutCapacity);
     for (u32 i = 0; i < states_.size(); i++) {
         u32 mtaKey = 0;
@@ -244,7 +245,8 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
         const ShapeSpriteGenFile::Subsystem& sub = file_->subsystems[i];
         const MaterialLayer::GpuSprite& mat = layer->gpuSprite;
         // Each camera, and the point `ahead` along its sight, in the shape's space
-        std::vector<core::Vec3> cameras, ahead;
+        cameras.clear();
+        ahead.clear();
         for (const View& v : views) {
             const core::Vec3 a{v.eye.x + v.sight.x * sub.ahead, v.eye.y + v.sight.y * sub.ahead,
                                v.eye.z + v.sight.z * sub.ahead};

@@ -81,7 +81,9 @@ void ShapeSpriteGenModifier::post(u32 parameter, u32 index, u32 bits) {
     ShapeSpriteGen* g = generatorMake();
     if (!g) return;
     commands_ = &owner()->world().matAnimCommands();
-    commands_->post(g, [g, parameter, index, bits] { g->command(parameter, index, bits); });
+    commands_->postWords(g, [](void* generator, u32 p, u32 i, u32 b) {
+        static_cast<ShapeSpriteGen*>(generator)->command(p, i, b);
+    }, g, parameter, index, bits);
 }
 
 void ShapeSpriteGenModifier::zd_Seti(u64 key, i64 value) {

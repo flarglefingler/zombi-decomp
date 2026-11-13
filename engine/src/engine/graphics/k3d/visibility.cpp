@@ -24,9 +24,10 @@ std::array<f32, 4> planeThrough(core::Vec3 a, core::Vec3 b, core::Vec3 c) {
 
 // 0xB72AD0: keeps the part of a polygon on the inner side of a plane (distance <= 0), with a new
 // vertex where an edge crosses it (0xB72710).
-std::vector<core::Vec3> clipPolygon(const std::vector<core::Vec3>& in, const std::array<f32, 4>& plane) {
-    std::vector<core::Vec3> out;
-    if (in.empty()) return out;
+// (into `out`, which is emptied first and keeps its storage)
+void clipPolygonInto(const std::vector<core::Vec3>& in, const std::array<f32, 4>& plane, std::vector<core::Vec3>& out) {
+    out.clear();
+    if (in.empty()) return;
     core::Vec3 prev = in.back();
     f32 dPrev = planeDistance(plane, prev);
     for (const core::Vec3& cur : in) {
@@ -36,7 +37,6 @@ std::vector<core::Vec3> clipPolygon(const std::vector<core::Vec3>& in, const std
         prev = cur;
         dPrev = d;
     }
-    return out;
 }
 
 // 0xB7BEA0: how far a point is from a convex polygon: from its projection on the polygon's plane
@@ -342,13 +342,13 @@ size_t SectorSystem::sectorCount() const {
     return n;
 }
 
-std::vector<u16> SectorSystem::applyQuery(core::Vec3 point, u32 max) const {
+SectorSystem::Found SectorSystem::applyQuery(core::Vec3 point, u32 max) const {
     for (f32 radius : {0.1f, 1.0f, 10.0f}) {
         WorldBox sphere;
         sphere.center = point;
         sphere.half = {radius, radius, radius};
         sphere.sphere = radius;
-        std::vector<u16> found = boxQuery(sphere, 0xFF, 10);
+        Found found = boxQuery(sphere, 0xFF, 10);
         if (!found.empty()) {
             if (found.size() > max) found.resize(max);
             return found;
@@ -370,15 +370,18 @@ std::string SectorSystem::name(u16 index) const {
 // 0x4A28D0: keeps the hits of the highest level. A higher-level hit that holds the volume whole
 // raises the level and drops the lower ones already kept; one that only overlaps is kept beside
 // them. At most `max`.
-std::vector<u16> SectorSystem::keepHighest(const std::vector<Hit>& hits, u32 max) const {
-    std::vector<u16> out;
+SectorSystem::Found SectorSystem::keepHighest(const Hits& hits, u32 max) const {
+    Found out;
     u8 level = 1;
     for (const Hit& h : hits) {
         const u8 l = sectors_[h.sector].levelMask;
         if (l > level) {
             if (h.full) {
                 level = l;
-                std::erase_if(out, [&](u16 s) { return sectors_[s].levelMask < level; });
+                size_t kept = 0;  // std::erase_if: the lower ones go, the order stays
+                for (size_t i = 0; i < out.size(); i++)
+                    if (!(sectors_[out[i]].levelMask < level)) out[kept++] = out[i];
+                out.resize(kept);
             }
         } else if (l != level) {
             continue;
@@ -457,8 +460,8 @@ i32 SectorSystem::buildTree(const std::vector<u16>& list) {
 
 // 0x4A3000 -> 0x4A2B90: down the tree to the point's leaf (on a plane counts as in front), then
 // the leaf's sectors whose box holds the point (0x50D8D0: strictly inside).
-std::vector<u16> SectorSystem::pointQuery(core::Vec3 p, u8 mask, u32 max) const {
-    std::vector<Hit> hits;
+SectorSystem::Found SectorSystem::pointQuery(core::Vec3 p, u8 mask, u32 max) const {
+    Hits hits;
     i32 node = tree_.empty() ? -1 : 0;
     while (node >= 0 && !tree_[size_t(node)].leaf) {
         const Node& n = tree_[size_t(node)];
@@ -481,8 +484,8 @@ std::vector<u16> SectorSystem::pointQuery(core::Vec3 p, u8 mask, u32 max) const 
 // 0x4A2AB0: the volume against a node's plane (a sphere by its radius, 0xB66750; a box by its
 // axes' reach, 0xB70060), front first; in a leaf, the sectors not seen yet in this query that it
 // overlaps.
-void SectorSystem::boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap, std::vector<Hit>& hits,
-                                std::vector<u8>& visited) const {
+void SectorSystem::boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap, Hits& hits,
+                                Visited& visited) const {
     if (node < 0) return;
     const Node& n = tree_[size_t(node)];
     if (!n.leaf) {
@@ -517,16 +520,16 @@ void SectorSystem::boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap,
 
 // 0x4A2EC0: the sectors a volume overlaps (strictly), and whether it lies wholly inside each;
 // found in the tree's order, at most twice `max` before keeping the highest level.
-std::vector<u16> SectorSystem::boxQuery(const WorldBox& box, u8 mask, u32 max) const {
-    std::vector<Hit> hits;
-    std::vector<u8> visited(sectors_.size(), 0);
+SectorSystem::Found SectorSystem::boxQuery(const WorldBox& box, u8 mask, u32 max) const {
+    Hits hits;
+    Visited visited{};
     if (!tree_.empty()) boxQueryNode(0, box, mask, 2 * max, hits, visited);
     return keepHighest(hits, max);
 }
 
 SectorList SectorSystem::objectSectors(u8 mask, const std::vector<u16>& exceptions, const WorldBox* bv, bool infinite,
                                        core::Vec3 point, bool* outside) const {
-    std::vector<u16> found;
+    Found found;
     const bool query = !empty() && mask != 0 && !infinite;
     if (query) found = bv ? boxQuery(*bv, mask, 8) : pointQuery(point, mask, 8);
     if (outside) *outside = query && found.empty();
@@ -562,7 +565,7 @@ void SectorSystem::traverse(const SectorCamera& cam, SectorView& out) const {
 
     // The sectors around the camera: those holding it, else those within 0.1 (a sphere, as a
     // box query). None: 0x47E0A0 hands every sector the whole frustum.
-    std::vector<u16> start = pointQuery(cam.eye, 0xFF, 10);
+    Found start = pointQuery(cam.eye, 0xFF, 10);
     if (start.empty()) {
         start = boxQuery({cam.eye, {0.1f, 0.1f, 0.1f}, 0.1f}, 0xFF, 10);
         if (start.empty()) {
@@ -581,13 +584,16 @@ void SectorSystem::traverse(const SectorCamera& cam, SectorView& out) const {
     } else {
         // Sectors of a higher level than the first found, within 0.05, take over
         const u8 level = sectors_[start[0]].levelMask;
-        std::vector<u16> near = boxQuery({cam.eye, {0.05f, 0.05f, 0.05f}, 0.05f}, 0xFF, 10);
-        std::erase_if(near, [&](u16 s) { return sectors_[s].levelMask <= level; });
+        Found near = boxQuery({cam.eye, {0.05f, 0.05f, 0.05f}, 0.05f}, 0xFF, 10);
+        size_t kept = 0;  // std::erase_if: those not above the level go, the order stays
+        for (size_t i = 0; i < near.size(); i++)
+            if (!(sectors_[near[i]].levelMask <= level)) near[kept++] = near[i];
+        near.resize(kept);
         if (!near.empty()) start = near;
     }
     if (start.size() > kMaxStartSectors) start.resize(kMaxStartSectors);
     out.everything = false;
-    out.cameraSectors = start;
+    out.cameraSectors.assign(start.begin(), start.end());
     out.volumes.push_back(cam.frustum);
     std::vector<u8> busy(portals_.size(), 0);
     // The occluders: copies for this view, listed per sector in registration order (the sector's +0xC array)
@@ -717,11 +723,20 @@ void SectorSystem::traversePortal(u32 index, u32 volume, u16 dest, const SectorC
         }
     }
     if (!near && !portalInVolume(p, out.volumes[volume], out)) return;
-    std::vector<core::Vec3> poly = p.vertices;
+    // The portal's polygon, clipped in two lists that keep their storage from portal to portal (the polygon is
+    // used up before the sector behind the portal is traversed, so that traversal can take them again)
+    thread_local std::vector<core::Vec3> clipA, clipB;
+    std::vector<core::Vec3>* current = &clipA;
+    std::vector<core::Vec3>* other = &clipB;
+    current->assign(p.vertices.begin(), p.vertices.end());
     if (!whole) {
         const ViewVolume& vol = out.volumes[volume];  // 0xB72650, from the first clipping plane
-        for (size_t i = vol.skip; i < vol.planes.size() && poly.size() >= 3; i++) poly = clipPolygon(poly, vol.planes[i]);
+        for (size_t i = vol.skip; i < vol.planes.size() && current->size() >= 3; i++) {
+            clipPolygonInto(*current, vol.planes[i], *other);
+            std::swap(current, other);
+        }
     }
+    std::vector<core::Vec3>& poly = *current;
     if (poly.size() < 3) return;
     // 0x50C0C0: a plane through the camera and each edge. The game winds the quad so that they
     // face out; the planes are turned to face away from the polygon's centre, which is the same.
@@ -730,6 +745,7 @@ void SectorSystem::traversePortal(u32 index, u32 volume, u16 dest, const SectorC
     for (const core::Vec3& v : poly) centroid += v;
     centroid = centroid * (1.0f / f32(poly.size()));
     ViewVolume next;
+    next.planes.reserve(poly.size());
     for (size_t i = 0; i < poly.size(); i++) {
         const core::Vec3& prev = poly[(i + poly.size() - 1) % poly.size()];
         std::array<f32, 4> pl = planeThrough(prev, cam.eye, poly[i]);

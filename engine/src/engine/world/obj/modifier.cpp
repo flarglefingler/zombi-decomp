@@ -1,5 +1,7 @@
 #include "obj/modifier.h"
 
+#include "core/inline_vec.h"
+
 namespace obj {
 
 void Modifier::callbackAdd(u32 id, Modifier* aiModifier, ai::ModifierCallback callback) {
@@ -13,10 +15,17 @@ void Modifier::callbackRemove(u32 id, Modifier* aiModifier, ai::ModifierCallback
 }
 
 void Modifier::callbacksRun(u32 id) const {
-    const auto callbacks = callbacks_;  // a callback may remove its own registration
-    for (const Callback& c : callbacks)
-        if (c.id == id && c.aiModifier)
-            if (ai::Model* m = c.aiModifier->model()) c.callback(m);
+    // A callback may remove its own registration (or add one, which moves the list): the entries of
+    // `id` as they are now are the ones that run, in order. Kept on the stack (a modifier has a few).
+    struct Entry {
+        Modifier* aiModifier;
+        ai::ModifierCallback callback;
+    };
+    core::InlineVec<Entry, 8> run;
+    for (const Callback& c : callbacks_)
+        if (c.id == id && c.aiModifier) run.push_back({c.aiModifier, c.callback});
+    for (const Entry& c : run)
+        if (ai::Model* m = c.aiModifier->model()) c.callback(m);
 }
 
 }  // namespace obj
