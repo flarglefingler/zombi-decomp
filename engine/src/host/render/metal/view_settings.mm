@@ -110,6 +110,7 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
 
 void Renderer::Impl::setViewSettings(const k3d::Scene& scene, k3d::Assets& assets) {
     sources.clear();
+    resolvedBlocks.clear();  // (setRenderParams resolves every block again)
     size_t volumes = 0, scripted = 0;
     auto add = [&](const wor::RenderParams& rp) -> SettingsSource& {
         SettingsSource& src = sources.emplace_back();

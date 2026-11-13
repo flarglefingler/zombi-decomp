@@ -915,6 +915,10 @@ struct Renderer::Impl {
     bool shadowsDirty = false;
     RenderOptions options;
     std::vector<SettingsSource> sources;
+    // setRenderParams: each block's settings as they were when the block was last resolved into the sources (by the
+    // block's file key; emptied with the sources), and the keys it has handled in the current call
+    std::unordered_map<u32, wor::RenderSettings> resolvedBlocks;
+    std::vector<u32> resolvedThisCall;
     // setRenderParams' view; `updated` false: the static mix of the sources applied at load
     k3d::RenderParamsManager::View renderParams;
     id<MTLTexture> noiseTexture;

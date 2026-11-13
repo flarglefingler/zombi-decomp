@@ -312,6 +312,8 @@ add_library(zd_engine STATIC
   src/engine/world/wor/sector.cpp
   src/engine/world/wor/group.cpp
   src/engine/world/wor/objects.cpp
+  src/engine/world/wor/objects_check.cpp
+  src/engine/world/wor/object_lists.cpp
   src/engine/world/wor/loading.cpp
   src/engine/data/savegame/files.cpp
   src/engine/data/savegame/jobs.cpp

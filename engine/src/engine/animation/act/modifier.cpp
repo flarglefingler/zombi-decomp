@@ -157,13 +157,20 @@ void Modifier::apply(f32) {
         return;
     }
     const skl::Skeleton& s = skeleton_->skeleton();
-    std::vector<edge::Matrix> locals, owners;
+    // (emptied first: the job leaves them as they are when it has nothing to evaluate)
+    std::vector<edge::Matrix>& locals = jobLocals_;
+    std::vector<edge::Matrix>& owners = jobOwners_;
+    locals.clear();
+    owners.clear();
     edge::evaluate(tree_.branches, tree_.leaves, *s.edge(), s.parents(), locals, owners);
     if (locals.size() != s.bones().size()) {
         if (moveOwnerAfterJob) ownerMagicBoxMove(*owner(), tree_.mb(), translate, rotate);
         return;
     }
-    std::vector<core::Mat4> l(locals.size()), o(owners.size());
+    std::vector<core::Mat4>& l = poseLocals_;
+    std::vector<core::Mat4>& o = poseOwners_;
+    l.resize(locals.size());
+    o.resize(owners.size());
     for (size_t j = 0; j < locals.size(); j++)
         for (int i = 0; i < 16; i++) {
             l[j].m[i] = locals[j][size_t(i)];

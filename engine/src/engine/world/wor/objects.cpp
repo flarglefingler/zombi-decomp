@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <functional>
 
 #include "act/modifier.h"
@@ -38,6 +39,7 @@
 #include "snd/snl/modifier.h"
 #include "scr/modifier.h"
 #include "scr/world_reinit.h"
+#include "wor/objects_check.h"
 #include "wor/world.h"
 #include "wor/world_callbacks.h"
 #include "txt/modifier.h"
@@ -112,6 +114,8 @@ void Objects::clear() {
     levelInits_.clear();
     levelInitAt_ = 0;
     objects_.clear();
+    lists_.invalidate();
+    childPlacements_.clear();
     serialObjects_.clear();
     worldModifiersPending_.clear();
     for (const auto& m : worldModifiers_) modifierForget(m.get());
@@ -624,7 +628,10 @@ void Objects::setPlaced(const std::vector<k3d::SceneAiObject>* placed) {
     placed_ = placed;
     placedIndex_.clear();
     placedChildren_.clear();
+    childPlacements_.clear();
+    hierarchySlots_.clear();
     if (!placed) return;
+    hierarchySlots_.resize(placed->size());
     placedIndex_.reserve(placed->size());
     for (size_t i = 0; i < placed->size(); i++) {
         placedIndex_.emplace((*placed)[i].objectKey, i);
@@ -720,7 +727,10 @@ obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
             if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get())) v->zd_SceneDrawnSet();
         }
     }, levelLoad_ == LevelLoad::Adding);
-    if (o) level_.push_back(o);
+    if (o) {
+        level_.push_back(o);
+        lists_.invalidate();
+    }
     return o;
 }
 
@@ -823,34 +833,74 @@ obj::GameObject* Objects::kitObject(u32 key) const {
     return nullptr;
 }
 
-std::vector<k3d::ObjectPlacement> Objects::placements() const {
-    std::vector<k3d::ObjectPlacement> out;
-    std::unordered_map<u32, const obj::GameObject*> live;
-    for (const obj::GameObject* o : level_) {
+std::optional<core::Mat4> Objects::hierarchyWorld(const k3d::SceneAiObject& child) const {
+    // 0x62F250 marks the hierarchy's children dirty when a father moves; 0x62F340 -> 0x62EB80 composes each local
+    // transform with that father's current matrix. A placed object's result is kept in its slot for the call (the
+    // slot is its key's first placed index, as the key's entry in the cache was); a loop and a missing father
+    // answer none.
+    if (!child.fatherKey) return std::nullopt;
+    const size_t own = placedIndex_.find(child.objectKey)->second;
+    if (hierarchySlots_[own].stamp == hierarchyStamp_) return hierarchySlots_[own].world;
+    if (hierarchySlots_[own].visiting) return std::nullopt;
+    hierarchySlots_[own].visiting = true;
+    std::optional<core::Mat4> parent;
+    if (const obj::GameObject* father = lists_.levelObjectByKey(child.fatherKey)) {
+        parent = father->matrix;
+    } else if (auto it = placedIndex_.find(child.fatherKey); it != placedIndex_.end()) {
+        parent = hierarchyWorld((*placed_)[it->second]);
+    }
+    HierarchySlot& slot = hierarchySlots_[own];
+    slot.visiting = false;
+    slot.stamp = hierarchyStamp_;
+    slot.world = parent ? std::optional<core::Mat4>(mth::mul(child.hierarchyLocal, *parent)) : std::nullopt;
+    return slot.world;
+}
+
+const std::vector<k3d::ObjectPlacement>& Objects::placements() const {
+    lists_.update(objects_, level_);
+    // (ZD_CHECK_OBJECT_LISTS: the original function's answer, to compare with this one's)
+    const std::vector<k3d::ObjectPlacement> expected =
+        ObjectsCheck::enabled() ? ObjectsCheck::placements(*this) : std::vector<k3d::ObjectPlacement>{};
+    std::vector<k3d::ObjectPlacement>& out = placements_;
+    size_t count = 0;
+    // The entries are reused from call to call: each one is set in full, its vectors emptied and refilled
+    auto next = [&]() -> k3d::ObjectPlacement& {
+        if (count == out.size()) out.emplace_back();
+        return out[count++];
+    };
+    for (const ObjectLists::LevelEntry& e : lists_.level()) {
+        const obj::GameObject* o = e.object;
         if (o->destroyed) continue;
-        live.emplace(o->key(), o);
-        k3d::ObjectPlacement p;
+        k3d::ObjectPlacement& p = next();
         p.objectKey = o->key();
         p.transform = o->matrix;
         p.sectors = o->sectors;
+        p.hiddenVisuals.clear();
+        p.viewports.clear();
         p.lightsVisible = (o->flags & obj::GameObject::kFlagLights) != 0;
-        for (const auto& m : o->modifiers())
-            if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get()))
-                p.lightMultipliers.emplace_back(l->fileKey(), l->multiplier());
-            else if (const auto* f = dynamic_cast<const k3d::LensFlareModifier*>(m.get()))
-                p.lensFlares.push_back({f->fileKey(), f->registered(), f->intensity()});
-            else if (const auto* r = dynamic_cast<const rdp::Modifier*>(m.get()))
-                p.precompGroups = std::array<f32, 4>{r->settings().precompGroups[0], r->settings().precompGroups[1],
-                                                     r->settings().precompGroups[2], r->settings().precompGroups[3]};
+        p.lightMultipliers.clear();
+        p.lensFlares.clear();
+        p.precompGroups.reset();
+        for (u32 i = e.lights[0]; i < e.lights[1]; i++) {
+            const k3d::LightModifier* l = lists_.levelLights()[i];
+            p.lightMultipliers.emplace_back(l->fileKey(), l->multiplier());
+        }
+        for (u32 i = e.flares[0]; i < e.flares[1]; i++) {
+            const k3d::LensFlareModifier* f = lists_.levelFlares()[i];
+            p.lensFlares.push_back({f->fileKey(), f->registered(), f->intensity()});
+        }
+        if (const rdp::Modifier* r = e.renderParams)
+            p.precompGroups = std::array<f32, 4>{r->settings().precompGroups[0], r->settings().precompGroups[1],
+                                                 r->settings().precompGroups[2], r->settings().precompGroups[3]};
         // A visual whose modifier doesn't render, or whose object isn't asked to render (control
         // 0x20, the scene's rule at load), is out of the visibility manager (0x63F550)
-        for (const auto& m : o->modifiers())
-            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn()) {
-                if (!v->rendered() || !(o->flags & obj::GameObject::kFlagVisuals) || v->zd_DrawnAsItem())
-                    p.hiddenVisuals.push_back(v->fileKey());
-                p.viewports.emplace_back(v->fileKey(), v->viewportVisibility());
-            }
-        out.push_back(std::move(p));
+        for (u32 i = e.visuals[0]; i < e.visuals[1]; i++) {
+            const k3d::VisualModifier* v = lists_.levelVisuals()[i];
+            if (!v->zd_SceneDrawn()) continue;
+            if (!v->rendered() || !(o->flags & obj::GameObject::kFlagVisuals) || v->zd_DrawnAsItem())
+                p.hiddenVisuals.push_back(v->fileKey());
+            p.viewports.emplace_back(v->fileKey(), v->viewportVisibility());
+        }
     }
     // 0x62F250 marks the hierarchy's children dirty when a father moves;
     // 0x62F340 -> 0x62EB80 composes each local transform with that father's
@@ -859,37 +909,45 @@ std::vector<k3d::ObjectPlacement> Objects::placements() const {
     // This also works after a continue: the live door has its restored matrix,
     // while placed_ holds the newly loaded area's original local child matrix.
     if (placed_) {
-        std::unordered_map<u32, std::optional<core::Mat4>> cache;
-        std::unordered_set<u32> visiting;
-        std::function<std::optional<core::Mat4>(const k3d::SceneAiObject&)> followed =
-            [&](const k3d::SceneAiObject& child) -> std::optional<core::Mat4> {
-                if (!child.fatherKey) return std::nullopt;
-                if (auto it = cache.find(child.objectKey); it != cache.end()) return it->second;
-                if (!visiting.insert(child.objectKey).second) return std::nullopt;
-                std::optional<core::Mat4> parent;
-                if (auto it = live.find(child.fatherKey); it != live.end()) parent = it->second->matrix;
-                else if (auto it = placedIndex_.find(child.fatherKey); it != placedIndex_.end())
-                    parent = followed((*placed_)[it->second]);
-                visiting.erase(child.objectKey);
-                return cache[child.objectKey] = parent ? std::optional<core::Mat4>(mth::mul(child.hierarchyLocal, *parent))
-                                                        : std::nullopt;
-            };
+        if (hierarchySlots_.size() != placed_->size()) hierarchySlots_.assign(placed_->size(), HierarchySlot{});
+        if (childPlacements_.size() != placed_->size()) childPlacements_.assign(placed_->size(), ChildPlacement{});
+        if (++hierarchyStamp_ == 0) {  // (the counter wrapped: no slot's stamp is this call's)
+            for (HierarchySlot& slot : hierarchySlots_) slot.stamp = 0;
+            hierarchyStamp_ = 1;
+        }
         for (size_t index : placedChildren_) {
             const auto& child = (*placed_)[index];
-            if (live.count(child.objectKey) || !child.renderedAtLoad) continue;
-            const auto world = followed(child);
+            if (lists_.levelObjectByKey(child.objectKey) || !child.renderedAtLoad) continue;
+            const auto world = hierarchyWorld(child);
             if (!world) continue;
-            k3d::ObjectPlacement p;
+            k3d::ObjectPlacement& p = next();
             p.objectKey = child.objectKey;
             p.transform = *world;
-            if (sectors_ && (!sectors_->empty() || !child.sectoExceptions.empty()))
-                p.sectors = k3d::placeObject(*sectors_, child.volume, child.controlFlags, child.sectoMask,
-                                             child.sectoExceptions, *world).sectors;
-            out.push_back(std::move(p));
+            p.hiddenVisuals.clear();
+            p.viewports.clear();
+            p.lightsVisible = true;
+            p.lightMultipliers.clear();
+            p.lensFlares.clear();
+            p.precompGroups.reset();
+            p.sectors = k3d::SectorList{};
+            if (sectors_ && (!sectors_->empty() || !child.sectoExceptions.empty())) {
+                // The sectors its volume overlaps at that matrix: a function of the placed object and the matrix,
+                // so kept while the matrix is the same
+                ChildPlacement& kept = childPlacements_[index];
+                if (!kept.valid || std::memcmp(kept.world.m, world->m, sizeof(world->m)) != 0) {
+                    kept.world = *world;
+                    kept.sectors = k3d::placeObject(*sectors_, child.volume, child.controlFlags, child.sectoMask,
+                                                    child.sectoExceptions, *world).sectors;
+                    kept.valid = true;
+                }
+                p.sectors = kept.sectors;
+            }
         }
     }
     // The level objects destroyed (a picked-up item): their scene draws hidden for good
-    for (const k3d::ObjectPlacement& g : gone_) out.push_back(g);
+    for (const k3d::ObjectPlacement& g : gone_) next() = g;
+    out.resize(count);
+    if (ObjectsCheck::enabled()) ObjectsCheck::comparePlacements(out, expected);
     return out;
 }
 
@@ -906,6 +964,7 @@ obj::GameObject* Objects::add(std::unique_ptr<obj::GameObject> o) {
     o->zd_maker = applying_;
     serialObjects_.emplace(o->zd_serial, o.get());
     objects_.push_back(std::move(o));
+    lists_.invalidate();
     return objects_.back().get();
 }
 
@@ -1436,6 +1495,7 @@ void Objects::flush() {
                 g.lensFlares.push_back({f->fileKey(), false, f->intensity()});  // (its instance goes with it)
         gone_.push_back(std::move(g));
     }
+    const size_t levelBefore = level_.size(), objectsBefore = objects_.size();
     level_.erase(std::remove_if(level_.begin(), level_.end(), [](const obj::GameObject* o) { return o->destroyed; }),
                  level_.end());
     // (out of their hierarchies first: 0x62F1D0's lists keep no deleted object)
@@ -1446,6 +1506,7 @@ void Objects::flush() {
         serialObjects_.erase(o->zd_serial);
         return true;
     }), objects_.end());
+    if (level_.size() != levelBefore || objects_.size() != objectsBefore) lists_.invalidate();
     // The released modifiers' shape copies are gone now: nothing names them any more
     releasedModifiers_.clear();
 }
@@ -1474,124 +1535,179 @@ void Objects::place(obj::GameObject& o, bool changes) const {
     if (changes && !same) o.stateChange(0x101);
 }
 
-std::vector<k3d::VisualItem> Objects::visualItems() const {
-    std::vector<k3d::VisualItem> items;
-    for (const auto& o : objects_) {
+void Objects::visualItemsInto(std::vector<k3d::VisualItem>& out, bool filtered, u32 required, u32 excluded) const {
+    lists_.update(objects_, level_);
+    const bool check = ObjectsCheck::enabled();
+    std::vector<const obj::Modifier*> expected, visited;
+    if (check) expected = ObjectsCheck::shownVisuals(*this);
+    size_t count = 0;
+    // (the items are reused from call to call: an item's vectors keep their capacity)
+    auto next = [&]() -> k3d::VisualItem& {
+        if (count == out.size()) out.emplace_back();
+        return out[count++];
+    };
+    for (const auto& e : lists_.visuals()) {
+        const obj::GameObject* o = e.object;
         if (o->destroyed) continue;
-        for (const auto& m : o->modifiers())
-            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_ItemShown()) {
-                if (!v->zd_SceneDrawn()) {
-                    items.push_back(v->item());
-                } else {
-                    // [I] A level object's visual drawn as an item (its material animation): its
-                    // object's flags, matrix and dynamic state aren't kept (a level object's are the
-                    // scene's: its changes aren't flushed), so the scene's rule for its draw
-                    // (placements) and its object's matrix, sectors and dynamic state stand in
-                    k3d::VisualItem it = v->item();
-                    it.transform = o->matrix;
-                    it.sectors = o->sectors;
-                    it.dynamicState = o->dynamicState >= 1 && o->dynamicState <= 4 ? o->dynamicState : 0;
-                    items.push_back(std::move(it));
-                }
-            }
-    }
-    return items;
-}
-
-std::vector<vfx::ParticleItem> Objects::particleItems() const {
-    std::vector<vfx::ParticleItem> items;
-    for (const auto& o : objects_) {
-        if (o->destroyed) continue;
-        for (const auto& m : o->modifiers())
-            if (const auto* p = dynamic_cast<const vfx::Modifier*>(m.get()); p && p->registered()) items.push_back(p->item());
-    }
-    return items;
-}
-
-std::vector<k3d::TrailItem> Objects::trailItems() const {
-    std::vector<k3d::TrailItem> items;
-    for (const auto& o : objects_) {
-        if (o->destroyed) continue;
-        for (const auto& m : o->modifiers())
-            if (const auto* t = dynamic_cast<const k3d::TrailModifier*>(m.get()); t && t->registered()) items.push_back(t->item());
-    }
-    return items;
-}
-
-std::vector<const k3d::EffectModifier*> Objects::effectItems() const {
-    std::vector<const k3d::EffectModifier*> items;
-    for (const auto& o : objects_) {
-        if (o->destroyed) continue;
-        for (const auto& m : o->modifiers())
-            if (const auto* e = dynamic_cast<const k3d::EffectModifier*>(m.get()); e && e->registered())
-                items.push_back(e);
-    }
-    return items;
-}
-
-std::vector<eve::EventVideoFrame> Objects::eventVideoFrames() const {
-    std::vector<eve::EventVideoFrame> frames;
-    for (const auto& o : objects_) {
-        if (o->destroyed) continue;
-        for (const auto& m : o->modifiers()) {
-            const auto* event = dynamic_cast<const eve::EventModifier*>(m.get());
-            if (!event) continue;
-            auto active = event->videoFrames();
-            frames.insert(frames.end(), active.begin(), active.end());
+        const k3d::VisualModifier* v = e.modifier;
+        if (!v->zd_ItemShown()) continue;
+        if (check) visited.push_back(v);
+        // (a view's viewport test, 0x47D820, on the bits the item will carry: the others aren't made)
+        if (filtered && ((v->viewportVisibility() & required) != required || (v->viewportVisibility() & excluded) != 0))
+            continue;
+        k3d::VisualItem& it = next();
+        v->itemInto(it);
+        if (v->zd_SceneDrawn()) {
+            // [I] A level object's visual drawn as an item (its material animation): its
+            // object's flags, matrix and dynamic state aren't kept (a level object's are the
+            // scene's: its changes aren't flushed), so the scene's rule for its draw
+            // (placements) and its object's matrix, sectors and dynamic state stand in
+            it.transform = o->matrix;
+            it.sectors = o->sectors;
+            it.dynamicState = o->dynamicState >= 1 && o->dynamicState <= 4 ? o->dynamicState : 0;
         }
     }
-    return frames;
+    out.resize(count);
+    if (check) ObjectsCheck::compare(filtered ? "visualItems (a view's)" : "visualItems", visited, expected);
+}
+
+const std::vector<k3d::VisualItem>& Objects::visualItems() const {
+    visualItemsInto(visualItems_, false, 0, 0);
+    return visualItems_;
+}
+
+const std::vector<k3d::VisualItem>& Objects::visualItems(u32 required, u32 excluded) const {
+    visualItemsInto(visualItemsView_, true, required, excluded);
+    return visualItemsView_;
+}
+
+const std::vector<vfx::ParticleItem>& Objects::particleItems() const {
+    lists_.update(objects_, level_);
+    const bool check = ObjectsCheck::enabled();
+    std::vector<const obj::Modifier*> visited;
+    particleItems_.clear();
+    for (const auto& e : lists_.particles()) {
+        if (e.object->destroyed || !e.modifier->registered()) continue;
+        if (check) visited.push_back(e.modifier);
+        particleItems_.push_back(e.modifier->item());
+    }
+    if (check) ObjectsCheck::compare("particleItems", visited, ObjectsCheck::registeredParticles(*this));
+    return particleItems_;
+}
+
+const std::vector<k3d::TrailItem>& Objects::trailItems() const {
+    lists_.update(objects_, level_);
+    const bool check = ObjectsCheck::enabled();
+    std::vector<const obj::Modifier*> visited;
+    trailItems_.clear();
+    for (const auto& e : lists_.trails()) {
+        if (e.object->destroyed || !e.modifier->registered()) continue;
+        if (check) visited.push_back(e.modifier);
+        trailItems_.push_back(e.modifier->item());
+    }
+    if (check) ObjectsCheck::compare("trailItems", visited, ObjectsCheck::registeredTrails(*this));
+    return trailItems_;
+}
+
+const std::vector<const k3d::EffectModifier*>& Objects::effectItems() const {
+    lists_.update(objects_, level_);
+    const bool check = ObjectsCheck::enabled();
+    std::vector<const obj::Modifier*> visited;
+    effectItems_.clear();
+    for (const auto& e : lists_.effects()) {
+        if (e.object->destroyed || !e.modifier->registered()) continue;
+        if (check) visited.push_back(e.modifier);
+        effectItems_.push_back(e.modifier);
+    }
+    if (check) ObjectsCheck::compare("effectItems", visited, ObjectsCheck::registeredEffects(*this));
+    return effectItems_;
+}
+
+const std::vector<eve::EventVideoFrame>& Objects::eventVideoFrames() const {
+    lists_.update(objects_, level_);
+    eventVideoFrames_.clear();
+    // (the events with video tracks only: the others give no frames)
+    for (const auto& e : lists_.videoEvents())
+        if (!e.object->destroyed) e.modifier->videoFramesAppend(eventVideoFrames_);
+    if (ObjectsCheck::enabled()) ObjectsCheck::compareVideoFrames(eventVideoFrames_, ObjectsCheck::videoFrames(*this));
+    return eventVideoFrames_;
 }
 
 void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {
     matAnimCommands_.run();
+    lists_.update(objects_, level_);
+    const bool check = ObjectsCheck::enabled();
+    std::vector<const obj::Modifier*> expectedSkeletons, visitedSkeletons, expectedUpdates, visitedUpdates;
+    if (check) {
+        expectedSkeletons = ObjectsCheck::levelSkeletons(*this);
+        expectedUpdates = ObjectsCheck::renderUpdates(*this);
+    }
     // [I: T73] Level visuals normally use the scene's prebuilt draws. A material animation or a
     // changed skeleton moves a visual onto the runtime item path. Place its skin before that
     // first draw, even if no bone has moved: 0x632250 queues initial flag 2, delivered to
     // the skeleton by 0x63DB30, then 0x6382C0 -> 0x63DAC0 places the skin.
-    for (obj::GameObject* o : level_) {
-        if (o->destroyed) continue;
-        skl::Modifier* skeleton = nullptr;
-        for (const auto& m : o->modifiers())
-            if (auto* s = dynamic_cast<skl::Modifier*>(m.get())) skeleton = s;
-        if (!skeleton) continue;
+    for (u32 index : lists_.levelSkeletons()) {
+        const ObjectLists::LevelEntry& e = lists_.level()[index];
+        if (e.object->destroyed) continue;
+        skl::Modifier* skeleton = e.skeleton;
+        if (check) visitedSkeletons.push_back(skeleton);
         bool fresh = false;
-        for (const auto& m : o->modifiers()) {
-            auto* visual = dynamic_cast<k3d::VisualModifier*>(m.get());
-            if (!visual || !visual->zd_SceneDrawn() || !visual->skinned() || visual->zd_SkinPosed()) continue;
+        for (u32 i = e.visuals[0]; i < e.visuals[1]; i++) {
+            k3d::VisualModifier* visual = lists_.levelVisuals()[i];
+            if (!visual->zd_SceneDrawn()) continue;
+            if (check) visitedSkeletons.push_back(visual);
+            if (!visual->skinned() || visual->zd_SkinPosed()) continue;
             if (!skeleton->zd_Posed() && !visual->zd_DrawnAsItem()) continue;
             visual->zd_SkinPosedSet();
             fresh = true;
         }
         if (fresh) skeleton->stateChange(2);
     }
-    for (const auto& o : objects_) {
-        if (o->destroyed) continue;
-        for (const auto& m : o->modifiers()) {
-            if (auto* trail = dynamic_cast<k3d::TrailModifier*>(m.get())) trail->setViewBackward(viewBackward);
-            m->zd_RenderUpdate(dt);
+    // Every modifier of the world's objects had its zd_RenderUpdate called, in order; only these four classes have
+    // one (a trail first takes the view's backward axis). An object destroyed is skipped whole: its flag is read when
+    // the sweep reaches the object (its entries are together), not again for each modifier
+    const obj::GameObject* current = nullptr;
+    bool skip = false;
+    for (size_t i = 0; i < lists_.renderUpdates().size(); i++) {
+        const ObjectLists::RenderUpdateEntry e = lists_.renderUpdates()[i];
+        if (e.object != current) {
+            current = e.object;
+            skip = current->destroyed;
         }
+        if (skip) continue;
+        if (check) visitedUpdates.push_back(e.modifier);
+        if (e.trail) e.trail->setViewBackward(viewBackward);
+        e.modifier->zd_RenderUpdate(dt);
+    }
+    if (check) {
+        ObjectsCheck::compare("renderUpdate's level skeletons", visitedSkeletons, expectedSkeletons);
+        ObjectsCheck::compare("renderUpdate", visitedUpdates, expectedUpdates);
     }
     // 0x480830: after the update list (0x48D630, the shape sprite generators among it) the GPU
     // sprite packs' clock advances by the render's dt (0x499180)
     spritePacks_.advance(dt);
 }
 
-std::vector<k3d::LightItem> Objects::lightItems() const {
-    std::vector<k3d::LightItem> items;
-    for (const auto& o : objects_) {
+const std::vector<k3d::LightItem>& Objects::lightItems() const {
+    lists_.update(objects_, level_);
+    const bool check = ObjectsCheck::enabled();
+    std::vector<const obj::Modifier*> visited;
+    lightItems_.clear();
+    for (const auto& e : lists_.lights()) {
         // Lights rendered from load are already in the scene's static light list. A level
         // light hidden at load is absent from that list, but OBJ_ControlRenderSet can register
         // its modifier later (0x630B40 -> 0x63DB30 -> 0x759340), as MDF_ControlRenderSet can a
         // light whose file doesn't render (0x752BE0 -> 0x6375C0). Take that registered item
         // through the same live visibility path as a duplicated object's light.
+        const obj::GameObject* o = e.object;
         const bool sceneLights = o->zd_level && (o->control & obj::kControlRenderInit);
-        for (const auto& m : o->modifiers())
-            if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get());
-                l && l->registered() && !(sceneLights && l->fileRendered()))
-                items.push_back(l->item());
+        const k3d::LightModifier* l = e.modifier;
+        if (!l->registered() || (sceneLights && l->fileRendered())) continue;
+        if (check) visited.push_back(l);
+        lightItems_.push_back(l->item());
     }
-    return items;
+    if (check) ObjectsCheck::compare("lightItems", visited, ObjectsCheck::registeredLights(*this));
+    return lightItems_;
 }
 
 }  // namespace wor

@@ -199,7 +199,7 @@ void Animation::evaluate(f32 time, const Skeleton& skeleton, std::vector<JointPo
     // 0xC34460: the bind pose (user channels would be set to 0 here)
     pose.assign(numJoints + 1, JointPose{});
     for (u32 j = 0; j < numJoints; j++) pose[j] = skeleton.bindPose()[j];
-    std::vector<u16> joints[8];
+    static thread_local std::vector<u16> joints[8];  // (remap sizes and fills every list the pose reads)
     remap(skeleton, joints);
     const u8* b = blob_.data();
 

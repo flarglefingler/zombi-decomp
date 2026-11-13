@@ -130,7 +130,13 @@ void MatAnimInstance::update(f32 dt) {
 
 MatAnimDraw MatAnimInstance::draw(u32 sub) const {
     MatAnimDraw d;
+    drawInto(sub, d);
+    return d;
+}
+
+void MatAnimInstance::drawInto(u32 sub, MatAnimDraw& d) const {
     d.sub = sub;
+    d.layers.clear();
     d.layers.reserve(layers_.size());
     for (const MatAnimLayer& l : layers_) {
         MatAnimDraw::Layer dl;
@@ -145,7 +151,6 @@ MatAnimDraw MatAnimInstance::draw(u32 sub) const {
             dl.projector = std::make_shared<MatAnimProjectorDraw>(p->draw());
         d.layers.push_back(dl);
     }
-    return d;
 }
 
 i32 matAnimCustomBits(const std::vector<u32>& mat, u32 sub, i64 level, Assets& assets) {

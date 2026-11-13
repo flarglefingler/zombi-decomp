@@ -97,6 +97,9 @@ public:
     // The registered item as the renderer takes it, with this frame's palette (0x5199A0) from the
     // skeleton's matrices as they are now, and its material animation instances.
     VisualItem item() const;
+    // item() into `out`, whatever it held: the same fields, its palette and material animation vectors reused
+    // instead of allocated again (the world's per-frame list keeps its items, wor/objects.h)
+    void itemInto(VisualItem& out) const;
     // What a Projector layer's projections follow (k3d/material_anim/material_anim_projector.h: 0x4FD980, 0x4FE8D0):
     // the render instance's matrix (vi +0x20), and, with a skin binding (vi +0xB0), its buffer's
     // (+0x58: the skeleton's owner matrices) bone `rank` and its matrix (+0x00, the skeleton's

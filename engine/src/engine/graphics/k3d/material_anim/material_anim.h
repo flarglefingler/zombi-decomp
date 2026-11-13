@@ -79,6 +79,8 @@ public:
     void renderInstanceSet(const VisualModifier* ri) { renderInstance_ = ri; }
 
     MatAnimDraw draw(u32 sub) const;
+    // draw() into `d`, whatever it held (its layers' storage reused)
+    void drawInto(u32 sub, MatAnimDraw& d) const;
 
 private:
     std::vector<MatAnimLayer> layers_;

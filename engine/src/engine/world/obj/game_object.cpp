@@ -33,6 +33,7 @@ void GameObject::modifierInsert(size_t at, std::unique_ptr<Modifier> m) {
     m->owner_ = this;
     world_.modifierTrack(m.get());
     modifiers_.insert(modifiers_.begin() + std::min(at, modifiers_.size()), std::move(m));
+    world_.modifiersChanged();
 }
 
 void GameObject::apply(f32 dt) {
@@ -422,6 +423,7 @@ void GameObject::zd_MdfCopiesRemove() {
         }
         std::unique_ptr<Modifier> m = std::move(modifiers_[i]);
         modifiers_.erase(modifiers_.begin() + i64(i));
+        world_.modifiersChanged();
         world_.modifierRelease(std::move(m));
     }
 }

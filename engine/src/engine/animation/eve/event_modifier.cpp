@@ -82,13 +82,17 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
 
 std::vector<EventVideoFrame> EventModifier::videoFrames() const {
     std::vector<EventVideoFrame> out;
+    videoFramesAppend(out);
+    return out;
+}
+
+void EventModifier::videoFramesAppend(std::vector<EventVideoFrame>& out) const {
     for (const auto& track : file_->videos) {
         const size_t i = track.trackIndex;
         if (i < tracks_.size())
             if (const bink::Frame* frame = tracks_[i]->videoFrame())
                 out.push_back({track.targetKey, track.videoTarget, track.fullScreen, frame});
     }
-    return out;
 }
 
 void EventModifier::advance(f32 dt) {

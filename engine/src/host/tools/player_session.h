@@ -228,19 +228,21 @@ public:
     const obj::GameObject* scannerPad() const { return scannerPad_; }
     // The light items the objects registered (the torch's), for the renderer
     // (render::Renderer::setLightItems), as they are after the last frame.
-    std::vector<k3d::LightItem> lightItems() const;
+    const std::vector<k3d::LightItem>& lightItems() const;
     // The visual items the objects registered (the first-person body's parts), for the renderer
     // (render::Renderer::setVisualItems), as they are after the last frame.
-    std::vector<k3d::VisualItem> visualItems() const;
+    const std::vector<k3d::VisualItem>& visualItems() const;
+    // Those whose viewport bits a view with these masks takes (wor::Objects::visualItems)
+    const std::vector<k3d::VisualItem>& visualItems(u32 required, u32 excluded) const;
     // The particle systems the objects registered (the effects the gamecode duplicated), for the
     // renderer (render::Renderer::setRuntimeParticles), as they are after the last frame.
-    std::vector<vfx::ParticleItem> particleItems() const;
-    std::vector<k3d::TrailItem> trailItems() const;
-    std::vector<const k3d::EffectModifier*> effectItems() const;
+    const std::vector<vfx::ParticleItem>& particleItems() const;
+    const std::vector<k3d::TrailItem>& trailItems() const;
+    const std::vector<const k3d::EffectModifier*>& effectItems() const;
     // The world's GPU sprite packs (the shape sprite generators' splashes), for the renderer
     // (render::Renderer::setSpritePacks), which drops a drawn pack's expired sprites
     k3d::zd_SpritePackManager* spritePacks() { return &objects_.spritePacks(); }
-    std::vector<eve::EventVideoFrame> eventVideoFrames() const;
+    const std::vector<eve::EventVideoFrame>& eventVideoFrames() const;
     // Inspection: EVE_PlayAll (0x772760) on a placed event object's class-13
     // modifier. The real campaign starts these through ActivatorEvent.
     bool eventPlay(const big::Library& library, const std::string& object);
@@ -249,7 +251,7 @@ public:
     bool eventActivate(const big::Library& library, const std::string& object);
     // The level objects the world runs (the doors), for the renderer
     // (render::Renderer::setObjectPlacements), as they are after the last frame.
-    std::vector<k3d::ObjectPlacement> placements() const { return objects_.placements(); }
+    const std::vector<k3d::ObjectPlacement>& placements() const { return objects_.placements(); }
     // The engine's world (tools: ZOMBI --headless --doors reads the doors' objects).
     const wor::Objects& objects() const { return objects_; }
     // The engine's physics::Interface (tools: ZOMBI --headless --ray casts its probes through it).
