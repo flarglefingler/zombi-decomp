@@ -26,6 +26,8 @@ namespace render {
 // A skinned draw's vertex slots (include/OpGeom.h kSkinBlendBuffer, kSkinPaletteBuffer)
 constexpr NSUInteger kSkinBlendSlot = 5, kSkinPaletteSlot = 6;
 constexpr u32 kSkinVertexSlots = (1u << kSkinBlendSlot) | (1u << kSkinPaletteSlot);
+// The frame's light list, which the SplashRabbids draws' vertex shaders read (constant GpuLight* [[buffer(3)]])
+constexpr NSUInteger kLightsSlot = 3;
 
 class EncoderState {
 public:
