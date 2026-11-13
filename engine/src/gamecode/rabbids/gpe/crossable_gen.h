@@ -61,8 +61,9 @@ public:
     // 0x1014C760: m_NavLink_IsUniDirectional (+0x34), rebuilt on a change (a door blocked by a
     // commode from one side)
     void uniDirectionalSet(bool on);
-    // 0x1014C670: whether `o` is the object crossing it (+0x104; null: nobody is)
-    bool crosser(zd_OBJ* o) const { return crosser_ == o; }
+    // 0x1014C670: whether `o` is the object crossing it (+0x104; null: nobody is). The crosser is a
+    // reference (a weak handle): an object destroyed while it crosses lets the link go
+    bool crosser(zd_OBJ* o) const { return crosserObject() == o; }
     // 0x1014C780: the object crossing it, its flags' bit 8 with it
     void crosserSet(zd_OBJ* o);
 
@@ -83,6 +84,8 @@ public:
     static Crossable_Gen* byClientId(u64 id);
 
 private:
+    zd_OBJ* crosserObject() const;  // the crosser's object, null once destroyed or when nobody crosses
+
     // Reflected
     i32 type_ = 1;             // +0x30 m_NavLink_Type
     bool uniDirectional_ = false;  // +0x34 m_NavLink_IsUniDirectional
@@ -102,7 +105,7 @@ private:
     core::Vec3 placedPosition_, placedSight_;  // +0xE8, +0xF4
     bool placed_ = false;      // +0x100
     u16 flags_ = 0;            // +0x102
-    zd_OBJ* crosser_ = nullptr;  // +0x104
+    zd_OBJRef* crosser_ = nullptr;  // +0x104: the crossing object's reference (weak handle)
 };
 
 }  // namespace rabbids
