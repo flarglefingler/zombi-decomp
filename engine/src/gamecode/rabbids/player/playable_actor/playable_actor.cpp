@@ -250,6 +250,7 @@ void PlayableActor::zd_Update(f32 dt) {
     for (SpoolableAction& s : spoolableActions_)
         if (0.0f < s.timer) s.timer = s.timer - dt < 0.0f ? 0.0f : s.timer - dt;
     weaponRenderFollow();  // +0xE58: the weapon hidden while list 1013 is live
+    armsDepthRangeFollow();  // the actor's puppet's depth range made the weapon in use's (0x100DBFC7)
     armsStart();
     interactionFrameUpdate();  // the vt+0x48's end: the corpse loot's frame put back (0x100DB340)
     // vt+0x4C (0x10253CB0): the controller (the input read through the PlayerManager's key

@@ -98,6 +98,7 @@ AIFunctionTable build() {
     t.LST_ObjectNbGet = wor::LST_ObjectNbGet;
     t.TBL_NumShapeObjsGet = tbl::TBL_NumShapeObjsGet;
     t.TBL_ShapeObjsGet = tbl::TBL_ShapeObjsGet;
+    t.VIS_DrawMaskGet = k3d::VIS_DrawMaskGet;
     t.VIS_DrawMaskSet = k3d::VIS_DrawMaskSet;
     t.VIS_InstanceColorSet = k3d::VIS_InstanceColorSet;
     t.VIS_InstanceExtraSet = k3d::VIS_InstanceExtraSet;

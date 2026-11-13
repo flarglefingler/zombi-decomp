@@ -297,7 +297,8 @@ struct AIFunctionTable {
     void* zd_unused_1614_1615[2];
     f32 (*TIME_Get)();  // 1616, exe 0x677430: the game clock, seconds (DAT_00D93A58: + dt each frame)
     f32 (*TIME_GetDT)();  // 1617, exe 0x6773F0: the frame's dt (DAT_00D93A64)
-    void* zd_unused_1618_1692[75];
+    void* zd_unused_1618_1691[74];
+    u32 (*VIS_DrawMaskGet)(zd_MDF* visual);  // 1692, exe 0x7DA590: the visual instance's draw mask (vi +0x18)
     void (*VIS_DrawMaskSet)(zd_MDF* visual, i64 set, i64 clear);  // 1693, exe 0x7DA740: the visual instance's draw mask (vi +0x18) |= set, &= ~clear
     void* zd_unused_1694_1751[58];
     void (*VIS_InstanceColorSet)(zd_MDF* visual, u32 rgba);  // 1752, exe 0x7DB1E0: the render instance's packed RGBA colour (0x4D3300)
@@ -630,6 +631,7 @@ static_assert(offsetof(AIFunctionTable, TBL_SetShape) == 1605 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_Elapsed) == 1613 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_Get) == 1616 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_GetDT) == 1617 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, VIS_DrawMaskGet) == 1692 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, VIS_DrawMaskSet) == 1693 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, VIS_InstanceColorSet) == 1752 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, VIS_InstanceExtraSet) == 1756 * sizeof(void*));

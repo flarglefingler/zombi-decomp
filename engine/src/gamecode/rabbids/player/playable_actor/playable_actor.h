@@ -336,6 +336,9 @@ public:
     // 0x100DB340's step after the spoolable timers: the weapon in hand's puppet's object not rendered
     // while +0xE58 is set (and rendered again when it's clear)
     void weaponRenderFollow();
+    // 0x100DB340's step after that: the arms follow the weapon in use's depth range every frame
+    // (0x100DBFC7..0x100DC0B4; playable_actor_weapon.cpp)
+    void armsDepthRangeFollow();
     // +0xE50 / +0xE54: the zombie that holds its grabber / puncher slot (0x1000B810's handle; null
     // for none)
     zd_OBJ* grabber() const;

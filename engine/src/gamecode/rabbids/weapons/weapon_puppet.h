@@ -49,6 +49,9 @@ public:
 
     // vt+0x94 (0x1005E880): the puppet of a kind: itself for 0 or its own kind (+0x288), else its
     // other puppet's answer, none without one
+    // +0x354: the first visual (class 3), 0 without one
+    zd_MDF* visual() const { return visual_; }
+
     Puppet* puppetOfKind(int kind) override {
         if (kind == 0 || kind == kind_) return this;
         return other_ ? other_->puppetOfKind(kind) : nullptr;

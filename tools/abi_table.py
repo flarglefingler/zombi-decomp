@@ -292,6 +292,7 @@ ENTRIES = [
     (1613, 'i64', 'f32 since, f32 duration', 'the game clock is at least `duration` past `since`', None),
     (1616, 'f32', '', 'the game clock, seconds (DAT_00D93A58: + dt each frame)', None),
     (1617, 'f32', '', "the frame's dt (DAT_00D93A64)", None),
+    (1692, 'u32', 'zd_MDF* visual', "the visual instance's draw mask (vi +0x18)", '0x007da590'),
     (1693, 'void', 'zd_MDF* visual, i64 set, i64 clear', "the visual instance's draw mask (vi +0x18) |= set, &= ~clear", None),
     (1752, 'void', 'zd_MDF* visual, u32 rgba', "the render instance's packed RGBA colour (0x4D3300)", '0x007db1e0'),
     (1756, 'void', 'zd_MDF* visual, f32 x, f32 y, f32 z', "the render instance's extra colour/vector (vi +0xD8)", '0x007db7b0'),

@@ -9,11 +9,13 @@ visuals of the arms and of the weapon's puppet draw with the first-person depth 
 
 Four routes: the direct arena start with the bat and with the shotgun in hand, and the real one, up
 M13's trap ladder into the capture cinematic with the shotgun, twice. The ladder's lowering clears
-the arms' depth range and the capture ends in an order that only puts it back while a weapon is
-still in use when the camera returns (docs/known-bugs.md, the capture's depth range): the
-confiscation's loop (0x101F6480) takes the weapon in hand away at once only when its bag slot's
-index equals its item instance's (0x100E66C0), and then the arena pistol draws over the hands.
-Both branches are the DLL's and both are asserted.
+the arms' depth range (0x100E62B0) and the capture can end with no weapon in use when the camera
+returns, so SetupPuppets (0x100E47B0) leaves the range off: the confiscation's loop (0x101F6480)
+takes the weapon in hand away at once only when its bag slot's index equals its item instance's
+(0x100E66C0). The arms get it back from the actor's update, which makes the range of the actor's
+puppet the weapon in use's every frame (0x100DB340 at 0x100DBFC7: 0x10275210 against 0x100541F0,
+then vt+0x14C), so the arena pistol, taken after, is never drawn over the hands (docs/known-bugs.md
+#218, retired). Both bag layouts end with the arms and the pistol sharing the range.
 Uses the installed Data and temporary save and config folders; nothing enters the repo.
 """
 
@@ -53,7 +55,7 @@ def naked_frame(out):
     return int(line.split()[0])
 
 
-def check(name, out, held_before, arms_ranged=True):
+def check(name, out, held_before):
     states = rows(out)
     assert states, f"{name}: no arms line"
     stripped = naked_frame(out)
@@ -76,14 +78,9 @@ def check(name, out, held_before, arms_ranged=True):
     frame, _, own, slots, held, _, arms_on, arms_all, weapon_on, weapon_all = armed[-1]
     assert held == slots, f"{name}: only {held} of {slots} actions are the pistol's (frame {frame})"
     assert weapon_all and weapon_on == weapon_all, f"{name}: pistol depth range {weapon_on}/{weapon_all}"
-    if arms_ranged:
-        # The arms' own visual (the lower body has no depth range of its own) and the pistol's share the range
-        assert 0 < arms_on, f"{name}: the arms draw without the depth range ({arms_on}/{arms_all})"
-        print(f"ok  {name}: the arena pistol's kit fills the 81 slots; arms and pistol share the depth range")
-    else:
-        assert arms_all and arms_on == 0, f"{name}: arms depth range {arms_on}/{arms_all}, expected none"
-        print(f"ok  {name}: the arena pistol's kit fills the 81 slots; the arms are left without the depth "
-              f"range, the pistol with it (the original's order)")
+    # The arms' own visual (the lower body has no depth range of its own) and the pistol's share the range
+    assert 0 < arms_on, f"{name}: the arms draw without the depth range ({arms_on}/{arms_all})"
+    print(f"ok  {name}: the arena pistol's kit fills the 81 slots; arms and pistol share the depth range")
 
 
 def main():
@@ -98,7 +95,7 @@ def main():
         check("shotgun", shotgun, SHOTGUN)
 
         ladder = run(root / "ladder", *LADDER, "--give", "WPN_ShotGun01_Entity", *common)
-        check("ladder capture, slot = instance", ladder, SHOTGUN, arms_ranged=False)
+        check("ladder capture, slot = instance", ladder, SHOTGUN)
 
         apart = run(root / "apart", *LADDER_APART, *common)
         check("ladder capture, slot != instance", apart, SHOTGUN)
