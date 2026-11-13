@@ -42,7 +42,7 @@ The headless mode takes the same variables; `ZOMBI --headless ... --debug-text` 
 | Cheat | hands it to the Cheat page (`0x10123040`) | yes |
 | Restart | `GF+0xD8 = 0`, `+0xD9 = 1`, `WOR_Reinit` (`0x10123C00`) | yes |
 
-State `0xD` (`0x10123110`, "PAUSE" with Resume / Restart / Quit, grey, drawn with the engine's text, "Debug (Back)" when the four shoulders `0x10 | 0x20 | 0x40 | 0x80` are held, then event `0xD` to the list) is reached only by the machine's event `0xC`, which nothing posts on this machine: **not reachable**, not built.
+State `0xD` (`0x10123110`, "PAUSE" with Resume / Restart / Quit, grey, drawn with the engine's text, "Debug (Back)" when the four shoulders `0x10 | 0x20 | 0x40 | 0x80` are held, then event `0xD` to the list) is reached only by the machine's event `0xC`, which no caller found posts to this machine (`0x1019D315` posts a `0xC` to a machine not identified): **not reachable** [I], not built.
 
 **The Debug pages** (`0x10121C60` top, then `0x10120FB0`, `0x10121930`, `0x10121A40`, `0x10121B50`, `0x10121D90` for the pages; labels `0x10122500`, values `0x101221C0`, actions `0x10122740`, header "Pause" / "Pause -> Debug", rows y from 0.3, 0.06 apart, label x 0.2, value x 0.6; B goes back one page):
 
@@ -67,7 +67,7 @@ State `0xD` (`0x10123110`, "PAUSE" with Resume / Restart / Quit, grey, drawn wit
 | `m_CheatMode_Buddha` | `+0x106C` | the same functions, plus `0x10243BC0` (`MapOverwriter.m_Cheat_Buddha +0x161` sets it; no shipped overwriter does) | health at least 1; falls leave 1 hp; grabs and death as God | yes (`buddha`) |
 | `m_CheatMode_Invisible` | `+0x106D` | none | nothing (the console's `notarget` has no DLL counterpart) | flag only |
 | `m_CheatMode_SwitchWeapon` | `+0x106E` | none (the Cheat page sets it on opening) | nothing | flag only |
-| `m_CheatMode_Fly` | `+0x106F` | `0x101242A0` <- `0x100DD180` (LB + RB held) <- `0x100EC380` (a selector over the Cheat menu's list at `+0x64`, 3 lines of STR text, which nothing fills: the list is empty), `0x100F1A90`, `0x10102830`, `0x100E2350` | with the pad combination the movement/scanner/weapon controller tests are skipped; no teleport target exists | flag only, **not built** (pad combination, empty list) |
+| `m_CheatMode_Fly` | `+0x106F` | `0x101242A0` <- `0x100DD180` (LB + RB held) <- `0x100EC380` (a selector over the Cheat menu's list at `+0x64`, 3 lines of STR text, which nothing fills: the list is empty), `0x100F1A90`, `0x10102830`, `0x100E2350` | with the pad combination (action group 19) `0x100E2350` reports the scanner key as not held, and the selector (`0x100EC380`), the weapon controller (`0x100F1A90`) and the scanner behaviour (`0x10102830`) test it too; no teleport target exists | flag only, **not built** (pad combination, empty list) |
 | `m_CheatMode_AmmoUnlimited` | `+0x1070` | 28 weapon functions (`0x100533B0`, `0x100533F0`, `0x10053A70`, `0x100541A0`, `0x10054210`, `0x100542C0`, `0x100550F0`, `0x10055FB0`, `0x100560E0`, `0x10056400`, `0x10056E20`, `0x10058F90`, `0x100DD410`, `0x1020CA20` ...) | the clip reads capacity - 1 (at least 1), the reserve -1, nothing writes the clip | yes (`ammo`) |
 | `m_CheatMode_ForcePerk` | `+0x1071` | none | nothing | flag only |
 | `m_CheatMode_AdrenalinUnlimited` | `+0x1072` | none | nothing | flag only |
