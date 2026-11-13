@@ -4,6 +4,7 @@
 // docs/formats/material.md, Material animation instances.
 #include <algorithm>
 
+#include "core/inline_vec.h"
 #include "k3d/material_anim/material_anim_commands.h"
 #include "k3d/visual/visual_modifier.h"
 #include "obj/game_object.h"
@@ -71,7 +72,7 @@ void VisualModifier::zd_RenderUpdate(f32 dt) {
     const std::vector<u32>* mat = materialList();
     if (!mat || mat->empty()) return;
     const u32 last = u32(mat->size() - 1);
-    std::vector<const MatAnimInstance*> done;
+    core::InlineVec<const MatAnimInstance*, 16> done;  // on the stack: a visual has a few instances
     for (u16 id : elementMaterials_) {
         MatAnimInstance* inst = matAnimFind(std::min<u32>(id, last));
         if (!inst || std::find(done.begin(), done.end(), inst) != done.end()) continue;

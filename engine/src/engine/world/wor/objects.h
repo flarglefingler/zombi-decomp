@@ -411,6 +411,12 @@ private:
     // list. Reapply that list at its next ViD_SectoUpdateApply even when the indices agree.
     bool sectorRefresh_ = false;
     std::vector<obj::GameObject*> level_;  // the level objects loadLevel and levelObject took in
+    // pass(): the objects by apply rank (the world's lists, 0x601010); the vectors keep their storage between passes
+    struct PassEntry {
+        obj::GameObject* object;
+        bool applied;  // applied at the pass's start, or made during it
+    };
+    std::vector<std::vector<PassEntry>> passLists_;
     // The per-kind lists of the objects' modifiers (object_lists.h), and what the sweeps build into: kept between
     // calls so that a frame in which nothing changed allocates nothing
     mutable ObjectLists lists_;

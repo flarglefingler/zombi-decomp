@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 
 // libmalloc's logging hook (the one malloc_history and the Allocations instrument hang on)
@@ -195,6 +196,15 @@ std::string symbolName(uintptr_t address) {
     std::free(demangled);
     // (the argument list only makes the line long)
     if (const size_t paren = name.find('('); paren != std::string::npos) name.resize(paren);
+    // ZD_BENCH_SITE_ADDRESSES=1: the frame's offset in its image after the name, for `atos` (a function without
+    // an exported name shows as the exported symbol before it)
+    static const bool addresses = std::getenv("ZD_BENCH_SITE_ADDRESSES") != nullptr;
+    if (addresses) {
+        char buffer[48];
+        const uintptr_t base = reinterpret_cast<uintptr_t>(info.dli_fbase);
+        std::snprintf(buffer, sizeof(buffer), "@0x%lx", static_cast<unsigned long>(address - base));
+        name += buffer;
+    }
     return name;
 }
 

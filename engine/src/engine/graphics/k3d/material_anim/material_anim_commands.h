@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <memory>
 #include <vector>
 
 #include "core/types.h"
@@ -16,11 +17,26 @@
 // again, 2, 3, 5, 6, 10 and 13, aren't mirrored.)
 namespace k3d {
 
+class MatAnimInstance;
+
 class zd_MatAnimCommands {
 public:
     // A message for the next render's start; `target` is the render instance it names, so a render
     // instance that goes before then takes its messages with it (forget)
-    void post(const void* target, std::function<void()> command) { pending_.push_back({target, std::move(command)}); }
+    void post(const void* target, std::function<void()> command) {
+        Message m;
+        m.target = target;
+        m.command = std::move(command);
+        pending_.push_back(std::move(m));
+    }
+    // The sets the scripts and the AI make every frame (4 SetFloat, 7 SetInt, and SetFloat4), as messages of their own
+    // that hold the instance and the values (a std::function would allocate for each); `instance` is the target.
+    void postSetFloat(std::shared_ptr<MatAnimInstance> instance, u32 level, u32 param, f32 value);
+    void postSetFloat4(std::shared_ptr<MatAnimInstance> instance, u32 level, u32 param, const f32 value[4]);
+    void postSetInt(std::shared_ptr<MatAnimInstance> instance, u32 level, u32 param, i32 value);
+    // A message to a function with three words, for the generators' (the shape sprite generator's rate and switch)
+    using WordsFunction = void (*)(void* context, u32 a, u32 b, u32 c);
+    void postWords(const void* target, WordsFunction function, void* context, u32 a, u32 b, u32 c);
     // 0xB60CF0: every message, in the order they were posted
     void run();
     void forget(const void* target);
@@ -28,10 +44,19 @@ public:
 
 private:
     struct Message {
-        const void* target;
-        std::function<void()> command;
+        enum class Kind : u8 { Call, SetFloat, SetFloat4, SetInt, Words };
+        const void* target = nullptr;
+        Kind kind = Kind::Call;
+        std::function<void()> command;               // Call
+        std::shared_ptr<MatAnimInstance> instance;   // the sets: kept until the message has run
+        u32 level = 0, param = 0;
+        f32 floats[4] = {};
+        i32 integer = 0;
+        WordsFunction function = nullptr;  // Words: function(context, level, param, integer as words)
+        void* context = nullptr;
     };
     std::vector<Message> pending_;
+    std::vector<Message> spare_;  // run()'s list, emptied: its storage is the next frame's pending_
 };
 
 }  // namespace k3d

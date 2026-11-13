@@ -875,6 +875,18 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
                 core::Vec3 camUp, core::Vec3 camForward, std::vector<ParticleVertex>& vertices,
                 std::vector<ParticleBatch>& batches) {
     const core::Vec3 toCamera = camForward * -1.0f;
+    // (the vertices this call adds, counted first: the list grows once instead of by doubling)
+    size_t quads = 0;
+    for (const ParticleSystem* sp : systems)
+        for (const Emitter& e : sp->emitters) {
+            if (e.particles.empty() || !e.materialKey || e.def->renderType == 2) continue;
+            const EmitterDef& d = *e.def;
+            const bool multi = d.quadPoints.size() >= 2 && !(d.parFlags & ParFlags::kSinglePoint);
+            quads += e.particles.size() * (multi ? d.quadPoints.size() : 1);
+        }
+    if (quads) vertices.reserve(vertices.size() + 4 * quads);
+    // (the particles of one emitter in drawing order: kept between calls)
+    static thread_local std::vector<const Particle*> order;
     for (const ParticleSystem* sp : systems) {
         const ParticleSystem& sys = *sp;
         for (const Emitter& e : sys.emitters) {
@@ -888,7 +900,7 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
             // Each emitter is its own render instance, walked in element order (0x5381E0): sorting the
             // batches by the system's position keeps that order inside a system.
             b.center = sys.position;
-            std::vector<const Particle*> order;
+            order.clear();
             order.reserve(e.particles.size());
             for (const Particle& p : e.particles) order.push_back(&p);
             if (d.parFlags & ParFlags::kSort) {  // back to front
