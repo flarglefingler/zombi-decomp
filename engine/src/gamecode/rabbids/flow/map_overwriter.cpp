@@ -5,6 +5,7 @@
 
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/level_manager.h"
 #include "rabbids/managers/weather_manager.h"
@@ -33,6 +34,7 @@ MapOverwriter::MapOverwriter(const reflx::View& values) {
     gameModeType_ = values.i32Field("m_GameModeType").value_or(0);
     lifePool_ = values.i32Field("m_LifePool").value_or(-2);
     displayDPadInterface_ = values.boolField("m_displayDPadInterface").value_or(false);
+    cheatBuddha_ = values.boolField("m_Cheat_Buddha").value_or(false);
 }
 
 bool MapOverwriter::priorityTake() {
@@ -71,8 +73,12 @@ void MapOverwriter::zd_Init() {
         pm->forceUseNetworkPlayerSet(true);  // +0x44 = 1
         pm->hudFlagsSet((pm->hudFlags() & ~2u) | (displayDPadInterface_ ? 2u : 0u) | 4u);  // +0x11E8
     }
+    // 0x10243F4A: m_Cheat_Buddha (+0x161) sets the Universe's Buddha cheat (+0x106C); no shipped
+    // MapOverwriter has it (the 74 of the data and the class default are 0)
+    if (cheatBuddha_)
+        if (Universe* universe = Universe::instance()) universe->cheats().buddha = true;
     // (m_AIDirector_IsUsed's 0x1029F290, slib::ai's sound propagation and GMat debug, the game
-    // manager's +0x30 (m_LifePool unless -2) and +0x34 (m_MapType), the Buddha cheat (U+0x106C))
+    // manager's +0x30 (m_LifePool unless -2) and +0x34 (m_MapType))
     // The weather state is the MapOverwriter's three-way call at 0x10243D30.
     if (WeatherManager* weather = WeatherManager::instance()) weather->stateSet(weatherState_);
     g_mapType = mapType_;  // DAT_1035EC94

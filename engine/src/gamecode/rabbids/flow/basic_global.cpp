@@ -19,6 +19,11 @@ BasicGlobal::~BasicGlobal() {
 
 BasicGlobal* BasicGlobal::instance() { return g_basicGlobal; }
 
+void BasicGlobal::zd_Update(f32 dt) {
+    // 0x1018DE90
+    menus_.update(dt);
+}
+
 void BasicGlobal::zd_Reset() {
     // 0x1018DF00 (also 0x1018DE10's attach): the referenced font object's
     // first visual supplies STR's material in a played session.

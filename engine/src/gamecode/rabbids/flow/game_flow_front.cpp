@@ -93,7 +93,8 @@ void zd_GameFlow::mainMenuUpdate(f32 dt) {
         volumeRestore();
         if (u && !u->saves().busy()) {
             mode_ = mainMenu_.newGame() ? 0 : (u->saves().newCharacter() ? 2 : 1);
-            loadFlagD8_ = loadFlagD9_ = false;
+            loadFlagD8_ = mainMenu_.developerList();  // +0xD8 from the menu's +0xB4 (the map launcher's)
+            loadFlagD9_ = false;
             stateToLoad_ = mainMenu_.stateToLoad();
             mapId_ = mainMenu_.mapToLoad();
             post(9);

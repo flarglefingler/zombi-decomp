@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "rabbids/dialog/dialog_manager.h"
+#include "rabbids/flow/developer_menus/debug_text.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/loading_manager.h"
@@ -221,9 +222,9 @@ void zd_GameFlow::loadingEndExit() {
 }
 
 void zd_GameFlow::loadingEndUpdate() {
-    // 0x1019DA00: 1.5 s after the enter the texts' flags once (+8); ("LOADING...", the debug text
-    // DAT_10397C88 vt+0x18: not mirrored); once loaded (+1): the save's restore (0x101BE4F0), event 0xA
-    // posted, WOR_Reinit
+    // 0x1019DA00: 1.5 s after the enter the texts' flags once (+8); "LOADING..." with the developer
+    // text printer (DAT_10397C88 vt+0x18, ZD_DEBUG=menu); once loaded (+1): the save's restore (0x101BE4F0),
+    // event 0xA posted, WOR_Reinit
     if (!loadingEndShown_ && g_AIFunctionTable->TIME_Elapsed(loadingEndTime_, 1.5f)) {
         displayDirty_ = displayDirty_ || !(display18_ && display20_ && !display19_);
         display18_ = true;
@@ -232,6 +233,7 @@ void zd_GameFlow::loadingEndUpdate() {
         display20_ = true;
         loadingEndShown_ = true;
     }
+    DebugText::print(0.5f, 0.05f, 0xFFFFFFFF, "LOADING...");
     if (loaded_) {
         if (SaveManager* sm = saveManager()) sm->restore();
         post(0xA);
@@ -426,9 +428,13 @@ void zd_GameFlow::frontEndLoadEnter() {
 
 void zd_GameFlow::frontEndLoadUpdate() {
     // 0x1019D6A0 -> 0x1019F950: leave only after the outgame state and
-    // pending profile operations finish.
+    // pending profile operations finish; until then "LOADING OUTGAME MAP..." with the developer text printer
     Universe* u = Universe::instance();
-    if (u && u->loading().isLoaded(u->loading().outgameWog()) && !u->saves().busy()) post(7);
+    if (u && u->loading().isLoaded(u->loading().outgameWog()) && !u->saves().busy()) {
+        post(7);
+        return;
+    }
+    DebugText::print(0.5f, 0.05f, 0xFFFFFFFF, "LOADING OUTGAME MAP...");
 }
 
 void zd_GameFlow::frontEndLoadExit() {

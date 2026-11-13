@@ -145,7 +145,8 @@ zd_GameFlow::zd_GameFlow() {
     m.transitionAdd(kPause, kFrontEndLoad, 0x14);
     m.transitionAdd(kPause, kBackpackPause, 0xE);
     m.transitionAdd(kPause, kOverlay, 0x12);
-    state(kBackpackPause, kInSession, {}, {}, {});  // [I] 0x1019D010 / 0x1019D060 / 0x1019CFE0
+    state(kBackpackPause, kInSession, [this](f32) { debugPauseEnter(); }, [this](f32) { debugPauseExit(); },
+          [this](f32) { debugPauseUpdate(); });  // 0x1019D010 / 0x1019D060 / 0x1019CFE0: the developer pause
     m.transitionAdd(kBackpackPause, kPlay, 0x13);
     m.transitionAdd(kBackpackPause, kFrontEndLoad, 0x14);
     state(kInGameMenu, kInSession, {}, {}, {});  // [I] 0x1019CFC0 / 0x1019CFD0 / 0x1019CFA0

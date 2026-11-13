@@ -8,6 +8,7 @@
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/hud/hud.h"
+#include "rabbids/interfaces.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/missions/mission_manager.h"
 #include "rabbids/player/player_manager.h"
@@ -153,6 +154,53 @@ bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool mer
         e.duration = e.kind == 0 ? missionDeactivationDuration_ : objectiveDeactivationDuration_;
     }
     return e.duration < e.time;
+}
+
+void MissionManager::treeDisplay() {
+    // 0x102E61F0(dt, 1) with m_displayTree (+0x64): the missions and their objectives as engine text,
+    // from y = 0.1, 0.06 a line: a title (x 0.03), each mission (x 0.09, scale 0.8: green validated,
+    // white active, grey otherwise) and its objectives (x 0.15, scale 0.6, the same colours), each with
+    // its number and its line of the mission texts ("%d : %s"). Live on PC in retail whenever the
+    // field is set (the data and the class defaults leave it 0); ZD_DEBUG_DISPLAYS=missiontree sets it
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const auto line = [&](const char16_t* style, f32 x, f32 y, const char16_t* tag, i32 number, const std::string& text) {
+        const core::Vec3 at{x, y, 0};
+        const i64 index = ai.STR_DisplayViewport_W(style, &at, 0, 0);
+        ai.STR_InsText_W(index, -1, tag);
+        char utf8[512];
+        std::snprintf(utf8, sizeof(utf8), "%d : %s", number, text.c_str());
+        std::u16string wide;
+        for (const char* p = utf8; *p; ++p) wide += char16_t(static_cast<unsigned char>(*p));
+        ai.STR_InsText_W(index, -1, wide.c_str());
+    };
+    f32 y = 0.1f;
+    {
+        const core::Vec3 at{0.03f, y, 0};
+        ai.STR_DisplayViewport_W(u"/S1.5//CFFFFFFFF/MISSION MANAGER DEBUG DISPLAY", &at, 0, 0);
+    }
+    y += 0.06f;
+    for (size_t i = 0; i < missions_.size(); ++i) {
+        const s_mission& m = missions_[i];
+        y += 0.06f;
+        const std::string text = missionText(m.oasisRankName);
+        if (m.validated) {
+            line(u"/S0.8/", 0.09f, y, u"/CFF00FF00/MISSION ", i32(i), text);
+            continue;
+        }
+        if (!m.active) {
+            line(u"/S0.8/", 0.09f, y, u"/CFF777777/MISSION ", i32(i), text);
+            continue;
+        }
+        line(u"/S0.8/", 0.09f, y, u"/CFFFFFFFF/MISSION ", i32(i), text);
+        for (size_t j = 0; j < m.objectives.size(); ++j) {
+            const s_objective& o = m.objectives[j];
+            y += 0.06f;
+            const std::string otext = missionText(o.oasisRankText);
+            if (o.validated) line(u"/S0.6//CFF00FF00/OBJECTIVE ", 0.15f, y, u"", i32(j), otext);
+            else if (o.active) line(u"/S0.6//CFFFFFFFF/OBJECTIVE ", 0.15f, y, u"", i32(j), otext);
+            else line(u"/S0.6//CFF777777/OBJECTIVE ", 0.15f, y, u"", i32(j), otext);
+        }
+    }
 }
 
 void MissionManager::displayUpdate(f32 dt) {

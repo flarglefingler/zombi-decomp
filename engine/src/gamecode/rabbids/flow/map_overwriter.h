@@ -58,6 +58,7 @@ private:
     i32 gameModeType_ = 0;      // +0x158
     i32 lifePool_ = -2;         // +0x15C m_LifePool (-2: unchanged)
     bool displayDPadInterface_ = false;  // +0x160
+    bool cheatBuddha_ = false;           // +0x161 m_Cheat_Buddha
     bool applies_ = false;      // +0x4F0
 };
 

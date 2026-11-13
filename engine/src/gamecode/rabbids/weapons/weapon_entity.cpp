@@ -682,7 +682,7 @@ void Weapon_Entity::shotCounted() {
     // game player's actor's weapon in use, the inventory's equipped slot too (0x1024A2E0,
     // docs/gameplay/inventory.md 5); the HUD's reload state (0x10053DB0)
     successfulShots_++;
-    if (clipCapacity_ != -1) {
+    if (!ammoCheat() && clipCapacity_ != -1) {  // (no round is taken with the unlimited ammunition)
         clip_ = clip_ - 1 < 0 ? -1 : clip_ - 1;
         if (PlayableActor* pa = owner_ ? dynamic_cast<PlayableActor*>(owner_->zd_PlayableGet()) : nullptr;
             pa && pa->player() && pa->weaponInUse() == this)

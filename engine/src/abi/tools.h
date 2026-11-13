@@ -120,6 +120,13 @@ struct zd_PlayerState {
     i32 sweepHits = 0;
 };
 
+// One line of the developer features' text: x and y fractions of the screen, ARGB, the text
+struct zd_DebugTextLine {
+    f32 x = 0, y = 0;
+    u32 argb = 0xFFFFFFFF;
+    char text[120] = {};
+};
+
 // A stimulus a weapon's shot emitted (0x10295490's call; the interest manager isn't mirrored).
 struct zd_StimulusInfo {
     core::Vec3 position;
@@ -712,6 +719,17 @@ public:
     // The game flow's current (leaf) state (rabbids/flow/game_flow.h: 0x14 in play), -1 without the
     // universe.
     virtual i32 zd_FlowStateGet() = 0;
+    // The developer features (ZD_DEBUG, docs/debug_features.md). The DLL's developer menus draw with a
+    // text printer the retail game never sets (DAT_10397C88); the window draws the last frame's lines.
+    // Opens the developer pause (the game flow's event 0xE, which nothing in retail posts): false
+    // outside play and the pause
+    virtual bool zd_DebugMenuOpen() = 0;
+    // A key the window saw while the menus are up: a DebugInput button (rabbids/flow/developer_menus)
+    virtual void zd_DebugMenuKey(i32 button) = 0;
+    // Whether a developer menu holds the screen
+    virtual bool zd_DebugMenuActive() = 0;
+    // The text printed in the last frame, at most `max` lines into `out`; how many
+    virtual i32 zd_DebugTextGet(struct zd_DebugTextLine* out, i32 max) = 0;
     // Headless save checks: a slot read before the session's first frame, and the bed's normal
     // callback path at a scripted frame. These calls are tools-only; the game uses its menu and
     // interactive-object manager.

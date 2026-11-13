@@ -14,7 +14,7 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter)
 
 # The base code both sides compile in (the DLL imports only system DLLs, so LyN's base code is
 # linked into it as well): types, byte readers, math, logging, the random table.
-add_library(zd_core STATIC src/core/log.cpp src/core/random.cpp src/core/fatal.cpp)
+add_library(zd_core STATIC src/core/log.cpp src/core/random.cpp src/core/fatal.cpp src/core/debug_switches.cpp)
 
 # The gamecode's include root: only src/abi, src/core, src/gamecode/reflx and src/gamecode/rabbids,
 # so the gamecode and its reflection reader can't include an engine or host module
@@ -662,6 +662,15 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/weather_manager.cpp
   src/gamecode/rabbids/managers/outgame_manager.cpp
   src/gamecode/rabbids/flow/basic_global.cpp
+  src/gamecode/rabbids/flow/main_menu/main_menu_launcher.cpp
+  src/gamecode/rabbids/flow/cheat_modes.cpp
+  src/gamecode/rabbids/flow/cheat_gate.cpp
+  src/gamecode/rabbids/flow/game_flow_debug_pause.cpp
+  src/gamecode/rabbids/flow/developer_menus/debug_text.cpp
+  src/gamecode/rabbids/flow/developer_menus/debug_input.cpp
+  src/gamecode/rabbids/flow/developer_menus/developer_menus.cpp
+  src/gamecode/rabbids/flow/developer_menus/debug_menu.cpp
+  src/gamecode/rabbids/flow/developer_menus/cheat_menu.cpp
   src/gamecode/rabbids/gpe/interactive_objects_manager.cpp
   src/gamecode/rabbids/gpe/interactive_objects.cpp
   src/gamecode/rabbids/gpe/mover/ai_mover.cpp
@@ -1215,6 +1224,8 @@ foreach(target zd_play zd_dump zd_scene zd_sound zd_physics zd_fire zd_nav zd_sc
 endforeach()
 # The developer console (ours, not the game's; docs/devconsole.md), built into ZOMBI only.
 include(src/host/devconsole/devconsole.cmake)
+# The retail game's own developer features (ZD_DEBUG): their keys and text in the window.
+include(src/host/debugfeatures/debugfeatures.cmake)
 # Shaders: laid out like the game's Shaders/ folders (docs/engine.md, Shaders). Like the game,
 # which compiles each .fx on its own, each .metal file becomes its own library,
 # shaders/<dir>/<name>.metallib in ZOMBI.app's Contents/Resources, so files can reuse entry-point names

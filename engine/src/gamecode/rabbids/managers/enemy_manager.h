@@ -130,6 +130,8 @@ private:
     // ms_MaxNonCheapCadaverCount aren't, else full; (the multiplayer's auto-death, 0x10254BE0 with
     // 0x10254C00: the game flags' bit 6, [I] clear)
     void cadaversUpdate();
+    // The Universe's m_DebugMode_EnemyCount text (0x10292D70's tail): the counts of the lists
+    void countsDisplay() const;
     // 0x102902C0 (MSVC's std::sort: an insertion sort, 0x1028FD60, up to 32 entries) with
     // 0x10291710: the nearer to a player first (0x102DB110), a cheap one's distance × 1.1; an entry
     // without an actor compares first. [I] Past 32 entries the introsort's partitions aren't
@@ -163,6 +165,7 @@ private:
     u32 registrations_ = 0;     // +0x278
     u32 ragdolls_ = 0;          // +0x298
     u32 ragdollMax_ = 0;        // +0x29C
+    u32 cadaversFull_ = 0;      // the cadavers not made cheap by the last pass (0x10292D70's local_14)
 };
 
 }  // namespace rabbids

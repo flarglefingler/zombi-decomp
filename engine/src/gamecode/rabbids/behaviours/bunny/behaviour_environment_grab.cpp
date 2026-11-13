@@ -9,6 +9,7 @@
 #include "rabbids/behaviours/player/behaviour_paired_player.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/entity/entity_command.h"
+#include "rabbids/flow/cheat_gate.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/gpe/crouch_area.h"
 #include "rabbids/gpe/ladder.h"
@@ -28,9 +29,9 @@ void excludeGrabCollision(Actor& actor, bool grabbing) {
 }
 
 bool hitImmune(const PlayableActor& player) {
-    // 0x101242B0: the first-person puppet ignores pafs. See T40 for the unmirrored debug flags.
-    const Puppet* puppet = player.puppet();
-    return puppet && puppet->zd_PafImmune();
+    // 0x101242B0 (m_CheatMode_God or the first-person puppet ignoring pafs) or m_CheatMode_Buddha, as
+    // 0x100A3C50, 0x100A4800 and 0x100A4D90 test them
+    return zd_CheatSpared(player.puppet());
 }
 
 f32 ladderFallScale(const Puppet& puppet, i32 generic, f32 baseZ) {

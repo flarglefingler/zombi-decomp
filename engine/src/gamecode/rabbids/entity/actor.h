@@ -57,8 +57,8 @@ public:
     // vt+0xE0 (0x10255280): the health set (head health +0x1B8 with `head` and m_UseHeadHealth),
     // at least 0. With a playable actor (vt+0x12C) first: in a protected state (0x101242B0) not
     // below the current value, else at least 1 with the game flow's +0x106C; with `notify`, the
-    // hurt feedback (0x102558A0: the pad's m_Rumble_Hit). [I] The game flow's flags (+0x106B,
-    // +0x106C) are taken as 0 (docs/deviations.md T12) and there's no pad.
+    // hurt feedback (0x102558A0: the pad's m_Rumble_Hit). The Universe's m_CheatMode_God / _Buddha
+    // (+0x106B, +0x106C) are off in retail; ZD_CHEATS and the developer menus set them (docs/debug_features.md).
     virtual void healthSet(f32 value, bool head, bool notify);
     // 0x1019A350: alive (+0x1B4 > 0)
     bool alive() const { return health_ > 0.0f; }

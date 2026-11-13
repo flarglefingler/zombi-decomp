@@ -1,8 +1,11 @@
 #pragma once
 
 #include <memory>
+#include <string>
+#include <vector>
 
 #include "abi/ai_model.h"
+#include "rabbids/flow/cheat_modes.h"
 #include "reflx/reflection.h"
 
 // rabbids::Universe (hash 0xCDD56B2C, 0x113C bytes; registration 0x1018F890, constructor 0x1018F370,
@@ -54,7 +57,21 @@ public:
     // version; the options menu's item 7 toggles it, 0x101A9BF0): the dialogues' subtitles hidden
     // (0x102988A0). [I] No profile or options menu here: the constructor's 1, English voices with English
     // texts; the tools' --subtitles clears it as the menu would
-    bool ammoUnlimited() const { return ammoUnlimited_; } // +0x1070 m_CheatMode_AmmoUnlimited
+    bool ammoUnlimited() const { return cheats_.ammoUnlimited; } // +0x1070 m_CheatMode_AmmoUnlimited
+    // The developer flags (+0x1068..+0x108C): all off in retail; the DLL's developer menus and
+    // ZD_CHEATS / ZD_DEBUG_DISPLAYS set them (docs/debug_features.md)
+    CheatModes& cheats() { return cheats_; }
+    const CheatModes& cheats() const { return cheats_; }
+    // +0x113A: the top menu's MAP LAUNCHER row and its action 4 (0x101ADC40, 0x101ADD70). 0x1018F370
+    // clears it and no code sets it; ZD_MAP_LAUNCHER sets it ([I], docs/deviations.md T346)
+    bool mapLauncher() const { return mapLauncher_; }
+    // The level list the launcher shows (m_missionList, +0x40/+0x44: rabbids::mapLauncherParams
+    // {m_wogKey, m_wogName}) in the data's order
+    struct MapLauncherEntry {
+        u32 wogKey = 0;
+        std::string name;
+    };
+    const std::vector<MapLauncherEntry>& mapLauncherList() const { return mapLauncherList_; }
     // +0x1139 (0x1018F507: the boot environment's territory, bootEnvironment::Interface vt+0x18, is 2).
     // The PC's reports -1, read as 1 (docs/gameplay/gore.md 10), so this is false: Test_IsJapanVersion's
     // (0x10030DA0) answer
@@ -69,7 +86,9 @@ private:
     u32 loadingCine_ = 0, introCine_ = 0;
     f32 minimumSavingDisplayDuration_ = 0;
     f32 deadZonesPercentage_ = 0;  // +0x1090 m_ControlTweaks_DeadZonesPercentage
-    bool ammoUnlimited_ = false;
+    CheatModes cheats_;
+    bool mapLauncher_ = false;
+    std::vector<MapLauncherEntry> mapLauncherList_;
     bool japanVersion_ = false;  // +0x1139
     bool subtitlesOff_ = true;  // +0x10D5
 };

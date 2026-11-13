@@ -292,6 +292,7 @@ int headlessMain(int argc, char** argv) {
     bool reports = false;  // --reports: the puppet DYN's spheres and kept contact reports
     bool playerZombieRows = false;  // --player-zombie: the previous survivor's zombie (John Doe)
     bool hud = false;
+    bool debugTextLog = false;  // --debug-text: the developer features' text (ZD_DEBUG), when it changes
     bool doors = false;
     std::string skinPlacementFilter;  // --skin-placement NAME: actual skinned draw transform
     bool navActors = false;  // --nav-actors: moving mesh frames, projection and path points
@@ -1000,6 +1001,8 @@ int headlessMain(int argc, char** argv) {
             playerZombieRows = true;
         } else if (a == "--hud") {
             hud = true;
+        } else if (a == "--debug-text") {
+            debugTextLog = true;
         } else if (a == "--rumble") {
             rumble = true;
         } else if (a == "--torch") {
@@ -2917,6 +2920,25 @@ int headlessMain(int argc, char** argv) {
     // After each frame: the logs of what it did, and (with `rows`, the script's frames) the rows due
     auto afterFrame = [&](u32 frame, bool rows) {
         if (rows) printFlow(i32(frame));
+        if (rows && debugTextLog) {
+            // The text the developer menus and displays printed in the last frame, one row per line, only
+            // when it differs from the one before
+            static std::string previous;
+            zd_DebugTextLine lines[256];
+            const i32 n = player.debugTextGet(lines, 256);
+            std::string text;
+            for (i32 i = 0; i < n; ++i)
+                text += core::format("%6u debug text %.2f,%.2f %08X %s\n", frame, lines[i].x, lines[i].y, lines[i].argb,
+                                     lines[i].text);
+            std::string key;
+            for (i32 i = 0; i < n; ++i)
+                key += core::format("%.2f,%.2f %08X %s\n", lines[i].x, lines[i].y, lines[i].argb, lines[i].text);
+            if (key != previous) {
+                if (n == 0) std::printf("%6u debug text (none)\n", frame);
+                std::printf("%s", text.c_str());
+                previous = key;
+            }
+        }
         if (rows && corpseRows && frame % u32(std::max(1, every)) == 0) {
             const auto corpses = player.corpses();
             std::printf("%6u %7.3f corpses %zu\n", frame, frame * dt, corpses.size());

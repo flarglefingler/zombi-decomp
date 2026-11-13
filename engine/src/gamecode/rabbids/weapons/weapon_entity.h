@@ -159,27 +159,31 @@ public:
     // waiting in state 0xE: only for m_Reload_OneByOne; [I] the flags are 0)
     void shotEnd() { machine_.dispatch(9); }
     i32 clip() const { return clip_; }  // +0x4B4
+    // The unlimited ammunition (m_CheatMode_AmmoUnlimited, +0x1070: off in retail; DAT_10379DEC +0x40
+    // present): the tests below read the clip as the capacity less 1, at least 1, and the writes to
+    // it (a shot, a reload, rounds added) do nothing (docs/debug_features.md)
+    static bool ammoCheat();
     // Tools only (docs/deviations.md 7, ZOMBI --headless --give NAME,clip): the clip set, at most its
     // capacity; nothing for an endless clip
     void zd_ClipSet(i32 n) {
         if (clipCapacity_ != -1) clip_ = n < 0 ? 0 : n < clipCapacity_ ? n : clipCapacity_;
     }
-    // 0x10051000: n rounds into the clip, at most its capacity (nothing for an endless clip; the
-    // unlimited ammunition, [I] off), then the HUD's state (0x10053DB0): the inventory's ammunition
+    // 0x10051000: n rounds into the clip, at most its capacity (nothing for an endless clip or with
+    // the unlimited ammunition), then the HUD's state (0x10053DB0): the inventory's ammunition
     // dropped onto the weapon's slot (0x101F3EA0)
     void roundsAdd(i32 n) {
         n += clip_;
-        if (clipCapacity_ != -1) clip_ = n < clipCapacity_ ? n : clipCapacity_;
+        if (!ammoCheat() && clipCapacity_ != -1) clip_ = n < clipCapacity_ ? n : clipCapacity_;
         hudStateUpdate();
     }
-    // 0x100533B0: the ammunition the HUD shows, the clip (+0x4B4). [I] The unlimited ammunition
-    // (DAT_10379DEC +0x40 with the universe's +0x1070: the capacity − 1, at least 1) is off
-    i32 ammunition() const { return clip_; }
+    // 0x100533B0: the ammunition the HUD shows, the clip (+0x4B4); with the unlimited ammunition the
+    // capacity less 1, at least 1
+    i32 ammunition() const { return ammoCheat() ? (clipCapacity_ - 1 > 1 ? clipCapacity_ - 1 : 1) : clip_; }
     // +0x4B0: the clip's capacity, m_Projectile_ClipCapacity (_Perk with the capacity perk) from the
     // init's and the perks' pass (0x10059B80, 0x10054F80)
     i32 clipCapacityNow() const { return clipCapacity_; }
-    // 0x10053A70: an endless clip (+0x4B0 −1; or the unlimited ammunition, [I] off)
-    bool clipEndless() const { return clipCapacity_ == -1; }
+    // 0x10053A70: an endless clip (+0x4B0 −1; or the unlimited ammunition)
+    bool clipEndless() const { return ammoCheat() || clipCapacity_ == -1; }
     // vt+0x130 (0x100510F0): state 9 active (ready)
     bool ready() const { return machine_.active(9); }
     // vt+0x138 (0x10054330): state 10 active (a shot)
@@ -193,7 +197,7 @@ public:
     // +0x634: the list the burst's tail (item 3, behaviour 0x20's stop 0x1025E690) plays into
     zd_SoundInstanceList& tailSoundList() { return tailSound_; }
     // 0x100542C0: the clip is empty (no single-player cheat: +0x4B4 is 0 and the capacity isn't −1)
-    bool clipEmpty() const { return clip_ == 0 && clipCapacity_ != -1; }
+    bool clipEmpty() const { return ammunition() == 0 && !ammoCheat() && clipCapacity_ != -1; }  // 0x100542C0
     // 0x10057500: the weapon's matrix (+0x4D4): the weapon puppet's bone for its type (0x1005ED50)
     // or its object's matrix, else the entity's
     void matrixUpdate();

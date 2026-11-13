@@ -10,6 +10,7 @@
 #include "rabbids/behaviours/behaviour_table.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/flow/cheat_gate.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/entity/entity_command.h"
@@ -46,12 +47,9 @@ u32 nextUpdate() {
     return (m ? m->updates() : 0) + 1u;
 }
 
-// 0x101242B0 (the game flow's +0x106B, [I] 0, or player 0's first-person puppet ignoring pafs,
-// 0x10273FC0) or the game flow's +0x106C ([I] 0): the bite isn't lethal then
-bool spared(const PlayableActor& pa) {
-    const Puppet* p = pa.puppet();
-    return p && p->zd_PafImmune();
-}
+// 0x101242B0 (m_CheatMode_God, or player 0's first-person puppet ignoring pafs, 0x10273FC0) or
+// m_CheatMode_Buddha (+0x106C): the bite isn't lethal then
+bool spared(const PlayableActor& pa) { return zd_CheatSpared(pa.puppet()); }
 
 }  // namespace
 

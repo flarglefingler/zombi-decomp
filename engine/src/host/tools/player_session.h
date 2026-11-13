@@ -139,6 +139,16 @@ public:
     // The game flow's current state (-1 without the universe) and its events since the last call
     // (abi/tools.h)
     i32 flowState() const { return tools_->zd_FlowStateGet(); }
+    // The developer features (ZD_DEBUG, host/debugfeatures): the developer pause opened, a menu key
+    // pressed, whether a menu holds the screen and the last frame's text
+    bool debugMenuOpen() { return tools_->zd_DebugMenuOpen(); }
+    // The keys of the developer menus (ZD_DEBUG=menu) read off a frame's input: F10 or ] opens the
+    // developer pause (and leaves it), the arrows and W A S D, Return or Space, Backspace or Esc press the
+    // pad buttons the DLL's pages read ([I], docs/deviations.md T346)
+    void debugKeysFrame(const io::Input& input);
+    void debugMenuKey(i32 button) { tools_->zd_DebugMenuKey(button); }
+    bool debugMenuActive() { return tools_->zd_DebugMenuActive(); }
+    i32 debugTextGet(zd_DebugTextLine* out, i32 max) { return tools_->zd_DebugTextGet(out, max); }
     void saveContinueSet(u32 slot) { pendingContinue_ = slot; }
     void testSurvivalSet(bool on) { tools_->zd_TestSurvivalSet(on); }
     void testChickenSet(bool on) { tools_->zd_TestChickenSet(on); }
@@ -662,6 +672,7 @@ private:
     // that its instance goes before the library does
     fire::Localizer fireLocalizer_;
     void frameRun(f32 dt, const io::Input& input);
+    std::array<bool, 256> debugKeysPrev_{};  // the last frame's keys, for debugKeysFrame's presses
     // [I] The objects of a kit world whose AI is one of `classes`, loaded into the world (the game
     // loads the whole kit worlds; docs/deviations.md T10); how many.
     size_t loadKitObjects(const char* worldName, std::initializer_list<const char*> classes);
