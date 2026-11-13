@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "core/log.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/game_manager.h"
@@ -98,7 +99,26 @@ u32 PlayerManager::zoneAdd(f32 x0, f32 y0, f32 x1, f32 y1) {
         z.centre = {(x0 + x1) * 0.5f, (y0 + y1) * 0.5f, 0};
         return i;
     }
+    // All 128 taken: the caller keeps 0xFFFF as its zone, which nothing is ever in (the mouse then
+    // reaches none of the GamePad applications). A controller made afresh with each actor (below)
+    // can't run out; this says so if one ever does. [diagnostic, not the exe's; docs/known-bugs.md]
+    static u32 reported = 0;
+    if (reported++ < 3) LOG_WARN("rabbids::PlayerManager: all %u touch zones are in use: the mouse won't answer", kZones);
     return 0xFFFF;
+}
+
+void PlayerManager::controllerRenew() {
+    // 0x102DC1D0 (the actor's making, createPlayer) -> 0x102D90A0 -> 0x1019A870: the game player's
+    // controller is a new object (operator new 0x33B0, its zones all free by its constructor, no
+    // touch, the action set 0, 0x10196A90(0)) each time an actor is made, and the old one is
+    // deleted. The port's controller is the manager itself, so the state of that object is
+    // made again here: the touch and its 128 zones. The GamePad applications forget their zones with
+    // their own resets (the manager's 0x102AFD30, the inventory's 0x101FF8C0: "forgets them
+    // without freeing them", which the old controller's deletion made good), which the world's reinit runs
+    // before the next actor; before this, the zones those resets forgot stayed taken for good
+    // (nine a reinit, 128 in all: docs/known-bugs.md, the mouse on the GamePad's screen)
+    touch_ = zd_Touch{};
+    actionSetSet(0);  // 0x10196A90(0)
 }
 
 void PlayerManager::zoneRemove(u32 zone) {

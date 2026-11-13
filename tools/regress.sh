@@ -1007,6 +1007,13 @@ TEXTS=(
   "ressources_hub_scanned|ZOMBI --headless --wog M02_SupermarketSAS1 --drc-level 2,10 --mission activate,2,4,0.1 --teleport 0.3,-130.0,61.0,-4.2,90 --teleport 12,-114.0,67.03,0.2,270 --teleport 16,-72.81,83.6,0.5,270 --input 60~.;40~c;3~c~0,-10;257~c;300~.;120~.;40~c;10~c~0,-10;200~c;300~. --every 3000 --scanner --ressources"
   "inventory_carousel|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~.;1~V;60~.;1~V;60~.;1~C;60~.;1~C;60~.;1~C;60~. --every 50 --drc --hud"
   "inventory_mouse_hold|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~.;1~Esc;60~.;1~Esc;60~. --every 100 --mouse --drc"
+  # the controller is made afresh with each actor (deviations.md T345): the touch zones in use after a rebirth's reinit come back to the
+  # first life's count (9: the manager's six, the minimap's two, the inventory's whole-window zone), not 18 (nine leaked a reinit,
+  # and after about fourteen the backpack's drag and the mashing never got a zone)
+  "mouse_rebirth_zones|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --profile rebirth --start -11,-14.278,60.92,180 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;1000~. --every 100000 --mouse-zones"
+  "mouse_area_zones|ZOMBI --headless --wog M02_SupermarketSAS1 --opening --area-change M02_SupermarketSAS1toSupermarketEXT,15,6 --input 1500~. --every 100000 --mouse-zones"
+  # and the backpack's drag after the area change (the drag starts on the slot, 0 then 3; 24 zones in use with the backpack open)
+  "mouse_area_drag|ZOMBI --headless --wog M02_SupermarketSAS1 --opening --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --give-item 101,20,50 --area-change M02_SupermarketSAS1toSupermarketEXT,15,6 --input 900~.;1~Tab;100~pointer=0.431,0.522;10~LMB~pointer=0.431,0.522;10~LMB~pointer=0.530,0.608;3~pointer=0.530,0.608;20~pointer=0.480,0.608;10~LMB~pointer=0.480,0.608;10~LMB~pointer=0.480,0.522;3~pointer=0.480,0.522;20~pointer=0.480,0.522 --every 100000 --mouse-zones --inventory"
   # Tab after a loot: the loot's end (282) signals the first person (list 9001) on the third-person puppet, which the
   # swap back leaves off with that signal in its kit; at the backpack's kneel the puppet is the actor's again, its
   # signals ignored in the update it takes over in (0x10071CC0, +0x2F4) and its kit run in that pass (0x601010):

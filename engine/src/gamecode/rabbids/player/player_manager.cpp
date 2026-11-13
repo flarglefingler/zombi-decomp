@@ -624,6 +624,7 @@ bool PlayerManager::createPlayer() {
     // Slot 0's player (0x102D93A0's chain), which the actor points back to (+0x328).
     player_.dnaSet(saves->characterDna());
     player_.controller = this;
+    controllerRenew();  // 0x102D90A0: a new controller with its own touch and zones
     player_.actor = actor;
     actor->setPlayer(&player_);
     // 0x100E2BD0's front kick. (Its inventory and puppets are made at the spawn, spawn() below:

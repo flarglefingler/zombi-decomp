@@ -509,6 +509,7 @@ struct zd_DrcInfo {
     // the controller's touch (+0x33A8 flags, +0x29, +0x2C68) and its pointer shown (+0x33A4)
     u32 touchFlags = 0;
     bool touchDown = false, pointerShown = false;
+    u32 zonesUsed = 0;  // the controller's touch zones in use (of 128)
     f32 touchX = 0, touchY = 0;
     // the inventory application's screen: its selection (+0x878), the dragged entry (+0x854, from
     // the loot +0x85C), the quick slots (+0x894) and the trash shown (+0x920)
