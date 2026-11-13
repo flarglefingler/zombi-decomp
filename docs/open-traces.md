@@ -10,12 +10,12 @@ Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; noth
 
 | Category | Meaning | Items | File |
 |---|---|---:|---|
-| A | traceable and implementable now | 286 | one file per agent group, below |
-| B | unreachable with shipped data | 345 | [b.md](open-traces/b.md) |
-| C | needs a retail check by the user | 202 | [c.md](open-traces/c.md) |
+| A | traceable and implementable now | 265 | one file per agent group, below |
+| B | unreachable with shipped data | 347 | [b.md](open-traces/b.md) |
+| C | needs a retail check by the user | 207 | [c.md](open-traces/c.md) |
 | D | stale, duplicate or already done | 166 | [d.md](open-traces/d.md) |
-| E | blocked on tooling or a permanent platform adaptation | 108 | [e.md](open-traces/e.md) |
-| | total | 1107 | |
+| E | blocked on tooling or a permanent platform adaptation | 109 | [e.md](open-traces/e.md) |
+| | total | 1094 | |
 
 By module group (the six groups are also the six agents of category A):
 
@@ -23,12 +23,12 @@ By module group (the six groups are also the six agents of category A):
 |---|---:|---:|---:|---:|---:|
 | physics-world | 38 | 77 | 16 | 3 | 26 |
 | rendering | 92 | 63 | 35 | 15 | 8 |
-| sound-misc | 41 | 49 | 36 | 69 | 41 |
-| player-ui | 78 | 53 | 35 | 21 | 8 |
+| sound-misc | 40 | 49 | 36 | 69 | 41 |
+| player-ui | 73 | 53 | 35 | 21 | 9 |
 | enemies-combat | 18 | 46 | 29 | 19 | 2 |
 | flow-gpe | 2 | 59 | 52 | 39 | 23 |
 
-Category A by size (S about an agent-hour, M a few hours, L a day or more): S 184, M 99, L 27 (Round 4 of the flow-gpe group closed 27 of its 33: 18 S, 9 M).
+Category A by size (S about an agent-hour, M a few hours, L a day or more): S 175, M 98, L 27 (Round 4 of the flow-gpe group closed 27 of its 33: 18 S, 9 M).
 
 IDs are `OT-0001` and up, numbered by category, group and source, and are stable: when an item closes, delete its row and leave the number unused (do not renumber).
 
@@ -77,7 +77,7 @@ Proposed split: three agents, (physics-world + sound-misc), (rendering + player-
 
 ## 4. Category C: retail checks (the user)
 
-200 checks in [c.md](open-traces/c.md), grouped by level or area so one session can run through them (each line has the steps and what to look for):
+207 checks in [c.md](open-traces/c.md), grouped by level or area so one session can run through them (each line has the steps and what to look for):
 
 | Area | Checks |
 |---|---:|
@@ -86,11 +86,11 @@ Proposed split: three agents, (physics-world + sound-misc), (rendering + player-
 | Front Gates and the Bunker | 29 |
 | Brick Lane, the supermarket (M02) and early levels | 23 |
 | Circus, Nightmare, Nursery and Church | 12 |
-| Palace, Tower, Swamp, Ravens Flat, crypt and lifts | 12 |
+| Palace, Tower, Swamp, Ravens Flat, crypt and lifts | 11 |
 | Window, display, menus, options and input | 22 |
 | Audio (any level) | 2 |
 | Rendering look (any level) | 15 |
-| Any level (general) | 32 |
+| Any level (general) | 38 |
 
 How to use it: play with the checklist open, tick a line when done, and note the result as one of *same as ours* (close the doc text, no code), *differs* (give the observation; it becomes an A item) or *cannot tell*. The areas with the most value for the least time are the ones where several checks share one spot (the Safe House subway, the Front Gates tunnels, the supermarket). Checks marked size S are quick, a few minutes each; M need a prepared save or a short play. Several are live reports that are not reproduced (the hanged-corpse loot stall, John Doe after the M02 round trip, the wet arms below the Front Gates manhole, the Tower helicopter at arrival, the water flicker): run those with `ZD_LOOT_TRACE=1` or the notes in the spec and keep the trace.
 

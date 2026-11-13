@@ -1,6 +1,6 @@
 # Open traces B: unreachable with shipped data
 
-Category B of [open-traces](../open-traces.md). (count recomputed at the end of the round)
+Category B of [open-traces](../open-traces.md). 347 items (344 at the start of the 2026-11-12 completeness rounds; round 5 added OT-0054 (rest), OT-0288, OT-0301 and others, and OT-0460 etc. were updated).
 
 | ID | Where | Missing piece | Size | Module | Needs / related | Evidence (why unreachable) | Proposal |
 |---|---|---|---|---|---|---|---|
