@@ -89,6 +89,34 @@ def main():
                          ("Church_7", SIDE), ("Church_8", SIDE)), after=frame)
         print("ok  arena death and rebirth: the reinitialised sequencer applies the links again")
 
+        # A zombie that dies on its link leaves it free. The kill spree starts as the second wave's
+        # two zombies cross (frame 1050: Church_Explosif_0 on its enter action, Church_5 on its fall):
+        # the explosive one is destroyed where it dies (its spawner reports it gone 18 frames later), and
+        # the third wave's central-room zombies must still use both links.
+        killed = run(root / "killed", *ENTRY, *waves, "--zpaf", "0x100032,10000,6,6,12,0.3,12",
+                     "--zpaf", "0x100032,10000,6,6,17.6,0.3,8", "--input", pistol + "3200 .", *LOGS)
+        report(killed, (("Church_5($53D)", CENTRAL), ("Church_Explosif_1", CENTRAL),
+                        ("Church_7", SIDE), ("Church_8", SIDE)))
+        print("ok  second-wave zombies killed on their links: the third wave still drops")
+
+        # The same with the player dying while they cross (the arena is reinitialised: the zombies are
+        # destroyed with the link still claimed, and the rebuilt links stay claimed unless the crosser is
+        # a reference that resolves to nothing).
+        die, enter = "17.6", 1296
+        later = lambda seconds: f"{seconds + (enter - 600) / 60.0:.2f}"
+        crossing = run(root / "crossing", *ENTRY, *waves, "--zpaf", "0x100032,10000,6,6,12,0.3,12",
+                       "--paf", f"0x1008001,1000,{die}", "--paf-count", "1",
+                       "--teleport", f"{later(40)},113.178,12.096,-0.6,270",
+                       "--teleport", f"{later(46)},99.5,12,-0.6,270", "--teleport", f"{later(58)},108,12,-0.6,90",
+                       "--zpaf", f"0x100032,10000,6,6,{later(50)},0.3,20",
+                       "--input", f"{enter} .;2 Enter;2248 .;1 . 0,65;20 .;3 E;3200 .", *LOGS)
+        assert "level change: ADD19F85, map 6, mode 2" in crossing, "the arena death went to another map"
+        after = crossing.index("level change: ADD19F85, map 6, mode 2")
+        frame = int(re.search(r"^\s*(\d+) flow level change", crossing[after - 12:], re.M).group(1))
+        report(crossing, (("Church_5($53D)", CENTRAL), ("Church_Explosif_1", CENTRAL),
+                          ("Church_7", SIDE), ("Church_8", SIDE)), after=frame)
+        print("ok  death while the second wave crosses: the reborn arena's third wave still drops")
+
         # The last wave's two central-room spawners (53D0039C, 53D0039F), applied as
         # SEQ_Zone2_2emeVague does (Exec_GaoControlFlagSet mode 1). The hits clear the three waves
         # before them and the bus side's first three, and end 1.8 s before these two spawn.

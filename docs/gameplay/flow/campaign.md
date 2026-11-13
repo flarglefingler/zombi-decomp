@@ -191,6 +191,15 @@ kept the flag off: after the rebirth the links were never applied, `Church_7` an
 their rooms and `ACT_LiftDoor_Stage2` waited for them. `circus_drop_rooms` checks every such spawner
 on the first visit and after a rebirth, with no hit on the zombies it follows.
 
+**The ledge stall (2026-11-12) [V DLL/exe/data].** Live: after the first two waves the raised rooms'
+zombies idled and, once alerted, walked in a circle at the ledge. The zombies of the second wave
+(`Church_5`, `Church_Explosif_0`) had been shot while they crossed their drop links; the explosive one
+is destroyed on the spot, and its link kept it as its crosser, so the third wave's zombie that took that
+link was refused at its link point, failed its path and tried again. The retail crosser is a weak
+handle that an object's destruction invalidates (`0x1014C670`, [zombies](../zombies.md) 6.2); the host
+kept a pointer. `circus_drop_rooms` now also kills the second wave on its links (frame 1050) and kills
+the player while it crosses, and the third wave's four zombies must reach the floor in both.
+
 Retail check: die in the arena during the second or third wave, then play it again. Expected: the
 cage, the confiscation and the first wave start over, and the zombies of the three raised rooms
 drop into the arena as on the first visit.
