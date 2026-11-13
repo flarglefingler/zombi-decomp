@@ -191,6 +191,8 @@ ENTRIES = [
      None),
     (782, 'i64', 'i64 min, i64 max',
      "the seeded generator's next value modulo (max - min), plus min (mth::randomSeed, DAT_00D91EB8 vt+0x2C)", None),
+    (805, 'void', 'i64 seed',
+     "the seeded generator seeded with the low word (mth::randomSeed, DAT_00D91EB8 vt+0x10, 0xB92C10)", None),
     (789, 'void', 'const core::Vec3* axis, f32 angle, core::Mat4* out',
      "the rotation of the angle about the unit axis as a matrix (0xB62C90: through its quaternion)", None),
     (812, 'void', 'const core::Vec3* from, const core::Vec3* to, f32 t, core::Vec3* out',

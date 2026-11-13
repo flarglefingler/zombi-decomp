@@ -275,6 +275,7 @@ AIFunctionTable build() {
     t.MTH_FloatCos = mth::MTH_FloatCos;
     t.MTH_FloatRand = mth::MTH_FloatRand;
     t.MTH_IntRandSeed = mth::MTH_IntRandSeed;  // the horde's spawn points (rabbids::AI_Horde)
+    t.MTH_RandSeedSet = mth::MTH_RandSeedSet;   // the AI director's start (rabbids::AIDirector)
     t.ZDE_CustomBitsGet = zde::ZDE_CustomBitsGet;
     t.ZDE_CustomBitsSet = zde::ZDE_CustomBitsSet;
     t.ZDE_GlobalPosGet = zde::ZDE_GlobalPosGet;

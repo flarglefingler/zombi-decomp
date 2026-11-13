@@ -531,8 +531,13 @@ bool DRCManager::appsUsable() const {
 }
 
 bool DRCManager::pauseMayCome() const {
-    // 0x102AA5C0
-    if (current_ < 0 || current_ >= kTypes) return true;
+    // 0x102AA5C0 (unsigned compare, JA): with none current (-1) the word read is the manager's +0x40, the
+    // application list's allocator slot in front of its data pointer (+0x44): the instance allocator 0x704520
+    // zeroes the whole object, the constructor 0x102A9EB0 writes only +0x44, +0x48 and +0x4C of the list, and the
+    // reflection loader (0xBB2570: data +4, count +8, capacity +0xC of the field) never touches its +0, so the
+    // word is 0, below 2: no pause comes between applications (the minimap, group 2, is current in play)
+    if (current_ < 0) return false;
+    if (current_ >= kTypes) return true;  // (unreachable: the table has kTypes entries)
     return entries_[size_t(current_)].group >= 2 || current_ == 0x12 || current_ == 0x13;
 }
 

@@ -6,6 +6,7 @@
 #include "abi/io.h"
 #include "abi/fire.h"
 #include "abi/loading.h"
+#include "abi/msvcr110.h"
 #include "abi/savegame.h"
 #include "abi/lyn_user_manager.h"
 #include "abi/navigation.h"
@@ -44,5 +45,6 @@ extern loading::Interface* g_loading_Interface;                              // 
 extern lynutils::DisplayInterface* g_lynutils_DisplayInterface;              // 0x10397C8C
 extern savegame::SaveInterface* g_savegame_SaveInterface;                   // 0x1039A114
 extern bootEnvironment::Interface* g_bootEnvironment_Interface;              // 0x1035C2E0
+extern msvcr110::Interface* g_msvcr110_Interface;                            // [I] the CRT's rand() (T334)
 
 }  // namespace rabbids

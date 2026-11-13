@@ -22,7 +22,8 @@ struct PadRumbleDescriptor {
     static PadRumbleDescriptor read(const reflx::View& owner, const char* field);
 };
 
-// The campaign's rumble manager (+0x90 of the AI manager): its queued descriptors (+0x30, a vector:
+// The campaign's rumble manager (+0x90 of the AI manager, whose init resets it and whose update runs it
+// after the music manager's): its queued descriptors (+0x30, a vector:
 // +0x34 data, +0x38 count) and the index of the current one (+0x40, −1 none). Each update picks a
 // descriptor by its place in the queue and its priority against the current one's, sends it, and
 // expires the ended ones (0x102BE720: 0x102BE600, 0x102BE750, 0x102BE330). docs/player.md, The pad.

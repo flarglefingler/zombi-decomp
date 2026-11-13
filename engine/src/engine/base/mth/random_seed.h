@@ -9,9 +9,9 @@
 // Twister of 624 words whose tempering shifts right arithmetically (SAR 11 and 18, where the
 // reference algorithm shifts logically). MTH_IntRandSeed, MTH_FloatRandSeed and MTH_RandSeedSet
 // are the AI natives over it; the horde's spawn points (rabbids::AI_Horde,
-// docs/gameplay/zombies.md 3.4) draw from it. The AI director's start (0x1029F3C0) reseeds it
-// with MTH_IntRand(0, 100000): [I] the director isn't mirrored, so it keeps its first seed
-// (docs/deviations.md T87).
+// docs/gameplay/zombies.md 3.4) draw from it. The AI director's start (0x1029F3C0, the AI manager's
+// init) reseeds it with MTH_IntRand(0, 100000) through MTH_RandSeedSet
+// (rabbids/managers/ai_director.h).
 namespace mth {
 
 class RandomSeed {
@@ -47,5 +47,8 @@ RandomSeed& randomSeed();
 
 // 782, 0x651750: the generator's vt+0x2C with the low words of the AI's 64-bit min and max
 i64 MTH_IntRandSeed(i64 min, i64 max);
+
+// 805, 0x652630: the generator's vt+0x10 (0xB92C10, seed()) with the AI's 64-bit argument's low word
+void MTH_RandSeedSet(i64 seed);
 
 }  // namespace mth

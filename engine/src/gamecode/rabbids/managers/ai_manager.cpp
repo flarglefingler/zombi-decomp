@@ -1,6 +1,7 @@
 #include "rabbids/managers/ai_manager.h"
 
 #include "rabbids/flow/universe.h"
+#include "rabbids/managers/ai_director.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/achievement_manager/achievement_manager.h"
 #include "rabbids/managers/enemy_manager.h"
@@ -10,6 +11,7 @@
 #include "rabbids/managers/interest_manager.h"
 #include "rabbids/managers/weather_manager.h"
 #include "rabbids/music/music_manager.h"
+#include "rabbids/player/pad_rumble.h"
 #include "rabbids/sound/sound_manager.h"
 #include "rabbids/vfx/sfx_manager.h"
 
@@ -36,13 +38,17 @@ void AIManager::zd_Reset() {
 }
 
 void AIManager::zd_Init() {
-    // 0x10284DB0: the managers' vt+0x48. [I] Of them, the game manager's (+0x44, 0x10289080: its
-    // lists emptied, the shortcuts restored), the SFX manager's (+0x4C, 0x1028E7F0: the fades) and the
-    // DRC manager's part; the others' run at their own init
+    // 0x10284DB0: the managers' vt+0x48, in the DLL's order (ai_manager.h): the game manager's (+0x44,
+    // 0x10289080: its lists emptied, the shortcuts restored), the SFX manager's (+0x4C, 0x1028E7F0:
+    // the fades), the AI director's (+0x60, 0x1029F3C0: the seeded generator's reseed) and the DRC
+    // manager's (+0x5C, 0x102AB360); the others' run at their own init or reset, or change nothing
+    // the port holds
     if (game_) game_->worldInit();
     if (sfx_) sfx_->reset();
+    if (director_) director_->start();
     if (drc_) drc_->appsInit();
     if (achievements_) achievements_->worldInit();
+    PadRumble::reset();  // +0x90, 0x102BE470 (the last of the ones that hold state here, after the music's)
 }
 
 void AIManager::zd_Update(f32 dt) {
@@ -58,6 +64,7 @@ void AIManager::zd_Update(f32 dt) {
     if (interactiveObjects_) interactiveObjects_->update(dt);
     if (weather_) weather_->update(dt);  // +0x84, 0x102B9220
     if (music_) music_->update(dt);      // +0x88, 0x102BBB50
+    PadRumble::update(dt);               // +0x90, 0x102BE720 (T64 (3): it ran from the player's input before)
 }
 
 }  // namespace rabbids

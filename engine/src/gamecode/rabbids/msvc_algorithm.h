@@ -3,22 +3,19 @@
 #include <utility>
 
 #include "core/types.h"
+#include "rabbids/interfaces.h"
 
 // The C runtime's rand() and the two standard algorithms the DLL's resources manager runs on its
 // lists, as the DLL's compiler (Visual C++ 2010) builds them, so an equal key or a draw comes out
 // in the same order. docs/gameplay/loot.md 8.
 namespace rabbids {
 
-// rand(), the C runtime's (imported, its state the calling thread's): holdrand × 214013 + 2531011,
-// bits 16..30. [I] Only the DLL's own calls are counted, from the runtime's seed 1: the exe calls
-// rand() too (0x520DF0, 0x521110, 0x76C080, 0x9C2C40...) and the thread's state is shared, which
-// isn't mirrored (docs/deviations.md T161)
+// rand(), the C runtime's (imported from MSVCR110.DLL like the exe's, its state the calling thread's):
+// holdrand × 214013 + 2531011, bits 16..30, from the engine's one game-thread state, so the exe's
+// draws before the DLL's (the post chain's table, 0x520DF0: 0x24C2 words at the start) count
+// (core/crt_rand.h, abi/msvcr110.h, docs/deviations.md T334)
 struct zd_CrtRand {
-    u32 holdrand = 1;
-    i32 next() {
-        holdrand = holdrand * 214013u + 2531011u;
-        return i32((holdrand >> 16) & 0x7FFF);
-    }
+    i32 next() { return g_msvcr110_Interface->zd_Rand(); }
 };
 extern zd_CrtRand g_zd_CrtRand;
 

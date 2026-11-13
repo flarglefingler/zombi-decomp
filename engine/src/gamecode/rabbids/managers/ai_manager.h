@@ -11,6 +11,7 @@
 // fixed order. docs/player.md, Interactions.
 namespace rabbids {
 
+class AIDirector;
 class AchievementManager;
 class CharactersCyclingManager;
 class DRCManager;
@@ -37,11 +38,21 @@ public:
     // vt+0x10 (0x10285070): the universe's 0x1018F7E0 (the game flow's direct start when a world
     // loads without the flow asking: rabbids/flow/universe.h)
     void zd_Reset() override;
-    // vt+0x14 (0x10284DB0): +0x34 0, then the managers' vt+0x48 (+0x3C level, +0x44 game, …, +0x58
-    // entity, +0x5C DRC, …). [I] Only the game manager's (GameManager::worldInit), the SFX manager's
-    // and the DRC manager's (its applications' table, DRCManager::appsInit): the others' inits are
-    // their instances' own here, and +0x34 isn't reset
-    // (the reinit of the worlds' modifiers would reset it mid-session, docs/deviations.md T74 (2))
+    // vt+0x14 (0x10284DB0): +0x34 0, then the managers' vt+0x48 in the order +0x3C level, +0x44 game,
+    // +0x38 difficulty, +0x4C SFX, +0x54 enemy, +0x50 interest, +0x60 AI director, +0x40 sound, +0x48
+    // tracking, +0x58 entity, +0x5C DRC, +0x64 score, +0x68 chill, +0x6C achievements, +0x78 aiming
+    // help, +0x7C interactive objects, +0x80 trap, +0x84 weather, +0x88 music, +0x90 rumble, +0x94
+    // message, +0x98 zombi friend. Run here: the game manager's (GameManager::worldInit), the SFX
+    // manager's, the AI director's (the seeded generator's reseed), the DRC manager's (its
+    // applications' table, DRCManager::appsInit) and the achievements'. The others' slots are the
+    // default (nothing) or an equivalent run at the instance's own init or reset: the enemy manager's
+    // (EnemyManager::zd_Start), the sound manager's (0x102A4C00), the weather manager's (0x102B85C0),
+    // the music manager's (0x102BBA40), the interactive objects' (0x102B5310); the difficulty
+    // (0x10285830), tracking (0x1028CB80), chill (0x102B6DF0), aiming help (0x102B4660) and rumble
+    // (0x102BE470) managers' only reset state of managers the port doesn't hold (no reader in the
+    // campaign: docs/formats/census.md; the aiming help is OT-0261, the chill manager SA-018). +0x34
+    // isn't reset (the reinit of the worlds' modifiers would reset it mid-session,
+    // docs/deviations.md T74 (2))
     void zd_Init() override;
 
     // DAT_1038D7B4 (the constructor's)
@@ -58,6 +69,10 @@ public:
     // +0x34: the updates counted so far (the paired actions start on a frame of it: 0x1025EC20,
     // 0x10091A60)
     u32 updates() const { return updates_; }
+
+    // +0x60, set by the director's attach (its vt+0x0C, 0x102A05D0) and cleared by its destructor
+    AIDirector* director() const { return director_; }
+    void directorSet(AIDirector* d) { director_ = d; }
 
     AchievementManager* achievements() const { return achievements_; }
     void achievementsSet(AchievementManager* manager) { achievements_ = manager; }
@@ -114,6 +129,7 @@ public:
     void ressourcesSet(RessourcesManager* m) { ressources_ = m; }
 
 private:
+    AIDirector* director_ = nullptr;              // +0x60
     AchievementManager* achievements_ = nullptr;  // +0x6C
     u32 updates_ = 0;  // +0x34
     CharactersCyclingManager* characters_ = nullptr;  // +0x8C
