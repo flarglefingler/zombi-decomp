@@ -495,8 +495,8 @@ class Viewer : public platform::AppHandler {
 public:
     // syncLoading: the level states load in the frame that commits them (a test run's, repeatable)
     // instead of on the loader's worker as the live window's do
-    Viewer(render::Renderer& renderer, vfx::ParticleWorld& particles, render::Camera camera, snd::SoundWorld* sound,
-           Play& play, bool startPlaying, bool syncLoading = false)
+    Viewer(render::Renderer& renderer, vfx::ParticleWorld& particles, render::Camera camera,
+           const std::unique_ptr<snd::SoundWorld>& sound, Play& play, bool startPlaying, bool syncLoading = false)
         : play_(play), freeFovY_(camera.fovY), renderer_(renderer), particles_(particles), camera_(camera), sound_(sound),
           syncLoading_(syncLoading) {
         if (startPlaying) startPlay();
@@ -628,11 +628,11 @@ public:
         { core::perf::Scope scope(core::perf::SceneUpdate); renderer_.advance(dt); }
         { core::perf::Scope scope(core::perf::Particles); particles_.update(std::min(dt, 1.0f / 6.0f)); }  // TIME's clamp
         { core::perf::Scope scope(core::perf::Sound);
-          if (sound_) {
+          if (snd::SoundWorld* const sound = sound_.get()) {
               // SLib's clocks (0x5C1EC0): the frame time is the game's (0x469930's cap), the wall-clock time between its updates the
               // real one (1/60 s on the first update): the music's fades and the start delays follow the real time of a long frame
-              sound_->update(gameDt(dt, !soundUpdated_), {camera_.position, camera_.forward(), {0, 0, 1}},
-                             soundUpdated_ ? dt : 1.0f / 60.0f);
+              sound->update(gameDt(dt, !soundUpdated_), {camera_.position, camera_.forward(), {0, 0, 1}},
+                            soundUpdated_ ? dt : 1.0f / 60.0f);
               soundUpdated_ = true;
           } }
         fps_ = dt > 0 ? fps_ * 0.9f + (1.0f / dt) * 0.1f : fps_;
@@ -640,8 +640,6 @@ public:
     }
 
     // ZD_FIRE's player, drawn by the renderer; it advances only with ZD_FIRE_PLAY
-    // The sound world heard (an area change's new one)
-    void setSound(snd::SoundWorld* sound) { sound_ = sound; }
     // logos: the BootSequence's videos and image first (off: the front end at once, a test run's)
     void setRetailBoot(const big::Library& library, snd::Mixer* mixer, bool logos = true) {
         retailBoot_ = true;
@@ -850,7 +848,9 @@ private:
     vfx::ParticleWorld& particles_;
     render::Camera camera_;
     render::FrameStats stats_;
-    snd::SoundWorld* sound_;
+    // The sound world heard: the owner's, read each time, as an area change replaces it (the level state's commit can come
+    // inside the constructor's startPlay, before the owner has the viewer to tell)
+    const std::unique_ptr<snd::SoundWorld>& sound_;
     bool soundUpdated_ = false;  // SLib has had its first update
     f32 speed_ = 6.0f;
     f32 fps_ = 0;
@@ -1783,7 +1783,6 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     } soundDetach{playState};
     // A loader commit retains sound components in kept worlds and stops those
     // whose objects unload (0x610FD0 -> 0x60EC90 -> 0x6311A0).
-    Viewer* viewerOf = nullptr;  // (the viewer below, which hears the sound world)
     if (playState.player)
         playState.player->setLevelChanged([&](const k3d::Scene& s, cob::World& c) {
             renderer.setScene(s, assets);
@@ -1797,12 +1796,10 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 soundWorld = std::move(next);  // stops only the old world's dropped sources
                 soundWorld->activate();        // old destructor cleared the field callback
                 playState.player->setSoundWorld(soundWorld.get());
-                if (viewerOf) viewerOf->setSound(soundWorld.get());
             }
         });
-    Viewer viewer(renderer, particles, camera, soundWorld.get(), playState, play,
+    Viewer viewer(renderer, particles, camera, soundWorld, playState, play,
                   !frontEndPlay.empty() && !frontEndPlayAsync);
-    viewerOf = &viewer;
     if (retailBoot && playState.player)
         viewer.setRetailBoot(library, soundSystem ? &soundSystem->mixer() : nullptr, frontEndPlay.empty() || frontEndPlayLogos);
     if (!frontEndPlay.empty()) {
