@@ -68,8 +68,7 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
     if (std::getenv("ZD_LOG_TRAILS") && !runtimeTrails.empty())
         LOG_INFO("trails: %zu registered, %zu draws, %zu vertices", runtimeTrails.size(), draws.size(), vertices.size());
     if (vertices.empty()) return nil;
-    return [device newBufferWithBytes:vertices.data() length:vertices.size() * sizeof(TrailVertex)
-                             options:MTLResourceStorageModeShared];
+    return frameBuffers.take(device, shFrameStamp, vertices.data(), vertices.size() * sizeof(TrailVertex));
 }
 
 id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<vfx::ParticleVertex>& vertices,
@@ -112,8 +111,7 @@ id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<vfx::P
         }
     }
     if (vertices.empty()) return nil;
-    return [device newBufferWithBytes:vertices.data() length:vertices.size() * sizeof(vfx::ParticleVertex)
-                             options:MTLResourceStorageModeShared];
+    return frameBuffers.take(device, shFrameStamp, vertices.data(), vertices.size() * sizeof(vfx::ParticleVertex));
 }
 
 }  // namespace render

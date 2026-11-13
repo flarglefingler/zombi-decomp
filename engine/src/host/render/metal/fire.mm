@@ -45,8 +45,9 @@ void affine4x4(f32 a, f32 b, f32 c, f32 d, f32 tx, f32 ty, f32 out[16]) {
 
 }  // namespace
 
-FirePass::FirePass(id<MTLDevice> device, id<MTLLibrary> library, std::function<id<MTLTexture>(u32)> textures)
-    : device_(device), library_(library), textures_(std::move(textures)) {
+FirePass::FirePass(id<MTLDevice> device, id<MTLLibrary> library, std::function<id<MTLTexture>(u32)> textures,
+                   FrameBuffers& buffers)
+    : device_(device), buffers_(buffers), library_(library), textures_(std::move(textures)) {
     // the depth-stencil descriptors (0x4C1440, 0x4C0240, 0x4BFE90, 0x4BFF40): depth ALWAYS without
     // writes in screen space, the stencil as the mask chain needs it
     for (int i = 0; i < 4; i++) {
@@ -192,8 +193,9 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
 }
 
 void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32 h, u32 ratio, fire::Player& player,
-                      const f32 rect[4], const f32* clip) {
+                      const f32 rect[4], const f32* clip, u64 frame) {
     cb_ = cb;
+    frame_ = frame;
     target_ = target;
     width_ = w;
     height_ = h;
@@ -231,6 +233,13 @@ void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32
     player.draw(*this);
     cb_ = nil;
     target_ = nil;
+}
+
+// The frame's FIRe pass is over: nothing else draws into it
+void FirePass::finish() {
+    if (encoder_) [encoder_ endEncoding];
+    encoder_ = nil;
+    encoderTarget_ = nil;
 }
 
 // The display's size, 0x4C1620's for the ratio: 800 x 450 for the game's, not the target's
@@ -290,10 +299,11 @@ void FirePass::endDisplay() { flush(); }
 
 void FirePass::flush() {
     if (commands_.empty() || !cb_) return;
-    id<MTLBuffer> vb = [device_ newBufferWithBytes:vertices_.data() length:vertices_.size() options:MTLResourceStorageModeShared];
-    id<MTLRenderCommandEncoder> enc = nil;
+    buffers_.attach(frame_, cb_);
+    id<MTLBuffer> vb = buffers_.take(device_, frame_, vertices_.data(), vertices_.size());
+    // A pass with its stencil cleared at the start
     auto begin = [&](bool clear) {
-        if (enc) [enc endEncoding];
+        finish();
         MTLRenderPassDescriptor* p = [MTLRenderPassDescriptor renderPassDescriptor];
         p.colorAttachments[0].texture = target_;
         p.colorAttachments[0].loadAction = MTLLoadActionLoad;
@@ -302,14 +312,30 @@ void FirePass::flush() {
         p.stencilAttachment.loadAction = clear ? MTLLoadActionClear : MTLLoadActionLoad;
         p.stencilAttachment.clearStencil = 0;
         p.stencilAttachment.storeAction = MTLStoreActionStore;
-        enc = [cb_ renderCommandEncoderWithDescriptor:p];
-        enc.label = @"fire";
+        encoder_ = [cb_ renderCommandEncoderWithDescriptor:p];
+        encoderTarget_ = target_;
+        encoder_.label = @"fire";
         // the view's rectangle: K3D keeps the viewport the whole target and scissors to it (0x4772B0)
-        [enc setScissorRect:scissor_];
-        [enc setCullMode:MTLCullModeNone];                                // CULLMODE NONE (0x4AB820)
-        [enc setBlendColorRed:1 green:127.0f / 255 blue:0 alpha:1];      // D3DRS_BLENDFACTOR 0xFFFF7F00
+        [encoder_ setScissorRect:scissor_];
+        EncoderState::of(encoder_).cullMode(MTLCullModeNone);             // CULLMODE NONE (0x4AB820)
+        [encoder_ setBlendColorRed:1 green:127.0f / 255 blue:0 alpha:1];  // D3DRS_BLENDFACTOR 0xFFFF7F00
     };
-    begin(true);
+    // The display's pass is the one still open from the frame's previous display when this display's first
+    // draws (up to its first stencil clear) use no stencil: the clear at the start of a pass can't then be seen,
+    // so the draws go on in the open pass. The colour is loaded from and stored to the same target either way,
+    // so the pixels are the same.
+    bool stencilUnseen = true;
+    for (const Command& c : commands_) {
+        if (c.clearStencil) break;
+        stencilUnseen &= c.stencil == kNone;
+    }
+    bool cleanPass = false;  // the pass has no draw yet and its stencil is cleared
+    if (encoder_ && encoderTarget_ == target_ && stencilUnseen) {
+        [encoder_ setScissorRect:scissor_];  // this display's view rectangle
+    } else {
+        begin(true);
+        cleanPass = true;
+    }
     // the display's pixels to clip space: an orthographic projection of the display (0xB63A40;
     // its half-pixel offset is D3D9's pixel centres, none on Metal) into the view's rectangle
     // (0x4C0800 from the display entry's rectangle: a display pixel p at the rectangle's left + p x
@@ -318,7 +344,10 @@ void FirePass::flush() {
     const f32 kx = 2.0f * sx / width_, ky = -2.0f * sy / height_;
     const f32 bx = 2.0f * f32(rect_[0]) / width_ - 1.0f, by = 1.0f - 2.0f * f32(rect_[1]) / height_;
     for (const Command& c : commands_) {
-        if (c.clearStencil) begin(true);
+        if (c.clearStencil && !cleanPass) {
+            begin(true);
+            cleanPass = true;
+        }
         const fire::DrawState& s = c.state;
         const bool mask = c.stencil == kReplace || c.stencil == kIncrement;
         id<MTLRenderPipelineState> pipe = pipeline(c.format, s, mask);
@@ -334,17 +363,18 @@ void FirePass::flush() {
             k.colorTransformMul[i] = s.color[i] * s.mult[i];  // 0x4C0800: +0x50 x +0x60
             k.colorTransformAdd[i] = s.add[i];
         }
-        [enc setRenderPipelineState:pipe];
-        [enc setDepthStencilState:stencilStates_[c.stencil]];
-        [enc setStencilReferenceValue:c.reference];
-        [enc setVertexBuffer:vb offset:c.offset atIndex:0];
-        [enc setVertexBytes:&k length:sizeof(k) atIndex:1];
-        [enc setFragmentBytes:&k length:sizeof(k) atIndex:1];
-        [enc setFragmentTexture:tex atIndex:0];
-        [enc setFragmentSamplerState:sampler(s.smooth || smoothAll_, s.repeat) atIndex:0];
-        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:c.count];
+        EncoderState& state = EncoderState::of(encoder_);
+        state.pipeline(pipe);
+        state.depthStencil(stencilStates_[c.stencil]);
+        state.stencilReference(c.reference);
+        state.vertexBuffer(vb, c.offset, 0);
+        [encoder_ setVertexBytes:&k length:sizeof(k) atIndex:1];
+        [encoder_ setFragmentBytes:&k length:sizeof(k) atIndex:1];
+        state.fragmentTexture(tex, 0);
+        state.fragmentSampler(sampler(s.smooth || smoothAll_, s.repeat), 0);
+        [encoder_ drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:c.count];
+        cleanPass = false;
     }
-    [enc endEncoding];
     commands_.clear();
     vertices_.clear();
 }
@@ -356,8 +386,11 @@ void Renderer::Impl::encodeFire(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
                                 const std::vector<fire::Player*>& players, const f32 rect[4], const f32* clip) {
     if (!firePass)
         firePass = std::make_unique<FirePass>(device, shaderLibrary("material/G0/basic_Rendering"),
-                                              [this](u32 key) -> id<MTLTexture> { return assets ? rawTexture(key, *assets) : nil; });
-    for (fire::Player* p : players) firePass->encode(cb, output.colorAttachments[0].texture, w, h, k3d::renderGlobals().ratio, *p, rect, clip);
+                                              [this](u32 key) -> id<MTLTexture> { return assets ? rawTexture(key, *assets) : nil; },
+                                              frameBuffers);
+    for (fire::Player* p : players)
+        firePass->encode(cb, output.colorAttachments[0].texture, w, h, k3d::renderGlobals().ratio, *p, rect, clip, shFrameStamp);
+    firePass->finish();  // (the players' displays share a pass where they can: the next pass starts after it)
 }
 
 }  // namespace render

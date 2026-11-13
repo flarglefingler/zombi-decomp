@@ -109,6 +109,10 @@ public:
     // The live viewer's loader worker prepares scene/collision while the old world and loading
     // screen keep updating. Deterministic headless tools use the original synchronous host path.
     void enableAsyncLoading();
+    // A test hook (--play-load): the request and commit the gamecode's loading manager makes for a level
+    // state (wor::Loading, abi/loading.h), at once, for the synchronous host path. False when the
+    // loader didn't commit it (the worker's loads need the loader's frames).
+    bool levelRequest(u32 state);
     // The level state loaded now (the boot's, then an area change's)
     u32 levelState() const { return state_; }
     const std::vector<u32>& levelWorlds() const { return levelWorlds_; }

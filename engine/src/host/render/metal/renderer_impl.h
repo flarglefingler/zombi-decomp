@@ -4,7 +4,9 @@
 // helpers its files share (render/metal/*.mm; docs/engine.md, Renderer, lists which file holds what).
 
 #include "render/renderer.h"
+#include "render/metal/encoder_state.h"
 #include "render/metal/fire_pass.h"
+#include "render/metal/frame_buffers.h"
 #include "render/metal/gpu_profiler.h"
 
 #import <Metal/Metal.h>
@@ -17,6 +19,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "core/log.h"
@@ -755,10 +758,31 @@ struct Renderer::Impl {
     const k3d::Scene* warmScene = nullptr;
     u64 warmGeneration = 0;
     std::vector<u32> warmMeshes, warmLightmaps, warmMaterials;
-    size_t warmMeshAt = 0, warmLightmapAt = 0, warmMaterialAt = 0;
+    std::vector<u32> warmVisuals;  // Scene::kitVisuals: the .vii keys of the objects the gamecode spawns
+    std::vector<u32> warmKitMaterials;  // their parts' materials
+    size_t warmMeshAt = 0, warmLightmapAt = 0, warmMaterialAt = 0, warmVisualAt = 0, warmKitMaterialAt = 0;
+    const k3d::Scene* warmedScene = nullptr;  // the scene whose prewarm ran to its end (the next setScene)
+    void warmKitVisual(u32 viiKey, k3d::Assets& assets);  // (resources.mm)
+    void warmMaterial(u32 mtaKey, k3d::Assets& assets, bool kit = false);
     size_t warmSteps = 0;
     double warmMaxStepMs = 0;
     GpuMaterial fallbackMaterial;
+    // The resources of the level states before the current one (resource_sweep.mm): at the start of a
+    // new state's preparation everything cached is a candidate, what the state asks for in the
+    // meantime is struck off, and some frames after the state runs what no draw holds is let go
+    struct SweepCandidates {
+        std::unordered_set<u64> materials;  // by materials' key
+        std::unordered_set<u32> meshes, skinnedMeshes, textures;
+    } sweepCandidates;
+    const k3d::Scene* sweepScene = nullptr;  // the scene whose preparation began a sweep (not yet set)
+    bool sweepArmed = false;
+    u32 sweepFrames = 0;  // frames since the state was set
+    void sweepBegin(const k3d::Scene& scene, k3d::Assets& assets);
+    void sweepKeepMesh(u32 key) { sweepCandidates.meshes.erase(key); }
+    void sweepKeepMaterial(u32 mtaKey, int layer) { sweepCandidates.materials.erase((u64(u32(layer)) << 32) | mtaKey); }
+    void sweepKeepTexture(u32 key) { sweepCandidates.textures.erase(key); }
+    void sweepStep();  // once a frame (advance)
+    void sweepRun();
     std::vector<DrawItem> opaque, mask, decals, blend, skies;
     std::vector<DrawItem> sfxOpaque;  // SplashRabbids blend mode 0 (tech_GBuffer)
     // The refraction list (view80+0x1244, pass bit 0x10): the K3D_material_Refraction layers
@@ -919,7 +943,9 @@ struct Renderer::Impl {
     k3d::RenderParamsManager::View renderParams;
     id<MTLTexture> noiseTexture;
     u32 frameIndex = 0;
-    u64 shFrameStamp = 0;  // [I] T21: render-frame stand-in for 0x529FF0's update frame stamp
+    u64 shFrameStamp = 0;  // [I] T21: render-frame stand-in for 0x529FF0's update frame stamp (also the frame of frameBuffers)
+    // The buffers the frame makes for itself (palettes, particle, trail, effect and sprite vertices), recycled
+    FrameBuffers frameBuffers;
     // The view's precomputed-light factors this frame (its settings' +0xB0..+0xBC, 0x480D30), which
     // the visual's update gives each render instance by its group (0x529FF0, the instance's +0xC0)
     // and its constants scale the lightmap's scale and offset or the SH by (0x5AF630)
@@ -1361,7 +1387,11 @@ struct Renderer::Impl {
     void setPassViewProj(const core::Mat4& proj, const core::Mat4& view);
     void worldViewProj(const f32 model[16], f32 out[16]) const;
     void passInverseViewProj(f32 out[16]) const;
+    // For a caller that sets textures and the skinning's vertex slots on the encoder itself first (the
+    // G-buffer pass, the sun's map, the refraction pass); drawIndexedCached for one that sets all through
+    // EncoderState (encoder_state.h)
     void drawIndexed(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats);
+    void drawIndexedCached(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats);
     void drawItems(id<MTLRenderCommandEncoder> enc, const std::vector<DrawItem>& items, FrameStats& stats,
                    bool bindTextures, const Frustum* frustum = nullptr);
     bool visible(const Frustum& frustum, const DrawItem& d) const;

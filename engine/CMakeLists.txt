@@ -48,6 +48,8 @@ endif()
 add_library(zd_engine STATIC
   src/engine/data/big/lzo.cpp
   src/engine/data/big/archive.cpp
+  src/engine/data/big/chunk_cache.cpp
+  src/engine/data/big/open_files.cpp
   src/engine/data/res/resource.cpp
   src/engine/data/reflx/node_stream.cpp
   src/engine/data/reflx/identifiable_services.cpp
@@ -351,6 +353,7 @@ add_library(zd_engine STATIC
   src/engine/graphics/k3d/render_list.cpp
   src/engine/graphics/k3d/object_volume.cpp
   src/engine/graphics/k3d/scene.cpp
+  src/engine/graphics/k3d/world_visuals.cpp
   src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen_file.cpp
   src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.cpp
   src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen_modifier.cpp
@@ -1183,6 +1186,7 @@ set(ZD_RENDER_SOURCES
   src/host/render/metal/renderer.mm
   src/host/render/metal/device.mm
   src/host/render/metal/resources.mm
+  src/host/render/metal/resource_sweep.mm
   src/host/render/metal/video.mm
   src/host/render/metal/scene.mm
   src/host/render/metal/lights.mm
@@ -1205,6 +1209,8 @@ set(ZD_RENDER_SOURCES
   src/host/render/metal/gpu_profiler.mm
   src/host/render/metal/bench_support.mm
   src/host/render/metal/fire.mm
+  src/host/render/metal/encoder_state.mm
+  src/host/render/metal/frame_buffers.mm
   src/host/render/metal/str.mm
 )
 add_library(zd_render STATIC ${ZD_RENDER_SOURCES})

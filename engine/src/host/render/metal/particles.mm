@@ -6,8 +6,9 @@
 namespace render {
 
 void Renderer::Impl::drawParticles(id<MTLRenderCommandEncoder> enc, const ParticleDraw& p, id<MTLBuffer> vertices, FrameStats& stats) {
-    [enc setCullMode:MTLCullModeNone];
-    [enc setVertexBuffer:vertices offset:0 atIndex:0];
+    EncoderState& state = EncoderState::of(enc);
+    state.cullMode(MTLCullModeNone);
+    state.vertexBuffer(vertices, 0, 0);
     [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle
                     indexCount:p.batch->vertexCount / 4 * 6
                      indexType:MTLIndexTypeUInt32
@@ -54,9 +55,7 @@ id<MTLBuffer> Renderer::Impl::buildParticles(const Camera& cam, std::vector<vfx:
         }
         quadIndices = [device newBufferWithBytes:idx.data() length:idx.size() * sizeof(u32) options:MTLResourceStorageModeShared];
     }
-    return [device newBufferWithBytes:vertices.data()
-                               length:vertices.size() * sizeof(vfx::ParticleVertex)
-                              options:MTLResourceStorageModeShared];
+    return frameBuffers.take(device, shFrameStamp, vertices.data(), vertices.size() * sizeof(vfx::ParticleVertex));
 }
 
 // A mesh particle emitter's draws, per mesh: its parts with the materials of the mesh's own
