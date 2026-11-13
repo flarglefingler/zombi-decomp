@@ -272,7 +272,7 @@ bool setDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
                 ColorTransform c = d.colorTransform();
                 c.mult[3] = i32(std::clamp(n / 100.0 * 256.0, -32768.0, 32767.0));
                 d.setColorTransform(c);
-                d.markScripted();
+                d.markAlphaScripted();  // 0xAFDAE0 case 6 sets the exe's +0xDC bit 0 (deviation 13)
             }
             break;
         case 7:  // _visible: a number (Flash 4's), "false" is NaN and changes nothing

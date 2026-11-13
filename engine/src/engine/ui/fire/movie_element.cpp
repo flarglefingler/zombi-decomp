@@ -41,7 +41,7 @@ bool setElementProperty(MovieClip& root, const std::string& path, const std::str
         ColorTransform c = obj->colorTransform();
         c.mult[3] = i32(std::lround(v * 256.0 / 100.0));
         obj->setColorTransform(c);
-        obj->markScripted();
+        obj->markAlphaScripted();
         return true;
     }
     if (obj->kind() == DisplayObject::Kind::TextField) {

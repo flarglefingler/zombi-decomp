@@ -806,6 +806,9 @@ public:
         if (auto* app = dynamic_cast<const AppDoorPicking*>(d->applicationAt(17)); app && app->on()) {
             out.pickingPin = i32(app->zd_Pin());
             out.pickingGoal = app->zd_Goal();
+            out.pickingAngle = app->zd_Angle();
+            out.pickingTolerance = app->zd_Tolerance();
+            out.pickingBlend = app->zd_Blend();
         }
         if (auto* app = dynamic_cast<const APPDigicode*>(d->applicationAt(29)); app && app->on()) {
             out.keypadDigits = app->zd_Digits();

@@ -1810,7 +1810,8 @@ int headlessMain(int argc, char** argv) {
         if (d.present && (d.tutorials[0] | d.tutorials[1] | d.tutorials[2] | d.tutorials[3] | d.tutorials[4]))
             line += core::format(" | tutorials %d %d %d %d %d", d.tutorials[0], d.tutorials[1], d.tutorials[2],
                                  d.tutorials[3], d.tutorials[4]);
-        if (d.pickingPin >= 0) line += core::format(" | lockpick pin %d goal %.5f", d.pickingPin, d.pickingGoal);
+        if (d.pickingPin >= 0) line += core::format(" | lockpick pin %d goal %.5f angle %.5f tol %.5f blend %.3f", d.pickingPin, d.pickingGoal,
+                                          d.pickingAngle, d.pickingTolerance, d.pickingBlend);
         if (d.keypadDigits >= 0) line += core::format(" | keypad digits %d accepted %d", d.keypadDigits, int(d.keypadAccepted));
         if (line == drcLast) return;
         drcLast = line;

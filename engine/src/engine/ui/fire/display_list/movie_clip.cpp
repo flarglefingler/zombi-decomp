@@ -58,8 +58,11 @@ void MovieClip::applyPlace(DisplayObject& target, const PlaceObject& p) {
         if (as::coverageOn()) as::noteEvent("place: a tag's change dropped on a scripted object");
         return;
     }
+    if (p.matrix && target.alphaScripted() && as::coverageOn())
+        as::noteEvent("place: a move applied to an object whose _alpha a script set (deviation 13)");
     if (p.matrix) target.setMatrix(*p.matrix);
-    if (p.colorTransform) target.setColorTransform(*p.colorTransform);
+    // [I] a script's _alpha keeps the colour transform only (DisplayObject::markAlphaScripted, deviation 13)
+    if (p.colorTransform && !target.alphaScripted()) target.setColorTransform(*p.colorTransform);
     if (p.ratio) target.setRatio(*p.ratio);
     if (p.blendMode) target.setBlendMode(*p.blendMode);
 }
