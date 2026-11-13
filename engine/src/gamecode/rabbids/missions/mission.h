@@ -7,8 +7,8 @@
 
 // The mission manager's data (docs/gameplay/flow/scripts.md 5.1): a mission and its objectives, as
 // rabbids::MissionManager's m_missions holds them. Their numbers (m_enumID) are data::EnumRef values,
-// the save's ids; the scripts name them so. (m_name, the designers' label, which only the debug
-// display 0x102E61F0 shows, isn't read.)
+// the save's ids; the scripts name them so. (m_name, the designers' label, isn't read: the debug
+// display 0x102E61F0 shows the mission texts' lines.)
 namespace rabbids {
 
 // rabbids::s_objective (hash 0x8086E009, 0x50 bytes in memory)

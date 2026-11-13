@@ -130,6 +130,11 @@ public:
     MainMenu& mainMenu() { return mainMenu_; }
     // 0x1019CDE0 (the menu's ready state 0x101AC6C0, the direct start's enter): the local players
     void playersMake();
+    // The event 0xE that enters state 0x16 (nothing in the shipped DLL posts it, docs/debug_features.md): the
+    // window's F10 with ZD_DEBUG=menu. From play or the pause only
+    bool debugMenuOpen();
+    // 0x10123C00: the pause menu's RESTART: +0xD8 = 0, +0xD9 = 1 and the world's reinit
+    void debugRestart();
     // 0x101A0760: back to the front end: event 0x14 posted; (in multiplayer the players' reset; in
     // single player the DRC manager's views (0x102E2950, 0x102E14E0): [I] not mirrored); from the
     // pause (0x15) +0x11E set, so its exit keeps the menu
@@ -163,6 +168,10 @@ private:
     void pauseEnter();          // 0x1019EF20
     void pauseExit();           // 0x1019EF80
     void pauseUpdate(f32 dt);   // 0x1019EEE0
+    // State 0x16, the developer pause (rabbids/flow/game_flow_debug_pause.cpp)
+    void debugPauseEnter();     // 0x1019D010
+    void debugPauseExit();      // 0x1019D060
+    void debugPauseUpdate();    // 0x1019CFE0
     void frontEndLoadEnter();   // 0x1019F710
     void frontEndLoadExit();    // 0x1019F7F0
     void frontEndLoadUpdate();  // 0x1019D6A0

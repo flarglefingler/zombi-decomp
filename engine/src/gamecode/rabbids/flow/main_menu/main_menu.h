@@ -79,6 +79,7 @@ public:
     // 0x10013B30(0x1E) on the machine: a game is chosen (the game flow's 0x1019E0E0)
     bool ready() const { return machine_.currentIs(kReady); }
     bool newGame() const { return newGame_; }            // +0xEC
+    bool developerList() const { return developerList_; }  // +0xB4: chosen in the map launcher
     u32 stateToLoad() const { return stateToLoad_; }    // +0xA8
     i32 mapToLoad() const { return mapToLoad_; }        // +0xAC
     i32 selectedSlot() const { return selectedSlot_; }
@@ -114,6 +115,10 @@ private:
     void profileWaitEnter();   // 0x101AAC10
     void profileWaitExit();    // 0x101AAC30
     void profileWaitUpdate();  // 0x101AAB30
+    // main_menu_launcher.cpp: the developer's level list (state 0xA)
+    void mapLauncherEnter();   // 0x101ACAA0
+    void mapLauncherShow();    // 0x101AC7D0
+    void mapLauncherUpdate();  // 0x101AC930
     void topEnter();           // 0x101AE230
     void topExit();            // 0x101AE2B0
     void topShow();            // 0x101ADC40
@@ -201,6 +206,8 @@ private:
     i64 musicInstance_ = -1;    // +0xA4: SND_Mus_StartScreen's instance (0x101AF840)
     u32 stateToLoad_ = 0;       // +0xA8: the state the chosen game loads
     i32 mapToLoad_ = 0;         // +0xAC
+    u32 launcherStart_ = 0;     // +0xA0: the map launcher's first row shown
+    bool developerList_ = false;  // +0xB4: the game was chosen in the map launcher
     bool cursorShown_ = false;  // +0xCC
     bool topEntered_ = false;   // +0xCD
     bool slotsListShown_ = false;  // +0xCE: the slots' delete button may show

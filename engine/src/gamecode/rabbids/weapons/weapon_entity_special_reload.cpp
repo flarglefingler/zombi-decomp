@@ -44,7 +44,7 @@ void Weapon_Entity::specialReloadEnter() {
     // both barrels (0x1005DA00(1)), with one for one (0x1005DA00(0))
     if (owner_ && owner_->puppet() && owner_->puppet()->actions().action() == kArmsBeginFromAim) reloadFromAim_ = true;
     puppetAction_ = reloadExpert() ? kBeginExpert : kBegin;
-    reloadCount_ = clipCapacity_ - clip_;
+    reloadCount_ = clipCapacity_ - ammunition();
     const auto* pa = owner_ ? dynamic_cast<const PlayableActor*>(owner_->zd_PlayableGet()) : nullptr;
     if (pa && pa->player() && pa->weaponInUse() == this && pa->inventory() && pa->inventory()->ammunitionCount(0x66) == 1)
         reloadCount_ = 1;

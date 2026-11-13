@@ -1,10 +1,13 @@
 // rabbids::Weapon_Entity's reload: the reserve and the clip's state, the HUD's reload state and the
 // owner's RELOAD prompt it refreshes, the reload's state 0xE and the transfer of rounds from the
 // reserve into the clip. The debug menu's unlimited ammunition (DAT_10379DEC +0x40 with the
-// universe's m_CheatMode_AmmoUnlimited, off in retail) is taken as off, as everywhere here.
+// universe's m_CheatMode_AmmoUnlimited, off in retail and switched by the developer menus or
+// ZD_CHEATS=ammo) reads the clip as the capacity less 1 (at least 1), the reserve as -1 and does not
+// write the clip.
 // docs/gameplay/firearms.md 6; what isn't mirrored: docs/deviations.md T48 (6).
 #include "rabbids/weapons/weapon_entity.h"
 
+#include "rabbids/flow/cheat_gate.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/inventory/inventory.h"
@@ -24,8 +27,9 @@ PlayableActor* playableOf(Entity* owner) {
 
 i32 Weapon_Entity::reserve() const {
     // 0x100533F0: −1 for an endless clip; 0 without an owner; else the owner's inventory's count of
-    // its type's ammunition (Inventory 0x1024A590(m_WeaponType), docs/gameplay/inventory.md 5)
-    if (clipCapacity_ == -1) return -1;
+    // its type's ammunition (Inventory 0x1024A590(m_WeaponType), docs/gameplay/inventory.md 5); -1
+    // with the unlimited ammunition
+    if (ammoCheat() || clipCapacity_ == -1) return -1;
     const PlayableActor* pa = playableOf(owner_);
     if (!pa) return 0;
     const Inventory* inv = pa->inventory();
@@ -58,16 +62,18 @@ i32 Weapon_Entity::ammunitionOf(i32 type) {
     }
 }
 
+bool Weapon_Entity::ammoCheat() { return zd_CheatAmmoUnlimited(); }
+
 bool Weapon_Entity::clipFull() const {
-    // 0x100541A0
-    return clip_ == clipCapacity_;
+    // 0x100541A0 (with the unlimited ammunition the capacity less 1, at least 1, against the capacity)
+    return ammunition() == clipCapacity_;
 }
 
 bool Weapon_Entity::reloadWarning() const {
     // 0x10054210: a clip of one round empty; else a reserve and the clip's share at most
     // m_Reload_PercentRemainingForWarning (+0x288)
-    if (clipCapacity_ < 2) return clipCapacity_ == 1 && clip_ == 0;
-    if (clip_ < 0 || reserve() == 0) return false;
+    if (clipCapacity_ < 2) return clipCapacity_ == 1 && ammunition() == 0 && !ammoCheat();
+    if (ammunition() < 0 || reserve() == 0) return false;
     return f32(ammunition()) / f32(clipCapacity_) <= reloadPercentWarning_;  // 0x100533B0
 }
 
@@ -96,7 +102,9 @@ void Weapon_Entity::transfer(bool rumble) {
     // slot (0x1024A630, docs/gameplay/inventory.md 5), its blocking flag 0x10 cleared (the prompt
     // refreshed); with `rumble`, the HUD's state
     const i32 before = clip_;
-    if (reserveCapacity_ == -1) {
+    if (ammoCheat()) {
+        // 0x100560E0 writes the clip only without the unlimited ammunition
+    } else if (reserveCapacity_ == -1) {
         if (clipCapacity_ != -1) clip_ = clipCapacity_;
     } else {
         i32 n = clipCapacity_ - clip_;
@@ -128,8 +136,8 @@ bool Weapon_Entity::reloadExpert() const {
 }
 
 void Weapon_Entity::reloadStart(f32 length, f32 speed) {
-    // 0x100DD410 (the unlimited ammunition: [I] off)
-    if (clipCapacity_ == -1) return;
+    // 0x100DD410 (nothing with the unlimited ammunition)
+    if (ammoCheat() || clipCapacity_ == -1) return;
     AttackType& attack = currentAttack();
     if (0.0f < length) attack.reloadingDuration = length;
     attack.reloadingAnimationSpeed = speed;
@@ -137,8 +145,8 @@ void Weapon_Entity::reloadStart(f32 length, f32 speed) {
 }
 
 void Weapon_Entity::reloadRound(f32 length, f32 speed, bool end) {
-    // 0x10055FB0 (the unlimited ammunition: [I] off)
-    if (clipCapacity_ == -1) return;
+    // 0x10055FB0 (nothing with the unlimited ammunition)
+    if (ammoCheat() || clipCapacity_ == -1) return;
     AttackType& attack = currentAttack();
     if (0.0f < length) attack.reloadingDuration = length;
     attack.reloadingAnimationSpeed = speed;
@@ -187,7 +195,7 @@ void Weapon_Entity::reloadEnter() {
     } else {
         reloadRoundIn_ = false;
         if (weaponType_ != 0xF) {
-            reloadCount_ = clipCapacity_ - clip_;
+            reloadCount_ = clipCapacity_ - ammunition();
             const i32 r = reserve();  // 0x100533F0
             if (r < reloadCount_) reloadCount_ = r;
         } else if (reloadCount_ == clipCapacity_) {
@@ -248,7 +256,7 @@ void Weapon_Entity::reloadRoundInsert() {
     // ammunition: [I] off.)
     const i32 before = clip_;
     reloadCount_ = reloadCount_ - 1;
-    if (clipCapacity_ != -1) clip_ = clip_ + 1 < clipCapacity_ ? clip_ + 1 : clipCapacity_;
+    if (!ammoCheat() && clipCapacity_ != -1) clip_ = clip_ + 1 < clipCapacity_ ? clip_ + 1 : clipCapacity_;
     if (PlayableActor* pa = playableOf(owner_); pa && pa->player())
         if (Inventory* inv = pa->inventory()) inv->transfer(clip_ - before);
     hudStateUpdate();

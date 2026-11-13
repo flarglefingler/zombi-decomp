@@ -11,6 +11,7 @@
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/managers/score_manager.h"
+#include "rabbids/flow/cheat_gate.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/puppet/human_puppet.h"
@@ -47,9 +48,16 @@ void PlayableActor::refill() {
 }
 
 f32 PlayableActor::fallDamageOf(f32 height) const {
-    // 0x100E77D0
+    // 0x100E77D0: the curve's damage; none in the protected state (0x101242B0: m_CheatMode_God or the
+    // first-person puppet ignoring pafs); with m_CheatMode_Buddha (+0x106C) at most the health less 1
     if (height < 0.0f) height = 0.0f;
-    return evalCurve(fallDamageCurve_, height, 0.0f);  // 0x10011490
+    const f32 damage = evalCurve(fallDamageCurve_, height, 0.0f);  // 0x10011490
+    if (zd_CheatProtected(puppet_ ? puppet()->puppetOfKind(0) : nullptr)) return 0.0f;
+    if (zd_CheatBuddha()) {
+        const f32 spare = std::max(healthOf(false) - 1.0f, 0.0f);  // 0x10255200(0)
+        if (spare - damage < 0.0f) return spare;
+    }
+    return damage;
 }
 
 f32 PlayableActor::ladderGrabFallDamage(f32 bottomZ) const {

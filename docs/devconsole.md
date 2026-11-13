@@ -233,7 +233,7 @@ Tools-only, flagged [dev] (they change the game; [deviations.md](deviations.md) 
 
 `noclip`, `timescale` and `zombie_omniscient` act every frame of the live window; an offscreen run plays its frames without the console (use `--play-omniscient` there). `give`, `give_item` and `setpos` work in both: offscreen they run after the spawn, before the input script.
 
-Not done yet: `god` (no damage: the pafs reach the player inside the gamecode) and `notarget` (zombies ignoring the player: the detector's targets are the gamecode's). Each is a tools hook in `abi/tools.h` and `rabbids/tools.cpp`, as `give_item`'s `zd_InventoryItemGive` is.
+Not done yet (the game's own developer menus and `ZD_CHEATS=god` now do the first in the game's form, [debug_features.md](debug_features.md) 3; the console's `god` can call the same flag when the console is revisited): `god` (no damage: the pafs reach the player inside the gamecode) and `notarget` (zombies ignoring the player: the detector's targets are the gamecode's). Each is a tools hook in `abi/tools.h` and `rabbids/tools.cpp`, as `give_item`'s `zd_InventoryItemGive` is.
 
 ## Levels
 

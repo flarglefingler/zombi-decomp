@@ -42,6 +42,9 @@
 #include "rabbids/managers/ressources_manager.h"
 #include "rabbids/gpe/crouch_area.h"
 #include "rabbids/gpe/door.h"
+#include "rabbids/flow/basic_global.h"
+#include "rabbids/flow/developer_menus/debug_input.h"
+#include "rabbids/flow/developer_menus/debug_text.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/player_zombie_spawner.h"
@@ -631,6 +634,30 @@ public:
     i32 zd_FlowStateGet() override {
         const zd_GameFlow* flow = zd_GameFlow::instance();
         return flow ? flow->current() : -1;
+    }
+    bool zd_DebugMenuOpen() override {
+        zd_GameFlow* flow = zd_GameFlow::instance();
+        return flow && flow->debugMenuOpen();
+    }
+    void zd_DebugMenuKey(i32 button) override {
+        if (button >= 0 && button < DebugInput::kCount) DebugInput::hostPress(DebugInput::Button(button));
+    }
+    bool zd_DebugMenuActive() override {
+        const BasicGlobal* global = BasicGlobal::instance();
+        return global && const_cast<BasicGlobal*>(global)->menus().active();
+    }
+    i32 zd_DebugTextGet(zd_DebugTextLine* out, i32 max) override {
+        const std::vector<DebugTextLine>& lines = DebugText::lastFrame();
+        i32 n = 0;
+        for (const DebugTextLine& line : lines) {
+            if (n >= max) break;
+            out[n].x = line.x;
+            out[n].y = line.y;
+            out[n].argb = line.argb;
+            std::snprintf(out[n].text, sizeof(out[n].text), "%s", line.text.c_str());
+            ++n;
+        }
+        return n;
     }
     void zd_SaveServiceStart() override {
         if (Universe* u = Universe::instance()) u->saves().activate();

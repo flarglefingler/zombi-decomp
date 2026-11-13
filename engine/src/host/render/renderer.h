@@ -201,6 +201,9 @@ public:
     // its size. Without one the frame is unchanged.
     using Overlay = std::function<void(void* commandBuffer, void* texture, u32 width, u32 height)>;
     void setOverlay(Overlay overlay);
+    // A second drawing over the finished frame, after the first's (the developer features' text,
+    // host/debugfeatures)
+    void setDebugOverlay(Overlay overlay);
     // One frame of the engine clocks (the global time, the UV modifiers' clock, the SplashRabbids
     // material clocks). dt is clamped to 1/6 s like the game's TIME.
     void advance(f32 dt);

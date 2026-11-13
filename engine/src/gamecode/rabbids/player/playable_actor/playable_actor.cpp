@@ -5,6 +5,7 @@
 #include "core/log.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/curves.h"
+#include "rabbids/flow/cheat_gate.h"
 #include "rabbids/flow/save_manager/profile_difficulty.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/player/human_puppet_third/human_puppet_third.h"
@@ -348,8 +349,8 @@ void PlayableActor::applyStamina(f32 delta) {
     if (st < 0.0f) st = 0.0f;
     if (1.0f - st < 0.0f) st = 1.0f;
     stamina_ = st;
-    // (A game flag, [DAT_10379E8C]+0x1074, keeps the stamina at 1. [I] Taken as 0, the game flags
-    // not being mirrored: docs/deviations.md T18.)
+    // m_CheatMode_StaminaUnlimited ([DAT_10379E8C]+0x1074, off in retail) keeps the stamina at 1
+    if (zd_CheatStaminaUnlimited()) stamina_ = 1.0f;
     // A drain restarts the refill's delay, the low one when the stamina was already low; +0xC58
     // keeps the stamina it left (read elsewhere, not mirrored)
     if (delta < 0.0f) refillDelay_ = staminaLow_ ? staminaDelayLow_[e] : staminaDelay_[e];  // FUN_100E0C40

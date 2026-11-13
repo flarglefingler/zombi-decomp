@@ -1307,6 +1307,7 @@ struct Renderer::Impl {
                    const f32 rect[4] = kFullRect);
     // The host's drawing over the finished frame (Renderer::setOverlay: the developer console)
     Renderer::Overlay overlay;
+    Renderer::Overlay debugOverlay;  // Renderer::setDebugOverlay: the developer features' text
     void encodeCollision(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h);
     void setScene(const k3d::Scene& scene, k3d::Assets& assets);
     bool prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets, u64 generation);

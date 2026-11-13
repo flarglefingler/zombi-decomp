@@ -66,9 +66,10 @@ MainMenu::MainMenu() {
     m.stateAdd(kSlotErase, kSlotsRoot, {}, {}, h(&MainMenu::slotEraseUpdate));
     m.transitionAdd(kSlotErase, kSlotsRefresh, 7);
     m.transitionAdd(kSlotErase, kSlotsRefresh, 6);
-    // [I] 0x101ACAA0 / 0x101AC930: the developer's level list (the top menu's action 4 with the
-    // universe's +0x113A debug flag, off in retail)
-    m.stateAdd(kMapLauncher, kRoot);
+    // 0x101ACAA0 / 0x101ACC20 / 0x101AC930: the developer's level list (the top menu's action 4 with the
+    // universe's +0x113A debug flag, off in retail; ZD_MAP_LAUNCHER)
+    m.stateAdd(kMapLauncher, kRoot, h(&MainMenu::mapLauncherEnter), [](f32) { zd_MenuListsHide(); },
+               h(&MainMenu::mapLauncherUpdate));
     m.transitionAdd(kMapLauncher, kTop, 7);
     m.transitionAdd(kMapLauncher, kReadyRoot, 6);
     m.stateAdd(kReadyRoot, kRoot);
@@ -155,6 +156,7 @@ void MainMenu::reset(bool start) {
     }
     stateToLoad_ = 0;  // DAT_1037B2E8, the null state
     mapToLoad_ = 0;
+    developerList_ = false;  // +0xB4
     if (zd_GameFlow* flow = zd_GameFlow::instance()) {
         const GameManager* gm = GameManager::instance();
         flow->firePlayersSet(gm && !gm->zd_HudGaugesShown() ? 0x240u : 0x180u);  // 0x101A0990
@@ -393,6 +395,8 @@ void MainMenu::topShow() {
     zd_MenuList list;
     list.add(1, 0, 2);
     list.add(0xB, 3, 0xC);
+    if (const Universe* universe = Universe::instance(); universe && universe->mapLauncher())
+        list.addText("MAP LAUNCHER", 4, "");  // 0x10006380(L"MAP LAUNCHER", 4, 0), with +0x113A
     list.add(0xB1, 6, 0xB2);
     list.show(selection_, 0, false, true);
     zd_MenuEvent(7, "displaySoloMultiDRCEvent", {"1", "0"});
@@ -438,7 +442,13 @@ void MainMenu::topUpdate() {
                 quitPopupShow();
                 quitPopup_ = true;
                 return;
-            default:  // (1 multiplayer, 2 Uplay, 4 the developer's: not in this list)
+            case 4: {  // the developer's MAP LAUNCHER (0x101ADD70: only with +0x113A): event 0xD, 0.7 s
+                const Universe* universe = Universe::instance();
+                if (!universe || !universe->mapLauncher()) return;
+                transitionQueue(0xD, kTransition, selection_);
+                return;
+            }
+            default:  // (1 multiplayer, 2 Uplay: not in this list)
                 return;
             }
         case kMenuBack:  // back to the start screen (event 7)

@@ -106,9 +106,10 @@ bool zd_GameFlow::frontEndCineGuard() const {
     // menu's +0xEC) or a save without a new character (the save manager's +0xB00, 0x101BD1A0). So
     // a Continue from a save made at a death (the rebirth's state, a new character) loads with no
     // loading cinematic: the rebirth's film is the first video. (+0xB4 is set only by the
-    // developers' level list, 0x101AC930 -> 0x101AFEE0; the menu's reset, 0x101AFF50, clears it:
-    // [I] always 0 here)
+    // developers' level list, 0x101AC930 -> 0x101AFEE0; the menu's reset, 0x101AFF50, clears it: 0
+    // unless ZD_MAP_LAUNCHER's list chose the game)
     if (flags_ & kFlagMultiplayer) return false;
+    if (mainMenu_.developerList()) return false;
     if (mainMenu_.newGame()) return true;
     const Universe* u = Universe::instance();
     return !(u && u->saves().newCharacter());

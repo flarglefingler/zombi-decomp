@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "core/debug_switches.h"
 #include "mot/body.h"
 #include "mot/queries/world_query.h"
 #include "motion/collision_group.h"
@@ -257,7 +258,9 @@ void Queries::zd_JointRelease(zd_Joint* joint) {
 }
 
 u32 Queries::zd_RagdollMaxCountGet() const {
-    // 0x645530: DAT_00D32700 (the manager's option, 5)
+    // 0x645530: DAT_00D32700 (the manager's option, 5; the exe's /RagdollMaxCount:n sets it, or 0 without
+    // a number: 0x5FEA10; ZD_EXE_FLAGS="/RagdollMaxCount:n")
+    if (const i32 flag = core::debugExeFlag("ragdollmaxcount"); flag != -2) return flag >= 0 ? u32(flag) : 0;
     const motion::Physics* p = motion::Physics::instance();
     return p ? p->ragdollMaxCount : 0;
 }

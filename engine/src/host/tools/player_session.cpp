@@ -10,6 +10,7 @@
 
 #include "cam/view.h"
 #include "cob/cob.h"
+#include "core/debug_switches.h"
 #include "core/log.h"
 #include "core/perf.h"
 #include "mot/entity.h"
@@ -732,6 +733,26 @@ std::optional<core::Mat4> PlayerSession::findStart(const big::Library& library, 
     return std::nullopt;
 }
 
+void PlayerSession::debugKeysFrame(const io::Input& input) {
+    // Windows virtual keys (platform/sdl/keyboard.cpp); the buttons are rabbids::DebugInput's
+    enum Button : i32 { kUp, kDown, kLeft, kRight, kConfirm, kBack, kStart };
+    const auto pressed = [&](u8 vk) { return input.vk[vk] && !debugKeysPrev_[vk]; };
+    if (pressed(0x79) || pressed(0xDD)) {  // F10 or ]
+        if (tools_->zd_DebugMenuActive())
+            tools_->zd_DebugMenuKey(kStart);
+        else
+            tools_->zd_DebugMenuOpen();
+    }
+    if (tools_->zd_DebugMenuActive()) {
+        static const struct { u8 vk; i32 button; } keys[] = {
+            {0x26, kUp},      {'W', kUp},   {0x28, kDown},      {'S', kDown},   {0x25, kLeft},      {'A', kLeft},
+            {0x27, kRight},   {'D', kRight}, {0x0D, kConfirm},  {0x20, kConfirm}, {0x08, kBack},    {0x1B, kBack}};
+        for (const auto& k : keys)
+            if (pressed(k.vk)) tools_->zd_DebugMenuKey(k.button);
+    }
+    debugKeysPrev_ = input.vk;
+}
+
 void PlayerSession::frame(f32 dt, const io::Input& input) {
     if (!created_) return;
     frameRun(dt, input);
@@ -753,6 +774,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     saves_.zd_Update();
     time_::frame(dt);
     projectors_.setClock(time_::TIME_Get());  // [I] the render's clock (+0x33C) taken as TIME's
+    if (core::debugFeature(core::DebugFeature::Menu)) debugKeysFrame(input);
     io::set(input);
     // The object pass (0x601010): first the AI universe (its game flow, loading and save managers:
     // 0x61DDA0, whatever the pause), the worlds' own modifiers (the AI manager), then, unless the

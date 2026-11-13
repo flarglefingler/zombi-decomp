@@ -205,7 +205,9 @@ private:
     // sub-entry 0, priority 2 (DialogManager 0x10298830)
     void reminderPlay();
     std::vector<s_objective> genericObjectives_; // +0x54 m_genericObjectives
-    bool displayTree_ = false;                   // +0x64 m_displayTree ([I] the debug display isn't mirrored)
+    bool displayTree_ = false;                   // +0x64 m_displayTree (0 in the data and the class defaults)
+    // 0x102E61F0 with everything shown: the missions and their objectives as engine text (mission_display.cpp)
+    void treeDisplay();
     f32 missionActivationDuration_ = 0;          // +0x68
     f32 missionValidationDuration_ = 0;          // +0x6C
     f32 missionDeactivationDuration_ = 0;        // +0x70

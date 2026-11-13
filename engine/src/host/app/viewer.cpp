@@ -77,9 +77,11 @@
 #include "nav/modifier.h"
 #include "navigation/editor_implementation.h"
 #include "navigation/implementation.h"
+#include "core/debug_switches.h"
 #include "core/log.h"
 #include "core/perf.h"
 #include "devconsole/devconsole.h"  // devconsole: the developer console (docs/devconsole.md)
+#include "debugfeatures/debug_features.h"  // the retail game's own developer features (ZD_DEBUG)
 #include "dyn/dyn.h"
 #include "fire/movie.h"
 #include "k3d/material.h"
@@ -300,8 +302,16 @@ std::vector<k3d::VisualItem> pcPlayerVisuals(const tools::PlayerSession& player,
 }
 
 // TIME (0x469930): the frame's dt, clamped to 0.1666661 s, and 1/60 on the first frame
-// (docs/formats/physics.md, Scheduling).
-f32 gameDt(f32 dt, bool first) { return first ? 1.0f / 60.0f : std::min(dt, 0.1666661f); }
+// (docs/formats/physics.md, Scheduling). The exe's /forcedtframes:n makes every frame n/60 s (DAT_00D93A68)
+// and /maxdtframes:n clamps to n/60 s (DAT_00D30204) instead (ZD_EXE_FLAGS, docs/debug_features.md).
+f32 gameDt(f32 dt, bool first) {
+    static const i32 forcedFrames = core::debugExeFlag("forcedtframes"), maxFrames = core::debugExeFlag("maxdtframes");
+    const f32 forced = forcedFrames > 0 ? f32(forcedFrames) / 60.0f : 0.0f;
+    const f32 maximum = maxFrames >= 0 ? f32(maxFrames) / 60.0f : 0.1666661f;
+    if (first) return forced != 0.0f ? forced : 1.0f / 60.0f;
+    const f32 d = forced != 0.0f ? forced : dt;
+    return maximum - d < 0.0f ? maximum : d;
+}
 
 // The camera's place as the player's feet (the camera's position and yaw; the eye height isn't
 // known before a player exists)
@@ -848,6 +858,7 @@ private:
 int viewerMain(int argc, char** argv, const char* windowTitle) {
     // devconsole: takes the +commands out of argv before the options are read (docs/devconsole.md)
     devconsole::DevConsole console(argc, argv);
+    debugfeatures::DebugFeatures debugFeatures;  // ZD_DEBUG: prints which features are on
 
     // The plain boot (no options, as the Finder launches the app): the only run that may ask for
     // the Data folder with a picker (app/data_folder.h)
@@ -1334,6 +1345,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     if (playInput.empty())
         if (const char* s = std::getenv("ZD_PLAY_INPUT")) playInput = s;
     playState.scripted = !playInput.empty();
+    debugFeatures.attach(&renderer, [&playState] { return playState.player.get(); });
     // devconsole: what the console reads and drives, now the level is loaded
     console.attach({&renderer, &library, &scene, &assets, &collision, worlds,
                     !wogArg.empty() ? wogArg : !mapPart.empty() ? mapPart : std::to_string(worlds.size()) + " worlds",

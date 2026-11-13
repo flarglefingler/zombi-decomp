@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstdio>
 
+#include "core/debug_switches.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/save_manager/save_manager.h"
@@ -63,7 +64,8 @@ MissionManager::MissionManager(const reflx::View& values) {
     }
     for (size_t i = 0, n = values.arraySize("m_genericObjectives"); i < n; i++)
         genericObjectives_.emplace_back(values.element("m_genericObjectives", i));
-    displayTree_ = values.boolField("m_displayTree").value_or(false);
+    displayTree_ = values.boolField("m_displayTree").value_or(false) ||
+                   core::debugWordHas(core::debugDisplayWords(), "missiontree");  // ZD_DEBUG_DISPLAYS
     missionActivationDuration_ = values.f32Field("m_missionActivationDisplayDuration").value_or(0.0f);
     missionValidationDuration_ = values.f32Field("m_missionValidationDisplayDuration").value_or(0.0f);
     missionDeactivationDuration_ = values.f32Field("m_missionDesactivationDisplayDuration").value_or(0.0f);
@@ -617,7 +619,7 @@ void MissionManager::zd_Update(f32 dt) {
         if (m->nextMissionEnumID != 0 && m->nextMissionObjectiveEnumID != 0)
             activate(m->nextMissionEnumID, m->nextMissionObjectiveEnumID);
     }
-    // (+0x64 m_displayTree: the debug display 0x102E61F0, [I] not mirrored)
+    if (displayTree_) treeDisplay();  // +0x64 m_displayTree: the debug display 0x102E61F0(dt, 1)
     displayUpdate(dt);
 }
 

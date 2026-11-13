@@ -5,6 +5,7 @@
 
 #include "rabbids/behaviours/behaviour_table.h"
 #include "rabbids/curves.h"
+#include "rabbids/flow/cheat_gate.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/puppet/puppet.h"
@@ -104,16 +105,18 @@ void Actor::deathCallbacksRun() {
 
 void Actor::healthSet(f32 value, bool head, bool notify) {
     // 0x10255280. A playable actor (vt+0x12C) is clamped first: in the protected state
-    // (0x101242B0: the game flow's +0x106B, [I] 0, or player 0's first-person puppet ignoring pafs,
-    // 0x10273FC0) not below the current value; else at least 1 with the game flow's +0x106C ([I]
-    // 0). With `notify` the hurt feedback (0x10255328: the playable's 0x102558A0 -> 0x102BE6B0,
-    // the pad's m_Rumble_Hit), before the health is written; nothing for an actor that isn't one.
+    // (0x101242B0: the Universe's m_CheatMode_God, +0x106B, off in retail, or player 0's
+    // first-person puppet ignoring pafs, 0x10273FC0) not below the current value; else at least 1
+    // with the Universe's m_CheatMode_Buddha (+0x106C, off in retail). With `notify` the hurt
+    // feedback (0x10255328: the playable's 0x102558A0 -> 0x102BE6B0, the pad's m_Rumble_Hit),
+    // before the health is written; nothing for an actor that isn't one.
     if (Entity* p = zd_PlayableGet()) {
         const Puppet* pp = p->puppet();
-        const bool protectedState = pp && pp->zd_PafImmune();
-        if (protectedState) {
+        if (zd_CheatProtected(pp)) {
             const f32 current = healthOf(head);
             if (value - current < 0.0f) value = current;
+        } else if (zd_CheatBuddha() && value - 1.0f < 0.0f) {
+            value = 1.0f;
         }
         if (notify) static_cast<PlayableActor*>(p)->rumbleHit();
     }

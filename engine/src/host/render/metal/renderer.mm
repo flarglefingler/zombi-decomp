@@ -500,6 +500,8 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     }
     if (overlay)  // the host's
         overlay((__bridge void*)cb, (__bridge void*)windowOutput.colorAttachments[0].texture, windowWidth, windowHeight);
+    if (debugOverlay)  // the developer features' text, over the console's
+        debugOverlay((__bridge void*)cb, (__bridge void*)windowOutput.colorAttachments[0].texture, windowWidth, windowHeight);
     if (profiler)
         profiler->endFrame(cb, std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
     return stats;
@@ -1473,6 +1475,7 @@ void Renderer::setViewMasks(u32 required, u32 excluded) {
 }
 void Renderer::setDisplayGamma(f32 gamma) { impl_->displayGamma = std::max(0.01f, gamma); }
 void Renderer::setOverlay(Overlay overlay) { impl_->overlay = std::move(overlay); }
+void Renderer::setDebugOverlay(Overlay overlay) { impl_->debugOverlay = std::move(overlay); }
 
 void Renderer::advance(f32 dt) { impl_->advance(dt); }
 

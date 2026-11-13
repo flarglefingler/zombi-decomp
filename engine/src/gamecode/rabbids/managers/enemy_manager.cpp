@@ -1,9 +1,12 @@
 #include "rabbids/managers/enemy_manager.h"
 
 #include <algorithm>
+#include <cstdio>
 
 #include "rabbids/entity/actor_detector.h"
+#include "rabbids/flow/developer_menus/debug_text.h"
 #include "rabbids/flow/game_flow.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/managers/entity_manager.h"
 #include "rabbids/bunny/bunny_actor.h"
@@ -182,6 +185,20 @@ void EnemyManager::cadaversUpdate() {
         }
         ++it;
     }
+    cadaversFull_ = full;
+}
+
+void EnemyManager::countsDisplay() const {
+    // 0x10292D70's tail, with m_DebugMode_EnemyCount (+0x1080): the game's text displayer
+    // (BasicGlobal.m_TextDisplayer, 0x1014F8E0) shows "Enemies alive=%d dead=%d cadaver=%d//%d
+    // (non-cheap=%d//%d)\nRagdolls=%d//%d" at (0.01, 0.1). [I] The text displayer isn't mirrored: the
+    // developer features' text printer draws it
+    char text[160];
+    std::snprintf(text, sizeof(text), "Enemies alive=%u dead=%u cadaver=%u//%u (non-cheap=%u//%u)", u32(alive_.size()),
+                  u32(dead_.size()), u32(cadavers_.size()), maxCadavers_, cadaversFull_, maxNonCheapCadavers_);
+    DebugText::print(0.01f, 0.1f, 0xFFFFFFFF, text);
+    std::snprintf(text, sizeof(text), "Ragdolls=%u//%u", ragdolls_, ragdollMax_);
+    DebugText::print(0.01f, 0.14f, 0xFFFFFFFF, text);
 }
 
 void EnemyManager::update(f32 dt) {
@@ -283,6 +300,7 @@ void EnemyManager::update(f32 dt) {
                 weaponLevel = gamePlayer->weaponLevel(u32(weapon->handlingCategory()));
     g_slib_ai->zd_SwitchSet(nullptr, 9, i32(weaponLevel));
     cadaversUpdate();
+    if (const Universe* universe = Universe::instance(); universe && universe->cheats().enemyCount) countsDisplay();
 }
 
 EnemyManager::~EnemyManager() {
