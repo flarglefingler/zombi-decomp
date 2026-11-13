@@ -51,7 +51,7 @@ public:
     // class and ID at their places in the list (vt+0xA0): the ZDEs 11, 4, 13, 14 at 2..5, the MTNs
     // 0 and 1 at 6 and 7, the DYN 0 at 2, the action kit 0 at 9, the AI 0 at 3; with a sound bank
     // object (+0xF4), its object's sound kits 0 and 1 at 13 and 14; then vt+0xB0; null for another
-    // kind or without the fixed part. (OBJ_ControlOldPosSet(1) isn't mirrored.)
+    // kind or without the fixed part; between them OBJ_ControlOldPosSet(1) (the old transform kept, bit 0x100).
     zd_OBJ* puppetMake(zd_OBJ* survivor, i32 kind) const;
 
     // +0xF4: the survivor's sound bank object, whose object's sound kits the puppet gets

@@ -65,15 +65,20 @@ void BroadPhase::add(Body& body) {
 }
 
 void BroadPhase::remove(Body& body) {
+    // vt+8 (0x9154B0). [I] The proxies' own list stands in for the tree's (0x9153B0). The pairs of the
+    // new list (+0xAC, 16 bytes each) that name the body go at once, scanned last to first, each
+    // replaced by the list's last entry (the order is not kept); the lists of this update and the
+    // last are left alone (the next update's pair finder no longer finds the body, so its old pairs
+    // come out of the difference as lost ones); its serial (proxy +0x4C) is kept, sorted (+0x6EC),
+    // for the next update to take its lost pairs out (0x915660)
     auto it = std::find(proxies_.begin(), proxies_.end(), &body);
     if (it != proxies_.end()) proxies_.erase(it);
-    // [I] Its pairs out of the lists at once, so that no later difference hands them on (the world
-    // drops its records itself, World::removeEntity; the tree's removal, vt+8, isn't decoded): a
-    // body removed with its entity is freed (a destroyed object's MOTION)
-    for (std::vector<PairEntry>* list : {&current_, &old_, &added_, &removed_})
-        list->erase(std::remove_if(list->begin(), list->end(),
-                                   [&](const PairEntry& e) { return e.a == &body || e.b == &body; }),
-                    list->end());
+    for (size_t i = added_.size(); i-- > 0;) {
+        if (added_[i].a != &body && added_[i].b != &body) continue;
+        added_[i] = added_.back();
+        added_.pop_back();
+    }
+    gone_.insert(std::lower_bound(gone_.begin(), gone_.end(), body.proxy.serial), body.proxy.serial);
 }
 
 void BroadPhase::update() {
@@ -123,6 +128,17 @@ void BroadPhase::update() {
         }
     }
     for (; j < current_.size(); j++) added_.push_back(current_[j]);
+    // 0x915660: the lost pairs of the bodies removed since the last update are not lost ones (the
+    // world drops their records itself, World::removeEntity), each serial's in turn, last to first,
+    // the list's last entry taking the place
+    for (u32 serial : gone_) {
+        for (size_t k = removed_.size(); k-- > 0;) {
+            if (removed_[k].serialA != serial && removed_[k].serialB != serial) continue;
+            removed_[k] = removed_.back();
+            removed_.pop_back();
+        }
+    }
+    gone_.clear();
 }
 
 void BroadPhase::exclude(Body& a, Body& b) {

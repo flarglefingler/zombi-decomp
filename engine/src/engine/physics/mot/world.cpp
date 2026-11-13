@@ -95,15 +95,21 @@ void World::removeEntity(Entity& entity) {
     }
     for (const auto& c : entity.constraints())
         if (c->bodyA->enabled() && (!c->bodyB || c->bodyB->enabled())) joints.push_back(c.get());
-    size_t lo = 0, hi = joints.size();
-    while (lo < hi) {  // [I] the partition's order (0x891970; T55 (4))
-        if (joints[lo]->island) {
-            lo++;
-        } else {
-            std::swap(joints[lo], joints[--hi]);
-        }
+    // 0x891970: the joints in an island first, in place. p walks up over the ones in an island, q
+    // down over the ones in none; where both stop, p < q, the two swap and the walk goes on; the
+    // result is p, the count in an island
+    i64 lo = 0;
+    i64 hi = i64(joints.size()) - 1;
+    while (lo <= hi) {
+        while (lo <= hi && joints[size_t(lo)]->island) lo++;
+        if (lo > hi) break;
+        while (lo <= hi && !joints[size_t(hi)]->island) hi--;
+        if (lo >= hi) break;  // (q below p: nothing to swap; the count is p)
+        std::swap(joints[size_t(lo)], joints[size_t(hi)]);
+        lo++;
+        hi--;
     }
-    joints.resize(lo);
+    joints.resize(size_t(lo));
     islands_.removeConstraints(joints);
     foreign.clear();
     islands_.removeBodies(entity.bodies());

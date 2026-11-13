@@ -38,6 +38,9 @@ public:
     // follows its object's run-time flags: here, at the link and when the modifier's own apply
     // flag is set. [I] The reference itself isn't modelled (deviations.md #5).
     void zd_ApplyChanged(bool applies, bool flag) override;
+    // The object's deletion: the modifier's destructor (0x6B9A50) frees the reference, so the
+    // instance stops being a candidate. wor::Objects::flush calls it for a destroyed object.
+    void zd_Release();
     // vt+0x40 with flag 2 (its object's matrix changed, handed on at the flush, 0x610AE0): the
     // instance's matrix and old matrix are its object's, its world box the mesh's bounds through it.
     void stateChange(u32 flags) override;
@@ -45,6 +48,7 @@ public:
 private:
     void activeUpdate();
     Instance* instance_ = nullptr;
+    bool released_ = false;  // the reference (+0x2C) freed by the destructor
 };
 
 }  // namespace cob

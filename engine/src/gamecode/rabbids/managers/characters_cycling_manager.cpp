@@ -345,6 +345,7 @@ zd_OBJ* CharactersCyclingManager::puppetMake(zd_OBJ* survivor, i32 kind) const {
         p->zd_MdfCopy(soundBankObject_->object, kSoundKit, 0, 0xD);
         p->zd_MdfCopy(soundBankObject_->object, kSoundKit, 1, 0xE);
     }
+    g_AIFunctionTable->OBJ_ControlOldPosSet(p, 1);  // (0x102BC930's own call: the old transform kept)
     p->zd_Reinit();
     return p;
 }

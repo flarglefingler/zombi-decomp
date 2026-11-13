@@ -33,9 +33,10 @@ Modifier::~Modifier() {
     // vt+0x14 (0x751E80), then the entity destroyed (0x750E90) with its bodies (and so the
     // library joints); the constraints after
     removeFromWorld();
-    // [I] The other modifiers' constraints attached to its bodies (+0x70) let go of it, and its
-    // pending effectors and evolving bodies leave the world's lists (the teardown's own path isn't
-    // traced)
+    // The other modifiers' constraints attached to its bodies (+0x70) let go of it (vt+0x14 0x751E80:
+    // their joint wrappers released), and its pending effectors leave the world's list (the reset
+    // 0x751FD0 destroys each: 0x7A0F20 -> 0x7A1050 -> 0x7315F0). [I] Its evolving bodies leave the
+    // world's list here too: the bodies' destruction (0x7A8A60) isn't traced that far
     for (MtnConstraint* c : attached_)
         if (&c->own != this) c->targetLost();
     std::erase_if(attached_, [&](const MtnConstraint* c) { return &c->own != this; });

@@ -106,7 +106,7 @@ Zones are triggers (library phantoms, `0x8E5410`): they report overlaps, never c
 | Bit | Effect |
 |---|---|
 | 0x1 | apply m_mass and read the density back (clear: apply m_density, read the mass back; `0x742DF0` / `0x742A30`) |
-| 0x2 | wrapper vt+0xE4: wrapper flag 4 [open] |
+| 0x2 | **contact analysis on** (wrapper vt+0xE4, `0x79BA40`: wrapper flag 4, read by vt+0xE8 `0x7263B0`, and written back into this flag by `0x742750`): with flags 0x80 (vt+0xF0) and 0x100 it lists the body in the world's contact-report list (`0x729E10`, `+0x5C`) when it isn't keyframed [V 2026-11-12]; the 35 `.mtn` bodies that set it are the 31 dirty chairs' (`PFB_Pr_Buc_Sta_Fur_ChairBDIRTY`) and the flare's, grenade's, molotov's and spitter's projectiles (`zd_physics --motion-census`) |
 | 0x4 | apply m_localCenterOfMass (clear: automatic, `0x742970`) |
 | 0x8 | **never sleeps** (vt+0xB8(false) → library +0x6E bit 1, `0x878B90`) |
 | 0x20 | **ignores gravity** (vt+0xB0 → library +0x6E bit 3) |
@@ -114,7 +114,7 @@ Zones are triggers (library phantoms, `0x8E5410`): they report overlaps, never c
 | 0x80 | contact reports on (vt+0xEC); 654 of the 768 dynamic bodies |
 | 0x100 | effector on contact (set at run time by an armed effector, 4.5) |
 | 0x800 | when the body stops being keyframed or one of its shapes' collision detection comes on, the bodies its box overlaps are ignored until they separate (wrapper flag 0x2000; `0x726080` from `0x729350` and `0x79FFB0`, 4.2: a box overlap of its AABB, up to 20 hits, each other body's pair disabled through the world's vt+`0x14` with the flag, which records it in the deferred list +0xDC, and re-enabled once the post-frame's box test finds them apart, 3). The ragdolls' bodies and 213 door bodies have it |
-| 0x1000 | library body +0x6E bit 6 (`0x878BC0`) [open] |
+| 0x1000 | library body +0x6E bit 6 (`0x878BC0`); no `.mtn` body sets it (0 of the shipped files, `zd_physics --motion-census`) |
 | 0x2000 | a repulsive capsule follows the skeleton (wrapper flag 0x4000, 4.8): the zombie's |
 
 Mass check [V]: `PFB_GPE_PHY_DetergentDrum` box 0.268 × 0.13 × 0.402 m × density 0.2139 × 1000 = 2.995 kg, file m_mass 3; `PaperCupBottle` 0.5 kg likewise. The files' m_mass, m_density and m_localCenterOfMass are the editor's read-backs of the library's values (`0x742320`, `0x72A450`, `0x72A250`, `0x72A180`): the engine's bodies made from `Fixed_Part_skeleton.mtn` (`zd_physics --motion`) get every body's mass and centre of mass as the file has them (the hips 9.3651 kg, centre (0.0349852, 0.0225221, −4.5e−10)).
@@ -674,7 +674,7 @@ TBL / SHP (not physics: the outfit tables, [visual.md](visual.md#the-first-perso
 ## 9. Open questions
 
 1. Who sets an object's +0x18 flag 0x4000000 (not inserted into its world), and who calls the modifier's vt+0x14 (removal: sectors?).
-2. The body flags 0x2 (wrapper flag 4), 0x1000 (library +0x6E bit 6) and the shape flag 0x4 (entry flag 0x10, body +0x6C bit 0, world events 4 / 5); the body wrapper's vt+0xA4, the decay's vt+0xA0(0, 0).
+2. ~~The body flags 0x2 (wrapper flag 4), 0x1000 (library +0x6E bit 6) and the shape flag 0x4 (entry flag 0x10, body +0x6C bit 0, world events 4 / 5)~~: 0x2 is the contact analysis' list (1c), 0x1000 has no user, the shape flag 0x4 is the CCD flag (7). Still open, with no caller found: the body wrapper's vt+0xA4 (`0x7254A0` -> `0x878A10`: the qword at the library body's `+0x1C` object `+0x28`; the vtable is its only reference) and the decay's vt+0xA0(0, 0).
 3. `skl+0x65`, which the write-back sets and no SKL reader traced so far reads.
 5. ~~The floating zone's +0x118 (the shot factor in water): whether any other code writes it~~: scanned 2026-11-11 over the physics modules (0x72xxxx–0x74xxxx, 0x79xxxx): the only store into a body wrapper's +0x118 is the constructor's (`0x723B8B`, 0.5); the other stores in that range belong to the `.mtn` body's floating tail (`0x73C4E6`, `0x73EDDE`, `0x74257D`: `appliedSleepingStillDuration`) and to other classes. The factor is 0.5 for every floating zone and a shot's impulse in water takes it (`0x7247C0`, read at `0x7248C2`; [../gameplay/water.md](../gameplay/water.md) 2.1).
 6. ~~Whether `GPE_Destructible_Gen` (`0x10142930`) uses a local centre of mass as a world point~~: **it does, an original bug** [V 2026-11-11]. In its no-`o_SfxPosition`, not-`i_Dust_orientToPaf` branch the DLL asks the first MOTION body of the object for vt+`0x58` (`0x725AB0`: the body's **local** centre of mass, `0x87FC70`; a static body answers `DAT_00DB932C`, zero) and uses it as the origin of a 2 m ray down to find the ground for the dust (`g_physics_Interface` vt+`0x84`); the world centre is vt+`0x5C` (`0x725FB0`, through the body's matrix), which the DLL does not call there. A zero answer falls back to the object's position. Mirrored (`rabbids/gpe/destructible.cpp`, `zd_LocalCenterOfMassGet`). Unreachable in the shipped data: the branch needs `o_dust`, and none of the 28 `GPE_Destructible_Gen` instances names one ([../deviations.md](../deviations.md) T204), so the ray's wrong origin has never produced a visible offset [V census of T204; not re-run].
