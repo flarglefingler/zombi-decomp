@@ -35,6 +35,9 @@ public:
     // 0x102F1410: the tutorial of that id shown (`visible`, as its template allows: section 2) or its
     // window hidden; true when it was shown
     bool display(bool visible, i32 id, f32 time);
+    // 0x102F1890: the tutorial of that id's m_canBeTriggered (+0x18); false for an id not in the list
+    // (the DRC manager's readiness reads it for the GamePad tutorials' ids 10 to 14, 0x102AB000)
+    bool canBeTriggered(i32 id) const;
     // 0x102F1980 (the HUD's reset, 0x1012DAD0): the shown tutorial's window sent again, shown or hidden
     // as asked; a tutorial of ids 10 to 14 is just let go (+0x50 cleared, nothing sent), none: nothing
     void windowRefresh(bool visible);

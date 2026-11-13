@@ -53,7 +53,9 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
             kept = true;
         }
     }
-    // (0x20B: the DRC manager's +0x6D4 = 5 unless 5 or 6: [I] the screen's, not mirrored)
+    // 0x20B (the badge): the DRC manager's GamePad tutorial of slot 4 (+0x6D4) goes to the TV (5) unless
+    // it already is or was (5, 6)
+    if (type == 0x20B && manager_ && !manager_->tutorialShown(4)) manager_->tutorialStateSet(4, 5);
     const bool quest = questItem(type);
     const bool mapPiece = type == 0x218 || (600 < type && type < 0x267);  // bVar1 (campaign)
     if (naked_ && quest && (type == 0x214 || type == 0x215 || type == 0x216)) {
