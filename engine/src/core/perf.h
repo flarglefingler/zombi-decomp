@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <vector>
 
 namespace core::perf {
 
@@ -16,7 +17,7 @@ enum Slot : size_t {
     Frame, Events, DrawableWait, Input, Update, ObjectPass, Universe, WorldObjects,
     Motion, Queries, ObjectEnd, RenderUpdate, AiSound, Fire, Sound, SceneUpdate,
     RenderEncode, RenderTargets, VisualCollect, Shadows, EnvCaptures, SceneEncode,
-    PostEncode, FireEncode, PresentCommit, Count
+    PostEncode, FireEncode, PresentCommit, AudioMixer, ViewerSets, Particles, Count
 };
 
 inline constexpr std::array<const char*, Count> names = {
@@ -24,7 +25,7 @@ inline constexpr std::array<const char*, Count> names = {
     "world objects", "MOTION", "queries", "object end", "render update", "AI sound",
     "FIRe", "sound mixer", "scene update", "render encode", "render targets",
     "visual collect", "shadows", "env captures", "scene encode", "post encode",
-    "FIRe encode", "present commit"
+    "FIRe encode", "present commit", "audio mixer", "state to renderer", "particles"
 };
 
 inline bool enabled() {
@@ -36,6 +37,9 @@ using Clock = std::chrono::steady_clock;
 inline std::array<double, Count> current{};
 inline std::array<std::array<double, Count>, 240> samples{};
 inline size_t sampled = 0;
+// Every frame since the benchmark run began (tools/perf_bench.py): kept only when asked for
+inline bool keepAll = false;
+inline std::vector<std::array<double, Count>> all;
 
 struct Scope {
     Slot slot;
@@ -53,6 +57,7 @@ inline void frameBegin() {
 inline void frameEnd(double frameMs) {
     if (!enabled()) return;
     current[Frame] = frameMs;
+    if (keepAll) all.push_back(current);
     samples[sampled++] = current;
     if (sampled != samples.size()) return;
     std::fprintf(stderr, "ZD_CPU_PROFILE %zu frames (ms: median / p95 / p99 / max)\n", sampled);
@@ -64,6 +69,23 @@ inline void frameEnd(double frameMs) {
                      sorted[237], sorted[239]);
     }
     sampled = 0;
+}
+
+// The kept frames' mean, median and 95th percentile of every slot, one line each ("ZD_BENCH_CPU slot
+// mean median p95 max", milliseconds), for the benchmark harness to read
+inline void summary(std::FILE* out) {
+    for (size_t s = 0; s < Count && !all.empty(); ++s) {
+        std::vector<double> v;
+        v.reserve(all.size());
+        double sum = 0;
+        for (const auto& f : all) {
+            v.push_back(f[s]);
+            sum += f[s];
+        }
+        std::sort(v.begin(), v.end());
+        std::fprintf(out, "ZD_BENCH_CPU %s | %.4f %.4f %.4f %.4f\n", names[s], sum / double(v.size()), v[v.size() / 2],
+                     v[size_t(double(v.size() - 1) * 0.95)], v.back());
+    }
 }
 
 }  // namespace core::perf

@@ -231,6 +231,44 @@ public:
     // be framebuffer-only) into a PNG at path once the command buffer completes.
     void captureOutput(void* commandBuffer, void* pass, const std::string& path);
 
+    // The benchmark runs (host/app/bench_stats.h, tools/perf_bench.py). A frame as the window makes
+    // one, into an offscreen target instead of a drawable: three in flight (the window's
+    // maximumDrawableCount), so the CPU waits for the frame three back before it encodes, and no
+    // present. `encode` receives the command buffer and the pass (the Viewer's render).
+    // Returns the milliseconds that wait took, the CPU's idle time when the GPU is the limit.
+    f64 submitOffscreenFrame(u32 width, u32 height, const std::function<void(void* commandBuffer, void* pass)>& encode);
+    // Waits for every frame submitted so far
+    void finishOffscreenFrames();
+    // The offscreen frames' mean time on the GPU since the last reset, in ms (the command buffers' own timestamps)
+    f64 offscreenGpuMs() const;
+    void resetOffscreenGpu();
+    // Counts what the encoders were given (draws, triangles, state changes, binds), from the
+    // next frame on: swizzled onto Metal's encoder classes, so the renderer's code is untouched.
+    struct DrawCounters {
+        u64 renderPasses = 0, computePasses = 0, blitPasses = 0;
+        u64 draws = 0, triangles = 0, dispatches = 0;
+        u64 pipelineStates = 0, depthStencilStates = 0, textureBinds = 0, bufferBinds = 0, bytesBinds = 0, samplerBinds = 0;
+        u64 bufferCreates = 0, bufferCreateBytes = 0, textureCreates = 0;  // new Metal buffers and textures
+        // sets of what the encoder already had in that slot (a state cache would skip them)
+        u64 pipelineRedundant = 0, depthStencilRedundant = 0, textureRedundant = 0, bufferRedundant = 0;
+    };
+    void enableDrawCounters();
+    // ZD_PROFILE's averages start over (its table then covers the measured frames only)
+    void resetGpuProfile();
+    DrawCounters drawCounters() const;
+    void resetDrawCounters();
+    // What the GPU holds for the renderer: the device's total, the caches' counts and sizes, the
+    // render targets one by one
+    struct ResourceStats {
+        u64 deviceAllocatedBytes = 0, deviceWorkingSetBytes = 0;
+        u64 textureCount = 0, textureBytes = 0;     // the game's textures (colour, raw, restored, sprites)
+        u64 meshCount = 0, meshBytes = 0;           // vertex, index and blend buffers
+        u64 materialCount = 0, skinnedMeshCount = 0;
+        u64 targetBytes = 0;                        // all the render targets
+        std::vector<std::pair<std::string, u64>> targets;  // each target's name and size
+    };
+    ResourceStats resourceStats() const;
+
     static constexpr u32 kColorFormat = 80;  // MTLPixelFormatBGRA8Unorm
     static constexpr u32 kDepthFormat = 252; // MTLPixelFormatDepth32Float, for the renderer's own targets
 

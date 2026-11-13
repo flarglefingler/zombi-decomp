@@ -95,6 +95,8 @@
 #include "res/resource.h"
 #include "wor/group.h"
 #include "platform/app.h"
+#include "app/bench_run.h"
+#include "app/bench_stats.h"
 #include "app/mouse_log.h"
 #include "platform/audio.h"
 #include "render/renderer.h"
@@ -596,6 +598,7 @@ public:
         // The run-time objects' lights (the player's torch) as the last frame left them; while
         // flying they stay where the player is
         if (play_.player && !logos) {
+            core::perf::Scope scope(core::perf::ViewerSets);
             renderer_.setLightItems(play_.player->lightItems());
             renderer_.setVisualItems(pcPlayerVisuals(*play_.player));
             {
@@ -622,7 +625,7 @@ public:
         dt_ = dt;
         clock_ += std::min(dt, 1.0f / 6.0f);  // the renderer's clamp
         { core::perf::Scope scope(core::perf::SceneUpdate); renderer_.advance(dt); }
-        particles_.update(std::min(dt, 1.0f / 6.0f));  // TIME's clamp
+        { core::perf::Scope scope(core::perf::Particles); particles_.update(std::min(dt, 1.0f / 6.0f)); }  // TIME's clamp
         { core::perf::Scope scope(core::perf::Sound);
           if (sound_) {
               // SLib's clocks (0x5C1EC0): the frame time is the game's (0x469930's cap), the wall-clock time between its updates the
@@ -856,6 +859,8 @@ private:
 }  // namespace
 
 int viewerMain(int argc, char** argv, const char* windowTitle) {
+    // The benchmark runs' memory attribution (host/app/bench_stats.h): the large blocks that stay, by call stack
+    if (std::getenv("ZD_BENCH_LARGE")) app::bench::startLargeTracking();
     // devconsole: takes the +commands out of argv before the options are read (docs/devconsole.md)
     devconsole::DevConsole console(argc, argv);
     debugfeatures::DebugFeatures debugFeatures;  // ZD_DEBUG: prints which features are on
@@ -877,6 +882,11 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     f32 frontEndPlayDt = 1.0f / 60.0f;  // --front-end-play-dt: the frames' time (the live loop's varies)
     bool frontEndPlayLogos = false;     // --front-end-play-logos: the BootSequence first, as the window's
     bool frontEndPlayStalls = false;    // --front-end-play-stalls: the frames whose update took over 250 ms
+    // --bench N (with --front-end-play): the benchmark run (tools/perf_bench.py): every frame also encoded and
+    // committed offscreen like the window's, the first N not measured, then CPU, memory, draws and allocations
+    // printed as ZD_BENCH lines (docs/performance_report.md)
+    i32 benchWarmup = -1;
+    bool benchAllocSites = false;       // --bench-alloc-sites: the main thread's allocations grouped by call stack
     bool frontEndPlayAsync = false;     // --front-end-play-async: the live window's worker loads (timing varies)
     bool frontEndPlaySounds = false;    // --front-end-play-sounds: the sounds the gamecode starts
     std::vector<snd::System::InstanceId> frontEndPlayUnnamed;  // those whose start has not come yet
@@ -965,6 +975,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         else if (a == "--front-end-play-dt") frontEndPlayDt = std::max(0.001f, f32(std::atof(value().c_str())));
         else if (a == "--front-end-play-logos") frontEndPlayLogos = true;
         else if (a == "--front-end-play-stalls") frontEndPlayStalls = true;
+        else if (a == "--bench") benchWarmup = std::max(0, std::atoi(value().c_str()));
+        else if (a == "--bench-alloc-sites") benchAllocSites = true;
         else if (a == "--front-end-play-async") frontEndPlayAsync = true;
         else if (a == "--front-end-play-sounds") frontEndPlaySounds = true;
         else if (a == "--front-end-play-fire") frontEndPlayFire = true;
@@ -1816,8 +1828,16 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     for (const std::string& x : args) std::printf(" |%s", x.c_str());
                     std::printf("\n");
                 });
+        std::unique_ptr<app::bench::Run> bench;
+        if (benchWarmup >= 0) {
+            if (!core::perf::enabled()) LOG_WARN("--bench: set ZD_CPU_PROFILE=1 for the CPU phases");
+            bench = std::make_unique<app::bench::Run>(renderer, u32(benchWarmup), benchAllocSites);
+        }
         for (frame = 1; frame <= endFrame; ++frame) {
             if (frame > inputs.size() && untilSeen) break;  // the script's over and the line came
+            core::perf::frameBegin();
+            const auto benchFrameStart = std::chrono::steady_clock::now();
+            if (bench) bench->beginFrame(frame);
             const io::Input& s = inputs[std::min<size_t>(frame, inputs.size()) - 1];
             platform::Input in;
             for (size_t k = 0; k < 256; ++k) in.vk[k] = s.vk[k];
@@ -1842,7 +1862,12 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     target.yaw = t.yaw * kDegToRad;
                     playState.player->teleport(cameraStart(target));
                 }
-            viewer.update(dt, in);
+            { core::perf::Scope scope(core::perf::Update); viewer.update(dt, in); }
+            // --bench: the frame the window would draw, committed offscreen with three in flight
+            if (bench)
+                bench->gpuWait(renderer.submitOffscreenFrame(width, height, [&](void* commandBuffer, void* pass) {
+                    viewer.render(commandBuffer, pass, width, height);
+                }));
             const double updateMs =
                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - updateStart).count();
             // The event videos (the loading screens' Bink) as they appear and go, and the frames whose
@@ -1871,8 +1896,20 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             if (frontEndPlayAsync && updateMs < f64(frontEndPlayDt) * 1000.0)
                 std::this_thread::sleep_for(std::chrono::duration<double, std::milli>(f64(frontEndPlayDt) * 1000.0 - updateMs));
             if (soundSystem) {
+                const auto mixStart = std::chrono::steady_clock::now();
                 std::vector<f32> pcm(u32(std::lround(f32(soundSystem->outputRate()) * dt)) * 2);
                 soundSystem->render(pcm.data(), u32(pcm.size() / 2));
+                const f64 mixMs = std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - mixStart).count();
+                if (bench) {
+                    bench->audioRendered(mixMs);
+                    if (core::perf::enabled()) core::perf::current[core::perf::AudioMixer] += mixMs;
+                }
+            }
+            if (bench) {
+                const f64 frameMs =
+                    std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - benchFrameStart).count();
+                core::perf::frameEnd(frameMs);
+                bench->endFrame(frameMs);
             }
             const i32 state = playState.player->flowState();
             if (state != previous) {
@@ -1936,6 +1973,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 break;
             }
         }
+        if (bench) bench->finish(width, height);
         if (!untilSeen)
             std::printf("front-end-play: no line with \"%s\" in %u frames after the script\n", frontEndPlayUntil.c_str(),
                         frontEndPlayUntilFrames);

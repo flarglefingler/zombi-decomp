@@ -931,6 +931,12 @@ struct Renderer::Impl {
     std::unique_ptr<GpuProfiler> profilerStore;
     GpuProfiler* profiler = nullptr;
 
+    // The benchmark runs' offscreen frames (bench_support.mm): the three targets standing in for the
+    // window's three drawables and the command buffers still on the GPU
+    id<MTLTexture> benchTargets[3] = {};
+    id<MTLCommandBuffer> benchFlight[3] = {};
+    u64 benchFrames = 0;
+
     // Every pass goes through these: a label for GPU captures, and timestamps when profiling.
     id<MTLRenderCommandEncoder> beginPass(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* d, const char* label) {
         if (profiler) profiler->attach(d, label);

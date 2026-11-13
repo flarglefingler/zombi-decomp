@@ -27,6 +27,8 @@ add_executable(ZOMBI MACOSX_BUNDLE
   ${ZD_APP_SOURCES}/viewer.cpp
   ${ZD_APP_SOURCES}/bundle.cpp
   ${ZD_APP_SOURCES}/data_folder.cpp
+  ${ZD_APP_SOURCES}/bench_stats.cpp
+  ${ZD_APP_SOURCES}/bench_run.cpp
   ${CMAKE_SOURCE_DIR}/src/host/tools/player.cpp
   ${ZD_APP_ICON}
 )

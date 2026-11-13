@@ -110,6 +110,13 @@ void GpuProfiler::endFrame(id<MTLCommandBuffer> cb, f64 cpuMs) {
     }];
 }
 
+void GpuProfiler::reset() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    passes_.clear();
+    frameGpuMs_ = frameCpuMs_ = 0;
+    frames_ = framesSinceReport_ = 0;
+}
+
 void GpuProfiler::report() {
     if (!frames_) return;
     std::vector<std::pair<std::string, f64>> rows;
