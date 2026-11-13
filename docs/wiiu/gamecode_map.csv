@@ -1,0 +1,679 @@
+pc_function,wiiu_function,shared_strings
+0x10008430,0x02426D30,displaySoloMultiGammaPicEvent
+0x100087F0,0x02423C04,%d %% | 0xffffff
+0x1000B6E0,0x020027AC,address
+0x10010350,0x02010600,m_Blink_Coef | sharedLib::Blink
+0x10010D10,0x020140D4,MISSING OASIS ID
+0x1001F420,0x0204B2C4,Exec_AddSurvivorScorePoints Trigger Exec called
+0x1001F700,0x0204B830,displayIntroTextEvent
+0x1001F880,0x02045898,/jxcyc//S2.0/
+0x10025080,0x02034AA0,m_PlayerID | m_Source | sharedLib::TriggerExec::ActivatorEventDRCUnlockDoorPlaceholder
+0x10025130,0x02033D1C,m_ActivatorEvent | m_HideCrosshair | sharedLib::TriggerExec::ActivatorEventHideCrosshair
+0x100251E0,0x02033B44,m_ActivatorEvent | m_HideHUD | sharedLib::TriggerExec::ActivatorEventHideHUD
+0x10025290,0x0203396C,m_ActivatorEvent | m_HideNPC | sharedLib::TriggerExec::ActivatorEventHideNPC
+0x10025340,0x020335BC,m_ActivatorEvent | m_HidePlayer | sharedLib::TriggerExec::ActivatorEventHidePlayer
+0x100253F0,0x02033794,m_ActivatorEvent | m_LockPlayerInputs | sharedLib::TriggerExec::ActivatorEventLockInputs
+0x100254A0,0x020333E4,m_ActivatorEvent | m_LockPlayer | sharedLib::TriggerExec::ActivatorEventLockPlayer
+0x10025550,0x02032764,m_impulsion | m_objImpulse | m_offset | m_shapeId | m_useObjectPivot | sharedLib::TriggerExec::AddLinearImpulseParam
+0x10025690,0x020329FC,m_impulseStrengh | m_objCenter | m_sphereRadius | m_useReduceStrengh | sharedLib::TriggerExec::AddSphereImpulseParam
+0x100257A0,0x02036DA0,m_Possibility | sharedLib::TriggerExec::ChangeInteractionPossibilityParam
+0x10025820,0x02032C54,m_BlendDuration | m_CameraObject | m_TargetViewport | sharedLib::TriggerExec::CinematicCamera
+0x10025900,0x02035DBC,m_level | sharedLib::TriggerExec::DRCUpgrade
+0x10025980,0x020367EC,TXDOwner | TXDRank | sharedLib::TriggerExec::DialogParam
+0x10025A30,0x020331D0,m_Display | m_StringToDisplay | m_timedisplay | sharedLib::TriggerExec::DisplayParams
+0x10025B10,0x02035768,m_NoFade | m_display | sharedLib::TriggerExec::DisplayPlayerWaterScreen
+0x10025BC0,0x02032EA0,m_Display | m_Time | sharedLib::TriggerExec::DisplayRebirthParams
+0x10025C70,0x02033038,m_Display | m_StringToDisplay | sharedLib::TriggerExec::DisplayTitleParams
+0x10025D20,0x02032188,m_dup | m_dupObj | m_hierarchyWithWhere | m_how | m_offset | m_where | sharedLib::TriggerExec::DuplicateObjParam
+0x10025E90,0x02035870,m_Item | sharedLib::TriggerExec::ForceItemHasBeenSeen
+0x10025F10,0x02036650,m_ForceTo | sharedLib::TriggerExec::ForcePlayerDyn
+0x10025F90,0x0203650C,m_Object_Mover | m_Object_Targeter | m_Target_HeadLookAtOnlyWhenTargeterIsInFront | sharedLib::TriggerExec::ForcePlayerMoves
+0x10026070,0x020313E4,m_mode | m_objects | sharedLib::TriggerExec::GaoControlFlagSetParam
+0x10026120,0x020355D0,m_flashLightObj | sharedLib::TriggerExec::GetPlayerFlashLightParam
+0x100261A0,0x02031288,m_IsActiveForSpawn | m_objects | sharedLib::TriggerExec::HordeSpawnPointControl_SetParam
+0x10026250,0x020344FC,m_active | m_sourceViewportID | m_target | sharedLib::TriggerExec::IngameCamera
+0x10026330,0x020353F8,m_PlayerId | m_Time | sharedLib::TriggerExec::IntroducePlayerCharacterName
+0x100263E0,0x02031808,m_Capa_Off | m_Capa_On | m_End | m_Start | sharedLib::TriggerExec::LinkParams
+0x100264F0,0x02030F10,m_active | m_mdfRank | m_mdfType | m_object | sharedLib::TriggerExec::MdfSetParam
+0x10026600,0x020319E4,m_bitFalse | m_bitTrue | m_objects | sharedLib::TriggerExec::OBJ_MultipleCustomBitsSetParam
+0x100266E0,0x02031168,m_object | sharedLib::TriggerExec::ObjectParam
+0x10026760,0x02036E6C,sharedLib::TriggerExec::PauseParam
+0x100267E0,0x020324EC,m_indice | m_objPositionSnd | m_objSnd | m_sndbnk_id | sharedLib::TriggerExec::PlaySndParam
+0x100268F0,0x02034640,m_ActionId | m_PlayerId | sharedLib::TriggerExec::PlayerActionParam
+0x100269A0,0x02034958,m_Count | m_ItemType | m_PlayerId | sharedLib::TriggerExec::PlayerAddItemToInventoryParam
+0x10026A80,0x0203488C,m_PlayerId | sharedLib::TriggerExec::PlayerParam
+0x10026B00,0x02034748,m_PlayerId | m_SoundId | m_soundBank | sharedLib::TriggerExec::PlayerSoundParam
+0x10026BE0,0x02032D98,m_Active | m_RdpId | sharedLib::TriggerExec::RdpActivate
+0x10026C90,0x02030AF8,m_objects | sharedLib::TriggerExec::ReinitObjectsParam
+0x10026D10,0x020362E4,m_Object | sharedLib::TriggerExec::ResetScanState
+0x10026D90,0x0203600C,m_modifier | m_pause | m_ruleIndex | m_ruleName | m_scrId | m_switch | sharedLib::TriggerExec::ScriptRuleTrig
+0x10026F00,0x02031C88,m_AOEMotion_MaxTargets | m_AOEMotion_Radius | m_AOEMotion_excludedList | m_AOEZDE_MaxTargets | m_AOEZDE_excludedList | m_Mode | m_SenderPaf | m_damage | m_damageType | m_targets | sharedLib::TriggerExec::SendPafParam
+0x10027140,0x020342E8,animation | duration | playerId | sharedLib::TriggerExec::ShakeCamOfPlayerParam
+0x10027220,0x02036CD4,m_ShortcutId | sharedLib::TriggerExec::ShortcutLoadingLockingParam
+0x100272A0,0x02036B3C,m_ExecutionTriggers | m_RebirthMapId | m_RebirthWogByMission | m_SpecificRebirthRule | sharedLib::TriggerExec::SpecificRebirthRuleParam
+0x100273B0,0x020368F4,points | sharedLib::TriggerExec::SurvivorScorePointsParam
+0x10027430,0x0203569C,m_FlashLightType | sharedLib::TriggerExec::SwitchPlayerFlashLightMode
+0x100274B0,0x020341A4,m_Object | m_Offset | m_PlayerId | sharedLib::TriggerExec::TeleportAroundPlayerParam
+0x10027590,0x02030CB4,m_Bone | m_Object | m_PositionOffset | m_RotationOffset | sharedLib::TriggerExec::TeleportObjectToPlayerBoneParam
+0x100276A0,0x02033F80,m_MaxSpeed | m_dest | m_target | sharedLib::TriggerExec::TeleportParam
+0x10027780,0x02031524,m_Destinations | m_MaxSpeed | m_WithOrientation | m_ZeroSpeed | sharedLib::TriggerExec::TeleporterParam
+0x100295C0,0x02034FD4,m_HasBeenDeleted | m_Source | m_StimulusType | sharedLib::TriggerExec::ZombieDeleteInterestingPoint
+0x100296A0,0x020351EC,m_HasAdded | m_LifeTime | m_Radius | m_Source | m_StimulusType | m_UpdatePosition | sharedLib::TriggerExec::ZombieInhibitZone
+0x10029810,0x02034C78,m_CanBeReUse | m_Followsource | m_HasBeenUsed | m_LifeTime | m_Priority | m_Radius | m_Source | m_StimulusType | sharedLib::TriggerExec::ZombieInterestingPoint
+0x100299E0,0x02035A10,navGeoGhost | sharedLib::TriggerExec::s_MiniMap_NavGeoGhost_VisibleSet | visible
+0x10029A90,0x02035BE8,m_floor_ID | m_miniMap_Objective | sharedLib::TriggerExec::s_MiniMap_Objective_FloorID
+0x10029B40,0x02035CF0,m_visible | sharedLib::TriggerExec::s_MiniMap_VisibilitySet
+0x100324B0,0x0206D218,/F0//S1.0//jxcyc/+ | /F0//S1.0//jxcyc//C0000FF/+ | /F0//S1.0//jxcyc//C00FF00/+
+0x10034F00,0x02060DEC,m_invert | sharedLib::TriggerTest::ActorPivotInBVParam
+0x10034FB0,0x0206414C,m_apps | m_state | m_target | sharedLib::TriggerTest::AppsState
+0x10035090,0x020646EC,m_ToTests | sharedLib::TriggerTest::BindTriggered
+0x10035120,0x02062AE0,m_Comparison | m_EnemyType | m_Number | sharedLib::TriggerTest::CheckEnemies
+0x10035200,0x020628CC,m_EnumValue | sharedLib::TriggerTest::CheckPlayers
+0x100352B0,0x02062334,m_customBit | sharedLib::TriggerTest::CustomBitInBVParam
+0x10035360,0x020626F4,i_applicationType | i_playerID | sharedLib::TriggerTest::DRCAppli
+0x10035410,0x020636AC,m_Period | sharedLib::TriggerTest::DayPeriod
+0x10035490,0x020635E0,m_door | sharedLib::TriggerTest::DoorPicking
+0x10035510,0x02060578,m_Invert | sharedLib::TriggerTest::EmptyParam
+0x10035590,0x02060460,m_invertTest | sharedLib::TriggerTest::InvertParam
+0x10035610,0x02060B94,m_distance | m_invertTest | m_obj1 | m_obj2 | sharedLib::TriggerTest::IsNearEnoughParam
+0x10035720,0x02064434,m_invertTest | sharedLib::TriggerTest::IsSurvivorModeParam
+0x100357A0,0x02063F74,m_door | m_levelID | sharedLib::TriggerTest::LockPickState
+0x10035850,0x02064368,m_lootTarget | sharedLib::TriggerTest::LootParam
+0x100358D0,0x02061914,m_invertResult | m_mainActor | sharedLib::TriggerTest::MainActorParam
+0x10035980,0x02061A70,m_invertResult | m_objects | m_type | sharedLib::TriggerTest::MultiGAOTestParam
+0x10035A60,0x020608F4,m_bitsSum | m_invert | m_object | sharedLib::TriggerTest::OBJ_CustomBitsParam
+0x10035B40,0x02060698,m_bitsSum | m_invert | m_objects | m_operator | sharedLib::TriggerTest::OBJ_MultipleCustomBitsParam
+0x10035C50,0x02063DD8,m_Object | sharedLib::TriggerTest::ObjBlueLightMsgLDParam
+0x10035CD0,0x02063BC4,m_2D_Radius | m_3D_PlayerDistMax | m_Object | sharedLib::TriggerTest::ObjBlueLightParam
+0x10035DB0,0x02061C84,m_debug | m_margeRightLeft | m_margeUpDown | m_objToCheck | sharedLib::TriggerTest::ObjIsOnScreenParam
+0x10035EC0,0x02063A28,m_ObjectToScan | sharedLib::TriggerTest::ObjScannedParam
+0x10035F40,0x02063170,m_IsInit | m_Object | m_OldPosition | sharedLib::TriggerTest::ObjectStruct
+0x10036020,0x02061678,m_debug | m_eventZone | m_objects | m_oldValue | m_state | sharedLib::TriggerTest::ObjectTypesInEventZoneParam
+0x10036160,0x02062E44,m_InvertResult | m_Object | m_Time | sharedLib::TriggerTest::ObjectVisibleParam
+0x10036240,0x0206111C,m_IncludeZombiePlayer | m_InvertResult | m_IsEnter | m_IsExit | m_IsInside | m_IsOutside | m_KeyObject | m_KeyType | m_LifeType | m_Mode | m_debug | m_oldValue | m_pivot | m_state | sharedLib::TriggerTest::PivotInBVParam
+0x100365A0,0x020629D8,m_HealthRatio | m_PlayerId | sharedLib::TriggerTest::PlayerIdParam
+0x10036650,0x02060394,m_PlayerId | sharedLib::TriggerTest::PlayerParam
+0x100366D0,0x02062C2C,m_Compare | m_PlayerId | m_ScoreThreshold | sharedLib::TriggerTest::PlayerScoreParam
+0x100367B0,0x0206256C,m_additionalSNF | m_area | m_colID | m_toSNF | sharedLib::TriggerTest::SNF_ActivatorInAreaParam
+0x100368C0,0x0206384C,m_ObjectToScan | m_ScanType | sharedLib::TriggerTest::ScanParam
+0x10036970,0x02062F88,m_Track | sharedLib::TriggerTest::SoundSignalParam
+0x10036A20,0x02064554,m_invert | m_objects | m_ratio | sharedLib::TriggerTest::SpawnerTemplateKilledRatio
+0x10036B00,0x02063384,m_HasBeenTriggered | m_Object | m_StimulusType | m_TriggerIfStimulusPresent | sharedLib::TriggerTest::StimulusStruct
+0x10036C10,0x02061E0C,m_debug | m_debugMode | m_debug_PositionHorizontal | m_debug_PositionVertical | m_invert | m_loop | m_loopCurrent | m_loopMax | m_loopNumbers | m_randomMax | m_randomMin | m_reinit | m_timer | m_timerCurrent | m_timerToReach | sharedLib::TriggerTest::TimerParam
+0x10039420,0x0207D39C,ObjectConfig_id | ObjectConfig_ivalue | ObjectConfig_type | ObjectConfig_uuid | ObjectConfig_value | sharedLib::ObjectConfig
+0x10039560,0x0207D6CC,ObjectParams_Array_corners | ObjectParams_obj | ObjectParams_pos | ObjectParams_rotationAngle | ObjectParams_type | ObjectParams_uuid | ObjectParams_x_max | ObjectParams_x_min | ObjectParams_y_max | ObjectParams_y_min | sharedLib::ObjectParams
+0x100397A0,0x0207E804,m_Exec1 | m_Exec2 | m_Exec3 | m_Exec4 | m_Exec5 | sharedLib::TriggerExecs
+0x100398F0,0x0207DFE8,m_Operator | m_Test1 | m_Test2 | m_Test3 | m_Test4 | m_Test5 | sharedLib::TriggerTests
+0x1003A1C0,0x02080820,Sound : IndexInBank  | Sound : ValInSwitch  | Sound : VarIdSwitch 
+0x1003ABA0,0x020848F8,m_String_TxdRank | m_String_TxdSubRank | m_String_TxtOwner | m_String_TxtRank | rabbids::StringStruct
+0x1003ACB0,0x02084540,m_active | m_angle | m_height | m_nails | m_object | rabbids::s_doorBlocker
+0x1003ADF0,0x0208420C,m_attachPosition | m_numberPaf | rabbids::s_nail
+0x1003B0A0,0x0208594C,m_EffectType_Damage | m_EffectType_SFX | m_EffectType_Type | rabbids::Effect_Type
+0x1003BED0,0x0208763C,m_EffectBase_SFX_Template | m_EffectType_WithBase | m_Effect_OrientationPositionFromProjectile | m_EffectsType | m_ListStimulus_Effect | rabbids::Effect_Base
+0x1003D130,0x0208AF2C,m_Damage_Owner
+0x1003DA10,0x0208CEC0,m_EffectZone_CurrentTimer | m_EffectZone_Duration | m_EffectZone_Start | rabbids::EffectZone_Timer
+0x1003DAF0,0x0208C574,m_Zone_DamageByDistance | m_Zone_DamageByDistancePC | m_Zone_DamageByDistanceTurret | rabbids::Effect_Zone
+0x10042B10,0x02090A04,m_radius | m_shake | rabbids::SkakeCamForExplo
+0x10043B00,0x02098FE8,m_Speed_ZDE_Deployement | m_TeslaRay | rabbids::Effect_Zone_Tesla
+0x10046320,0x020A2588,HandProjectilePaf_CB
+0x10046E40,0x020A4428,m_Distance_BeforeDead | m_Missile_Spawn_Count | m_RollingThunder_Missile_Object | m_VFX_SplitToMissile | rabbids::Projectile_RollingThunder
+0x1004AA20,0x020AF5DC,ProjectileIsPaffed_CB
+0x1004B610,0x020B2B04,m_ZDE_DelayBeforeActivation | rabbids::Projectile_TurretNPC
+0x1004C250,0x020B6838,rabbids::Projectile_Bullet
+0x1004C780,0x020B7984,m_Ejection_ImpulsionForce | m_LifeTime_Max | rabbids::Projectile_Bullet_Cartridge
+0x1004D190,0x020B974C,m_TimerPenetratingNextImpactBeforeDead | m_Trail_Sfx_Template | rabbids::Projectile_Ray
+0x1004D5C0,0x020BB500,m_Charging_Duration | m_Damage_CoefByDistance | m_Damage_Normal | m_Damage_Normal_Perk | m_Damage_PenetrationPercentReductionAfterFirst | m_Firing_AnimationSpeed | m_PhysicsImpulse | m_Reloading_AnimationSpeed | m_Reloading_Duration | m_ShootAnimTimer_BeforeSkip | m_ShootAnimTimer_BeforeSkip_WithPer
+0x1005A630,0x020C27B4,m_BonusPerk_Name | m_IsActivate | m_Original_Name | m_WithPerk_Name | rabbids::FakeName
+0x1005A740,0x020C3958,m_RecoilHorizontalOffsetFactor | m_RecoilShootGaugeFactor | m_RecoilShootVerticalAnimFactor | m_RecoilVerticalOffsetFactor | rabbids::WeaponHandling_Upgrade
+0x1005A850,0x020C32EC,m_ClipCapacity_CanHave | m_ClipCapacity_DisplayNameForWorkBench | m_ClipCapacity_NameFake | m_DEBUG_ForceUpgrade | m_FirePower_CanHave | m_FirePower_DisplayNameForWorkBench | m_FirePower_NameFake | m_FiringSpeed_CanHave | m_FiringSpeed_DisplayNameForWorkBench | m_FiringSpeed_NameFake | m_PerkUpgrade
+0x1005F840,0x020D9C6C,m_BoneHashCode | m_BoneId | m_Handle_LinkTbl | m_Object_Duplicated | m_Object_Template | m_offset_fromPivot | rabbids::Weapon_ObjectLink
+0x10060840,0x020E2650,VFX_Timer_Sparks | m_VFX_Impact_Ray | m_VFX_TeslaGun_Coil | m_VFX_TeslaGun_Front | m_VFX_TeslaGun_Sparks | rabbids::Weapon_Puppet_Tesla
+0x10061A60,0x020E4AF4,m_Coef_TangenteCourbure | m_DEBUG_DiplayRay | rabbids::Tesla_Ray
+0x10064E50,0x020E8808,m_Append_TargetAtPafZone | m_Count_Target_Max | m_CustomDamage | m_Enum_Damage | m_RadiusSphereDetection | rabbids::TeslaRay_EndPos_PafTweaking
+0x1006E000,0x02112358,m_DestroySFX | rabbids::PlayerItemPuppet
+0x1006FA80,0x021176A0,onDestroyRequest
+0x10070CB0,0x0211B4B8,m_attackRange | m_bulletDamage | m_loadDuration | rabbids::PlayerItemMineActor
+0x1007B980,0x02126A68,delay | rabbids::GenericActionForcedLaunchs
+0x1007BA30,0x02126C98,AnimToReplace | AnimVariation | ForcedLaunchAnims | rabbids::GenericActionVariation
+0x1007BB10,0x021268DC,DelayToReplace_Max | DelayToReplace_Min | animVariation | appearanceProbability | rabbids::GenericActionVariationAnimation
+0x10084040,0x02134958,autokill | rabbids::HumanPuppetThird::FXEffectSpawners
+0x10084120,0x02134B3C,m_EffectSpawners | m_Running | m_SpawnedEffects | rabbids::HumanPuppetThird::FXItems
+0x10084FF0,0x02139438,CreateInstance | m_DisapearTime | m_DisplayTime | m_SplashObject | rabbids::SplashBunny
+0x1008DEB0,0x02145CDC,BeforeDestroy_CB | Callback_AfterAnim_Update | Callback_AfterDyna_Update | Callback_AfterPhysics_Update
+0x100933C0,0x0215AF60,NonPlayerZombie
+0x10094AC0,0x021644F8,/jxcyc//S1.25//Cff00ff00/O
+0x100994A0,0x02167A44,Hung zombie rope constraint
+0x1009E040,0x0215AD5C,m_HeadshotsToEnrage | m_MissedGrabsToEnrage | m_Radius | m_TimeToCoolDown | m_TimeToEnrage | rabbids::Rage
+0x1009E180,0x0215B9B0,m_Move_DestObj | m_Move_Speed | m_Phase_CutAnimOnHit | m_Ragdoll | m_Trigger_CheckAtDestination | m_Trigger_ToCheck | m_Wait_Anim | m_stance | rabbids::BunnyActor::scriptedPhases
+0x100BCBF0,0x021C54C8,m_DisplayProximity | m_Event | m_ProximityRadius | m_TimeBeforeEvent | m_Type | rabbids::EventTrigger
+0x100BCD30,0x021C57FC,m_Attack_Type | m_CurrentNbRepetitions | m_DistanceMax | m_DistanceMin | m_Effect | m_NbRepetitions | m_Projectile | m_ProjectileSpeed | rabbids::GenericAttack
+0x100BE200,0x021CAF2C,m_CoolDownTime | m_CurrentNbRepetitions | m_Effect | m_HeadDamages | m_IsASuicidalAttack | m_NbRepetitions | m_NormalDamages | m_PreparationTime | m_Projectile | m_RecoverTime | rabbids::AttackData
+0x100BE440,0x021CB4B8,m_AttackData | m_Priority | m_SkillType | m_Trigger | rabbids::GD_Skill
+0x100BE550,0x021CB270,m_IsActive | m_TriggerDistanceWithPlayer | m_TriggerTimer | m_TriggerType | rabbids::GD_Skill_Trigger
+0x100BE660,0x021CABA4,m_DistanceMax | m_DistanceMin | m_Histeresis | rabbids::TriggerDistanceWithPlayer
+0x100BE740,0x021CAD34,m_CurrentTime | m_Time | rabbids::TriggerTimer
+0x100C2080,0x021D0A4C,OnDestroyRequest
+0x100CD3D0,0x02205B3C,m_availableItems | m_radius | rabbids::ArmoryActor
+0x100D07F0,0x0220D8CC,m_CharacterVFX | m_CompassRose | m_LookAt_HorizontalAngleFactor | m_LookAt_VerticalAngleFactor | m_ObstacleAvoidance | m_SoftCol | m_Steering | m_bLookAt_Enabled | rabbids::BaseEnemy_Puppet
+0x100D2D90,0x02219D00,/jxcyc//CFFFFFFFF//S1.0/Time /S2.0/ | /jxcyc//S | /jxcyc//S1.0/
+0x100D39D0,0x0221B73C,BASH BUTTON | Be precise | Shake WiiU Controller | Shake precisely
+0x100DB340,0x0223C43C,/jxcyc//F8//CFF0000FF//A%X//S0.6/A | /jxcyc//F8//CFFFFFFFF//A%X//S0.6/A | /jxcyc//F8//CFFFFFFFF//A%X//S0.8/A
+0x100DE610,0x02242B80,%d/%d
+0x100E1020,0x02238F3C,OnSectoReinit
+0x100E8440,0x02234E30,m_delayStrugglingTime | m_displayBloodScreen | m_repelZombieParam | m_timeToReturnToPreviousLevel | rabbids::PlayableActor::GrabBiteParams
+0x100E8550,0x022323E4,AxeConvertionFromPadAngle | BlendOnJoyForMove | CalibrationCurve | UturnFriction | frictionCoef_InAir | frictionCoef_StoppingOnGround | rabbids::MoveTweakData | runMinPadInputToConsiderStrafing | runStrafeAngleFromPadAngle | runYmaxValue | speedCoefFromPadCurve | speedCoefFromTimerSinceMoved | speed
+0x100EA7B0,0x02234960,first | rabbids::PlayableActor::PlayerVisual | third | zombie
+0x100EA890,0x02234AA4,m_cursorSpeed | m_displayGauge | m_emptyingSpeed | m_miniGameDuration | m_numberOfPassage | m_quantityByPress | m_repelZombieType | m_totalQuantity | m_useShake | m_wooPosMax | m_wooPosMin | m_wooSize | rabbids::PlayableActor::RepelZombieParams
+0x100EAB40,0x02232938,IS_RotBlendDecrease | IS_RotBlendIncrease | IS_RotBlendIncreaseOrient | IS_rotationAccelerationFromAccelerationTime_Hor | IS_rotationAccelerationFromAccelerationTime_Ver | IS_rotationPadValueFromAngle | IS_rotationPadValueXRemap | IS_rotationPadValueYRemap | IS_rotationSpeedFromAngle | IS_rotationSp
+0x100EB130,0x02234FB8,delay | rabbids::PlayableActor::SpoolableAction | timer
+0x100EB1E0,0x0223318C,CalibrationCurve | aimingHelperSnapSpeed | aimingHelper_DtFactor | ladder_ClimbDown_Input_Offset_Hor | ladder_ClimbDown_Input_Offset_Ver | ladder_ClimbUp_Input_Offset_Hor | ladder_ClimbUp_Input_Offset_Ver | rabbids::ViewTweakData | screenCursorInput_Hor | screenCursorInput_Ver
+0x100EC380,0x02256458,/jxc/v | /jxl/>  | /jxr/
+0x1010C0D0,0x02290A1C,m_CCTV_Hub | m_FloorID | m_pathFindLayer | mb_Visible | rabbids::NavGeometryGhost
+0x1010D930,0x0229B7C0,%.2d:%.2d
+0x101197A0,0x022B45B4,%d:%02d
+0x1011D580,0x022BDCE4, HUMAN vs INFECTED  | /jxcyc//S1.0/
+0x1011EEF0,0x022C00B4,m_Sub | rabbids::SFX_MaterialSetup::Level_Struct
+0x10120500,0x022C2878,m_Debug | m_offsetLocal | m_scaleMax | m_scaleMin | m_texture | m_zDepth | rabbids::ProjectedTexture
+0x101210D0,0x022C774C,One minute interval (/s0.1//f4/Jor/s0.1//f4/H to dezoom) | Whole game (/s0.1//f4/Jor/s0.1//f4/H to zoom)
+0x10121A40,0x022C6EA0,DISPLAY | Pause -> Debug
+0x10121B50,0x022C6898,GENERAL | Pause -> Debug
+0x10121C60,0x022C6684,DEBUG | Pause
+0x10121D90,0x022C7090,Pause -> Debug | TRACKING
+0x101220E0,0x022C61D0,Medium
+0x101230A0,0x022CA6EC,PAUSE
+0x10123390,0x022CA7D0,OPTIONS | Pause
+0x101244A0,0x022CCEC4,CHEAT | Pause
+0x10127EA0,0x022D1E30,Health | Select | TurretIcon
+0x10128010,0x022D2354,itemName
+0x101280B0,0x022D3068,Arrow | Attacked | Back | Damage | Icon | Secure | Type | ZCount | ZCountTxt
+0x10128A30,0x022D867C,dps_Commander_Arrow | dps_Commander_Health | dps_Commander_PNJ | dps_Commander_Touch | dps_ConfirmButton | dps_LevelUpButton | dps_PowerUp_Activate | dps_SelectionScreen | dps_XPBar | dps_button_sonar | dps_button_sonar_jauge | dps_drc_speedUp | dps_healthBar | dps_levelNr_zombie | dps_logInfoMessag
+0x101293E0,0x022DFEDC,AddArrowEvent | mc_CrystalArrow_%d
+0x10129730,0x022E16B0,AddSerumEvent | mc_SerumCircle_%d
+0x10129950,0x022D7E6C,RemoveCrystalEvent | RemoveEnemyEvent | RemoveSerumEvent | mc_CrystalCircle_%d | mc_EnemyCircle_%d | mc_SerumCircle_%d
+0x10129C90,0x022E2BFC,AddBagItemEvent | bagContent_%ls | bagCount_%ls | bagMax_%ls | bagSelection_%ls | bag_%ls
+0x10129DD0,0x022E2EDC,AddMiniMapObjectiveEvent | miniMapDanger_%d
+0x10129E40,0x022E2FCC,AddMiniMapItemEvent | miniMap_%d
+0x10129EB0,0x022E2DCC,AddMiniMapObjectiveEvent | miniMapObjArrow_%d | miniMapObj_%d
+0x10129F30,0x022E29D0,AddMissionRecapItemEvent | missionItem_%d
+0x10129FC0,0x022DC384,DisplayActivePowerUpEvent
+0x1012A050,0x022DCBEC,displayDeckScreenEvent
+0x1012A0A0,0x022E071C,displayDescriptionEvent
+0x1012A140,0x022E0C94,DisplayPopUpMinimapEvent
+0x1012A3A0,0x022E0A08,setZMinimapObjectiveEvent
+0x1012A400,0x022DCC5C,displayPauseEvent
+0x1012A450,0x022DCE38,DisplayPowerUpDescriptionEvent
+0x1012A4B0,0x022DCCD0,displayPowerUpSelectedEvent
+0x1012A5D0,0x022DCEBC,DisplayPowerUpTitleAndCostEvent
+0x1012A650,0x022DBE70,displayScannerEvent
+0x1012A790,0x022DBC60,displayLootEvent
+0x1012A8B0,0x022E0680,displayWarningEvent
+0x1012AC10,0x022E025C,RemoveArrowEvent | mc_CrystalArrow_%d
+0x1012ACE0,0x022E2D58,RemoveBagItemEvent
+0x1012AD40,0x022DDB58,RemoveEnemyEvent | mc_EnemyCircle_%d
+0x1012AE10,0x022E2F5C,RemoveMiniMapObjectiveEvent | miniMapDanger_%d
+0x1012AE60,0x022E304C,RemoveMiniMapItemEvent | miniMap_%d
+0x1012AEB0,0x022E2E5C,RemoveMiniMapObjectiveEvent | miniMapObjArrow_%d | miniMapObj_%d
+0x1012AF10,0x022E2A60,RemoveMissionRecapItemEvent | missionItem_%d
+0x1012AF70,0x022E2AD0,RemoveRecapObjectiveEvent
+0x1012B090,0x022E1948,RemoveSerumEvent | mc_SerumCircle_%d
+0x1012B170,0x022DBB6C,scannerInitEvent
+0x1012B1B0,0x022DBBC4,setScannerLightEvent
+0x1012B8D0,0x022DC5E0,updateAppliEvent
+0x1012BA70,0x022DC8F0,updateChronoEvent
+0x1012BBD0,0x022DC964,updateScoreDominationEvent
+0x1012BC50,0x022DD814,AddEnemyEvent | mc_EnemyCircle_%d
+0x1012BDB0,0x022E282C,updateMissionDescriptionEvent
+0x1012BE10,0x022E28AC,updateRecapObjectiveDescriptionEvent
+0x1012BE80,0x022DC274,updatePJStateEvent
+0x1012BEE0,0x022DE50C,AddEnemyEventTv | MC_enemyTv_%d
+0x1012C090,0x022E0804,updateTextCommonEvent
+0x1012C0D0,0x022DC728,updateTimerEvent
+0x1012C140,0x022DC7C4,updateZombieStatusEvent
+0x1012C560,0x022E2B40,setHackAppliEvent
+0x1012CC90,0x022E911C,displayHumanPointEvent
+0x1012CE00,0x022E92DC,displayZombiePointEvent
+0x1012D210,0x022EBAF8,AddLogLootEvent | logLootLine_%d
+0x1012D2F0,0x022EA88C,%ls %d | gamerTagAdderEvent | gamertag_%d
+0x1012E530,0x022E827C,displayActiveText2Event
+0x1012E9A0,0x022E8C68,displayCCTVLogEvent
+0x1012E9F0,0x022EC740,watchYourDRC_2Event
+0x1012EA80,0x022E965C,displayDeadScreenMultiEvent | displayWeaponEvent
+0x1012EB30,0x022E949C,%.2d | displayDpadInventoryEvent
+0x1012EC70,0x022EAD08,displayFadeEvent
+0x1012ECC0,0x022E8CE0,MAIN MISSION | displayRecapEvent
+0x1012ED30,0x022E8850,displaySubtitleEvent | pushSubtitleTextEvent
+0x1012EEE0,0x022E6870,displayActiveTextEvent
+0x1012EFE0,0x022E8D90,displayWeaponEvent
+0x1012F030,0x022EA1C0,changeWeaponLoadoutMultiEvent
+0x1012F530,0x022E9924,hideAllRecapEvent
+0x1012F580,0x022EBFD8,InitFlagsEntityEvent
+0x1012FAB0,0x022E810C,viseur0 | viseur1 | viseur_wiiMote_1 | viseur_wiiMote_2
+0x1012FBC0,0x022E5960,gamerTagRemoverEvent | gamertag_%d
+0x1012FD00,0x022E60D4,%02d:%02d:%02d | SetRebirthLogEvent
+0x10130A70,0x022E8E78,updateComboEvent
+0x10130CC0,0x022E8BA4,updatePlayerStatusEvent
+0x10130DB0,0x022EC134,"%.2d | <font color=""#99FF00"">%.2d</font> | <font color=""#CC0000"">%.2d</font> | <font color=""#FFFFFF"">%.2d</font> | updateWeaponEvent"
+0x101330A0,0x022FFE3C,/jxcyc/Back! | /jxcyc/Death in :
+0x1013A940,0x0230E94C,CB_Paf | ShootTriggerActivation | TestGroundTriggerActivation | TriggerExec | TriggerTest | m_Activation1 | m_Activation2 | m_ActivationOperator | m_DoorCloseConditions | m_DoorCloseOperator | m_DoorIsOpened | m_DoorOpenConditions | m_DoorOpenOperator | m_ExecuteType | m_ExecutionOff | m_GroundIsAct
+0x1013D360,0x02314C4C,m_EmitterId | m_FrequencyCurve | m_Timer | rabbids::GFX_LightAnim::FX_EmitterParams
+0x1013D440,0x02314EF8,m_FX_EmitterParams | m_FX_Modifier | m_FX_Object | rabbids::GFX_LightAnim::FX_Emitters
+0x1013D520,0x02315034,BeforeDestroy_CB | m_Activate_FarLight | m_Activate_LightColor | m_Activate_Loop | m_Activate_MulFactor | m_Activate_NearLight | m_Activate_TriggerOn | m_FXs | m_LightIsOnObject | m_Light_Offset | m_Lights_Objects | rabbids::GFX_LightAnim
+0x1013F6E0,0x0231C2A4,CallbackPaf | m_Internals_AutoClose_Distance | m_Internals_AutoClose_Timer | m_Internals_InitSight | m_Internals_OpeningAngle | m_Internals_OpeningDirection | m_Internals_OpeningMode | m_Internals_Speed_Close | m_Internals_Speed_Opening | m_Internals_Status | m_Internals_Timer | rabbids::PushableDoo
+0x101401D0,0x0231E55C,m_DamageEffectAtDestruction | rabbids::GPE_Destructible
+0x10141B30,0x023293DC,Kick!
+0x10144090,0x02324850,i_Dust_orientToPaf | i_duplicate_obj | i_transmit_paf | o_SfxPosition | o_destroy_object | o_dust | o_mode | rabbids::GPE_Destructible_Gen::TriggerParam
+0x10144D00,0x0232C7D0,TrigExec_GroupDestroy | af_destructionDelay | ao_destructiblesElements | i_logicalTest | rabbids::GPE_Destructible_Group | rabbids::GPE_Destructible_Group::TriggerParam | trig_forceDestruction1 | trig_forceDestruction2 | trig_onDestruction
+0x101463B0,0x02331FD4,/jxcyc/Timer : 
+0x10146500,0x02331C3C,m_Countdown | m_Internals_Mode | m_Timer | m_Trigger | rabbids::Timer
+0x10146D30,0x023335A4,Test_HasBeenUsed | m_Destination | m_HorizontalOffset | m_Text | m_TimeBetweenTeleportation | m_VerticalOffset | rabbids::Teleporter | rabbids::Teleporter::EmptyParam
+0x10149DA0,0x02337584,m_AngleX_Current | m_AngleX_Max | m_AngleY_Current | m_AngleY_Max | m_AngleZ_Current | m_AngleZ_Max | m_IsAtHalfCycle | m_IsPointA | m_Mat_Original | m_Mat_ToReach | m_MoveBack | m_Object | m_ObjectToReach | m_ObjectToReach_CurrentCycle | m_ObjectToReach_Stop | m_ObjectToReach_TimeElapase | m_Rotati
+0x1014A8D0,0x0233C028,rabbids::EmptyParam
+0x1014A920,0x0233BF5C,m_Move | rabbids::MoveParam
+0x1014A9A0,0x0233BE90,m_Hide | rabbids::MoverHideParam
+0x1014AA20,0x0233732C,m_SoundIDPlay | rabbids::SoundAtPoint
+0x1014C9C0,0x0234104C,newType | rabbids::Crossable_Gen::ChangeLinkTypeParam
+0x1014CFF0,0x02340EF0,isEnable | rabbids::Crossable_Gen::NavLinkEnableParam
+0x1014E5A0,0x023460C8,(fr 
+0x101583E0,0x02350F20,m_TimeToBreak | rabbids::Door::BreackDoorParam
+0x101596B0,0x02350D84,m_LockMode | rabbids::Door::LockDoorParam
+0x10159730,0x02350C3C,m_ForceAction | m_OpenClockwise | m_playerID | rabbids::Door::PlayerParam
+0x10159810,0x02350E54,m_LockId | rabbids::Door::RealLockDoorParam
+0x1015CE90,0x0236573C,KeyForThisDoor
+0x10160BB0,0x0236E5C8,m_LogicalConnector | m_Text | m_Triggers | m_TriggersNeeded | rabbids::InteractiveObjects::Panel
+0x10161B70,0x0237380C,/jxcyc//S
+0x10161D40,0x02373064,BeforeDestroy_InteractiveTemplate_CB
+0x101630F0,0x02375D74,rabbids::GPE_Kinematic::KinematicParam
+0x10163730,0x02378830,Test_ChillEffect_IsReady | m_chill_SND_Play_Delai | m_chill_SND_Stop_Delai | m_chill_distance
+0x101638D0,0x023790E8,m_delai | rabbids::NoParamNeed
+0x101642F0,0x0237A4E4,m_Trap_IsActifAtInit | rabbids::AI_Trap
+0x10167CE0,0x023825B4,BeforeDestroy_InteractiveTemplate_CB | Exec_ActivateTrap | Paffable_OnPaf | m_ActParam_ActifWhenPlayerLeaveZone | m_BipFrequenceBySeconde_ZoneLight | m_BipFrequenceBySeconde_ZoneMedium | m_BipFrequenceBySeconde_ZoneNearActivationMine | m_Curve_Zone | m_EffectExplosion | m_Halo_FrequenceNotInZone | m
+0x1016B360,0x0238BF50,Callback_ControlApplyOff | Callback_ControlApplyOn | m_ClimbOverText | m_Interaction2Sides | m_InteractionAngleFromSight | m_InteractionAnimation | m_InteractionLength | m_InteractionOnlyInZDE | m_InteractionWidth | m_JumpOverText | m_Range | rabbids::ObstacleLow
+0x1016E650,0x02390DA0,m_Blocker | m_DestroyedBlocker | m_Position | rabbids::DoorBlocker::BlockerStruct
+0x1016E730,0x02390EDC,m_CommodeDistance | m_CommodeSide | m_CommodeSynchroOffset | m_Digicode_UnlockNumber | m_InventoryItem | m_IsEnable | m_IsOn | m_LockType | m_LockUnlockCallback | m_Overtime | m_OvertimeApplicationDRC | m_PrepperHack_dialogEnd | m_PrepperHack_dialogInit | m_PrepperHack_trigTest | m_Text_FailUnlock |
+0x101709D0,0x023A4AEC,HORDE [%s] Spawn 
+0x10171410,0x023A2208,Wave Index %i
+0x10171B60,0x023A20BC,%ls [%ls]
+0x10173810,0x023A4E98,m_CountTest | m_WaveIndex | rabbids::CountWaveParam
+0x101738C0,0x0239E96C,m_EnemyInWave_Filter_DetectionRadiusMax | m_EnemyInWave_Filter_DetectionRadiusMin | m_EnemyInWave_Filter_ListIndexFilterForSpawnPoint | m_EnemyInWave_Filter_TypeForRandomSpawnPoint | m_EnemyInWave_ListMicroWave | m_EnemyInWave_ListSpawned | m_EnemyInWave_Spawn_CountAtStart | m_EnemyInWave_Spawn_Coun
+0x10173E10,0x0239DCC4,m_MicroWave_Done | m_MicroWave_SpawnCount | m_MicroWave_Treshold | m_MicroWave_WaitTime | m_MicroWave_WaitTime_Timer | m_Name | m_ObjectListSpawn | m_Ref_DEBUG_TraceLog | rabbids::MicroWave
+0x10173FF0,0x023A4CC4,m_WaveIndex | rabbids::OnOffWaveParam
+0x101740A0,0x023A1BB4,m_Name | m_ObjectListSpawn | m_Ref_DEBUG_TraceLog | m_Wave_CanActivateNextWave | m_Wave_CanBeRun | m_Wave_Filter_ListSpawnPointIndex | m_Wave_Filter_SearchSpawnerInListScripted_RadiusMax | m_Wave_Filter_SearchSpawnerInListScripted_RadiusMin | m_Wave_Filter_ValueEnum | m_Wave_IsFinished | m_Wave_List
+0x10174490,0x023A4DCC,m_WaveIndex | rabbids::WaveParam
+0x10178660,0x023B1AD8,InteractiveApplyOff_CB
+0x10178E60,0x023AE638,m_FromMission | m_FromObjective | m_TxdRank | rabbids::AI_InteractiveObjectCallback::DialogByMission
+0x10178F40,0x023ADC40,m_nbItem | m_randomPercent | m_type | rabbids::ItemLootStruct
+0x10179020,0x023AE77C,m_item | m_quantity | rabbids::AI_InteractiveObjectCallback::ItemSpawnParam
+0x101790D0,0x023AE380,m_animationDuration | m_animationProgress | m_animationType | m_animationValue | m_initHorizon | m_initPosition | m_initSight | m_obj | rabbids::AI_InteractiveObjectCallback::s_animatedPart
+0x1017D2F0,0x023BFA28,m_DebugRadius | m_JamRadius | m_JammerHealth | rabbids::RadarJammer
+0x1017E600,0x023C16C4,m_Acceleration | m_InitPosition | m_LastPosition | m_Pinned | m_Position | rabbids::Cloth::PointMass
+0x1017EAA0,0x023C3634,BeforeDestroy_InteractiveTemplate_CB | m_UseWorkbenchCallback
+0x1017F2C0,0x023C6A74,%02u.%02u.%02u %02u:%02u | +%llu:%llu -%llu:%llu
+0x1017FC50,0x023C5448,rabbids::Message
+0x101800C0,0x023C8EC8,ApplyOff_CB
+0x10182930,0x023CD220,Paf_CB
+0x10182BA0,0x023CEBA4,ApplyOff_CB | ApplyOn_CB | BeforeDestroy_CB
+0x101885B0,0x023DF030,AfterAnim_CB | BeforeDestroy_CB | OnRenderFalse_CB | OnRenderTrue_CB
+0x1018DF90,0x023E39C0,m_Fonts | m_TextDisplayer | rabbids::BasicGlobal
+0x10190460,0x023E715C,m_wogKey | m_wogName | rabbids::mapLauncherParams
+0x10190EF0,0x023E9F88,m_DisplayTarget | m_Focale_Current | m_cameraContext | rabbids::CAM_BaseCamera
+0x10192210,0x023ED950,m_CCTVMode_Object | m_CCTVMode_ObjectOffset | m_EmptyObject | m_TargetBone | rabbids::CAM_CinematicCamera
+0x1019DA00,0x02406B18,LOADING...
+0x1019F950,0x02405130,LOADING OUTGAME MAP...
+0x101A0A40,0x02404418,initDRCApplicationTextEvent | initHUDCommanderTextEvent | initMenuDRCTextEvent
+0x101A16C0,0x0240F828,dps_old_background | dps_old_background_DRC
+0x101A3D30,0x0244D7D4,"<FONT COLOR=""#%06X"" >%ls</FONT> | <FONT COLOR=""#%06X"" >%ls</FONT>   <FONT COLOR=""#FFFFFF"" >%02d:%02d:%02d</FONT> | <FONT COLOR=""#%06X"" >%ls</FONT>   <FONT COLOR=""#FFFFFF"" >%d</FONT> | displayDeadCampaignScreenEvent"
+0x101A4150,0x0244B120,displayEndGameMultiplayerScreenEvent | displaySoloMultiDRCEvent
+0x101A4950,0x0244D5B8,DisplaySkipButtonEvent
+0x101A4A00,0x02445F54,displayStartVersusScreenEvent
+0x101A6A40,0x02445C9C,displaySoloMultiScrollbarDRCEvent | displaySoloMultiScrollbarEvent | hideEverythingEvent
+0x101A8580,0x0242AE58,displaySoloMultiDRCEvent
+0x101AA460,0x0242C62C,Erasing save slot
+0x101AC6E0,0x0242C4DC,Loading save slot
+0x101ADBB0,0x02428E70,Refreshing save slots
+0x101AE2B0,0x0241A650,displayMultiInfoTextBoxDRCEvent | displaySoloMultiDRCEvent | displaySoloMultiEvent
+0x101B26B0,0x02452E9C,m_FromMission | m_FromObjective | m_Key | rabbids::KeyByMission::Entry
+0x101B2790,0x02452FD8,m_Keys | rabbids::KeyByMission
+0x101B2810,0x02453338,m_OutgameWog | m_RebirthMapId | m_RebirthWogByMission | rabbids::LoadingManager
+0x101B3E20,0x024574FC,m_Discovered | m_Name | m_ShortcutId | m_TargetMapByMission | m_TargetMapId | rabbids::ShortcutItem
+0x101B4120,0x0245788C,m_ShortcutList | rabbids::ShortcutMap
+0x101B41A0,0x02458290,m_Text | rabbids::ShortcutLoading::StateSpecific
+0x101B58B0,0x0245D214,Buyed | OptionsChoise | Unlock | rabbids_save::UPlay
+0x101B67D0,0x0245FA00,items | rabbids_save::InventoryContent
+0x101B6960,0x0245FACC,count | countMax | rabbids_save::InventoryLayoutItem
+0x101B6A40,0x0245F7E4,count | rabbids_save::Item
+0x101B6AF0,0x024606A4,currentLevel | currentShelter | missionItemsLevel | objectiveLevel | rabbids_save::MacromapState | visibleLevelParts | visibleLinks | visibleNames | visiblePins | visibleSewer | visibleShelter | zombiePlayerLevel
+0x101B6D60,0x0245FE6C,count | rabbids_save::QuestItem
+0x101B6E10,0x0246009C,items | position | rabbids_save::QuestItemLost | world
+0x101B6F20,0x024603C0,backPackItem | items | lostItems | missionItems | rabbids_save::QuestItemsState
+0x101BCE60,0x02470DDC,ZombiU_data_%d | ZombiU_global | ZombiU_info_%d | ZombiU_versus
+0x101C2460,0x02469AA4,m_CurrentProfile | m_DefaultAsymmetricProfile | m_DefaultProfile | m_GlobalSave | m_HasProfile | m_RebirthState | m_VersusSave | rabbids::SaveManager
+0x101C4160,0x02484DA8,DRC_Level | lastZombie | macromapState | questItemsState | rabbids_save::Player | state | stats | weaponProgression | zombifiedMapId | zombifiedWog
+0x101C4380,0x02483844,idInfos | m_SpawnData | profileName | rabbids_save::PlayerDna
+0x101C4490,0x024835C0,currentItem | rabbids_save::PlayerInventoryState
+0x101C4510,0x024839CC,currentScore | rabbids_save::PlayerScore
+0x101C4590,0x02483BA8,character | health | inventoryLayout | inventoryState | kills | loadedMapId | loadedWog | newCharacter | playTime | rabbids_save::PlayerState | score
+0x101C4820,0x0248444C,combinedPlayTime | deaths | highScore | rabbids_save::PlayerStats
+0x101C4900,0x024836E0,rabbids_save::PlayerXP | weaponsXP
+0x101C4980,0x02484738,CharacterDNA | ScoreWhenDead | backpackLevel | fakePlayerZombie | inventory | m_IsInfected | position | rabbids_save::PlayerZombie | world
+0x101C4B60,0x02483EF0,active | perkType | rabbids_save::WeaponPerkState
+0x101C4C10,0x02484380,rabbids_save::WeaponProgression | weapons
+0x101C4C90,0x02484110,known | perks | rabbids_save::WeaponState | weaponType
+0x101C67C0,0x0248C728,month | rabbids_save::DateAndTime
+0x101C6930,0x0248B82C,m_backpackList | m_controlList | m_prepperPadList | m_safehouseList | m_survivalRulesList | rabbids_save::GameManual
+0x101C6A70,0x0248A3F4,active | missionId | objectives | rabbids_save::Mission | validated
+0x101C6B80,0x0248A6A4,missions | rabbids_save::MissionProgression
+0x101C6C00,0x0248B328,m_letterDeeList | m_newspapersList | m_prophecyNotesList | m_queenLettersList | m_survivorNotesList | m_variousItemsList | rabbids_save::Notebook
+0x101C6D70,0x0248A198,active | objectiveId | rabbids_save::Objective | validated
+0x101C6E50,0x0248B53C,m_PageId | m_Pageacquired | rabbids_save::PageGameManual
+0x101C6F00,0x0248B008,m_PageId | m_Pageacquired | rabbids_save::PageNotebook
+0x101C6FB0,0x02489FA0,characters | rabbids_save::PlayerManagerSave
+0x101C7730,0x0248AA60,areaId | mapId | rabbids_save::Ressource | ressourceType
+0x101C7840,0x0248ACF8,deeLettersUnlocked | rabbids_save::RessourceDistribution | ressourceDistribution
+0x101C78F0,0x0248AF10,rabbids_save::ScannedHUB | scannedHub
+0x101C7980,0x0248A0C0,rabbids_save::Shortcuts | unlockedShortcuts
+0x101C7A00,0x0248A77C,count | rabbids_save::Tutorial | tutorialId
+0x101C7AB0,0x0248A994,content | rabbids_save::Tutorials
+0x101C8510,0x0248E888,m_firstTime | m_lastKingUserIdx | m_lastSurvivorUserIdx | m_scoreboard | m_version | rabbids_save::Versus
+0x101C8650,0x0248E764,m_score | rabbids_save::VersusScoreboard
+0x101CA300,0x02493280,ownerKey | rabbids_save::AIModelRef
+0x101CA380,0x0249392C,aiRef | rabbids_save::ActivatorEvent
+0x101CA430,0x02493C80,aiRef | explosed | rabbids_save::C4Wall
+0x101CA4E0,0x0249420C,aiRef | index | rabbids_save::DialogByMission
+0x101CA590,0x02493674,aiRef | rabbids_save::Door | state | unlockedBlockers
+0x101CA6A0,0x02493EB8,aiRef | rabbids_save::HUB_CCTV | scanned
+0x101CA750,0x02493FD4,aiRef | rabbids_save::Horde | state
+0x101CA800,0x02493B64,aiRef | rabbids_save::Ladder | unfold
+0x101CA8B0,0x024933B0,aiRef | inventory | rabbids_save::LootInventory
+0x101CA960,0x02493A48,aiRef | rabbids_save::PickableObject | taken
+0x101CAA10,0x02493D9C,aiRef | ammoRemaining | rabbids_save::SaveMountedWeapon
+0x101CAAC0,0x024940F0,aiRef | rabbids_save::ScannerPickable | state
+0x101CAB70,0x0249351C,aiRef | complete | details | rabbids_save::SequencerLD
+0x101CAC50,0x02493810,aiRef | dontRespawn | rabbids_save::SpawnerTemplate
+0x101CAD00,0x02494F84,C4Walls | activatorEvents | dialogsByMission | doors | hordes | ladders | lootInventories | mapId | mountedWeapons | pickableObjects | rabbids_save::World | scannerPickables | sequencerLDComplete | spawnerTemplates
+0x101CDE30,0x024A293C,m_UseRandomSpawn | m_WakeUp | m_WakeUp_Max | m_WakeUp_Min | rabbids::Activator
+0x101CE340,0x024A5278,PRESS BUTTON | START
+0x101CE500,0x024A5470,PRESS BUTTON
+0x101CE680,0x024A4C70,/jxlyt//Fd bgf=1 bgs=69 bgc=%x//Fw%2.2f//Fh0.005/ | /jxlyt//Fd bgf=1 bgs=69 bgc=%x//Fw0.0025//Fh%2.2f/
+0x101CED20,0x024A4510,Unamed Application
+0x101CF8C0,0x024A4164,m_nameID | m_status | rabbids::DRCApplication
+0x101D0280,0x024A8B9C,/C7F0000FF//S0.5//jxcyc//F10/D | /C7F00FF00//S0.5//jxcyc//F10/D
+0x101D0300,0x024A8C44,/C7F00FF00//S1.0//jxcyc//F10/A
+0x101D0750,0x024A83DC,/jxcyc/Target acquired | /jxcyc/Target refused
+0x101D0F20,0x024AA5C0,/jxcyc/Air Strike canceled
+0x101D13E0,0x024AA7A4,/C7F0000FF//S2.0//jxcyc/Incoming air strike
+0x101D1870,0x024ABA8C,BONJOURM
+0x101D19F0,0x024ABA98,/C0xFFFF0010/d= 
+0x101D2B30,0x024AE9E4,BlockRollDuration | BlockRollReturn | BlockRollThreshold | BorderPushPitch | BorderPushPitchMax | BorderPushPitchMin | BorderPushRoll | BorderPushRollMax | BorderPushRollMin | BorderPushRollMult | BrdPshBlkRtrnThrshld | ChangeParamsSlot | GyroMaxPitch | GyroMaxRoll | GyroPitchCubicMultiplier | GyroP
+0x101D3290,0x024AF9AC,APPDRC
+0x101D4900,0x024B70C4,dps_sniper_x2 | dps_sniper_x4
+0x101D7F00,0x024C5C68,BINOCULAR
+0x101D8B20,0x024BAC80,AddScanTagEvent | scanTag_%d
+0x101D9960,0x024EA12C,OBJECTIVE DESCRIPTION | [DBG]UNKNOWN UNBLOCKER ??? 
+0x101DA670,0x024BD38C, : %d | MISSION NAME
+0x101DACA0,0x024BCF08,UNKNOWN SCANNED ITEM !!!
+0x101DAD30,0x024BE790,%ls-%ls-%ls-%ls
+0x101DAF40,0x024BEC1C,%ls : %llu
+0x101DAF80,0x024BEC6C,%ls : %ls | %ls : %s
+0x101DB050,0x024BCE54,UNKNOWN SCANNED ENTITY !!!
+0x101DE410,0x024B7AC8,m_blockerType | m_helpOasisRank | m_unblockerType | rabbids::APPAim::s_scannedBlocker
+0x101DE4F0,0x024B79BC,m_oasisRank | m_scannerPickableType | rabbids::APPAim::s_scannedEntity
+0x101DE5A0,0x024B78B0,m_InventoryItemType | m_oasisRank | rabbids::APPAim::s_scannedItem
+0x101E1350,0x024CC768,/jxcyc//S0.5//C0000FF00/VIRUCIDE | /jxcyc//S0.5//C00FF0000/EXTRACTION
+0x101E20D0,0x024CF5E8,PROTECT
+0x101E2510,0x024CF2F0,/C0xFFFF0010//S1.5/Unlocked in  | /CFFFFFFFF//S1.0/Time /S2.0/ | /CFFFFFFFF//S1.5/ Life
+0x101E2AB0,0x024D107C,/CFFFFFFFF//S1.0/Time /S2.0/ | /CFFFFFFFF//S1.5/
+0x101E38C0,0x024D3134,DOORHACK
+0x101E5120,0x024D76F0,PRESS A TO EXPLODE BUS | PRESS X TO MAKE NOISE
+0x101E5E70,0x024D8340,BATARANG
+0x101E6880,0x024D9790,m_InterestRadius | m_Priority | m_Time | rabbids::Batarang_Object
+0x101E7130,0x024DF720,dps_minimap_sortie1 | dps_minimap_sortie2 | dps_minimap_sortie3 | dps_minimap_sortie4 | dps_minimap_text_sortie1 | dps_minimap_text_sortie2 | dps_minimap_text_sortie3 | dps_minimap_text_sortie4
+0x101E86E0,0x024E95C4,"<p align=""%s"">%ls</p> | ??? oasis(-1) | center | right"
+0x101EB6D0,0x024EC830,MINIMAP
+0x101ECBE0,0x024E3A70,//C000000FF/C | //C00888888/C | /jxcyc//F8//A%02X
+0x101EF630,0x024DFF84,m_OasisId | m_nameEnumValue | rabbids::MiniMap::s_AreaTextNameOasis
+0x101F1570,0x024F52B4,ApplyOff_CB | ApplyOn_CB | rabbids::SonarActorMdl
+0x101F6F20,0x02507228,%ls %i
+0x10200510,0x024FB968,m_Description | m_Item | m_Title | rabbids::AppInventory::Oasis
+0x102005F0,0x024FBB80,m_Object | rabbids::AppInventory::ObjectParam
+0x10200670,0x024FB790,ItemToCheck | QuantityAbove | inverse | rabbids::AppInventory::OneParamItemID
+0x10200750,0x024FBAB0,m_Weapon | rabbids::AppInventory::WeaponParam
+0x102019B0,0x025150DC,DOORINTERACTION
+0x10201E70,0x02514970,dps_nail_application
+0x10203110,0x025174EC,RADAR
+0x10204510,0x0251B81C,/C%x//A%x//jxcyc//S2.0/A | /C%x//A%x//jxcyc//S2.0/B
+0x10204A70,0x0251D640,/jxcyc//S1.5/Locking | /jxcyc//S1.5/Unlocking | BACK
+0x10206440,0x02519BA0,m_Position | rabbids::AppSlider::SliderPoint
+0x102064C0,0x02519D10,m_CurrentPosition | m_Points | m_SequenceAlmostComplete | m_SequenceComplete | rabbids::AppSlider::SliderSequence
+0x10208DC0,0x02521040,m_feedbackStrength | m_feedbackType | m_fixedGoalValue | m_isFixedGoal | m_materialID | m_resultAmplitude | m_resultCurve | m_resultMaximumSpeed | m_resultThreshold | m_resultValidationDuration | m_sliderAmplitude | m_sliderCenterDistance | m_sliderHeight | m_sliderSize | rabbids::AppDoorPicking::s_
+0x102090E0,0x02521548,m_name | m_sequences | rabbids::AppDoorPicking::s_pickingTemplate
+0x1020B930,0x0252ED60,MOUNTED_WEAPON
+0x1020DE90,0x02530458,dps_missionRecap_description | dps_missionRecap_scrollbar
+0x1020FDE0,0x02533D10,%ls %ls %d | displayHUDWeaponLevelEvent
+0x10210210,0x02534380,updateWeaponLevelEvent
+0x10211450,0x025362E8,initQuestItemEvent
+0x10213FB0,0x0253EBCC,newAreaDisplayEvent
+0x10217C30,0x02541A4C,GameManager shortcut list
+0x10218840,0x0253D544,_textID | m_newSubArea | rabbids::APPMacroMap::NewArea
+0x102188F0,0x0253D678,m_newArea | m_newSubArea | rabbids::APPMacroMap::NewAreaNotificationParam
+0x102189A0,0x0253D46C,rabbids::APPMacroMap::SetLinkParam
+0x10218A20,0x0253D39C,level | rabbids::APPMacroMap::SetPlaceParam
+0x10218AA0,0x0253D290,m_MacroMapLevel | m_MapId | rabbids::APPMacroMap::StructMapIdToMacromapLevelType
+0x10219060,0x02545288,dps_notebook_entry_%d | dps_notebook_popup_content | dps_notebook_popup_scrollbar | dps_notebook_summary
+0x10219560,0x0254615C,%ls %d
+0x10219B50,0x0254880C,addNotebookPagesEvent | start
+0x10219C30,0x0254706C,AddPopupTextContentEvent
+0x10219DC0,0x02546DCC,DisplayPopupNotebookEvent
+0x1021D1C0,0x02545628,m_PageId | m_Pageacquired | m_contentID | rabbids::APPNotebook::PageNotebook
+0x1021D3C0,0x0254AFB8,setCharacterIDEvent
+0x1021D5E0,0x0254B464,%02d:%02d:%02d
+0x1021E680,0x0254E374,My Workbench
+0x1021F7D0,0x02550308,setAvailablePerkInInventoryEvent
+0x10220200,0x0254FC80,setWeaponStatsEvent
+0x102230E0,0x0255545C,dps_back_workbench | dps_cctv_arrow_left | dps_cctv_arrow_right | dps_cctv_picto_all | dps_cctv_picto_ammo | dps_cctv_picto_omega | dps_cctv_picto_various | dps_cctv_picto_weapon | dps_cctv_pin_1 | dps_cctv_pin_2 | dps_cctv_pin_3 | dps_cctv_popup | dps_cctv_popup_back | dps_cctv_popup_list_1 | dps_c
+0x10223B30,0x025565E8,CCTV Office
+0x102278E0,0x025566EC,displayAreaEntryEvent
+0x10227A70,0x02556884,displayWardLootListEvent
+0x10228EA0,0x025559E4,areaID | itemType | rabbids::APP_CCTV::s_DeeLetter | txdID
+0x1022AAC0,0x0255F074,dps_tags_arrow_down | dps_tags_arrow_up | dps_tags_button_back | dps_tags_button_graff | dps_tags_button_trash | dps_tags_draggable
+0x1022B020,0x0255F88C,My PaintSpray
+0x1022CB90,0x0256091C,setOnlineTagSlotEvent
+0x1022CCA0,0x02564A64,dps_digicode_cancel | dps_digicode_greenLED | dps_digicode_number_%i | dps_digicode_redLED | dps_digicode_touch_%i | dps_digicode_valid
+0x1022D3A0,0x02566D10,My Digicode
+0x1022F1D0,0x02567F14,dps_mashing_bar | dps_mashing_message
+0x1022F3A0,0x02569658,My Mashing
+0x102307D0,0x0256BD38,Online
+0x10230860,0x0256AFEC,InitAppEvent | dps_app_closeIcon | dps_app_currentList | dps_app_currentListMask | dps_app_currentTab | dps_app_profileIcon | dps_app_ugcIcon
+0x10230C90,0x0256A938,SwitchAppTabEvent
+0x10233AE0,0x02572CD8,dps_notebook_entry_%d | dps_notebook_summary
+0x10234180,0x025739A4,New Entry in you Game Manual
+0x102361E0,0x02572FFC,m_ContentIdList | m_PageId | m_Pageacquired | m_Template | m_TitleId | rabbids::APPGameManual::PageGameManual
+0x10238470,0x0257B4A4,rabbids::PlayerZombieSpawner
+0x1023E5F0,0x02593EAC,m_HealthRatio | rabbids::HealthRatioParam
+0x1023E670,0x0258E408,m_Quantity | m_Type | rabbids::AI_Spawner_Template::ItemData
+0x1023E720,0x02593DDC,m_Anim | rabbids::ParamAnimation
+0x1023E7A0,0x02593D4C,rabbids::ParamOperatorNone
+0x1023E7F0,0x02593B74,m_Value | rabbids::ParamOperatorVoid
+0x1023E870,0x02593C40,m_DurationOnlyForOmniscient | m_VisionCapacity | rabbids::ParamStimulus
+0x1023E920,0x0258F490,m_Invert | rabbids::AI_Spawner_Template::ParamZombieHasTarget
+0x1023E9A0,0x0258F55C,m_ScanType | rabbids::AI_Spawner_Template::ParamZombieScanState
+0x1023EA20,0x0258E1B8,m_Move_DestObj | m_Phase_CutAnimOnHit | m_Ragdoll | m_Trigger_CheckAtDestination | m_Trigger_ToCheck | m_Wait_Anim | m_stance | rabbids::AI_Spawner_Template::SpanwerScriptedPhases
+0x1023EBD0,0x0258E6AC,Animation | Omniscient | Stance | m_Armored | m_Armored_WithHelmet | m_Constraint | m_ConstraintLength | m_Door | m_Evolved | m_Explosif | m_FamilySet | m_IgnoreSecto | m_ItemPolicy | m_Items | m_JamRadius | m_JammerTeleportPoints | m_JammerType | m_Jammer_NeedBooh | m_KeepCadaver | m_Offset | m_Per
+0x10245490,0x025A86D8,m_AchievementList | rabbids::AchievementManager_Struct
+0x10245510,0x025A81CC,m_AchievementObj | m_IsActivate | rabbids::AchievementManager_Struct::AchievementObjects
+0x10245840,0x025A7AE0,Freaks_Level_0 | Freaks_Level_1 | Freaks_Level_10 | Freaks_Level_11 | Freaks_Level_12 | Freaks_Level_2 | Freaks_Level_3 | Freaks_Level_4 | Freaks_Level_5 | Freaks_Level_6 | Freaks_Level_7 | Freaks_Level_8 | Freaks_Level_9 | rabbids::EnemyManager_Struct
+0x10245B20,0x025A8938,rabbids::GMatManager_Struct
+0x10245C80,0x025A87B4,m_Damages_Freaks | m_Damages_Humans | m_Gmat_Id | m_Timer_Damages | rabbids::GMatManager_Struct::materialStruct
+0x102460F0,0x025A9B70,m_distance | rabbids::SoundLimit::Limit
+0x102461A0,0x025A9C70,m_Limits | rabbids::SoundLimit
+0x102473A0,0x025ACB20,archetype | m_Mission_Autorised | m_Name | m_Objects | m_RandomObjects | m_TrigExec | rabbids::Section_LD::LD_Path
+0x10247530,0x025AC7B8,m_MinMax | m_ObjectsList | rabbids::Section_LD::LD_RandomObjects
+0x102475E0,0x025AE0B4,PathChosen | rabbids::ParamInt
+0x10247660,0x025AC614,m_NbMax | m_NbMin | rabbids::Section_LD::ParamRandoms
+0x10247710,0x025ACD40,Choice | Path_Forced_Id | Test_Section_LD_PathChosen | m_ListOfLD_Path | m_Path_Display_DBG | rabbids::Section_LD
+0x10247B00,0x025AEE7C,m_Owner | rabbids::ObjOwner
+0x1024AA70,0x025B660C,m_ItemTemplate | m_ItemType | rabbids::Inventory::InventoryItemTemplate
+0x1024BFA0,0x025BD414,m_InitAlphaValue | m_Layer | rabbids::SynchronizedBlink::LayerStruct
+0x1024C050,0x025BD30C,m_Light_InitValue | m_Light_Object | rabbids::SynchronizedBlink::LightStruct
+0x1024C100,0x025BD660,m_Matanim_Layers | m_Matanim_Object | rabbids::SynchronizedBlink::MatanimStruct
+0x1024C1B0,0x025BD760,m_Curve_Blink | m_Lens_Object | m_Struct_Light | m_Struct_Matanim | m_Timer_Blink | m_Timer_Loop | rabbids::SynchronizedBlink
+0x1024D040,0x025C0AD8,Exec_Activate | Exec_Sleep | Test_Enter | Test_Exit | Test_Inside | Test_OutSide | m_Params | m_Sleep | rabbids::PivotInBV_AI
+0x1024E060,0x025C28A4,ApplyOff_CB | BeforeDestroy_CB | rabbids::SoundAction
+0x1024E470,0x025C4C74,m_ExecTriggers | m_ToActivate | m_ToDeactivate | rabbids::Bypass_LD
+0x1024E800,0x025C5F44,rabbids::datasetID
+0x1024E880,0x025C6350,m_datasetID | m_owner | rabbids::datasetRef
+0x1024EEA0,0x025C7B60,m_Authorize_ChangeSpawnNumber | m_Difficulty_Max | m_Difficulty_Min | m_Difficulty_Points | m_GroupsInfo | m_IsUse | m_Name | rabbids::GroupEnemies
+0x1024F640,0x025C8F70,blank
+0x1024FA40,0x025C95D0,rabbids::FireLocalizer
+0x1024FE30,0x025CB470,m_execTrigger | m_internalDelay | m_testTrigger | m_testValue | onIsLineValidable | rabbids::TXDLine
+0x10250EF0,0x025CF7DC,m_Start | rabbids::ParamStartStop
+0x10250F70,0x025CF244,Exec_ComputeStartStop
+0x10251C30,0x025D34A0,rabbids::AIBasicWithFSM
+0x10251F50,0x025D515C,rabbids::AIRoot
+0x102544C0,0x025DCFCC,rabbids::
+0x10263C90,0x0261A270,rabbids::ActorPuppet
+0x1026BB30,0x02623C1C,m_BloodMouthSpread_SFXTemplate | m_BloodMouthSpread_TimerMax | m_BloodMouthSpread_TimerMin | m_BloodMouth_BoneId | m_BloodMouth_SFXTemplate | m_BloodPuddle_SFXTemplate | m_BloodSplash_SFXTemplate | m_BoneId_Default | m_BoneId_Head | m_BoneId_TeslaPlug | m_BurningArm_SFXTemplate | m_Burning_Decay_SFX
+0x1026C810,0x02621258,SFXTemplate | SFXTemplate_JAPAN | bLeftArm | bLeftLeg | bPendulum | bRightArm | bRightLeg | rabbids::Dismemberment
+0x1026EAE0,0x026350BC,m_Age | m_FirstName | m_IsWoman | m_Job | m_LastName | rabbids::CharacterIdInfos
+0x1026EE60,0x02633A1C,m_AccessoryIdx | m_BankSoundIndex | m_Family | m_HeadId | m_LowBodyColor | m_LowBodyMat | m_ShapeIdx | m_SkinColor | m_SkinSet | m_Template | m_UpBodyColor | m_UpBodyMat | m_bHasHat | rabbids::Entity_ChoosenSpawnData_Extended
+0x1026F140,0x026326EC,m_HeadIdTab | m_LowBodyColorTab | m_LowBodyMatTab | m_ShapeIdxTab | m_SkinColorTab | m_SkinSetTab | m_UpBodyColorTab | m_UpBodyMatTab | rabbids::Entity_SpawnData
+0x1026F320,0x02634350,m_Age | m_FamilyTab | m_HeadIdTab | m_LowBodyColorTab | m_LowBodyMatTab | m_ShapeIdxTab | m_SkinColorTab | m_SkinSetTab | m_TemplateTab | m_UpBodyColorTab | m_UpBodyMatTab | m_cJobTab | m_cJobTabIdInTxd | rabbids::Entity_SpawnData_Extended
+0x1027CB40,0x026503DC,m_BodyPartType | m_Channel | m_Puppet | rabbids::BodyPartId
+0x1027CC50,0x02650214,m_ColorIndex | m_ColorsTab | m_LayerIndex | m_LayersTab | m_ObjectsTab | rabbids::LayerLink
+0x1027CD90,0x0264FD00,m_Channel | m_ColorIndex | m_ColorsTab | m_LayerIndex | m_LayersTab | m_Object | m_ParamType | m_Puppet | m_Sub | m_SubIndex | rabbids::ObjData
+0x1027D010,0x0264FB04,m_BodyPartType | m_ObjectId | m_SubTab | rabbids::ObjectDefinition
+0x1027D0F0,0x0264F070,m_Channel | m_DisplayObject | m_Puppet | rabbids::ObjectId
+0x1027D200,0x0264F95C,m_SubEnum | m_SubIndex | rabbids::ObjectSubId
+0x1027D2B0,0x0265068C,m_VariantIndex | m_VariantsList | m_Weight | rabbids::ShapeData
+0x1027D390,0x0264F868,m_VariationTab | rabbids::ShapeVariant
+0x1027D410,0x02650BA0,RenderControlChange_CB | m_HeadsListId | m_Objects | m_PuppetType | m_ShapesTab | m_SpawnData | rabbids::Shape_Manager
+0x1027D610,0x0264F2E4,m_BodyParts | m_ColorId | m_MaterialSetId | m_VariationId | rabbids::TextileVariation
+0x1027F250,0x0265EB8C,Speed Current=%.2f Wanted=%.2f SpeedZ=%.2f Additional=%.2f (used=%d) Max=%.2f (Friction=%.2f Traction=%.2f) Sight current=%d wanted=%d moveDir=%d
+0x10280FE0,0x0265D21C,SUCCESS | distToPos=%s%.2f distToDo=%.2f distAccel=%.2f distBrake=%.2f overshoot=%d speedIn=%.2f speedOut=%.2f accel=%.2f %s
+0x10282CD0,0x0265A2C4,CoeffMax | CoeffMin | CurrentCoeff | CurrentRotationCoeff | CurrentRotationPeriod | CurrentRotationPhase | CurrentTimer | RotationAngleMaxCurve | RotationPeriodMax | RotationPeriodMin | TimerMax | TimerMin | rabbids::CruisingSpeedVariation
+0x10282F80,0x0265A9F4,Cf_DYNAMIC_MaxFloorAngleDegree | Cf_DYNAMIC_MaxStep | Cf_DYNAMIC_MinSpeed | Cf_DYNAMIC_MinTraction | Cv_DYNAMIC_FrictionGround | DYN_GRAVITY | ERROR_CORRECTION_COEFF | ERROR_CORRECTION_SPEED_MIN | SIGHT_ACCEL_MAX | SIGHT_DECEL_MAX | SIGHT_ON_Z | SIGHT_SPEED_MAX | STEERING_ACCEL_MAX | STEERING_DECEL_
+0x10284580,0x02662084,m_Category | m_ModifyColor | m_SFXType | m_SkinType | m_TextileType | rabbids::Character_Layer
+0x102846D0,0x026626A8,m_IsAccessory | m_SubTab | rabbids::Character_Object
+0x10284780,0x026628C0,m_FamilyType | m_IsAMale | m_ObjectsTab | m_SkinColor | m_SkinIndex | m_TextileColor | m_TextileIndex | rabbids::Character_Shape
+0x10284920,0x0266233C,m_Index | m_LayerTab | m_RandomLayers | rabbids::Character_Sub
+0x10284A00,0x02662C40,m_ShapeIndex | m_ShapesTab | rabbids::TBL_Manager
+0x10285A00,0x02666A94,/jxcyc//CFF000000/_ | /jxcyc//CFF00FF00//S0.65/ | /jxcyc//CFF00FF00/_ | /jxcyc//S0.75/_ | /jyc//CFF000000//S0.65/
+0x10286210,0x02665774,m_DifficultyMax | m_DifficultyMin | m_DifficultySetMode | m_ObjectiveTimeModifier | rabbids::DifficultyManager
+0x1028A810,0x0266FEC8,m_speedRatio_Aim_In | m_speedRatio_Aim_Out | m_speedRatio_Reload | m_speedRatio_Switch_In | m_speedRatio_Switch_Out | rabbids::s_XP_WeaponModifiers
+0x1028A950,0x0267016C,m_ModifiersByLevel | m_ProficiencyItems | rabbids::s_XP_WeaponProficiencyTweaksByLevel
+0x1028AA10,0x0266FD80,m_cost | m_item | m_object | rabbids::s_armoryItem
+0x1028AE60,0x02676898,"Infection(0-1) | Intensity(0-100) | LifeRatio(0-1) | Loot, Period(0-10) | Munition restantes(0-1) | Nb Hit Taken, Period(0-10) | Nb Kill, Period(0-100) | Performance Player, Period(0-10) | Precision, Period(0-1)"
+0x1028C480,0x026781D4,/S0.6/
+0x1028C660,0x02677F10,%s : %0.2f | /jxr//S0.7/
+0x1028EE50,0x026833CC,m_ExcludedMat | rabbids::SFXManager::ExcludedMatForDecal
+0x1028EED0,0x02683910,rabbids::SFXManager::FadeParam | state
+0x1028EF50,0x02682B84,m_Color | m_Duration | m_SMX_ID | m_Way | rabbids::FadeParams
+0x1028F470,0x02683808,m_Sfx_FeverImpact_Freaks | m_Sfx_FeverImpact_Gen | rabbids::SFXManager::WeaponFeverSFX
+0x1028F520,0x026835A4,m_SfxByMat | m_SfxDefault | rabbids::SFXManager::WeaponSFX
+0x10292D70,0x02690270,/jxcyc//S0.65//Cff0000ff/ | Enemies alive=%d dead=%d cadaver=%d//%d (non-cheap=%d//%d)
+0x10293E80,0x02693A78,rabbids::EmptyParameters
+0x10294270,0x02693B08,m_Delai | m_Inverse | rabbids::OneParametersForInvert
+0x10297050,0x026987C0,Animation | Stance | m_AttractiveRadius | m_DebugRadius | m_NbTickets | m_Type | m_WaitingTime | rabbids::InterestPoint
+0x10297270,0x0269853C,m_Stimili_Type | m_Stimuli_PathfindRadius | m_Stimuli_Prio | m_Stimuli_Radius | m_Stimuli_Timer | rabbids::InterestPoint_Stimuli
+0x10298660,0x026A17F0,AnsweringMachine | AudioLog | CB-DRC | HP-SAFEHOUSE | Megaphone | Megaphone_Multi | Narrator | Other | PA System | PlaySchool | Radio | TubeSpkr | Voice
+0x102999C0,0x026A0CE0,m_KeepDialogAtTheEnd | rabbids::DialogManager::DialogCineParam
+0x10299CE0,0x026A0A04,m_Random | m_Rank | m_Speaker | m_TextOwner | m_TxdRank | m_TxdSubRank | m_priority | rabbids::DialogManager::DialogParam
+0x10299E80,0x026A0DAC,m_type | rabbids::DialogManager::DialogSpecificBank
+0x1029D2D0,0x026B1C68,NOT ENOUGH FREE ROOM
+0x1029FF80,0x026B3590,/S0.7/ | s before next spawn
+0x102A13B0,0x026A9F44,AAS_LimitMaxFreaksInPlay | AIDir_PerformEval_OnHit | AIDir_SpawnPerformGood | AIDir_SpawnPerformMax | AIDir_SpawnPerformMin | AIDir_SpawnPerformSuper | m_Intensity_DecreaseBySecond | m_Intensity_IncreaseOnHit | m_PerformKill_Basic | m_PerformKill_Bomber | m_PerformKill_Giant | m_PerformKill_Guard | 
+0x102A1A90,0x026B4320,Perform | rabbids::NoParam
+0x102A1B10,0x026AA7CC,Param_Mission | rabbids::AIDirector::OneParam
+0x102A1B90,0x026AA89C,Param_Inverse | Param_Mission | rabbids::AIDirector::TwoParam
+0x102A1C40,0x026A96EC,difficulty | groups_number | points | rabbids::datasetPattern
+0x102A4800,0x026C0980,Sound Area1:  | Sound Area2:  | Sound ToPlay: 
+0x102A5370,0x026BF740, Progression:  |  and AreaTo:  | Between AreaFrom:  | BindID: 
+0x102A5BC0,0x026BDD9C,m_DEBUG_DisplayInformation_Sound | m_Sound_CountTrameLimitation | m_Sound_ImpactArrow | m_Sound_ImpactBoot | m_Sound_ImpactBullet | m_Sound_ImpactMelee | m_Sound_ImpactTurret | m_Sound_LimitationPlayInCountTrameLimitation | m_Sound_WeaponSwitch_VarId | rabbids::SoundManager
+0x102A6020,0x026C162C,BeforeDestroy_CB | rabbids::SoundAreaForManager
+0x102A61F0,0x026C2584,rabbids::ProjectilesEffectsManager
+0x102A83E0,0x026C9D7C,m_ScoreToReach | m_TxdRank | m_TxdSubRankCount | rabbids::ScoreManager::DeathDialogByScore
+0x102A92A0,0x026CC56C,m_AudioStimulusData | m_Direction_CoefAdd | m_ListPenetratingCoefByGMat | m_Materials | rabbids::GMatManager
+0x102A9420,0x026CC14C,m_LookThrough | m_PenetratingCoef | rabbids::GMat_Paramaters
+0x102A94D0,0x026CC468,m_DistanceBySpeed | m_MatType | rabbids::GMatManager::MainCharacterAudioStimulusData
+0x102AB000,0x026D3224,dps_call | dps_call_back | dps_call_back_txt | dps_call_txt | dps_carousel | dps_fade_screen
+0x102B01D0,0x026D07F4,m_Type | m_visible | rabbids::DRCManager::DRCTutorialParam
+0x102B0280,0x026D0900,m_Type | m_visible | rabbids::DRCManager::InteractWithDRCParam
+0x102B0330,0x026D06A8,m_Group | m_Object | m_Type | rabbids::DRCManager::s_application
+0x102B1770,0x026E242C,m_AchievementDisplayDuration | m_AchievementMngStruct | rabbids::AchievementManager
+0x102B7840,0x026EEEB8,m_display_DBG
+0x102B7AC0,0x026F1904,m_WolfTrap_Damage_NPC | m_WolfTrap_Damage_PC | m_WolfTrap_Timer_FreeNPC | rabbids::TrapManager
+0x102BBC10,0x026F9E84,m_display_DBG | rabbids::MusicManager
+0x102BD940,0x026FDCB8,m_Family | m_ZombiePuppet | rabbids::CharacterInfos
+0x102BD9F0,0x026FE2DC,m_ArmoredSoundBanks | m_CharacterFemaleSoundBankWogs | m_CharacterMaleSoundBankWogs | m_FemaleSoundBanks | m_PlayerPuppetFixedPartFirst | m_PlayerPuppetFixedPartThird | m_SoundBanks | m_SpecialsZombies | m_ZombieFemales | m_ZombieMales | m_ZombiePuppetFixedPart | rabbids::CharactersCyclingManager
+0x102C5190,0x0270D860,hasBeenScanned | m_area | m_mapId | rabbids::RessourcesManager::HUB_Maps_Binding
+0x102C55C0,0x0270D1A0,m_cat_ammo | m_cat_medipack | m_cat_throwing | m_cat_traps | rabbids::RessourcesManager::categories_distribution
+0x102C56D0,0x0270DA38,displayHUDMessage | rabbids::RessourcesManager::rerollParam
+0x102C5750,0x0270D098,details | percent | rabbids::RessourcesManager::ress_global
+0x102C5800,0x0270CEB8,itemType | percent | rabbids::RessourcesManager::ress_global_entry
+0x102C5910,0x0270D5B8,mapId | qty_max | qty_min | rabbids::RessourcesManager::ressource_local_setup
+0x102C59F0,0x0270D424,m_ammo | m_medipack | m_throwing | m_traps | rabbids::RessourcesManager::sub_categories_distribution
+0x102C5B00,0x0270D708,itemType | mapId | rabbids::RessourcesManager::weapon_map
+0x102C6170,0x027187D4,m_Color | rabbids::EnumColorManager::ColorId
+0x102C6220,0x027188D4,m_ColorsList | rabbids::EnumColorManager
+0x102C6C60,0x0271A1BC,m_Weight | rabbids::WeightedChoice
+0x102C80C0,0x02720428,m_SkinSetList | rabbids::EnumSkinSetManager
+0x102C85D0,0x02721A0C,m_TextileSetList | rabbids::EnumTextileSetManager
+0x102C86B0,0x02721750,m_LowBodyId | m_OtherId | m_SetId | m_UpBodyId | rabbids::TextileSet
+0x102CB7E0,0x02727978,m_AmmonRatio_Min_Need_Ammo | m_CorpseRatio | m_HealthRatio_Min_Need_Health | m_NbAmmoMin | rabbids::DecisionSettings
+0x102CBB40,0x027277B0,m_Nb_Max_Ammo | m_Nb_Max_Medipack_Food | m_Nb_Max_ShootingWeapon | m_Nb_Max_ThrowingWeapon | m_Nb_Max_Trap | rabbids::NbMaxItemsCategoriesBySpawn
+0x102CBC80,0x02727DFC,m_Ammo_TypeProba | m_CategoryProba | m_Medipack_Food_TypeProba | m_NbItemsProba | m_NbMaxItemsBySpawn | m_Shooting_Weapon_TypeProba | m_Throwing_Weapon_TypeProba | m_Trap_TypeProba | rabbids::PlayerNeedsData
+0x102CBE60,0x027275E8,m_Ammo_Prob | m_Medipack_Food_Prob | m_ShootingWeapon_Prob | m_ThrowingWeapon_Prob | m_Trap_Prob | rabbids::ProbabilitesItemsCategories
+0x102CBFA0,0x02727460,m_NbZombies | m_ProbaCurve | m_Probas | m_SimulateProba | rabbids::ProbabilitiesNbItems
+0x102CC0B0,0x02727B00,m_ItemType | m_Quantity | m_Weight | rabbids::WeightedItem
+0x102CD990,0x02730684,ShowMyStateCB | example::AIWithFSMDemo | u_FrameBeforeChange
+0x102CDE20,0x02731E84,m_softColLib | rabbids::Test
+0x102CF140,0x02735E88,ActionCSharp | m_boolCSharp | m_charCSharp | m_curveCSharp | m_floatCSharp | m_i16CSharp | m_i32CSharp | m_keyCSharp | m_stringCSharp | m_structCSharp | m_triggerCSharp | m_u16CSharp | m_u32CSharp | m_vector3CSharp | rabbids::TestCSharp
+0x102CF7C0,0x02737308,example::Facade | m_FirstConfigurator | m_SecondConfigurator
+0x102D0470,0x0273B8E4,anInteger | anotherInteger | example::ObjStoringTheDataset | m_theDataset | m_theObjects
+0x102D05E0,0x0273C430,ShowTheDatasetInt | anotherStuff | anotherint | example::ObjectThatNeedADatasetToBeConfigured | m_datasetReference
+0x102D0770,0x0273B594,example::datasetElement | m_aBool | m_anInteger
+0x102D1970,0x02741518,example::PuppetTest
+0x102D4030,0x027466F8,m_InventoryType | m_PictureId | m_RemoveAfterSelect | rabbids::REDGlobalManager::s_DPadSlot
+0x102D4110,0x02746840,m_DetectorType | m_PerceptionCapacity | m_SightAngle | m_SmellDetection_MaxDuration | m_SmellDetection_MinDuration | m_SoundDetection_MaxDuration | m_SoundDetection_MinDuration | m_VisualDetection_MaxDuration | m_VisualDetection_MinDuration | m_detectionDistance | m_targetLifeTime | rabbids::REDGlob
+0x102D4390,0x027472D0,m_Count | m_Item | rabbids::REDGlobalManager::s_ItemInfo
+0x102D4440,0x027471C4,m_Item | m_MaxCount | rabbids::REDGlobalManager::s_ItemLimit
+0x102D44F0,0x02747474,m_Loadout | m_unlock | rabbids::REDGlobalManager::s_Loadout
+0x102D45A0,0x02746CF4,m_DetectionParams | m_IdPicture | m_OverrideDetectionParams | m_TurretAggroRadius | m_TurretDetectionRadius | m_WhichController | m_XPPoints | m_coolDown | m_cost | m_displayRed | m_displayText | m_isActive | m_startDelay | m_state | m_timer | m_type | rabbids::REDGlobalManager::s_bankItem | zombi_t
+0x102D5870,0x0274D000,Starting Network
+0x102D5B20,0x0274BC08,m_NetworkEnabled | m_SessionName | rabbids::NetworkManager
+0x102D9470,0x02758B8C,RenderControlChange_CB
+0x102DDE50,0x02755A00,m_BindedActions | rabbids::PlayerManager::ActionBindings
+0x102DDEE0,0x02754DCC,playerId | rabbids::PlayerManager::GetPlayerObjectParam
+0x102DDF60,0x02755AEC,m_ItemType | m_TxdRank | rabbids::PlayerManager::ItemDiscoveryDialog
+0x102DE010,0x02755428,m_CanBeReUsed | m_ChoosenSpawnData | m_FirstKey | m_HasBeenUsed | m_PreviousArchetypeIndex | m_SpawnData | m_ThirdKey | m_ZombieKey | m_cAge | m_cBirthDate | m_cGender | m_cJob | m_cJobIdTxd | m_cName | rabbids::PlayerManager::PlayerArchetypeInfo
+0x102DEC70,0x02754E98,duration | playerId | rabbids::PlayerManager::ShakeCamOnPlayerParam | startIntensity
+0x102DED50,0x02754C34,m_BuyId | m_SetParam | rabbids::PlayerManager::UplayFakeBuyParam
+0x102DEE00,0x02755860,m_Family | m_WogKey | rabbids::PlayerManager::WogData
+0x102E1040,0x02769F8C,LEADERBOARD_END | TIMESPENT=%u
+0x102E2710,0x02769E14,MAPID=%u&WINNER=%u&TIMEMULTI=%u&DRCNBFLAG=%u&PADNBFLAG=%u&NBSURVIVORKILLED=%u&NBZOMBIKILLED=%u&NBUSEGRUNT=%u&NBUSEGUARD=%u&NBUSEHUNTER=%u&NBUSESPRINTER=%u&NBUSEEXPLOSIVE=%u&NBUSEARMORED=%u&NBUSESPITTER=%u&QUITREASON=%u&MODE=%s&DIFFICULTY=%s&NBFLAG=%u&QUITMODE=%u | MULTI_STOP
+0x102E2C10,0x02769D30,GAME_START | LANGUAGE=%s&SUBTITLE=%s
+0x102E45B0,0x0276ED90,rabbids::ObjectDescriptorManager
+0x102E71B0,0x0277C4B4,Objective reward
+0x102E9C70,0x02777EC8,m_Dialog | m_FromMission | m_FromObjective | rabbids::ReminderDialogByMission::Entry
+0x102EA030,0x02777DD0,m_TxdRank | rabbids::ReminderDialogByMission::ReminderDialog
+0x102EA130,0x0277CDC0,m_mission | sharedLib::s_TrigMission
+0x102EA1B0,0x0277CEB8,m_mission | m_objective | sharedLib::s_TrigMissionObjective
+0x102EA260,0x02776A2C,m_HasGenericObjective_GetBackLostMissionItems | m_OasisRank_Description | m_OasisRank_Name | m_active | m_enumID | m_name | m_nextMissionEnumID | m_nextMissionObjectiveEnumID | m_objectives | m_validated | rabbids::s_mission
+0x102EA4A0,0x027758B8,m_MacroMapSector | m_MiniMapObjective | m_OasisRank_Text | m_OasisRank_Voice | m_OasisRank_VoiceRebirth | m_ScoreReward | m_active | m_enumID | m_genericObjectiveType | m_itemType | m_name | m_nextObjectiveActivation_Delay | m_nextObjectiveEnumID | m_type | m_validated | rabbids::s_objective
+0x102EC2B0,0x0278778C,ZooAnim
+0x102ED100,0x027883D0,%02u/%02u/%02u
+0x102ED190,0x027884B4,%02u/%02u/%02u %02u:%02u | %02u/%02u/%02u %02u:%02u %s
+0x102ED2F0,0x027887F8,%ls %u %ls
+0x102F1A80,0x02794340,m_TutorialId | m_canBeTriggered | m_nbCanTrigger | m_nbTriggered | m_oasisId | m_template | rabbids::TutorialManager::Tutorial
+0x102F1BF0,0x02794558,m_time | m_tutorialId | m_visible | rabbids::TutorialManager::TutorialIdParam
+0x102F1CD0,0x02794694,Exec_DisplayTutorial | m_tutorialList | rabbids::TutorialManager
+0x102F2B90,0x02799814,DisplayOnlineMessageEvent
+0x102F2F20,0x02799510,DisplayUplayOfflineMessageEvent | DisplayUplayOnlineMessageEvent
+0x102F3020,0x02798CBC,rabbids::OnlineNotification
+0x102F3760,0x0279AFB0,rabbids::FireManager
+0x102F4900,0x0279C2FC,rabbids::ScoreboardManager
+0x102F5BC0,0x027AFA14,SkipMusic | m_playVideo | m_test | m_videoTexture | m_videos | test::HerrBean | test::HerrBean::EmptyParam
+0x102F6C80,0x027B30A0,m_Pickable_CapacityCount | m_Pickable_CapacityMax | m_Pickable_InventoryType | m_Pickable_Visual | rabbids::RTSPickableObject::RTSPickableInfo
+0x102FABE0,0x027C3134,m_CollectAnimTime | m_Life | m_LightFX | m_TimeBeforeBlink | m_TimeBeforeFastBlink | m_energy | rabbids::EnergyItem
+0x102FD7E0,0x027DB908,CB_EntityDestroyed | m_Assault_Model | m_Deathmatch_Model | m_Domination_Model | m_FamilySet | m_RespawnTime | m_Survival_Model | m_Template | rabbids::QuickRespawner
+0x102FE820,0x027DF738,trigger param
+0x102FEB90,0x027DF208,ai::Trigger | displayParams | m_classId | m_fileBuffer | m_obj | m_operationId | m_paramId
