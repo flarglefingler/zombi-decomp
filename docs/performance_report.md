@@ -480,14 +480,16 @@ Offscreen bench (`tools/perf_bench.py`, 2000 x 1300; the machine was loaded, 6 t
 
 | | before | after |
 |---|--:|--:|
-| start-up instructions, Safe House room / Front Gates horde / subway state | 18.7 / 20.5 / 21.8 billion | **12.9 / 14.1 / 15.0 billion (-31 %)** |
-| footprint after the first frame, the same three | 1,492 / 1,410 / 1,663 MiB | **983 / 986 / 1,103 MiB (-424 to -560)** |
-| footprint after 900 frames, Safe House room / horde | 2,143 / 2,352 MiB | **1,517 / 1,712 MiB (-626 / -640)** |
-| `subway_stay` against `door_load`, footprint at the end | 2,316 against 2,293 (the old level stays: -23) | **1,697 against 1,185 (-512)**, GPU 1,178 against 599 MiB, the load's peak 2,495 to 1,798 |
-| instructions per frame in play | 56.6 / 79.7 / 59.6 / 45.5 | 56.9 / 80.0 / 59.2 / 43.7 (+0.7 % to -4 %: the level change's load) |
-| first-use frames in the horde (`visual ...` lines) | 16 | 9 |
+| start-up instructions, Safe House room / Front Gates horde / subway state | 18.2 / 20.5 / 22.1 billion | **12.7 / 14.1 / 14.9 billion (-30 to -33 %)** |
+| footprint after the first frame, the same three | 1,496 / 1,411 / 1,665 MiB | **981 / 991 / 1,103 MiB (-421 to -563)** |
+| footprint after 900 frames, Safe House room / horde | 2,150 / 2,352 MiB | **1,517 / 1,716 MiB (-633 / -636)** |
+| `door_load` against `subway_stay`, footprint at the end | 2,307 against 2,317 (the old level stays: -10) | **1,183 against 1,690 (-507)**, GPU 598 against 1,177 MiB, the load's peak 2,436 to 1,755 |
+| instructions per frame in play (Safe House, horde, `door_load`, `subway_stay`) | 53.5 / 76.1 / 45.4 / 56.2 | 53.1 / 75.4 / 43.1 / 54.9 |
+| first-use frames in the horde (`ZD_CPU_PROFILE visual ...` lines) | 16 to 17 | 9 to 14 (it varies with when the zombies come) |
 
-A loop of level states (`--play-load`: the Safe House room, the Supermarket's airlock, and again, four times each, `ZD_BENCH_TICK` every 120 frames): the footprint settles at 1,235 MiB (GPU 652) in the Safe House room and at 977 MiB (GPU 392) in the airlock, every cycle; the Safe House room's GPU memory grew 651.5, 651.8, 652.0, 652.1 MiB and the airlock's 391.8, 392.0, 392.3, 392.5 over the cycles (0.2 MiB a cycle: something small is kept per load, not found).
+(Measured against `main` at the P2-B merge as the baseline, the build of this branch on top of it.)
+
+A loop of level states (`--play-load`: the Safe House room, the Supermarket's airlock, and again, four times each, `ZD_BENCH_TICK` every 120 frames): the footprint settles at about 1,190 MiB (GPU 650) in the Safe House room and at 921 to 933 MiB (GPU 391) in the airlock, every cycle. It is not flat: 1,186, 1,189, 1,191.5, 1,194 MiB in the room and 921, 928, 930, 933 MiB in the airlock over the four cycles (about 2.3 MiB a cycle, 0.25 of it GPU memory): something small is kept per load, not found. Before this change the room held on to the airlock's resources and the airlock to the room's (the two summed, about 2.3 GB).
 
 What this does not remove: the CPU copies of the current level's meshes stay (`Assets` keeps what the new generation touched: about 50 MB), the SplashRabbids materials, the raw textures, the draw lists and the scenes the loader keeps (`PlayerSession::levelScenes_` holds every level's scene: they are pointed at by the objects, the sound world and the renderer, so they stay; the next task would be to drop their instance lists).
 
@@ -495,4 +497,4 @@ What this does not remove: the CPU copies of the current level's meshes stay (`A
 
 - `tools/perf_identical.py` against the baseline build (25 cases: the 14 bit-exact goldens, six headless gameplay runs and five renders): **25 of 25 identical**.
 - The LZO decoder: 55,429 chunks identical and 31,672 damaged inputs with the same verdict (a scratch test, not in the repository).
-- `tools/regress.sh --texts -j 2` and `--renders -j 2`: see the commit message for the totals.
+- `tools/regress.sh` against main's stored baselines (no `--update`), on a snapshot of this build: the text cases the loader, the archive reader, the streamer and the flow touch (`world_loader`, `streaming_*`, `flow_area_*`, `loading_*`, `load_no_page_flip`, `play_start_commit`, `weather_loading`, the campaign, credits and ending runs, `save_stream`, `tower_helicopter_stream`, `inventory_drop_area` and the 69 `sound_*` and 4 `audio` cases): all identical, except `circus_campaign`, whose `check_circus.py` fails with the same traceback in the baseline and differs only in the script's path (a failure that was already there). The whole text list is 613 cases and takes hours on this loaded machine, so it was not run to the end. The renders (`--renders -j 2`, 248 cases rendered): every case passes; three differ from the stored images by 3 to 83 pixels (`bat_blood_on_cam_turn`, `gs_park_ao`, `subway_zombie_putrefaction`), and the first and last are pixel for pixel the baseline build's own output when run side by side (`perf_identical`), `gs_park_ao` being the known run-to-run case (the baseline build differs from itself in two runs of three).
