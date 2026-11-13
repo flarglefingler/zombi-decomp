@@ -19,8 +19,6 @@ namespace fire::as {
 
 namespace {
 
-constexpr f64 kPi = 3.14159265358979323846;
-
 std::string lower(const std::string& s) {
     std::string out = s;
     for (char& c : out) c = char(std::tolower(u8(c)));
@@ -53,60 +51,19 @@ bool coerceNumber(Runtime& rt, const Value& v, f64& out) {
     return !std::isnan(out);
 }
 
-// Flash keeps positions in whole twips: Ruffle's Twips::from_pixels truncates (MIT)
-f32 toTwips(f64 px) {
-    const f64 t = px * 20.0;
-    if (t >= 2147483647.0) return 2147483647.0f;
-    if (t <= -2147483648.0) return -2147483648.0f;
-    return f32(i32(t));
-}
-
-void setScaleX(DisplayObject& d, f64 value) {
-    DisplayObject::ScaleRotation s = d.scaleRotation();
-    s.xscale = value;
-    if (std::isnan(value)) value = 0;
-    f64 rot = s.rotation * kPi / 180.0;
-    if (std::isnan(rot)) rot = 0;
-    Matrix m = d.matrix();
-    m.a = f32(std::cos(rot) * value / 100.0);
-    m.b = f32(std::sin(rot) * value / 100.0);
-    d.setMatrix(m);
+// The tail of 0xAED0A0 (fire/scale_rotation.h): the matrix words from the script object's numbers,
+// the translation kept, written without the refresh
+void composeFromScript(DisplayObject& d, const DisplayObject::ScaleRotation& s) {
+    d.setMatrixWords(matrixFromScaleRotation(d.matrix(), s));
     d.setScaleRotation(s);
     d.markScripted();
 }
 
-void setScaleY(DisplayObject& d, f64 value) {
-    DisplayObject::ScaleRotation s = d.scaleRotation();
-    s.yscale = value;
-    if (std::isnan(value)) value = 0;
-    f64 rot = s.rotation * kPi / 180.0;
-    if (std::isnan(rot)) rot = 0;
-    Matrix m = d.matrix();
-    m.c = f32(-std::sin(rot + s.skew) * value / 100.0);
-    m.d = f32(std::cos(rot + s.skew) * value / 100.0);
-    d.setMatrix(m);
-    d.setScaleRotation(s);
-    d.markScripted();
-}
-
-void setRotation(DisplayObject& d, f64 degrees) {
-    d.markScripted();
-    DisplayObject::ScaleRotation s = d.scaleRotation();
-    s.rotation = degrees;
-    if (!std::isnan(degrees)) {
-        const f64 r = degrees * kPi / 180.0;
-        Matrix m = d.matrix();
-        m.a = f32(s.xscale / 100.0 * std::cos(r));
-        m.b = f32(s.xscale / 100.0 * std::sin(r));
-        m.c = f32(s.yscale / 100.0 * -std::sin(r + s.skew));
-        m.d = f32(s.yscale / 100.0 * std::cos(r + s.skew));
-        d.setMatrix(m);
-    }
-    d.setScaleRotation(s);
-}
-
-// Ruffle's set_width / set_height (core/src/display_object.rs, MIT): the scales that give the
-// axis-aligned box that size, with Flash's handling of rotated objects
+// _width and _height (0xAFDAE0 cases 8 and 9 -> 0xAED0A0). A text field's is its rectangle's. Any other
+// node: the matrix is first set to the unit scale at the current angles (cos and sin of the kept
+// angle and of angle + skew, as the tail does), its bounds in the parent are measured, and the new
+// scales are the wanted size over that unit-scale size (times 100) for the axis set and the old size
+// over it for the other; 0 where the unit-scale size is 0.
 void setSize(Runtime& rt, DisplayObject& d, f64 value, bool width) {
     if (d.kind() == DisplayObject::Kind::TextField) {
         // a text field's rectangle (0xAFDAE0 cases 8 and 9 -> 0xAED0A0): the width or the height
@@ -126,31 +83,44 @@ void setSize(Runtime& rt, DisplayObject& d, f64 value, bool width) {
         d.markScripted();
         return;
     }
-    Rect b;
-    if (!ownBounds(rt, d, b)) b = Rect{};
-    const f64 w = (b.xMax - b.xMin) / 20.0, h = (b.yMax - b.yMin) / 20.0;
-    const DisplayObject::ScaleRotation s = d.scaleRotation();
-    const f64 prevX = s.xscale / 100.0, prevY = s.yscale / 100.0;
-    const f64 cosv = std::fabs(std::cos(s.rotation * kPi / 180.0)), sinv = std::fabs(std::sin(s.rotation * kPi / 180.0));
-    f64 nx, ny;
+    Rect before;
+    if (!boundsInParent(rt, d, before)) before = Rect{};
+    const f64 oldWidth = f64(before.xMax - before.xMin) / 20.0, oldHeight = f64(before.yMax - before.yMin) / 20.0;
+    DisplayObject::ScaleRotation s = d.scaleRotation();
+    d.setMatrixWords(unitScaleMatrix(d.matrix(), s));
+    Rect measured;
+    if (!boundsInParent(rt, d, measured)) measured = Rect{};
+    const f64 unitWidth = f64(measured.xMax - measured.xMin) / 20.0, unitHeight = f64(measured.yMax - measured.yMin) / 20.0;
     if (width) {
-        const f64 aspect = h / w;
-        const f64 tx = w != 0 ? value / w : 0, ty = w != 0 ? value / h : 0;
-        nx = aspect * (cosv * tx + sinv * ty) / ((cosv + aspect * sinv) * (aspect * cosv + sinv));
-        ny = (sinv * prevX + aspect * cosv * prevY) / (aspect * cosv + sinv);
+        s.xscale = unitWidth == 0 ? 0.0 : (value / unitWidth) * 100.0;
+        s.yscale = unitHeight == 0 ? 0.0 : (oldHeight / unitHeight) * 100.0;
     } else {
-        const f64 aspect = w / h;
-        const f64 tx = h != 0 ? value / w : 0, ty = h != 0 ? value / h : 0;
-        nx = (aspect * cosv * prevX + sinv * prevY) / (aspect * cosv + sinv);
-        ny = aspect * (sinv * tx + cosv * ty) / ((cosv + aspect * sinv) * (aspect * cosv + sinv));
+        s.xscale = unitWidth == 0 ? 0.0 : (oldWidth / unitWidth) * 100.0;
+        s.yscale = unitHeight == 0 ? 0.0 : (value / unitHeight) * 100.0;
     }
-    if (!std::isfinite(nx)) nx = 0;
-    if (!std::isfinite(ny)) ny = 0;
-    setScaleX(d, nx * 100.0);
-    setScaleY(d, ny * 100.0);
+    composeFromScript(d, s);
 }
 
 }  // namespace
+
+// 0xAED0A0 cases 2, 3 and 10: the number is stored as it is and the matrix follows from it
+void setScaleX(DisplayObject& d, f64 percent) {
+    DisplayObject::ScaleRotation s = d.scaleRotation();
+    s.xscale = percent;
+    composeFromScript(d, s);
+}
+
+void setScaleY(DisplayObject& d, f64 percent) {
+    DisplayObject::ScaleRotation s = d.scaleRotation();
+    s.yscale = percent;
+    composeFromScript(d, s);
+}
+
+void setRotation(DisplayObject& d, f64 degrees) {
+    DisplayObject::ScaleRotation s = d.scaleRotation();
+    s.rotation = degrees;
+    composeFromScript(d, s);
+}
 
 StageObject::~StageObject() {
     if (display_ && display_->scriptObject() == this) display_->setScriptObject(nullptr);
@@ -206,13 +176,14 @@ bool getDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
             // (0xAF79F0: the corner through the matrix, point transform 0xB03BC0), the others'
             // the matrix's translation
             const Matrix& m = d.matrix();
-            f64 v = i == 0 ? f64(m.tx) : f64(m.ty);
+            i32 v = i == 0 ? m.tx : m.ty;
             if (d.kind() == DisplayObject::Kind::TextField) {
                 const Rect r = rt.host().layout(static_cast<TextField&>(d)).bounds;
-                v = i == 0 ? f64(m.a) * r.xMin + f64(m.c) * r.yMin + m.tx : f64(m.b) * r.xMin + f64(m.d) * r.yMin + m.ty;
-                v = f64(std::llround(v));
+                i32 cornerX = 0, cornerY = 0;
+                m.apply(r.xMin, r.yMin, cornerX, cornerY);
+                v = i == 0 ? cornerX : cornerY;
             }
-            out = Value(v / 20.0);
+            out = Value(f64(v) / 20.0);
             break;
         }
         case 2: out = Value(d.scaleRotation().xscale); break;
@@ -229,7 +200,16 @@ bool getDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
             out = Value(v);
             break;
         }
-        case 10: out = Value(d.scaleRotation().rotation); break;
+        case 10: {
+            // 0xAF79F0 case 10: fmod(rotation, 360) brought into -180 to 180
+            f64 degrees = std::fmod(d.scaleRotation().rotation, 360.0);
+            if (degrees > 180.0)
+                degrees -= 360.0;
+            else if (degrees < -180.0)
+                degrees += 360.0;
+            out = Value(degrees);
+            break;
+        }
         case 11: out = Value(slashPath(d)); break;
         case 12: out = clip ? Value(f64(clip->frameCount())) : Value(); break;
         case 13: out = Value(d.name()); break;
@@ -242,18 +222,14 @@ bool getDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
         case 20:
         case 21: {
             // 0xAF79F0 case 0x14 / 0x15: the pointer's position taken into the clip's own space
-            // (0xAF90B0: the clips' matrices from the clip up to the root, inverted), in twips
-            // truncated to ints, then / 20; 0 before any pointer event
-            i32 px = 0, py = 0;
-            if (!rt.host().pointer(px, py)) {
+            // (0xAF90B0: the clips' matrices from the clip up to the root, then the stage's in
+            // pixels, inverted), in twips, then / 20; 0 before any pointer event
+            i32 lx = 0, ly = 0;
+            if (!rt.host().pointerInto(d, lx, ly)) {
                 out = Value(arith::made(0.0));
                 break;
             }
-            Matrix chain = d.matrix();
-            for (DisplayObject* o = d.parent(); o && o->parent(); o = o->parent()) chain = o->matrix() * chain;
-            f32 lx = f32(px), ly = f32(py);
-            if (d.parent()) chain.inverse().apply(f32(px), f32(py), lx, ly);
-            out = Value(arith::made(f64(i32(i == 20 ? lx : ly)) / 20.0));
+            out = Value(arith::made(f64(i == 20 ? lx : ly) / 20.0));
             break;
         }
         case 24: out = d.fireDPSId().empty() ? Value() : Value(d.fireDPSId()); break;
@@ -270,25 +246,25 @@ bool setDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
         case 0:
         case 1:
             if (coerceNumber(rt, value, n)) {
-                if (std::isinf(n)) n = -INFINITY;
                 const Matrix& m = d.matrix();
-                f32 target = toTwips(n);
+                i32 target = toTwips(n);
                 if (d.kind() == DisplayObject::Kind::TextField) {
                     // the rectangle's corner goes there (0xAFDAE0 case 0 / 1: the translation is the
                     // position less the corner's offset, the matrix's vector transform 0xB032E0)
                     const Rect r = rt.host().layout(static_cast<TextField&>(d)).bounds;
-                    const f64 offset = i == 0 ? f64(m.a) * r.xMin + f64(m.c) * r.yMin : f64(m.b) * r.xMin + f64(m.d) * r.yMin;
-                    target -= f32(std::llround(offset));
+                    i32 offsetX = 0, offsetY = 0;
+                    m.applyVector(r.xMin, r.yMin, offsetX, offsetY);
+                    target = i32(u32(target) - u32(i == 0 ? offsetX : offsetY));
                 }
                 d.setTranslation(i == 0 ? target : m.tx, i == 1 ? target : m.ty);
                 d.markScripted();
             }
             break;
-        case 2:
-            if (coerceNumber(rt, value, n)) setScaleX(d, n);
+        case 2:  // 0xAFDAE0 case 2 and 3: an infinite number changes nothing
+            if (coerceNumber(rt, value, n) && !std::isinf(n)) setScaleX(d, n);
             break;
         case 3:
-            if (coerceNumber(rt, value, n)) setScaleY(d, n);
+            if (coerceNumber(rt, value, n) && !std::isinf(n)) setScaleY(d, n);
             break;
         case 6:  // _alpha: the alpha multiplier in 8.8 (Ruffle's Fixed8::from_f64)
             if (coerceNumber(rt, value, n)) {
@@ -304,15 +280,10 @@ bool setDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
             break;
         case 8:
         case 9:
-            if (coerceNumber(rt, value, n)) setSize(rt, d, n, i == 8);
+            if (coerceNumber(rt, value, n) && n >= 0.0) setSize(rt, d, n, i == 8);  // 0xAFDAE0 refuses a negative size
             break;
         case 10:
-            if (coerceNumber(rt, value, n)) {
-                n = std::fmod(n, 360.0);
-                if (n < -180) n += 360;
-                else if (n > 180) n -= 360;
-                setRotation(d, n);
-            }
+            if (coerceNumber(rt, value, n)) setRotation(d, n);  // stored as it is; the getter folds it into -180 to 180
             break;
         case 13:
             d.setName(rt.toString(value));

@@ -411,6 +411,8 @@ add_library(zd_engine STATIC
   src/engine/graphics/k3d/texture_projector_manager.cpp
   src/engine/graphics/k3d/render_params_manager.cpp
   src/engine/graphics/rdp/modifier.cpp
+  src/engine/ui/fire/matrix.cpp
+  src/engine/ui/fire/scale_rotation.cpp
   src/engine/ui/fire/swf/records.cpp
   src/engine/ui/fire/swf/shape.cpp
   src/engine/ui/fire/swf/morph_shape.cpp
@@ -1155,7 +1157,7 @@ add_executable(zd_sound src/host/tools/sound.cpp src/host/tools/sound_mixer_chec
 target_link_libraries(zd_sound PRIVATE zd_engine)
 add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_census.cpp src/host/tools/cob_census.cpp src/host/tools/gmat_census.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp src/host/tools/motion_pairs.cpp src/host/tools/motion_tribox.cpp src/host/tools/motion_ignore.cpp src/host/tools/motion_ignore_census.cpp src/host/tools/geo_ray_check.cpp src/host/tools/motion_ccd.cpp src/host/tools/reaper_check.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
-add_executable(zd_fire src/host/tools/fire.cpp src/host/tools/fire_tess.cpp src/host/tools/fire_ramp.cpp src/host/tools/fire_number.cpp)
+add_executable(zd_fire src/host/tools/fire.cpp src/host/tools/fire_tess.cpp src/host/tools/fire_ramp.cpp src/host/tools/fire_number.cpp src/host/tools/fire_matrix.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)
 add_executable(zd_nav src/host/tools/nav.cpp src/host/tools/nav_nmob_check.cpp src/host/tools/nav_edge_check.cpp)
 target_link_libraries(zd_nav PRIVATE zd_engine)

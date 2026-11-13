@@ -20,9 +20,11 @@ struct MaskCoverage {
 };
 MaskCoverage& maskCoverage();
 
-// The stage (twips) to the display's pixels (0xADF8F0): scaled to fit, centred (showAll), the
-// translation floored to a whole pixel
+// The stage (twips) to the display (0xADF8F0): scaled to fit, centred (showAll), the translation
+// floored to a whole pixel; in quarter pixels, 16.16 (docs/formats/fire.md 8.13)
 Matrix stageMatrix(const Rect& stage, u32 width, u32 height);
+// the same as the device's float matrix of twips to pixels
+Affine stageFit(const Rect& stage, u32 width, u32 height);
 
 // 0x4C1620: the render device's display size by the screen ratio it was set to (K3D_RatioSet, +4): 0 the
 // viewport's width and height, 1 800 x 600, 3 800 x 450, 4 800 x 500, 6 the view's target size, any

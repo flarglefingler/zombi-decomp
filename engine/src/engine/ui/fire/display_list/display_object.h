@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "fire/scale_rotation.h"
 #include "fire/swf/records.h"
 
 namespace fire::as {
@@ -51,12 +52,15 @@ public:
     u8 blendMode() const { return blendMode_; }
     bool visible() const { return visible_; }
 
-    void setMatrix(const Matrix& m) {
-        matrix_ = m;
-        scaleRotationCached_ = false;
-    }
+    // The timeline's and the interface's set of the matrix (0xB0E5D0): when the four elements are the
+    // same only the translation is taken, else all six and the script object's scale and rotation are
+    // refreshed from them (0xAEA030)
+    void setMatrix(const Matrix& m);
+    // The matrix's words stored as they are (a script's property setter, 0xAED0A0, writes them without
+    // the refresh)
+    void setMatrixWords(const Matrix& m) { matrix_ = m; }
     // _x / _y: the translation alone (the scale and rotation kept as they are)
-    void setTranslation(f32 tx, f32 ty) {
+    void setTranslation(i32 tx, i32 ty) {
         matrix_.tx = tx;
         matrix_.ty = ty;
     }
@@ -81,17 +85,13 @@ public:
     u32 placeFrame() const { return placeFrame_; }  // the parent's frame it was placed on
     void setPlaceFrame(u32 f) { placeFrame_ = f; }
 
-    // Flash's _xscale, _yscale and _rotation are kept beside the matrix once read or set (so a
-    // scale set reads back as set, and a rotation keeps the skew): percent, percent, degrees, and
-    // the skew in radians
-    struct ScaleRotation {
-        f64 xscale = 100, yscale = 100, rotation = 0, skew = 0;
-    };
-    const ScaleRotation& scaleRotation();
-    void setScaleRotation(const ScaleRotation& s) {
-        scaleRotation_ = s;
-        scaleRotationCached_ = true;
-    }
+    // Flash's _xscale, _yscale and _rotation are kept beside the matrix, in the script object (+0x28,
+    // +0x30, +0x38, with the two angles +0x8C and +0x90 in 16.16 degrees): percent, percent, degrees.
+    // The timeline's matrix refreshes them (0xAEA030, the lengths of the matrix's columns by 0xB04130
+    // and their angles by 0xB44050); a script's set stores its number as it is
+    using ScaleRotation = fire::ScaleRotation;
+    const ScaleRotation& scaleRotation() const { return scaleRotation_; }
+    void setScaleRotation(const ScaleRotation& s) { scaleRotation_ = s; }
 
     // The script object (as::StageObject) when the player runs scripts
     as::StageObject* scriptObject() const { return scriptObject_; }
@@ -137,7 +137,7 @@ private:
     bool scripted_ = false;
     bool placedByScript_ = false;
     u32 placeFrame_ = 0;
-    bool scaleRotationCached_ = false;
+
     ScaleRotation scaleRotation_;
     as::StageObject* scriptObject_ = nullptr;
     std::string fireDPSId_;

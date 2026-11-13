@@ -4,36 +4,6 @@
 
 namespace fire {
 
-Matrix Matrix::operator*(const Matrix& m) const {
-    Matrix r;
-    r.a = a * m.a + c * m.b;
-    r.b = b * m.a + d * m.b;
-    r.c = a * m.c + c * m.d;
-    r.d = b * m.c + d * m.d;
-    r.tx = a * m.tx + c * m.ty + tx;
-    r.ty = b * m.tx + d * m.ty + ty;
-    return r;
-}
-
-Matrix Matrix::inverse() const {
-    const f32 det = a * d - b * c;
-    Matrix r;
-    if (det == 0) {
-        r.a = r.d = 0;
-        r.tx = -tx;
-        r.ty = -ty;
-        return r;
-    }
-    const f32 inv = 1.0f / det;
-    r.a = d * inv;
-    r.b = -b * inv;
-    r.c = -c * inv;
-    r.d = a * inv;
-    r.tx = -(r.a * tx + r.c * ty);
-    r.ty = -(r.b * tx + r.d * ty);
-    return r;
-}
-
 bool ColorTransform::isIdentity() const {
     for (int i = 0; i < 4; i++)
         if (mult[i] != 256 || add[i] != 0) return false;
@@ -84,17 +54,17 @@ Matrix readMatrix(BitReader& bits) {
     Matrix m;
     if (bits.ub(1)) {  // HasScale
         const u32 n = bits.ub(5);
-        m.a = bits.fb(n);
-        m.d = bits.fb(n);
+        m.a = bits.sb(n);
+        m.d = bits.sb(n);
     }
     if (bits.ub(1)) {  // HasRotate
         const u32 n = bits.ub(5);
-        m.b = bits.fb(n);
-        m.c = bits.fb(n);
+        m.b = bits.sb(n);
+        m.c = bits.sb(n);
     }
     const u32 n = bits.ub(5);
-    m.tx = f32(bits.sb(n));
-    m.ty = f32(bits.sb(n));
+    m.tx = bits.sb(n);
+    m.ty = bits.sb(n);
     bits.align();
     return m;
 }

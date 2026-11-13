@@ -1376,6 +1376,9 @@ TEXTS=(
   # formatter, the decimal parser, the power-of-ten scaler and +, -, *, / at the x87's three precisions,
   # run under an emulator on invented numbers
   "fire_number|zd_fire --number-check tools/fire_number_golden.txt"
+  # FIRe's 16.16 matrices against the exe's own code (docs/formats/fire.md 8.13): the concatenation, the inverse,
+  # the point and vector transforms and the stage's matrix, run under an emulator on invented matrices
+  "fire_matrix|zd_fire --matrix-check tools/fire_matrix_golden.txt"
   "fire_gradients_census|zd_fire --gradients"
   "fire_masks|zd_fire --masks"
   "texts_check|zd_dump --check-texts"

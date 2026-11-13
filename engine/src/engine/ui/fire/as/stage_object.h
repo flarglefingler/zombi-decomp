@@ -54,4 +54,10 @@ bool setDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
 bool isDisplayProperty(const std::string& name);
 const char* displayPropertyName(u32 index);  // nullptr past the table
 
+// The scale and rotation properties' setters (0xAED0A0 cases 2, 3 and 10): the number is kept as it
+// is, in percent or degrees, and the matrix is rebuilt from it in 16.16 with the exe's sines
+void setScaleX(DisplayObject& d, f64 percent);
+void setScaleY(DisplayObject& d, f64 percent);
+void setRotation(DisplayObject& d, f64 degrees);
+
 }  // namespace fire::as

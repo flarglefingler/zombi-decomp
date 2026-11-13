@@ -53,9 +53,11 @@ public:
     virtual void dpsRegister(const std::string& name, DisplayObject& d) {}
     // 0xAFDFB0 case 0x18 -> 0xC3A440: clear the old registration before any assignment.
     virtual void dpsUnregister(DisplayObject& d) {}
-    // The movie's pointer (the position of the last mouse event, stage twips; docs/formats/fire.md 8.12):
-    // false before the first one, when _xmouse and _ymouse read 0 (0xAF79F0 case 0x14 / 0x15)
-    virtual bool pointer(i32& xTwips, i32& yTwips) { return false; }
+    // The movie's pointer (the position of the last mouse event, display pixels) taken into an
+    // object's own space in twips (0xAF90B0: the matrices from the object up to the root, then the
+    // stage's in pixels, inverted; docs/formats/fire.md 8.12): false before the first mouse event,
+    // when _xmouse and _ymouse read 0 (0xAF79F0 case 0x14 / 0x15)
+    virtual bool pointerInto(const DisplayObject& d, i32& xTwips, i32& yTwips) { return false; }
 };
 
 class Runtime {
