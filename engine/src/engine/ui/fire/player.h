@@ -70,6 +70,14 @@ public:
     // running, 0xAD2640's gates)
     enum class PointerEvent : u8 { Move, Release, Press };
     bool pointerEvent(PointerEvent kind, i32 x, i32 y);
+    // The pointer in an object's own space (twips; _xmouse, _ymouse); false before the first event
+    bool pointerInto(const DisplayObject& d, i32& x, i32& y) const;
+    // The display rectangle the stage is fitted to (0xAFD590's vt+0x24 rectangle: 0, 0 to the
+    // display's size; none until the first draw, when the stage keeps its own size)
+    void setDisplay(u32 width, u32 height) {
+        displayWidth_ = width;
+        displayHeight_ = height;
+    }
     // The movie's pointer area (0xAB26E0): the stage's size in pixels
     void pointerArea(i32& width, i32& height) const;
     // The debug path's call of a script method from outside (`--call`, ZD_FIRE_RUN's `call`): the
@@ -127,8 +135,9 @@ private:
     u32 eventDepth_ = 0;  // event calls running (0xAD27A0: +0xD44)
     struct Pointer {
         bool valid = false;
-        i32 x = 0, y = 0;  // stage twips
+        i32 x = 0, y = 0;  // display pixels
     } pointer_;
+    u32 displayWidth_ = 0, displayHeight_ = 0;
     u32 framesRun_ = 0;
     bool engineClock_ = false;
     u64 loadedAtUs_ = 0;  // the wall clock when the movie loaded

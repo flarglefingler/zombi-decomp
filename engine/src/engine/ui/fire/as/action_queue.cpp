@@ -10,8 +10,8 @@
 
 namespace fire::as {
 
-bool ActionQueue::fifo() {
-    static const bool on = std::getenv("ZD_FIRE_QUEUE_FIFO") != nullptr;
+bool ActionQueue::flash8Buckets() {
+    static const bool on = std::getenv("ZD_FIRE_QUEUE_BUCKETS") != nullptr;
     return on;
 }
 

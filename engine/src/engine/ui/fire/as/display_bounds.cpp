@@ -14,16 +14,17 @@ namespace fire::as {
 namespace {
 
 Rect transformed(const Rect& r, const Matrix& m) {
-    f32 xs[4], ys[4];
-    m.apply(f32(r.xMin), f32(r.yMin), xs[0], ys[0]);
-    m.apply(f32(r.xMax), f32(r.yMin), xs[1], ys[1]);
-    m.apply(f32(r.xMin), f32(r.yMax), xs[2], ys[2]);
-    m.apply(f32(r.xMax), f32(r.yMax), xs[3], ys[3]);
+    // the four corners through the matrix's integer point transform (0xB03BC0), the box of them
+    i32 xs[4], ys[4];
+    m.apply(r.xMin, r.yMin, xs[0], ys[0]);
+    m.apply(r.xMax, r.yMin, xs[1], ys[1]);
+    m.apply(r.xMin, r.yMax, xs[2], ys[2]);
+    m.apply(r.xMax, r.yMax, xs[3], ys[3]);
     Rect out;
-    out.xMin = i32(std::floor(*std::min_element(xs, xs + 4)));
-    out.xMax = i32(std::ceil(*std::max_element(xs, xs + 4)));
-    out.yMin = i32(std::floor(*std::min_element(ys, ys + 4)));
-    out.yMax = i32(std::ceil(*std::max_element(ys, ys + 4)));
+    out.xMin = *std::min_element(xs, xs + 4);
+    out.xMax = *std::max_element(xs, xs + 4);
+    out.yMin = *std::min_element(ys, ys + 4);
+    out.yMax = *std::max_element(ys, ys + 4);
     return out;
 }
 

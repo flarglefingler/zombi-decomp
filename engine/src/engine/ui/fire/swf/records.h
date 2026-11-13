@@ -4,6 +4,7 @@
 #include <string>
 
 #include "core/types.h"
+#include "fire/matrix.h"
 
 // The SWF file format's basic records as FIRe's movies store them (docs/formats/fire.md 2.1): the
 // bit-packed RECT, MATRIX and CXFORM, colours and strings. Their layouts are the public SWF
@@ -17,21 +18,6 @@ struct Rect {
 
 struct Rgba {
     u8 r = 0, g = 0, b = 0, a = 255;
-};
-
-// x' = a x + c y + tx, y' = b x + d y + ty; tx and ty in twips.
-struct Matrix {
-    f32 a = 1, b = 0, c = 0, d = 1;
-    f32 tx = 0, ty = 0;
-
-    static Matrix identity() { return {}; }
-    // this after `inner`: (this * inner)(p) = this(inner(p))
-    Matrix operator*(const Matrix& inner) const;
-    Matrix inverse() const;
-    void apply(f32 x, f32 y, f32& outX, f32& outY) const {
-        outX = a * x + c * y + tx;
-        outY = b * x + d * y + ty;
-    }
 };
 
 // A colour transform: c' = c * mult / 256 + add, per channel (r, g, b, a), in the SWF's 8.8
@@ -53,7 +39,6 @@ public:
 
     u32 ub(u32 bits);
     i32 sb(u32 bits);
-    f32 fb(u32 bits) { return f32(sb(bits)) / 65536.0f; }  // 16.16 fixed
     void align() { bit_ = (bit_ + 7) & ~size_t(7); }
     size_t bytePos() const { return (bit_ + 7) >> 3; }
 
