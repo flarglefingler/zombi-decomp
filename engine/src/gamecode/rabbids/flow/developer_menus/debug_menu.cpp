@@ -17,6 +17,8 @@ CheatModes* modes() {
     return universe ? &universe->cheats() : nullptr;
 }
 const char* onOff(bool on) { return on ? "On" : "Off"; }
+// 0x101220E0: the difficulty's name
+const char* levelName(i32 level) { return level == 1 ? "Easy" : level == 2 ? "Medium" : "Hard"; }
 }  // namespace
 
 void DebugMenu::start() {
@@ -147,11 +149,13 @@ std::string DebugMenu::value(Page page, i32 item) const {
         }
     }
     if (page == kAiDirector) {
-        // The AI manager's +0x60 (the difficulty manager and the director: not mirrored here)
+        // The AI manager's +0x60 (the AIDirector): +0x27C, +0x27D through 0x101220E0, and the third row's
+        // 0x1029B3A0 (its tuning's +0x398 / +0x39C against its +0x264, which start() zeroes; the tuning is
+        // the data's and the director isn't mirrored: [I] "Medium", docs/deviations.md T346)
         switch (item) {
-        case 0: return onOff(false);
-        case 1: return "Medium";
-        case 2: return "Medium";
+        case 0: return onOff(displayNotes_);
+        case 1: return levelName(forceInitLevel_);
+        case 2: return levelName(2);
         default: return "";
         }
     }
@@ -219,10 +223,15 @@ void DebugMenu::pick(Page page, i32 item) {
         // mirrored); Anim toggles +0x108A
         if (item == 2) c->animTracker = !c->animTracker;
         break;
-    case kDifficulty:
     case kAiDirector:
-        // Difficulty: no case in 0x10122740. The Ai Director page's items flip the difficulty
-        // manager's +0x27C / +0x27D (the AI manager's +0x60), which isn't mirrored
+        // 0x10122740's case 0xF: item 0 flips +0x27C ((v + 1) & 0x80000001: 0 or 1); item 1 steps +0x27D
+        // through 1 Easy, 2 Medium, 3 Hard (v % 3 + 1: from the constructor's 100 it goes to 2); item 2 has
+        // no case
+        if (item == 0) displayNotes_ = !displayNotes_;
+        if (item == 1) forceInitLevel_ = u8(forceInitLevel_ % 3 + 1);
+        break;
+    case kDifficulty:
+        // No case in 0x10122740
         break;
     }
 }

@@ -85,6 +85,13 @@ private:
     bool active_ = false;
     Page page_ = kTop;
     DebugMenuList list_;
+    // The AI director's two settings the Ai Director page shows and changes (the AI manager's +0x60, the
+    // AIDirector: +0x27C "Display notes", +0x27D "Force Init Level", 100 from its constructor 0x1029ACE0, so
+    // "Hard" until the item is confirmed: 0x101220E0 reads 1 Easy, 2 Medium, any other Hard). [I] The
+    // director's object isn't reachable from here (its update never runs, ai_director.h), so the menu holds
+    // them
+    bool displayNotes_ = false;
+    u8 forceInitLevel_ = 100;
 };
 
 // BasicGlobal +0x3C: the pause menu (0x10123C20 and the states of 0x10122BA0): RESUME, OPTIONS,
@@ -98,8 +105,13 @@ public:
     // 0x10123BA0: closed, the controller's action set put back
     void hide();
     bool active() const { return active_; }
-    // 0x10124030, once a frame: the page's update while the pause menu holds the screen
+    // 0x10124030, once a frame: the page's update while the pause menu holds the screen; whichever of the
+    // three menus holds the screen, the controller is kept in the action set the pages read (2)
     void update();
+    // 0x10124030's end: while the menu's context is held (+0x30), the controller's action set is 2
+    // (0x10196A90(2)): the nine actions 0x200..0x208 of group 2 only, so the gameplay's and the HUD's
+    // menu actions stay silent under the pages
+    void actionSetKeep();
     // The Debug and Cheat pages have the screen: this menu waits (its states 10..12)
     void suspend() { suspended_ = true; }
     void resume() { suspended_ = false; }
@@ -116,6 +128,7 @@ private:
     Page page_ = kList;
     DebugMenuList list_;
     i32 savedActionSet_ = 0;  // +0x4C
+    static constexpr i32 kPagesActionSet = 2;  // 0x10124030's argument to 0x10196A90
     bool forceUseDrc_ = false;
 };
 

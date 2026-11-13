@@ -735,7 +735,7 @@ std::optional<core::Mat4> PlayerSession::findStart(const big::Library& library, 
 
 void PlayerSession::debugKeysFrame(const io::Input& input) {
     // Windows virtual keys (platform/sdl/keyboard.cpp); the buttons are rabbids::DebugInput's
-    enum Button : i32 { kUp, kDown, kLeft, kRight, kConfirm, kBack, kStart };
+    enum Button : i32 { kUp, kDown, kLeft, kRight, kConfirm, kBack, kStart, kX, kY, kFlyCombo };
     const auto pressed = [&](u8 vk) { return input.vk[vk] && !debugKeysPrev_[vk]; };
     if (pressed(0x79) || pressed(0xDD)) {  // F10 or ]
         if (tools_->zd_DebugMenuActive())
@@ -743,6 +743,8 @@ void PlayerSession::debugKeysFrame(const io::Input& input) {
         else
             tools_->zd_DebugMenuOpen();
     }
+    // [ or F9 held stands for the pad's LB + RB together (the Fly cheat's combination): sent each frame it is held
+    if (input.vk[0xDB] || input.vk[0x78]) tools_->zd_DebugMenuKey(kFlyCombo);
     if (tools_->zd_DebugMenuActive()) {
         static const struct { u8 vk; i32 button; } keys[] = {
             {0x26, kUp},      {'W', kUp},   {0x28, kDown},      {'S', kDown},   {0x25, kLeft},      {'A', kLeft},
