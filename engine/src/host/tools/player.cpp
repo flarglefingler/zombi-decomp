@@ -3373,7 +3373,13 @@ int headlessMain(int argc, char** argv) {
                 u32 armsWet = 0, armsLayers = 0, weaponWet = 0, weaponLayers = 0;
                 for (const k3d::VisualItem& item : player.visualItems()) {
                     if (!(item.drawMask & 0x100)) continue;
+                    // The renderer draws a part's first registered instance (0x4EAAA0, render/metal/
+                    // visual_items.mm): a second one made for the same entry before the first was
+                    // registered is never drawn, so it isn't counted
+                    std::vector<u32> subsSeen;
                     for (const k3d::MatAnimDraw& material : item.matAnims) {
+                        if (std::find(subsSeen.begin(), subsSeen.end(), material.sub) != subsSeen.end()) continue;
+                        subsSeen.push_back(material.sub);
                         for (const auto& layer : material.layers) {
                             const std::string name = lib.nameOf(layer.mtaKey);
                             if (name.find("Rain") == std::string::npos) continue;
