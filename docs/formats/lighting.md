@@ -67,6 +67,7 @@ Flags (`+0xA4`), from the shader-define toggles in `0x4AEF60` and the activation
 | `0x8` | intensity × the world's light factor |
 | `0x10` | `SHADOW_USE_DIST_ATTENUATION` |
 | `0x40` | casts shadows (with `0x200`, spots and boxes also get a volumetric shaft) |
+| `0x10000` | keeps a record of its values (+0xDC, made at the load and by the copy), which the modifier's init (vt+0x1C, `0x505910`) restores: flags, colour, mask, multiplier and the type data (sizes by type: 0x20 omni and direct, 0x34 spot, 0x24 box direction, 0x50 / 0x58 / 0x38 the environments, 0x68 sun, 0x1C type 10) |
 | `0x80000` | no specular (clears `USE_SPECULAR`) |
 | `0x800000` | shadow related (forced on below version 0x1F) |
 | `0x1000000` | no diffuse (clears `USE_DIFFUSE`): specular-only light |

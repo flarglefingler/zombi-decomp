@@ -60,6 +60,7 @@
 #include "big/archive.h"
 #include "core/log.h"
 #include "k3d/light.h"
+#include "k3d/light_modifier.h"
 #include "k3d/material.h"
 #include "k3d/visual/skin.h"
 #include "k3d/visual/visual.h"
@@ -73,6 +74,10 @@
 static int checkLights(const big::Library& lib) {
     std::unordered_set<u32> seen;
     size_t ok = 0, failed = 0, live = 0, probes = 0;
+    // The lights with the flag 0x10000 (docs/player.md, Shadow): the modifier keeps their values
+    // (0x506690) and its init gives them back (0x505910): the multiplier and the enabled bit
+    // changed as the gamecode does (MDF_Setf 1, MDF_Seti 3), then init(), must read as the file's
+    size_t keeps = 0, restoreFailed = 0;
     std::map<unsigned, size_t> types;
     for (const auto& archive : lib.archives()) {
         for (const big::Entry& e : archive->entries()) {
@@ -84,6 +89,19 @@ static int checkLights(const big::Library& lib) {
                 live += l.live();
                 types[unsigned(l.type)]++;
                 if (l.probeCloud) probes += l.probeCloud->probes.size();
+                if (l.flags & k3d::LightFlags::kKeepsInitial) {
+                    keeps++;
+                    k3d::LightModifier m(e.key, 0, std::make_shared<const k3d::Light>(l));
+                    m.zd_Setf(1, l.multiplier + 1.0f);
+                    m.zd_Seti(3, 1);
+                    const bool changed = m.multiplier() != l.multiplier || m.flags() != l.flags;
+                    m.init();
+                    const bool back = m.multiplier() == l.multiplier && m.flags() == l.flags &&
+                                      m.light().multiplier == l.multiplier && m.light().color == l.color;
+                    if (!changed || !back) restoreFailed++;
+                    std::printf("  keeps its values: %08X %s (type %u, flags %08X, multiplier %g): %s\n", e.key, e.name.c_str(),
+                                unsigned(l.type), l.flags, l.multiplier, changed && back ? "restored" : "NOT restored");
+                }
             } catch (const core::LoadError& err) {
                 failed++;
                 std::printf("%08X %s: %s\n", e.key, e.name.c_str(), err.what());
@@ -93,7 +111,8 @@ static int checkLights(const big::Library& lib) {
     std::printf("lights: %zu parsed, %zu failed, %zu live, %zu SH probes; by type:", ok, failed, live, probes);
     for (auto [t, n] : types) std::printf(" %u:%zu", t, n);
     std::printf("\n");
-    return failed ? 1 : 0;
+    std::printf("lights with flag 0x10000: %zu, %zu not restored by the modifier's init\n", keeps, restoreFailed);
+    return failed || restoreFailed ? 1 : 0;
 }
 
 // Parses every .mta: how many are read to their last layer, and whether those end exactly.

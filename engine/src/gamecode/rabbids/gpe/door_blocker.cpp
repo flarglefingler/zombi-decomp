@@ -367,8 +367,8 @@ void DoorBlocker::update(f32 dt) {
             else if (lockType_ == 4) barricadePlace();
             else visualPlace();  // (the others: nothing without a visual object)
         }
-        // The GamePad application's second flag (+0x3E0): cleared (with the callback's +0xAC, [I]
-        // not kept). The GamePad's application the use went through (0x102AABF0): 0xE
+        // The GamePad application's second flag (+0x3E0): cleared (the callback's +0xAC cleared with
+        // it is a word nothing reads, T158). The GamePad's application the use went through (0x102AABF0): 0xE
         // (DRC_AppDoorInteraction, which the table's init never fills), else the type's: 0x1E for a
         // barricade or a bar (APPMashing), 0x10 for the others (AppSlider)
         if (appClosed_) appClosed_ = false;
@@ -403,7 +403,7 @@ void DoorBlocker::update(f32 dt) {
             if (app || lockType_ == 5 || lockType_ == 6 || lockType_ == 10 || lockType_ == 8 || lockType_ == 4) {
                 useEnd(succeeded_);  // 0x1016E110
                 // (0x102ACBE0(the application, 1): none current when it is, the callback's +0xAC
-                // cleared, [I] not kept)
+                // cleared: a word nothing reads, T158)
                 if (drc) drc->currentClear(appType);
                 // A use that failed shows m_Text_FailUnlock for 1.5 s (0x1016CC78). Padlocks only
                 // without a lockpick (0x1016D570); a bar without the door's sound (its "Blocked

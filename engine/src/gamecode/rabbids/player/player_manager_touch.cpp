@@ -177,7 +177,8 @@ void PlayerManager::touchUpdate(f32 dt) {
         pointerUpdate(dt);
     }
     zonesUpdate();
-    // (Then the controller's listeners, vt+0x2C each: [I] none mirrored)
+    // (Then the controller's listeners, vt+0x2C each: listenersUpdate, at the end of readPadActions, which
+    // the controller's control read runs before this: [I] their place between the two, T156)
 }
 
 namespace {
