@@ -14,6 +14,9 @@ constexpr size_t kRingSamples = size_t(1) << 17;  // 2 s of 32 kHz stereo
 constexpr size_t kReadBytes = 32 * 1024;           // one streaming read
 constexpr u32 kStreamAboveBytes = 4 * 1024 * 1024; // longer waves are streamed wherever they live
 constexpr auto kTrimDelay = std::chrono::seconds(30);  // a new level state opens its waves within this
+// The room a stream's ring must have for the streaming thread to be woken: one read's worth of samples
+constexpr size_t kWakeRoomSamples = kReadBytes / sizeof(i16);
+using WakeSignal = std::counting_semaphore<>;
 }  // namespace
 
 // A wave loaded whole.
@@ -71,8 +74,9 @@ private:
 // ring (the streaming thread writes, the audio thread reads).
 class Streamer::StreamSource : public Source {
 public:
-    StreamSource(const big::Archive& archive, const big::Entry& entry, const WaveFormat& f, bool loop)
-        : archive_(archive), entry_(entry), format_(f), loop_(loop), ring_(kRingSamples) {}
+    StreamSource(const big::Archive& archive, const big::Entry& entry, const WaveFormat& f, bool loop,
+                 std::shared_ptr<WakeSignal> wake)
+        : archive_(archive), entry_(entry), format_(f), loop_(loop), ring_(kRingSamples), wake_(std::move(wake)) {}
 
     u32 channels() const override { return format_.channels; }
     u32 sampleRate() const override { return format_.sampleRate; }
@@ -90,6 +94,9 @@ public:
         const size_t n = std::min<size_t>(avail / format_.channels, frames) * format_.channels;
         for (size_t i = 0; i < n; i++) dst[i] = ring_[(r + i) & (kRingSamples - 1)];
         read_.store(r + n, std::memory_order_release);
+        // The thread sleeps while the ring has less than a read's room: this read made it
+        if (n && kRingSamples - avail < kWakeRoomSamples && kRingSamples - (avail - n) >= kWakeRoomSamples)
+            wake_->release();
         return u32(n / format_.channels);
     }
 
@@ -140,6 +147,7 @@ private:
     std::atomic<size_t> written_{0};
     std::atomic<size_t> read_{0};
     std::atomic<bool> eof_{false};
+    std::shared_ptr<WakeSignal> wake_;  // the streamer's (the audio thread's reads release it)
 };
 
 Streamer::Streamer(const big::Library& library, bool background) : lib_(library) {
@@ -151,7 +159,7 @@ Streamer::~Streamer() {
         std::lock_guard<std::mutex> lock(mutex_);
         quit_ = true;
     }
-    wake_.notify_all();
+    wake_->release();
     if (thread_.joinable()) thread_.join();
 }
 
@@ -167,10 +175,10 @@ std::shared_ptr<Source> Streamer::open(u32 waveKey, const WaveFormat& format, bo
                        streams_.end());
         // SND_MaxStream[PC] sizes the exe's read-request queue (twice the streams, at most 100: 0x5D4790), not a limit on
         // the streams: a request past it makes the queue grow (0x5D24A0 -> 0x5D20E0), so every stream plays
-        auto s = std::make_shared<StreamSource>(*loc->archive, *loc->entry, format, loop);
+        auto s = std::make_shared<StreamSource>(*loc->archive, *loc->entry, format, loop, wake_);
         streams_.push_back(s);
         lock.unlock();
-        wake_.notify_all();
+        wake_->release();
         return s;
     }
     auto& pcm = resident_[waveKey];
@@ -183,7 +191,7 @@ std::shared_ptr<Source> Streamer::open(u32 waveKey, const WaveFormat& format, bo
         pcm->generation = generation_;
         loads_.push_back({waveKey, pcm});
         lock.unlock();
-        wake_.notify_all();
+        wake_->release();
     }
     return std::make_shared<ResidentSource>(pcm, loop);
 }
@@ -193,6 +201,7 @@ void Streamer::levelChanged() {
     generation_++;
     trimAt_ = std::chrono::steady_clock::now() + kTrimDelay;
     trimPending_ = true;
+    wake_->release();  // (the thread's sleep ends at the new deadline)
 }
 
 size_t Streamer::activeStreams() const {
@@ -260,10 +269,24 @@ void Streamer::run() {
                 }
             }
         }
-        if (!work()) {
-            std::unique_lock<std::mutex> lock(mutex_);
-            wake_.wait_for(lock, std::chrono::milliseconds(5), [this] { return quit_ || !loads_.empty(); });
-        }
+        if (!work()) sleep();
+    }
+}
+
+void Streamer::sleep() {
+    bool trimPending;
+    std::chrono::steady_clock::time_point trimAt;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (quit_) return;
+        trimPending = trimPending_;
+        trimAt = trimAt_;
+    }
+    // Nothing to read or fill: until a voice's stream opens or makes room (or the waves of an older level
+    // state are due to go)
+    if (trimPending) (void)wake_->try_acquire_until(trimAt);  // (a timeout and a release both lead to a look for work)
+    else wake_->acquire();
+    while (wake_->try_acquire()) {
     }
 }
 

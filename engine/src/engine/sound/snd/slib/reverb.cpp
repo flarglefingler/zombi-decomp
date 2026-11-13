@@ -7,7 +7,14 @@ namespace snd {
 
 namespace {
 f32 dbToGain(f32 db) { return std::pow(10.0f, db * 0.05f); }
-size_t behind(size_t cursor, size_t count, size_t size) { return (cursor + size - std::min(count, size - 1)) % size; }
+// The index `count` samples behind the cursor in a ring of `size` (the cursor is below size and the count at most
+// size - 1, so one subtraction wraps it: the same index as the modulo's, without a division per sample)
+size_t behind(size_t cursor, size_t count, size_t size) {
+    const size_t at = cursor + size - std::min(count, size - 1);
+    return at >= size ? at - size : at;
+}
+// The next index of a ring
+size_t advance(size_t cursor, size_t size) { return cursor + 1 == size ? 0 : cursor + 1; }
 }  // namespace
 
 Reverb::Reverb(u32 sampleRate) : sampleRate_(sampleRate), predelay_(size_t(sampleRate) / 2 + 1, 0.0f) {
@@ -39,14 +46,14 @@ void Reverb::process(f32* output, const f32* sends, u32 frames) {
         predelay_[preCursor_] = input;
         const f32 reflected = predelay_[behind(preCursor_, reflectionTap, predelay_.size())];
         const f32 reverbed = predelay_[behind(preCursor_, lateTap, predelay_.size())];
-        preCursor_ = (preCursor_ + 1) % predelay_.size();
+        preCursor_ = advance(preCursor_, predelay_.size());
         f32 sides[2] = {};
         for (int c = 0; c < 4; c++) {
             Comb& comb = combs_[c];
             const f32 tap = comb.delay[behind(comb.cursor, taps[c], comb.delay.size())];
             comb.damped += (tap - comb.damped) * damp;
             comb.delay[comb.cursor] = reverbed + comb.damped * feedback[c];
-            comb.cursor = (comb.cursor + 1) % comb.delay.size();
+            comb.cursor = advance(comb.cursor, comb.delay.size());
             sides[c & 1] += tap;
         }
         output[size_t(f) * 2] += early * reflected * 0.7f + late * sides[0] * 0.25f;

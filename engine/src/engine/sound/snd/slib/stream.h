@@ -1,10 +1,10 @@
 #pragma once
 
 #include <chrono>
-#include <condition_variable>
 #include <deque>
 #include <memory>
 #include <mutex>
+#include <semaphore>
 #include <thread>
 #include <unordered_map>
 #include <vector>
@@ -44,10 +44,17 @@ public:
 private:
     void run();
     bool work();  // one pass over the jobs and streams; true if anything was done
+    // Sleeps until something wakes the thread (open, a stream read that made room, quit) or, while waves are
+    // waiting to be let go, until that time
+    void sleep();
 
     const big::Library& lib_;
     mutable std::mutex mutex_;
-    std::condition_variable wake_;
+    // The thread's wake-up: the audio thread's reads release it (a stream read that left room for a block), so
+    // it sleeps until there is something to refill and no longer polls every 5 ms. A semaphore, not a condition
+    // variable, because a release before the thread waits is not lost and needs no lock in the audio callback;
+    // the thread takes every release that has piled up before it looks for work.
+    std::shared_ptr<std::counting_semaphore<>> wake_ = std::make_shared<std::counting_semaphore<>>(0);
     bool quit_ = false;
     u64 generation_ = 0;                          // levelChanged's count; open() stamps a wave with it
     std::chrono::steady_clock::time_point trimAt_;  // when the waves of an older generation are let go

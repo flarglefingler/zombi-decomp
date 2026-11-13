@@ -18,6 +18,20 @@
 
 namespace tools {
 
+namespace {
+
+// The scenes and collision worlds of the earlier commits go once the new one is current. Every commit builds its
+// level again for the kept and the new worlds (levelSwap), and what the objects, the sectors, the renderer and the
+// sound world point at is the newest one's: they are set to it before the commit's callback returns. They stayed
+// for the life of the session, about 3.3 MB of instance lists, octrees and collision geometry for every load
+// (docs/performance_report.md, section 13).
+template <class T>
+void keepNewest(std::vector<std::unique_ptr<T>>& list) {
+    if (list.size() > 1) list.erase(list.begin(), list.end() - 1);
+}
+
+}  // namespace
+
 void PlayerSession::setLevelState(u32 state, const std::vector<u32>& worlds) {
     state_ = state;
     stateWorlds_ = worlds;
@@ -275,6 +289,8 @@ bool PlayerSession::levelSwap(u32 state) {
     levelCollisions_.push_back(std::move(collision));
     objects_.assets().dropUnused();
     if (levelChanged_) levelChanged_(*levelScenes_.back(), *levelCollisions_.back());
+    keepNewest(levelScenes_);
+    keepNewest(levelCollisions_);
     if (std::getenv("ZD_LOAD_PROFILE"))
         LOG_INFO("ZD_LOAD_PROFILE %s: total %.1f ms; drop %.1f, scene %.1f, collision %.1f, nav %.1f, "
                  "motion %.1f, objects %.1f, modifiers+callback %.1f", library.nameOf(state).c_str(), mark(),
@@ -381,6 +397,8 @@ bool PlayerSession::levelSwapStep() {
             if (levelChanged_) levelChanged_(*levelScenes_.back(), *levelCollisions_.back());
             const double callbackMs = std::chrono::duration<double, std::milli>(
                 std::chrono::steady_clock::now() - callbackStart).count();
+            keepNewest(levelScenes_);
+            keepNewest(levelCollisions_);
             if (std::getenv("ZD_LOAD_PROFILE"))
                 LOG_INFO("ZD_LOAD_PROFILE %s: commit %u slices, max init slice %.1f ms, host callback %.1f ms",
                          library.nameOf(p.state).c_str(), p.steps + 1, p.maxStepMs, callbackMs);

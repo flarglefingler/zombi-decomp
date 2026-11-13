@@ -3,11 +3,14 @@
 #include <memory>
 #include <atomic>
 #include <mutex>
+#include <optional>
 #include <span>
 #include <vector>
 
 #include "core/types.h"
 #include "snd/slib/echo.h"
+#include "snd/slib/mixer/commands.h"
+#include "snd/slib/mixer/stats.h"
 #include "snd/slib/reverb.h"
 
 // The software voice graph that replaces SLib's XAudio2 voices (0x5C1700 creates the XAudio2
@@ -16,8 +19,13 @@
 // stereo with one output gain pair per source channel. Levels (set, file, 3D, bus) are
 // summed in mB by snd::System; the mixer only sees the final linear matrix.
 //
-// Threads: the game thread adds voices and sets gains; the platform's audio thread calls
-// render(). Both take the mixer's mutex, the game thread only for short updates.
+// Threads. Offline (the headless runs, the tools, the benchmark) render() is called from the game's own
+// thread, between its calls, and the setters change the voices at once. In the window the platform's audio
+// thread calls render() (setRenderOnAudioThread): the game thread's calls then only queue what they change
+// under a lock held for a few instructions, and render() takes the queue at the start of a block, so a block
+// never waits for the game thread, allocates or frees (the mixer's buffers are sized before the first block)
+// and mixes exactly as the offline mixer does. What the game thread reads back (playing, playedFrames) is
+// what the last block left.
 namespace snd {
 
 // PCM for one voice, read on the audio thread.
@@ -34,6 +42,8 @@ public:
     virtual bool ended() const = 0;  // nothing more will ever be read
 };
 
+class MixerVoice;
+
 class Mixer {
 public:
     using VoiceId = u32;  // 0 = none
@@ -42,6 +52,10 @@ public:
     ~Mixer();
 
     u32 outputRate() const { return outputRate_; }
+
+    // The platform's audio thread is about to call (or has stopped calling) render(); call it on the game
+    // thread, with the audio output not running.
+    void setRenderOnAudioThread(bool on);
 
     // Starts a voice after `delay` seconds (counted once the source is ready). Source
     // channel c goes to output side c % 2 (mono goes to both).
@@ -76,26 +90,56 @@ public:
     f64 playedFrames(VoiceId id) const;
     size_t voiceCount() const;
 
-    // Audio thread: mixes `frames` interleaved stereo float frames into `out` (overwrites).
+    // Audio thread (or the offline renderer): mixes `frames` interleaved stereo float frames into `out`
+    // (overwrites).
     void render(f32* out, u32 frames);
 
-    struct Kernel;
-
 private:
-    struct Voice;
-    const Kernel& kernel(f32 cutoff);
-    const Kernel& kernelForStep(f64 step);
+    struct VoicePosition {
+        VoiceId id;
+        f64 played;
+    };
+
+    bool onAudioThread() const { return audioThread_.load(std::memory_order_relaxed); }
+    // A change to a voice: applied now offline, queued for the next block otherwise
+    void submit(const MixerCommand& command, std::span<const f32> matrix = {});
+    void apply(const MixerCommand& command, std::span<const f32> matrix);
+    MixerVoice* find(VoiceId id) const;
+    // Block start and end of render(): what the game thread queued is taken, and what it reads back is left
+    void takeQueued(MixerStats::Clock::duration& lockWait);
+    void publish(MixerStats::Clock::duration& lockWait);
+    // Voices that played out on the audio thread are freed here, on the game thread
+    void reap();
 
     u32 outputRate_;
+    std::atomic<bool> audioThread_{false};
+
+    // Shared with the game thread, under mutex_ (a few instructions at a time)
     mutable std::mutex mutex_;
-    std::vector<std::unique_ptr<Voice>> voices_;
-    std::vector<std::unique_ptr<Kernel>> kernels_;
+    VoiceId nextId_ = 1;
+    std::vector<std::unique_ptr<MixerVoice>> newVoices_;  // played, not yet taken by a block
+    MixerCommandBatch queued_;
+    std::optional<ReverbSettings> queuedReverb_;
+    std::optional<EchoSettings> queuedEcho_;
+    std::vector<VoicePosition> published_;                // the voices the last block left, in play order
+    std::vector<VoiceId> taken_;                          // taken by the running block, not yet published
+    std::vector<std::unique_ptr<MixerVoice>> retired_;    // finished on the audio thread, to be freed
+
+    // The audio thread's (or, offline, the game thread's inside render())
+    std::vector<std::unique_ptr<MixerVoice>> voices_;     // in play order, so by id
+    MixerCommandBatch batch_;
+    std::vector<std::unique_ptr<MixerVoice>> incoming_;
+    std::vector<VoicePosition> snapshot_;
+    std::vector<std::unique_ptr<MixerVoice>> retiring_;
     Reverb reverb_;
     std::vector<f32> reverbSends_;
     Echo echo_;
     std::vector<f32> echoSends_;
-    VoiceId nextId_ = 1;
     std::atomic<f32> masterGain_{1.0f};
+
+    std::mutex reapMutex_;
+    std::vector<std::unique_ptr<MixerVoice>> reaped_;
+    MixerStats stats_;
 };
 
 }  // namespace snd

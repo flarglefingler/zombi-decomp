@@ -61,6 +61,11 @@ if not DATA.is_dir():
 # 60 frames are a second of game time.
 LOOK = "60 . 24,0;60 . -24,0;"
 LOOK_LOOP = "150 W;" + LOOK + "100 S;" + LOOK
+# twelve cycles A -> B -> A, a load every 8 s (480 frames)
+LOAD_LOOP = []
+for _cycle in range(12):
+    LOAD_LOOP += ["--play-load", f"{8 * (2 * _cycle + 1)},M02_SupermarketEXTtoSupermarketSAS1",
+                  "--play-load", f"{8 * (2 * _cycle + 2)},M01M02_SafeHouseRoomSASS"]
 WALKING = ("soak_safehouse", "safehouse", "nursery", "palace", "tower", "rain", "street")
 SCENES = {
     "safehouse": (
@@ -130,6 +135,11 @@ SCENES = {
          "--play-give-item", "3,5", "--play-give-item", "103,12", "--play-mission", "activate,14,1,0.1",
          "--play-teleport", "2,113.178,12.096,-0.6,270", "--play-teleport", "8,99.5,12,-0.6,270"],
         "540 .;1 . 0,65;20 .;3 E;12000 .", 700, 11800, []),
+    "load_loop": (
+        "The level loop: the Safe House room and the Supermarket's airlock, twelve cycles of two loads, 8 s each (the "
+        "synchronous --play-load commit); the ticks at the same point of each state show what a load keeps",
+        ["--wog", "M01M02_SafeHouseRoomSASS", "--play"],
+        "11700 .", 0, 11700, LOAD_LOOP),
     "subway_stay": (
         "The Safe House subway state without the door: door_load's starting point alone, to see what the level "
         "change adds (memory and resources) and what it leaves behind",
@@ -258,6 +268,8 @@ def run_once(scene, binary, size, mode, label, sample_seconds=0, keep=False, rep
         env["ZD_BENCH_TICK"] = "1000"
     elif scene in ("door_load", "subway_stay"):
         env["ZD_BENCH_TICK"] = "50"
+    elif scene == "load_loop":
+        env["ZD_BENCH_TICK"] = "240"
     if mode == "alloc":
         cmd.append("--bench-alloc-sites")
     if mode == "large":
@@ -421,7 +433,25 @@ def detail(result):
         lines.append(f"  tick frame {int(t['frame']):6}: footprint {t['footprint_mib']:7.1f} MiB, resident {t['resident_mib']:7.1f} MiB, "
                      f"{t['instr_m_per_frame']:6.2f} Minstr/frame, {t['cpu_ms_per_frame']:6.2f} CPU ms/frame"
                      + (f", {t['ghz']:.2f} GHz, GPU {t['gpu_device_mib']:.0f} MiB, {int(t['textures_n'])} textures, {int(t['meshes_n'])} meshes"
-                        if "ghz" in t else ""))
+                        if "ghz" in t else "")
+                     + (f", malloc {t['malloc_in_use_mib']:.1f} MiB in {int(t['malloc_blocks'])} blocks ({t['malloc_allocated_mib']:.0f} MiB taken)"
+                        if "malloc_in_use_mib" in t else ""))
+    if result["scene"] == "load_loop":
+        # The same point of the same state, cycle after cycle: a load every 480 frames, the state A from frame 960 on
+        # (two loads a cycle), the tick 240 frames into it; what a cycle keeps is the slope over the cycles after the
+        # first few (the allocator settles over the first cycles)
+        for label, offset in (("A (Safe House room)", 240), ("B (Supermarket airlock)", 720)):
+            pts = [t for t in b.get("ticks", []) if int(t["frame"]) >= 960 and (int(t["frame"]) - offset) % 960 == 0]
+            if len(pts) >= 6:
+                first, last = pts[3], pts[-1]
+                cycles = (int(last["frame"]) - int(first["frame"])) / 960
+                parts = [f"footprint {(last['footprint_mib'] - first['footprint_mib']) / cycles:+.2f} MiB"]
+                if "gpu_device_mib" in first:
+                    parts.append(f"GPU {(last['gpu_device_mib'] - first['gpu_device_mib']) / cycles:+.2f} MiB")
+                if "malloc_in_use_mib" in first:
+                    parts.append(f"malloc in use {(last['malloc_in_use_mib'] - first['malloc_in_use_mib']) / cycles:+.2f} MiB, "
+                                 f"{(last['malloc_blocks'] - first['malloc_blocks']) / cycles:+.0f} blocks")
+                lines.append(f"  per cycle in {label}, cycles {pts.index(first) + 1} to {len(pts)}: " + ", ".join(parts))
     if b["threads"]:
         lines.append("  CPU ms per frame by thread: " + ", ".join(f"{k} {v:.2f}" for k, v in
                                                                  sorted(b["threads"].items(), key=lambda kv: -kv[1])))

@@ -6,6 +6,8 @@
 #include <cstdlib>
 #include <map>
 
+#include <malloc/malloc.h>
+
 #include "core/perf.h"
 #include "render/renderer.h"
 
@@ -84,13 +86,20 @@ void Run::endFrame(f64 wallMs) {
         // (cycles over CPU seconds is the clock the process ran at: a fanless machine under sustained load shows it falling)
         const f64 cpuMs = (cpuSeconds(now) - cpuSeconds(lastTick_)) * 1000.0;
         const render::Renderer::ResourceStats res = renderer_.resourceStats();
+        // The malloc zones' live bytes and what they have taken from the system (a loop of level loads that is flat
+        // in the first and rising in the second is the allocator's fragmentation, not a leak)
+        malloc_statistics_t heap{};
+        malloc_zone_statistics(nullptr, &heap);
         std::printf("ZD_BENCH_TICK frame=%u footprint_mib=%.1f resident_mib=%.1f instr_m_per_frame=%.2f cpu_ms_per_frame=%.3f "
-                    "cycles_m_per_frame=%.2f ghz=%.2f gpu_device_mib=%.1f textures_n=%llu meshes_n=%llu\n",
+                    "cycles_m_per_frame=%.2f ghz=%.2f gpu_device_mib=%.1f textures_n=%llu meshes_n=%llu "
+                    "malloc_in_use_mib=%.1f malloc_blocks=%u malloc_allocated_mib=%.1f\n",
                     measured_, mib(now.footprintBytes), mib(now.residentBytes),
                     f64(now.instructions - lastTick_.instructions) / frames / 1e6, cpuMs / frames,
                     f64(now.cycles - lastTick_.cycles) / frames / 1e6,
                     cpuMs > 0 ? f64(now.cycles - lastTick_.cycles) / (cpuMs * 1e6) : 0.0, mib(res.deviceAllocatedBytes),
-                    static_cast<unsigned long long>(res.textureCount), static_cast<unsigned long long>(res.meshCount));
+                    static_cast<unsigned long long>(res.textureCount), static_cast<unsigned long long>(res.meshCount),
+                    f64(heap.size_in_use) / (1024.0 * 1024.0), heap.blocks_in_use,
+                    f64(heap.size_allocated) / (1024.0 * 1024.0));
         lastTick_ = now;
         std::fflush(stdout);
     }

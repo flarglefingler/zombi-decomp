@@ -11,12 +11,17 @@ namespace k3d {
 // zombies' heads and accessories are not in the scene, and their visuals are made the first
 // time one shows (a frame of 17 to 28 ms each: docs/performance_report.md, F13). The renderer prepares
 // these while the level loads (Scene::kitVisuals).
-std::vector<u32> worldVisuals(const big::Library& library, const std::vector<u32>& worldKeys);
+std::vector<u32> worldVisuals(const big::Library& library, const std::vector<u32>& worldKeys,
+                              bool withOutfits = false);
 
 // The visuals of a level state's zombie kit (wor::zombieKitWorlds), by worldVisuals: the heads and the
-// accessories. Not the outfits' body parts, which the puppets' tables (.tbl, .grp) name: prepared too
-// they are 400 more visuals, +400 MiB and +4 billion instructions at the load, for zombies that may not
-// come; and not the player's own puppet, which the gamecode picks from the profile.
+// accessories. Not the outfits' body parts, which the puppets' tables (.tbl, .grp) name, unless
+// ZD_PREWARM_OUTFITS is set (off by default, an experiment and a switch to try): prepared too, the Front Gates
+// kit's parts are 117 more visuals and 242 more materials, +410 MiB at the first frame and +3.8 billion
+// instructions at the load, and the first-use stalls of the horde's first 600 frames fall from 46 (496 ms) to 16
+// (144 ms). Which of them a state's zombies will wear is the gamecode's choice (its family table, the weights and
+// the random table), so the kit's list is the best the data says without it. Not the player's own puppet either,
+// which the gamecode picks from the profile (docs/performance_report.md, section 14).
 std::vector<u32> stateVisuals(const big::Library& library, u32 state);
 
 }  // namespace k3d
