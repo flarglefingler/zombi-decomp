@@ -1058,6 +1058,11 @@ bool System::playing(InstanceId id) const {
     return inst && !inst->ended;
 }
 
+bool System::pending(InstanceId id) const {
+    const Instance* inst = find(id);
+    return inst && !inst->ended && inst->pending;
+}
+
 std::optional<f32> System::playPosition(InstanceId id) const {
     // slib::ai vt+0x78 (0xC32E10) asks the instance's vt+0x18: a set forwards to its wave voice (0x5C8FC0, 1 without one),
     // a wave is 1 (0x5DA460), a multi-player and a scene mix are 0 (0x404A30): those have no clock. vt+0x7C (0xC32F30 ->

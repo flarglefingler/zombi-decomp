@@ -233,6 +233,7 @@ public:
     // to be 0 as play's, else its first file that has a wave, 0x5E4E80); 0 without one
     f32 duration(u32 key, u32 type);
     bool playing(InstanceId id) const;  // SND_InstanceIsPlaying: the instance is still alive
+    bool pending(InstanceId id) const;  // a deferred play whose start (its update, its delay) has not come yet (tools)
     // The instance's playback clock in seconds (slib::ai vt+0x78 and vt+0x7C, 0xC32E10 / 0xC32F30): how far its wave has
     // been played by the mixer, which advances as the audio is pulled (the platform voice's samples played), not by the
     // game's time. None for an instance that has no clock (a scene mix, a multi-player) or that is gone. The event
