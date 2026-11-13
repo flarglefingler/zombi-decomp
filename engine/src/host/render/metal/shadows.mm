@@ -1,5 +1,6 @@
 // Spot shadow maps: their levels, the spinning lights' cameras, and the casters' draws.
 #include "render/metal/renderer_impl.h"
+#include "render/metal/encoder_state.h"
 
 namespace render {
 
@@ -157,6 +158,7 @@ void Renderer::Impl::updateShadowCasters() {
 }
 
 void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats) {
+    frameBuffers.attach(shFrameStamp, cb);  // the palettes this frame made are free again once it completes
     for (size_t i = 0; i < shadowJobs.size(); i++) {
         ShadowJob& s = shadowJobs[i];
         if (!s.redraw || !shadowLightCollected(s)) continue;  // (a light the lists leave out keeps its redraw)
@@ -185,9 +187,10 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
         pass.depthAttachment.clearDepth = 1.0;
         id<MTLRenderCommandEncoder> enc = beginPass(cb, pass, "shadow map");
         [enc setViewport:(MTLViewport){0, 0, double(s.resolution), double(s.resolution), 0, 1}];
-        [enc setRenderPipelineState:shadow];
-        [enc setDepthStencilState:depthWrite];
-        [enc setCullMode:MTLCullModeNone];
+        EncoderState& state = EncoderState::of(enc);  // (this pass's: every set on it goes through the cache)
+        state.pipeline(shadow);
+        state.depthStencil(depthWrite);
+        state.cullMode(MTLCullModeNone);
         const f32 bias = s.biasTexels / f32(s.resolution);  // +0xD4 = +0xD8
         [enc setDepthBias:0.0f slopeScale:bias clamp:0.0f];
         ShadowUniforms u{};
@@ -200,8 +203,8 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
         // shader or a mask
         for (const DrawItem& d : shadowSolid)
             if (lodShown(d) && casterKept(d, casters)) drawItem(enc, d, stats, false);
-        [enc setRenderPipelineState:shadowMask];
-        [enc setFragmentSamplerState:sampler atIndex:0];
+        state.pipeline(shadowMask);
+        state.fragmentSampler(sampler, 0);
         for (const DrawItem& d : shadowMasked)
             if (lodShown(d) && casterKept(d, casters)) drawItem(enc, d, stats, true);
         // The run-time objects' visuals that cast (visual_items.mm; the first-person body's lower
@@ -219,18 +222,18 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
             const bool kept = sectorVisible(d, casters);
             logCaster(d, kept, d.spotShadow == 1 ? "depth batch" : "solid");
             if (!kept) continue;
-            [enc setRenderPipelineState:d.palette ? shadowSkinned : shadow];
+            state.pipeline(d.palette ? shadowSkinned : shadow);
             drawVisualItem(enc, d, stats, false, s.resolution, s.resolution);
         }
         for (const DrawItem& d : itemShadowMasked) {
             const bool kept = sectorVisible(d, casters);
             logCaster(d, kept, "masked");
             if (!kept) continue;
-            [enc setRenderPipelineState:d.palette ? shadowMaskSkinned : shadowMask];
+            state.pipeline(d.palette ? shadowMaskSkinned : shadowMask);
             drawVisualItem(enc, d, stats, true, s.resolution, s.resolution);
         }
         if (!shadowSfx.empty()) {
-            [enc setRenderPipelineState:shadowSfxPass];
+            state.pipeline(shadowSfxPass);
             SfxShadowUniforms su{};
             std::copy(u.viewProj, u.viewProj + 16, su.viewProj);
             std::copy(u.light, u.light + 4, su.light);
@@ -245,8 +248,8 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
                 [enc setVertexBytes:&su length:sizeof(su) atIndex:1];
                 [enc setFragmentBytes:&su length:sizeof(su) atIndex:1];
                 [enc setVertexBytes:&fu length:sizeof(fu) atIndex:2];
-                [enc setFragmentTexture:m.diffuse ? m.diffuse : white atIndex:0];
-                drawIndexed(enc, d, stats);
+                state.fragmentTexture(m.diffuse ? m.diffuse : white, 0);
+                drawIndexedCached(enc, d, stats);
             }
         }
         [enc endEncoding];

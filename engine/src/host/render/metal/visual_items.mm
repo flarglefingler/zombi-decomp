@@ -186,9 +186,15 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         }
         id<MTLBuffer> palette = nil;
         if (skinned) {
+            // A recycled buffer for this frame (frame_buffers.h); an empty palette is 16 zeroed bytes
             const size_t bytes = std::max<size_t>(it.palette.size() * sizeof(f32), 16);
-            palette = it.palette.empty() ? [device newBufferWithLength:bytes options:MTLResourceStorageModeShared]
-                                         : [device newBufferWithBytes:it.palette.data() length:bytes options:MTLResourceStorageModeShared];
+            if (it.palette.size() * sizeof(f32) >= bytes) {
+                palette = frameBuffers.take(device, shFrameStamp, it.palette.data(), bytes);
+            } else {
+                f32 padded[4] = {};  // (fewer than four floats: padded with zeros to the 16 bytes)
+                std::copy(it.palette.begin(), it.palette.end(), padded);
+                palette = frameBuffers.take(device, shFrameStamp, padded, bytes);
+            }
         }
         const u32 sectors = sectorListIndex(it.sectors);
         const u8 maskCull = (it.drawMask & 0x4) ? ((std::popcount(vi.instanceFlags & 7u) & 1) ? 2 : 1) : 0;
@@ -386,8 +392,9 @@ void Renderer::Impl::drawVisualItem(id<MTLRenderCommandEncoder> enc, const DrawI
                                     u32 w, u32 h, u32 y0) {
     if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, double(y0), double(w), double(h), 0, double(d.maxZ)}];
     if (d.palette) {
-        [enc setVertexBuffer:d.mesh->blend offset:0 atIndex:5];  // include/OpGeom.h kSkinBlendBuffer
-        [enc setVertexBuffer:d.palette offset:0 atIndex:6];      // kSkinPaletteBuffer
+        EncoderState& state = EncoderState::of(enc);
+        state.vertexBuffer(d.mesh->blend, 0, kSkinBlendSlot);
+        state.vertexBuffer(d.palette, 0, kSkinPaletteSlot);
     }
     drawItem(enc, d, stats, bindTextures);
     if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, double(y0), double(w), double(h), 0, 1}];
@@ -395,6 +402,7 @@ void Renderer::Impl::drawVisualItem(id<MTLRenderCommandEncoder> enc, const DrawI
 
 // The G-buffer's depth for its readers when a drawn item had a depth range (zd/core/gbufferDepth.metal).
 void Renderer::Impl::encodeGBufferDepth(id<MTLCommandBuffer> cb) {
+    frameBuffers.attach(shFrameStamp, cb);
     if (!zFixRT || zFixRT.width != depthRT.width || zFixRT.height != depthRT.height)
         zFixRT = makeTarget(MTLPixelFormat(kDepthFormat), u32(depthRT.width), u32(depthRT.height));
     MTLRenderPassDescriptor* p = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -402,10 +410,11 @@ void Renderer::Impl::encodeGBufferDepth(id<MTLCommandBuffer> cb) {
     p.depthAttachment.loadAction = MTLLoadActionDontCare;
     p.depthAttachment.storeAction = MTLStoreActionStore;
     id<MTLRenderCommandEncoder> enc = beginPass(cb, p, "G-buffer depth");
-    [enc setRenderPipelineState:gbufferDepthPass];
-    [enc setDepthStencilState:depthAlwaysWrite];
-    [enc setFragmentTexture:depthRT atIndex:0];
-    [enc setFragmentTexture:normalRT atIndex:1];
+    EncoderState& state = EncoderState::of(enc);
+    state.pipeline(gbufferDepthPass);
+    state.depthStencil(depthAlwaysWrite);
+    state.fragmentTexture(depthRT, 0);
+    state.fragmentTexture(normalRT, 1);
     [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     [enc endEncoding];
     zReadRT = zFixRT;
