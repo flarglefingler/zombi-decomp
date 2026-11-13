@@ -266,9 +266,12 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
     d.colorAttachments[0].storeAction = MTLStoreActionStore;
     d.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0);
     id<MTLRenderCommandEncoder> e = beginPass(cb, d, "lens flares");
-    [e setRenderPipelineState:flarePass];
-    [e setVertexBuffer:flareVisibility offset:0 atIndex:3];
-    [e setFragmentSamplerState:clampSampler atIndex:0];
+    // (every set of the pass's pipeline, vertex slot 3, sampler 0 and textures goes through the encoder's
+    // state cache: a flare's sprite or dirt texture that the last element bound isn't bound again)
+    EncoderState& state = EncoderState::of(e);
+    state.pipeline(flarePass);
+    state.vertexBuffer(flareVisibility, 0, 3);  // the flares' visibility, which the vertex shader reads
+    state.fragmentSampler(clampSampler, 0);
     int drawn = 0;
     for (size_t fi = 0; fi < flares.size(); fi++) {
         if (!seen[fi]) continue;
@@ -326,8 +329,8 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
             u.flare = u32(fi);
             [e setVertexBytes:&u length:sizeof(u) atIndex:2];
             [e setFragmentBytes:&u length:sizeof(u) atIndex:2];
-            [e setFragmentTexture:g.sprites[i] atIndex:1];
-            [e setFragmentTexture:g.dirts[i] ? g.dirts[i] : white atIndex:2];
+            state.fragmentTexture(g.sprites[i], 1);
+            state.fragmentTexture(g.dirts[i] ? g.dirts[i] : white, 2);
             [e drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
             drawn++;
         }

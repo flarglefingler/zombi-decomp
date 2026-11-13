@@ -71,7 +71,6 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     for (const k3d::SceneParticles& p : scene.particles) objectSectors[p.objectKey] = p.sectors;
     lodGroups.clear();
     placedObjects.clear();  // (their draws are the new scene's)
-    placedCastersMoved = false;
     // The scene's draws, then those of the objects not rendered from load, hidden (DrawItem::hidden)
     // until an object the engine's world runs shows them (setObjectPlacements)
     std::vector<const k3d::DrawInstance*> all;
@@ -180,6 +179,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
                      warmKitMaterials.size());
         warmKitMaterials.clear();
     }
+    while (!prepareFirePipelines()) {}  // (the boot scene, a load without the worker: the pipelines now)
     warmedScene = nullptr;
     sweepScene = nullptr;
     sweepArmed = true;  // the earlier states' resources go some frames from now (sweepStep)
@@ -250,6 +250,8 @@ bool Renderer::Impl::prepareSceneResources(const k3d::Scene& scene, k3d::Assets&
             warmMaterial(warmKitMaterials[warmKitMaterialAt++], assets, true);
         } else if (warmVisualAt < warmVisuals.size()) {
             warmKitVisual(warmVisuals[warmVisualAt++], assets);
+        } else if (!prepareFirePipelines()) {
+            // (a FIRe pipeline made here, not at the first draw that needs it: the HUD's, the first state's)
         } else {
             if (std::getenv("ZD_LOAD_PROFILE"))
                 LOG_INFO("ZD_LOAD_PROFILE renderer prewarm: %zu meshes, %zu lightmaps, %zu materials, "
@@ -545,21 +547,20 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         // The run-time objects' visuals (the first-person body), with the camera's +0x120 (the
         // settings' camera block +0xDC) for their depth range
         { core::perf::Scope scope(core::perf::VisualCollect); collectVisualItems(vs.camera.dc); }
-        updateShadowLevels(cam.position, updateSpinningLights(globalTime));
-        updateShadowCasters();  // each map's casters from its shadow camera (0x4B3A90 -> 0x47D990)
-        // The LOD sets' levels from this camera (0x537810); the spot shadow maps draw the casters'
-        // levels as the view picks them, so a change redraws them. Moving casters (SplashRabbids with
-        // their clocks, the run-time objects' visuals) redraw every map every frame, as the original
-        // always does.
+        updateSpinningLights(globalTime);
+        updateShadowLevels(cam.position);
+        // The LOD sets' levels from this camera (0x537810); the spot shadow maps draw the casters' levels as
+        // the view picks them, so a map whose kept casters' levels changed redraws (updateShadowCasters)
         viewFovY = cam.fovY;
-        // A level object's caster that moved (setObjectPlacements: a door) redraws them too.
-        const bool placedMoved = std::exchange(placedCastersMoved, false);
-        if (updateLods(cam.position, viewFovY) || !shadowSfx.empty() || !itemShadowSolid.empty() ||
-            !itemShadowMasked.empty() || placedMoved) {
-            for (ShadowJob& s : shadowJobs) s.redraw = s.resolution > 0;
-            shadowsDirty = true;
-        }
+        updateLods(cam.position, viewFovY);
+        // Each map's casters from its shadow camera (0x4B3A90 -> 0x47D990): a map whose kept casters changed, or
+        // that keeps a level object's caster that moved (setObjectPlacements: a door), redraws
+        updateShadowCasters();
+        // Moving casters (SplashRabbids with their clocks, the run-time objects' visuals) redraw every map every
+        // frame in the original; here the maps they would draw something different into (updateShadowRedraws)
+        updateShadowRedraws();
         { core::perf::Scope scope(core::perf::Shadows); if (shadowsDirty) renderShadowMaps(cb, stats); }
+        if (const char* path = std::getenv("ZD_SHADOW_HASH")) hashShadowMaps(cb, path);
     }
     // The camera's clip planes, every frame from the settings (0x4B5FB0 -> 0x4A0910): the far
     // plane when it's positive, the near plane kept within [far x 5e-6, far x 0.999]
@@ -728,11 +729,9 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         }
     }
     const std::vector<GpuLight>& drawnLights = lightsHidden ? sectorLights : frameLightList;
-    id<MTLBuffer> frameLights = drawnLights.empty()
-                                    ? lightBuffer
-                                    : [device newBufferWithBytes:drawnLights.data()
-                                                          length:drawnLights.size() * sizeof(GpuLight)
-                                                         options:MTLResourceStorageModeShared];
+    id<MTLBuffer> frameLights =
+        drawnLights.empty() ? lightBuffer
+                            : frameBuffers.take(device, shFrameStamp, drawnLights.data(), drawnLights.size() * sizeof(GpuLight));
     if (frameLightList.size() > kMaxCulledLights) {
         LOG_ERROR("renderer: %zu lights, only the first %u are drawn", frameLightList.size(), kMaxCulledLights);
     }
@@ -880,14 +879,18 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     gpass.stencilAttachment.storeAction = MTLStoreActionStore;
     gpass.stencilAttachment.clearStencil = 0;
     id<MTLRenderCommandEncoder> enc = beginPass(cb, gpass, "G-buffer");
-    [enc setCullMode:MTLCullModeNone];
+    // Every set of the pass's pipeline, depth-stencil state, stencil reference, cull mode, textures, sampler
+    // and vertex slots 0, 3, 5 and 6 goes through the encoder's state cache (encoder_state.h), the pass's draw
+    // functions' too: a set of what the encoder already has reaches Metal no more
+    EncoderState& state = EncoderState::of(enc);
+    state.cullMode(MTLCullModeNone);
     // Each draw marks the stencil with its reference (DrawItem::stencil): 0x81 where the texture
     // projectors may paint, 0x01 elsewhere (texture_projection.mm)
-    [enc setDepthStencilState:gbufferStencil];
+    state.depthStencil(gbufferStencil);
     const Frustum frustum(vp);
     [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
     [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
-    [enc setFragmentSamplerState:sampler atIndex:0];
+    state.fragmentSampler(sampler, 0);
     collectForwardLights(frameLightList, frustum);
     // The G-buffer list (view +0x10, flag 0x20): every render item with a G-buffer draw, sorted front to
     // back by 0x4A9F40 (the key of 0x4D10D0: the item's ZList, then the view depth of its volume's centre,
@@ -982,14 +985,14 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     const u32 gw = u32(albedoRT.width), gh = u32(albedoRT.height);
     for (const GEntry& e : gEntries) {
         const bool tested = e.d ? e.d->depthTest : true;
-        [enc setDepthStencilState:tested ? gbufferStencil : gbufferStencilNoDepth];
+        state.depthStencil(tested ? gbufferStencil : gbufferStencilNoDepth);
         switch (e.kind) {
             case GEntry::Basic: {
                 const DrawItem& d = *e.d;
-                [enc setRenderPipelineState:d.material->basicOpaque
-                                                ? basicOpaquePass
-                                                : (d.material->alpha == k3d::AlphaMode::Mask ? gbufferMask : gbufferOpaque)];
-                [enc setStencilReferenceValue:d.stencil];
+                state.pipeline(d.material->basicOpaque
+                                   ? basicOpaquePass
+                                   : (d.material->alpha == k3d::AlphaMode::Mask ? gbufferMask : gbufferOpaque));
+                state.stencilReference(d.stencil);
                 drawItem(enc, d, stats, true);
                 break;
             }
@@ -997,21 +1000,21 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             case GEntry::VisualMask: {
                 const DrawItem& d = *e.d;
                 const bool masked = e.kind == GEntry::VisualMask;
-                [enc setRenderPipelineState:!masked ? (d.palette ? gbufferOpaqueSkinned : gbufferOpaque)
-                                                    : (d.palette ? gbufferMaskSkinned : gbufferMask)];
-                [enc setStencilReferenceValue:d.stencil];
+                state.pipeline(!masked ? (d.palette ? gbufferOpaqueSkinned : gbufferOpaque)
+                                       : (d.palette ? gbufferMaskSkinned : gbufferMask));
+                state.stencilReference(d.stencil);
                 drawVisualItem(enc, d, stats, true, gw, gh);
                 depthRangeDrawn |= d.maxZ < 1.0f;
                 break;
             }
             case GEntry::Sfx: {
                 const DrawItem& d = *e.d;
-                [enc setRenderPipelineState:sfxGBuffer];
-                [enc setVertexBuffer:frameLights offset:0 atIndex:3];
+                state.pipeline(sfxGBuffer);
+                state.vertexBuffer(frameLights, 0, kLightsSlot);
                 const SfxMaterial& m = *d.material->sfx;
                 bindSfx(enc, m, sfxUniforms(m, d.uniforms, ForwardLights{}, false, precompFactor(d)), d.lightmap, nil);
-                [enc setStencilReferenceValue:d.stencil];
-                drawIndexed(enc, d, stats);
+                state.stencilReference(d.stencil);
+                drawIndexedCached(enc, d, stats);
                 break;
             }
             case GEntry::VisualSfx: {
@@ -1020,8 +1023,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                 // draws don't keep the depth range in the normal's w as rabbids/basic.metal's do (no run-time
                 // object with a depth range has such a layer)
                 const DrawItem& d = *e.d;
-                [enc setVertexBuffer:frameLights offset:0 atIndex:3];
-                [enc setRenderPipelineState:d.palette ? sfxGBufferSkinned : sfxGBuffer];
+                state.vertexBuffer(frameLights, 0, kLightsSlot);
+                state.pipeline(d.palette ? sfxGBufferSkinned : sfxGBuffer);
                 const SfxMaterial& m = *d.material->sfx;
                 SfxUniforms u = sfxUniforms(m, d.uniforms, ForwardLights{}, false, precompFactor(d));
                 if (d.matAnim) {  // an instance's values (k3d/material_anim/material_anim.h)
@@ -1029,24 +1032,24 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                     u.color[3] = d.matAnim->colorAlpha;
                 }
                 bindSfx(enc, m, u, d.lightmap, nil);
-                [enc setStencilReferenceValue:d.stencil];
+                state.stencilReference(d.stencil);
                 if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(gw), double(gh), 0, double(d.maxZ)}];
                 if (d.palette) {
-                    [enc setVertexBuffer:d.mesh->blend offset:0 atIndex:5];  // include/OpGeom.h kSkinBlendBuffer
-                    [enc setVertexBuffer:d.palette offset:0 atIndex:6];      // kSkinPaletteBuffer
+                    state.vertexBuffer(d.mesh->blend, 0, kSkinBlendSlot);  // include/OpGeom.h kSkinBlendBuffer
+                    state.vertexBuffer(d.palette, 0, kSkinPaletteSlot);    // kSkinPaletteBuffer
                 }
-                drawIndexed(enc, d, stats);
+                drawIndexedCached(enc, d, stats);
                 if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(gw), double(gh), 0, 1}];
                 depthRangeDrawn |= d.maxZ < 1.0f;
                 break;
             }
             case GEntry::Particles: {
                 const ParticleDraw& p = *e.p;
-                [enc setRenderPipelineState:psfxGBuffer];
-                [enc setVertexBuffer:frameLights offset:0 atIndex:3];
+                state.pipeline(psfxGBuffer);
+                state.vertexBuffer(frameLights, 0, kLightsSlot);
                 const SfxMaterial& m = *p.material->sfx;
                 bindSfx(enc, m, sfxUniforms(m, p.gpu->uniforms, ForwardLights{}, false), nil, nil);
-                [enc setStencilReferenceValue:p.gpu->stencil];
+                state.stencilReference(p.gpu->stencil);
                 drawParticles(enc, p, particleVertices, stats);
                 break;
             }
@@ -1056,10 +1059,10 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     // (crackDirt.fx's USE_DEPTHBIAS is never defined, and the exe's only depth-bias writes are
     // the shadow maps', 0x5A8A00). They sit a few millimetres off their surfaces, which the
     // per-draw worldViewProj keeps resolvable.
-    [enc setDepthStencilState:depthDecal];
+    state.depthStencil(depthDecal);
     for (const DrawItem& d : decals) {
         if (!visible(frustum, d)) continue;
-        [enc setRenderPipelineState:decalPipelines[d.material->decalBlend][d.material->decalTargets]];
+        state.pipeline(decalPipelines[d.material->decalBlend][d.material->decalTargets]);
         drawItem(enc, d, stats, true);
     }
     // The run-time objects' CrackDirt layers (visual_items.mm: the zombies' hair bands and beards),
@@ -1072,7 +1075,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             if (!capture) logItemDraw(d, "decal", frustum);
             if (!visible(frustum, d)) continue;
             const u32 b = d.material->decalBlend, t = d.material->decalTargets;
-            [enc setRenderPipelineState:d.palette ? decalPipelinesSkinned[b][t] : decalPipelines[b][t]];
+            state.pipeline(d.palette ? decalPipelinesSkinned[b][t] : decalPipelines[b][t]);
             drawVisualItem(enc, d, stats, true, gw, gh);
         }
     }
