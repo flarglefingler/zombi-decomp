@@ -1,11 +1,25 @@
 #include "fire/display_list/display_object.h"
 
 #include <cmath>
+#include <cstdlib>
 
 #include "fire/as/stage_object.h"
 #include "fire/dps_registry.h"
 
 namespace fire {
+
+// Deviation 13 (docs/deviations.md): the exe's _alpha setter (0xAFDAE0 case 6) sets the node's +0xDC bit 0, and
+// 0xADE520 then drops every later PlaceObject move of it, so a clip whose timeline moves a child per frame and
+// whose script sets that child's _alpha each update (the lockpick's rings: mc_complete, hud.applications.lockpick.
+// LockRing.update) shows the child where the first goto left it. [I] The script's _alpha locks the colour
+// transform only; ZD_FIRE_ALPHA_LOCKS_PLACEMENT=1 gives the exe's rule back.
+void DisplayObject::markAlphaScripted() {
+    static const bool exeRule = std::getenv("ZD_FIRE_ALPHA_LOCKS_PLACEMENT") != nullptr;
+    if (exeRule)
+        scripted_ = true;
+    else
+        alphaScripted_ = true;
+}
 
 DisplayObject::~DisplayObject() {
     if (scriptObject_) scriptObject_->detach();

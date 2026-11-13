@@ -70,6 +70,12 @@ public:
     // longer change the object (AVM1's rule)
     void markScripted() { scripted_ = true; }
     bool scripted() const { return scripted_; }
+    // _alpha set by a script, a tween or the interface. The exe's setter (0xAFDAE0 case 6) sets the same
+    // +0xDC bit 0 as the others, which makes 0xADE520 drop every later PlaceObject move of the node, its
+    // matrix included; here [I] it locks the colour transform alone (docs/deviations.md 13), unless
+    // ZD_FIRE_ALPHA_LOCKS_PLACEMENT is set (then it is markScripted, the exe's rule).
+    void markAlphaScripted();
+    bool alphaScripted() const { return alphaScripted_; }
 
     // Set by the parent
     void place(MovieClip* parent, i32 depth) {
@@ -135,6 +141,7 @@ private:
     u8 blendMode_ = 0;
     bool visible_ = true;
     bool scripted_ = false;
+    bool alphaScripted_ = false;
     bool placedByScript_ = false;
     u32 placeFrame_ = 0;
 

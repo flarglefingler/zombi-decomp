@@ -29,6 +29,9 @@ public:
 
     size_t zd_Pin() const { return pin_; }
     f32 zd_Goal() const { return pin_ < goals_.size() ? goals_[pin_].centre : 0; }
+    f32 zd_Angle() const { return angle_; }
+    f32 zd_Tolerance() const { return pin_ < goals_.size() ? goals_[pin_].high - goals_[pin_].centre : 0; }
+    f32 zd_Blend() const { return pointerBlend_; }
 
 private:
     struct Sequence {

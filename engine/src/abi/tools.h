@@ -530,6 +530,8 @@ struct zd_DrcInfo {
     // Read-only lock minigame state for --drc.
     i32 pickingPin = -1, keypadDigits = -1;
     f32 pickingGoal = 0;
+    // The pick's angle (+0x1F4), the current pin's tolerance (goal -/+) and the mouse/stick blend (+0x1E8), for --drc
+    f32 pickingAngle = 0, pickingTolerance = 0, pickingBlend = 0;
     bool keypadAccepted = false;
     struct Entry {
         i32 type = -1, count = 0;
