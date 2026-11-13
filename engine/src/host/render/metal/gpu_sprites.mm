@@ -176,8 +176,7 @@ id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<k3d
     if (std::getenv("ZD_LOG_GPU_SPRITES"))
         LOG_INFO("gpu sprites: %zu draws, %zu sprites, clock %.3f", draws.size(), sprites.size(), clock);
     if (sprites.empty()) return nil;
-    return [device newBufferWithBytes:sprites.data() length:sprites.size() * sizeof(k3d::SpriteRecord)
-                             options:MTLResourceStorageModeShared];
+    return frameBuffers.take(device, shFrameStamp, sprites.data(), sprites.size() * sizeof(k3d::SpriteRecord));
 }
 
 }  // namespace render

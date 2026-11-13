@@ -1,6 +1,7 @@
 // The forward pass (the transparency list): BasicRabbids and SplashRabbids draws, their forward
 // lights and the refraction copies.
 #include "render/metal/renderer_impl.h"
+#include "render/metal/encoder_state.h"
 
 #include <unordered_map>
 
@@ -80,11 +81,12 @@ void Renderer::Impl::bindSfx(id<MTLRenderCommandEncoder> enc, const SfxMaterial&
     [enc setVertexBytes:&u length:sizeof(u) atIndex:2];
     [enc setFragmentBytes:&u length:sizeof(u) atIndex:2];
     id<MTLTexture> tex[7] = {m.diffuse, m.normal, m.encoded, m.refract1, m.refract2, copy ? copy : white, lightmap ? lightmap : white};
-    for (int i = 0; i < 7; i++) [enc setFragmentTexture:tex[i] atIndex:i];
+    EncoderState& state = EncoderState::of(enc);
+    for (int i = 0; i < 7; i++) state.fragmentTexture(tex[i], i);
     // The diffuse's own address modes (0x54D430; the one shipped user is the burner halo's mirrored arc,
     // VFX_Fire_GazFlameHalo_01_DA): every draw sets its state, as the next draw may not have one
-    [enc setFragmentSamplerState:m.diffuseSampler ? m.diffuseSampler : sampler atIndex:0];
-    for (int k = 0; k < 2; k++) [enc setFragmentTexture:forwardEnvMap(u.lightCounts[2 + k]) atIndex:8 + k];
+    state.fragmentSampler(m.diffuseSampler ? m.diffuseSampler : sampler, 0);
+    for (int k = 0; k < 2; k++) state.fragmentTexture(forwardEnvMap(u.lightCounts[2 + k]), 8 + k);
 }
 
 // A forward draw's BOX_ENV0/1 cubemap: its environment light's this frame (light index + 1).
@@ -112,6 +114,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
                                    const std::vector<EffectDraw>& effectDraws, id<MTLBuffer> effectVertices,
                                    const std::vector<GpuSpriteDraw>& spriteDraws, id<MTLBuffer> spriteVertices,
                                    FrameStats& stats) {
+    frameBuffers.attach(shFrameStamp, cb);  // the buffers this frame made are free again once it completes
     struct Entry {
         const DrawItem* item;
         const ParticleDraw* particles;
@@ -263,17 +266,20 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         p.depthAttachment.loadAction = MTLLoadActionLoad;
         p.depthAttachment.storeAction = MTLStoreActionStore;  // the post chain reads depth
         enc = beginPass(cb, p, target == hdrRT ? "forward" : "forward: refraction copy");
-        [enc setCullMode:MTLCullModeNone];
+        EncoderState& state = EncoderState::of(enc);
+        state.cullMode(MTLCullModeNone);
         [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
         [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
-        [enc setVertexBuffer:frameLights offset:0 atIndex:3];
-        [enc setFragmentSamplerState:sampler atIndex:0];
-        [enc setFragmentSamplerState:clampSampler atIndex:1];  // samp_BackBufferCopy (mgr+0x141C, bilinear)
-        [enc setFragmentTexture:sceneDepthRT atIndex:7];
+        state.vertexBuffer(frameLights, 0, 3);
+        state.fragmentSampler(sampler, 0);
+        state.fragmentSampler(clampSampler, 1);  // samp_BackBufferCopy (mgr+0x141C, bilinear)
+        state.fragmentTexture(sceneDepthRT, 7);
     };
     begin(hdrRT, MTLLoadActionLoad);
     // The list's depth state for a draw (0x5A6200): the pass's state 1 (LESSEQUAL, no writes, 0x4C96C0) for a
     // draw record whose mask has 0x4000, else its state 0 (compares ALWAYS, no writes)
+    // The encoder's remembered state (a new pass, `begin`, is a new encoder: the cache starts empty)
+    auto st = [&]() -> EncoderState& { return EncoderState::of(enc); };
     auto depthStateOf = [&](const DrawItem* d) { return d && !d->depthTest ? depthAlways : depthDecal; };
     for (const Entry& en : entries) {
         if (en.sprites) {
@@ -281,23 +287,23 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             // extrusion corners and quad indices, 0x481F00), with the list's depth state
             if (debug.noParticles) continue;
             const GpuSpriteDraw& g = *en.sprites;
-            [enc setDepthStencilState:depthDecal];
-            [enc setRenderPipelineState:gpuSpritePass[g.blend]];
-            [enc setVertexBuffer:spriteVertices offset:g.first * sizeof(k3d::SpriteRecord) atIndex:0];
+            st().depthStencil(depthDecal);
+            st().pipeline(gpuSpritePass[g.blend]);
+            st().vertexBuffer(spriteVertices, g.first * sizeof(k3d::SpriteRecord), 0);
             [enc setVertexBytes:&g.uniforms length:sizeof(g.uniforms) atIndex:2];
             [enc setFragmentBytes:&g.uniforms length:sizeof(g.uniforms) atIndex:2];
-            [enc setFragmentTexture:g.diffuse ? g.diffuse : white atIndex:0];
+            st().fragmentTexture(g.diffuse ? g.diffuse : white, 0);
             [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:g.count * 6];
             stats.drawCalls++;
             continue;
         }
         if (en.trail) {
             if (debug.noSfx) continue;
-            [enc setDepthStencilState:depthDecal];
-            [enc setRenderPipelineState:trailPass];
-            [enc setVertexBuffer:trailVertices offset:0 atIndex:0];
+            st().depthStencil(depthDecal);
+            st().pipeline(trailPass);
+            st().vertexBuffer(trailVertices, 0, 0);
             [enc setVertexBytes:&en.trail->uniforms length:sizeof(en.trail->uniforms) atIndex:2];
-            [enc setFragmentTexture:en.trail->diffuse ? en.trail->diffuse : white atIndex:0];
+            st().fragmentTexture(en.trail->diffuse ? en.trail->diffuse : white, 0);
             [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:en.trail->first vertexCount:en.trail->count];
             stats.drawCalls++;
             continue;
@@ -307,33 +313,37 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             const SfxMaterial& m = *en.effect->material->sfx;
             const ForwardLights fl = m.lit ? pickForwardLights(en.effect->center, 1.0f, 0xFF) : ForwardLights{};
             const SfxUniforms u = sfxUniforms(m, en.effect->uniforms, fl, viewFog);
-            [enc setDepthStencilState:depthDecal];
-            [enc setRenderPipelineState:psfxForward[std::min(m.p.blendMode, 4u)]];
+            st().depthStencil(depthDecal);
+            st().pipeline(psfxForward[std::min(m.p.blendMode, 4u)]);
             bindSfx(enc, m, u, nil, nil);
-            [enc setVertexBuffer:effectVertices offset:0 atIndex:0];
+            st().vertexBuffer(effectVertices, 0, 0);
             [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:en.effect->first vertexCount:en.effect->count];
             stats.drawCalls++;
             continue;
         }
         if (en.item && en.item->material->projector) {  // a run-time item's Projector layer
             drawProjector(enc, *en.item, cam, stats);
+            // (it sets the pipeline, depth state and textures on the encoder itself: projector_material.mm)
+            st().forgetPipeline();
+            st().forgetFragmentBindings();
+            st().forgetVertexBuffers(kSkinVertexSlots);
             continue;
         }
         if (en.item && !en.item->material->sfx) {  // BasicRabbids, VertexTransparency, SelfIllum
-            [enc setDepthStencilState:depthStateOf(en.item)];  // the list's default (0x4C96C0): LESSEQUAL, no depth writes
+            st().depthStencil(depthStateOf(en.item));  // the list's default (0x4C96C0): LESSEQUAL, no depth writes
             // (a run-time item's skinned layer through FW_vs_Main_Skinning, visual_items.mm)
             const u32 b = en.item->material->blendMode;
             const GpuMaterial& mat = *en.item->material;
-            [enc setRenderPipelineState:mat.selfIllum ? selfIllumPass
+            st().pipeline(mat.selfIllum ? selfIllumPass
                 : mat.vertexTransparency ? (mat.vertexNoLighting ? vertexNoLightingPass : vertexTransparencyPass)
-                : (en.item->palette ? forwardBasicSkinned[b] : forwardBasic[b])];
+                : (en.item->palette ? forwardBasicSkinned[b] : forwardBasic[b]));
             DrawItem d = *en.item;
             if (mat.vertexTransparency && !mat.vertexNoLighting)
                 setForwardLights(d.uniforms, pickForwardLightsFor(d), false);
             else if (litForward(d))
                 setForwardLights(d.uniforms, pickForwardLightsFor(d),
                                  d.material->forwardFlags & k3d::BasicRabbidsFlags::kBoxEnv);
-            for (int k = 0; k < 2; k++) [enc setFragmentTexture:forwardEnvMap(d.uniforms.forwardCounts[2 + k]) atIndex:8 + k];  // BOX_ENV0/1
+            for (int k = 0; k < 2; k++) st().fragmentTexture(forwardEnvMap(d.uniforms.forwardCounts[2 + k]), 8 + k);  // BOX_ENV0/1
             // a run-time item's: its depth range and its skinning (drawVisualItem); the scene's
             // draws have neither
             drawVisualItem(enc, d, stats, true, u32(hdrRT.width), u32(hdrRT.height));
@@ -361,10 +371,10 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
                 if (d.maxZ < 1.0f)
                     [enc setViewport:(MTLViewport){0, 0, double(hdrRT.width), double(hdrRT.height), 0, double(d.maxZ)}];
                 if (d.palette) {
-                    [enc setVertexBuffer:d.mesh->blend offset:0 atIndex:5];  // include/OpGeom.h kSkinBlendBuffer
-                    [enc setVertexBuffer:d.palette offset:0 atIndex:6];      // kSkinPaletteBuffer
+                    st().vertexBuffer(d.mesh->blend, 0, kSkinBlendSlot);
+                    st().vertexBuffer(d.palette, 0, kSkinPaletteSlot);
                 }
-                drawIndexed(enc, d, stats);
+                drawIndexedCached(enc, d, stats);
                 if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(hdrRT.width), double(hdrRT.height), 0, 1}];
             } else {
                 drawParticles(enc, *en.particles, particleVertices, stats);
@@ -375,34 +385,34 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             [enc endEncoding];
             begin(copyRT, copyCleared ? MTLLoadActionLoad : MTLLoadActionClear);
             copyCleared = true;
-            [enc setRenderPipelineState:en.item ? sfxCopy : psfxCopy];
-            [enc setDepthStencilState:depthLessEqualWrite];
+            st().pipeline(en.item ? sfxCopy : psfxCopy);
+            st().depthStencil(depthLessEqualWrite);
             bindSfx(enc, m, u, lightmap, hdrRT);
             draw();
             [enc endEncoding];
             begin(hdrRT, MTLLoadActionLoad);
             if (m.onlyRefract) {
-                [enc setRenderPipelineState:en.item ? sfxOnlyRefract : psfxOnlyRefract];
+                st().pipeline(en.item ? sfxOnlyRefract : psfxOnlyRefract);
             } else {
-                [enc setRenderPipelineState:en.item ? sfxForward[0] : psfxForward[0]];
+                st().pipeline(en.item ? sfxForward[0] : psfxForward[0]);
             }
-            [enc setDepthStencilState:depthStateOf(en.item)];
+            st().depthStencil(depthStateOf(en.item));
             bindSfx(enc, m, u, lightmap, copyRT);
             draw();
             continue;
         }
         const u32 b = std::min(m.p.blendMode, 4u);
-        [enc setRenderPipelineState:en.item ? (en.item->palette ? sfxForwardSkinned[b] : sfxForward[b]) : psfxForward[b]];
-        [enc setDepthStencilState:depthStateOf(en.item)];  // the list's default: LESSEQUAL, no depth writes
+        st().pipeline(en.item ? (en.item->palette ? sfxForwardSkinned[b] : sfxForward[b]) : psfxForward[b]);
+        st().depthStencil(depthStateOf(en.item));  // the list's default: LESSEQUAL, no depth writes
         bindSfx(enc, m, u, lightmap, nil);
         draw();
     }
     // The shafts' render instance, appended after the sort so it draws last (0x4C8DC0)
     if (shaftsThisFrame) {
-        [enc setRenderPipelineState:shaftComposite];
-        [enc setDepthStencilState:depthAlways];
-        [enc setFragmentTexture:shaftRT atIndex:0];
-        [enc setFragmentSamplerState:clampSampler atIndex:0];
+        st().pipeline(shaftComposite);
+        st().depthStencil(depthAlways);
+        st().fragmentTexture(shaftRT, 0);
+        st().fragmentSampler(clampSampler, 0);
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     }
     [enc endEncoding];

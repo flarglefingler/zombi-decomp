@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "fire/render_device.h"
+#include "render/metal/frame_buffers.h"
 
 namespace fire {
 class Player;
@@ -20,15 +21,21 @@ namespace render {
 
 class FirePass : public fire::RenderDevice {
 public:
-    // library: shaders/material/G0/basic_Rendering's; textures: a .tex by key, uploaded as stored
-    FirePass(id<MTLDevice> device, id<MTLLibrary> library, std::function<id<MTLTexture>(u32)> textures);
+    // library: shaders/material/G0/basic_Rendering's; textures: a .tex by key, uploaded as stored;
+    // buffers: where the displays' vertices go (recycled once the frame's command buffer completes)
+    FirePass(id<MTLDevice> device, id<MTLLibrary> library, std::function<id<MTLTexture>(u32)> textures,
+             FrameBuffers& buffers);
     ~FirePass() override;
 
     // The player's display over the target (the frame's output, w x h), in the command buffer, in
     // a view's rectangle of it (CAM_ViewRectSet's x, y, width, height; {0, 0, 1, 1} the whole)
     // `ratio` is the game's screen ratio, which sets the display's size (fire::zd_FireDisplaySize)
+    // `frame` is the renderer's frame (FrameBuffers). The players of one loop of encode()s share a render
+    // pass where the stencil's clear can't be seen (a display whose first draws use no stencil), so a pass
+    // stays open after encode() until finish(), which the caller calls before it encodes anything else.
     void encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32 h, u32 ratio, fire::Player& player,
-                const f32 rect[4], const f32* clip);
+                const f32 rect[4], const f32* clip, u64 frame);
+    void finish();
 
     // fire::RenderDevice
     void displaySize(u32& width, u32& height) const override;
@@ -58,6 +65,7 @@ private:
     void flush();
 
     id<MTLDevice> device_;
+    FrameBuffers& buffers_;
     id<MTLLibrary> library_;
     std::function<id<MTLTexture>(u32)> textures_;
     std::map<u32, id<MTLRenderPipelineState>> pipelines_;
@@ -70,6 +78,10 @@ private:
 
     // the frame's pass and the display being recorded, encoded at EndDisplay
     id<MTLCommandBuffer> cb_ = nil;
+    u64 frame_ = 0;
+    // The render pass open for the frame's displays (finish() ends it) and the target it draws into
+    id<MTLRenderCommandEncoder> encoder_ = nil;
+    id<MTLTexture> encoderTarget_ = nil;
     // The view's rectangle in the target's pixels (0x48CDA0: each edge round(size x r + 0.5)), left,
     // top, width, height
     u32 rect_[4] = {0, 0, 0, 0};
