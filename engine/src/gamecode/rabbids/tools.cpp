@@ -27,6 +27,7 @@
 #include "rabbids/class_registration.h"
 #include "rabbids/scripts/sequencer_ld.h"
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/drc/cctv/app_cctv.h"
 #include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/inventory/inventory.h"
@@ -877,6 +878,21 @@ public:
             if (m->zd_Sewer(i)) out.sewers |= 1u << i;
             if (m->zd_ShelterFlag(i)) out.shelters |= 1u << i;
         }
+        return out;
+    }
+    zd_CctvInfo zd_CctvGet() override {
+        zd_CctvInfo out;
+        const DRCManager* d = DRCManager::instance();
+        const auto* app = d ? dynamic_cast<const APP_CCTV*>(d->applicationAt(27)) : nullptr;
+        if (!app) return out;
+        out.present = true;
+        out.on = app->on();
+        out.lettersUnlocked = app->lettersUnlocked();
+        out.category = app->category();
+        out.ward = app->ward();
+        out.row = app->row();
+        out.popup = app->popup();
+        app->pictoFrames(out.pictoFrames);
         return out;
     }
     bool zd_ShortcutDiscover(i32 shortcutId) override {

@@ -22,6 +22,14 @@ public:
     void activeSet(bool on) override;
     void lettersUnlock();
     bool closeAsked() const { return closeAsked_; }
+    // The tools' view (zd_CctvInfo): the filter, the ward, the row, the popup, the Letters of Dee, and the
+    // frame of the pictos (all, guns, ammunition, supplies, Letters of Dee)
+    i32 category() const { return category_; }
+    i32 ward() const { return i32(ward_); }
+    i32 row() const { return i32(row_); }
+    i32 popup() const { return popup_; }
+    bool lettersUnlocked() const { return lettersUnlocked_; }
+    void pictoFrames(i32 (&out)[5]) const;
 
 private:
     enum Clip : size_t {
@@ -54,7 +62,7 @@ private:
     size_t row_ = 0; // +0x160
     f32 rowMoveTimer_ = 0, wardMoveTimer_ = 0; // +0x164, +0x168
     i32 popup_ = -1;   // +0x15C
-    i32 category_ = -1; // +0x158: all, or 0 various, 1 ammo, 2 weapons, 4 letters
+    i32 category_ = -1; // +0x158: all (the summary), or 0 guns, 1 ammunition, 2 supplies, 4 the Letters of Dee
     bool closeAsked_ = false; // +0x155
     bool lettersUnlocked_ = false; // +0x1C9
     std::array<bool, 4> listBack_{{true, true, true, true}};  // +0x1C4..+0x1C7 (the constructor, 0x10228B5E): moving back

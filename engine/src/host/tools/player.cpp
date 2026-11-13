@@ -3,7 +3,7 @@
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame[,capacityMax]]]
-//           [--drc-level level,frame] [--scanner] [--scanner-channels] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--shortcut id,frame]
+//           [--drc-level level,frame] [--scanner] [--scanner-channels] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--cctv] [--shortcut id,frame]
 //           [--workbench NAME]
 //           [--splashes] [--particles name] [--sound-watch set] [--sound-spans set[,set...]] [--shakes]
 //           [--script-methods] [--script-classes]
@@ -136,6 +136,9 @@
 // precision's and capacity's, 1 available, 2 can't, 3 on, 4 being fitted; each kit as
 // index:type count available), and the weapon in hand (its type, its perks' bits, its damage, timer,
 // opening angles, capacity and clip).
+// --cctv prints the Safe House CCTV application (27) whenever its state changes: open, the Letters of Dee
+// unlocked, the category filter (-1 the summary, 0 guns, 1 ammunition, 2 supplies, 4 the Letters of Dee), the
+// ward, the row, the popup, and the frames of the five pictos (docs/gameplay/flow/macro_map.md 9).
 // --macro-map prints the GamePad's macro map (application 24) whenever its state changes: travel,
 // quick view, travel chosen, the popup and its choice, the current place, the selection, the
 // destination, the levels' visited, sewer and shelter flags (a bit each), the shelter and the scroll
@@ -423,6 +426,7 @@ int headlessMain(int argc, char** argv) {
     std::vector<ItemGive> drcLevels;  // --drc-level level,frame (the type the level)
     std::vector<ItemGive> shortcuts;  // --shortcut id,frame (the type the shortcut's id)
     bool macroMapLog = false;         // --macro-map
+    bool cctvLog = false;             // --cctv
     std::string workbenchName;        // --workbench
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
@@ -985,6 +989,8 @@ int headlessMain(int argc, char** argv) {
             shortcuts.push_back(g);
         } else if (a == "--macro-map") {
             macroMapLog = true;
+        } else if (a == "--cctv") {
+            cctvLog = true;
         } else if (a == "--workbench") {
             workbenchName = value();
         } else if (a == "--give-item") {
@@ -1803,6 +1809,21 @@ int headlessMain(int argc, char** argv) {
         if (line == drcLast) return;
         drcLast = line;
         std::printf("%6u %7.3f drc %s\n", frame, frame * dt, line.c_str());
+    };
+    // --cctv: a line whenever the CCTV application's (27) state changes: open, filter, ward, row, popup, and
+    // the pictos' frames (all, guns, ammunition, supplies, Letters of Dee; 1 lit, 2 off)
+    std::string cctvLast;
+    auto cctvCheck = [&](u32 frame) {
+        if (!cctvLog) return;
+        const zd_CctvInfo c = player.cctv();
+        const std::string line =
+            !c.present ? std::string("none")
+                       : core::format("on %d letters %d | filter %d ward %d row %d popup %d | pictos %d %d %d %d %d", int(c.on),
+                                      int(c.lettersUnlocked), c.category, c.ward, c.row, c.popup, c.pictoFrames[0],
+                                      c.pictoFrames[1], c.pictoFrames[2], c.pictoFrames[3], c.pictoFrames[4]);
+        if (line == cctvLast) return;
+        cctvLast = line;
+        std::printf("%6u %7.3f cctv %s\n", frame, frame * dt, line.c_str());
     };
     // --macro-map: a line whenever the GamePad's macro map's state changes
     std::string macroMapLast;
@@ -3015,6 +3036,7 @@ int headlessMain(int argc, char** argv) {
         drcCheck(frame);
         scoreCheck(frame);
         macroMapCheck(frame);
+        cctvCheck(frame);
         workbenchCheck(frame);
         mouseCheck(frame);
         displaysCheck(frame);
