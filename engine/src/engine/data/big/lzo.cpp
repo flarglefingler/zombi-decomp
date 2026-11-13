@@ -42,6 +42,7 @@ public:
             u32 low = 0;  // byte whose low 2 bits give the trailing literal count
 
             if (state == State::Instruction) {
+                fast();
                 if (!byte(t)) return -1;
                 if (t < 16) {
                     size_t len = t;
@@ -137,19 +138,155 @@ private:
         }
     }
 
+    // Both copies below write whole 8 or 16-byte blocks when the buffers have the room for the overrun
+    // (the bytes past the run are written again by what follows, or lie past the stream's end within the
+    // capacity, which a caller that checks the length read ignores), and fall back to exact copies at the
+    // ends of the buffers. The decoded bytes are the same ones, in the same places.
+    static void copy16(u8* dst, const u8* src) {
+        u8 block[16];
+        std::memcpy(block, src, 16);
+        std::memcpy(dst, block, 16);
+    }
+
+    static void copy8(u8* dst, const u8* src) {
+        u8 block[8];
+        std::memcpy(block, src, 8);
+        std::memcpy(dst, block, 8);
+    }
+
+    // The same decoding for the common instructions, with the bounds checked once for a whole run of them
+    // instead of at each byte: while at least kFastIn input bytes and kFastOut output bytes are left, no
+    // instruction can read or write past either end, so it reads and writes unchecked (in blocks, as
+    // copy16 says). It starts and stops at an instruction boundary (the state `Instruction`) and does
+    // nothing the checked decoder wouldn't: whatever it doesn't take (a length that needs the extension
+    // bytes, a distance the output hasn't reached, the end-of-stream mark, the ends of the buffers) it
+    // leaves for the checked decoder, from the last boundary, which decodes the same bytes again.
+    static constexpr size_t kFastIn = 48, kFastOut = 100;
+
+    void fast() {
+        for (;;) {
+            if (size_t(ipEnd_ - ip_) <= kFastIn || size_t(opEnd_ - op_) <= kFastOut) return;
+            const u8* ip = ip_;
+            u8* op = op_;
+            u32 t = *ip++;
+            u32 low;
+            if (t < 16) {  // a literal run of t + 3 (t == 0: extended, left to the checked decoder)
+                if (t == 0) return;
+                const size_t len = size_t(t) + 3;
+                copy16(op, ip);
+                if (len > 16) copy16(op + 16, ip + 16);
+                op += len;
+                ip += len;
+                t = *ip++;
+                if (t < 16) {  // after literals: a 3-byte match, 0x801 on
+                    const u32 b = *ip++;
+                    if (!fastMatch(op, 0x801 + (t >> 2) + (b << 2), 3)) return;
+                    low = t;
+                    goto trailing;
+                }
+            }
+            for (;;) {  // t >= 16, or a 2-byte match after a match
+                size_t dist, len;
+                if (t >= 64) {
+                    const u32 b = *ip++;
+                    dist = 1 + ((t >> 2) & 7) + (b << 3);
+                    len = (t >> 5) + 1;
+                    low = t;
+                } else if (t >= 32) {
+                    len = t & 31;
+                    if (len == 0) return;
+                    const u32 b0 = *ip++, b1 = *ip++;
+                    dist = 1 + (b0 >> 2) + (b1 << 6);
+                    len += 2;
+                    low = b0;
+                } else if (t >= 16) {
+                    len = t & 7;
+                    if (len == 0) return;
+                    const u32 b0 = *ip++, b1 = *ip++;
+                    dist = (size_t(t & 8) << 11) + (b0 >> 2) + (b1 << 6);
+                    if (dist == 0) return;  // the end of the stream
+                    dist += 0x4000;
+                    len += 2;
+                    low = b0;
+                } else {
+                    const u32 b = *ip++;
+                    dist = 1 + (t >> 2) + (b << 2);
+                    len = 2;
+                    low = t;
+                }
+                if (!fastMatch(op, dist, len)) return;
+            trailing:
+                const u32 count = low & 3;
+                if (count == 0) break;
+                std::memcpy(op, ip, 4);
+                op += count;
+                ip += count;
+                t = *ip++;
+                if (size_t(ipEnd_ - ip) <= kFastIn || size_t(opEnd_ - op) <= kFastOut) return;
+            }
+            ip_ = ip;
+            op_ = op;
+        }
+    }
+
+    // One match of at most 33 bytes at `op` (advancing it), false when its distance reaches before the output
+    bool fastMatch(u8*& op, size_t dist, size_t len) {
+        if (dist > size_t(op - out_)) return false;
+        const u8* src = op - dist;
+        if (dist >= 16) {
+            copy16(op, src);
+            if (len > 16) copy16(op + 16, src + 16);
+            if (len > 32) copy16(op + 32, src + 32);
+        } else if (dist >= 8) {
+            for (size_t i = 0; i < len; i += 8) copy8(op + i, src + i);
+        } else if (dist == 1) {
+            std::memset(op, *src, len);
+        } else {
+            for (size_t i = 0; i < len; i++) op[i] = src[i];
+        }
+        op += len;
+        return true;
+    }
+
     bool literals(size_t n) {
         if (!have(n) || size_t(opEnd_ - op_) < n) return false;
-        std::memcpy(op_, ip_, n);
+        if (n <= 16 && size_t(ipEnd_ - ip_) >= 16 && size_t(opEnd_ - op_) >= 16) {
+            copy16(op_, ip_);
+        } else {
+            std::memcpy(op_, ip_, n);
+        }
         op_ += n;
         ip_ += n;
         return true;
     }
 
-    // A match may overlap its own output (distance < length), so copy byte by byte.
+    // A match may overlap its own output (distance < length): each byte read is one already written, so
+    // a copy in blocks of `dist` bytes or fewer keeps that order.
     bool copyMatch(size_t dist, size_t len) {
         if (dist == 0 || dist > size_t(op_ - out_) || size_t(opEnd_ - op_) < len) return false;
         const u8* src = op_ - dist;
-        for (size_t i = 0; i < len; i++) op_[i] = src[i];
+        const size_t room = size_t(opEnd_ - op_);
+        if (dist >= 16 && room >= len + 16) {
+            u8* dst = op_;
+            u8* const end = op_ + len;
+            do {
+                copy16(dst, src);
+                dst += 16;
+                src += 16;
+            } while (dst < end);
+        } else if (dist >= 8 && room >= len + 8) {
+            u8* dst = op_;
+            u8* const end = op_ + len;
+            do {
+                copy8(dst, src);
+                dst += 8;
+                src += 8;
+            } while (dst < end);
+        } else if (dist == 1) {
+            std::memset(op_, *src, len);
+        } else {
+            for (size_t i = 0; i < len; i++) op_[i] = src[i];
+        }
         op_ += len;
         return true;
     }

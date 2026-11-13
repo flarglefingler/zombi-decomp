@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <condition_variable>
 #include <deque>
 #include <memory>
@@ -29,6 +30,10 @@ public:
     std::shared_ptr<Source> open(u32 waveKey, const WaveFormat& format, bool loop);
 
     size_t activeStreams() const;
+    // A level state changed (SLib's reset, System::worldReinit): the resident waves the new state
+    // doesn't open again within kTrimDelay, and no voice plays, are let go (they load again from the
+    // archive, the same samples, when something opens them). Nothing is dropped when no thread runs.
+    void levelChanged();
     // Loads every pending resident wave and fills every stream before returning. Only for a
     // Streamer without its background thread (offline rendering and tests).
     void flush();
@@ -44,6 +49,9 @@ private:
     mutable std::mutex mutex_;
     std::condition_variable wake_;
     bool quit_ = false;
+    u64 generation_ = 0;                          // levelChanged's count; open() stamps a wave with it
+    std::chrono::steady_clock::time_point trimAt_;  // when the waves of an older generation are let go
+    bool trimPending_ = false;
     std::deque<std::pair<u32, std::shared_ptr<Pcm>>> loads_;
     std::unordered_map<u32, std::shared_ptr<Pcm>> resident_;
     std::vector<std::weak_ptr<StreamSource>> streams_;

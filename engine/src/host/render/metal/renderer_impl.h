@@ -19,6 +19,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "core/log.h"
@@ -757,10 +758,31 @@ struct Renderer::Impl {
     const k3d::Scene* warmScene = nullptr;
     u64 warmGeneration = 0;
     std::vector<u32> warmMeshes, warmLightmaps, warmMaterials;
-    size_t warmMeshAt = 0, warmLightmapAt = 0, warmMaterialAt = 0;
+    std::vector<u32> warmVisuals;  // Scene::kitVisuals: the .vii keys of the objects the gamecode spawns
+    std::vector<u32> warmKitMaterials;  // their parts' materials
+    size_t warmMeshAt = 0, warmLightmapAt = 0, warmMaterialAt = 0, warmVisualAt = 0, warmKitMaterialAt = 0;
+    const k3d::Scene* warmedScene = nullptr;  // the scene whose prewarm ran to its end (the next setScene)
+    void warmKitVisual(u32 viiKey, k3d::Assets& assets);  // (resources.mm)
+    void warmMaterial(u32 mtaKey, k3d::Assets& assets, bool kit = false);
     size_t warmSteps = 0;
     double warmMaxStepMs = 0;
     GpuMaterial fallbackMaterial;
+    // The resources of the level states before the current one (resource_sweep.mm): at the start of a
+    // new state's preparation everything cached is a candidate, what the state asks for in the
+    // meantime is struck off, and some frames after the state runs what no draw holds is let go
+    struct SweepCandidates {
+        std::unordered_set<u64> materials;  // by materials' key
+        std::unordered_set<u32> meshes, skinnedMeshes, textures;
+    } sweepCandidates;
+    const k3d::Scene* sweepScene = nullptr;  // the scene whose preparation began a sweep (not yet set)
+    bool sweepArmed = false;
+    u32 sweepFrames = 0;  // frames since the state was set
+    void sweepBegin(const k3d::Scene& scene, k3d::Assets& assets);
+    void sweepKeepMesh(u32 key) { sweepCandidates.meshes.erase(key); }
+    void sweepKeepMaterial(u32 mtaKey, int layer) { sweepCandidates.materials.erase((u64(u32(layer)) << 32) | mtaKey); }
+    void sweepKeepTexture(u32 key) { sweepCandidates.textures.erase(key); }
+    void sweepStep();  // once a frame (advance)
+    void sweepRun();
     std::vector<DrawItem> opaque, mask, decals, blend, skies;
     std::vector<DrawItem> sfxOpaque;  // SplashRabbids blend mode 0 (tech_GBuffer)
     // The refraction list (view80+0x1244, pass bit 0x10): the K3D_material_Refraction layers
