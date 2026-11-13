@@ -1066,12 +1066,15 @@ const snd::SnlModifier* PlayerSession::music() const {
     return o ? dynamic_cast<const snd::SnlModifier*>(o->modifier(snd::kComponentMusic, 0)) : nullptr;
 }
 
-std::vector<k3d::LightItem> PlayerSession::lightItems() const { return objects_.lightItems(); }
-std::vector<k3d::VisualItem> PlayerSession::visualItems() const { return objects_.visualItems(); }
-std::vector<vfx::ParticleItem> PlayerSession::particleItems() const { return objects_.particleItems(); }
-std::vector<k3d::TrailItem> PlayerSession::trailItems() const { return objects_.trailItems(); }
-std::vector<const k3d::EffectModifier*> PlayerSession::effectItems() const { return objects_.effectItems(); }
-std::vector<eve::EventVideoFrame> PlayerSession::eventVideoFrames() const { return objects_.eventVideoFrames(); }
+const std::vector<k3d::LightItem>& PlayerSession::lightItems() const { return objects_.lightItems(); }
+const std::vector<k3d::VisualItem>& PlayerSession::visualItems() const { return objects_.visualItems(); }
+const std::vector<k3d::VisualItem>& PlayerSession::visualItems(u32 required, u32 excluded) const {
+    return objects_.visualItems(required, excluded);
+}
+const std::vector<vfx::ParticleItem>& PlayerSession::particleItems() const { return objects_.particleItems(); }
+const std::vector<k3d::TrailItem>& PlayerSession::trailItems() const { return objects_.trailItems(); }
+const std::vector<const k3d::EffectModifier*>& PlayerSession::effectItems() const { return objects_.effectItems(); }
+const std::vector<eve::EventVideoFrame>& PlayerSession::eventVideoFrames() const { return objects_.eventVideoFrames(); }
 
 bool PlayerSession::eventPlay(const big::Library& library, const std::string& object) {
     const u32 key = library.keyByName(object + ".obj");

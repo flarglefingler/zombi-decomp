@@ -295,13 +295,10 @@ std::pair<u32, u32> pcPlayerViewMasks(u32 captureDisplay = 0) {
     return {required, excluded};
 }
 
-std::vector<k3d::VisualItem> pcPlayerVisuals(const tools::PlayerSession& player, u32 captureDisplay = 0) {
-    auto items = player.visualItems();
+// The visual items the window's view takes, as the world keeps them (the items a view's masks reject aren't made)
+const std::vector<k3d::VisualItem>& pcPlayerVisuals(const tools::PlayerSession& player, u32 captureDisplay = 0) {
     const auto [required, excluded] = pcPlayerViewMasks(captureDisplay);
-    std::erase_if(items, [required, excluded](const k3d::VisualItem& item) {
-        return (item.viewportVisibility & required) != required || (item.viewportVisibility & excluded) != 0;
-    });
-    return items;
+    return player.visualItems(required, excluded);
 }
 
 // TIME (0x469930): the frame's dt, clamped to 0.1666661 s, and 1/60 on the first frame
@@ -613,7 +610,7 @@ public:
             renderer_.setEventVideoFrames(play_.player->eventVideoFrames());
             renderer_.setTextureProjectors(play_.player->textureProjectors());  // their marks
             renderer_.setRenderParams(play_.player->renderParams());  // the settings' sources and fades
-            const auto placements = play_.player->placements();
+            const auto& placements = play_.player->placements();
             particles_.placeObjects(placements);
             renderer_.setObjectPlacements(placements);  // the doors and their children
         }

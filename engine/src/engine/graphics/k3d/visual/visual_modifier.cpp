@@ -223,6 +223,17 @@ bool VisualModifier::zd_BindingBone(i32 rank, core::Mat4& bone, core::Mat4& matr
 
 VisualItem VisualModifier::item() const {
     VisualItem it;
+    itemInto(it);
+    return it;
+}
+
+void VisualModifier::itemInto(VisualItem& it) const {
+    // The item as a new one is made, only its vectors' storage kept
+    std::vector<f32> palette = std::move(it.palette);
+    std::vector<MatAnimDraw> matAnims = std::move(it.matAnims);
+    it = VisualItem{};
+    it.palette = std::move(palette);
+    it.matAnims = std::move(matAnims);
     it.objectKey = objectKey();
     it.viiKey = fileKey();
     it.vi = vi_;
@@ -245,8 +256,9 @@ VisualItem VisualModifier::item() const {
         paletteBuild(binding_->map, binding_->skeleton->skeleton().invBind(), binding_->skeleton->renderOwners(), it.palette);
     }
     // vi +0xD4's instances, in their order (the renderer takes the first of an entry's, 0x4EAAA0)
-    for (const auto& [inst, sub] : matAnims_) it.matAnims.push_back(inst->draw(sub));
-    return it;
+    it.matAnims.resize(matAnims_.size());
+    size_t at = 0;
+    for (const auto& [inst, sub] : matAnims_) inst->drawInto(sub, it.matAnims[at++]);
 }
 
 }  // namespace k3d

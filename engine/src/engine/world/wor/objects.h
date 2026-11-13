@@ -2,6 +2,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -15,6 +16,7 @@
 #include "k3d/scene.h"
 #include "k3d/trail.h"
 #include "obj/game_object.h"
+#include "wor/object_lists.h"
 
 namespace ai {
 class ClassRegistrator;
@@ -42,6 +44,7 @@ namespace k3d { class RenderParamsManager; }
 namespace wor {
 
 class WorldCallbacks;
+class ObjectsCheck;
 
 class Objects {
 public:
@@ -69,6 +72,7 @@ public:
         sectors_ = sectors;
         activeSectors_.fill(0);
         sectorRefresh_ = true;
+        childPlacements_.clear();  // (the children's kept sectors were placed in the old ones)
     }
     // 0x602340 / 0x600E50: the actor's previous sector list is replaced after the spatial
     // query, with each old sector lowered and each new one and its active links raised.
@@ -189,8 +193,10 @@ public:
     // zd_KitObjectGet, docs/deviations.md T71)
     obj::GameObject* kitObject(u32 key) const;
     // The level objects the world runs, for the renderer (Renderer::setObjectPlacements): each one's
-    // matrix, sectors and the visuals that don't render, as the last flush left them.
-    std::vector<k3d::ObjectPlacement> placements() const;
+    // matrix, sectors and the visuals that don't render, as the last flush left them. The list is the
+    // world's own, kept between calls (its entries' vectors keep their capacity) and valid until the next
+    // call; a hierarchy child's sectors are kept while its matrix doesn't change.
+    const std::vector<k3d::ObjectPlacement>& placements() const;
     // Takes an object into the world (obj::GameObject::duplicate).
     obj::GameObject* add(std::unique_ptr<obj::GameObject> o);
     // A world's own modifiers (its .mdf list), the AI ones applied at start (header flag 1): their
@@ -294,19 +300,26 @@ public:
     // render state or volume changed (0x63E1E0), then hands them the render state's.
     void flush();
 
+    // The lists below are built from the world's per-kind lists of its modifiers (wor/object_lists.h) into
+    // vectors the world keeps between calls, valid until the next call of the same list: a caller that wants
+    // to keep one copies it.
+    //
     // The light items registered by the objects' light modifiers (k3d/light_modifier.h), in object
     // order. [I] The view collects them sector by sector (0x4A93C0); these objects are all in
     // sector 0 so far.
-    std::vector<k3d::LightItem> lightItems() const;
+    const std::vector<k3d::LightItem>& lightItems() const;
     // The visual items registered by the objects' visual modifiers (k3d/visual/visual_modifier.h), in
     // object order, with this frame's skin palettes: the first-person body's parts.
-    std::vector<k3d::VisualItem> visualItems() const;
+    const std::vector<k3d::VisualItem>& visualItems() const;
+    // Those a view takes: the items whose viewport bits (OBJ_SetViewportVisibility) have every bit of
+    // `required` and none of `excluded` (0x47D820's render-instance test), without making the others'.
+    const std::vector<k3d::VisualItem>& visualItems(u32 required, u32 excluded) const;
     // The particle systems registered by the objects' PAR modifiers (vfx/modifier.h), in object order:
     // the effects the gamecode duplicated.
-    std::vector<vfx::ParticleItem> particleItems() const;
-    std::vector<k3d::TrailItem> trailItems() const;
-    std::vector<const k3d::EffectModifier*> effectItems() const;
-    std::vector<eve::EventVideoFrame> eventVideoFrames() const;
+    const std::vector<vfx::ParticleItem>& particleItems() const;
+    const std::vector<k3d::TrailItem>& trailItems() const;
+    const std::vector<const k3d::EffectModifier*>& effectItems() const;
+    const std::vector<eve::EventVideoFrame>& eventVideoFrames() const;
     // [I] The K3D render's update of the objects' registered items (obj::Modifier::zd_RenderUpdate:
     // the particle systems' steps, 0x538420; the material animations' layers, 0x529FF0 -> 0x52A470),
     // once a frame after the flush, with the frame's dt; first the render list's material-animation
@@ -334,6 +347,9 @@ public:
     // The objects in the world, in the order they came in (the physics queries' stand-in reads the
     // run-time objects' MOTION bodies, physics/queries.h)
     const std::vector<std::unique_ptr<obj::GameObject>>& all() const { return objects_; }
+    // An object's modifier list changed (obj::GameObject::modifierInsert, zd_MdfCopiesRemove): the per-kind
+    // lists (wor/object_lists.h) are built again at the next sweep
+    void modifiersChanged() { lists_.invalidate(); }
 
     // 0x632A60: the object is destroyed (a table's shape objects when the shape changes); the
     // world drops it at the next flush. Its reference (OBJ_ObjRefGet) resolves to null from now on.
@@ -371,6 +387,14 @@ private:
     void levelInit(obj::GameObject& o);
     // 0x63E1E0; `changes`: from the flush, which hands the modifiers 0x101 when the sectors changed.
     void place(obj::GameObject& o, bool changes = false) const;
+    // The visual items of the shown visuals, into `out`, kept between calls; `filtered`: only the items a view with
+    // those viewport masks takes
+    void visualItemsInto(std::vector<k3d::VisualItem>& out, bool filtered, u32 required, u32 excluded) const;
+    // A hierarchy child's matrix in its father's (a level object not run by the world follows its father as the
+    // scene's draw does): the father's own, or his father's by the scene's file hierarchy; none for a loop or a
+    // missing father. Kept for the call placements() is making (hierarchySlots_)
+    std::optional<core::Mat4> hierarchyWorld(const k3d::SceneAiObject& child) const;
+    friend class ObjectsCheck;
 
     const big::Library& library_;
     navigation::EditorImplementation* navigationEditor_ = nullptr;
@@ -387,6 +411,31 @@ private:
     // list. Reapply that list at its next ViD_SectoUpdateApply even when the indices agree.
     bool sectorRefresh_ = false;
     std::vector<obj::GameObject*> level_;  // the level objects loadLevel and levelObject took in
+    // The per-kind lists of the objects' modifiers (object_lists.h), and what the sweeps build into: kept between
+    // calls so that a frame in which nothing changed allocates nothing
+    mutable ObjectLists lists_;
+    mutable std::vector<k3d::ObjectPlacement> placements_;
+    mutable std::vector<k3d::LightItem> lightItems_;
+    mutable std::vector<k3d::VisualItem> visualItems_, visualItemsView_;
+    mutable std::vector<vfx::ParticleItem> particleItems_;
+    mutable std::vector<k3d::TrailItem> trailItems_;
+    mutable std::vector<const k3d::EffectModifier*> effectItems_;
+    mutable std::vector<eve::EventVideoFrame> eventVideoFrames_;
+    // placements(): a placed object's hierarchy matrix is worked out once a call (its slot is the placed index of its
+    // key, placedIndex_; a stamp tells this call's), and a child's sectors are kept while its matrix is the same
+    struct HierarchySlot {
+        u32 stamp = 0;
+        bool visiting = false;
+        std::optional<core::Mat4> world;
+    };
+    mutable std::vector<HierarchySlot> hierarchySlots_;
+    mutable u32 hierarchyStamp_ = 0;
+    struct ChildPlacement {
+        bool valid = false;
+        core::Mat4 world;
+        k3d::SectorList sectors;
+    };
+    mutable std::vector<ChildPlacement> childPlacements_;  // by placed index
     std::vector<k3d::ObjectPlacement> gone_;  // the level objects destroyed: their scene draws, hidden
     const std::vector<k3d::SceneAiObject>* placed_ = nullptr;
     std::unordered_map<u32, size_t> placedIndex_;  // placed_'s first entry of each key, built once

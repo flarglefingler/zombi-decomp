@@ -12,7 +12,10 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import <ImageIO/ImageIO.h>
 
+#include <algorithm>
 #include <chrono>
+#include <cstring>
+#include <type_traits>
 #include <unordered_map>
 #include <utility>
 #include <fstream>
@@ -1464,9 +1467,20 @@ void Renderer::setRenderParams(const k3d::RenderParamsManager::View& view) {
     // 0x6A6940 consumes the source blocks' current settings, including MDF_Setf curves.
     // Loading the scene once must not freeze a world's RDP at its serialized values.
     if (!impl_->assets) return;
-    std::unordered_set<u32> updated;
+    // resolveSettings is a function of the block's settings (the assets and the options it reads don't change
+    // between two setViewSettings), so a block is resolved again only when its settings are not the bytes they were
+    // when it was last resolved (a bytewise compare of a trivially copyable struct can only call a block changed
+    // that wasn't, never the reverse)
+    static_assert(std::is_trivially_copyable_v<wor::RenderSettings>);
+    std::vector<u32>& updated = impl_->resolvedThisCall;
+    updated.clear();
     for (const auto* block : view.source) {
-        if (!block || !block->settings || !updated.insert(block->key).second) continue;
+        if (!block || !block->settings) continue;
+        if (std::find(updated.begin(), updated.end(), block->key) != updated.end()) continue;
+        updated.push_back(block->key);
+        auto [kept, fresh] = impl_->resolvedBlocks.try_emplace(block->key);
+        if (!fresh && std::memcmp(&kept->second, block->settings, sizeof(wor::RenderSettings)) == 0) continue;
+        std::memcpy(&kept->second, block->settings, sizeof(wor::RenderSettings));
         for (auto& source : impl_->sources)
             if (!source.volume && source.key == block->key)
                 source.settings = impl_->resolveSettings(*block->settings, *impl_->assets);

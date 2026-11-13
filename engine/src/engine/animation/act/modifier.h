@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <memory>
 
 #include "act/cur_signals.h"
@@ -75,6 +76,9 @@ private:
     skl::Modifier* skeleton_ = nullptr;  // +0xFEC
     CurSignals signals_;  // +0x10A4 (before the tree, whose anims cut theirs as they go)
     Tree tree_;
+    // apply()'s job result (edge::Matrix is 16 floats), kept between frames: no allocation a frame
+    std::vector<std::array<f32, 16>> jobLocals_, jobOwners_;
+    std::vector<core::Mat4> poseLocals_, poseOwners_;
 };
 
 }  // namespace act

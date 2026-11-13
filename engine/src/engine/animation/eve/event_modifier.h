@@ -69,6 +69,10 @@ public:
     // The frame time of the advance in progress (DAT_00D93A64, which the sound track's apply tests: eve/tracks/sound.h)
     f32 frameDt() const { return frameDt_; }
     std::vector<EventVideoFrame> videoFrames() const;
+    // Adds the frames videoFrames() gives to `out`; whether its list has video tracks at all (the file's, which never
+    // changes: an event without any gives no frames)
+    void videoFramesAppend(std::vector<EventVideoFrame>& out) const;
+    bool hasVideos() const { return !file_->videos.empty(); }
     // The object a track is bound to (0x6FE970): the event's own for index 0xFFFF or without
     // bindings; null for a binding that's gone
     obj::GameObject* targetObject(size_t track) const;
