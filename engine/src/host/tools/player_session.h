@@ -385,6 +385,8 @@ public:
     void playerPaf(u32 type, f32 damage, i32 f2C = 0, f32 fromDegrees = NAN) { tools_->zd_PlayerPafSend(type, damage, f2C, fromDegrees); }
     // ZOMBI --headless --zpaf: a paf from the player to the nearest zombie (abi/tools.h)
     bool zombiePaf(u32 type, f32 damage, i32 weaponType, i32 part) { return tools_->zd_ZombiePafSend(type, damage, weaponType, part); }
+    // ZOMBI --headless --zreset: the nearest zombie's reset, its special flags before and after in `text` (abi/tools.h)
+    bool zombieReset(char* text, i32 size) { return tools_->zd_ZombieReset(text, size); }
     bool objectPaf(zd_OBJ* object, u32 type, f32 damage, i32 weaponType, i32 part = -1) {
         return tools_->zd_ObjectPafSend(object, type, damage, weaponType, part);
     }

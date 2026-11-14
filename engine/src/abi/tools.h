@@ -834,6 +834,12 @@ public:
     // record of kind 1 and part `part` (none when −1): a test switch standing in for a weapon's
     // hit (ZOMBI --headless --zpaf). False without a zombie.
     virtual bool zd_ZombiePafSend(u32 type, f32 damage, i32 weaponType, i32 part) = 0;
+    // The reset of the living zombie nearest to the player (its actor's vt+0x10, 0x1009B940), which the
+    // DLL runs when an object is made and again when a world is reinitialised, never on a zombie that
+    // is playing: a test switch (ZOMBI --headless --zreset). `text` gets the special flags (explosive,
+    // spitter, super, evolved, screamer, armour, doctor, rage, hit, the phases' loop) before and after.
+    // False without a zombie.
+    virtual bool zd_ZombieReset(char* text, i32 size) = 0;
     // A paf of `type`, `damage` and `weaponType` sent from the player to an object's rank-0
     // modifier, at the object's position along the player's sight, with no body-part record: a
     // test switch standing in for a hit on a prop (ZOMBI --headless --opaf). False without the player or

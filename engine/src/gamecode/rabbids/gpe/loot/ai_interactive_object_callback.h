@@ -111,6 +111,12 @@ public:
     const InteractiveCallback& enterCallback() const { return *enter_; }
     const InteractiveCallback& exitCallback() const { return *exit_; }
     void bodyDetached();  // 0x10096850: restore ordinary body-search generics after decapitation
+    // 0x100994A0 (a zombie hung by a rope): both callbacks' saved action (vt+0xFC) the water search's
+    // pair, 0x1000027 (the enter's, +0x68) and 0x1000028 (the exit's, +0x2D8)
+    void hangedBodySet() {
+        enter_->savedActionSet(0x1000027);
+        exit_->savedActionSet(0x1000028);
+    }
     // 0x10098800 (a body's, every update): both callbacks' bases (+0x228, +0x21C) set, no longer
     // the object's (+0x5AC cleared)
     void basesSet(core::Vec3 position, core::Vec3 direction) {
