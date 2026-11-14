@@ -200,10 +200,34 @@ The Bunker injection and evacuation lists use type-17 animation tracks.
 at `(startFrame × TRL frameDelay / frequency + cueTime) × frequency` onto the
 bound class-6 skeleton through `0x6E92F0`. Nine shipped cues with a
 15-frame blend also evaluate the previous `.trl`; `0x841C70` blends local
-translation and rotation before rebuilding owner matrices. All 59 running
-TRL cues in these lists use TRL flags `0x8` or `0xA`, so the EXE's flag-`0x4`
-root-motion branch does not run. `video_bunker_pose_start/later` and
-`video_outro_pose_blend` check changing bone matrices. The `.trl` signals run
+translation and rotation before rebuilding owner matrices. `video_bunker_pose_start/later`
+and `video_outro_pose_blend` check changing bone matrices.
+
+**Root motion of an animation cue [V exe, 2026-11-14].** `0x841F30` tests two flags:
+`+0x18` bit 4 of the event (set only by `0x770D20`, the seek of a nested runner, so
+clear for a plain event) and **bit 4 of the cue's spec flags**, the first two bytes of
+its 17-byte payload (`+8` of the cue record, `0x841DB0`; the TRL's own `m_Flags` 0x8 or
+0xA, which an earlier reading took for it, is another field). With the cue flag set the
+animation's magic box (joint 0) moves the bound object: on the cue's first application
+(the track state's bit 4 not yet set) the box is sampled alone (`0x6E9410`, mode 1)
+at the cue's start time (its start frame x the TRL's frame delay, 0 once the cue has
+looped) and its rigid inverse (`0x478360`) is the base; later frames' base is the last
+frame's box (the skeleton's local 0, kept between frames). A frame whose time went
+back (the list looped) takes the base at the list's time 0 instead (the stretch to the
+list's end is lost; the exe computes its running sum `D` and never reads it). After the
+pose (and the blend, which puts the new list's box back in local 0) the move is the
+box x the base (`0x4B0EE0`) and the object's matrix becomes move x its matrix
+(`0xB652B0` reads the object's block, `0xB647E0` and `0x62F880(1, 1)` set it): the
+move in the object's own frame, accumulated frame by frame. 57 of the evacuation
+film's 89 running animation cues (the zombies' `ZMB_MOV_STD_*` walks and idles) and 3
+of the Bunker injection's 4 have it. The film places each zombie at the walk's start
+with a held position cue (frame 285/286, then the position track is off) and the walk's
+root motion carries it back to the spot its object was authored at, which it reaches
+within 2 mm: all 17 zombies of the crowd, 14 of which walk 0.8 to 7 m. Before this the
+host ignored the flag and the crowd walked in place, 2.5 to 7 m from where it stands
+once the walk ends. `zd_bink --event-walk-check CineEVT_Outro_EvacFinal 290 727`
+(regress `video_outro_walk`) samples the walkers at frame 1, 290 and 727 and fails
+when fewer than ten have moved or one ends off its authored spot. The `.trl` signals run
 through `0x6E3840` → `0x776E50` → `0x835A10`; type-1 signals play the
 target's class-22 sound-kit item through `0x84BDA0`/`0x84BE60`/`0x812720`
 and stop through `0x84BF30`/`0x812880` when their stop flag is set. Type-0

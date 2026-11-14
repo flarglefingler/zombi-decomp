@@ -77,11 +77,11 @@ Proposed split: three agents, (physics-world + sound-misc), (rendering + player-
 
 ## 4. Category C: retail checks (the user)
 
-207 checks in [c.md](open-traces/c.md), grouped by level or area so one session can run through them (each line has the steps and what to look for):
+208 checks in [c.md](open-traces/c.md), grouped by level or area so one session can run through them (each line has the steps and what to look for):
 
 | Area | Checks |
 |---|---:|
-| Ending, credits and campaign route | 10 |
+| Ending, credits and campaign route | 11 |
 | Safe House, shelters and the subway | 45 |
 | Front Gates and the Bunker | 29 |
 | Brick Lane, the supermarket (M02) and early levels | 23 |
