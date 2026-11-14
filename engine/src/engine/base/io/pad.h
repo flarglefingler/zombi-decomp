@@ -18,6 +18,7 @@ public:
     bool zd_PadExists(i32 pad) const override;
     void zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const override;
     bool zd_PadInUse(i32 pad) const override;
+    bool zd_PadLastUsed(i32 pad) const override;
     bool zd_PadHeld(i32 pad, u32 mask) const override;
     bool zd_PadJustPressed(i32 pad, u32 mask) const override;
     bool zd_PadJustReleased(i32 pad, u32 mask) const override;

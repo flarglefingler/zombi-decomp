@@ -11,7 +11,7 @@ The menu machine's states (`0x101A16C0`, enter / exit / update):
 | State | Parent | Handlers | Role |
 |---|---|---|---|
 | 4 | – | | the root |
-| 5 | 4 | `0x101AEB30` / `0x101AF180` / `0x101AE920` | the start screen ("Press <8> to start", rank `0x9D`); the menu music on |
+| 5 | 4 | `0x101AEB30` / `0x101AF180` / `0x101AE920` | the start screen ("Press <8> to start", rank `0x9D`); the menu music on. Its entry sends the movies' platform first (`0x101990B0` on the menu's controller, `+0xBC`), so `<8>` is drawn as the pad's button with a pad connected (A, untouched) and as Enter with none or after the keyboard; the menu's update sends it again whenever the device last used changes (deviations.md T356; [player.md](../../player.md), The pad) |
 | 6 | 4 | `0x101A7800` / `0x101A7890` / `0x101A7690` | the idle movie: 30 s on the start screen (`+0x238`) post `0x1D`; it plays the universe's `m_LoadingCine` (`U+0x54`) with the music off; any input or its end posts `0x1E` back to 5 |
 | `0x16` | 4 | `0x101AAC10` / `0x101AAC30` / `0x101AAB30` | waits for the save manager's slot listing (`U+0xFCB`, `SM+0xF27`); after 0.5 s the loading screen (file 7 rank `0x33`) |
 | `0x17` | 4 | `0x101AE230` / `0x101AE2B0` / `0x101ADD70` | the top menu (CAMPAIGN, OPTIONS, QUIT; Uplay with UbiServices) |

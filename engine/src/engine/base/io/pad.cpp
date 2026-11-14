@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "io/input.h"
+#include "io/last_device.h"
 
 namespace io {
 namespace {
@@ -99,6 +100,11 @@ void PadInterface::zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const {
         x /= length, y /= length;
     }
     *out = {x, y, 0};
+}
+
+bool PadInterface::zd_PadLastUsed(i32 pad) const {
+    // [I] T356: a connected pad is the device in hand until the keyboard or the mouse is used
+    return zd_PadExists(pad) && zd_LastDevice() != LastDevice::Keyboard;
 }
 
 bool PadInterface::zd_PadInUse(i32 pad) const {
