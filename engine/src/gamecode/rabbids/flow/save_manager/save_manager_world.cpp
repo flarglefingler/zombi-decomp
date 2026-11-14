@@ -3,10 +3,13 @@
 
 #include "rabbids/drc/game_manual/app_game_manual.h"
 #include "rabbids/drc/notebook/app_notebook.h"
+#include "rabbids/flow/game_flow.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/managers/ressources_manager.h"
 
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 
 namespace rabbids {
 
@@ -58,7 +61,18 @@ std::optional<SaveManager::DoorRecord> SaveManager::doorRead(u32 key) const {
                              value->state, value->unlockedBlockers, value->digicodeUnlockNumber);
             return *value;
         }
-    if (doorSaveTrace()) std::fprintf(stderr, "door save read %08X map %d: no record\n", key, currentMap());
+    if (doorSaveTrace()) {
+        // A miss: where else the key has a record, and whether the map is the game flow's or the resume map's fallback
+        // (currentMap(): GF+0xA8 is 0 until a level change or a MapOverwriter publishes it)
+        std::string elsewhere;
+        for (const auto& [map, world] : worlds_)
+            if (recordFind(world.doors, key)) elsewhere += " map " + std::to_string(map);
+        const Universe* u = Universe::instance();
+        const bool fallback = !(u && const_cast<Universe*>(u)->gameFlow().mapId());
+        std::fprintf(stderr, "door save read %08X map %d: no record%s%s%s\n", key, currentMap(),
+                     fallback ? " (the game flow's map is 0: the resume map's)" : "",
+                     elsewhere.empty() ? "" : "; a record in", elsewhere.c_str());
+    }
     return std::nullopt;
 }
 

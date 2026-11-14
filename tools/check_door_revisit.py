@@ -122,10 +122,25 @@ def check_continue(folder):
           "door is unlocked and E opens it")
 
 
+def check_device_write(folder):
+    # The door hacking device (pad level 5) switches a card-lock door's locks off (0x101DB2D0 -> 0x10155F40), and
+    # 0x10155F40 writes the door's record itself (0x10155FC8 -> 0x101BFB20) before the door's next update writes it
+    # again from its locks' mask change (0x10152090): two records, both with the lock released. Written only at the
+    # update, a scanned door whose update doesn't come before its state is left would be saved locked next to an
+    # analysed scan, which the scanner never offers again: the Revisit's "locked, and can't be scanned" door
+    log, trace = run(folder, "--wog", "REVISIT_NIGHT_GasStationtoGasStationSAS1", "--start", "-87.5,150.3,0.15,90",
+                     "--input", "60 .;40 c;3 c 0,20;450 c", "--every", "60", "--scanner", "--doors", "--drc-level", "5,10")
+    assert re.search(r"scanner GPE_Door_MetalGridCardLock\.obj \(type 0x16\) state 5", log), "the card door wasn't hacked"
+    writes = re.findall(r"door save write AFD0ADAF map (\d+) state (\d+) released (0x\d+)", trace)
+    assert len(writes) == 2 and all(w == ("4", "0", "0x1") for w in writes), \
+        f"the device's unlock must write the door's record twice (at once and at the update), released: {writes}"
+    print("ok  the door hacking device's unlock writes the card door's record at once (0x10155FC8), then at the update")
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="zd-door-revisit-") as scratch:
         base = Path(scratch)
-        for name, check in (("walk", check_walk), ("continue", check_continue)):
+        for name, check in (("walk", check_walk), ("continue", check_continue), ("device", check_device_write)):
             folder = base / name
             (folder / "config").mkdir(parents=True)
             check(folder)
