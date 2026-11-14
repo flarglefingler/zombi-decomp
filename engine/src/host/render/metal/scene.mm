@@ -117,6 +117,30 @@ bool Renderer::Impl::updateLods(core::Vec3 camera, f32 fovY) {
     return changed;
 }
 
+// The lightmap a render instance takes (0x5297C0): its plain lightmap (stage 9), or its RNM set, taken only when all three
+// textures (slots 1 to 3) are there (stages 9, 10, 11); the first's colour scale and offset are the shader's PS_LMScale
+// and PS_LMOffset either way. lmScale.w says which: 1 plain (USE_LIGHTMAP), 2 RNM (USE_RNM).
+Renderer::Impl::LightmapSet Renderer::Impl::lightmapSet(const LightmapKeys& keys, k3d::Assets& assets, DrawUniforms& du) {
+    LightmapSet set;
+    if (!keys.key) return set;
+    auto t = assets.texture(keys.key);
+    set.lightmap = t ? texture(keys.key, assets) : nil;
+    if (!set.lightmap) return {};
+    // ZD_NO_RNM=1: the first map as a plain lightmap, as the engine drew RNM sets before OT-0132 (to compare)
+    static const bool noRnm = std::getenv("ZD_NO_RNM") != nullptr;
+    const bool rnm = keys.rnm[0] != 0 && !noRnm;
+    if (rnm) {
+        for (int i = 0; i < 2; i++) {
+            set.rnm[i] = assets.texture(keys.rnm[i]) ? texture(keys.rnm[i], assets) : nil;
+            if (!set.rnm[i]) return {};
+        }
+    }
+    std::copy(t->desc.colorScale, t->desc.colorScale + 3, du.lmScale);
+    std::copy(t->desc.colorOffset, t->desc.colorOffset + 3, du.lmOffset);
+    du.lmScale[3] = rnm ? 2 : 1;
+    return set;
+}
+
 // One instance's draws: a mesh (a LOD set's level when lodGroup >= 0) with its parts' materials.
 void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, const std::vector<u32>& partMaterials,
                                  const std::vector<u8>& partNoMaterial, i32 lodGroup, u8 lodLevel, k3d::Assets& assets) {
@@ -131,16 +155,8 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
         du.features2[0] = mesh->render.hasColor ? 1 : 0;  // USE_RLI1
         std::copy(inst.instanceColor, inst.instanceColor + 4, du.instanceColor);
         std::copy(inst.extraParam, inst.extraParam + 3, du.extraParam);
-        id<MTLTexture> lightmap = nil;
-        if (inst.lightmapKey) {
-            auto t = assets.texture(inst.lightmapKey);
-            lightmap = t ? texture(inst.lightmapKey, assets) : nil;
-            if (lightmap) {
-                std::copy(t->desc.colorScale, t->desc.colorScale + 3, du.lmScale);
-                std::copy(t->desc.colorOffset, t->desc.colorOffset + 3, du.lmOffset);
-                du.lmScale[3] = 1;
-            }
-        }
+        const LightmapSet lms = lightmapSet({inst.lightmapKey, {inst.lightmapRnmKeys[0], inst.lightmapRnmKeys[1]}}, assets, du);
+        const id<MTLTexture> lightmap = lms.lightmap;
         if (inst.hasSh) {
             std::copy(inst.sh, inst.sh + 16, du.sh);
             du.params[0] = 1;
@@ -185,6 +201,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
             for (int layer : drawnLayers(mtaKey, assets)) {
                 const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);
                 DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center, radius, inst.objectKey, mtaKey, layer};
+                std::copy(lms.rnm, lms.rnm + 2, item.lightmapRnm);
                 item.precompGroup = inst.precompGroup;
                 item.viiKey = inst.viiKey;
                 item.mirrorAxes = u8(inst.instanceFlags & 7u);
@@ -326,6 +343,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 for (int layer : castShadowOnlyLayers(mtaKey, assets)) {
                     const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);
                     DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center, radius, inst.objectKey, mtaKey, layer};
+                    std::copy(lms.rnm, lms.rnm + 2, item.lightmapRnm);
                     item.viiKey = inst.viiKey;
                     item.mirrorAxes = u8(inst.instanceFlags & 7u);
                     item.hidden = inst.hiddenAtLoad;

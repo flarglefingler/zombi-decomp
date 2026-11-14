@@ -411,6 +411,8 @@ The compiled D3D9 shaders the game ships, keyed the way the key builders above b
 
 For example the swamp and river surfaces' forward pixel shader with both box environment lights and fog is key `0x8AE`, mask `0x0007004001407C86`.
 
+`tools/zombi/d3d_shader.py` reads the cache (`read_cache`), disassembles a blob (`disassemble`, D3D9 shader models 2 and 3) and runs a pixel shader in float32 (`run`, for the instructions the checks use; partial precision is not reproduced), as `tools/check_rnm_lightmap.py` does for the ten `USE_RNM` shaders.
+
 The corresponding water surface audit, including the forward environment factor correction,
 is in [gameplay/water.md §8](../gameplay/water.md#8-surface-rendering-audit-2026-10-20).
 Forward BasicRabbids and SplashRabbids multiply their box attenuation by 4, without the

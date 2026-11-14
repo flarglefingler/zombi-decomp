@@ -94,12 +94,29 @@ vertex GBufferVertexOut GM_vs_Main_Skinning(SkinnedVertexIn in [[stage_in]],
     return gbufferVertex(position, normal, tangent, in.uv0, in.uv0, in.color, draw);
 }
 
+// GetPrecompLightingAndShadow for the lightmap set the draw has: the plain lightmap (lmScale.w 1, USE_LIGHTMAP) or the three
+// RNM maps (lmScale.w 2, USE_RNM: stages 9 to 11), which weigh the light by the pixel's tangent-space normal map normal,
+// the map's own (convertNormalMap), not the world normal the G-buffer holds: the PC G-buffer ignores its normal maps for
+// lighting (deviations.md #2) but not here, since the RNM weights come out of the normal map before GetWorldSpaceNormal's
+// 1e-5 scale. DrawUniforms.lmOffset.w is the draw's normal map mode (0 none: the normal (0, 0, 1)), kept apart from
+// features.w, which ZD_PC_NORMALS zeroes.
+static inline float3 basicPrecomp(constant DrawUniforms& draw, constant FrameUniforms& frame, float2 uv0, float2 uv1,
+                                  float3 n, float ao, float3 selfIllum, texture2d<float> lightmap,
+                                  texture2d<float> rnm2, texture2d<float> rnm3, texture2d<float> normalMap, sampler samp) {
+    if (draw.lmScale.w > 1.5) {
+        const uint mode = uint(draw.lmOffset.w);
+        const float3 m = mode != 0 ? convertNormalMap(normalMap.sample(samp, uv0), mode) : float3(0.0, 0.0, 1.0);
+        return (rnmLightmap(draw, uv1, m, lightmap, rnm2, rnm3) + selfIllum) * kMaxRgb10a2Range;
+    }
+    return precompLighting(draw, frame, uv1, n, ao, selfIllum, lightmap);
+}
+
 // GM_ps_Main's body, after PS_ComputeAlbedo's diffuse. Without USE_UV1_PARAMS the shader uses
 // half4(0, 0, 0, 1): no specular.
 static inline GBufferOut writeGBuffer(GBufferVertexOut in, float4 albedo, constant DrawUniforms& draw,
-                               constant FrameUniforms& frame, texture2d<float> lightmap,
-                               texture2d<float> uv1Params, texture2d<float> rgbaoTex, texture2d<float> normalMap,
-                               sampler samp) {
+                               constant FrameUniforms& frame, texture2d<float> lightmap, texture2d<float> rnm2,
+                               texture2d<float> rnm3, texture2d<float> uv1Params, texture2d<float> rgbaoTex,
+                               texture2d<float> normalMap, sampler samp) {
     if (in.worldPos.z > frame.debug.x) discard_fragment();
     float3 n = mappedNormal(draw, in, normalMap, samp);
     float4 params = draw.params.z > 0.0 ? uv1Params.sample(samp, in.uv0) : float4(0.0, 0.0, 0.0, 1.0);
@@ -124,7 +141,7 @@ static inline GBufferOut writeGBuffer(GBufferVertexOut in, float4 albedo, consta
     // depth readers can undo it (zd/core/gbufferDepth.metal); the game keeps the view z there
     // instead (ReadGBuffer.fxh, SEPARATE_DEPTH 0 on PC), which a depth range doesn't change
     out.normal = float4(n, draw.params.w);
-    out.precomp = float4(precompLighting(draw, frame, in.uv1, n, ao, rgbao.rgb, lightmap), 1.0);
+    out.precomp = float4(basicPrecomp(draw, frame, in.uv0, in.uv1, n, ao, rgbao.rgb, lightmap, rnm2, rnm3, normalMap, samp), 1.0);
     return out;
 }
 
@@ -137,10 +154,12 @@ fragment GBufferOut GM_ps_Main(GBufferVertexOut in [[stage_in]],
                                texture2d<float> uv1Params [[texture(2)]],
                                texture2d<float> rgbao [[texture(3)]],
                                texture2d<float> normalMap [[texture(4)]],
+                               texture2d<float> rnm2 [[texture(5)]],
+                               texture2d<float> rnm3 [[texture(6)]],
                                sampler samp [[sampler(0)]]) {
     // PS_ComputeAlbedo: diffuse * f4_Diffuse1Multiplier
-    return writeGBuffer(in, diffuse.sample(samp, in.uv0) * draw.diffuseMultiplier, draw, frame, lightmap, uv1Params,
-                        rgbao, normalMap, samp);
+    return writeGBuffer(in, diffuse.sample(samp, in.uv0) * draw.diffuseMultiplier, draw, frame, lightmap, rnm2, rnm3,
+                        uv1Params, rgbao, normalMap, samp);
 }
 
 // GM_ps_Main with USE_ALPHATEST
@@ -152,10 +171,12 @@ fragment GBufferOut GM_ps_Main_AlphaTest(GBufferVertexOut in [[stage_in]],
                                          texture2d<float> uv1Params [[texture(2)]],
                                          texture2d<float> rgbao [[texture(3)]],
                                          texture2d<float> normalMap [[texture(4)]],
+                                         texture2d<float> rnm2 [[texture(5)]],
+                                         texture2d<float> rnm3 [[texture(6)]],
                                          sampler samp [[sampler(0)]]) {
     float4 c = diffuse.sample(samp, in.uv0) * draw.diffuseMultiplier;
     if (c.a < draw.params.y) discard_fragment();  // clip(albedo.a - f4_AlphaThreshold)
-    return writeGBuffer(in, c, draw, frame, lightmap, uv1Params, rgbao, normalMap, samp);
+    return writeGBuffer(in, c, draw, frame, lightmap, rnm2, rnm3, uv1Params, rgbao, normalMap, samp);
 }
 
 
@@ -246,6 +267,8 @@ fragment float4 FW_ps_Main(ForwardVertexOut in [[stage_in]],
                            texture2d<float> uv1Params [[texture(2)]],
                            texture2d<float> rgbaoTex [[texture(3)]],
                            texture2d<float> normalMap [[texture(4)]],
+                           texture2d<float> rnm2 [[texture(5)]],
+                           texture2d<float> rnm3 [[texture(6)]],
                            texturecube<float> env0 [[texture(8)]],
                            texturecube<float> env1 [[texture(9)]],
                            sampler samp [[sampler(0)]]) {
@@ -287,7 +310,7 @@ fragment float4 FW_ps_Main(ForwardVertexOut in [[stage_in]],
         if (flags & kBasicSpecularLighting) {
             specLight = pow(saturate(dot(lightDir, reflected)), params.g * 100.0) * vertexLighting;
         }
-        const float3 precomp = precompLighting(draw, frame, in.uv1, normal, rgbao.a, rgbao.rgb, lightmap);
+        const float3 precomp = basicPrecomp(draw, frame, in.uv0, in.uv1, normal, rgbao.a, rgbao.rgb, lightmap, rnm2, rnm3, normalMap, samp);
         color = c.rgb * (precomp + pixelLighting);
         if (flags & kBasicSpecularLighting) {
             // BOX_ENV0/1: the cube maps at the blur level from the _ENC map

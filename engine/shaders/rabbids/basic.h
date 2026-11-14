@@ -18,17 +18,22 @@ struct GBufferVertexOut {
     float fade;    // crackDirt.fx z fade, before saturate
 };
 
-// convertNormalMap (system.fxh) then GetWorldSpaceNormal (basic.fx).
-static inline float3 mappedNormal(constant DrawUniforms& draw, GBufferVertexOut in, texture2d<float> normalMap, sampler samp) {
-    float3 n = normalize(in.normal);
-    if (draw.features.w == 0) return n;
-    float4 texel = normalMap.sample(samp, in.uv0);
+// convertNormalMap (system.fxh): the tangent-space normal a map texel holds (mode 1 RGB, 2 BC5: USE_NORMALMAP_BC5).
+static inline float3 convertNormalMap(float4 texel, uint mode) {
     float3 m;
-    if (draw.features.w == 2) {  // USE_NORMALMAP_BC5
+    if (mode == 2) {  // USE_NORMALMAP_BC5
         m.xy = texel.xy * 2.0 - 1.0;
         m.z = sqrt(max(1.0 + dot(m.xy, -m.xy), 0.0));
     } else {
         m = texel.xyz * 2.0 - 1.0;
     }
+    return m;
+}
+
+// convertNormalMap then GetWorldSpaceNormal (basic.fx).
+static inline float3 mappedNormal(constant DrawUniforms& draw, GBufferVertexOut in, texture2d<float> normalMap, sampler samp) {
+    float3 n = normalize(in.normal);
+    if (draw.features.w == 0) return n;
+    const float3 m = convertNormalMap(normalMap.sample(samp, in.uv0), draw.features.w);
     return normalize(m.x * normalize(in.tangent) + m.y * normalize(in.binormal) + m.z * n);
 }

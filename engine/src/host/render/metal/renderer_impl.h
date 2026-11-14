@@ -611,7 +611,7 @@ struct DrawItem {
     const GpuMesh* mesh;
     const k3d::MeshPart* part;
     const GpuMaterial* material;
-    id<MTLTexture> lightmap;  // nil: SH or ambient only
+    id<MTLTexture> lightmap;  // nil: SH or ambient only; an RNM set's RNM1 (stage 9)
     DrawUniforms uniforms;
     core::Vec3 center;        // for back-to-front sorting of blended draws
     f32 radius = 0;           // bounding sphere around the world box, for frustum culling
@@ -679,6 +679,9 @@ struct DrawItem {
     // +0xA8; 10000 without a volume), which a view with flag 8 caps its far distance at (0x47D820, itemFar)
     f32 viewDistance = 10000;
     f32 farCullFactor = 1;
+    // An RNM lightmap set's RNM2 and RNM3 (stages 10 and 11; `lightmap` is RNM1 and the uniforms' lmScale.w is 2),
+    // nil for a plain lightmap
+    id<MTLTexture> lightmapRnm[2] = {nil, nil};
 };
 
 // A box volume's world box under a matrix (0xB70350, the volume's vt+0x38): its centre through the matrix, its
@@ -1209,7 +1212,18 @@ struct Renderer::Impl {
     // The scene's lightmaps by .vii (its worlds' .lml entries: a visual instance's +0xC0), which a
     // run-time item drawing a level visual (a posed skin, a material animation) takes as the scene's
     // draw does (0x5297C0, visual_items.mm)
-    std::unordered_map<u32, u32> viiLightmaps;
+    struct LightmapKeys {
+        u32 key = 0;      // the lightmap (an RNM entry's slot 1)
+        u32 rnm[2] = {};  // an RNM entry's slots 2 and 3
+    };
+    std::unordered_map<u32, LightmapKeys> viiLightmaps;
+    // A render instance's lightmap set (0x5297C0): the plain lightmap, or the three RNM maps (all three or none), with
+    // the constants (PS_LMScale / PS_LMOffset from the first, lmScale.w 1, or 2 for an RNM set) set in `du`
+    struct LightmapSet {
+        id<MTLTexture> lightmap = nil;  // plain, or RNM1
+        id<MTLTexture> rnm[2] = {nil, nil};  // RNM2, RNM3
+    };
+    LightmapSet lightmapSet(const LightmapKeys& keys, k3d::Assets& assets, DrawUniforms& du);
     u64 placementSeq = 0;  // counts the draws setObjectPlacements has moved (DrawItem::placedAt)
     void setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements);
     void placeItem(DrawItem& d, const core::Mat4& m);

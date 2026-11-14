@@ -801,6 +801,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 // instance isn't dynamic (0x5297C0: +0x70 < 3); a dynamic one takes SH (below)
                 if (auto lm = lightmaps.find(visual->key); lm != lightmaps.end() && o.dynamicState < 3) {
                     inst.lightmapKey = lm->second.textureKey;
+                    if (lm->second.rnm()) std::copy(lm->second.rnmKeys + 1, lm->second.rnmKeys + 3, inst.lightmapRnmKeys);
                     inst.precompGroup = vi->lightmapGroup;  // 0x529FF0: the .vii's +0x10D
                     if (!hiddenAtLoad) scene.instancesWithLightmap++;
                 }

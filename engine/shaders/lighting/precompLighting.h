@@ -15,6 +15,36 @@
 constexpr sampler kLightmapSampler(coord::normalized, address::clamp_to_edge, filter::linear, mip_filter::linear,
                                    max_anisotropy(8));
 
+// The RNM lightmaps' sampler (stages 9 to 11, state `mgr+0x1438`, `0x4823C0`): the state key {filter 4, address 4, 4, 4,
+// border colour 0}, i.e. bilinear with the nearest mip like the plain one's, but D3D's border addressing
+// (`0x5BDA90`: address code 4 is D3DTADDRESS_BORDER) with the colour 0: a lookup outside 0..1 reads transparent black
+// instead of the edge texel. The filter is the engine's one, as above.
+constexpr sampler kRnmLightmapSampler(coord::normalized, address::clamp_to_zero, filter::linear, mip_filter::linear,
+                                      max_anisotropy(8));
+
+// precompLighting.fxh, USE_RNM: the three lightmaps hold the light that arrives along three tangent-space directions
+// (the radiosity normal mapping basis), which the pixel's tangent-space normal (convertNormalMap's, (0, 0, 1) without
+// a normal map) weighs. The PC cache's ps_3_0 blobs for the ten USE_RNM variants of basic.fx do exactly this
+// (`dp3` with (0.8165, 0, 0.577), (-0.408, -0.707, 0.577), (-0.408, 0.707, 0.577), no clamp), then multiply by
+// PS_LMScale and add PS_LMOffset like the plain lightmap. In real units, before the self-illumination.
+constant float3 kRnmBasis1 = float3(0.8165, 0.0, 0.577);
+constant float3 kRnmBasis2 = float3(-0.408, -0.707, 0.577);
+constant float3 kRnmBasis3 = float3(-0.408, 0.707, 0.577);
+
+static inline float3 rnmLightmap(constant DrawUniforms& draw, float2 uv2, float3 normalMap, texture2d<float> rnm1,
+                                 texture2d<float> rnm2, texture2d<float> rnm3) {
+    // The weights and the sum in the order the compiled blobs run them (dp2add, dp3, dp3, then mul, mad, mad), which
+    // tools/check_rnm_lightmap.py reproduces on the CPU bit for bit
+    const float3 n = normalMap;
+    const float w1 = n.x * kRnmBasis1.x + n.z * kRnmBasis1.z;
+    const float w2 = (n.x * kRnmBasis2.x + n.y * kRnmBasis2.y) + n.z * kRnmBasis2.z;
+    const float w3 = (n.x * kRnmBasis3.x + n.z * kRnmBasis3.z) + n.y * kRnmBasis3.y;
+    float3 sum = w2 * rnm2.sample(kRnmLightmapSampler, uv2).rgb;
+    sum = w1 * rnm1.sample(kRnmLightmapSampler, uv2).rgb + sum;
+    sum = w3 * rnm3.sample(kRnmLightmapSampler, uv2).rgb + sum;
+    return sum * draw.lmScale.rgb + draw.lmOffset.rgb;
+}
+
 // GetPrecompLightingAndShadow, in real units.
 static inline float3 precompLighting(constant DrawUniforms& draw, constant FrameUniforms& frame, float2 uv1, float3 n,
                               float ao, float3 selfIllum, texture2d<float> lightmap) {

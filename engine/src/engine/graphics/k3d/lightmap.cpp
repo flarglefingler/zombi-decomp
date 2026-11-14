@@ -21,12 +21,22 @@ LightmapList parseLightmapList(const res::Resource& resource) {
         if (entry.type != 1 && entry.type != 3) {
             throw core::LoadError(core::format("lightmap entry %u: %u textures", i, entry.type));
         }
+        // The slot is the visual instance's lightmap table index (0x4D2360): 0 for a plain lightmap, 1 to 3
+        // for the RNM set, listed in the file in either order of the first two
+        u32 seen = 0;
         for (u16 t = 0; t < entry.type; t++) {
-            r.readU16();  // slot
-            u32 tex = r.readU32();
-            if (t == 0) entry.textureKey = tex;
-            if (entry.type == 3) entry.rnmKeys[t] = tex;
+            const u16 slot = r.readU16();
+            const u32 tex = r.readU32();
+            if (entry.type == 1) {
+                entry.textureKey = tex;
+                continue;
+            }
+            if (slot < 1 || slot > 3 || (seen & (1u << slot)))
+                throw core::LoadError(core::format("lightmap entry %u: RNM slot %u", i, slot));
+            seen |= 1u << slot;
+            entry.rnmKeys[slot - 1] = tex;
         }
+        if (entry.type == 3) entry.textureKey = entry.rnmKeys[0];
         list[vii] = entry;
     }
     if (r.remaining() != 0) throw core::LoadError(core::format("%zu bytes after the lightmap entries", r.remaining()));

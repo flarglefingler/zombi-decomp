@@ -132,7 +132,8 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
         const GpuMaterial& m = *d.material;
         std::string what = m.sfx ? core::format("SplashRabbids blend %u", m.sfx->p.blendMode)
                                  : core::format("alpha %d blend %u flags %03X", int(m.alpha), m.blendMode, m.forwardFlags);
-        what += d.uniforms.lmScale[3] > 0 ? core::format(", lightmap x%.2f %.2f %.2f + %.2f %.2f %.2f", d.uniforms.lmScale[0],
+        what += d.uniforms.lmScale[3] > 0 ? core::format(", %s x%.2f %.2f %.2f + %.2f %.2f %.2f",
+                                                        d.uniforms.lmScale[3] > 1.5f ? "RNM lightmaps" : "lightmap", d.uniforms.lmScale[0],
                                                         d.uniforms.lmScale[1], d.uniforms.lmScale[2], d.uniforms.lmOffset[0],
                                                         d.uniforms.lmOffset[1], d.uniforms.lmOffset[2])
               : d.uniforms.params[0] > 0 ? core::format(", SH %.2f %.2f %.2f", d.uniforms.sh[0], d.uniforms.sh[1], d.uniforms.sh[2])
