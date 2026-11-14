@@ -47,7 +47,8 @@ struct AIFunctionTable {
     void (*ACT_TreeClear)(zd_MDF* kit);  // 157, exe 0x8011F0: the component's tree emptied
     i64 (*ACT_TreeGet)(zd_MDF* kit, i64 node, i64 item);  // 158, exe 0x832050: the tree of the action node's item node `item`
     f32 (*ACT_ItemSpeedGet)(zd_MDF* kit, i64 action, i64 item);  // 159, exe 0x7FB660: the item's track list's m_speed times its f32_FreqMul (0 for an item with a tree)
-    void* zd_unused_160_198[39];
+    void* zd_unused_160_197[38];
+    void (*CAM_View2Dto3D)(i64 viewport, const core::Vec3* in, core::Vec3* out);  // 198, exe 0x649D10: the inverse of CAM_View3Dto2D (0x48C510): the screen point (x and y from 0 to 1, z the depth) back to the world
     void (*CAM_View3Dto2D)(i64 viewport, const core::Vec3* position, core::Vec3* out);  // 199, exe 0x649DF0: the point in the viewport's view (0x48C7A0): x and y from 0 to 1 across the screen (2^31 behind), z its depth
     void (*CAM_ViewBankingGet)(i64 viewport, core::Vec3* out);  // 200, exe 0x649ED0: the view's banking vector (0x649ED0: negative viewport column at +0x40, the source object's Z)
     void* zd_unused_201_201[1];
@@ -473,6 +474,7 @@ static_assert(offsetof(AIFunctionTable, ACT_NodeRatioSet) == 153 * sizeof(void*)
 static_assert(offsetof(AIFunctionTable, ACT_TreeClear) == 157 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeGet) == 158 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ItemSpeedGet) == 159 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, CAM_View2Dto3D) == 198 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_View3Dto2D) == 199 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_ViewBankingGet) == 200 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_ViewFlagsSet) == 202 * sizeof(void*));

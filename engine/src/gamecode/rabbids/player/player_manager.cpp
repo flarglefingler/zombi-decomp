@@ -733,6 +733,7 @@ void PlayerManager::readActions() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     wasHeld_ = held_;
     held_.fill(false);
+    padButtonHeld_.fill(false);
     changed_.fill(false);
     menuHeld_.fill(false);
     menuChanged_.fill(false);
@@ -858,6 +859,7 @@ ControlInput PlayerManager::controlInput() {
     const f32 mul = options.mouseMul();
     c.mouse = {c.mouse.x * mul, c.mouse.y * mul};
     c.padSensitivity = options.padSensitivityCoef();
+    c.aimPadHeld = padButtonHeld(action::Aim);  // 0x100EFA70's binding +0x48, vt+4
     // 0x100EFA70 reads action 0x11 only in gameplay set 0. Its sole menu-set
     // fallback is action 0x107 while application 7 is current (0x102ABD10).
     // Reading the device unconditionally also rotated the actor while that same

@@ -1,6 +1,6 @@
 // ZOMBI --headless <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
 //           [--start x,y,z,yawDeg] [--opening] [--generator] [--no-collision] [--torch] [--sound] [--breath] [--switches] [--anim] [--fields]
-//           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
+//           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble] [--assist]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame[,capacityMax]]]
 //           [--drc-level level,frame] [--scanner] [--scanner-channels] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--cctv] [--shortcut id,frame]
@@ -401,6 +401,7 @@ int headlessMain(int argc, char** argv) {
     };
     std::vector<RagdollCommand> zcmds;
     bool rumble = false;
+    bool assist = false;
     i32 localSecond = 0;
     bool critRoll = false;  // --crit-roll
     std::string profile;    // --profile
@@ -1018,6 +1019,8 @@ int headlessMain(int argc, char** argv) {
             debugTextLog = true;
         } else if (a == "--rumble") {
             rumble = true;
+        } else if (a == "--assist") {
+            assist = true;
         } else if (a == "--torch") {
             torch = true;
         } else if (a == "--lights") {
@@ -2183,6 +2186,12 @@ int headlessMain(int argc, char** argv) {
                             p.weaponClip, p.weaponClipCapacity, p.weaponReserve, p.weaponFlags, p.reloadRequested ? 1 : 0,
                             p.weaponCategory, p.weaponLevel, p.recoilGauge, p.recoilGaugeAtShot, p.recoilPitch * 57.29578f,
                             p.recoilYaw * 57.29578f);
+        }
+        if (assist) {
+            std::printf("%6s assist helpers %d target %d dist %7.3f ratio %6.3f strength %7.4f blend %5.3f strafe %8.5f turn %5.3f "
+                        "snap %d t %5.3f rate %8.5f %8.5f look %9.6f %9.6f\n", "", p.assistHelpers, p.assistTarget ? 1 : 0,
+                        p.assistDistance, p.assistRatio, p.assistStrength, p.assistBlend, p.assistStrafe, p.assistTurnFactor,
+                        p.assistSnapOn ? 1 : 0, p.assistSnapTimer, p.yawRate, p.pitchRate, p.lookYaw, p.lookPitch);
         }
         if (torch) {
             const std::vector<k3d::LightItem> items = player.lightItems();

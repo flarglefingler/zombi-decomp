@@ -55,7 +55,7 @@ struct Options {
     // 0x1018E8F0: 1.5 · 1.235^((S + 50) / 5), integer division
     f32 mouseMul() const { return f32(std::pow(double(1.235f), double((mouseSensitivity + 50) / 5))) * 1.5f; }
     // (pad sensitivity - 50) · 0.012 + 1 (0x100EFA70)
-    f32 padSensitivityCoef() const { return f32((double(padSensitivity) - 50.0) * 0.012 + 1.0); }
+    f32 padSensitivityCoef() const { return (f32(padSensitivity) - 50.0f) * 0.012f + 1.0f; }
 };
 
 class PlayerManager;
@@ -283,6 +283,8 @@ public:
     bool held(u32 action) const {
         return action < action::kCount && actionOn(action) && held_[action] && !cinematicLocksInputs();
     }
+    // The binding's vt+4 on the pad's side (see padButtonHeld_), whatever the controller's set and the inputs' lock
+    bool padButtonHeld(u32 action) const { return action < action::kCount && padButtonHeld_[action]; }
     bool pressed(u32 action) const { return held(action) && !wasHeld_[action]; }
     bool released(u32 action) const {
         return action < action::kCount && actionOn(action) && !held_[action] && wasHeld_[action] &&
@@ -679,6 +681,10 @@ private:
     i32 lastPlatform_ = -1;      // +0x2C5C
     i32 platformForced_ = -1;    // +0x2C60
     std::array<bool, action::kCount> held_{}, wasHeld_{}, changed_{};
+    // The actions whose pad button (a group of the single-button kind, 0..16) is held: the binding's vt+4
+    // (0x10005160), the pad's half of 0x10001A80's two outputs (the other is the key's), which 0x100EFA70 reads
+    // for action 7 (the aim assist's snap)
+    std::array<bool, action::kCount> padButtonHeld_{};
     // The menus' actions (0x100..0x120): held and changed by either source (each action's condition,
     // vt+0x1C / vt+0x20), and by its keyboard source (vt+0x8 / vt+0x10) and its pad source (vt+0x4 /
     // vt+0xC) apart
