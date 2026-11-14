@@ -1,6 +1,6 @@
 # Open traces A: Rendering and effects (host/render, engine/graphics, gamecode vfx)
 
-Category A of [open-traces](../open-traces.md): traceable and implementable now. 94 items. Size: S about an agent-hour, M a few hours, L a day or more. "Verification" is what the sweep read or grepped, and what check would prove the transcription (a golden against the exe, a census, an emulator run); an entry that says "status not verified" rests on the doc wording only and must be re-checked against the code first.
+Category A of [open-traces](../open-traces.md): traceable and implementable now. 93 rows on 2026-11-14 (94 before). Size: S about an agent-hour, M a few hours, L a day or more. "Verification" is what the sweep read or grepped, and what check would prove the transcription (a golden against the exe, a census, an emulator run); an entry that says "status not verified" rests on the doc wording only and must be re-checked against the code first.
 
 | ID | Where | Missing piece | Size | Module | Needs / related | Verification |
 |---|---|---|---|---|---|---|

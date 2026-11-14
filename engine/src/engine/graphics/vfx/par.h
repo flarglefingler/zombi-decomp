@@ -46,8 +46,8 @@ struct ParticleSystemDef {
     u32 slotCount = 0;          // the sub-system slots, empty ones included (the modifier's +0x198)
     u8 zList = 3;               // u8_ZList (resource version 52 on); before, the item's default 3: 0x4D0790 sets +0x90 to 0x30001
     u32 drawMask = 0x014E4231;  // u32_DrawMask (before resource version 52, the item's own: 0x4DC540)
-    u32 globalColor = 0xFFFFFFFF;  // +0x1B0 (use not traced)
-    f32 globalSize = 1;         // +0x1AC (use not traced)
+    u32 globalColor = 0xFFFFFFFF;  // +0x1B0: multiplies each particle's colour byte by byte at the draw (0x492859, particles.cpp)
+    f32 globalSize = 1;         // +0x1AC: the quad generators' scale from the first step on (0x4E6D60, particles.cpp; the modifier scales it, modifier.cpp)
     size_t trailingBytes = 0;   // left after the last field (0 in every shipped file)
 };
 

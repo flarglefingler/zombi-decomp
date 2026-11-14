@@ -232,8 +232,8 @@ void MiniMap::sonarUpdate(f32 dt) {
             // (action 0x12, the set's mask 0x40000, the set 0) just pressed (the condition's vt+0x1C held,
             // vt+0x20 changed) with the game manager's inputs allowed (0x10288D60): used (+0x440), the
             // DRC manager's sonar tutorial hidden when shown (+0x6CC: 2 or 3 to 5), started, the button's
-            // frame 0x1B playing. (The AI director's notices, 0x102E10C0(0xF) / 0x102E1280(0x24): [I] not
-            // mirrored)
+            // frame 0x1B playing. (The telemetry counters' notices, TrackingGlobalManager 0x102E10C0(0xF) /
+            // 0x102E1280(0x24): [I] not mirrored)
             if (shown_ && cycle < sonarTime_ && player_ && controller_->held(0x12) && controller_->changed(0x12)) {
                 sonarUsedTime_ = ai.TIME_Get();
                 if (DRCManager* m = manager_) m->sonarTutorialUsed();
