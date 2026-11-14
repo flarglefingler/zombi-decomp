@@ -30,7 +30,7 @@ follows. Several original draws are combined into a Metal draw but retain the pi
 | Deferred omni, spot and environment lights; precomputed lightmaps and SH | `deferredLight.fx` (83), `precompLighting.fxh`, `0x4AEF60` | `deferredLight.metal`, `precompLighting.h`, `environmentLight.metal`; present. A single tiled draw combines the original per-light quads. |
 | Ambient occlusion | `ambientOcclusion.fx` (14), `0x4AEF60` → `0x51A6B0` and `0x51A570` | The compute (`ambientOcclusion.metal`, `ambient_occlusion.mm`) is never drawn by ZOMBI: `0x4AF1E9` skips it for the "Rabbids" project. The apply runs whenever the settings' switch is on (`deferredLight.metal`, `ambientApply`), over a white fallback; the switch is off in shipped startup views. See below. |
 | Volumetric shafts | `lightShaft.fx` (12), `0x4C8510`, `0x4C80D0` | `lightShaft.metal`; present, with the spot's shadow map shaping its volume. |
-| Fog and smog | `fog.fx` (3), `smog.fx` (7), `0x4C3550`, `0x4BE2E0` | `fog.metal`, `smog.metal`, `smog.h`; present for opaque and forward draws. |
+| Fog and smog | `fog.fx` (3), `smog.fx` (7), `0x4C3550`, `0x4BE2E0` | `fog.metal`, `smog.metal`, `smog.h`; present for opaque and forward draws (the forward draws' smog since 2026-11-14, correction 4). |
 | Sky and transparent materials | `skyMat.fx` (6), `basic.fx` tech_Forward, `SfxMat.fx` tech_Forward | `skyMat.metal`, `basic.metal`, `SfxMat.metal` and `forward.mm`; present for their handled material classes. Sky alpha correction below. |
 | Lens flare visibility, flares and dirt | `lensFlare.fx` (5), `0xC13AC0`, `0x4BAC30` | `lensFlare.metal`, `zd/lighting/lensFlare.metal`, `effects.mm`; present, the five cached shaders compared instruction by instruction (2026-11-09): the query's helper cube at the end of the G-buffer pass, the A8R8G8B8 flare buffer and its clamp. Dirt restoration is an intentional deviation. |
 | Scene colour, downscale, DOF, AA, bloom and blur | `postprocess_main.fx` (142), `postprocess_downscale.fx` (3), `postprocess_bloom.fx` (4), `postprocess_utils.fxh` (5) | `postprocess_main.metal`, `postprocess_downscale.metal`, `postprocess_bloom.metal`, `postprocess_utils.metal`; present, with the source's pass order and packed colour scale. |
@@ -73,6 +73,18 @@ flare visibility/dirt and debug overlays around the original equations.
    `rcp r2.z`, `mad_sat r0.w, r2.z, -c0.y, c0.z`) and keeps the copy only where the edge is
    below 0.1 (`texkill`). Group `0x8`'s blend copies the target (`0x6A6940`, case 8) instead of
    fading. None of this changes a default render.
+
+4. **Forward draws read the smog buffer (2026-11-14, OT-0131).** `ComputeForwardFogAndSmog` (`smog.fxh`)
+   applies `USE_FOG` and then `USE_SMOG` in `basic.fx`, `SfxMat.fx` and `GPUSprite.fx` tech_Forward; the Metal
+   forward shaders applied the fog only, and `applySmog` in `smog.h` was never called. The transparency pass
+   (`0x4C96C0`) keeps `USE_SMOG` in the pixel-shader mask while the smog buffer exists and the settings allow
+   it, the layers keep it by their flag (BasicRabbids `0x4`, SplashRabbids `0x4`, GPUSprite `0x1`), and the cache's
+   34 USE_SMOG pixel variants (`basic.fx` 9, `SfxMat.fx` 21 + 2 `tech_BackBufferCopy`, `ProjectorMaterial.fx` 4) are
+   the proof of which shaders carry it: the first two families hold the smog block, the last two are their
+   twins' bytes. This is the first place the audit *did* disassemble and run bytecode (`tools/check_forward_smog.py`,
+   24 variants executed against `applySmog`'s formula). Visible only where a forward draw with the flag lies
+   behind a smog volume (the Brick Lane freezer's smoke particles, the gas station's rain layers); details and the
+   cases that change in [lighting.md](lighting.md), Fog and smog.
 
 The default Metal output still has two **documented intentional departures from PC retail**:
 the restored vignette and opaque normal maps (entries 1–2 in [deviations.md](../deviations.md)).

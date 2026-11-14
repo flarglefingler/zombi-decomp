@@ -20,6 +20,7 @@ constexpr u32 kGsRotation = 1u << 4;
 constexpr u32 kGsRotationMod = 1u << 5;
 constexpr u32 kGsFog = 1u << 6;
 constexpr u32 kGsFogToBlack = 1u << 7;
+constexpr u32 kGsSmog = 1u << 8;
 
 void set4(f32 out[4], f32 x, f32 y, f32 z, f32 w) {
     out[0] = x, out[1] = y, out[2] = z, out[3] = w;
@@ -104,10 +105,12 @@ bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, core::Vec3 right
     if (g.flags & F::kRotationMod) f |= kGsRotationMod;
     // USE_FOG kept in the pixel shader's mask with flag 2 (0x4FB94D), on while the view has fog
     // (0x4C96C0); the additive blend states fog to black (0x5AFA10)
-    if ((g.flags & F::kFog) && viewFog) {
-        f |= kGsFog;
-        if (g.blend == 2 || g.blend == 3) f |= kGsFogToBlack;
-    }
+    if ((g.flags & F::kFog) && viewFog) f |= kGsFog;
+    // USE_SMOG kept with flag 1 (0x4FB923), while the smog buffer exists (0x4C96C0: the shader reads
+    // FrameUniforms.smog.z)
+    if (g.flags & F::kSmog) f |= kGsSmog;
+    // the fog (and smog) colour of the additive blend states is black (the same register, 0x5AFA10)
+    if ((f & (kGsFog | kGsSmog)) && (g.blend == 2 || g.blend == 3)) f |= kGsFogToBlack;
     // [DO_DIFFUSE_LIGHTING (flag 4) isn't ported: no shipped GPUSprite layer sets it; its sprites
     // are drawn unlit (times the self-illumination)]
     u.features[0] = f;

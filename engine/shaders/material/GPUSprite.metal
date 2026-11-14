@@ -27,6 +27,7 @@ constant uint kGsRotation = 1u << 4;           // USE_ROTATION
 constant uint kGsRotationMod = 1u << 5;        // USE_ROTATION_MOD
 constant uint kGsFog = 1u << 6;                // USE_FOG (the material allows it and the view has fog)
 constant uint kGsFogToBlack = 1u << 7;         // the additive blend states 0x27 / 0x28: fog mode 1, black (0x5AFA10)
+constant uint kGsSmog = 1u << 8;               // USE_SMOG (the layer's flag 1; the smog pass keeps it in the mask)
 
 // The extrusion mode from USE_EXTRUSION_BIT0 / BIT1 (features.y)
 constant uint kExtrusionConstAxis = 1;  // BIT0
@@ -193,6 +194,7 @@ fragment float4 FW_ps_Main(GpuSpriteOut in [[stage_in]],
                            constant GpuSpriteUniforms& u [[buffer(2)]],
                            texture2d<float> diffuse [[texture(0)]],
                            depth2d<float> sceneDepth [[texture(7)]],
+                           texture2d<float> smogBuffer [[texture(12)]],  // samp_SmogBuffer
                            sampler s [[sampler(0)]]) {
     const uint f = u.features.x;
     const float4 vertexColor = in.color * 2.0;
@@ -202,10 +204,13 @@ fragment float4 FW_ps_Main(GpuSpriteOut in [[stage_in]],
     const float z = in.screenPos.w;
     // Without DO_DIFFUSE_LIGHTING: times the self-illumination
     color.rgb *= u.params[1].z;
-    // ComputeForwardFogAndSmog (fog only; the forward draws don't read the smog volumes)
+    // ComputeForwardFogAndSmog: USE_FOG, then USE_SMOG (the smog colour is the fog colour register)
+    const float3 fogColor = (f & kGsFogToBlack) ? float3(0.0) : frame.worldFog.rgb;
     if ((f & kGsFog) && frame.worldFogRange.y > 0.0) {
-        const float3 fogColor = (f & kGsFogToBlack) ? float3(0.0) : frame.worldFog.rgb;
         color.rgb = mix(fogColor, color.rgb, fogTransmission(frame, z));
+    }
+    if (f & kGsSmog) {
+        color.rgb = applySmog(frame, color.rgb, fogColor, z, uint2(in.position.xy), smogBuffer);
     }
     if (f & kGsDepthTransparency) {
         // GBufferZRead: the opaque scene's view depth (10000 where there's no geometry), against the
