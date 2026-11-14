@@ -1346,6 +1346,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         // --front-end-play-async (its check), keep the worker's pace and the wall clock.
         if (!screenshot.empty() && !frontEndPlayAsync) playState.player->setDeterministicRun(true);
         playState.player->setSectors(&scene.sectors);
+        playState.player->setLevelRenderParams(scene.renderParams);
         playState.player->setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects,
                                           &scene.autoEventObjects);
         // The level state the boot loaded: --wog's, or [I] a world list's first world

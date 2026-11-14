@@ -10,7 +10,7 @@
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--chicken] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
-//           [--weather] [--weather-set STATE,T] [--render-params] [--drops] [--pickups NAME] [--water]
+//           [--weather] [--weather-set STATE,T] [--render-params] [--render-params-blend MASK] [--drops] [--pickups NAME] [--water]
 //           [--ressources] [--score] [--arms]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
@@ -294,6 +294,7 @@ int headlessMain(int argc, char** argv) {
     i64 animSignalList = -1;  // --anim-signals LIST: with --anim, the action kit's live signals of that list each frame
     bool interact = false;
     bool renderParamsLog = false;  // --render-params: each parameter group's block and cross-fade as it changes
+    u32 renderParamsBlend = 0;     // --render-params-blend MASK: those groups' blend factor every frame
     bool reports = false;  // --reports: the puppet DYN's spheres and kept contact reports
     bool playerZombieRows = false;  // --player-zombie: the previous survivor's zombie (John Doe)
     bool hud = false;
@@ -1004,6 +1005,9 @@ int headlessMain(int argc, char** argv) {
             ItemGive g;
             std::sscanf(value().c_str(), "%d,%d,%u,%d", &g.type, &g.count, &g.frame, &g.countMax);
             itemGives.push_back(g);
+        } else if (a == "--render-params-blend") {
+            renderParamsBlend = u32(std::strtoul(value().c_str(), nullptr, 0));
+            renderParamsLog = true;
         } else if (a == "--render-params") {
             renderParamsLog = true;
         } else if (a == "--interact") {
@@ -1139,6 +1143,7 @@ int headlessMain(int argc, char** argv) {
     if (kitTriggers) return tools::kitTriggerCensus(lib, player);
     player.setDeterministicRun(true);
     player.setSectors(&scene.sectors);
+    player.setLevelRenderParams(scene.renderParams);
     player.setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects,
                            &scene.autoEventObjects);
     player.loadNavigation(worlds);
@@ -3272,7 +3277,10 @@ int headlessMain(int argc, char** argv) {
                 const k3d::RenderParamsManager::Fade &f = v.fades[g], &o = lastRenderParams.fades[g];
                 if (f.to == o.to && f.from == o.from && f.start == o.start && f.duration == o.duration) continue;
                 if (!f.to && !f.from) continue;  // (the defaults to themselves: nothing shows)
-                auto name = [&](u32 key) { return key ? lib.nameOf(key) : std::string("defaults"); };
+                auto name = [&](u32 key) {
+                    if (key == k3d::RenderParamsManager::kCompositeKey) return std::string("volumes' composite");
+                    return key ? lib.nameOf(key) : std::string("defaults");
+                };
                 std::printf("%6u %7.3f render params group %#x %s -> %s over %.2f s (priority %u)\n", frame, frame * dt,
                             1u << g, name(f.from).c_str(), name(f.to).c_str(), f.duration, v.priority[g]);
                 // The border's group (0x20000000, the cinematics' bars): what its block draws
@@ -3283,6 +3291,22 @@ int headlessMain(int argc, char** argv) {
                     std::printf("%6u %7.3f render params border %s: switch %u size %.2f colour %08X\n", frame,
                                 frame * dt, name(block->key).c_str(), border.enabled, border.size, border.color);
                 }
+            }
+            // --render-params-blend: the blend factor of the chosen groups at this frame (0x6A6940's
+            // t * lerp(from strength, to strength, t), the snapshot's and the world blocks' strengths 1, the
+            // composite's its coverage): how far the group has gone from what it showed at its switch
+            for (u32 g = 0; g < k3d::RenderParamsManager::kGroups; ++g) {
+                if (!(renderParamsBlend & (1u << g))) continue;
+                const k3d::RenderParamsManager::Fade& f = v.fades[g];
+                const bool composite = f.to == k3d::RenderParamsManager::kCompositeKey;
+                const f32 strength = composite ? v.composite.strength[g] : 1.0f;
+                const f32 duration = f.duration <= 0.001f ? 0.001f : f.duration;
+                f32 t = std::max((v.now - f.start) / duration, 0.0f);
+                if (t > 1.0f || f.duration == 0.0f) t = 1.0f;
+                const f32 b = t * (1.0f + (strength - 1.0f) * t);
+                std::printf("%6u %7.3f render params blend group %#x %s t %.4f strength %.4f b %.4f (priority %u)\n", frame,
+                            frame * dt, 1u << g, composite ? "composite" : f.to ? lib.nameOf(f.to).c_str() : "defaults", t,
+                            strength, b, v.priority[g]);
             }
             lastRenderParams = v;
         }

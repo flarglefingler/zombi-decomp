@@ -337,6 +337,7 @@ struct SettingsSource {
     u32 groups = 0;            // wor::RenderSettings::groups
     bool volume = false;
     u32 objectKey = 0;         // volumes: the object whose render-parameter modifier it is (setObjectPlacements)
+    u32 sceneIndex = 0;        // volumes: the place of its block in k3d::Scene::renderParams (k3d::RenderParamsManager::Volume)
     core::Mat4 worldToLocal;   // volumes: the object's inverse transform (the boxes are in its scaled space)
     f32 nearBox[3] = {}, farBox[3] = {};
 };
@@ -955,6 +956,18 @@ struct Renderer::Impl {
     std::vector<u32> resolvedThisCall;
     // setRenderParams' view; `updated` false: the static mix of the sources applied at load
     k3d::RenderParamsManager::View renderParams;
+    // 0x6A6940's per-view output (the view block, mgr + view * 0x10C0, the settings the view last drew with) and
+    // the copy of it a group's blend starts from (0x6A7C50, the snapshot block at +0x10): taken when the group's
+    // fade is a new one, kept with the fade's start and block, shared by the groups that switched together
+    struct ViewOutput {
+        ViewSettings last;  // (the engine's defaults before the first frame)
+        std::array<std::shared_ptr<const ViewSettings>, k3d::RenderParamsManager::kGroups> snapshot;
+        std::array<u32, k3d::RenderParamsManager::kGroups> to{};
+        std::array<f32, k3d::RenderParamsManager::kGroups> start{};
+    };
+    std::array<ViewOutput, 4> viewOutputs;
+    // k3d::Scene::renderParams' index -> the place of its volume in `sources` (-1: not a source)
+    std::vector<i32> volumeSources;
     id<MTLTexture> noiseTexture;
     u32 frameIndex = 0;
     u64 shFrameStamp = 0;  // [I] T21: render-frame stand-in for 0x529FF0's update frame stamp (also the frame of frameBuffers)
@@ -1295,7 +1308,9 @@ struct Renderer::Impl {
                            const ViewSettings& neutral);
     static void compositeGroup(u32 group, const std::vector<Weighted>& vols, ViewSettings& c);
     // The settings of the view being drawn (viewIndex: its CAM view, 0 the TV's) at its camera `p`
-    ViewSettings settingsAt(core::Vec3 p) const;
+    ViewSettings settingsAt(core::Vec3 p);
+    void settingsFromFades(ViewSettings& s, f32* coverage, int* winnerPriority);
+    void settingsFromSources(core::Vec3 p, ViewSettings& s, f32* coverage, int* winnerPriority);
     u32 viewIndex = 0;  // the view being drawn's index (encodeDisplayView's display entry's)
     void makeNoiseTexture();
 

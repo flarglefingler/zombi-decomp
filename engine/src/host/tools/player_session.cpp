@@ -828,11 +828,17 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     str::system().tick(dt);
     // The view's render parameters (0x607270 -> 0x6A6940, in the render's set-up of view 0) at TIME's
     // clock (DAT_00D93A58)
-    renderParams_.viewUpdate(0, time_::TIME_Get());
+    // with the view's camera for the volumes' weights (0x6ACED0: the render view's +0xB8)
+    const auto cameraOf = [](u32 v) {
+        const core::Mat4& m = cam::view(v)->matrix;
+        return core::Vec3{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+    };
+    renderParams_.viewUpdate(0, time_::TIME_Get(), cameraOf(0));
     // The later display entries' views (0x63C260 -> 0x607270 for each CAM view making one: without its
     // flag 0x80), the minimap's picture in picture's
     for (u32 v = 1; v < 4; v++)
-        if (const cam::View* view = cam::view(v); view && !(view->flags & 0x80)) renderParams_.viewUpdate(v, time_::TIME_Get());
+        if (const cam::View* view = cam::view(v); view && !(view->flags & 0x80))
+            renderParams_.viewUpdate(v, time_::TIME_Get(), cameraOf(v));
     objects_.flush();
     // [I] The render's update of the registered K3D items (the run-time particle systems' steps,
     // 0x538420): after the flush, with the frame's dt
