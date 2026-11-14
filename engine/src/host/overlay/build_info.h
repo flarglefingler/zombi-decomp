@@ -2,11 +2,11 @@
 
 #include <string>
 
-// The build, for the developer console's overlay and window (docs/devconsole.md, The overlay): the
+// The build, for the status overlay's first line (docs/engine.md, The status overlay): the
 // git commit the source was at when ZOMBI was built (build_info.cmake writes it at every
 // build), "a1b2c3d 2026-10-02", with " +changes" when tracked files differed from it.
-namespace devconsole {
+namespace overlay {
 
 std::string buildInfo();
 
-}  // namespace devconsole
+}  // namespace overlay

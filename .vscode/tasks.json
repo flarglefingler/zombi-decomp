@@ -1,5 +1,5 @@
 {
-  // Build and run tasks for the ZOMBI reimplementation (docs/engine.md, docs/devconsole.md).
+  // Build and run tasks for the ZOMBI reimplementation (docs/engine.md).
   // Cmd+Shift+B builds; Terminal > Run Task... lists the rest. The run tasks build first.
   // The build makes engine/build/ZOMBI.app; "Play: the game" opens it plainly (the logos, the menu).
   // In the game: ` opens the developer console (help, find, give, setpos, nav_show...).
@@ -40,7 +40,7 @@
     {
       "label": "Play: Safe House subway with the bat",
       "type": "shell",
-      "command": "engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 2.62,5.89,55.6,-70 --play-give WPN_BaseballBat_Entity +dev_overlay 1",
+      "command": "ZD_OVERLAY=1 engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 2.62,5.89,55.6,-70 --play-give WPN_BaseballBat_Entity",
       "dependsOn": "Build",
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated" }
@@ -48,7 +48,7 @@
     {
       "label": "Play: Safe House subway with a weapon...",
       "type": "shell",
-      "command": "engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 2.62,5.89,55.6,-70 --play-give ${input:weapon} +dev_overlay 1",
+      "command": "ZD_OVERLAY=1 engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 2.62,5.89,55.6,-70 --play-give ${input:weapon}",
       "dependsOn": "Build",
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated" }
@@ -56,7 +56,7 @@
     {
       "label": "Play: any level...",
       "type": "shell",
-      "command": "engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --wog ${input:wog} --play --play-give ${input:weapon} +dev_overlay 1",
+      "command": "ZD_OVERLAY=1 engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --wog ${input:wog} --play --play-give ${input:weapon}",
       "dependsOn": "Build",
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated" }
@@ -64,7 +64,7 @@
     {
       "label": "Fly: any level (free camera)...",
       "type": "shell",
-      "command": "engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --wog ${input:wog} +dev_overlay 1",
+      "command": "ZD_OVERLAY=1 engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --wog ${input:wog}",
       "dependsOn": "Build",
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated" }
@@ -72,7 +72,7 @@
     {
       "label": "List level states...",
       "type": "shell",
-      "command": "engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --list-wogs ${input:wogFilter}",
+      "command": "ZD_OVERLAY=1 engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --list-wogs ${input:wogFilter}",
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },

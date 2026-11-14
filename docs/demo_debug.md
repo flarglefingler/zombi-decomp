@@ -215,7 +215,7 @@ Same style as [wiiu_debug.md](wiiu_debug.md) 10, drawn call by call where the or
 4. **Do not add** the Wii U-only draws ("BAT", "HEALTH", "Starting Network", the resources manager) to the faithful branch.
 5. **Fake save**: the demo's use of `m_HasFakeSave` is an authored start, already supported by the DLL's overwriter code; the two demo overwriters can be used as test data for the profile path (they need the demo's levels, not in the PC data).
 6. **AutoTest**, if the user wants it anyway: it is an enhancement, not recovered behaviour: (a) load `Nightmare_AutoTest.wor` with the Nightmare map (the PC data has it; no `.wog` includes it, so a launcher by wor key is needed), (b) an AI that walks the NET's chain of `AutoTestPathNode`s with the nodes' dwell floats (10 s), (c) `Debug > General > Start AutoTest` enabled. Mark it a deviation ([I]: no original code).
-7. **Debug renderers**: nothing in the game selects `debug_Rendering` / `editor_Rendering` / `picking_Rendering`; our console may draw wireframes with Metal equivalents of `tech_BasicColor` / `tech_Facet` (the PC sources are the reference), clearly as ours.
+7. **Debug renderers**: nothing in the game selects `debug_Rendering` / `editor_Rendering` / `picking_Rendering`; our tools may draw wireframes with Metal equivalents of `tech_BasicColor` / `tech_Facet` (the PC sources are the reference), clearly as ours.
 8. **Check** the Universe constructor's `HudDisplay = AllowBonus = 1` against what `docs/debug_features.md` says (both "off") and against `m_DebugMode_AllowBonus`'s readers.
 
 ## 9. What stays unreachable

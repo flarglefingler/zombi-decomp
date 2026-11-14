@@ -40,7 +40,7 @@ not come from `/msaa`.
 
 Matching is `strncmp` (case-sensitive) unless the column says `i` (`_strnicmp`). "Default" is the
 variable's static value in the exe. Port: whether the port reads the option (none does: the port's own
-command line, `--data`, `--size`, the window's settings and the developer console replace the ones that
+command line, `--data`, `--size`, the window's settings and the status overlay's `ZD_OVERLAY` replace the ones that
 make sense on macOS).
 
 | Option | Value | Variable | Default | Read by | Effect | Set by the shipped string | Port |

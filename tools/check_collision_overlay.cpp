@@ -1,4 +1,4 @@
-// Host debug geometry checks; link against the built engine/core libraries (docs/devconsole.md).
+// Host debug geometry checks; link against the built engine/core libraries (docs/engine.md, Debug environment variables).
 #include <cassert>
 #include <cmath>
 #include <cstdio>

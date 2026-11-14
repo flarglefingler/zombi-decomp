@@ -18,7 +18,7 @@ constexpr const char* kDeveloperData = "references/app_339230/depot_339231/Data"
 // The file in the config folder that remembers the picker's choice
 constexpr const char* kRememberedFile = "data_folder.txt";
 
-// The user's config folder, as the developer console's (devconsole/launch.h configDir):
+// The user's config folder:
 // ZD_CONFIG_DIR, else ~/Library/Application Support/zdecomp. Empty when there's no HOME.
 std::filesystem::path configDir() {
     if (const char* override = std::getenv("ZD_CONFIG_DIR")) return override;

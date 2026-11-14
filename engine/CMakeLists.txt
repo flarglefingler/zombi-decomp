@@ -1264,8 +1264,9 @@ include(src/host/app/zombi_app.cmake)
 foreach(target zd_play zd_dump zd_scene zd_sound zd_physics zd_fire zd_nav zd_scr zd_bink zd_render zd_platform)
   target_include_directories(${target} PRIVATE src/host)
 endforeach()
-# The developer console (ours, not the game's; docs/devconsole.md), built into ZOMBI only.
-include(src/host/devconsole/devconsole.cmake)
+# The status overlay (ZD_OVERLAY) and the text renderer it and the developer features draw with
+# (ours, not the game's; docs/engine.md), built into ZOMBI only.
+include(src/host/overlay/overlay.cmake)
 # The retail game's own developer features (ZD_DEBUG): their keys and text in the window.
 include(src/host/debugfeatures/debugfeatures.cmake)
 # Shaders: laid out like the game's Shaders/ folders (docs/engine.md, Shaders). Like the game,
