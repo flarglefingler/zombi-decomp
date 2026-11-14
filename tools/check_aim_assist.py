@@ -57,7 +57,9 @@ def main():
         assert any(abs(a["strafe"]) > 1e-3 for a in assists), "the strafe tracking never took a bearing"
         assert all(a["strafe"] == 0.0 for a in control), "the strafe tracking turned with no target"
         turned = abs(yaws[-1] - yaws[0])
-        assert turned > 3.0 and abs(control_yaws[-1] - control_yaws[0]) < 0.01, \
+        # (How far depends on the zombie's idle pose, which the gamecode's generator picks: the target stays in the
+        # crosshair for 6 degrees of strafe in some draws and leaves it after 1.4 in others)
+        assert turned > 1.0 and abs(control_yaws[-1] - control_yaws[0]) < 0.01, \
             f"keys: the view turned {turned:.2f} degrees with the target, {control_yaws[-1] - control_yaws[0]:.2f} without"
         print(f"ok  keys: strafing with a zombie in the crosshair turns the view {turned:.1f} degrees, none without")
 

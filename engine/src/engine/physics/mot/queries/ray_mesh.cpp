@@ -1,6 +1,6 @@
 // The triangle mesh's ray casts (vt+0xC 0x8F3B30 -> 0x8881A0 -> 0x888910, vt+0x10 0x8F3B10 ->
 // 0x8883A0; docs/formats/motion_library.md 9.3): the tree's segment walk (0x886F60) gives the
-// triangles the segment may cross, each one (filtered by its own material when the mesh has
+// triangles the segment may cross, in its order, each one (filtered by its own material when the mesh has
 // per-triangle materials) tested by Möller–Trumbore (0x888DB0, its barycentric slack 1e−5); the
 // cast keeps every crossing whose triangle faces the ray (its normal, (P1 − P0) × (P2 − P1)
 // normalised, at most 0 along the direction), one hit each, its sub-index the triangle's
@@ -11,6 +11,7 @@
 #include <cmath>
 
 #include "mot/material.h"
+#include "mot/queries/mesh_candidates.h"
 #include "mot/shapes/shape_mesh.h"
 
 namespace mot {
@@ -73,30 +74,12 @@ bool rayTriangle(const Triangle& tri, Vec3 o, Vec3 delta, f32& t) {
     return t >= 0.0f && dd >= t * t;
 }
 
-// [I] The mesh's tree isn't built (docs/deviations.md T52): the triangles whose box, scaled and
-// widened by a margin above Möller–Trumbore's slack, meets the segment's, in their index order
-// (the tree's walk gives the same triangles' crossings in its own order, which only ties show)
+// The triangles the segment may cross (the tree's walk 0x886F60, no extents; mesh_candidates.h), in the
+// walk's order
 template <class Fn>
 void candidates(const ShapeMesh& m, const RayDescriptor& r, Fn&& fn) {
-    const MeshData& data = *m.data;
-    const Vec3 a = r.origin;
-    const Vec3 b{a.x + r.dir.x * r.length, a.y + r.dir.y * r.length, a.z + r.dir.z * r.length};
-    const Vec3 lo{std::min(a.x, b.x), std::min(a.y, b.y), std::min(a.z, b.z)};
-    const Vec3 hi{std::max(a.x, b.x), std::max(a.y, b.y), std::max(a.z, b.z)};
-    const Vec3 s = m.scale;
-    const auto& tris = data.triangles();
-    const auto& pts = data.points();
-    for (u32 k = 0; k < tris.size(); k++) {
-        const Vec3 p = pts[tris[k][0]], q = pts[tris[k][1]], w = pts[tris[k][2]];
-        const f32 x0 = std::min({p.x * s.x, q.x * s.x, w.x * s.x}), x1 = std::max({p.x * s.x, q.x * s.x, w.x * s.x});
-        const f32 y0 = std::min({p.y * s.y, q.y * s.y, w.y * s.y}), y1 = std::max({p.y * s.y, q.y * s.y, w.y * s.y});
-        const f32 z0 = std::min({p.z * s.z, q.z * s.z, w.z * s.z}), z1 = std::max({p.z * s.z, q.z * s.z, w.z * s.z});
-        const f32 margin = ((x1 - x0) + (y1 - y0) + (z1 - z0)) * 1e-4f + 1e-4f;
-        if (x0 - margin > hi.x || lo.x > x1 + margin || y0 - margin > hi.y || lo.y > y1 + margin ||
-            z0 - margin > hi.z || lo.z > z1 + margin)
-            continue;
-        if (!fn(k)) return;
-    }
+    for (u16 k : segmentCandidates(m, r.origin, r.dir, r.length, Vec3{0, 0, 0}))
+        if (!fn(u32(k))) return;
 }
 
 // The per-triangle material filter (0x888A1C): the triangle's own material's queriesFlags

@@ -121,7 +121,7 @@ struct AIFunctionTable {
     void* zd_unused_592_602[11];
     void (*K3D_RatioSet)(i64 ratio);  // 603, exe 0x6BE560: the render's ratio (DAT_00D93F68 +4), the integer's low word
     void* zd_unused_604_611[8];
-    i64 (*LIG_TypeGet)(zd_MDF* light);  // 612, exe ?: the light modifier's .lig type byte (+0xC0)
+    i64 (*LIG_TypeGet)(zd_MDF* light);  // 612, exe 0x7E71B0: the light modifier's .lig type byte (+0xC0)
     void* zd_unused_613_615[3];
     zd_OBJ* (*LST_ObjectGet)(i64 list, i64 world, i64 index, i64 flags);  // 616, exe 0x6CC520: the index-th object of list `list` in world 0 (m_ListFlagInit bit 1 << list; weather lists 5/6)
     i64 (*LST_ObjectNbGet)(i64 list, i64 world);  // 617, exe 0x6CC5F0: the number of objects in list `list` in world 0 (weather lists 5/6)
@@ -173,7 +173,7 @@ struct AIFunctionTable {
     void* zd_unused_765_776[12];
     i64 (*MTH_IntAbs)(i64 value);  // 777, exe 0x651280: the low half's absolute value (CDQ, XOR, SUB), sign-extended
     i64 (*MTH_IntMax)(i64 a, i64 b);  // 778, exe 0x651360: the larger of the two (signed)
-    i64 (*MTH_IntMin)(i64 a, i64 b);  // 779, exe 0x651470: the smaller of the two (signed)
+    i64 (*MTH_IntMin)(i64 a, i64 b);  // 779, exe 0x651470: the smaller of the two (a signed 64-bit compare: b when b < a, or equal high halves and b <= a in the low halves, else a)
     void* zd_unused_780_780[1];
     i64 (*MTH_IntRand)(i64 min, i64 max);  // 781, exe 0x651780: the engine's shared generator's next value (DAT_00D91CC0 stepped) modulo |max - min|, plus min (the low halves)
     i64 (*MTH_IntRandSeed)(i64 min, i64 max);  // 782, exe 0x651750: the seeded generator's next value modulo (max - min), plus min (mth::randomSeed, DAT_00D91EB8 vt+0x2C)
@@ -258,7 +258,7 @@ struct AIFunctionTable {
     i64 (*PAR_NumActiveGet)(zd_MDF* par);  // 1205, exe 0x7EDB00: sum of live particles across sub-systems; zero with no first sub-system
     void* zd_unused_1206_1209[4];
     i64 (*PAR_SubFX_Geti)(i64 subFx, i64 param, i64 index);  // 1210, exe 0x7EE3F0: a sub-system's parameter (0x84A030: 0xE its emission over without particles, or dead)
-    void* zd_unused_1211;
+    void* zd_unused_1211_1211[1];
     void (*PAR_SubFX_Setf)(i64 subFx, i64 param, i64 index, f32 value);  // 1212, exe 0x7EE6B0
     void (*PAR_SubFX_Seti)(i64 subFx, i64 param, i64 index, i64 value);  // 1213, exe 0x7EE810: sets a sub-system's parameter (0x84A950: 0x3A emitting, 0x3D stop)
     void* zd_unused_1214_1328[115];
@@ -292,7 +292,7 @@ struct AIFunctionTable {
     i64 (*STR_DisplayViewport_W)(const char16_t* text, const core::Vec3* position, i64 option, i64 viewport);  // 1585, exe 0x6758F0 -> 0x517C30: a numbered viewport UTF-16 string displayed for `option` seconds (a float's bits; negative: until released), its number (-1: none) returned (the menu cursor at DLL 0x10009A60 ignores it, Exec_DisplayText's 0x1001F880 takes it)
     void* zd_unused_1586_1596[11];
     void (*STR_InsText_W)(i64 index, i64 position, const char16_t* text);  // 1597, exe 0x6764D0 -> 0x517690: text inserted into numbered entry `index` at a visible-character position (negative: the end)
-    void* zd_unused_1598[1];
+    void* zd_unused_1598_1598[1];
     void (*STR_MaterialSet)(zd_MAT* material);  // 1599, exe 0x6766C0: select STR font pages from a visual material, exe 0x6766C0 -> 0x517890
     void* zd_unused_1600_1604[5];
     void (*TBL_SetShape)(zd_MDF* table, i64 shape);  // 1605, exe 0x73AD90: the table's shape (0x69EC70 with shape + 1): its objects copied and linked to their bones; -1 none
@@ -436,7 +436,7 @@ struct AIFunctionTable {
     i64 (*ACT_CurSignalSoundIsStopOnOut)(zd_MDF* kit, i64 list, i64 index);  // 2701, exe 0x7F9630: a crossed sound signal stops when it's left (m_flags & 2)
     i64 (*ACT_CurSignalSoundModifierRankGet)(zd_MDF* kit, i64 list, i64 index);  // 2702, exe 0x7F9880: a crossed sound signal's m_mdfRank (the sound kit's rank)
     i64 (*TBL_LinkExists)(zd_MDF* table, i64 link);  // 2703, exe 0x73A380: the link exists
-    i64 (*MATANIM_TestType)(i64 inst, i64 level, const char* typeName);  // 2704, exe ?: whether a material-animation layer is of the named class (weather excludes K3D_material_Refraction from opacity)
+    i64 (*MATANIM_TestType)(i64 inst, i64 level, const char* typeName);  // 2704, exe 0x7D71D0: whether a material-animation layer is of the named class (weather excludes K3D_material_Refraction from opacity)
     i64 (*ACT_CurSignalSoundChannelGet)(zd_MDF* kit, i64 list, i64 index);  // 2705: m_channel
     void (*MATANIM_AddProjDesc)(i64 inst, i64 level, const zd_TextureProjectorDesc* desc, i64 rank, u64 attach);  // 2706, exe 0x7D4EA0: a projection added to a layer (the render list's command 12, 0x7D4910 -> 0x4EAF80 -> 0x499A30: a level past the last is refused, the layer's vt+0x8C, which only K3D_material_Projector has, 0x4FD980: four slots, the oldest replaced, the projector's matrix taken into the bone `rank`'s space with attach); the rank and attach read as 32-bit
     void* zd_unused_2707_2710[4];

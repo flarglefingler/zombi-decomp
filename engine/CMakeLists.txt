@@ -199,6 +199,8 @@ add_library(zd_engine STATIC
   src/engine/physics/mot/shapes/convex/support_map.cpp
   src/engine/physics/mot/shapes/shape_mesh.cpp
   src/engine/physics/mot/shapes/mesh_data.cpp
+  src/engine/physics/mot/shapes/mesh_tree.cpp
+  src/engine/physics/mot/shapes/mesh_tree_walk.cpp
   src/engine/physics/mot/collision/closest_point_triangle.cpp
   src/engine/physics/mot/collision/collide_triangle_sphere.cpp
   src/engine/physics/mot/collision/collide_triangle_capsule.cpp
@@ -533,7 +535,7 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             src/engine/physics/mot/world.cpp src/engine/physics/mot/entity.cpp src/engine/physics/mot/body.cpp src/engine/physics/mot/rigid_body.cpp
                             src/engine/physics/mot/shapes/shape_sphere.cpp src/engine/physics/mot/shapes/shape_box.cpp src/engine/physics/mot/shapes/shape_capsule.cpp
                             src/engine/physics/mot/shapes/shape_convex.cpp src/engine/physics/mot/shapes/convex/quickhull.cpp src/engine/physics/mot/shapes/convex/convex_polytope.cpp src/engine/physics/mot/shapes/convex/face_planes.cpp src/engine/physics/mot/shapes/convex/mass_properties.cpp src/engine/physics/mot/shapes/convex/support_map.cpp
-                            src/engine/physics/mot/shapes/shape_mesh.cpp src/engine/physics/mot/shapes/mesh_data.cpp src/engine/base/crt/libm.cpp
+                            src/engine/physics/mot/shapes/shape_mesh.cpp src/engine/physics/mot/shapes/mesh_data.cpp src/engine/physics/mot/shapes/mesh_tree.cpp src/engine/physics/mot/shapes/mesh_tree_walk.cpp src/engine/base/crt/libm.cpp
                             src/engine/physics/mot/collision/closest_point_triangle.cpp src/engine/physics/mot/collision/collide_triangle_sphere.cpp
                             src/engine/physics/mot/collision/collide_triangle_capsule.cpp src/engine/physics/mot/collision/mesh_patch_filter.cpp
                             src/engine/physics/mot/collision/collide_mesh_sphere.cpp src/engine/physics/mot/collision/collide_mesh_capsule.cpp
@@ -569,6 +571,10 @@ set_source_files_properties(src/engine/sound/snd/slib/random_draws.cpp src/engin
 set_source_files_properties(src/engine/animation/eve/transport.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the particle systems' volume (0x538730: the emitters' boxes carried by the elements' transforms; scalar SSE, no fused multiply-adds), which its golden compares to the bit.
 set_source_files_properties(src/engine/graphics/vfx/particle_volume.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# And the views' projections (CAM_View3Dto2D 0x48C7A0, CAM_View2Dto3D 0x48C510) and the aim assist's snap vector (0x102B2750 over
+# them: the exe's and the DLL's scalar SSE), which tools/aim_snap_golden.py compares to the bit (aim_snap).
+set_source_files_properties(src/engine/graphics/cam/view.cpp src/gamecode/rabbids/managers/aiming_help/aiming_helper_snap.cpp
+                            PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the GPU sprites' generation and packs (0xC16A30, 0x4EB7E0: the exe's scalar SSE, no fused multiply-adds).
 set_source_files_properties(src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.cpp src/engine/graphics/k3d/gpu_sprite/sprite_pack.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
@@ -709,6 +715,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/hud/hud_recap.cpp
   src/gamecode/rabbids/hud/hud_reset.cpp
   src/gamecode/rabbids/hud/hud_cctv_log.cpp
+  src/gamecode/rabbids/hud/hud_gamertag.cpp
   src/gamecode/rabbids/hud/hud_loot_log.cpp
   src/gamecode/rabbids/hud/hud_bag_item.cpp
   src/gamecode/rabbids/hud/hud_drc.cpp
@@ -794,6 +801,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_test_objects.cpp
   src/gamecode/rabbids/scripts/sequencer_ld.cpp
   src/gamecode/rabbids/gpe/section_ld/section_ld.cpp
+  src/gamecode/rabbids/gpe/section_ld/section_ld_methods.cpp
   src/gamecode/rabbids/gpe/section_ld/section_ld_path.cpp
   src/gamecode/rabbids/scripts/activator_event.cpp
   src/gamecode/rabbids/player/player_manager_cinematic.cpp
@@ -938,6 +946,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/bunny/bunny_puppet_effects.cpp
   src/gamecode/rabbids/bunny/bunny_actor_spitter.cpp
   src/gamecode/rabbids/bunny/bunny_actor_explosive.cpp
+  src/gamecode/rabbids/bunny/bunny_actor_gamer_tag.cpp
   src/gamecode/rabbids/bunny/bunny_actor_jammer.cpp
   src/gamecode/rabbids/bunny/bunny_actor_screamer.cpp
   src/gamecode/rabbids/bunny/bunny_actor_stuck.cpp
@@ -1173,7 +1182,7 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
 
 # What ZOMBI's window and its headless mode share to run the player: the gamecode library loaded
 # and driven through the engine, and the scripted input.
-add_library(zd_play STATIC src/host/tools/kit_triggers.cpp src/host/tools/player_session.cpp src/host/tools/player_session_level.cpp src/host/tools/input_script.cpp src/host/tools/motion_listing.cpp src/host/tools/navigation_listing.cpp)
+add_library(zd_play STATIC src/host/tools/aim_snap_check.cpp src/host/tools/kit_triggers.cpp src/host/tools/player_session.cpp src/host/tools/player_session_level.cpp src/host/tools/input_script.cpp src/host/tools/motion_listing.cpp src/host/tools/navigation_listing.cpp)
 target_link_libraries(zd_play PUBLIC zd_engine PRIVATE zd_reflx)
 target_include_directories(zd_play PRIVATE src/gamecode)  # reflx/: the profiles' save states (--profile)
 add_dependencies(zd_play rabbids)
@@ -1188,7 +1197,7 @@ add_executable(zd_scene src/host/tools/scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)
 add_executable(zd_sound src/host/tools/sound.cpp src/host/tools/sound_mixer_check.cpp src/host/tools/sound_voices_check.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
-add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_census.cpp src/host/tools/cob_census.cpp src/host/tools/gmat_census.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp src/host/tools/motion_pairs.cpp src/host/tools/motion_tribox.cpp src/host/tools/motion_ignore.cpp src/host/tools/motion_ignore_census.cpp src/host/tools/geo_ray_check.cpp src/host/tools/motion_ccd.cpp src/host/tools/reaper_check.cpp)
+add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_census.cpp src/host/tools/cob_census.cpp src/host/tools/gmat_census.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp src/host/tools/motion_pairs.cpp src/host/tools/motion_tribox.cpp src/host/tools/motion_mesh.cpp src/host/tools/motion_ignore.cpp src/host/tools/motion_ignore_census.cpp src/host/tools/geo_ray_check.cpp src/host/tools/motion_ccd.cpp src/host/tools/reaper_check.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/host/tools/fire.cpp src/host/tools/fire_tess.cpp src/host/tools/fire_ramp.cpp src/host/tools/fire_number.cpp src/host/tools/fire_matrix.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)
@@ -1221,6 +1230,7 @@ set(ZD_RENDER_SOURCES
   src/host/render/metal/texture_projection.mm
   src/host/render/metal/effects.mm
   src/host/render/metal/ldr_bloom.mm
+  src/host/render/metal/post_process_mask.mm
   src/host/render/metal/ambient_occlusion.mm
   src/host/render/metal/postprocess.mm
   src/host/render/metal/view_settings.mm

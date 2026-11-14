@@ -60,6 +60,7 @@
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/vfx/gore_log.h"
 #include "rabbids/hud/hud.h"
+#include "rabbids/hud/hud_element.h"
 #include "rabbids/gpe/interactive_objects_manager.h"
 #include "rabbids/local_time.h"
 #include "rabbids/mat_anim_group.h"
@@ -140,6 +141,18 @@ public:
     bool zd_PlayerSpawned() override {
         const PlayerManager* m = PlayerManager::instance();
         return m && m->spawned();
+    }
+    void zd_AimSnapVector(const zd_AimSnapCase& c, f32 out[2]) override {
+        std::array<AimingHelper::SnapBone, 4> bones;
+        for (size_t k = 0; k < bones.size(); k++) {
+            bones[k].id = c.boneId[k];
+            bones[k].factor = c.boneFactor[k];
+            bones[k].position = c.bonePosition[k];
+        }
+        core::Vec2 yawPitch;
+        AimingHelper::snapVectorOf(&yawPitch, {c.point[0], c.point[1]}, c.view, bones, c.offsets, c.frame);
+        out[0] = yawPitch.x;
+        out[1] = yawPitch.y;
     }
     zd_PlayerObjects zd_PlayerObjectsGet() override {
         zd_PlayerObjects o;
@@ -501,6 +514,33 @@ public:
         flags(after, sizeof(after));
         std::snprintf(text, size_t(size), "before: %s | after: %s", before, after);
         return true;
+    }
+    i32 zd_LootCallbacksGet(zd_LootCallbackState* out, i32 max) override {
+        i32 n = 0;
+        for (const AI_InteractiveObjectCallback* c : AI_InteractiveObjectCallback::zd_All()) {
+            if (n >= max) break;
+            zd_LootCallbackState& s = out[n++];
+            s.object = c->object;
+            s.enterSaved = c->enterCallback().savedAction();
+            s.exitSaved = c->exitCallback().savedAction();
+            s.enterPoint = c->enterCallback().globalPosition();
+            s.exitPoint = c->exitCallback().globalPosition();
+        }
+        return n;
+    }
+    bool zd_GamerTagGet(char* text, i32 size) override {
+        for (const PlayerZombieSpawner* sp : PlayerZombieSpawner::zd_All()) {
+            const BunnyActor* a = sp->zombie();
+            if (!a || !a->playerZombie()) continue;
+            const zd_HudElement* e = a->gamerTag();
+            const zd_Hud* hud = zd_GameHud();
+            std::snprintf(text, size_t(size), "id %d name \"%s\" score %d made %d shown %d at %.2f,%.2f listed %zu",
+                          a->gamerTagId(), a->gamerTagName().c_str(), a->gamerTagScore(), e ? 1 : 0,
+                          e && (e->flags() & 1) ? 1 : 0, e ? double(e->x()) : -1.0, e ? double(e->y()) : -1.0,
+                          hud ? hud->gamerTagCount() : size_t(0));
+            return true;
+        }
+        return false;
     }
     bool zd_ZombiePafSend(u32 type, f32 damage, i32 weaponType, i32 part) override {
         const PlayerManager* m = PlayerManager::instance();

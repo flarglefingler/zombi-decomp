@@ -224,6 +224,7 @@
 #include "cob/cob.h"
 #include "cam/view.h"
 #include "bink/stream.h"
+#include "tools/aim_snap_check.h"
 #include "tools/kit_triggers.h"
 #include "tools/motion_listing.h"
 #include "motion/mtn/modifier.h"
@@ -279,6 +280,7 @@ int headlessMain(int argc, char** argv) {
     bool lights = false;
     bool torchFull = false;  // test fixture after the shipped zero-battery new-game profile
     bool withSound = false;
+    std::string aimSnapGolden;  // --check-aim-snap: the golden file of tools/aim_snap_golden.py
     bool kitTriggers = false;  // --kit-triggers: the sound kits' trigger methods against the registered ones
     bool soundFilters = false;  // --sound-filters
     bool soundMute = false;     // --sound-mute
@@ -304,11 +306,14 @@ int headlessMain(int argc, char** argv) {
     std::string placementFilter;  // --placement NAME: world matrix of a placed child through an opening door
     bool objectTransform = false;  // --object-transform NAME adds matrix axis lengths
     bool objectDyn = false;        // --object-dyn NAME adds the DYN's flags (+0x308)
+    bool objectActivity = false;   // --object-activity NAME adds the object pass's activity (0x602FE0): control bit 0x40000, +0x10000, its sectors
     bool objectMatrix = false;     // --object-matrix NAME adds the matching objects' X axis, sight and banking
     std::string objectStateFilter;  // --object-state NAME[,NAME...]: effective apply/render state of live objects
     std::string faunaFilter;        // --fauna NAME: the animals' (rabbids::GPE_Raven) action, signals and position
     bool commodes = false;
     std::string lootFilter;  // --loot NAME
+    std::string lootCallbacksFilter;  // --loot-callbacks NAME: the containers' callbacks' saved actions and points
+    bool gamerTag = false;            // --gamertag: the former survivor's name tag (one line per change)
     bool pickups = false;
     std::string pickupFilter;  // --pickups NAME
     bool loot = false;
@@ -741,6 +746,9 @@ int headlessMain(int argc, char** argv) {
         } else if (a == "--object-transform") {
             objectTransform = true;
             objectStateFilter = value();
+        } else if (a == "--object-activity") {
+            objectActivity = true;
+            objectStateFilter = value();
         } else if (a == "--object-dyn") {
             objectDyn = true;
             objectStateFilter = value();
@@ -750,6 +758,10 @@ int headlessMain(int argc, char** argv) {
             objectStateFilter = value();
         } else if (a == "--commodes") {
             commodes = true;
+        } else if (a == "--loot-callbacks" && i + 1 < argc) {
+            lootCallbacksFilter = argv[++i];
+        } else if (a == "--gamertag") {
+            gamerTag = true;
         } else if (a == "--loot" && i + 1 < argc) {
             loot = true;
             lootFilter = argv[++i];
@@ -1032,6 +1044,8 @@ int headlessMain(int argc, char** argv) {
             torchFull = true;
         } else if (a == "--kit-triggers") {
             kitTriggers = true;
+        } else if (a == "--check-aim-snap") {
+            aimSnapGolden = value();
         } else if (a == "--crt-rand") {
             // The first N draws of the game thread's C runtime rand() the gamecode shares with the
             // engine (core/crt_rand.h; tools/check_crt_rand.py), then exit
@@ -1143,6 +1157,7 @@ int headlessMain(int argc, char** argv) {
     std::unique_ptr<snd::SoundWorld> soundWorld;
     tools::PlayerSession player(lib, noCollision ? nullptr : &collision, true);
     if (kitTriggers) return tools::kitTriggerCensus(lib, player);
+    if (!aimSnapGolden.empty()) return tools::aimSnapCheck(player, aimSnapGolden);
     player.setDeterministicRun(true);
     player.setSectors(&scene.sectors);
     player.setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects,
@@ -2365,6 +2380,29 @@ int headlessMain(int argc, char** argv) {
         if (looting != lastLooting) std::printf("%6u %7.3f loot inventory %s\n", f, f * dt, looting.c_str());
         lastLooting = looting;
     };
+    // --loot-callbacks: each matching container's callbacks' saved actions and points, a line when they change
+    // (docs/gameplay/zombie_actor_fields.md 6.3: the hung body's 0x1000027 / 0x1000028, m_Offset's points)
+    std::map<zd_OBJ*, std::string> lastLootCallbacks;
+    auto lootCallbacksCheck = [&](u32 f) {
+        for (const zd_LootCallbackState& c : player.lootCallbacks()) {
+            const std::string name = c.object ? lib.nameOf(obj::GameObject::from(c.object)->key()) : std::string("-");
+            if (lootCallbacksFilter != "-" && name.find(lootCallbacksFilter) == std::string::npos) continue;
+            char line[256];
+            std::snprintf(line, sizeof line, "%s enter saved 0x%X point %.3f,%.3f,%.3f exit saved 0x%X point %.3f,%.3f,%.3f",
+                          name.c_str(), c.enterSaved, double(c.enterPoint.x), double(c.enterPoint.y), double(c.enterPoint.z),
+                          c.exitSaved, double(c.exitPoint.x), double(c.exitPoint.y), double(c.exitPoint.z));
+            if (lastLootCallbacks[c.object] != line) std::printf("%6u %7.3f lootcb %s\n", f, f * dt, line);
+            lastLootCallbacks[c.object] = line;
+        }
+    };
+    // --gamertag: the former survivor's name tag, a line when it changes
+    std::string lastGamerTag;
+    auto gamerTagCheck = [&](u32 f) {
+        char text[256] = {};
+        if (!player.gamerTag(text, i32(sizeof(text)))) return;
+        if (lastGamerTag != text) std::printf("%6u %7.3f gamertag %s\n", f, f * dt, text);
+        lastGamerTag = text;
+    };
     // --pickups: each pickup's line as last printed, and the ones gone
     std::map<zd_OBJ*, std::string> lastPickup;
     auto pickupCheck = [&](u32 f) {
@@ -3309,6 +3347,8 @@ int headlessMain(int argc, char** argv) {
         if (doors) doorsCheck(frame);
         if (commodes) commodesCheck(frame);
         if (loot) lootCheck(frame);
+        if (!lootCallbacksFilter.empty()) lootCallbacksCheck(frame);
+        if (gamerTag) gamerTagCheck(frame);
         if (pickups) pickupCheck(frame);
         if (ressLog) ressCheck(frame);
         if (soundWorld) fieldsCheck(frame);
@@ -3551,6 +3591,17 @@ int headlessMain(int argc, char** argv) {
                         const core::Vec3 x = object->zd_XAxisGet(), sight = object->zd_SightGet(), up = object->zd_BankingGet();
                         std::printf("%6u %7.3f object-matrix %s x %.5f,%.5f,%.5f sight %.5f,%.5f,%.5f up %.5f,%.5f,%.5f\n",
                                     frame, frame * dt, name.c_str(), x.x, x.y, x.z, sight.x, sight.y, sight.z, up.x, up.y, up.z);
+                    }
+                    if (objectActivity) {
+                        // 0x602FE0: active whatever its sectors with control bit 0x40000 (the file's 0x20000; a zombie's
+                        // death clears it, 0x10095D50), else in sector 0 / none, or one of its sectors raised (+0x244)
+                        std::string where;
+                        for (u8 i = 0; i < object->sectors.count; i++)
+                            where += core::format("%s%u%s", i ? " " : "", object->sectors.sector[i],
+                                                  player.objects().sectorInactive(object->sectors.sector[i]) ? "-" : "+");
+                        std::printf("%6u %7.3f object-activity %s keep-active %d inactive %d sectors [%s]\n", frame, frame * dt,
+                                    name.c_str(), int((object->control & 0x40000u) != 0), int((object->flags & 0x10000u) != 0),
+                                    where.c_str());
                     }
                     if (objectDyn) {
                         const auto* dynamics = dynamic_cast<dyn::Modifier*>(object->modifier(dyn::kComponent, 0));

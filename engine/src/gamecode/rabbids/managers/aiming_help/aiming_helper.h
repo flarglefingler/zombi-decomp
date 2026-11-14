@@ -58,6 +58,19 @@ public:
     // `point` onto the helper's bones' span: aiming_helper_snap.cpp
     void snapVector(core::Vec2* out, core::Vec2 point, i32 viewIndex) const;
 
+    // A snap bone (m_ShapeSnapBones: four rabbids::AimingHelper::ShapeSnapBonesParams of 0x14 bytes at +0x7C: a
+    // bone's name hash, its factor and the position the object pass's end gives it)
+    struct SnapBone {
+        u32 id = 0;           // m_ShapeSnapBoneId (0: none)
+        f32 factor = 0;       // m_ShapeSnapBoneFactor
+        core::Vec3 position;  // m_ShapeSnapBonePosition: the bone's position in the object's frame, each frame
+    };
+    // 0x102B2750's body on explicit data: the four bones, m_ShapeSnapBoneOffSet's two numbers and the object's frame
+    // (vt+0x3C's matrix). snapVector gives it the helper's own; the check against the DLL's code under an emulator
+    // (tools/aim_snap_golden.py) gives it invented ones
+    static void snapVectorOf(core::Vec2* out, core::Vec2 point, i32 viewIndex, const std::array<SnapBone, 4>& bones,
+                             const f32 (&offsets)[2], const core::Mat4& frame);
+
     // The record (this+0xF4 in the original, the manager reads it through them)
     f32 score() const { return score_; }                // +0x108
     f32 distance() const { return distance_; }          // +0x10C: from the view's position
@@ -72,14 +85,7 @@ private:
     // BeforeDestroy_CB (0x102B1DE0 -> 0x102B2000): out of the manager's list and the user manager's
     static void callbackBeforeDestroy(ai::Model* helper);
 
-    // The shape's size, scaled by the distance curves, and the snap bones (m_ShapeSnapBones, +0x7C: four
-    // rabbids::AimingHelper::ShapeSnapBonesParams of 0x14 bytes: a bone's name hash, its factor and the
-    // position the object pass's end gives it)
-    struct SnapBone {
-        u32 id = 0;           // m_ShapeSnapBoneId (0: none)
-        f32 factor = 0;       // m_ShapeSnapBoneFactor
-        core::Vec3 position;  // m_ShapeSnapBonePosition: the bone's position in the object's frame, each frame
-    };
+    // The shape's size, scaled by the distance curves, and the snap bones
     // The curves read from the reflection; the helper's own reflected fields
     i32 shape_ = 0;                       // +0x34 m_HelperShape: 0 an ellipse, 1 a box
     core::Vec3 shapeSize_;                // +0x38 m_HelperShapeSize (x, y read)

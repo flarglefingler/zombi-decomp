@@ -47,6 +47,7 @@ MatAnimLayer::MatAnimLayer(std::shared_ptr<const Material> mta, u32 mtaKey, u16 
         }
         if (!l.slotParams.empty()) colorAlpha_ = l.slotParams[0].color[3];
     }
+    if (l.isClass("PostProcessMask")) maskEnabled_ = l.postProcessMask.enabled != 0;
     if (l.isClass("Projector")) projector_ = std::make_unique<MatAnimProjector>();
     if (l.isClass("SkyMat")) sky_ = l.sky;  // vt+0x4C copies the source layer
 }
@@ -120,7 +121,11 @@ i32 MatAnimLayer::getInt(u32 param) const {
 }
 
 bool MatAnimLayer::setInt(u32 param, i32 value) {
-    (void)param, (void)value;
+    // PostProcessMask's (0x4F3B90): 0x1000001 sets its enable (+0x180, value != 0), the rest the base class's
+    if (source().isClass("PostProcessMask") && param == 0x1000001) {
+        maskEnabled_ = value != 0;
+        return true;  // 0x4F3B90 returns 1
+    }
     return true;  // 0x5F7880, SplashRabbids' and Projector's (0x4FD970) too
 }
 

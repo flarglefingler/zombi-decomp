@@ -16,6 +16,7 @@
 #include "rabbids/managers/entity_manager.h"
 #include "rabbids/managers/score_manager.h"
 #include "rabbids/managers/shape_manager.h"
+#include "rabbids/player/player_manager.h"
 #include "rabbids/puppet/puppet.h"
 #include "rabbids/tuning.h"
 
@@ -151,7 +152,11 @@ void PlayerZombieSpawner::ready(Entity* entity) {
             note(variant);
         }
     }
-    zombie_->playerZombieRecordSet(record->fake, loot);
+    // The tag's index is the spawner's request index (0x10236ED0 puts it in the request's +4: 0, the only
+    // record offline), its score the record's, its name 0x102DA810's of the record's DNA
+    const PlayerManager* players = PlayerManager::instance();
+    const std::string name = players ? players->survivorName(reflx::View({}, &record->dna, {}, nullptr)) : std::string();
+    zombie_->playerZombieRecordSet(record->fake, loot, 0, i32(record->score), name);
     zd_FlowEvent log{zd_FlowEvent::kNote};
     std::snprintf(log.text, sizeof(log.text), "death: player zombie spawned at %.3f %.3f %.3f, fake %d, loot %zu",
                   record->position.x, record->position.y, record->position.z, record->fake ? 1 : 0, loot.size());

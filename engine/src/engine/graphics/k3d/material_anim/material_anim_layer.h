@@ -60,6 +60,8 @@ public:
     // (threshold, opacity, U and V translation) and slot 0's colour alpha (+0x7C, param 0x10006)
     const f32* curves() const { return curvesNow_; }
     f32 colorAlpha() const { return colorAlpha_; }
+    // PostProcessMask's +0x180 (its constructor's 1; SetInt 0x1000001, 0x4F3B90): without it the layer's pass mask loses 0x80000
+    bool maskEnabled() const { return maskEnabled_; }
     f32 clock() const { return clock_; }
     const std::optional<MaterialLayer::Sky>& sky() const { return sky_; }
 
@@ -75,6 +77,7 @@ private:
                                    // a library layer (inactive) never runs: 0 (docs/deviations.md)
     f32 values_[4] = {};           // +0xF8, +0x100, +0x108, +0x110: threshold, opacity, U and V speeds
     f32 colorAlpha_ = 1;           // +0x7C: slot 0's colour alpha
+    bool maskEnabled_ = true;      // +0x180 of a PostProcessMask layer
     std::shared_ptr<const Curve> curves_[4];  // +0xF4, +0xFC, +0x104, +0x10C
     f32 curvesNow_[4] = {};        // f4_Curves (0x503580's locals, into VS_MatConst)
     // Projector's run-time part (+0x90..+0x3DC); the copy starts with the source's, which has none

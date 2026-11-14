@@ -211,6 +211,20 @@ std::vector<const GpuMaterial*> Renderer::Impl::ldrBloomLayers(u32 mtaKey, k3d::
     return out;
 }
 
+// The layers of a material in the post-process mask list: its active K3D_material_PostProcessMask layers (pass mask
+// 0x80000, set by its constructor 0x4F3BC0 and kept by 0x4F4280 while its enable +0x180 is set, the class's default;
+// the view's list +0x12E4). The layer indices, drawn with gpuMaterial into the mask texture (post_process_mask.mm).
+std::vector<int> Renderer::Impl::postProcessMaskLayers(u32 mtaKey, k3d::Assets& assets) {
+    std::vector<int> out;
+    auto m = mtaKey ? assets.material(mtaKey) : nullptr;
+    if (!m) return out;
+    for (size_t i = 0; i < m->layers.size(); i++) {
+        const k3d::MaterialLayer& l = m->layers[i];
+        if (!l.inactive && l.isClass("PostProcessMask") && l.postProcessMask.enabled) out.push_back(int(i));
+    }
+    return out;
+}
+
 // The layers of a material in the spot shadow maps only: its active K3D_material_CastShadowOnly layers (pass
 // mask 2, 0x4FB020). The layer indices, drawn with gpuMaterial into the shadow lists (scene.mm, visual_items.mm).
 std::vector<int> Renderer::Impl::castShadowOnlyLayers(u32 mtaKey, k3d::Assets& assets) {
@@ -313,6 +327,8 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
             setupProjector(gm, layer, assets);
         } else if (layer.isClass("LDRBloom")) {
             setupLdrBloom(gm, layer, assets);
+        } else if (layer.isClass("PostProcessMask")) {
+            setupPostProcessMask(gm, layer, assets);
         } else if (!layer.textureSlots.empty() && layer.textureSlots[0]) {
             if (id<MTLTexture> tex = texture(layer.textureSlots[0], assets)) {
                 gm.diffuse = tex;
@@ -325,7 +341,12 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
             const u32 flags = layer.isClass("SplashRabbids") ? layer.splash.flags : layer.classFlags;
             gm.shadowMask = (flags & 0x40) && layer.slotKey(0) != 0;
         } else if (layer.isClass("CastShadowOnly")) {
-            gm.shadowMask = layer.slotKey(0) != 0;  // [I] its enabled texture is the caster's alpha mask (T352)
+            // The class's vt+0x34 (0x4FADE0, read by 0x4D3DE0 -> 0x4D3F80): the texture (+0x54) is the shadow pass's mask
+            // only when the flags (+0x50) are exactly 1 (the enable +0x58 isn't read), with the threshold 0.5, the mask
+            // scale 1 and no UV transform; otherwise the shadow draw is solid (0x5A8A00: shadowMap.fx tech_ShadowMapDB
+            // without USE_MASK). The shipped layer has no texture and flags 0
+            gm.shadowMask = layer.castShadowOnly.flags == 1 && layer.slotKey(0) != 0;
+            gm.alphaThreshold = 0.5f;
         }
     }
     return &materials.emplace(cacheKey, gm).first->second;
@@ -663,6 +684,7 @@ void Renderer::Impl::warmMaterial(u32 mtaKey, k3d::Assets& assets, bool kit) {
     }
     refractionLayers(mtaKey, assets);
     ldrBloomLayers(mtaKey, assets);
+    for (int layer : postProcessMaskLayers(mtaKey, assets)) gpuMaterial(mtaKey, layer, assets);
     if (material)
         for (size_t layer = 0; layer < material->layers.size(); layer++) sweepKeepMaterial(mtaKey, int(layer));
 }

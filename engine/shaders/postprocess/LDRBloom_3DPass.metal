@@ -5,9 +5,10 @@
 // the layer's texture (samp_Bloom, +0xD8, the white default when it is unused) times the layer's colour and
 // intensity (PS_BloomColor, c7) times VS_Global.f4_bloomMul (c6, the pass's begin 0x4CB1E0).
 // docs/formats/material.md, LDRBloom class data and draw; docs/formats/postprocess.md, Bloom. The .fx's
-// second technique, tech_RenderMask, is the PostProcessMask class's.
+// second technique, tech_RenderMask, is the PostProcessMask class's (below).
 
 #include "include/CommonReg.h"
+#include "include/OpGeom.h"
 #include "system/system.h"
 
 // VS_Global (c6) and PS_BloomColor (c7), with the object's matrices (see DrawUniforms)
@@ -51,4 +52,54 @@ fragment float4 ps_LdrBloomComposite(QuadOut in [[stage_in]],
                                      texture2d<float> batch [[texture(0)]],
                                      sampler s [[sampler(0)]]) {
     return bright + batch.sample(s, in.uv);
+}
+
+// ---- tech_RenderMask: the K3D_material_PostProcessMask class's draw (post_process_mask.mm, 0x4B8950) ----
+
+// VS_Object_param and f4_PostProcessMaskParams (c6): the object's matrices and the layer's channel constants
+struct PostProcessMaskUniforms {
+    float4x4 model;
+    float4x4 modelViewProj;
+    float4 params;
+};
+
+struct PostProcessMaskOut {
+    float4 position [[position, invariant]];  // ISOLATE (see CMakeLists.txt)
+    float2 uv;
+    float4 color;
+};
+
+// VS_RenderMask: GET_INSTANCE_POS, the mesh's first UVs, f4_Color = f4_PostProcessMaskParams
+vertex PostProcessMaskOut vs_RenderMask(VertexIn in [[stage_in]],
+                                        constant FrameUniforms& frame [[buffer(1)]],
+                                        constant PostProcessMaskUniforms& u [[buffer(2)]]) {
+    PostProcessMaskOut out;
+    out.position = u.modelViewProj * float4(in.position, 1.0);
+    out.uv = in.uv0;
+    out.color = u.params;
+    return out;
+}
+
+// VS_RenderMask with USE_GEOM1: a skinned object (a run-time item's), its position through its bones first
+vertex PostProcessMaskOut vs_RenderMask_Skinning(SkinnedVertexIn in [[stage_in]],
+                                                 constant FrameUniforms& frame [[buffer(1)]],
+                                                 constant PostProcessMaskUniforms& u [[buffer(2)]],
+                                                 constant float4* palette [[buffer(kSkinPaletteBuffer)]]) {
+    float4 skin[3];
+    skinningMat(palette, in.geom0, in.geom1, skin);
+    PostProcessMaskOut out;
+    out.position = u.modelViewProj * float4(opGeomPos(in.position, skin), 1.0);
+    out.uv = in.uv0;
+    out.color = u.params;
+    return out;
+}
+
+// PS_RenderMask: clip(tex2D(samp_PostProcessMaskTex, uv).a - 0.5), then the constants. Which channels land in the
+// target is the pipeline's colour-write mask (the layer's blend state, 0x4F3E90), or for +0x17C = 4 its blend
+// (DestColor / InvDestColor over B only)
+fragment float4 ps_RenderMask(PostProcessMaskOut in [[stage_in]],
+                              texture2d<float> mask [[texture(0)]],
+                              sampler s [[sampler(0)]]) {
+    if (mask.sample(s, in.uv).a - 0.5 < 0.0) discard_fragment();
+    return in.color;
 }

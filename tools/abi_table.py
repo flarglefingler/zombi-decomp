@@ -38,8 +38,13 @@ ENTRIES = [
 
     (40, 'i64', 'zd_MDF* kit', "the current action node's finished byte (+0xAB), exe 0x7F7020", None),
     (41, 'i64', 'zd_MDF* kit', "the current action node's number (+0xA6), -1 for 0xFFFF, exe 0x7F71A0", None),
-    (1585, 'void', 'const char16_t* text, const core::Vec3* position, i64 option, i64 viewport',
-     'viewport UTF-16 string, exe 0x6758F0 -> 0x517C30 (menu cursor at DLL 0x10009A60)', '0x6758F0'),
+    (1585, 'i64', 'const char16_t* text, const core::Vec3* position, i64 option, i64 viewport',
+     "a numbered viewport UTF-16 string displayed for `option` seconds (a float's bits; negative: until released), "
+     "its number (-1: none) returned (the menu cursor at DLL 0x10009A60 ignores it, Exec_DisplayText's 0x1001F880 takes it)",
+     '0x6758F0 -> 0x517C30'),
+    (1597, 'void', 'i64 index, i64 position, const char16_t* text',
+     'text inserted into numbered entry `index` at a visible-character position (negative: the end)',
+     '0x6764D0 -> 0x517690'),
     (1599, 'void', 'zd_MAT* material',
      'select STR font pages from a visual material, exe 0x6766C0 -> 0x517890', '0x6766C0'),
     (451, 'i64', 'zd_MDF* event, i64 track', 'event track running bit, except disabled flag 0x1000 (0x7725C0)', '0x007725c0'),
@@ -113,6 +118,10 @@ ENTRIES = [
     (416, 'i64', 'zd_MDF* dyn', 'a wall report in the last apply (0 or 1: its report flags +0x40 & 1)', None),
     (420, 'void', 'zd_MDF* dyn, i64 count', 'the collision passes per apply', None),
     (422, 'void', 'zd_MDF* dyn, f32 maxStep', '', None),
+    (425, 'i64', 'zd_MDF* dyn, i64 n, i64 typeMask, i64 field',
+     "an integer field of the n-th kept report of that type (1 wall, 2 ground; 0x7BA2E0): 200 its flags, 201 / 202 its "
+     "layer-0 / layer-1 material's id / sound id, 203..205 the layer-0 material's two parameters and crossable mask, "
+     "206 its COB's modifier, 207 its shape's index; 0 when there's none", None),
     (426, 'void', 'zd_MDF* dyn, i64 n, i64 typeMask, i64 field, core::Vec3* out',
      "a vector field of the n-th kept report of that type (1 wall, 2 ground); out untouched when there's none", None),
     (429, 'void', 'zd_MDF* dyn, core::Vec3* speed', '', None),
@@ -131,6 +140,7 @@ ENTRIES = [
     (443, 'void', 'zd_MDF* dyn, i64 zdm, const core::Vec3* center', "a shape's centre, object space", None),
     (444, 'f32', 'zd_MDF* dyn, i64 zdm',
      "a shape's size: a sphere's radius, a box's largest extent, an ellipsoid's largest radius; -1 past the last", None),
+    (445, 'void', 'zd_MDF* dyn, i64 zdm, const core::Vec3* size', '', None),
     (447, 'i64', 'zd_MDF* dyn, i64 zdm', "the ZDM's shape type (byte 0 of its 0x28-byte record), -1 past the last", None),
     (582, 'i64', 'i64 virtualKey', 'the key went down since the last frame', None),
     (583, 'i64', 'i64 virtualKey', 'the key went up since the last frame', '0x006bdcc0'),
@@ -262,6 +272,7 @@ ENTRIES = [
     (1154, 'void', 'zd_OBJ* object, core::Vec3* out', "the initial transform's sight (+0x50)", None),
     (1210, 'i64', 'i64 subFx, i64 param, i64 index',
      "a sub-system's parameter (0x84A030: 0xE its emission over without particles, or dead)", '0x007ee3f0'),
+    (1212, 'void', 'i64 subFx, i64 param, i64 index, f32 value', '', None),
     (1213, 'void', 'i64 subFx, i64 param, i64 index, i64 value',
      "sets a sub-system's parameter (0x84A950: 0x3A emitting, 0x3D stop)", '0x007ee810'),
     (1329, 'void', 'i64 filter, i64 a, i64 b, i64 c, i64 d',
@@ -419,6 +430,7 @@ ENTRIES = [
     (2702, 'i64', 'zd_MDF* kit, i64 list, i64 index',
      "a crossed sound signal's m_mdfRank (the sound kit's rank)", None),
     (2703, 'i64', 'zd_MDF* table, i64 link', 'the link exists', None),
+    (2705, 'i64', 'zd_MDF* kit, i64 list, i64 index', 'm_channel', ''),
     (2706, 'void', 'i64 inst, i64 level, const zd_TextureProjectorDesc* desc, i64 rank, u64 attach',
      "a projection added to a layer (the render list's command 12, 0x7D4910 -> 0x4EAF80 -> 0x499A30: a level past "
      "the last is refused, the layer's vt+0x8C, which only K3D_material_Projector has, 0x4FD980: four slots, the "
@@ -468,8 +480,11 @@ def main():
         row = abi[idx]
         if idx > prev:
             lines.append('    void* zd_unused_%d_%d[%d];' % (prev, idx - 1, idx - prev))
-        nat = native or row['exe_native']
-        comment = '// %d, exe %s' % (idx, '0x' + nat[2:].upper().lstrip('0') if nat else '?')
+        nat = row['exe_native'] if native is None else native
+        if native == '':  # '' marks an entry whose comment names no native
+            comment = '// %d' % idx
+        else:
+            comment = '// %d, exe %s' % (idx, ' -> '.join('0x' + h[2:].upper().lstrip('0') for h in nat.split(' -> ')) if nat else '?')
         if what:
             comment += ': ' + what
         lines.append('    %s (*%s)(%s);  %s' % (ret, row['name'], params, comment))

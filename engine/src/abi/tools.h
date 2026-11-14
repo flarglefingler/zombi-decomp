@@ -289,6 +289,15 @@ struct zd_LootState {
     bool noMoreDialog = false; // +0x5A0
 };
 
+// A loot container's two callbacks' saved actions (vt+0xFC, +0x24C: 0x1000008 / 0x1000009 for a body, the water
+// search's 0x1000027 / 0x1000028 for a hung one) and m_PositionGlobal (+0x114: a body's m_Offset), for ZOMBI
+// --headless --loot-callbacks (docs/gameplay/zombie_actor_fields.md 6.3).
+struct zd_LootCallbackState {
+    zd_OBJ* object = nullptr;
+    i32 enterSaved = -1, exitSaved = -1;
+    core::Vec3 enterPoint{}, exitPoint{};
+};
+
 // A pickup (rabbids::PickableObject, docs/gameplay/inventory.md 7), for ZOMBI --headless --pickups: its
 // object (a copy for a dropped item), inventory type, count and maximum, picked, whether its AI
 // modifier applies.
@@ -636,6 +645,17 @@ struct zd_PlayerObjects {
 };
 
 // Tools-only resolved identity across the player's two puppets and the last survivor's body.
+// A snap-vector case (tools/aim_snap_golden.py): the data rabbids::AimingHelper's snap (0x102B2750) reads
+struct zd_AimSnapCase {
+    i32 view = 0;                  // the engine view the CAM_* calls ask about
+    f32 point[2] = {0.5f, 0.5f};   // the crosshair on the screen
+    f32 offsets[2] = {0, 0};       // m_ShapeSnapBoneOffSet
+    u32 boneId[4] = {};            // m_ShapeSnapBoneId (0: none)
+    f32 boneFactor[4] = {};        // m_ShapeSnapBoneFactor
+    core::Vec3 bonePosition[4];    // the bones' positions in the object's frame
+    core::Mat4 frame;              // the object's matrix (vt+0x3C)
+};
+
 struct zd_SurvivorLook {
     u32 index = 0, voiceBank = 0;
     u32 boundVoiceObject = 0;  // tools: SoundBankObject currently supplying puppet kit ranks 0/1
@@ -807,6 +827,10 @@ public:
     virtual bool zd_PlayerSpawned() = 0;
     virtual zd_PlayerObjects zd_PlayerObjectsGet() = 0;
     virtual zd_SurvivorLook zd_SurvivorLookGet() = 0;
+    // A test switch: the aim assist's snap vector (rabbids::AimingHelper, 0x102B2750) on the case's data, through
+    // the engine's views (cam::View, set by the caller): yaw in out[0], pitch in out[1] (ZOMBI --headless
+    // --check-aim-snap)
+    virtual void zd_AimSnapVector(const zd_AimSnapCase& c, f32 out[2]) = 0;
     // An action held in the last frame, through Mng_Player's keyboard table (docs/player.md, PC
     // controls: 31 is the torch).
     virtual bool zd_ActionHeld(u32 action) = 0;
@@ -850,6 +874,12 @@ public:
     // spitter, super, evolved, screamer, armour, doctor, rage, hit, the phases' loop) before and after.
     // False without a zombie.
     virtual bool zd_ZombieReset(char* text, i32 size) = 0;
+    // Every loot container's callbacks' saved actions and points (at most `max` into `out`; how many):
+    // ZOMBI --headless --loot-callbacks
+    virtual i32 zd_LootCallbacksGet(zd_LootCallbackState* out, i32 max) = 0;
+    // The former survivor's zombie's name tag (the first one that has made it) into `text`: its index, name,
+    // score, whether its element shows, and where it is (ZOMBI --headless --gamertag); false without one
+    virtual bool zd_GamerTagGet(char* text, i32 size) = 0;
     // A paf of `type`, `damage` and `weaponType` sent from the player to an object's rank-0
     // modifier, at the object's position along the player's sight, with no body-part record: a
     // test switch standing in for a hit on a prop (ZOMBI --headless --opaf). False without the player or

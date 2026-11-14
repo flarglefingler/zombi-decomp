@@ -84,14 +84,15 @@ def check_first_survival_preview(folder):
 
 
 def check_puppet_lifecycle(folder):
-    # Two backpack opens, a fall, rebirth, then the woman's backpack open and close.
+    # Two backpack opens, a fall, rebirth, then the woman's life to her own death (the second fall: her third person
+    # is made when the death's camera wants it, frame ~1700; the backpack key does nothing for her).
     # Serial stability tests that a switch does not rerun TBL_SetShape after +0xF0 clears;
     # the live-head count tests the separate Shape_Manager::release path on replacement.
     output = run(folder, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
                  "--start", "-11,-14.278,60.92,180", "--give-item", "520,1,30",
                  "--give-item", "532,1,40", "--paf", "0x400000,1000,9",
                  "--input", "200 .;1 Tab;150 .;1 Tab;100 .;1 Tab;120 .;1 Tab;60 .;"
-                            "600 .;2 Enter;120 .;1 Tab;180 .;1 Tab;65 .",
+                            "600 .;2 Enter;700 .",
                  "--every", "60", "--survivor-visuals")
     rows = visual_rows(output)
     man_upper = "ChGen_Cas_H_M_Reg_UpBody01.obj"
@@ -103,23 +104,25 @@ def check_puppet_lifecycle(folder):
     assert old_head[3] == "Casual_Third_H_M_Reg_TEST.obj", "corpse head lost its table link"
     # The cinematic survivor keeps its own copy of the new survivor's head linked (0x102D9470:
     # the preview never releases it); every other live head belongs to a body
+    # The new survivor's third-person body isn't made until a view wants it (SetupPuppets, 0x100E47B0: her first
+    # backpack view, below), so the heads alive now are the dying man's body's and the cinematic's copy of hers
     live = rows[1320].get("liveHead", [])
     cine = [h for h in live if h[3] == "CinePj_Survivor.obj"]
     bodies = [h for h in live if h[3] != "CinePj_Survivor.obj"]
-    assert len(cine) == 1 and old_head in bodies and len(bodies) == 2 and all(h[3] in (
-        "Casual_Third_H_M_Reg_TEST.obj", "Casual_Third_H_F_Reg.obj") for h in bodies), (
-        "the rebirth left an orphan head or failed to prepare the new survivor's head", live)
+    assert len(cine) == 1 and old_head in bodies and len(bodies) == 1 and all(
+        h[3] == "Casual_Third_H_M_Reg_TEST.obj" for h in bodies), (
+        "the rebirth left an orphan head or made the new survivor's third person before a view wanted it", live)
 
-    woman_head = visual(rows, 1440, "head", "ChGen_Nak_H_F_Reg_Head02_skA_SecondPlayer.obj")
-    woman_hair = visual(rows, 1440, "accessory", "ChGen_Nak_H_F_Reg_Hair00_Blonde.obj")
-    woman_upper = visual(rows, 1440, "upper", "ChGen_Cas_H_F_Reg_UpBody03.obj")
+    woman_head = visual(rows, 1800, "head", "ChGen_Nak_H_F_Reg_Head02_skA_SecondPlayer.obj")
+    woman_hair = visual(rows, 1800, "accessory", "ChGen_Nak_H_F_Reg_Hair00_Blonde.obj")
+    woman_upper = visual(rows, 1800, "upper", "ChGen_Cas_H_F_Reg_UpBody03.obj")
     assert woman_head[3] == woman_hair[3] == woman_upper[3] == "Casual_Third_H_F_Reg.obj"
-    assert len([h for h in rows[1440].get("liveHead", []) if h[3] != "CinePj_Survivor.obj"]) == 2, (
+    assert len([h for h in rows[1800].get("liveHead", []) if h[3] != "CinePj_Survivor.obj"]) == 2, (
         "the woman has an extra head")
     arms = visual(rows, 1320, "arms", "ChGen_Cas_H_F_Reg_Arms03.obj")
     assert arms[2] & 0x40 and arms[3] == "Casual_First_F_M_Reg.obj", "reborn arms not shown"
     arms_after_bag = visual(rows, 1560, "arms", "ChGen_Cas_H_F_Reg_Arms03.obj")
-    assert arms_after_bag[1] == arms[1], "arms rebuilt during the woman's backpack view"
+    assert arms_after_bag[1] == arms[1], "arms rebuilt during the woman's life"
     print("ok  repeated backpack switches keep one outfit; corpse and next survivor retain one linked head each")
 
 
@@ -182,12 +185,16 @@ def check_same_session_rebirths(folder):
     ):
         # The next DNA is selected on death while the dying actor and its body
         # remain on screen; compare voice only as the newly loaded actor appears.
-        spawned = expect(rows, f"survivor {index} ", f"first {first}", f"third {third}")
+        # A life's third person is made at its death (a view wants it then), after the DNA moved on to the next
+        # survivor: the spawn's row (no third person yet) is the life's, its voice bound with its bank, and the
+        # death's row, found by the two templates, carries the third person's look
+        spawned = expect(rows, f"survivor {index} ", f"first {first}", "third - ")
         bound_voice(spawned)
+        expect(rows, f"first {first}", f"third {third}")
         expect(rows, f"third {third}", f"first {first}",
                f"material {head_material}/{body_material}/{body_material}", f"cloth {garment}")
-    trader = expect(rows, "survivor 3 ", "first Trader_First_H_M_Reg.obj",
-                    "third Trader_Third_H_M_Reg_Test.obj")
+    trader = expect(rows, "first Trader_First_H_M_Reg.obj", "third Trader_Third_H_M_Reg_Test.obj")
+    trader_spawn = expect(rows, "survivor 3 ", "first Trader_First_H_M_Reg.obj", "third - ")
     # The sector-gated spawners consume a different number of character draws. Both
     # human head skins and both upper-garment selections occur in this shipped outfit;
     # check the selected life and its corpse agree instead of fixing one RNG outcome.
@@ -210,9 +217,13 @@ def check_same_session_rebirths(folder):
     if head_material and head_material[1] == "C5000890":
         assert "head-id 9 accessory 0 - skin 16/" in trader, trader
     # The human trader's third-person part definitions name no garment sub-material
-    # (m_SubTab, 0x1027AA10), so 0x10279D90 applies no garment material
-    assert head_material and re.search(r"\bcloth 00000000/00000000\b", trader), trader
-    bound_voice(trader)
+    # (m_SubTab, 0x1027AA10), so 0x10279D90 applies no garment material: the row printed as the puppet is made.
+    # A frame later the weather channels SetupPuppets sets on every puppet it makes (0x100E47B0: channels 1 and 2
+    # off, then the weather's state on) have built their map and switch the outfit's own dirt layers on, the
+    # trader's shirt (ChGen_Trd_M_UpBody00_Misc_Dirt0_Chemisette, 05D192A6) and trousers (..._LoBody00_Misc_Dirt0_Pant_D,
+    # 05D192A5); the third person the host used to make at the actor's creation never got those sets
+    assert head_material and re.search(r"\bcloth (00000000/00000000|05D192A6/05D192A5)\b", trader), trader
+    bound_voice(trader_spawn)
     assert "arms ChGen_Trd_H_M_Reg_Arms" in trader
     # 0x102D9470 resolves the new survivor's skin colour before kind-1 arms
     # are made. The later kind-2 body must carry that exact colour too.
@@ -230,9 +241,9 @@ def check_same_session_rebirths(folder):
            f"material {head_material[1]}/{head_material[2]}")
     # After the fifth death the profile has advanced again, but this script does
     # not confirm the sixth loading state. Match the loaded fifth actor only.
-    next_woman = expect(rows, "survivor 4 ", "first Chav_First_H_F_Reg.obj", "third Chav_Third_H_F_Reg.obj",
+    next_woman = expect(rows, "first Chav_First_H_F_Reg.obj", "third Chav_Third_H_F_Reg.obj",
                         "head ChGen_Nak_H_F_Reg_Head")
-    bound_voice(next_woman)
+    bound_voice(expect(rows, "survivor 4 ", "first Chav_First_H_F_Reg.obj", "third - "))
     arms_tint = re.search(r"\barmsDraw [0-9A-F]{8}/([0-9A-F]{8})\b", next_woman)
     body_tint = re.search(r"\btint ([0-9A-F]{8})/([0-9A-F]{8})/([0-9A-F]{8})\b", next_woman)
     assert arms_tint and body_tint and all(arms_tint[1] == channel for channel in body_tint.groups()), (
@@ -304,11 +315,15 @@ def main():
         check_chase_voice(folder, 1, voice(female_new))
 
         second = fall(folder, continued=True)
-        woman = expect(second, "survivor 1 family 12 outfit 2", "arms ChGen_Cas_H_F_Reg_Arms03.obj",
+        # Her first person is there from her spawn (survivor 1: the DNA the rebirth chose); her third person is made
+        # when a view wants it, here the death's camera, which has already chosen the next DNA (survivor 2)
+        woman_spawn = expect(second, "survivor 1 family 12 outfit 2", "first Casual_First_F_M_Reg.obj",
+               "arms ChGen_Cas_H_F_Reg_Arms03.obj", "third - ")
+        woman = expect(second, "arms ChGen_Cas_H_F_Reg_Arms03.obj",
                "third Casual_Third_H_F_Reg.obj", "head ChGen_Nak_H_F_Reg_Head02_skA_SecondPlayer.obj",
                "head-id 10519 accessory 301 ChGen_Nak_H_F_Reg_Hair00_Blonde.obj skin 25/13",
                "material 05D19E0B/05D1A2B9/05D1A2B9")
-        assert voice(woman) == voice(female_new), "the woman's voice changed across continue"
+        assert voice(woman_spawn) == voice(female_new), "the woman's voice changed across continue"
         police_new = expect(second, "survivor 2 family 26 outfit 1", "corpse human body Casual_Third_H_F_Reg.obj",
                "head ChGen_Nak_H_F_Reg_Head02_skA_SecondPlayer.obj",
                "accessory ChGen_Nak_H_F_Reg_Hair00_Blonde.obj",
@@ -317,7 +332,9 @@ def main():
         voice(police_new)
         print("ok  second survivor: female arms/body/head, blonde head material and bun, voice; fall keeps her hair, bag and torch")
 
-        third = looks(run(folder, "--continue", "0", "--input", "200 .;1 Tab;50 .", "--every", "1000",
+        # The continue plays the wake-up first (the backpack key does nothing before it ends: no third person then);
+        # the backpack's kneel then asks the camera for the third person, and SetupPuppets makes his copy
+        third = looks(run(folder, "--continue", "0", "--input", "900 .;1 Tab;120 .", "--every", "1000",
                           "--survivor-look"))
         policeman = expect(third, "survivor 2 family 26 outfit 1", "arms ChGen_Cop_H_M_Reg_Arms00.obj",
                "third COP_Third_H_M_Reg_Test.obj", "head ChGen_Nak_H_M_Thk_Head00_skA_HeadKit.obj",

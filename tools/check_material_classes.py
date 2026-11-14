@@ -42,6 +42,13 @@ def census():
     print("ok  census: 3,945 materials parse; 3,944 read to their last layer and end exactly (the five classes of the "
           "91 materials OT-0144 counted are decoded); the 3,945th, PLoPuddle.mta, has a second layer 'SpecularEnvLight' "
           "which the exe has no class for, so its load ends after the first")
+    modes = {"modes 0 0 1, version 4, group 0, active at load": 1, "modes 0 0 2, version 4, group 0, active at load": 59,
+             "modes 0 0 2, version 4, group 0, inactive at load": 3, "modes 0 0 2, version 4, group 31, active at load": 3,
+             "modes 0 0 4, version 4, group 0, active at load": 1, "modes 2 0 2, version 4, group 32, active at load": 1}
+    got = {m[1]: int(m[2]) for m in re.finditer(r"^  (modes [^:\n]+): (\d+)$", out, re.M)}
+    assert got == modes, got
+    print("ok  PostProcessMask channel modes (x = +0x178, y = +0x174, z = +0x17C): 0 0 2 in 65 layers (62 of group 0, 59 of "
+          "them active at load, 3 inactive; 3 of group 31), 0 0 1 in one, 0 0 4 in one, 2 0 2 in one (group 32)")
     print("ok  classes (layers / materials / as base / after another / followed by another): LDRBloom 4/4/1/3/1, "
           "PostProcessMask 68/68/3/65/1, SimpleSprite 17/17/17/0/0, CastShadowOnly 1/1/1/0/0, PixelLitTransparency 2/2/0/2/2")
 
@@ -65,8 +72,8 @@ def fields():
     assert len(plate) == 3 and "PostProcessMask v4  decoded" in plate[1] and "modes 0 0 2" in plate[1], plate
     assert plate[2].startswith("layer SplashRabbids") and "group 51" in plate[2] and "blend 3" in plate[2], plate[2]
     assert len(layers("PLoPlateSewer_D_Activated.mta")) == 2
-    print("ok  PostProcessMask: v4 with modes 0 0 2 in 68 layers; the Safe House manhole plate's pickable glow "
-          "(SplashRabbids, group 51, additive) after it is reached")
+    print("ok  PostProcessMask: v4 with modes 0 0 2 in the manhole plate's layer; the Safe House manhole plate's "
+          "pickable glow (SplashRabbids, group 51, additive) after it is reached")
 
     sprite = layers("DEBUG_01.mta")
     assert len(sprite) == 1 and "SimpleSprite   v7  decoded" in sprite[0], sprite

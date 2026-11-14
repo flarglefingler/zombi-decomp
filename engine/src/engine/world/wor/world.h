@@ -60,6 +60,8 @@ struct PostProcessSettings {
     f32 dofBlurSpread = 2;          // +0x108: blur pass tap spread
     f32 dofBorder = 4;              // +0x10C: border pass tap distance, DOF texels
     f32 chromaticAberration = 0;    // +0x2F4: green / blue scaled by 1 - 0.01s / 1 - 0.02s about the centre
+    f32 remapMaskDefault = 0;       // +0x128: what the PostProcessMask texture holds in r where no mask object draws (0x4B8950)
+    f32 boxBlurMaskDefault = 1;     // +0x1E8: the same, in g, for the box blur
     bool remapEnabled = false;      // the colour remap switch (effects bit 4)
     u32 remapCurves[4] = {};        // +0x138: .crv for red, green, blue, then a master curve
     f32 saturation = 1;             // +0x124: f4_SaturationParams.a (ENABLE_DESAT)

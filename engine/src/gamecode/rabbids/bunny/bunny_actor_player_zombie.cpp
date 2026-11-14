@@ -50,13 +50,17 @@ void BunnyActor::playerZombieKilled() {
         if (APPMacroMap* map = drc->macroMap()) map->zombiePlaceSet(true);
 }
 
-void BunnyActor::playerZombieRecordSet(bool fake, const std::vector<PlayerZombieLootItem>& items) {
+void BunnyActor::playerZombieRecordSet(bool fake, const std::vector<PlayerZombieLootItem>& items, i32 id, i32 score,
+                                       const std::string& name) {
     // 0x102373B0: the fake John Doe takes 0x10098870's 100-health stuck-zombie path; the body's
     // loot (0x10093150) becomes type 9 with the saved item/count pairs (0x10178170(items, player 0,
     // the fake, the identity's flag): the flag set when the bunny's +0xC98 & +0xC9C and +0xCA0
     // aren't −1, which turns a weapon into its ammunition; [I] those fields aren't mirrored, −1, so
     // the weapons stay (T93)
     playerZombie_ = true;  // +0xE7A, on both paths
+    gamerTagId_ = id;      // +0xE7C
+    gamerTagScore_ = score;  // +0xE80
+    gamerTagName_ = name;    // +0xE84
     fakePlayerZombie_ = fake;
     if (fake) {
         stuckSet(true, 1);

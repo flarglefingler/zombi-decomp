@@ -1,6 +1,11 @@
 // zd_dump <Data dir> <key hex>...
 // Prints name, size and FNV-1a hash of each file, for comparing with the Python tools, and
 // the main fields of lights (.lig).
+// zd_dump <Data dir> --find <text>
+// Lists the files whose name contains the text (any case): key, name.
+// zd_dump <Data dir> --refs <key hex> [extension...]
+// Lists the files (of the given extensions, default .wor .grp .tbl .obj .mdf .ai) whose bytes hold the key (as a
+// little-endian word): what refers to a resource, by name
 // zd_dump <Data dir> --check-edge-weights
 // zd_dump <Data dir> --check-item-spans
 // The per-joint weights of the first-person take-in animations through the animation job
@@ -122,7 +127,7 @@ static int checkLights(const big::Library& lib) {
 static int checkMaterials(const big::Library& lib) {
     std::unordered_set<u32> seen;
     size_t files = 0, failed = 0, full = 0, exact = 0;
-    std::map<std::string, size_t> layers, stoppedAt, shadowKinds;
+    std::map<std::string, size_t> layers, stoppedAt, shadowKinds, maskModes;
     std::map<unsigned, size_t> splashBlend, modifiers;
     size_t splashLayers = 0, inactive = 0, refraction = 0;
     // The census of OT-0144: per class, the materials that hold it, as their base layer and after another
@@ -157,6 +162,10 @@ static int checkMaterials(const big::Library& lib) {
                 for (const k3d::MaterialLayer& l : m.layers) {
                     layers[l.className]++;
                     inactive += l.inactive;
+                    if (l.className == "PostProcessMask")  // the channel modes (+0x178, +0x174, +0x17C) and the layer's activity
+                        maskModes[core::format("modes %u %u %u, version %u, group %u, %s", l.postProcessMask.mode178,
+                                               l.postProcessMask.mode174, l.postProcessMask.mode17C, l.classVersion, l.groupId,
+                                               l.inactive ? "inactive at load" : "active at load")]++;
                     if (m.castsSpotShadow() && l.classDecoded) {  // how each layer reaches the spot shadow maps (0x5A8A00)
                         const bool test = (l.classFlags & 0x40) || (l.isClass("SplashRabbids") && (l.splash.flags & 0x40));
                         std::string kind = l.className;
@@ -213,6 +222,8 @@ static int checkMaterials(const big::Library& lib) {
         std::printf("  %-22s %3zu layers, %3zu materials, %3zu base, %3zu later, %3zu followed\n", cls, c.layers, c.materials, c.base,
                     c.later, c.followed);
     }
+    std::printf("PostProcessMask layers by channel modes (x = +0x178, y = +0x174, z = +0x17C):\n");
+    for (auto& [k, n] : maskModes) std::printf("  %s: %zu\n", k.c_str(), n);
     std::printf("\nSplashRabbids layers %zu (%zu refracting); blend modes:", splashLayers, refraction);
     for (auto [b, n] : splashBlend) std::printf(" %u:%zu", b, n);
     std::printf("; UV modifiers by type:");
@@ -555,6 +566,48 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
     return 0;
 }
 
+// --find: the archives' entries whose name contains the text, once per key
+static int findNames(const big::Library& lib, const char* text) {
+    std::unordered_set<u32> seen;
+    std::vector<std::pair<std::string, u32>> found;
+    std::string needle = text;
+    for (char& c : needle) c = char(std::tolower(u8(c)));
+    for (const auto& archive : lib.archives()) {
+        for (const big::Entry& e : archive->entries()) {
+            std::string name = e.name;
+            for (char& c : name) c = char(std::tolower(u8(c)));
+            if (name.find(needle) == std::string::npos || !seen.insert(e.key).second) continue;
+            found.push_back({e.name, e.key});
+        }
+    }
+    std::sort(found.begin(), found.end());
+    for (const auto& [name, key] : found) std::printf("%08X  %s\n", key, name.c_str());
+    return 0;
+}
+
+// --refs: the files that hold a key as a word
+static int findRefs(const big::Library& lib, u32 key, std::vector<std::string> extensions) {
+    if (extensions.empty()) extensions = {".wor", ".grp", ".tbl", ".obj", ".mdf", ".ai"};
+    std::unordered_set<u32> seen;
+    const u8 pattern[4] = {u8(key), u8(key >> 8), u8(key >> 16), u8(key >> 24)};
+    for (const auto& archive : lib.archives()) {
+        for (const big::Entry& e : archive->entries()) {
+            const size_t dot = e.name.rfind('.');
+            if (dot == std::string::npos) continue;
+            std::string ext = e.name.substr(dot);
+            for (char& c : ext) c = char(std::tolower(u8(c)));
+            if (std::find(extensions.begin(), extensions.end(), ext) == extensions.end() || !seen.insert(e.key).second) continue;
+            try {
+                const auto bytes = archive->read(e);
+                if (std::search(bytes.begin(), bytes.end(), pattern, pattern + 4) != bytes.end())
+                    std::printf("%08X  %s\n", e.key, e.name.c_str());
+            } catch (const core::LoadError&) {
+            }
+        }
+    }
+    return 0;
+}
+
 int main(int argc, char** argv) {
     core::installFatalHandler();
     if (argc < 3) {
@@ -563,6 +616,9 @@ int main(int argc, char** argv) {
     }
     big::Library lib(argv[1]);
     LOG_INFO("%zu archives, %zu keys", lib.archiveCount(), lib.keyCount());
+    if (std::strcmp(argv[2], "--find") == 0 && argc > 3) return findNames(lib, argv[3]);
+    if (std::strcmp(argv[2], "--refs") == 0 && argc > 3)
+        return findRefs(lib, u32(std::strtoul(argv[3], nullptr, 16)), std::vector<std::string>(argv + 4, argv + argc));
     if (std::strcmp(argv[2], "--check-edge-weights") == 0) return tools::edgeWeightsCheck(lib);
     if (std::strcmp(argv[2], "--check-world-natives") == 0) return tools::worldNativesCheck(lib);
     if (std::strcmp(argv[2], "--check-item-spans") == 0) return tools::itemSpansCheck(lib);

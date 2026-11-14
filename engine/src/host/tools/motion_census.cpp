@@ -176,6 +176,27 @@ int motionCensus(const big::Library& lib) {
         }
     }
     std::printf("round-shape class pairs that can meet: %zu\n", reachable);
+
+    // The zones' overlaps against meshes (docs/formats/motion_library.md 8.5: a zone's detecting shape
+    // against any detecting shape of another body, the pair's vt+4, whose mesh routines are the
+    // sphere's 0x91C940, the box's 0x91E730, the capsule's 0x920770 and the hull's 0x924E20): by the
+    // zone's kind and shape type, the mesh's body kind and group, when the groups' rules let them meet
+    std::map<std::string, std::pair<size_t, std::string>> zoneMeshes;
+    for (const Seen& z : all) {
+        if (z.bodyType < motion::Body::Floating || !z.detects) continue;
+        for (const Seen& m : all) {
+            if (m.shapeType != motion::Shape::Mesh || !m.detects || m.bodyType >= motion::Body::Floating) continue;
+            if (!((z.rules & (1ull << m.group)) || (m.rules & (1ull << z.group)))) continue;
+            char key[160];
+            std::snprintf(key, sizeof key, "%s zone %s vs %s mesh g%u", bodyName(z.bodyType), shapeName(z.shapeType),
+                          bodyName(m.bodyType), m.group);
+            auto& c = zoneMeshes[key];
+            c.first++;
+            if (c.second.empty()) c.second = z.file + " x " + m.file;
+        }
+    }
+    std::printf("zone shapes against meshes that the groups let meet: %zu classes\n", zoneMeshes.size());
+    for (const auto& [name, c] : zoneMeshes) std::printf("  %-52s %zu (%s)\n", name.c_str(), c.first, c.second.c_str());
     return 0;
 }
 

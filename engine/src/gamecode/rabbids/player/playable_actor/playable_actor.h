@@ -239,10 +239,14 @@ public:
     // The look input is the controller's (zd_PlayerController::lookInput, 0x100EFA70). These are what it gives
     // the actor and reads of it: +0x880 yaw and +0x894 pitch (the turn input), +0xC14 the pad's last non-zero
     // smoothed yaw
-    void lookSet(f32 yaw, f32 pitch) {
-        yaw_ = yaw;
-        pitch_ = pitch;
-    }
+    // Each value sits behind a replication serializer (the scalar at +0x878 / +0x88C: its kind dword, then the byte
+    // mask +0x87C / +0x890, 0xFF from the constructor until the first write makes it from the kind, 0x1009FB80);
+    // lookSet and the reset (0x100E7C70) make them, as the DLL's writes do
+    void lookSet(f32 yaw, f32 pitch);
+    // 0x1009FB80: the byte mask of a serializer kind (0 none, 1..7 the low 1..7 bits, 8 all but the first, else all)
+    static u8 serializerMask(u32 kind);
+    u8 yawMask() const { return yawMask_; }      // +0x87C
+    u8 pitchMask() const { return pitchMask_; }  // +0x890
     void lastPadYawSet(f32 yaw) { lastPadYaw_ = yaw; }
     // +0xC24: the pad's look as the controller last read it (its +0x180, copied at the end of the
     // explore's and the locked state's updates, 0x100ED5D1 / 0x100EE523): the stick (the game
@@ -304,11 +308,6 @@ public:
     // view, the first person's; else the third person's), the other kind's its other puppet while a
     // view needs it; after a change, set up (its outfit, its views, its weapon, what it takes over)
     void setupPuppets();
-    // [I, T100] The third-person copy (m_PuppetsContext +0x92C) made at the actor's creation and its
-    // outfit set up (0x1027B0D0 -> 0x10278FD0, before any placement: its parts in sector 0, 0x63D960),
-    // off, as SetupPuppets leaves a copy it doesn't use; the DLL makes it when a view first wants the
-    // third person, its picks then
-    void zd_PrepareThirdOutfit();
     // 0x100DF330: the game player's camera (its slots, +0x38, +0x3C) of the screen (4: any), none
     CAM_BaseCamera* gamePlayerCamera(i32 screen) const;
     // vt+0xC8 (0x100E12F0)
@@ -934,6 +933,8 @@ private:
     // Actor state
     core::Vec3 moveVelocity_;       // +0x864
     f32 yaw_ = 0, pitch_ = 0;       // +0x880, +0x894
+    u32 yawKind_ = 0, pitchKind_ = 0;      // +0x878, +0x88C (the constructors' 0: 0x100D9454, 0x100D9484)
+    u8 yawMask_ = 0xFF, pitchMask_ = 0xFF; // +0x87C, +0x890 (the constructors' 0xFF)
     bool run_ = false, uturn_ = false;
     f32 stamina_ = 1;               // +0xC34
     bool staminaLow_ = false;       // +0xC30

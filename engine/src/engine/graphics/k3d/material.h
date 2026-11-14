@@ -324,8 +324,27 @@ struct MaterialLayer {
         u32 mode178 = 0;            // +0x178: the mask constant's x: 1 -> 1.0, 2 -> 0.0, else 0.5 (version 2 derives it)
         u32 mode174 = 0;             // +0x174: its y, the same way
         u32 mode17C = 0;              // +0x17C (version > 3): its z / w: 1..4, read by the draw setup
+        u32 enabled = 1;              // +0x180: 1 by the constructor (0x4F3BC0), the loader doesn't read it; MATANIM_SetInt
+                                      //   0x1000001 sets it (0x4F3B90); without it the layer's pass mask loses 0x80000
         UvMapper uv;                  // +0xDC
     } postProcessMask;
+
+    // What the draw setup 0x4F3C20 makes of a PostProcessMask layer: the constants f4_PostProcessMaskParams
+    // (c6; the channels it doesn't set are 0.5), which channels the draw writes (bits 1 R, 2 G, 4 B, 8 A: the
+    // blend state of table +0x184 + bits x 4, built by 0x4F3E90 with that colour-write mask) and the one case
+    // (+0x17C == 4) that draws with its own state at +0x1C4: blend DestColor / InvDestColor, B only.
+    // `active`: the layer's header flag +0x08 bit 0 clear.
+    struct MaskDraw {
+        f32 params[4] = {0.5f, 0.5f, 0.5f, 0.5f};  // x: R (colour remap), y: G (box blur), z: B (fullscreen colour), w: A
+        u32 writeBits = 0;
+        bool destColorBlend = false;               // +0x17C == 4 (the state at +0x1C4)
+    };
+    static MaskDraw maskDraw(const PostProcessMask& p, bool active);
+    // The layer's refresh (vt+0x1C, 0x4F42A0 -> 0x4F42C0): the view's mask bits (view80+0x8) as this layer sets them.
+    // Bits 1 / 2: it writes R = 1 / 0 (x = +0x178 1 / 2; the pair's other bit is cleared), 4 / 8: G = 1 / 0 (y),
+    // 0x10 / 0x20 / 0x40: B = 1 (+0x17C 1 or 3) / 0 (2) / 0.5 then the blend (4), the last three only for an
+    // active layer
+    static u32 maskViewBits(const PostProcessMask& p, u32 bits, bool active);
 
     // K3D_material_SimpleSprite ("Simple Sprite", material/simpleSprite.fx; vtable 0xC6C5F0): the HUD
     // and font sprites (docs/formats/material.md). Load 0x4D7FA0 (vt+0x64), draw setup 0x4D8870,

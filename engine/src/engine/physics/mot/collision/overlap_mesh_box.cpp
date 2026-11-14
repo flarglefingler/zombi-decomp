@@ -8,7 +8,7 @@
 
 namespace mot {
 
-bool overlapMeshBox(const CollisionPair& pair, u32 materialAny, u32 materialAll) {
+bool overlapMeshBox(const CollisionPair& pair, const MeshOverlapFilter& filter) {
     const auto& mesh = static_cast<const ShapeMesh&>(*pair.shapeA);
     const auto& box = static_cast<const ShapeBox&>(*pair.shapeB);
     const MeshData& data = *mesh.data;
@@ -33,11 +33,11 @@ bool overlapMeshBox(const CollisionPair& pair, u32 materialAny, u32 materialAll)
 
     for (u16 t : triangles) {
         if (perTriangleMaterials) {
-            // 0x91F234 to 0x91F25F: the triangle's material (the table's byte at its index, else the
-            // shape's own), its queriesFlags against the query's masks
+            // The triangle's material (the table's byte at its index, else the shape's own) against
+            // the filter: vt+8's query masks (0x91F234 to 0x91F25F, 0x91D2A4 to 0x91D2DB) or vt+4's
+            // groups and rules (overlap_mesh_filter.h)
             const Material* material = mesh.materialOf(t);
-            const u32 flags = material ? material->queriesFlags : Material::defaultMaterial().queriesFlags;
-            if ((materialAny & flags) == 0 || (flags & materialAll) != materialAll) continue;
+            if (!filter.admits(material ? *material : Material::defaultMaterial(), *pair.shapeB)) continue;
         }
 
         // 0x91F268 to 0x91F51D: the triangle's three points (the index array +0x24 at 3t + k, no

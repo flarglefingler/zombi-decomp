@@ -44,7 +44,15 @@ core::Vec2 sideEnd(core::Vec2 pivot, core::Vec2 bone) {
 }  // namespace
 
 void AimingHelper::snapVector(core::Vec2* out, core::Vec2 point, i32 viewIndex) const {
-    // 0x102B2750 (thiscall, ret 0xC: out, a pointer to the point, the view as an integer pushed with 0)
+    // 0x102B2750 (thiscall, ret 0xC: out, a pointer to the point, the view as an integer pushed with 0): the
+    // object's matrix (vt+0x3C: rows X, Y, Z and the translation) first, 0x102B27BF..0x102B27CE
+    core::Mat4 frame;
+    object->zd_MatrixGetM44(&frame);
+    snapVectorOf(out, point, viewIndex, bones_, boneOffset_, frame);
+}
+
+void AimingHelper::snapVectorOf(core::Vec2* out, core::Vec2 point, i32 viewIndex, const std::array<SnapBone, 4>& bones,
+                                const f32 (&boneOffset)[2], const core::Mat4& frame) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
 
     // 0x102B2765..0x102B27BD: the view's position, horizon, sight and banking
@@ -55,10 +63,6 @@ void AimingHelper::snapVector(core::Vec2* out, core::Vec2 point, i32 viewIndex) 
     ai.CAM_ViewSightGet(viewIndex, &sight);
     ai.CAM_ViewBankingGet(viewIndex, &banking);
 
-    // 0x102B27BF..0x102B27CE: the object's matrix (vt+0x3C): rows X, Y, Z and the translation
-    core::Mat4 frame;
-    object->zd_MatrixGetM44(&frame);
-
     // 0x102B27D1..0x102B29DF: the four snap bones. Each one with a name: the lowest and the highest of them (by
     // the bone's z, the first to be lower or higher taking it), their positions' sum weighted by the bones'
     // factors, and the bone's place in the world projected to the screen
@@ -68,7 +72,7 @@ void AimingHelper::snapVector(core::Vec2* out, core::Vec2 point, i32 viewIndex) 
     // [I] zero where the original leaves the slot of a bone without a name uninitialised on the stack
     core::Vec3 boneScreen[kBoneCount] = {};        // [ebp-0x160]: each bone's CAM_View3Dto2D, 12 bytes apart
     for (size_t k = 0; k < kBoneCount; k++) {
-        const SnapBone& bone = bones_[k];
+        const SnapBone& bone = bones[k];
         if (bone.id == 0) continue;  // 0x102B2845
         if (bone.position.z < lowBone.z) lowBone = bone.position;     // 0x102B284F..0x102B2864
         if (highBone.z < bone.position.z) highBone = bone.position;   // 0x102B2867..0x102B2878
@@ -84,8 +88,8 @@ void AimingHelper::snapVector(core::Vec2* out, core::Vec2 point, i32 viewIndex) 
     // 0x102B29DF..0x102B2C58: the lowest bone lowered by m_ShapeSnapBoneOffSet's first number and the highest
     // raised by its second (z only), the three points (those two and the weighted one) through the matrix into
     // the world
-    lowBone.z = lowBone.z - boneOffset_[0];
-    highBone.z = boneOffset_[1] + highBone.z;
+    lowBone.z = lowBone.z - boneOffset[0];
+    highBone.z = boneOffset[1] + highBone.z;
     const core::Vec3 lowWorld = toWorld(frame, lowBone);
     const core::Vec3 highWorld = toWorld(frame, highBone);
     const core::Vec3 centre = toWorld(frame, weighted);

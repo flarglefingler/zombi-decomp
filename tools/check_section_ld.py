@@ -21,10 +21,21 @@ after) and each random list's draw with the generator's state before and after. 
   - checks that the Circus section's one trigger (Exec_GaoControlFlagSet, the only m_TrigExec of the 62) runs, and answers 1;
   - and runs a Revisit world (the supermarket's), the second map type (the Gas Station's Revisit: its MapOverwriter has
     m_MapType 1, the other pair of every section's m_MinMax) and the three story worlds: M08's and M13's sections, whose
-    id list is empty, and M10's, whose Choice is 2, choose no path and switch nothing. Those sections' objects are off at
-    the load (their control flags are 0xC51 or 0x20C51 where the sections that start at the load have 0xC55: 14 of the 62,
-    the story worlds' 7, the Circus's 4, the Labyrinth's 2 and the Front's Speciaux), so none starts before a script
-    applies it: the run applies them at 0.1 s as a script would (--obj-apply), and checks that none starts without.
+    id list is empty, and M10's, whose Choice is 2, choose no path and switch nothing.
+  14 of the 62 sections are off at the load (control flags 0xC51 or 0x20C51 where the sections that start at the load have
+  0xC55: the story worlds' 7, the Circus's 4, the Labyrinth's 2 and the Front's Speciaux) and a level script applies each
+  (Exec_GaoControlFlagSet, mode 1, from a Sequencer_LD or a section's list; the data's references to the 62 objects were
+  scanned: docs/gameplay/flow/scripts.md, Section_LD). The check lets the scripts do it where a headless run reaches their
+  tests, and checks that none starts without:
+    the Circus's four: SEQ_ActivLDsectionAImovers, Test_PivotInBV on its own box, the player teleported into it;
+    the Labyrinth's Nurse: SEQ_Active_Section_Nurse, Test_PivotInBV on LD_ZDE_Active_Nurse (or mission 12 validated);
+    the Front's Speciaux: LD_SectionTRIGGER_Speciaux, Test_MissionObjectiveIsValidated(6, 1), --mission validate,6,1.
+  The story worlds' five wait for spawners to be dead (SEQSAV_RevisitM08_Part01..03 and SEQSAV_RevisitM13_Part02 with the
+  player in their boxes, SEQ_BeachZone_Clear and SEQ_LabyrinthZone_Clear of M10: Test_ZombiSpawnedDead over their
+  spawners), which a headless run can't bring about without combat: those are applied by --obj-apply, as the exec would,
+  and checked to start only then. M13's SewersCaves has no script that applies it and the Labyrinth's main section is
+  in a random list of LD_Section_Revisit_Labyrinth_Main (which starts at the load).
+  Test_Section_LD_PathChosen is registered with the class (--script-methods).
 Isolated save folders; nothing is written into the repository."""
 import os
 from pathlib import Path
@@ -37,8 +48,20 @@ import level_scripts as L
 
 REVISIT = "REVISIT_DAY_SupermarketEXTtoSupermarketIN"  # MBrkLnSM_Revisit: 7 sections, 5 of them applied at the load
 REVISIT_MAP_TYPE_1 = "MBrkLnGS_Revisit"  # BrkLnGS_A_Revisit_NIGHT_LD: 3 sections, its MapOverwriter's m_MapType is 1
-# The Circus's sections are off at the load; the first has the one m_TrigExec trigger of the 62 (Exec_GaoControlFlagSet)
-REVISIT_TRIGGER = ("MBrkLnCh_Revisit", ["LD_Section_Revisit_Circus"])
+# The Circus's sections are off at the load; the first has the one m_TrigExec trigger of the 62 (Exec_GaoControlFlagSet).
+# SEQ_ActivLDsectionAImovers applies the four when the player's pivot is in its box (at 98.02, 23.94, -4.22: --object-state)
+REVISIT_CIRCUS = "MBrkLnCh_Revisit"
+CIRCUS_BOX = ("--teleport", "1,98.0212,23.9434,-4.2,0")
+CIRCUS = {"LD_Section_Revisit_Circus.obj", "LD_Section_Revisit_Circus_Armored.obj",
+          "LD_Section_Revisit_Circus_Spitters.obj", "LD_Section_Revisit_Circus_Explosifs.obj"}
+# The Labyrinth's Nurse section: SEQ_Active_Section_Nurse, its box LD_ZDE_Active_Nurse at -250.07, -41.60, -26.07
+REVISIT_NURSE = "REVISIT_DAY_TowerBeachtoTowerCastleInterior"
+NURSE_BOX = ("--teleport", "1,-250.0720,-41.5977,-26.0,0")
+NURSE = {"LD_Section_Revisit_Labyrinth_Nurse.obj"}
+# The Front's Speciaux section: LD_SectionTRIGGER_Speciaux, mission 6's first objective validated
+REVISIT_SPECIAUX = "REVISIT_DAY_FrontGatestoFrontSwamp"
+SPECIAUX_MISSION = ("--mission", "validate,6,1,0.2")
+SPECIAUX = {"LD_Section_Speciaux.obj"}
 STORY = {
     "M08": ("M08_RavensFlatSASStoRavensFlat",  # MBrkLnRF_M08_RavensFlat_LD: 3 sections, Choice 1, no ids
             ["LD_Section_RevisitM08_Part01", "LD_Section_RevisitM08_Part02", "LD_Section_RevisitM08_Part03"]),
@@ -94,10 +117,10 @@ def sections_of(data):
     return out
 
 
-def run_trace(folder, wog, apply=()):
+def run_trace(folder, wog, apply=(), script=(), frames=60):
     os.environ["ZD_SECTION_TRACE"] = "1"
     extra = [arg for name in apply for arg in ("--obj-apply", f"{name},1,0.1")]
-    log = run(folder, "--wog", wog, *extra, "--input", "60 .")
+    log = run(folder, "--wog", wog, *extra, *script, "--input", f"{frames} .")
     starts = []  # one dict per start
     for line in log.splitlines():
         m = re.match(r"section-ld ([0-9A-F]{8}) (.*)$", line)
@@ -208,13 +231,28 @@ def main():
         results["Revisit"] = check_world(sections, REVISIT, run_trace(scratch / "revisit", REVISIT), True)
         results["Revisit, map type 1"] = check_world(
             sections, REVISIT_MAP_TYPE_1, run_trace(scratch / "map_type_1", REVISIT_MAP_TYPE_1), True)
-        wog, names = REVISIT_TRIGGER
-        circus = run_trace(scratch / "circus", wog, names)
-        results["Revisit, Circus"] = check_world(sections, wog, circus, True)
+        def started(starts):
+            return {sections[s["key"]][0] for s in starts}
+
+        # The sections a level script applies, by the script: none starts at the load, each starts once its sequencer's
+        # test holds (the player's pivot in a box, a mission objective validated)
+        for label, wog, wanted, script in (("Revisit, Circus", REVISIT_CIRCUS, CIRCUS, CIRCUS_BOX),
+                                           ("Revisit, Nurse", REVISIT_NURSE, NURSE, NURSE_BOX),
+                                           ("Revisit, Speciaux", REVISIT_SPECIAUX, SPECIAUX, SPECIAUX_MISSION)):
+            tag = label.split(", ")[1].lower()
+            at_load = run_trace(scratch / f"{tag}_load", wog, frames=120)
+            assert not wanted & started(at_load), f"{wog}: {sorted(wanted & started(at_load))} started with no script"
+            scripted = run_trace(scratch / tag, wog, script=script, frames=120)
+            assert wanted <= started(scripted), f"{wog}: its script did not apply {sorted(wanted - started(scripted))}"
+            results[label] = check_world(sections, wog, scripted, True)
         for label, (wog, names) in STORY.items():
-            # None of the story's sections starts at the load; applied as a script does, each starts and chooses nothing
+            # None of the story's sections starts at the load; applied as the exec of a sequencer whose spawners are dead
+            # would (by hand: combat is out of a headless run's reach), each starts and chooses nothing
             assert not run_trace(scratch / f"{label}_load", wog), f"{wog}: a section started at the load"
             results[label] = check_world(sections, wog, run_trace(scratch / label, wog, names), False)
+        # Test_Section_LD_PathChosen (0x10246BE0) is registered with the class
+        methods = run(scratch / "methods", "--wog", REVISIT, "--script-methods")
+        assert re.search(r"^script method C363BD6E [0-9A-F]{8} Test_Section_LD_PathChosen$", methods, re.M), methods[-400:]
     revisit, second = results["Revisit"], results["Revisit, map type 1"]
     assert revisit[1] == revisit[0] and revisit[5] == [0] and revisit[2] > 0 and revisit[3] > 0, revisit
     assert second[1] == second[0] and second[5] == [1] and second[3] > 0, second
@@ -222,6 +260,8 @@ def main():
         starts, chosen, switched, drawn, *_ = results[label]
         assert starts == len(STORY[label][1]) and chosen == switched == drawn == 0, (label, results[label])
     assert results["Revisit, Circus"][7] == 1, results["Revisit, Circus"]
+    for label in ("Revisit, Circus", "Revisit, Nurse", "Revisit, Speciaux"):
+        assert results[label][1] == results[label][0] and results[label][2] > 0, (label, results[label])
     for label, (starts, chosen, switched, drawn, lost, maps, newly, ran) in results.items():
         print(f"ok  {label}: {starts} section starts, {chosen} chose their path, {switched} objects switched on "
               f"({newly} of them were off), {drawn} random lists replayed, {lost} picks past a list's size, "

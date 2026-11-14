@@ -68,6 +68,8 @@ struct FrameUniforms {
     f32 fillColor[4];
     f32 refraction[4];      // x: 1 = ENABLE_REFRACTION, y: 1 = REFRACTION_MASK
     f32 zBufferParam[4];    // ps_ZBufferParam.f4_NearFarParam: view depth = x / (depth - y)
+    f32 mask[4];            // the PostProcessMask's readers (0x4B9120): x COLOREMAP_USE_MASK (the remap and the desaturation read
+                            // r), y BOXBLUR_USE_MASK (g), z FULLSCREENCOLOR_USE_MASK (b), w: the fullscreen colour is left out
 };
 
 struct DrawUniforms {
@@ -287,6 +289,11 @@ struct ViewSettings {
     f32 vignetteStrength = 0, vignetteCenter = 0.5f, vignetteWidth = 0.5f;
     f32 bloomThreshold[4] = {0.75f, 0.75f, 0.75f, 0.65f};
     f32 bloomWeight = 1, bloomAlphaWeight = 1, bloomAspect = 1;
+    // The bloom group's blend factor the view's block keeps at +0x2D0 (0x487A60 writes it: `this+0xB0 = factor`, `this`
+    // being the output block + 0x220): t x lerp(from strength, to strength, t) of the group's last blend (0x6A6940
+    // case 0x80), 1 for a world modifier that has been showing, t in a timed cross-fade, the coverage for the volumes'
+    // composite. The LDR bloom pass multiplies by its fourth power (0x4CB390; ldr_bloom.mm)
+    f32 bloomBlend = 1;
     u32 effects = 0;  // PostProcessSettings::effects
     f32 chromaticAberration = 0;  // +0x2F4
     // The rest of the bloom group: blur radius, feedback, depth fog (postprocess.md, Bloom).
@@ -310,6 +317,12 @@ struct ViewSettings {
         bool smog = true;                  // flag 0x20 without the debug flag 0x40000000
         f32 smogDensity = 10, smogPower = 1;  // +0x110, +0x114 (blended like the fog's values; not traced)
     } fog;
+    // The effects' mask defaults, which the PostProcessMask texture is cleared to (post_process_mask.mm), and the
+    // fullscreen colour's flags (bit 2: it ignores the mask)
+    f32 remapMaskDefault = 0;              // +0x128 (group 0x400; 0x487E20 lerps it); the block's default is zeroed [I]
+    f32 boxBlurMaskDefault = 1;            // +0x1E8 (the settings' default 1, 0x487390): the box blur isn't drawn
+    f32 fullscreenMaskDefault = 0;         // +0x2EC (group 0x8000000; 0x487FB0 lerps it)
+    u32 fullscreenFlags = 1;               // +0x2E4 (0x487FB0 ORs the two sides')
     u32 fullscreenColor = 0;               // +0x2E8, bytes R, G, B, A (group 0x8000000)
     f32 fullscreenRgba[4] = {};            // the same as floats, as the cross-fade blends it
     // The camera block (group 0x10, copied whole from the group's winner, 0x6A6940): the clip
@@ -449,6 +462,21 @@ struct LdrBloomMaterial {
     f32 color[4] = {1, 1, 1, 1};  // PS_BloomColor (c7): the colour (+0x174..+0x180) times the intensity (+0x184)
 };
 
+// A K3D_material_PostProcessMask layer (postprocess/LDRBloom_3DPass.metal tech_RenderMask): what its draw setup
+// (0x4F3C20) derives from its class data. It draws only into the post chain's mask texture (post_process_mask.mm).
+struct PostProcessMaskMaterial {
+    id<MTLTexture> texture;  // samp_PostProcessMaskTex: +0xD8 when +0x1C8 is set (the loader never sets it), else the white default
+    k3d::MaterialLayer::MaskDraw draw;  // f4_PostProcessMaskParams, the channels written, the blend state's choice
+    k3d::MaterialLayer::PostProcessMask classData;  // for the refresh (view80+8): the modes, MaterialLayer::maskViewBits
+};
+
+// shaders/postprocess/LDRBloom_3DPass.metal PostProcessMaskUniforms
+struct PostProcessMaskUniforms {
+    f32 model[16];
+    f32 modelViewProj[16];
+    f32 params[4];  // f4_PostProcessMaskParams (c6)
+};
+
 // shaders/postprocess/LDRBloom_3DPass.metal LdrBloomUniforms
 struct LdrBloomUniforms {
     f32 model[16];
@@ -562,6 +590,8 @@ struct GpuMaterial {
     std::shared_ptr<RefractionMaterial> refraction;
     // K3D_material_LDRBloom (postprocess/LDRBloom_3DPass.metal): drawn into the bloom's batch buffer only
     std::shared_ptr<LdrBloomMaterial> ldrBloom;
+    // K3D_material_PostProcessMask (the same file's tech_RenderMask): drawn into the post chain's mask texture only
+    std::shared_ptr<PostProcessMaskMaterial> postProcessMask;
     // K3D_material_Projector (material/ProjectorMaterial.metal): a run-time item's projections, forward
     std::shared_ptr<ProjectorMaterial> projector;
     // SmogRabbids (rabbids/smog.metal): drawn into the smog buffer
@@ -815,7 +845,13 @@ struct Renderer::Impl {
     std::vector<DrawItem> ldrBloomItems;
     id<MTLRenderPipelineState> ldrBloomDraw, ldrBloomComposite;  // LDRBloom_3DPass.fx tech_RenderBloom3D; tech_Copy added
     id<MTLTexture> ldrBloomRT;       // po_TempBloomTex as the batch buffer (A8R8G8B8, the view's size)
-    f32 ldrBloomMul = 0;             // VS_Global.f4_bloomMul: 0 [I] (ldr_bloom.mm); ZD_LDR_BLOOM_MUL overrides it for a test
+    // The post-process mask list (view80+0x12E8, pass bit 0x80000): the K3D_material_PostProcessMask layers (the scene's
+    // here, a run-time item's in itemPostProcessMask), drawn by 0x4B8950 into "PostProcessMaskTex" (post_process_mask.mm).
+    // One pipeline per colour-write mask (0x4F3E90's 16 states), and the blend state of the +0x17C = 4 layers; rigid, skinned
+    std::vector<DrawItem> postProcessMaskItems;
+    id<MTLRenderPipelineState> postProcessMaskDraw[2][17];
+    id<MTLTexture> postProcessMaskRT;  // PostProcessMaskTex (A8R8G8B8, the scene's size)
+    u32 postProcessMaskBits = 0;       // view80+8: the channels the mask layers write, set by their refreshes (0x4F42C0)
     // Spot shadow-map casters (pass 2, 0x5A6580): solid, and alpha-tested
     std::vector<DrawItem> shadowSolid, shadowMasked;
     // SplashRabbids casters with alpha test or noise (rabbids/SfxMat.metal ZOnly_vs_Main): mode 0
@@ -1211,6 +1247,7 @@ struct Renderer::Impl {
     std::vector<int> drawnLayers(u32 mtaKey, k3d::Assets& assets);
     std::vector<const GpuMaterial*> refractionLayers(u32 mtaKey, k3d::Assets& assets);
     std::vector<const GpuMaterial*> ldrBloomLayers(u32 mtaKey, k3d::Assets& assets);
+    std::vector<int> postProcessMaskLayers(u32 mtaKey, k3d::Assets& assets);
     std::vector<int> castShadowOnlyLayers(u32 mtaKey, k3d::Assets& assets);
     const GpuMaterial* gpuMaterial(u32 mtaKey, int layerIndex, k3d::Assets& assets);
     static void curveTable(const k3d::Curve* c, f32 value, f32 out[3][4]);
@@ -1253,6 +1290,7 @@ struct Renderer::Impl {
     std::vector<k3d::VisualItem> visualItems;
     std::unordered_map<u32, GpuMesh> skinnedMeshes;  // by visual key: the skinned meshes' GPU data with blend
     std::vector<DrawItem> itemOpaque, itemMask, itemShadowSolid, itemShadowMasked;
+    std::vector<DrawItem> itemPostProcessMask;  // their active PostProcessMask layers (the post-process mask list)
     std::vector<DrawItem> itemBlend;      // their forward SplashRabbids, forward BasicRabbids and Projector layers
     std::vector<DrawItem> itemSfxOpaque;  // their SplashRabbids layers of blend mode 0 (tech_GBuffer)
     std::vector<DrawItem> itemDecals;     // their CrackDirt layers (tech_CrackDirt_GM), after the scene's
@@ -1469,8 +1507,14 @@ struct Renderer::Impl {
                        const std::vector<EffectDraw>& effectDraws, id<MTLBuffer> effectVertices,
                        const std::vector<GpuSpriteDraw>& spriteDraws, id<MTLBuffer> spriteVertices, FrameStats& stats);
     // The LDR bloom batch buffer (ldr_bloom.mm): drawn before the bloom's brightpass, added to its result
-    bool encodeLdrBloomBatch(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Frustum& frustum);
+    bool encodeLdrBloomBatch(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Frustum& frustum, const ViewSettings& vs);
     void encodeLdrBloomComposite(id<MTLCommandBuffer> cb, id<MTLTexture> target);
+    // The post chain's mask pass (post_process_mask.mm, 0x4B8950): draws the mask list into PostProcessMaskTex when the
+    // colour remap, box blur or fullscreen colour run and a mask object is in view, and says which of them read it
+    // (fu.mask) and which the mask leaves out. Returns whether the texture exists
+    bool encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniforms& fu, const Frustum& frustum, const ViewSettings& vs,
+                               u32 w, u32 h);
+    void setupPostProcessMask(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets);
     void setupLdrBloom(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets);
     bool encodeRefraction(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Frustum& frustum,
                           const std::vector<DrawItem>& meshItems, const std::vector<ParticleDraw>& particleDraws,
