@@ -59,6 +59,7 @@ constant uint kSfxBoxEnv = 1u << 28;           // BOX_ENV0/1 (lights in lightCou
 constant uint kSfxFogToBlack = 1u << 29;       // additive blend states 0x27 / 0x28: fog mode 1, the fog colour is black
 constant uint kSfxPlanar1 = 1u << 30;          // USE_PLANAR1: mapper 0's UVs come from the object-space position
 constant uint kSfxPlanar2 = 1u << 31;          // USE_PLANAR2: the refraction mappers' too
+constant uint kSfxSmog = 1u;                   // features.w: USE_SMOG (the layer allows it; the smog pass keeps it in the mask)
 
 struct SfxUniforms {
     float4x4 model;
@@ -83,7 +84,7 @@ struct SfxUniforms {
     float4 sh[4];           // PS_SHData
     float4 lmScale;         // w: 1 = USE_LIGHTMAP
     float4 lmOffset;
-    uint4 features;         // x: kSfx* bits, y: 1 = USE_SH, z: 1 = the geometry has vertex colours
+    uint4 features;         // x: kSfx* bits, y: 1 = USE_SH, z: 1 = the geometry has vertex colours, w: kSfxSmog
     uint4 lights[3];        // forward lights (indices into the light buffer): lightCounts.x omni, then lightCounts.y spot
     uint4 lightCounts;      // x omni, y spot, z env light 0 index + 1, w env light 1 index + 1
 };
@@ -423,6 +424,7 @@ fragment float4 FW_ps_Main(SfxVertexOut in [[stage_in]],
                            depth2d<float> sceneDepth [[texture(7)]],
                            texturecube<float> env0 [[texture(8)]],
                            texturecube<float> env1 [[texture(9)]],
+                           texture2d<float> smogBuffer [[texture(12)]],  // samp_SmogBuffer
                            sampler s [[sampler(0)]],
                            sampler copySampler [[sampler(1)]]) {
     if (in.worldPos.z > frame.debug.x) discard_fragment();
@@ -468,11 +470,15 @@ fragment float4 FW_ps_Main(SfxVertexOut in [[stage_in]],
         color.rgb *= selfIllum;
     }
 
-    // ComputeForwardFogAndSmog (fog only; smog volumes aren't drawn)
-    // The blend state's fog mode picks the fog colour (0x5AFA10): black for the additive states
+    // ComputeForwardFogAndSmog: USE_FOG, then USE_SMOG
+    // The blend state's fog mode picks the fog colour (0x5AFA10): black for the additive states (the
+    // smog colour is the same register)
+    const float3 fogColor = (f & kSfxFogToBlack) ? float3(0.0) : frame.worldFog.rgb;
     if ((f & kSfxFog) && frame.worldFogRange.y > 0.0) {
-        const float3 fogColor = (f & kSfxFogToBlack) ? float3(0.0) : frame.worldFog.rgb;
         color.rgb = mix(fogColor, color.rgb, fogTransmission(frame, z));
+    }
+    if (u.features.w & kSfxSmog) {
+        color.rgb = applySmog(frame, color.rgb, fogColor, z, uint2(in.position.xy), smogBuffer);
     }
 
     if (f & kSfxDepthTransparency) {

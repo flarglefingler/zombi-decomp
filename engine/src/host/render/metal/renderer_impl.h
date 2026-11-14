@@ -393,6 +393,7 @@ constexpr u32 kNoiseX = 1u << 23, kNoiseY = 1u << 24, kNoiseZ = 1u << 25;
 constexpr u32 kSpriteHalfNormal = 1u << 26, kSpriteNoNormal = 1u << 27, kBoxEnv = 1u << 28;
 constexpr u32 kFogToBlack = 1u << 29;  // blend states 0x27 / 0x28 carry fog mode 1 (0x5AFA10): fog colour (0, 0, 0)
 constexpr u32 kPlanar1 = 1u << 30, kPlanar2 = 1u << 31;  // USE_PLANAR1 / USE_PLANAR2 (0x5A49D0)
+constexpr u32 kSmog = 1u;  // SfxUniforms.features[3]: USE_SMOG (a forward layer that allows it)
 }  // namespace Sfx
 
 // shaders/rabbids/SfxMat.metal SfxUniforms

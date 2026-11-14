@@ -5,7 +5,7 @@ engine's.
 Type 3 `.lml` entries give a visual instance three lightmaps (slots 1 to 3, stages 9 to 11) and the exe lights it with
 `USE_RNM`, which weighs the three by the pixel's tangent-space normal (precompLighting.fxh). This check
 
-1. reads the PC shader cache (`Cache/fxlist_PC.fxl`, tools/zombi/d3d_shader.py) and finds the pixel shaders that carry
+1. reads the PC shader cache (`Cache/fxlist_PC.fxl`, tools/zombi/shadercache.py) and finds the pixel shaders that carry
    USE_RNM (bit 35 of the pixel define mask): ten, all of rabbids/basic.fx (nine G-buffer variants and the forward
    one with both lighting terms), no other file;
 2. runs each G-buffer variant's compiled bytecode (the lightmap output oC3.xyz) on random texels and normals, and the
@@ -27,7 +27,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-from zombi import d3d_shader  # noqa: E402
+from zombi import shadercache  # noqa: E402
 
 F = np.float32
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
@@ -90,14 +90,14 @@ def reference(basis, texel, mode, lm, scale, offset, reciprocal_root=True):
 
 
 def main():
-    entries = d3d_shader.read_cache(DATA.parent / "Cache/fxlist_PC.fxl")
-    rnm = [e for e in entries if e.pixel and e.mask & USE_RNM]
+    entries = shadercache.load(DATA.parent / "Cache/fxlist_PC.fxl")
+    rnm = [e for e in entries if e.is_pixel and e.mask & USE_RNM]
     assert len(rnm) == 10, len(rnm)
     assert all(e.file == BASIC_FX for e in rnm), [e.file for e in rnm]
     assert sorted(e.technique for e in rnm) == [0] * 9 + [1], [e.technique for e in rnm]
     print("ok  the cache has %d USE_RNM pixel shaders, all rabbids/basic.fx (%d G-buffer, %d forward)" % (len(rnm), 9, 1))
     # no other define combination in any file carries it, and the plain lightmap's variants exist alongside
-    assert not [e for e in entries if e.pixel and e.mask & USE_RNM and e.file != BASIC_FX]
+    assert not [e for e in entries if e.is_pixel and e.mask & USE_RNM and e.file != BASIC_FX]
 
     basis = metal_constants()
     expected = [(0.8165, 0.0, 0.577), (-0.408, -0.707, 0.577), (-0.408, 0.707, 0.577)]
@@ -107,7 +107,7 @@ def main():
     rng = np.random.default_rng(132)
     worst, exact, total, sqrt_error = 0, 0, 0, 0.0
     for e in rnm:
-        lines = d3d_shader.disassemble(e.code)
+        lines = shadercache.disassemble(e.code)
         # the basis in the bytecode: its defs hold the three vectors' components (bump variants) or 0.577 (without a
         # normal map, where (0, 0, 1) weighs every map by the basis's z)
         defs = [l for l in lines if l.startswith("def")]
@@ -133,13 +133,18 @@ def main():
                 v /= np.linalg.norm(v)
                 tex = np.array([v[0] * 0.5 + 0.5, v[1] * 0.5 + 0.5, v[2] * 0.5 + 0.5, 1], dtype=F)
 
-            def sample(sampler, coords, flavour):
-                return {1: tex, 9: lm[0], 10: lm[1], 11: lm[2]}.get(sampler, np.full(4, 0.5, dtype=F))
-
-            constants = {n: np.full(4, 0.5, dtype=F) for n in range(0, 24)}
-            constants[19], constants[20] = scale, offset
-            inputs = {0: [0, 0, 1, 1], 1: [0.3, 0.4, 0.6, 0.7], 2: [1, 0, 0, 0], 3: [0, 1, 0, 0], 4: [0.5] * 4}
-            result = d3d_shader.run(e.code, constants, inputs, sample)
+            # the samplers: 1 the normal map, 9 to 11 the lightmaps, the rest a grey diffuse that passes the alpha test
+            samplers = {1: lambda uv: tex, 9: lambda uv: lm[0], 10: lambda uv: lm[1], 11: lambda uv: lm[2]}
+            samplers.update({n: (lambda uv: np.array([0.5, 0.5, 0.5, 1], dtype=F)) for n in (0, 2)})
+            constants = {("c", n): np.full(4, 0.5, dtype=F) for n in range(0, 24)}
+            constants[("c", 5)] = np.ones(4, dtype=F)  # the diffuse multiplier, and the alpha threshold below
+            constants[("c", 7)] = np.zeros(4, dtype=F)
+            constants[("c", 19)], constants[("c", 20)] = scale, offset  # PS_LMScale, PS_LMOffset
+            inputs = {("v", 0): [0, 0, 1, 1], ("v", 1): [0.3, 0.4, 0.6, 0.7], ("v", 2): [1, 0, 0, 0], ("v", 3): [0, 1, 0, 0],
+                      ("v", 4): [0.5] * 4}
+            shader = shadercache.Interpreter(e.code, inputs, constants, samplers)
+            shader.run()
+            result = shader.registers
             got = result[("oC", 3)][:3]
             want = reference(basis, tex, mode, lm, scale[:3], offset[:3])
             distance = ulps(got, want)
