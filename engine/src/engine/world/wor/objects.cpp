@@ -1275,6 +1275,12 @@ void Objects::worldFrameEnd() {
     }
 }
 
+bool Objects::zd_ObjectActive(const obj::GameObject& o) const {
+    if (o.zd_appliedByOwner || o.destroyed || o.zd_initPending || (o.flags & 0x300000u)) return false;
+    return sectorsActive(o.sectors, o.control) && (o.control & obj::GameObject::kControlApplied) &&
+           !(o.control & 0x20000000u);
+}
+
 void Objects::pass(f32 dt, bool loadingSession) {
     // 0x601010: for the main world (+8 & 1) the AI universe first (0x61DDA0: its modifier's apply),
     // whatever the pause; then (unless the engine's own pause, 0x5FE9D0) every world's own modifiers

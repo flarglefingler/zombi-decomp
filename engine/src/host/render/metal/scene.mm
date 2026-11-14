@@ -537,8 +537,17 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
         // Its visuals that don't render
         if (po.hidden != p.hiddenVisuals) {
             po.hidden = p.hiddenVisuals;
-            for (DrawItem* d : po.items)
+            size_t shown = 0;
+            for (DrawItem* d : po.items) {
                 d->hidden = std::find(po.hidden.begin(), po.hidden.end(), d->viiKey) != po.hidden.end();
+                shown += !d->hidden;
+            }
+            // ZD_LOG_HIDDEN=<text>: the objects whose name has the text, as their hidden visuals change (a script or an
+            // event shows them: tools/check_nursery_plaster.py)
+            static const char* logHidden = std::getenv("ZD_LOG_HIDDEN");
+            if (logHidden && library && library->nameOf(p.objectKey).find(logHidden) != std::string::npos)
+                LOG_INFO("hidden visuals: %s shows %zu of its %zu scene draws", library->nameOf(p.objectKey).c_str(), shown,
+                         po.items.size());
         }
     }
 }

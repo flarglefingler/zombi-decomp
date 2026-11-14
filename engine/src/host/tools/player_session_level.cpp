@@ -76,7 +76,7 @@ void PlayerSession::levelPrepBegin(u32 state) {
             // A private cache keeps the worker's long mesh/material parses from holding the
             // renderer's Assets mutex during a visible loading frame.
             k3d::Assets assets(*library);
-            out.scene = std::make_unique<k3d::Scene>(k3d::buildScene(assets, out.worlds));
+            out.scene = std::make_unique<k3d::Scene>(k3d::buildScene(assets, out.worlds, k3d::BuildActivity::AsLoaded));
             out.scene->kitVisuals = k3d::stateVisuals(*library, state);
             out.collision = std::make_unique<cob::World>(cob::buildWorld(*library, out.scene->collisionObjects));
         }
@@ -195,7 +195,7 @@ bool PlayerSession::levelSwap(u32 state) {
     const bool prebuilt = preparedLevel_ && preparedLevel_->state == state && preparedLevel_->worlds == worlds &&
                           preparedLevel_->scene && preparedLevel_->collision;
     auto scene = prebuilt ? std::move(preparedLevel_->scene)
-                          : std::make_unique<k3d::Scene>(k3d::buildScene(objects_.assets(), worlds));
+                          : std::make_unique<k3d::Scene>(k3d::buildScene(objects_.assets(), worlds, k3d::BuildActivity::AsLoaded));
     if (!prebuilt) scene->kitVisuals = k3d::stateVisuals(library, state);
     const double sceneMs = mark();
     auto collision = prebuilt ? std::move(preparedLevel_->collision)

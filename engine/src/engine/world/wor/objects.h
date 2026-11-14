@@ -89,6 +89,12 @@ public:
             if (!sectorInactive(sectors.sector[i])) return true;
         return false;
     }
+    // 0x602FE0's answer for an object, as the preparation pass (0x63B9C0) asks it before it calls an object's
+    // modifiers' vt+0x3C (0x63D8B0): not dead (+0x18 & 0x300000), its sectors active (sectorsActive) and its
+    // applied bit 0x400 without 0x20000000. The pass's own test (applies) also updates the inactive bit, which
+    // the preparation leaves as the pass did (0x632E70). [I] The flag 0x4000000 without 0x400000 (a new copy not yet
+    // in the world, which 0x602FE0 turns away) is the world's `destroyed` / `zd_initPending` here.
+    bool zd_ObjectActive(const obj::GameObject& o) const;
     // The listeners the object pass calls at its end (0x4632E0), null for none.
     void setUserManager(lyn::UserManager* users) { users_ = users; }
     // The world's callbacks by event (world_callbacks.h), which a destroyed object's AI modifiers

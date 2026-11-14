@@ -599,11 +599,13 @@ struct DrawItem {
     u32 sectors = 0;         // its object's sectors: index into Impl::sectorLists (0: sector 0)
     // The render instance (the exe's item) it belongs to: a view's list draws an item's draw records
     // together (0x480EF0) and sorts the item as one entry (0x4A9F40). The parts and layers of an
-    // instance share an id; a mesh particle has none and takes its particle system's (`system`, with
-    // its emitter's index: the system draws its elements in order)
+    // instance share an id; a mesh particle has none: it belongs to its emitter's mesh item (`system` and
+    // `emitterIndex`, `meshItem` the mesh's index + 1), a child of the particle system's item that the lists
+    // add after it and key on its own (vfx/particles.h, meshItemCentre)
     u32 item = 0;
     const vfx::ParticleSystem* system = nullptr;
     u32 emitterIndex = 0;
+    u32 meshItem = 0;
     // The draw record's mask bit 0x4000 (0x5A6200: the pass's depth-tested state, else the pass's
     // state 0, which compares ALWAYS and writes no depth): clear in one shipped .vii
     // (AsymetricExclusionZone, 0x014E0235)
@@ -888,6 +890,9 @@ struct Renderer::Impl {
     std::unordered_map<const vfx::Emitter*, EmitterGpu> runtimeEmitterGpu;
     EmitterGpu emitterGpuMake(const vfx::Emitter& e, const k3d::SectorList& sectors, u32 drawMask, k3d::Assets& assets);
     const EmitterGpu* emitterGpuFind(const vfx::Emitter* e) const;
+    // Whether the view collects a particle system's item (0x47D820: its viewport bits, then its volume object
+    // through its matrix against the volumes its sectors were reached through, 0xB70D30); its mesh items follow it
+    bool particleItemSeen(const vfx::ParticleSystem& system, const k3d::SectorList& sectors) const;
     std::vector<k3d::SceneLight> probeClouds;  // active point clouds for the scene and run-time draws
     id<MTLBuffer> quadIndices;       // 6 per quad: 0 1 2, 0 2 3
     u32 quadIndexCapacity = 0;       // quads

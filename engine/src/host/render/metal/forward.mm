@@ -135,18 +135,18 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
     bool anySfx = !particleDraws.empty() || !effectDraws.empty();
     // The entries in the order this engine collects them (the exe's, 0x4A93C0, is the sector
     // traversal's: deviations.md T312); each is a part or layer of a render item
-    constexpr u64 kInstance = 1ull << 62, kSystem = 2ull << 62;
+    constexpr u64 kInstance = 1ull << 62, kSystem = 2ull << 62, kMeshItem = 3ull << 62;
     const std::vector<DrawItem>* lists[3] = {&blend, &meshBlend, &itemBlend};
     for (const std::vector<DrawItem>* list : lists) {
         for (const DrawItem& d : *list) {
             if (!visible(frustum, d)) continue;
             Entry e{&d, nullptr, nullptr, nullptr, nullptr, d.zList};
             e.centre = d.center;
-            if (d.system) {  // a mesh particle: its system's item (0x4DC540), its centre and ZList
-                e.group = kSystem | reinterpret_cast<uintptr_t>(d.system);
-                e.sub = d.emitterIndex;
-                e.centre = d.system->position;
-                e.zList = d.system->zList;
+            if (d.system) {  // a mesh particle: its emitter's mesh item (0x490470), a child of its system's item (0x4DCAA0)
+                const vfx::Emitter& emitter = d.system->emitters[d.emitterIndex];
+                e.group = kMeshItem | (u64(reinterpret_cast<uintptr_t>(&emitter)) << 8) | d.meshItem;
+                e.centre = vfx::meshItemCentre(*d.system, emitter);  // its volume through its matrix (0x4D10D0)
+                e.zList = d.system->zList;                           // copied from the system's item (0x490850)
             } else if (d.item) {
                 e.group = kInstance | d.item;
             }
@@ -156,7 +156,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
     }
     for (const ParticleDraw& p : particleDraws) {
         Entry e{nullptr, &p, nullptr, nullptr, nullptr, p.batch->system->zList};
-        e.centre = p.batch->center;
+        e.centre = vfx::itemCentre(*p.batch->system);  // its volume's centre through its matrix (0x4D10D0)
         e.group = kSystem | reinterpret_cast<uintptr_t>(p.batch->system);
         e.sub = u32(p.batch->emitter - p.batch->system->emitters.data());
         entries.push_back(e);

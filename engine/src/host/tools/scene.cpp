@@ -29,7 +29,10 @@ int main(int argc, char** argv) {
     k3d::Assets assets(lib);
     std::vector<u32> worlds;
     for (int i = 2; i < argc; i++) worlds.push_back(u32(std::strtoul(argv[i], nullptr, 16)));
-    k3d::Scene scene = k3d::buildScene(assets, worlds);
+    // ZD_AS_LOADED=1: the worlds as a play session's asynchronous load places them (k3d::BuildActivity::AsLoaded), where an
+    // object's particle system has its box at the first placement only when the object is active then
+    const bool asLoaded = std::getenv("ZD_AS_LOADED") != nullptr;
+    k3d::Scene scene = k3d::buildScene(assets, worlds, asLoaded ? k3d::BuildActivity::AsLoaded : k3d::BuildActivity::Everywhere);
     // ZD_PARTICLE_VOLUMES=1 (and nothing else is done): every object with a sector mask and a particle system (component
     // class 10) the worlds place, with its .par's header flags, its item's box (vfx/particle_volume.h), how the scene placed
     // it and what each volume would place it by: its position (the volume object as made, a point), and the item's box.
@@ -76,6 +79,13 @@ int main(int argc, char** argv) {
                             byMade.c_str(), byBox.c_str(), byScene.c_str(), byBox != byPosition ? " DIFFERS-BY-BOX" : "");
             }
         }
+        size_t boxAtLoad = 0, particleObjects = 0;
+        for (const k3d::SceneParticles& sp : scene.particles) {
+            particleObjects++;
+            boxAtLoad += sp.boxAtLoad;
+        }
+        std::printf("scene particle objects (any mask): %zu, with the item's box at the first placement (%s): %zu\n", particleObjects,
+                    asLoaded ? "as loaded" : "everywhere", boxAtLoad);
         std::printf("particle objects with a mask: %zu, prepared (applied, the .par applies): %zu, box differs from position: %zu, "
                     "as made differs from position: %zu, outside every sector by position: %zu\n",
                     total, applied, differ, positionDiffer, outside);

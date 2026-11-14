@@ -64,10 +64,11 @@ ObjectVolume lensFlareVolume(const LensFlare& flare);
 ObjectVolume lightVolume(const Light& l);
 
 // The object's volume from its components (its visuals', lights', lens flares', occluders' and particle systems'
-// volumes, in reference order). `applied`: the object is applied from load (0x602FE0's 0x400), which with its
-// particle system's apply bit has the object pass prepare the system before the first flush, so that the system's
-// volume is its item's box (vfx/particle_volume.h); else it is the volume object as made, a point at the origin.
-ObjectVolume objectVolume(Assets& assets, const obj::Object& o, bool applied = false);
+// volumes, in reference order). `prepared`: the object pass has prepared the object's particle system by the object's
+// placement (0x63B9C0 -> 0x63D8B0: its object applied, 0x602FE0, and its .par with the apply bit), so that the
+// system's volume is its item's box (vfx/particle_volume.h); else it is the volume object as made, a point at the
+// origin. Which objects the pass has prepared at their first flush is the scene's (BuildActivity, k3d/scene.h).
+ObjectVolume objectVolume(Assets& assets, const obj::Object& o, bool prepared = false);
 
 // 0x63E1E0 for an object at `world`: with its secto mask, the sectors its volume overlaps, or its
 // position when the volume gives none; with control flag 0x800000 (obj::kControlSectoByCenter) the

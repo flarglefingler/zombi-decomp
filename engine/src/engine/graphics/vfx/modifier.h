@@ -50,8 +50,9 @@ public:
     // for a modifier whose flags have 0x2002: its apply flag and the always-set 0x2000, 0x75A120 -> 0x63EBC0;
     // its object applied, 0x602FE0): the item's box is made from the emitters' (vfx/particle_volume.h) and
     // handed to the volume object, once (the item's two dirty flags, +0x154 and +0x164, which start set; no
-    // other writer is traced, and the box depends only on the file). [I] Every applied object is prepared, the
-    // sector gate isn't (docs/formats/world.md, Placing objects).
+    // other writer is traced, and the box depends only on the file). The gate is the exe's (0x602FE0,
+    // wor::Objects::zd_ObjectActive); the item's own volume object (vfx::ParticleSystem::volume) gets the box too
+    // (docs/formats/world.md, Placing objects; deviations.md T350).
     void prepare() override;
     // vt+0x4C (0x7E9BE0: +0xD0): the volume object, a point at the origin until prepared (0xB6EF90), then the
     // item's box; the object places itself by it (obj::GameObject::volumeUpdate)
