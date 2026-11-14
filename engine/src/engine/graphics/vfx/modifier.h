@@ -6,6 +6,7 @@
 #include "k3d/visibility.h"
 #include "obj/modifier.h"
 #include "vfx/par.h"
+#include "vfx/particle_volume.h"
 #include "vfx/particles.h"
 
 // The PAR modifier (component class 10, .par; vtable 0xCA44C0) of a run-time object (wor/objects.h):
@@ -45,6 +46,16 @@ public:
     // items the render reaches; here every registered one steps once a frame (the headless mode has no
     // render), and the first step's frame (the K3D item's creation) isn't traced.
     void zd_RenderUpdate(f32 dt) override;
+    // vt+0x3C (0x7E9B60: 0x7596F0 -> 0x538730, then 0x538C70), from the object pass's preparation (0x63D8B0,
+    // for a modifier whose flags have 0x2002: its apply flag and the always-set 0x2000, 0x75A120 -> 0x63EBC0;
+    // its object applied, 0x602FE0): the item's box is made from the emitters' (vfx/particle_volume.h) and
+    // handed to the volume object, once (the item's two dirty flags, +0x154 and +0x164, which start set; no
+    // other writer is traced, and the box depends only on the file). [I] Every applied object is prepared, the
+    // sector gate isn't (docs/formats/world.md, Placing objects).
+    void prepare() override;
+    // vt+0x4C (0x7E9BE0: +0xD0): the volume object, a point at the origin until prepared (0xB6EF90), then the
+    // item's box; the object places itself by it (obj::GameObject::volumeUpdate)
+    std::optional<k3d::ObjectVolume> zd_Volume() const override { return volume_; }
 
     // vt+0x7C (0x7ECF40, MDF_Seti): the key's low 16 bits the parameter, the high the index.
     // Parameters 0x32..0x37 are the modifier's own (0x32..0x34 do nothing; [I] 0x35..0x37, the
@@ -83,6 +94,8 @@ private:
     bool registered_ = false;
     bool started_ = false;     // stepped once (after its prewarm)
     k3d::SectorList sectors_;  // the sectors its item is registered in
+    k3d::ObjectVolume volume_ = initialVolume();  // +0xD0's content
+    bool boxed_ = false;       // the item's box handed to it (prepare)
 };
 
 }  // namespace vfx

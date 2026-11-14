@@ -95,6 +95,12 @@ public:
     // components' (vt+0x4C, obj::Modifier::zd_Volume) at each flag 4; none when they give none (or
     // [I] when one's class isn't traced), and the object is placed by its position
     std::optional<k3d::ObjectVolume> volume;
+    // 0x63DB30's flag 4 keeps the first component's volume object itself (+0x64, its count +0xC raised) when it's
+    // the only one that gives a volume, so a change to that object (the particle system's preparation, 0x7E9B60)
+    // is the object's too, without a flag 4 (the next placement, a matrix change or a flush, then uses it); with
+    // two or more it makes a box of its own (0xB6ECF0), which later changes of the components leave as it is.
+    // volumeShared_ is that one component (null otherwise).
+    void zd_ModifierVolumeChanged(const Modifier& m);
     // [I] A level object the world runs (wor::Objects::loadLevel): its visuals and lights are the
     // scene's draws and lights, which follow it (k3d::ObjectPlacement), not run-time items.
     bool zd_level = false;
@@ -249,6 +255,7 @@ private:
     u32 key_ = 0;
     bool inWorld_ = false;
     std::vector<std::unique_ptr<Modifier>> modifiers_;
+    const Modifier* volumeShared_ = nullptr;  // see zd_ModifierVolumeChanged
 };
 
 }  // namespace obj

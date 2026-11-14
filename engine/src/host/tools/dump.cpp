@@ -42,6 +42,7 @@
 #include "save_stream_check.h"
 #include "particle_follow_check.h"
 #include "occluder_check.h"
+#include "particle_volume_check.h"
 #include "render_sort_check.h"
 #include "view_pointer_check.h"
 #include "str_timed_check.h"
@@ -536,6 +537,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[2], "--check-view-pointer") == 0) return tools::viewPointerCheck();
     if (std::strcmp(argv[2], "--check-render-sort") == 0 && argc > 3) return tools::renderSortCheck(argv[3]);
     if (std::strcmp(argv[2], "--check-occluders") == 0 && argc > 3) return tools::occluderCheck(argv[3]);
+    if (std::strcmp(argv[2], "--check-particle-volume") == 0 && argc > 3) return tools::particleVolumeCheck(argv[3]);
     if (std::strcmp(argv[2], "--check-lights") == 0) return checkLights(lib);
     if (std::strcmp(argv[2], "--check-materials") == 0) return checkMaterials(lib);
     if (std::strcmp(argv[2], "--check-particle-follow") == 0) return tools::particleFollowCheck();
