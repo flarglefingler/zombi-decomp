@@ -663,6 +663,19 @@ private:
     StringStruct eyeText_;  // m_Text_ExtractDoctorEye
     std::unique_ptr<InteractiveCallback> finishHim_;  // +0x660 m_finishHimCallback
     std::vector<zd_OBJRef*> pushed_;  // +0xE64..+0xE70: the objects a push window has pushed (a tag, begin, size, capacity)
+
+    // The offsets of the class that ours holds no member for, each with its proof in
+    // docs/gameplay/zombie_actor_fields.md (the DLL's reader or writer, and why nothing in the shipped data reaches it):
+    //   reflected, never read by zombie code: +0x468 m_displayDebugAttack, +0x470 m_V1ToV2Limit, +0x474 m_V2ToV3Limit,
+    //     +0x530 m_Spitter_DyingEffectZoneObj, +0x590 m_ZdeRadius, +0x594 m_ZdeOffset, +0x598 m_MinRadiusToEatDeadPlayer,
+    //     +0x5A0 m_DamageFirstattack_NonLethal, +0x5A4 / +0x5A8 / +0x5AC m_Width / Length / HeightFirstattack, +0x5B8
+    //     m_CooldownFirstattack, +0x5BC m_CurveDistanceDurationFirstattack, +0xB7C m_AvoidDistance1MMin, +0xBCC
+    //     m_PercentToPunch, +0xC04 m_TimeToExitFromWolfTrap, +0xC18 m_DisplayRoamingRadius
+    //   runtime: +0xC98..+0xCA4 the former survivor's network identity (-1 offline), +0xCC0 a dead byte, +0xCD9 / +0xCE8 /
+    //     +0xE8C the spitter's dying zone (latch, copy, flag), +0xE45 the wolf trap's flag, +0xE46 a byte the start
+    //     clears, +0xE7C / +0xE80 / +0xE84 / +0xE88 and +0xEB4 the former survivor's name tag (id, score, name, shown
+    //     latch, HUD element: OT-0326), +0xE98 the scanner pickable cache of the weak point's debug marks, +0xEA4 the
+    //     constant 16.0 (written, never read), +0xEE8 the optional zombie object (never made)
 };
 
 }  // namespace rabbids
