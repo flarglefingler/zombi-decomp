@@ -788,6 +788,8 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/hud/hud_subtitle.cpp
   src/gamecode/rabbids/scripts/trigger_test_objects.cpp
   src/gamecode/rabbids/scripts/sequencer_ld.cpp
+  src/gamecode/rabbids/gpe/section_ld/section_ld.cpp
+  src/gamecode/rabbids/gpe/section_ld/section_ld_path.cpp
   src/gamecode/rabbids/scripts/activator_event.cpp
   src/gamecode/rabbids/player/player_manager_cinematic.cpp
   src/gamecode/rabbids/scripts/trigger_exec_missions.cpp

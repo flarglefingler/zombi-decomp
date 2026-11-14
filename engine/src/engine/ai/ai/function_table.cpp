@@ -261,6 +261,7 @@ AIFunctionTable build() {
     // The minimap (docs/gameplay/minimap.md)
     t.MTH_VecNullEpsilon = mth::MTH_VecNullEpsilon;
     t.MTH_IntMax = mth::MTH_IntMax;
+    t.MTH_IntMin = mth::MTH_IntMin;
     t.OBJ_BVMaxGet = obj::OBJ_BVMaxGet;
     t.OBJ_BVMinGet = obj::OBJ_BVMinGet;
     t.ZDE_TypeGet = zde::ZDE_TypeGet;

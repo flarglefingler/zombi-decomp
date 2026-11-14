@@ -17,6 +17,8 @@ GameManager::GameManager(const reflx::View& values) {
         ellipseList_.push_back(values.keyElement("m_EllipseList", i).value_or(0));
     shortcutsRead(values);
     skipPromptDuration_ = values.f32Field("m_SkipRTCPromptDuration").value_or(0.0f);  // +0xDC
+    lifePool_ = values.i32Field("m_LifePool").value_or(-1);  // +0x30
+    mapType_ = values.i32Field("m_MapType").value_or(0);     // +0x34
 }
 
 GameManager::~GameManager() {
