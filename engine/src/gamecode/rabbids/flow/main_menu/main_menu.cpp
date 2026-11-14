@@ -203,7 +203,9 @@ void MainMenu::sessionExit() {
 }
 
 void MainMenu::update(f32 dt) {
-    // 0x101B0230 (the controller's vt+0x9C: T122)
+    // 0x101B0230 (the controller's vt+0x9C: T122), after the base update's first step, 0x101990B0
+    // (0x10197FE0): the platform to the movies when it changed
+    if (PlayerManager* pm = PlayerManager::instance()) pm->initializeEventSend();
     dt_ = dt;
     timer_ += dt;
     if (transitionTime_ <= 0.0f) {
@@ -274,7 +276,7 @@ void MainMenu::startScreenEnter() {
     idle_ = 0;
     attract_ = false;
     // Every world's render-parameter blocks (class 0x28) of ID 10, FadeBlack, switched off
-    // (WOR_CountGet / WOR_MDFGetByIndex). (The profile interface's and 0x101990B0's: not mirrored.)
+    // (WOR_CountGet / WOR_MDFGetByIndex). (The profile interface's: not mirrored.)
     // Unless the reset runs it (+0x255) the menu's pad (+0xC8) is -1 (io vt+0x60(1), the controller: T122)
     if (g_AIFunctionTable) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -282,6 +284,9 @@ void MainMenu::startScreenEnter() {
             for (i64 i = 0; zd_MDF* m = ai.WOR_MDFGetByIndex(w, 0x28, i); ++i)
                 if (ai.MDF_IDGet(m) == 10) ai.MDF_ControlApplySet(m, 0);
     }
+    // 0x101990B0 (the menu controller's): the movies' glyph set, sent before the prompt shows, so
+    // that a pad connected and untouched has "Press <8>" drawn as the pad's button
+    if (PlayerManager* pm = PlayerManager::instance()) pm->initializeEventSend();
     // The prompt: the menu bank's rank 0x9D ("Press <8> to start"; '<' becomes '4' when the pad's
     // buttons are swapped, never on PC)
     const std::string prompt = zd_MenuText(0x9D);

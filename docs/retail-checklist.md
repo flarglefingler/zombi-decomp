@@ -321,6 +321,10 @@ These need no particular level. Do them on the side whenever you have the weapon
   Look at: a zombie with no health whose death clock counts is destroyed at once when its sector goes inactive (ours since 2026-11-13: its spawner then hears that it is gone; before, a husk stayed that the spawner never heard of); so on your return the corpse is gone and the spawner may deal a new one, and a wave counts its kills.
   Same: close the zombie_actor_fields.md 5 and 9 retail note. Differs: if the body is still there after you return, or a wave never finishes, the destruction should wait for something else (the object's own sector rule, `0x602FE0`); say where you stood. "Cannot tell" is a fine answer: this is hard to see in retail.
 
+- [ ] **3.21 Which device's glyphs show (a pad plugged in).** Settles OT-1218 (T356).
+  Do: plug in a pad and, without touching it, start the game. (a) At the start screen read the prompt ("Press A" or "Press Enter"). (b) Press a key (not Enter), then Enter: in the menus, does "ESC BACK / ENTER OK" turn into the pad's buttons when you use the pad, and back when you use the keyboard? (c) In play stand where a prompt shows (a door: "Press E to open"). Use only the keyboard; then move the stick (not a button) until the prompt goes and come back; then press only keys (W, S) and come back again; then move the mouse a little with the pad's stick still. Try the pad's A button and a trigger in place of the stick, and unplug the pad while a prompt is not showing.
+  Look at: the glyph each time the prompt first shows again; whether a prompt already on screen changes at once when you switch (ours: it keeps its glyph until it shows again); what switches back to the keyboard (a key, a mouse move, a click, the wheel?) and what switches to the pad (the stick out of its dead zone, a button, a trigger?); whether the pad's glyph is there with the pad untouched at the first prompt in play.
+  Same: close OT-1218's check and T356's "guessed" list. Differs: say which input flipped it (or didn't) and the glyph shown; that fixes the rule in `io/last_device.cpp`.
 
 ---
 
@@ -375,8 +379,8 @@ Needs: a save at the Front Gates (`M04M05_FrontSwamptoFrontGates`, rain, the thu
 
 - [ ] **5.1 The lockpick: the dots and the pad.** Settles known-bugs #249, deviation 13, and the controller question (doors.md 11.6, retail checks for the lockpick 1 and 2).
   Do: (a) Pick two doors one after the other in one session (the Front Gates' fence is a three-pin lock; tiers one and two show a dot when picked) and look where the green dot of each picked tier sits on the ring. (b) With a **pad**, in a lockpick: hold the left stick left and ease it back toward the centre slowly; watch the pick. Do it on the retail **PC** game with your pad (you have said the Xbox One version does not snap; this is the PC one).
-  Look at: (a) the exe's rule (traced) says the second door's dots stay where the *first* door's were; our port now puts them at each tier's goal (deviation 13, your request). Which does retail do? About four times in five the dots were in the wrong place in the port before the fix. (b) The traced PC code makes the pick a *lever*: 90 degrees at full left, 66 at three quarters, 26 at half, about 4 at the dead zone's edge, then straight to 0 with nothing between 4 and 0; it remembers nothing, so letting the stick go while the pick shakes near the centre drops it to the default at once. Does retail's pick ease to the centre, or stop anywhere short of it, or snap to the middle when the stick is near the centre?
-  Same: (a) retail shows stale dots: deviation 13 is the "fix on top of" the exe's rule, kept and logged; if retail puts them right, the exe's `_alpha` rule is not what its FIRe does and deviation 13 becomes the better reading. (b) retail PC snaps as ours does: the port is faithful; we then offer a "hold the last angle" assist as an opt-in on the enhancements branch. Retail PC does *not* snap: the trace is reopened with that behaviour as the target (the input layer's dead zone, `0xBB7940`, or the DLL's formula, `0x10207F80`, differs from what we read). Differs on the dots: tell us which door and tier.
+  Look at: (a) the exe's rule (traced) says the second door's dots stay where the *first* door's were; our port now puts them at each tier's goal (deviation 13, your request). Which does retail do? About four times in five the dots were in the wrong place in the port before the fix. (b) **Part (b) is settled** (your retail report of 2026-11-14: retail's pick does not snap near the centre; the port's snap was the pad's per-axis dead zone, which the exe clears when the pad registers, `0xB82590`; fixed, doors.md 11.6 "The stick"). A last look is still welcome: the pick is a *lever* of the deflection, 90 degrees at full left, 65 at three quarters, 25 at half, 4 at a quarter, half a degree at a tenth of the stick, 0 only inside about 1.5% of it; it remembers nothing, so letting the stick go drops it to the default at once. Does the port's pick now feel like retail's?
+  Same: (a) retail shows stale dots: deviation 13 is the "fix on top of" the exe's rule, kept and logged; if retail puts them right, the exe's `_alpha` rule is not what its FIRe does and deviation 13 becomes the better reading. (b) the port feels like retail: closed. It still snaps or stops short of the centre: say at what deflection (the threshold is 0.015 of the stick's length, `0xBB3830`). Differs on the dots: tell us which door and tier.
 
 - [ ] **5.2 The lockpick horde.** Settles OT-0881.
   Do: after taking the lockpick, check the waves after the first spawn (waves 2 and up) and that the first three Gatling zombies wake on entering the next zone, on damage or after 45 s; also a live encounter that stays inactive after the hand-off.
@@ -667,6 +671,11 @@ Needs: M13/M14: the Circus (`M14_ChurchCircustoChurchCatacombs` for the church a
   Do: in the church trigger each horde and see whether any wave stays idle; compare the room ambience at the nursery and church doors; look for any zombie at `AI_ZombSpawner_DamePipi` (a ScotGuard at (75.6, 29.1, -6.0)) and the Circus's `AI_ZombSpawner_Circus_DeadOnGrill_1`.
   Look at: every wave waking; no zombie at the two spawners (the kit lacks the family).
   Same: close those rows. Differs: a handoff in the horde code or the spawner's applied family.
+
+- [ ] **10.6 Back at the church between the Circus and mission 15: the crowd and the Prepper.** Settles the 2026-11-14 report (saves.md, Sequencer records).
+  Do: finish the Circus (take the bag, leave), then before mission 15 starts (the seven letters, mission 18, not finished) go back to the church by the Safe House subway's church airlock or the macro map's shortcut; walk to the trap ladder and the arena's entrance, and into the arena.
+  Look at: (a) whether the crowd of the arena (a murmur and shouts, thrown bottles: `Amb_Sfx_ChurchArena_Crowd`, `Amb_Sfx_TrashesThrow`) is audible from the sewer, at the ladder and in the arena; (b) whether the Prepper talks as if you had just taken the bag ("I don't know how the hell you got out of there alive", "There's a shitload of gear past that door"); (c) whether any wave or cage starts again.
+  Same: (b) and (c) never happen (ours: the arena's scripts are off, `SEQSAV_Kill_M14`) and (a): note what you hear and where, to settle whether the crowd's emitters are left on in retail's mission 14 states (ours: they are). Differs: (a) silent in retail: send where you stood; (b) or (c) happen in retail: the Kill sequencer's apply is wrong.
 
 ---
 
@@ -961,5 +970,6 @@ Needs: a **copy** of your retail save (`Saved Games\Ubisoft\ZOMBI\Player_n`, a l
 | OT-1213 | 9.6 |
 | OT-1215 | 7.1, 9.4 |
 | OT-1216 | 5.11 |
+| OT-1218 | 3.21 |
 
 The ids in the "Already done" table (OT-0842, OT-0860, OT-1198, OT-1214) need no check.

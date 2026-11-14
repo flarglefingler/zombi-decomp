@@ -25,13 +25,17 @@ public:
     // vt+0x24, 0xBB3EF0: the interface threshold (+4), initialised to 0.1 by 0xBA0790.
     virtual f32 zd_PadDeadZone() const = 0;
     // vt+0x28, 0xBB4D00: the same threshold (+4) set. The universe's reset (0x1018F7E0) sets it from its
-    // m_ControlTweaks_DeadZonesPercentage (0.06 in the shipped rflxi, not the 0.1 of the constructor)
+    // m_ControlTweaks_DeadZonesPercentage (0.015 in the shipped data, not the 0.1 of the constructor)
     virtual void zd_PadDeadZoneSet(f32 zone) = 0;
     // vt+0x2C / +0x30: 0xBB4A00 and 0xBB4260 -> 0xBB7940.
     virtual bool zd_PadExists(i32 pad) const = 0;
     virtual void zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const = 0;
     // vt+0x64: 0xBB4AB0 -> 0xBB81F0, whether the pad has its player-slot registration.
     virtual bool zd_PadInUse(i32 pad) const = 0;
+    // [I] Not the exe's (T356): whether the pad is the device the player last used, which decides
+    // the movies' glyph set while a pad is connected; true for a connected pad until the keyboard or
+    // the mouse is used, and again once the pad is.
+    virtual bool zd_PadLastUsed(i32 pad) const = 0;
     // vt+0xA0 / +0xA4 / +0xA8: 0xBB4960 / 0xBB4820 / 0xBB48C0, LyN button masks.
     virtual bool zd_PadHeld(i32 pad, u32 mask) const = 0;
     virtual bool zd_PadJustPressed(i32 pad, u32 mask) const = 0;

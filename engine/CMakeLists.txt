@@ -109,6 +109,7 @@ add_library(zd_engine STATIC
   src/engine/graphics/cam/modifier.cpp
   src/engine/graphics/cam/display_interface.cpp
   src/engine/base/io/input.cpp
+  src/engine/base/io/last_device.cpp
   src/engine/base/io/pad.cpp
   src/engine/base/time/time.cpp
   src/engine/base/lyn/user_manager.cpp

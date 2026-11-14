@@ -303,6 +303,9 @@ public:
         s.torchHighBeam = a.flashLightHighBeam();
         s.torchBattery = a.flashLightBattery();
         s.torchFactor = a.flashLightFactor();
+        s.cinematicLocksInputs = m->cinematicLocksInputs();
+        s.thirdPerson = a.flashLightThirdPerson();
+        s.actionSet = m->actionSet();
         s.action = p.actions().action();
         s.shakeCount = i32(a.shakeCount());
         s.shakeAction = a.shakeFront();
