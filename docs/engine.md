@@ -176,7 +176,7 @@ Debug controls are the environment variables of the table below. Material-specif
 | `ZD_SRGB_COLOR_MAPS` | also sRGB-decodes the colour maps |
 | `ZD_NO_ENV_CAPTURE` | environment lights without a cubemap draw nothing |
 | `ZD_RESTORE_LENS_DIRT`, `ZD_LENS_DIRT_STRENGTH` | the enhancement that stretches the PC's lens dirt (retired deviation #3) |
-| `ZD_PC_VIGNETTE`, `ZD_PC_NORMALS` | the PC build's look where we deviate ([deviations.md](deviations.md) #1–2) |
+| `ZD_RESTORE_VIGNETTE`, `ZD_PC_NORMALS` | `ZD_RESTORE_VIGNETTE=1`: the Wii U vignette (the retired deviation #1; the default is the PC build's flat vignette); `ZD_PC_NORMALS=1`: the PC build's ignored normal maps ([deviations.md](deviations.md) #2) |
 | `ZD_NO_SOUND` | no sound |
 | `ZD_DYN_BRUTE` | the DYN tests every triangle |
 | `ZD_FIRE_TRACE` | FIRe's ActionScript trace (1, 2) |

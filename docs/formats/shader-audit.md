@@ -99,7 +99,7 @@ flare visibility/dirt and debug overlays around the original equations.
 
 The default Metal output still has two **documented intentional departures from PC retail**:
 the restored vignette and opaque normal maps (entries 1–2 in [deviations.md](../deviations.md)).
-`ZD_PC_VIGNETTE=1` and `ZD_PC_NORMALS=1` select the PC behaviour for those comparisons. The
+The default vignette is the PC build's own (deviation #1 retired 2026-11-14); `ZD_RESTORE_VIGNETTE=1` selects the Wii U look and `ZD_PC_NORMALS=1` the PC normal maps for those comparisons. The
 stronger lens dirt (entry 3) was retired on 2026-11-10: the PC's own dirt is the default. These are established Wii U-oriented choices, not newly discovered shader
 mistakes. They should be considered when someone says an image differs from the PC port.
 
