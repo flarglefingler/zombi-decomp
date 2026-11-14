@@ -16,8 +16,8 @@ class PlayerSession;
 // docs/debug_features.md): the text the DLL's developer menus and displays print (a printer the retail
 // game never sets) drawn over the finished frame. (Their keys, F10 and the menu buttons the DLL reads from
 // a pad, are read from the game's input in tools::PlayerSession, so the headless mode has them too.)
-// With every ZD_DEBUG feature off it prints and draws nothing. Not the developer console
-// (host/devconsole, ours): this is the game's.
+// With every ZD_DEBUG feature off it prints and draws nothing. Not the status overlay
+// (host/overlay, ours): this is the game's.
 namespace debugfeatures {
 
 class DebugFeatures {

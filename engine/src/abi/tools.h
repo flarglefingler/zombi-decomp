@@ -947,7 +947,7 @@ public:
     virtual bool zd_ProfileSelect(bool rebirth) = 0;
     // An item given as a script's Exec_InventoryAddItem gives it (0x10020C60: the fit, 0x1024A290,
     // then 0x1024A1C0(type, count, −1, 1): the loot popup's line, the slots, a weapon taken out when
-    // nothing is equipped): the console's give_item (docs/devconsole.md). False without the player's
+    // nothing is equipped): the host's test hook. False without the player's
     // inventory or when it doesn't fit
     virtual bool zd_InventoryItemGive(i32 type, i32 count, i32 countMax = -1) = 0;
     // The game player's Prepper pad level, as a script's ExecDRCUpgrade sets it (0x1001E300 ->

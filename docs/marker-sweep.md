@@ -87,7 +87,7 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 | A-18 | Sound: obstruction path timing, the zones' global fade, the interrupted-voice gate, the multi-player flattening, stop timing | 6 | 5/1/0 | engine/sound/snd/slib |
 | A-19 | Action kit and skeleton: init order, KitMerge end, blend/mix visitors, skinned hand-over, which objects compute | 12 | 9/3/0 | engine/animation/act |
 | A-20 | EVE: class-13 optional binding records, type-21/22 trigger stock, the one-cue track, the running-sound branch | 5 | 4/1/0 | engine/animation/eve |
-| A-21 | Host side: loader tables, manager reset order, boot quad, console cheats, kit worlds | 5 | 3/1/1 | host/tools |
+| A-21 | Host side: loader tables, manager reset order, boot quad, console cheats (removed), kit worlds | 5 | 3/1/1 | host/tools |
 | A-22 | FIRe: ActionScript semantics, timelines, text, gradients, natives without exe code | 12 | 7/4/1 | engine/ui/fire |
 | A-23 | Player, pad and camera: look assist, run roll, input order, outfit swap, cinematic cameras | 7 | 1/5/1 | gamecode/rabbids/player |
 | A-24 | BunnyActor's remaining branches: pushed list, special timers, damage-type lists (the 167 unnamed field offsets) | 2 | 0/2/0 | gamecode/rabbids/bunny |
@@ -239,10 +239,10 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 - **Visible or audible?** none known (all 250 shipped files parse; OT-0231 needs a behavioural check against 0x770B90 with DAT_00D93A68 == 0).
 - **Start from:** find the class-13 serializer next to 0x6FE970 / 0x6FFBF0; 0x463890 listeners and the 0x8C-byte stock; apply 0x770770; 0x770B90.
 
-#### A-21. Host side: loader tables, manager reset order, boot quad, console cheats, kit worlds
+#### A-21. Host side: loader tables, manager reset order, boot quad, console cheats (removed), kit worlds
 
 - **Rows:** OT-0170, OT-0190, OT-0191, OT-0192, OT-0207 (S 3, M 1, L 1)
-- **Where:** host/tools (player_session, player_session_level), host/devconsole, gamecode/rabbids/tools.cpp, boot_sequence
+- **Where:** host/tools (player_session, player_session_level), host/devconsole (removed 2026-11-14), gamecode/rabbids/tools.cpp, boot_sequence
 - **Visible or audible?** none in play (tools and load ordering); OT-0207 is the console's `god` / `notarget`: `god` is the DLL's m_CheatMode_God (Universe +0x106B, 0x101242B0), `notarget` has no DLL counterpart.
 - **Start from:** 0x610FD0 / 0x601880 / 0x102E0D30 (manager reset and camera unregistration at the commit); 0x480D90 / 0x48DB00 (the launch screen quad; 0x48E770 already traced for STR); the kit worlds' remaining objects (OT-0170: the jingle's sequencer `SND_Seq_ActivateUpgradeWeapon` was not seen to evaluate its tests headless).
 
@@ -500,7 +500,7 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 
 | Ref | Where | Missing piece | Proof |
 |---|---|---|---|
-| N-B-01 | debug_features.md 9 (items 1-10), devconsole_vs_game_tools.md 5, wiiu_debug.md:129 | the retail game's developer features not built: the pause menu's state 0xD, the Curves / Statistics pages (0x1028B6B0..0x1028CCC0), the Ai Director page's values, the Fly selector, Unlock all / Start AutoTest, CAM_DebugEntityCamera, the exe's /nouniverse /skipmips /LimitFrame /forceaitarget /cfg-* /shaderlog /showTPInputs, `m_DebugMode_FeedbackDisplay`'s three displays, the Wii U-only texts | B: developer-only, behind ZD_DEBUG; no retail play reaches them (nothing posts event 0xE in the DLL) |
+| N-B-01 | debug_features.md 9 (items 1-10), devconsole_vs_game_tools.md 5 (removed), wiiu_debug.md:129 | the retail game's developer features not built: the pause menu's state 0xD, the Curves / Statistics pages (0x1028B6B0..0x1028CCC0), the Ai Director page's values, the Fly selector, Unlock all / Start AutoTest, CAM_DebugEntityCamera, the exe's /nouniverse /skipmips /LimitFrame /forceaitarget /cfg-* /shaderlog /showTPInputs, `m_DebugMode_FeedbackDisplay`'s three displays, the Wii U-only texts | B: developer-only, behind ZD_DEBUG; no retail play reaches them (nothing posts event 0xE in the DLL) |
 | N-B-02 | visibility.cpp:261, :278 | sector hierarchy != 0 and non-box volume types are not supported (LOG_WARN) | B: world.md:56 (every shipped sector is a box, level 0, hierarchy 0, height 10) |
 | N-B-03 | enemy_manager.cpp:315, game_manager.h:186, bunny_actor.h:174, shape_manager.h:64 | the enemy manager start's two sound instances (+0x27C / +0x280), the game manager's lists +0x518 / +0x540 / +0x548, the PlayerZombieSpawner's 0x10098870 and the head-index list 0x102BD040 | B: SA-017 (no data reaches the sound instances), 'nothing here reads them', 'never set', 'never here' |
 | N-B-04 | game_flow_session.cpp:292, main_menu.cpp:126, :213, :371, main_menu_loading.cpp:23, main_menu_slots.cpp:119 | multiplayer / online screens 8 and 9 (0x101AA9A0, 0x101AA790), the signed-out user's removal 0x101B0540, the player's name 0x10009CF0, the GamePad copy of player 7 (0x10006F40), the multiplayer's loading texts 0x101A69E0, the zombie-friend manager 0x102CCE90 | B: online or GamePad-only paths (census.md 2.1) |
@@ -752,7 +752,7 @@ The prior list's category E, kept so that nothing disappears: 109 rows in [e.md]
 
 ## 7. Method, what was verified, and the limits
 
-**Read:** the six A files, `b.md`, `c.md`, `d.md`, `e.md`, `open-traces.md`; `deviations.md` rows `T320` to `T348`; `roadmap.md`; the sound audit (`gaps.md`, `retail-checks.md`); `debug_features.md` section 9; `devconsole_vs_game_tools.md`; `docs/known-bugs.md` (13 rows with a marker, 6 cited in the open traces, the other 7 are reproduced bugs, not missing pieces, except #102). **Searched:** `engine/src` and `tools` for `not|n't|never mirrored|traced|transcribed|implemented|built|decoded|ported|reproduced`, `untraced`, `unmirrored`, `still open`, `TODO`, `FIXME` (515 lines) and for `LOG_WARN` (198 calls).
+**Read:** the six A files, `b.md`, `c.md`, `d.md`, `e.md`, `open-traces.md`; `deviations.md` rows `T320` to `T348`; `roadmap.md`; the sound audit (`gaps.md`, `retail-checks.md`); `debug_features.md` section 9; `devconsole_vs_game_tools.md` (removed); `docs/known-bugs.md` (13 rows with a marker, 6 cited in the open traces, the other 7 are reproduced bugs, not missing pieces, except #102). **Searched:** `engine/src` and `tools` for `not|n't|never mirrored|traced|transcribed|implemented|built|decoded|ported|reproduced`, `untraced`, `unmirrored`, `still open`, `TODO`, `FIXME` (515 lines) and for `LOG_WARN` (198 calls).
 
 **Verified:**
 

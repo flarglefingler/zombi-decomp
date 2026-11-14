@@ -74,14 +74,15 @@
 #include "cob/cob.h"
 #include "cam/display_interface.h"
 #include "cam/view.h"
+#include "motion/physics_world.h"
 #include "nav/modifier.h"
 #include "navigation/editor_implementation.h"
 #include "navigation/implementation.h"
 #include "core/debug_switches.h"
 #include "core/log.h"
 #include "core/perf.h"
-#include "devconsole/devconsole.h"  // devconsole: the developer console (docs/devconsole.md)
 #include "debugfeatures/debug_features.h"  // the retail game's own developer features (ZD_DEBUG)
+#include "overlay/status_overlay.h"  // ZD_OVERLAY: build, frame rate, level and player text over the frame
 #include "dyn/dyn.h"
 #include "fire/movie.h"
 #include "k3d/material.h"
@@ -501,6 +502,7 @@ public:
     }
 
     void update(f32 dt, const platform::Input& in) override {
+        if (statusOverlay_) statusOverlay_->frame(dt);  // the real frame time, for its frame rate
         // The inspector's fly toggle is separate from the PC game's
         // VK_ESCAPE action (slot 0, 0x100015C0 / 0x1019EFF0).
         const bool flyKey = in.vk[0xDC];
@@ -652,6 +654,7 @@ public:
     }
     // The gamecode asked the display to quit (a test run's end; the window quits through platform)
     bool quitAsked() const { return play_.player && play_.player->quitRequested(); }
+    void setStatusOverlay(overlay::StatusOverlay* overlay) { statusOverlay_ = overlay; }
     void setHud(fire::Player* player, bool plays) {
         hud_ = player;
         hudPlays_ = plays;
@@ -718,7 +721,7 @@ public:
         return playing_ && play_.player && cursorHeld_ && !std::getenv("ZD_NO_MOUSE_CAPTURE");
     }
 
-    // devconsole: the view the developer console reads and moves (getpos, setpos, the overlay)
+    // The view the frame renders, and whether it's the player's (the status overlay reads them)
     render::Camera& camera() { return camera_; }
     bool playing() const { return playing_; }
 
@@ -733,6 +736,7 @@ private:
     bool flyKeyHeld_ = false;
     fire::Player* hud_ = nullptr;
     bool hudPlays_ = false;
+    overlay::StatusOverlay* statusOverlay_ = nullptr;
 
     void flyFromPlayer() {
         playing_ = false;
@@ -861,8 +865,7 @@ private:
 int viewerMain(int argc, char** argv, const char* windowTitle) {
     // The benchmark runs' memory attribution (host/app/bench_stats.h): the large blocks that stay, by call stack
     if (std::getenv("ZD_BENCH_LARGE")) app::bench::startLargeTracking();
-    // devconsole: takes the +commands out of argv before the options are read (docs/devconsole.md)
-    devconsole::DevConsole console(argc, argv);
+    overlay::StatusOverlay statusOverlay;  // ZD_OVERLAY: text over the frame, off without it
     debugfeatures::DebugFeatures debugFeatures;  // ZD_DEBUG: prints which features are on
 
     // The plain boot (no options, as the Finder launches the app): the only run that may ask for
@@ -1408,10 +1411,12 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         if (const char* s = std::getenv("ZD_PLAY_INPUT")) playInput = s;
     playState.scripted = !playInput.empty();
     debugFeatures.attach(&renderer, [&playState] { return playState.player.get(); });
-    // devconsole: what the console reads and drives, now the level is loaded
-    console.attach({&renderer, &library, &scene, &assets, &collision, worlds,
-                    !wogArg.empty() ? wogArg : !mapPart.empty() ? mapPart : std::to_string(worlds.size()) + " worlds",
-                    playState.player.get(), [&camera]() -> render::Camera& { return camera; }, [play] { return play; }, {}});
+    // ZD_SHOW_COLLISION also draws MOTION's live bodies (debug.mm), the play session's world
+    if (playState.player) renderer.setDynamicCollision(&playState.player->motion().world(0).library());
+    // The status overlay's source, now the level is loaded
+    statusOverlay.attach(renderer, {&library, playState.player.get(), [&camera]() -> render::Camera& { return camera; },
+                                    [play] { return play; }, {}},
+                         !wogArg.empty() ? wogArg : !mapPart.empty() ? mapPart : std::to_string(worlds.size()) + " worlds");
 
     if (!screenshot.empty() && frontEndPlay.empty()) {
         if (!frontEndScreen.empty()) {
@@ -1515,7 +1520,6 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             player.fireUseEngineClock(true);
             // The session until play (--play-zplace / --play-zapply before its first frame, --play-give at play)
             if (!startSession(playState, camera)) return 1;
-            console.runStartup();  // devconsole: autoexec.cfg's and the +commands, after the spawn
             const f32 dt = 1.0f / 60.0f;
             const bool log = std::getenv("ZD_PLAY_LOG") != nullptr;
             // The input frame by frame
@@ -1693,7 +1697,6 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             }
             showPlayer();
         }
-        console.runStartup();  // devconsole: (once) autoexec.cfg's and the +commands, before the frames
         // --replay and --path after --play: free cameras over the state the play left (the player's
         // camera has an explicit look and up, which would override their yaw and pitch, and its own
         // field of view, which --fov or the capture's replaces)
@@ -1828,8 +1831,13 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             renderer.setScene(s, assets);
             particles = vfx::ParticleWorld(s, assets);
             renderer.setParticles(&particles, assets);
-            console.levelChanged(s, c, playState.player->levelWorlds(),
-                                 library.nameOf(playState.player->levelState()));
+            statusOverlay.setLevel(library.nameOf(playState.player->levelState()));
+            // The debug displays keep what they were made of: point them at the committed world
+            if (std::getenv("ZD_SHOW_COLLISION")) renderer.setCollision(&c);
+            if (std::getenv("ZD_SHOW_NAVMESH")) {
+                renderer.setNavMesh(nullptr, {});
+                renderer.setNavMesh(&playState.player->navigation().meshes(), {});
+            }
             if (soundSystem) {
                 auto next = std::make_unique<snd::SoundWorld>(*soundSystem, s);
                 next->takeRetainedFrom(*soundWorld);
@@ -2071,8 +2079,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         return ok ? 0 : 1;
     }
     viewer.setHud(hud.get(), std::getenv("ZD_FIRE_PLAY") != nullptr);
-    // devconsole: the console's handler around the viewer's
-    platform::AppHandler& handler =
-        console.wrap(viewer, [&viewer]() -> render::Camera& { return viewer.camera(); }, [&viewer] { return viewer.playing(); });
-    return platform::run(windowTitle, width, height, device, handler);
+    viewer.setStatusOverlay(&statusOverlay);
+    statusOverlay.setStatus([&viewer] { return viewer.status(); });
+    return platform::run(windowTitle, width, height, device, viewer);
 }

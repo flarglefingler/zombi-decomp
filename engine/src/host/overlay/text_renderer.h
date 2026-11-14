@@ -5,12 +5,13 @@
 
 #include "core/types.h"
 
-// The developer console's text over the frame (docs/devconsole.md, The window): a monospace
-// system font (SF Mono, through AppKit and CoreText) drawn once into a glyph atlas, and the frame's
-// rectangles and glyphs as quads, in pixels from the top left, blended over the output with a
-// small Metal pipeline of its own (compiled from source at first use: it's ours, so it stays out
-// of the game's shaders/ folder). Not the game's FIRe HUD.
-namespace devconsole {
+// Our plain text over the finished frame (the status overlay's, and the text of the retail game's
+// developer menus, host/debugfeatures): a monospace system font (SF Mono, through AppKit and
+// CoreText) drawn once into a glyph atlas, and the frame's flat rectangles and glyphs as quads, in
+// pixels from the top left, blended over the output with a small Metal pipeline of its own
+// (compiled from source at first use: it's ours, so it stays out of the game's shaders/ folder).
+// Not the game's FIRe HUD.
+namespace overlay {
 
 struct Color {
     u8 r = 255, g = 255, b = 255, a = 255;
@@ -18,7 +19,9 @@ struct Color {
 
 class TextRenderer {
 public:
-    TextRenderer();
+    // crisp: the glyphs drawn without anti-aliasing, a bitmap font's hard pixels (the status
+    // overlay's); the developer menus' text keeps the smooth glyphs
+    explicit TextRenderer(bool crisp = false);
     ~TextRenderer();
 
     // A frame's batch over a target of this size, in a font of this many pixels
@@ -44,4 +47,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace devconsole
+}  // namespace overlay

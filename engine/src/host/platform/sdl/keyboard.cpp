@@ -6,32 +6,6 @@ namespace platform::sdl {
 
 namespace {
 
-// A key code's character as UTF-8 when it's printable (SDL's key codes of printable keys are their
-// Unicode code points); empty otherwise
-void utf8(SDL_Keycode code, char* out, size_t size) {
-    out[0] = 0;
-    if ((code & SDLK_SCANCODE_MASK) || code < 0x20 || code == 0x7F || code > 0x10FFFF) return;
-    char buf[5] = {};
-    if (code < 0x80) {
-        buf[0] = char(code);
-    } else if (code < 0x800) {
-        buf[0] = char(0xC0 | (code >> 6));
-        buf[1] = char(0x80 | (code & 0x3F));
-    } else if (code < 0x10000) {
-        buf[0] = char(0xE0 | (code >> 12));
-        buf[1] = char(0x80 | ((code >> 6) & 0x3F));
-        buf[2] = char(0x80 | (code & 0x3F));
-    } else {
-        buf[0] = char(0xF0 | (code >> 18));
-        buf[1] = char(0x80 | ((code >> 12) & 0x3F));
-        buf[2] = char(0x80 | ((code >> 6) & 0x3F));
-        buf[3] = char(0x80 | (code & 0x3F));
-    }
-    size_t n = 0;
-    while (buf[n] && n + 1 < size) out[n] = buf[n], n++;
-    out[n] = 0;
-}
-
 // The key's character with no modifier held, on the current layout ('a' for the A key on QWERTY),
 // as SDL's key events give it (a layout without Latin letters gives QWERTY's, so Cmd+V and W/A/S/D
 // work on it)
@@ -82,19 +56,6 @@ void setKey(Input& input, const SDL_KeyboardEvent& key, bool down) {
     input.shift = vk[0x10];
     const SDL_Keycode c = plainKey(key.scancode);
     if (c > 0 && c < 128) input.keys[c] = down;  // (letters are lowercase)
-}
-
-KeyPress keyPress(const SDL_KeyboardEvent& key) {
-    KeyPress k;
-    k.vk = windowsKey(key.scancode);
-    utf8(SDL_GetKeyFromScancode(key.scancode, key.mod, false), k.text, sizeof(k.text));
-    utf8(plainKey(key.scancode), k.plain, sizeof(k.plain));
-    k.shift = (key.mod & SDL_KMOD_SHIFT) != 0;
-    k.control = (key.mod & SDL_KMOD_CTRL) != 0;
-    k.option = (key.mod & SDL_KMOD_ALT) != 0;
-    k.command = (key.mod & SDL_KMOD_GUI) != 0;
-    k.repeat = key.repeat;
-    return k;
 }
 
 }  // namespace platform::sdl

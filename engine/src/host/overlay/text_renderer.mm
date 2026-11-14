@@ -1,4 +1,4 @@
-#include "devconsole/text_renderer.h"
+#include "overlay/text_renderer.h"
 
 #import <AppKit/AppKit.h>
 #import <CoreText/CoreText.h>
@@ -10,7 +10,7 @@
 
 #include "core/log.h"
 
-namespace devconsole {
+namespace overlay {
 
 namespace {
 
@@ -46,26 +46,26 @@ std::vector<u32> atlasChars() {
 const char* const kShaderSource = R"(
 #include <metal_stdlib>
 using namespace metal;
-struct DevTextVertex {
+struct TextVertex {
     packed_float2 position;  // pixels from the top left
     packed_float2 uv;        // the atlas's pixels
     uchar4 color;
 };
-struct DevTextOut {
+struct TextOut {
     float4 position [[position]];
     float2 uv;
     float4 color;
 };
-vertex DevTextOut vs_DevText(const device DevTextVertex* v [[buffer(0)]], constant float2& size [[buffer(1)]],
+vertex TextOut vs_Text(const device TextVertex* v [[buffer(0)]], constant float2& size [[buffer(1)]],
                              uint id [[vertex_id]]) {
-    DevTextOut o;
+    TextOut o;
     const float2 p = float2(v[id].position);
     o.position = float4(p.x / size.x * 2.0 - 1.0, 1.0 - p.y / size.y * 2.0, 0.0, 1.0);
     o.uv = float2(v[id].uv);
     o.color = float4(v[id].color) / 255.0;
     return o;
 }
-fragment float4 ps_DevText(DevTextOut in [[stage_in]], texture2d<float> atlas [[texture(0)]]) {
+fragment float4 ps_Text(TextOut in [[stage_in]], texture2d<float> atlas [[texture(0)]]) {
     constexpr sampler s(filter::nearest, coord::pixel);
     return float4(in.color.rgb, in.color.a * atlas.sample(s, in.uv).r);
 }
@@ -76,7 +76,7 @@ struct Vertex {
     f32 uv[2];
     u8 color[4];
 };
-static_assert(sizeof(Vertex) == 20, "matches DevTextVertex");
+static_assert(sizeof(Vertex) == 20, "matches TextVertex");
 
 struct Glyph {
     f32 u = 0, v = 0;
@@ -94,6 +94,7 @@ struct TextRenderer::Impl {
     Glyph solid, missing;
     u32 width = 0, height = 0;
     f32 fontPixels = 13;
+    bool crisp = false;
     std::vector<Vertex> vertices;
 
     f32 metricsPixels = 0;  // the font size the layout below is of
@@ -123,12 +124,12 @@ bool TextRenderer::Impl::ensurePipeline(id<MTLDevice> dev) {
     NSError* error = nil;
     id<MTLLibrary> library = [device newLibraryWithSource:@(kShaderSource) options:nil error:&error];
     if (!library) {
-        LOG_ERROR("devconsole: text shader: %s", error.localizedDescription.UTF8String);
+        LOG_ERROR("overlay: text shader: %s", error.localizedDescription.UTF8String);
         return false;
     }
     MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
-    pd.vertexFunction = [library newFunctionWithName:@"vs_DevText"];
-    pd.fragmentFunction = [library newFunctionWithName:@"ps_DevText"];
+    pd.vertexFunction = [library newFunctionWithName:@"vs_Text"];
+    pd.fragmentFunction = [library newFunctionWithName:@"ps_Text"];
     pd.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;  // render::Renderer::kColorFormat
     pd.colorAttachments[0].blendingEnabled = YES;
     pd.colorAttachments[0].sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
@@ -136,7 +137,7 @@ bool TextRenderer::Impl::ensurePipeline(id<MTLDevice> dev) {
     pd.colorAttachments[0].sourceAlphaBlendFactor = MTLBlendFactorZero;
     pd.colorAttachments[0].destinationAlphaBlendFactor = MTLBlendFactorOne;
     pipeline = [device newRenderPipelineStateWithDescriptor:pd error:&error];
-    if (!pipeline) LOG_ERROR("devconsole: text pipeline: %s", error.localizedDescription.UTF8String);
+    if (!pipeline) LOG_ERROR("overlay: text pipeline: %s", error.localizedDescription.UTF8String);
     return pipeline != nil;
 }
 
@@ -189,7 +190,7 @@ void TextRenderer::Impl::buildAtlas() {
     CGColorSpaceRelease(gray);
     CGContextSetGrayFillColor(ctx, 1, 1);
     CGContextSetShouldSmoothFonts(ctx, false);
-    CGContextSetShouldAntialias(ctx, true);
+    CGContextSetShouldAntialias(ctx, !crisp);
     // (CoreGraphics' y goes up from the image's last row)
     CGContextFillRect(ctx, CGRectMake(0, f32(h) - cellH, cellW, cellH));
     for (const Placed& p : placed) {
@@ -204,7 +205,7 @@ void TextRenderer::Impl::buildAtlas() {
     [atlas replaceRegion:MTLRegionMake2D(0, 0, w, h) mipmapLevel:0 withBytes:pixels.data() bytesPerRow:w];
 }
 
-TextRenderer::TextRenderer() : impl_(std::make_unique<Impl>()) {}
+TextRenderer::TextRenderer(bool crisp) : impl_(std::make_unique<Impl>()) { impl_->crisp = crisp; }
 TextRenderer::~TextRenderer() = default;
 
 void TextRenderer::begin(u32 width, u32 height, f32 fontPixels) {
@@ -251,7 +252,7 @@ void TextRenderer::draw(void* commandBuffer, void* texture) {
     p.colorAttachments[0].loadAction = MTLLoadActionLoad;
     p.colorAttachments[0].storeAction = MTLStoreActionStore;
     id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:p];
-    enc.label = @"devconsole";
+    enc.label = @"overlay text";
     [enc setRenderPipelineState:m.pipeline];
     // A buffer of its own per frame: offscreen sequences commit frames back to back without waiting
     id<MTLBuffer> vb = [m.device newBufferWithBytes:m.vertices.data() length:m.vertices.size() * sizeof(Vertex)
@@ -276,4 +277,4 @@ size_t TextRenderer::byteOffset(const std::string& s, size_t column) {
     return i;
 }
 
-}  // namespace devconsole
+}  // namespace overlay

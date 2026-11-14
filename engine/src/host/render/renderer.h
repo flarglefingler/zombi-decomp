@@ -59,7 +59,7 @@ struct FrameStats {
 
 // The renderer's debugging switches that it reads every frame (docs/engine.md, Debug environment
 // variables): filled from their ZD_* environment variables when the renderer is made, as before,
-// and changeable while it runs (the viewer's developer console writes them, host/devconsole). The
+// and changeable while it runs. The
 // defaults draw the game's frame. The switches read when the level loads stay environment
 // variables.
 struct DebugSettings {
@@ -195,8 +195,8 @@ public:
     // (docs/formats/postprocess.md, Timed cross-fades). Without it (no session) the world modifiers
     // applied at load are the sources, as the scene gives them.
     void setRenderParams(const k3d::RenderParamsManager::View& view);
-    // The host's own drawing over the finished frame, after FIRe's (the viewer's developer console,
-    // host/devconsole): called at the end of every frame's encode, the offscreen ones' too, with its
+    // The host's own drawing over the finished frame, after FIRe's (the status overlay's,
+    // host/overlay): called at the end of every frame's encode, the offscreen ones' too, with its
     // command buffer (id<MTLCommandBuffer>), the output texture (id<MTLTexture>, kColorFormat) and
     // its size. Without one the frame is unchanged.
     using Overlay = std::function<void(void* commandBuffer, void* texture, u32 width, u32 height)>;

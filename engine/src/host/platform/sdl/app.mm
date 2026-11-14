@@ -86,7 +86,6 @@ public:
         // Never leave the cursor hidden and detached
         if (captured_) SDL_SetWindowRelativeMouseMode(window_, false);
         SDL_ShowCursor();
-        if (typing_) SDL_StopTextInput(window_);
     }
 
 private:
@@ -106,22 +105,15 @@ private:
                 in.mouseDown = false;
                 break;
             case SDL_EVENT_KEY_DOWN: {
-                // The handler first (the console's keys), then Esc, then the game's keys
-                if (handler_.keyPress(platform::sdl::keyPress(e.key))) {
-                    syncTextInput();
-                    break;
-                }
+                // Esc first, then the game's keys
                 if (e.key.scancode == SDL_SCANCODE_ESCAPE) {
                     if (!e.key.repeat && !handler_.escape()) gRunning = false;
                     break;
                 }
                 platform::sdl::setKey(in, e.key, true);
-                syncTextInput();
                 break;
             }
             case SDL_EVENT_KEY_UP: platform::sdl::setKey(in, e.key, false); break;
-            case SDL_EVENT_TEXT_INPUT: handler_.textInput(e.text.text); break;
-            case SDL_EVENT_TEXT_EDITING: handler_.textComposition(e.edit.text ? e.edit.text : ""); break;
             case SDL_EVENT_MOUSE_MOTION:
                 // 0x10009A60 uses IO_MouseMove even while the PC menu owns the
                 // cursor, so preserve motion without a held button too.
@@ -168,7 +160,6 @@ private:
             if (!gRunning) return;
             { core::perf::Scope scope(core::perf::Input);
             syncCapture();
-            syncTextInput();
             pads_.read(input_.pads);
             input_.windowActive = (SDL_GetWindowFlags(window_) & SDL_WINDOW_INPUT_FOCUS) != 0;
             float px = 0, py = 0;
@@ -254,18 +245,6 @@ private:
         captured_ = want;
     }
 
-    // The text input (SDL's text events: dead keys, input methods) while the handler wants it
-    void syncTextInput() {
-        const bool want = handler_.wantsTextInput();
-        if (want == typing_) return;
-        if (want)
-            SDL_StartTextInput(window_);
-        else
-            SDL_StopTextInput(window_);
-        typing_ = want;
-        if (!want) handler_.textComposition("");
-    }
-
     SDL_Window* window_;
     CAMetalLayer* layer_;
     id<MTLCommandQueue> queue_;
@@ -273,7 +252,7 @@ private:
     platform::Input input_;
     platform::sdl::Gamepads pads_;
     id<MTLCommandBuffer> lastFrame_;
-    bool captured_ = false, typing_ = false;
+    bool captured_ = false;
     u32 realButtons_ = 0, pressedSinceFrame_ = 0, deliveredButtons_ = 0;  // see the button events and frame()
     bool buttonEvent_ = false;  // a button press or release came since the last frame (ZD_MOUSE_LOG)
     platform::sdl::MouseDiag diag_;
