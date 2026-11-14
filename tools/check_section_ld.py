@@ -225,6 +225,16 @@ def main():
     assert all(len(paths) == 1 for _, paths, _ in sections.values())
     assert sum(path[3] for _, paths, _ in sections.values() for path in paths) == 1  # the Circus's
     assert sorted(choice for _, _, choice in sections.values()).count(1) == 60  # the other two (M10's) are 2
+    # A section never touches a door (docs/gpe/doors.md 11.8, the Revisit's locked doors): the one path of every section
+    # applies spawners and nothing else, so no draw, seed or order can lock a door, a lock or a scanner pickable
+    classes = {"rabbids::Door", "rabbids::ScannerPickable", "rabbids::DoorBlocker"}
+    named = {key for _, paths, _ in sections.values() for ids, objects, lists, _ in paths
+             for key in objects + [k for _, keys in lists for k in keys] if key}
+    assert len(named) > 400, len(named)
+    for key in named:
+        name, ai_keys, _ = data.objs[key]
+        kinds = {data.ai[a][0] for a in ai_keys if a in data.ai}
+        assert not kinds & classes and "Door" not in name and "Lock" not in name, (name, kinds)
     results = {}
     with tempfile.TemporaryDirectory(prefix="zd-section-ld-") as scratch:
         scratch = Path(scratch)
