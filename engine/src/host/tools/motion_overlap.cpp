@@ -1,16 +1,21 @@
 #include "tools/motion_overlap.h"
 
+#include <cmath>
 #include <cstdio>
+#include <limits>
 #include <memory>
 #include <vector>
 
 #include "mot/body.h"
+#include "mot/collision/collision_pair.h"
+#include "mot/collision/overlap_tests.h"
 #include "mot/entity.h"
 #include "mot/material.h"
 #include "mot/queries/world_query.h"
 #include "mot/shapes/mesh_data.h"
 #include "mot/shapes/shape_box.h"
 #include "mot/shapes/shape_capsule.h"
+#include "mot/shapes/shape_convex.h"
 #include "mot/shapes/shape_mesh.h"
 #include "mot/shapes/shape_sphere.h"
 #include "mot/world.h"
@@ -135,6 +140,123 @@ int motionOverlapCheck() {
     world.removeEntity(entity);
     entity.removeBody(body);
     return failures ? 1 : 0;
+}
+
+// The freeze of the user's live play (a burning zombie's ragdoll body whose box is centred at (-311.32, 113.96, NaN), the
+// query of PhysicsBody::ignoreOverlappedBodies): the world has capsules, one at that place and one at the origin, and a box
+// query is made at a centre with a NaN or infinite lane. MPR's loops (box-capsule, 0x91ACF0) never end on it in the exe
+// (every one of its tests is a CMPLEPS / CMPLTPS, false on a NaN, and it has no counter); with deviation 15's guard it
+// ends with no overlap, and a finite query at the same places still hits
+int motionNonFiniteCheck() {
+    mot::World world("non-finite check");
+    mot::Entity entity("shapes");
+    mot::Body body(mot::Body::Static);
+    mot::Transform at;
+    body.addShape(std::make_unique<mot::ShapeCapsule>(0.5f, 1.0f), at);
+    at.t = {-311.32f, 113.96f, 6.0f};
+    body.addShape(std::make_unique<mot::ShapeCapsule>(0.5f, 1.0f), at);
+    entity.addBody(body);
+    world.addEntity(entity);
+    int failures = 0;
+    mot::QueryFilter filter;
+    auto query = [&](const char* name, core::Vec3 centre, core::Vec3 half, bool hit) {
+        mot::Transform frame;
+        frame.t = centre;
+        std::printf("non-finite query %s: ", name);
+        std::fflush(stdout);
+        const mot::QueryResult result = mot::overlapBoxWorld(world, frame, half, 16, filter);
+        const bool ok = result.hit == hit;
+        std::printf("hit %d %s\n", int(result.hit), ok ? "ok" : "FAIL");
+        if (!ok) ++failures;
+    };
+    const f32 nan = std::numeric_limits<f32>::quiet_NaN(), inf = std::numeric_limits<f32>::infinity();
+    const core::Vec3 half{0.5f, 0.5f, 0.5f};
+    query("finite box on the capsule", {0, 0.4f, 0}, half, true);
+    query("finite box on the far capsule", {-311.32f, 113.96f, 6.2f}, half, true);
+    query("centre z NaN (the freeze's)", {-311.32f, 113.96f, nan}, half, false);
+    query("centre z NaN at the capsule", {0, 0, nan}, half, false);
+    query("centre x NaN at the capsule", {nan, 0, 0}, half, false);
+    query("centre y infinite at the capsule", {0, inf, 0}, half, false);
+    query("half extent NaN by the capsule", {0, 0.4f, 0}, {nan, 0.5f, 0.5f}, false);
+    query("finite box on the capsule again", {0, 0.4f, 0}, half, true);
+    world.removeEntity(entity);
+    entity.removeBody(body);
+    return failures ? 1 : 0;
+}
+
+namespace {
+
+// A repeatable draw (a 64-bit LCG), uniform in [lo, hi)
+struct Draw {
+    u64 state = 0x2545F4914F6CDD1Dull;
+    f32 next(f32 lo, f32 hi) {
+        state = state * 6364136223846793005ull + 1442695040888963407ull;
+        return lo + f32((state >> 40) & 0xFFFFFF) / 16777216.0f * (hi - lo);
+    }
+};
+
+// A random frame: the rotation of a unit quaternion drawn from four values, the translation within `reach`
+mot::Transform randomFrame(Draw& d, f32 reach) {
+    f32 q[4], n = 0;
+    do {
+        n = 0;
+        for (f32& c : q) {
+            c = d.next(-1.0f, 1.0f);
+            n += c * c;
+        }
+    } while (n < 0.05f || n > 1.0f);
+    const f32 inv = 1.0f / std::sqrt(n), w = q[0] * inv, x = q[1] * inv, y = q[2] * inv, z = q[3] * inv;
+    mot::Transform t;
+    t.x = {1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)};
+    t.y = {2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)};
+    t.z = {2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)};
+    t.t = {d.next(-reach, reach), d.next(-reach, reach), d.next(-reach, reach)};
+    return t;
+}
+
+std::unique_ptr<mot::ShapeConvex> randomHull(Draw& d) {
+    std::vector<core::Vec3> points;
+    for (int i = 0; i < 10; i++) points.push_back({d.next(-1.5f, 1.5f), d.next(-1.0f, 1.0f), d.next(-2.0f, 2.0f)});
+    return mot::ShapeConvex::build(points.data(), u32(points.size()), 0.03f);
+}
+
+}  // namespace
+
+int motionMprSweep() {
+    Draw d;
+    std::vector<std::unique_ptr<mot::ShapeConvex>> hulls;
+    while (hulls.size() < 12)
+        if (auto h = randomHull(d)) hulls.push_back(std::move(h));
+    mot::ShapeBox box({0.6f, 0.4f, 1.1f});
+    mot::ShapeCapsule capsule(0.5f, 0.9f);
+    mot::ShapeSphere sphere(0.7f);
+    // Which shape each side of a pair kind is: 0 the box, 1 the capsule, 2 the sphere, 3 a hull (the draw's index)
+    struct Kind {
+        const char* name;
+        int a, b;
+    };
+    const Kind kinds[] = {{"box-capsule", 0, 1}, {"box-hull", 0, 3}, {"capsule-hull", 1, 3}, {"sphere-hull", 2, 3},
+                          {"hull-hull", 3, 3}};
+    auto shapeOf = [&](int which, int i) -> const mot::Shape* {
+        switch (which) {
+            case 0: return &box;
+            case 1: return &capsule;
+            case 2: return &sphere;
+            default: return hulls[size_t(i) % hulls.size()].get();
+        }
+    };
+    constexpr int kPairs = 6000;
+    for (const Kind& kind : kinds) {
+        int hits = 0;
+        for (int i = 0; i < kPairs; i++) {
+            const mot::Transform fa = randomFrame(d, 0.0f), fb = randomFrame(d, 3.0f);
+            mot::CollisionPair pair{mot::Frame::from(fa), mot::Frame::from(fb), shapeOf(kind.a, i),
+                                    shapeOf(kind.b, i * 7 + 3), false, false};
+            if (mot::overlapShapes(pair)) ++hits;
+        }
+        std::printf("mpr sweep %s: %d pairs, %d overlaps\n", kind.name, kPairs, hits);
+    }
+    return 0;
 }
 
 }  // namespace tools

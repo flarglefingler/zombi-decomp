@@ -1,5 +1,6 @@
 #include "motion/physics_shape.h"
 
+#include "core/nan_trace.h"
 #include "mot/body.h"
 #include "mot/shapes/shape_box.h"
 #include "mot/shapes/shape_capsule.h"
@@ -32,12 +33,14 @@ u32 PhysicsShape::type() const {
 
 void PhysicsShape::setTransform(const core::Mat4& m) {
     // 0x7A0100 -> 0x87B4A0
+    core::nanTraceCheck("PhysicsShape::setTransform", m.m, 16);
     body_.library().setShapeTransform(entry_, mot::Transform::fromMat4(m), true);
     if (mot::World* w = body_.library().world()) w->wakeBody(body_.library());
 }
 
 void PhysicsShape::setCapsuleHalfLength(f32 h) {
     // 0x736070
+    core::nanTraceCheck("PhysicsShape::setCapsuleHalfLength", &h, 1);
     mot::setCapsuleHalfLength(body_.library(), entry_, h);
 }
 

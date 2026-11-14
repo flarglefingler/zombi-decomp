@@ -4,6 +4,7 @@
 #include <bit>
 #include <cmath>
 
+#include "core/nan_trace.h"
 #include "crt/libm.h"
 #include "mot/entity.h"
 #include "mot/joints/joint_hinge.h"
@@ -159,6 +160,7 @@ void PhysicsBody::setAngularDamping(f32 d) {
 
 void PhysicsBody::setMatrix(const core::Mat4& m) {
     // 0x729CB0: 0x79FA10, then 0x878CC0 (the library's vt+0x48 and the wake)
+    core::nanTraceCheck("PhysicsBody::setMatrix", m.m, 16);
     library_->setTransform(mot::Transform::fromMat4(m));
     if (mot::World* w = library_->world()) w->wakeBody(*library_);
 }

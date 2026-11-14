@@ -155,6 +155,8 @@ int main(int argc, char** argv) {
         return 2;
     }
     if (argc > 2 && std::string(argv[2]) == "--motion-overlap-check") return tools::motionOverlapCheck();
+    if (argc > 2 && std::string(argv[2]) == "--motion-non-finite-check") return tools::motionNonFiniteCheck();
+    if (argc > 2 && std::string(argv[2]) == "--motion-mpr-sweep") return tools::motionMprSweep();
     if (argc > 3 && std::string(argv[2]) == "--motion-pairs-check") return tools::motionPairsCheck(argv[3]);
     if (argc > 2 && std::string(argv[2]) == "--motion-ignore-check") return tools::motionIgnoreCheck();
     if (argc > 3 && std::string(argv[2]) == "--motion-tribox-check") return tools::motionTriboxCheck(argv[3]);

@@ -1,5 +1,6 @@
 #include "skl/natives.h"
 
+#include "core/nan_trace.h"
 #include "obj/game_object.h"
 #include "skl/modifier.h"
 
@@ -56,6 +57,7 @@ void SKL_GlobalTranslationGet(zd_MDF* m, i64 joint, core::Vec3* out) {
 
 void SKL_GlobalTranslationSet(zd_MDF* m, i64 joint, const core::Vec3* t) {
     // 0x716C50 (skl::Modifier::globalTranslationSet)
+    core::nanTraceCheck("SKL_GlobalTranslationSet", &t->x, 3);
     if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) {
         s->globalTranslationSet(u32(joint), *t);
         s->zd_PosedSet();
@@ -70,6 +72,7 @@ void SKL_OwnerTranslationGet(zd_MDF* m, i64 joint, core::Vec3* out) {
 }
 
 void SKL_OwnerTranslationSet(zd_MDF* m, i64 joint, const core::Vec3* t) {
+    core::nanTraceCheck("SKL_OwnerTranslationSet", &t->x, 3);
     if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) {
         s->boneTranslationSet(u32(joint), *t);
         s->zd_PosedSet();

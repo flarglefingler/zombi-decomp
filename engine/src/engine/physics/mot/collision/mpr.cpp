@@ -1,7 +1,11 @@
 #include "mot/collision/mpr.h"
 
+#include <algorithm>
+#include <atomic>
 #include <bit>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <utility>
 
 #include "mot/shapes/shape.h"
@@ -16,6 +20,37 @@ constexpr f32 kEpsilon = std::bit_cast<f32>(0x38800000u);  // 0xCB3790: 2^−14 
 bool small(V4 v) {
     return std::fabs(v.x) <= kEpsilon && std::fabs(v.y) <= kEpsilon && std::fabs(v.z) <= kEpsilon && std::fabs(v.w) <= kEpsilon;
 }
+
+// [I] Our safety net, deviation 15 (docs/deviations.md). The exe's two loops end only on the portal tests and the
+// "no progress" test (0x91ACF0 has no counter), every one of them a CMPLEPS / CMPLTPS that is false on a NaN: a pair
+// with a non-finite lane (a body whose position is NaN) never ends them and the game hangs. Ours leaves a pair that
+// has gone non-finite, or that has not ended after kMaxSteps steps of either loop, as no overlap. No finite pair of
+// the data's shapes needs more than a few dozen steps (ZD_MPR_STATS=1 prints the most any run took; kMaxSteps is far
+// above it). ZD_MPR_UNGUARDED=1 gives the exe's behaviour back (the hang the regress check reproduces).
+constexpr u32 kMaxSteps = 1024;
+
+bool finite(V4 v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z) && std::isfinite(v.w); }
+
+bool guarded() {
+    static const bool on = std::getenv("ZD_MPR_UNGUARDED") == nullptr;
+    return on;
+}
+
+struct Stats {
+    std::atomic<u32> portal{0}, refine{0};
+    bool on = std::getenv("ZD_MPR_STATS") != nullptr;
+    ~Stats() {
+        if (on)
+            std::fprintf(stderr, "mpr-stats: most portal steps %u, most refinement steps %u\n", portal.load(),
+                         refine.load());
+    }
+    static void raise(std::atomic<u32>& most, u32 steps) {
+        u32 old = most.load();
+        while (steps > old && !most.compare_exchange_weak(old, steps)) {
+        }
+    }
+};
+Stats stats;
 
 }  // namespace
 
@@ -35,6 +70,7 @@ bool mprOverlap(const CollisionPair& pair) {
     const V4 ca = fa.apply(V4::from(sa.centerOfMass()).masked());
     const V4 cb = fb.apply(V4::from(sb.centerOfMass()).masked());
     const V4 v0 = cb - ca;
+    if (guarded() && !finite(v0)) return false;  // [I] deviation 15
     if (small(v0)) return true;
     V4 n = -v0;
     V4 v1 = support(n);
@@ -51,7 +87,9 @@ bool mprOverlap(const CollisionPair& pair) {
     // The portal: a third point whose triangle with v1 and v2 the ray from v0 through the origin
     // crosses
     V4 v3;
-    for (;;) {
+    for (u32 step = 0;; step++) {
+        if (stats.on) Stats::raise(stats.portal, step);
+        if (guarded() && (step >= kMaxSteps || !finite(n))) return false;  // [I] deviation 15
         v3 = support(n);
         if (dot3(v3, n) <= 0.0f) return false;
         if (dot3(cross4(v1, v3), v0) < 0.0f) {
@@ -68,8 +106,10 @@ bool mprOverlap(const CollisionPair& pair) {
     }
     // Its refinement: the origin inside the portal is an overlap; a support point not beyond it,
     // or the portal not moving, a miss
-    for (;;) {
+    for (u32 step = 0;; step++) {
+        if (stats.on) Stats::raise(stats.refine, step);
         n = cross4(v2 - v1, v3 - v1);
+        if (guarded() && (step >= kMaxSteps || !finite(n))) return false;  // [I] deviation 15
         if (0.0f <= dot3(v1, n)) return true;
         const V4 v4 = support(n);
         n = n * (V4::splat(1.0f) / sqrt4(dot4(n, n)));  // 0x8DF5B0

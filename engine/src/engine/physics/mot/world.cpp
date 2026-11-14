@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "core/nan_trace.h"
 #include "mot/body.h"
 #include "mot/ccd/ccd_pass.h"
 #include "mot/joints/constraint.h"
@@ -170,6 +171,13 @@ void World::step(f32 h) {
     collide();
     solve(h);
     islands_.clearEvents();
+    if (core::nanTraceOn())
+        for (Entity* e : entities_)
+            for (Body* b : e->bodies()) {
+                const Transform& t = b->transform();
+                const f32 v[12] = {t.x.x, t.x.y, t.x.z, t.y.x, t.y.y, t.y.z, t.z.x, t.z.y, t.z.z, t.t.x, t.t.y, t.t.z};
+                if (!core::allFinite(v, 12)) core::nanTraceReport(e->name().c_str(), v, 12);
+            }
 }
 
 void World::dropContacts(Body& body) {
