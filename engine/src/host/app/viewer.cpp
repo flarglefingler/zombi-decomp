@@ -675,7 +675,7 @@ public:
             const zd_PlayerState st = p.state();
             // (the interactions' prompts are the HUD's, which FIRe draws)
             std::snprintf(status_, sizeof(status_),
-                          "%.0f fps · play · %.2f m/s · stamina %.0f%% · feet %.2f,%.2f,%.2f · pitch %.0f° · fov %.1f° · "
+                          "%.0f fps · play · %.2f m/s · stamina %.0f%% · feet %.2f,%.2f,%.2f · pitch %.0f deg · fov %.1f deg · "
                           "\\ flies · Esc pauses",
                           fps_, std::sqrt(v.x * v.x + v.y * v.y), st.stamina * 100.0f, feet.x, feet.y, feet.z,
                           st.pitch / kDegToRad, camera_.fovY / kDegToRad);

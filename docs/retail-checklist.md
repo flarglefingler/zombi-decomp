@@ -321,6 +321,10 @@ These need no particular level. Do them on the side whenever you have the weapon
   Look at: a zombie with no health whose death clock counts is destroyed at once when its sector goes inactive (ours since 2026-11-13: its spawner then hears that it is gone; before, a husk stayed that the spawner never heard of); so on your return the corpse is gone and the spawner may deal a new one, and a wave counts its kills.
   Same: close the zombie_actor_fields.md 5 and 9 retail note. Differs: if the body is still there after you return, or a wave never finishes, the destruction should wait for something else (the object's own sector rule, `0x602FE0`); say where you stood. "Cannot tell" is a fine answer: this is hard to see in retail.
 
+- [ ] **3.21 Which device's glyphs show (a pad plugged in).** Settles OT-1218 (T356).
+  Do: plug in a pad and, without touching it, start the game. (a) At the start screen read the prompt ("Press A" or "Press Enter"). (b) Press a key (not Enter), then Enter: in the menus, does "ESC BACK / ENTER OK" turn into the pad's buttons when you use the pad, and back when you use the keyboard? (c) In play stand where a prompt shows (a door: "Press E to open"). Use only the keyboard; then move the stick (not a button) until the prompt goes and come back; then press only keys (W, S) and come back again; then move the mouse a little with the pad's stick still. Try the pad's A button and a trigger in place of the stick, and unplug the pad while a prompt is not showing.
+  Look at: the glyph each time the prompt first shows again; whether a prompt already on screen changes at once when you switch (ours: it keeps its glyph until it shows again); what switches back to the keyboard (a key, a mouse move, a click, the wheel?) and what switches to the pad (the stick out of its dead zone, a button, a trigger?); whether the pad's glyph is there with the pad untouched at the first prompt in play.
+  Same: close OT-1218's check and T356's "guessed" list. Differs: say which input flipped it (or didn't) and the glyph shown; that fixes the rule in `io/last_device.cpp`.
 
 ---
 
@@ -966,5 +970,6 @@ Needs: a **copy** of your retail save (`Saved Games\Ubisoft\ZOMBI\Player_n`, a l
 | OT-1213 | 9.6 |
 | OT-1215 | 7.1, 9.4 |
 | OT-1216 | 5.11 |
+| OT-1218 | 3.21 |
 
 The ids in the "Already done" table (OT-0842, OT-0860, OT-1198, OT-1214) need no check.

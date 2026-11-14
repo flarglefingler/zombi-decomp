@@ -43,6 +43,12 @@ struct zd_PlayerState {
     bool torchHighBeam = false;  // +0xEA0
     f32 torchBattery = 0;        // +0xEC0, 0..99
     f32 torchFactor = 0;         // the intensity factor of the last update (the active beam's lights: base x it)
+    // The cinematic state the torch's input ignores (player.md, Flashlight): the player manager's sequence check
+    // (0x10288D60, a cinematic's LockInputs), the actor's third-person puppet (0x100E0700) and the held / changed
+    // Torch key as the torch reads it
+    bool cinematicLocksInputs = false;
+    bool thirdPerson = false;
+    i32 actionSet = 0;  // the controller's action set (+0x250)
     // The breath (docs/player.md, Stamina and breathing): the actor's list (+0xC38), the voice item
     // it holds (0 run, 2 recovery; -1 none) and its first instance (0 none), and the wall bump's
     // latch (+0xC50)
