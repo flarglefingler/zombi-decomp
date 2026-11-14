@@ -271,6 +271,11 @@ public:
         objects_.setSectors(sectors);
         projectors_.setSectors(sectors);
     }
+    // The first level's render-parameter volumes (the scene's; the later levels' come with their commit,
+    // levelSwap), which the render parameters' update weights at each view's camera for the composite
+    void setLevelRenderParams(const std::vector<k3d::SceneRenderParams>& renderParams) {
+        renderParams_.setVolumes(renderParams);
+    }
     // The texture projectors the gamecode made (the effects' decals; k3d/texture_projector_manager.h),
     // for the renderer (render::Renderer::setTextureProjectors), as they are after the last frame.
     std::vector<k3d::TextureProjector> textureProjectors() const { return projectors_.projectors(); }

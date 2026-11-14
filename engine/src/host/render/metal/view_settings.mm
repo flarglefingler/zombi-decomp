@@ -136,14 +136,18 @@ void Renderer::Impl::setViewSettings(const k3d::Scene& scene, k3d::Assets& asset
         src.applied = wm.params.applied;
         if (!src.applied) scripted++;
     }
-    for (const k3d::SceneRenderParams& rp : scene.renderParams) {
+    volumeSources.assign(scene.renderParams.size(), -1);
+    for (size_t i = 0; i < scene.renderParams.size(); ++i) {
+        const k3d::SceneRenderParams& rp = scene.renderParams[i];
         if (!rp.params.hasBox) continue;
         if (!rp.params.applied) {
             scripted++;
             continue;
         }
+        volumeSources[i] = i32(sources.size());
         SettingsSource& v = add(rp.params);
         v.volume = true;
+        v.sceneIndex = u32(i);
         v.objectKey = rp.objectKey;
         v.worldToLocal = rp.transform.inverse();
         std::copy(rp.params.boxNear, rp.params.boxNear + 3, v.nearBox);
@@ -168,40 +172,21 @@ ViewSettings Renderer::Impl::neutralSettings() {
 // 0x747600: a volume's weight at the camera. Per axis of the object's scaled space, 1 inside
 // the inner box falling to 0 at the outer box; the smallest of the three.
 f32 Renderer::Impl::volumeWeight(const SettingsSource& v, core::Vec3 p) {
-    const core::Vec3 q = v.worldToLocal.transformPoint(p);
-    const f32 a[3] = {std::fabs(q.x), std::fabs(q.y), std::fabs(q.z)};
-    f32 w = 1;
-    for (int i = 0; i < 3; i++) {
-        const f32 range = v.farBox[i] - v.nearBox[i];
-        const f32 s = range > 0 ? std::clamp((v.farBox[i] - a[i]) / range, 0.0f, 1.0f) : (a[i] <= v.farBox[i] ? 1.0f : 0.0f);
-        w = std::min(w, s);
-    }
-    return w;
+    return k3d::RenderParamsManager::boxWeight(v.worldToLocal, v.nearBox, v.farBox, p);
 }
 
 // 0x6ACED0: the volumes of one group stacked by layer, highest first, each layer only
 // covering what the ones above left. Returns the coverage; the weights become shares.
+// (Without a session this is the renderer's; with one, the render parameters' update
+// does it at the view's camera: k3d::RenderParamsManager::viewUpdate.)
 f32 Renderer::Impl::layerWeights(std::vector<Weighted>& vols) {
-    std::stable_sort(vols.begin(), vols.end(), [](const Weighted& a, const Weighted& b) { return a.src->layer > b.src->layer; });
-    f32 layerSum[256] = {};
-    for (const Weighted& v : vols) layerSum[v.src->layer] += v.w;
-    f32 acc = 0, rem = 1;
-    int cur = -1;
-    for (Weighted& v : vols) {
-        if (cur == -1) {
-            cur = v.src->layer;
-        } else if (v.src->layer < cur) {
-            acc += layerSum[cur] * rem;
-            rem = std::max(0.0f, 1.0f - acc);
-            cur = v.src->layer;
-        }
-        v.w *= rem;
-    }
-    f32 total = 0;
-    for (const Weighted& v : vols) total += v.w;
-    if (total > 0)
-        for (Weighted& v : vols) v.w /= total;
-    return std::min(total, 1.0f);
+    std::vector<k3d::RenderParamsManager::Stacked> stacked;
+    for (size_t i = 0; i < vols.size(); ++i) stacked.push_back({u32(i), vols[i].src->layer, vols[i].w});
+    const f32 coverage = k3d::RenderParamsManager::stackByLayer(stacked);
+    std::vector<Weighted> ordered;
+    for (const k3d::RenderParamsManager::Stacked& s : stacked) ordered.push_back({vols[s.tag].src, s.weight});
+    vols = std::move(ordered);
+    return coverage;
 }
 
 u32 Renderer::Impl::lerpBytes(u32 a, u32 b, f32 t) {
@@ -499,15 +484,76 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols
     }
 }
 
-// 0x6A6940 for one view: per parameter group, the highest-priority global source (world
-// modifiers, over the engine's defaults), with the volumes' composite blended over it by
-// its coverage when the composite's priority is at least as high. Timed cross-fades only
-// happen when scripts switch world modifiers, so there are none here.
-ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
-    static const u32 kGroups[] = {Group::kColours,  Group::kFog,     Group::kAo,           Group::kCamera, Group::kBloom,
-                                  Group::kDof,      Group::kZoomBlur, Group::kGrade,   Group::kNoise,        Group::kAntiAliasing,
-                                  Group::kVignette, Group::kFullscreenColor, Group::kChromatic, Group::kRefraction,
-                                  Group::kBorder};
+// The groups the engine resolves, in the order 0x6A6940's blend loop walks them (bit 0 to 29)
+static const u32 kResolvedGroups[] = {Group::kColours,  Group::kFog,     Group::kAo,           Group::kCamera, Group::kBloom,
+                                      Group::kDof,      Group::kZoomBlur, Group::kGrade,   Group::kNoise,        Group::kAntiAliasing,
+                                      Group::kVignette, Group::kFullscreenColor, Group::kChromatic, Group::kRefraction,
+                                      Group::kBorder};
+
+// A group's values for a block, as a blend's side: a world modifier's settings (the neutral values when it doesn't
+// have the group), the volumes' composite built from the shares it had (0x6AC490), or the defaults
+ViewSettings Renderer::Impl::blockSettings(u32 key, const std::vector<k3d::RenderParamsManager::Share>& shares, u32 group,
+                                           const ViewSettings& base, const ViewSettings& neutral) {
+    if (key == k3d::RenderParamsManager::kCompositeKey) {
+        const int g = std::countr_zero(group);
+        std::vector<Weighted> vols;
+        for (const k3d::RenderParamsManager::Share& share : shares) {
+            if (share.group != g || share.volume >= volumeSources.size() || volumeSources[share.volume] < 0) continue;
+            vols.push_back({&sources[size_t(volumeSources[share.volume])], share.share});
+        }
+        ViewSettings composite = neutral;
+        compositeGroup(group, vols, composite);
+        return composite;
+    }
+    if (key) {
+        for (const SettingsSource& src : sources)
+            if (!src.volume && src.key == key) return (src.groups & group) ? src.settings : neutral;
+    }
+    return base;
+}
+
+// The output a group's blend starts from (0x6A7C50's copy): the block it was blending to, over the origin that blend
+// started from, at the factor it had reached
+ViewSettings Renderer::Impl::originSettings(const k3d::RenderParamsManager::Origin* origin, u32 group,
+                                            const ViewSettings& base, const ViewSettings& neutral) {
+    if (!origin) return base;
+    const ViewSettings leaf = blockSettings(origin->key, origin->shares, group, base, neutral);
+    if (!origin->from) return leaf;
+    ViewSettings out = base;
+    blendGroup(group, originSettings(origin->from.get(), group, base, neutral), leaf, origin->b, out, neutral);
+    return out;
+}
+
+// 0x6A6940 for one view of a session: per parameter group, the block its fade shows (the world blocks and the
+// volumes' composite the render parameters' update chose: k3d::RenderParamsManager::viewUpdate), blended from the
+// output the view showed at the group's last switch (0x6A7C50) by t * lerp(from strength, to strength, t),
+// t = (now - start) / duration at once for a duration of 0 (the blocks' strengths are 1, the composite's its
+// coverage). So a group the composite takes over from a block that went (the cinematics' parameters at the end of
+// their event) cross-fades over the block's fade-out, and between two blocks of one priority (a tie) it holds the
+// output it had at the switch, as the exe's does.
+void Renderer::Impl::settingsFromFades(ViewSettings& s, f32* coverage, int* winnerPriority) {
+    const ViewSettings base;  // the engine's defaults (mgr+0x4A70), priority 0, every group
+    const ViewSettings neutral = neutralSettings();
+    const k3d::RenderParamsManager::Composite& composite = renderParams.composite;
+    for (u32 group : kResolvedGroups) {
+        const int g = std::countr_zero(group);
+        const k3d::RenderParamsManager::Fade& f = renderParams.fades[g];
+        const bool volumes = f.to == k3d::RenderParamsManager::kCompositeKey;
+        const f32 toStrength = volumes ? composite.strength[g] : 1.0f;  // +0x24 + g * 4
+        const ViewSettings from = originSettings(f.origin.get(), group, base, neutral);
+        const ViewSettings to = blockSettings(f.to, composite.shares, group, base, neutral);
+        const f32 b = k3d::RenderParamsManager::blendFactor(renderParams.now, f, toStrength);
+        blendGroup(group, from, to, b, s, neutral);
+        if (group == Group::kBloom) s.bloomBlend = b;  // 0x487A60: this+0xB0 = t x lerp(from strength, to strength, t)
+        winnerPriority[g] = renderParams.priority[g];
+        coverage[g] = volumes ? toStrength : 0.0f;
+    }
+}
+
+// Without a session (a --wog view, --map): per group the highest-priority world modifier applied at load, with the
+// volumes' composite, weighted here at the camera `p`, blended over it by its coverage when the composite's
+// priority is at least as high; no block switches, so there are no cross-fades.
+void Renderer::Impl::settingsFromSources(core::Vec3 p, ViewSettings& s, f32* coverage, int* winnerPriority) {
     const ViewSettings base;  // the engine's defaults (mgr+0x4A70), priority 0, every group
     const ViewSettings neutral = neutralSettings();
 
@@ -543,47 +589,15 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
         }
     }
 
-    // A world modifier's settings by its render-parameter file (null: the defaults, base)
-    auto worldSource = [&](u32 key) -> const SettingsSource* {
-        if (!key) return nullptr;
-        for (const SettingsSource& src : sources)
-            if (!src.volume && src.key == key) return &src;
-        return nullptr;
-    };
-    ViewSettings s = base;
-    f32 coverage[32] = {};
-    int winnerPriority[32] = {};
-    for (u32 group : kGroups) {
+    for (u32 group : kResolvedGroups) {
         const int g = std::countr_zero(group);
         int priority = 0;
-        // The global winner: with the render parameters' view, the group's block cross-faded from the
-        // one before it (0x6A6940: t = (now - start) / duration, at once for a duration of 0, the
-        // blocks' per-group strengths 1); without, the highest priority applied at load (ties to the
-        // later source)
-        ViewSettings global = base;
-        f32 globalBlend = 1;  // the blend's factor t (strengths 1): ViewSettings::bloomBlend takes the bloom group's
-        if (renderParams.updated) {
-            const k3d::RenderParamsManager::Fade& f = renderParams.fades[g];
-            const SettingsSource* from = worldSource(f.from);
-            const SettingsSource* to = worldSource(f.to);
-            const f32 duration = f.duration <= 0.001f ? 0.001f : f.duration;
-            f32 t = std::max((renderParams.now - f.start) / duration, 0.0f);
-            if (t > 1.0f || f.duration == 0.0f) t = 1.0f;
-            // A side without the group fades from or to the neutral values (0x6A6940's +0x4310)
-            const ViewSettings& fs = !from ? base : (from->groups & group) ? from->settings : neutral;
-            const ViewSettings& ts = !to ? base : (to->groups & group) ? to->settings : neutral;
-            blendGroup(group, fs, ts, t, global, neutral);
-            globalBlend = t;
-            priority = renderParams.priority[g];
-        } else {
-            const ViewSettings* winner = &base;
-            for (const SettingsSource& src : sources) {
-                if (!src.volume && src.applied && (src.groups & group) && src.priority >= priority) {
-                    winner = &src.settings;
-                    priority = src.priority;
-                }
+        const ViewSettings* winner = &base;
+        for (const SettingsSource& src : sources) {
+            if (!src.volume && src.applied && (src.groups & group) && src.priority >= priority) {
+                winner = &src.settings;
+                priority = src.priority;
             }
-            global = *winner;
         }
         std::vector<Weighted> vols;
         for (const Weighted& v : active)
@@ -592,17 +606,30 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
         if (c > 0 && compositePriority >= priority) {
             ViewSettings composite = neutral;
             compositeGroup(group, vols, composite);
-            blendGroup(group, global, composite, c, s, neutral);
+            blendGroup(group, *winner, composite, c, s, neutral);
             winnerPriority[g] = compositePriority;
             if (group == Group::kBloom) s.bloomBlend = c;  // the composite's strength is its coverage, its fade 0
         } else {
-            blendGroup(group, global, global, 1.0f, s, neutral);
+            blendGroup(group, *winner, *winner, 1.0f, s, neutral);
             winnerPriority[g] = priority;
             c = 0;
-            if (group == Group::kBloom) s.bloomBlend = globalBlend;  // 0x487A60: this+0xB0 = t x lerp(1, 1, t)
+            if (group == Group::kBloom) s.bloomBlend = 1;  // no cross-fade without a session
         }
         coverage[g] = c;
     }
+}
+
+// The settings of the view being drawn at its camera `p`: with a session, the render parameters' update's choice of
+// block per group and their cross-fades (settingsFromFades); without, the static mix (settingsFromSources)
+ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) {
+    ViewSettings s;  // the engine's defaults (mgr+0x4A70), priority 0, every group
+    f32 coverage[32] = {};
+    int winnerPriority[32] = {};
+    if (renderParams.updated)
+        settingsFromFades(s, coverage, winnerPriority);
+    else
+        settingsFromSources(p, s, coverage, winnerPriority);
+
     if (const char* f = std::getenv("ZD_FOG")) {  // debug: force fog "density,max"
         s.fog.on = true;
         std::sscanf(f, "%f,%f", &s.fog.density, &s.fog.maxFog);

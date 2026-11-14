@@ -350,6 +350,7 @@ struct SettingsSource {
     u32 groups = 0;            // wor::RenderSettings::groups
     bool volume = false;
     u32 objectKey = 0;         // volumes: the object whose render-parameter modifier it is (setObjectPlacements)
+    u32 sceneIndex = 0;        // volumes: the place of its block in k3d::Scene::renderParams (k3d::RenderParamsManager::Volume)
     core::Mat4 worldToLocal;   // volumes: the object's inverse transform (the boxes are in its scaled space)
     f32 nearBox[3] = {}, farBox[3] = {};
 };
@@ -1019,6 +1020,8 @@ struct Renderer::Impl {
     std::vector<u32> resolvedThisCall;
     // setRenderParams' view; `updated` false: the static mix of the sources applied at load
     k3d::RenderParamsManager::View renderParams;
+    // k3d::Scene::renderParams' index -> the place of its volume in `sources` (-1: not a source)
+    std::vector<i32> volumeSources;
     id<MTLTexture> noiseTexture;
     u32 frameIndex = 0;
     u64 shFrameStamp = 0;  // [I] T21: render-frame stand-in for 0x529FF0's update frame stamp (also the frame of frameBuffers)
@@ -1363,7 +1366,13 @@ struct Renderer::Impl {
                            const ViewSettings& neutral);
     static void compositeGroup(u32 group, const std::vector<Weighted>& vols, ViewSettings& c);
     // The settings of the view being drawn (viewIndex: its CAM view, 0 the TV's) at its camera `p`
-    ViewSettings settingsAt(core::Vec3 p) const;
+    ViewSettings settingsAt(core::Vec3 p);
+    void settingsFromFades(ViewSettings& s, f32* coverage, int* winnerPriority);
+    ViewSettings blockSettings(u32 key, const std::vector<k3d::RenderParamsManager::Share>& shares, u32 group,
+                               const ViewSettings& base, const ViewSettings& neutral);
+    ViewSettings originSettings(const k3d::RenderParamsManager::Origin* origin, u32 group, const ViewSettings& base,
+                                const ViewSettings& neutral);
+    void settingsFromSources(core::Vec3 p, ViewSettings& s, f32* coverage, int* winnerPriority);
     u32 viewIndex = 0;  // the view being drawn's index (encodeDisplayView's display entry's)
     void makeNoiseTexture();
 

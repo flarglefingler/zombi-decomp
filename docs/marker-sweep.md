@@ -173,7 +173,7 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 
 - **Rows:** OT-0072, OT-0090, OT-0097, OT-0098, OT-0099, OT-0100, OT-0103, OT-0143, OT-0152 (S 3, M 6, L 0)
 - **Where:** engine/graphics/k3d (render_params_manager), engine/graphics/rdp, host/render/metal (view_settings.mm, renderer_impl.h)
-- **Visible or audible?** visible: two blocks tied at the top priority restart the group's cross-fade every update so the group freezes at the view output copied at the switch (0x6A7C50; known-bugs #7 and #153); the volumes' composite (+0x770) and the objects' class-40 blocks are not update sources.
+- **Visible or audible?** visible: two blocks tied at the top priority restart the group's cross-fade every update so the group freezes at the view output copied at the switch (0x6A7C50; known-bugs #7 and #153); (2026-11-14: the view-output copy and the volumes' composite are mirrored, the Nursery floor fall's post-processing returns over 2 s; check_nursery_fall_post.py) the objects' class-40 blocks' switching is not an update source.
 - **Start from:** 0x6A6940 (the update), 0x6A7C50 (cross-fade copy), 0x6A94F0 (group blend), 0x6AADC0 (smog group), 0x7E7730 / 0x7E8750 (MDF_Getf/Setf offsets for keys 202-204, 302, 400-402, 500-502); only view 0 (the TV's) is updated, kit-world blocks arrive with the session kit.
 
 #### A-12. Culling volumes and the sun's cascades: hull planes, far test, view scale, mask pass

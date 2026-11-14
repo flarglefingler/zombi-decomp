@@ -285,6 +285,7 @@ bool PlayerSession::levelSwap(u32 state) {
     state_ = state;
     stateWorlds_ = load;
     levelWorlds_ = std::move(worlds);
+    renderParams_.setVolumes(scene->renderParams);  // the composite's volumes (0x6ACED0), with the scene's
     levelScenes_.push_back(std::move(scene));
     levelCollisions_.push_back(std::move(collision));
     objects_.assets().dropUnused();
@@ -390,6 +391,7 @@ bool PlayerSession::levelSwapStep() {
             state_ = p.state;
             stateWorlds_ = p.load;
             levelWorlds_ = std::move(p.worlds);
+            renderParams_.setVolumes(p.scene->renderParams);
             levelScenes_.push_back(std::move(p.scene));
             levelCollisions_.push_back(std::move(p.collision));
             objects_.assets().dropUnused();
