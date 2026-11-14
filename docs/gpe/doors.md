@@ -542,6 +542,8 @@ Nursery's hack door answer E ("OPEN", opens) or refuse ("Locked Door") from the 
 *Other findings*. The resume map fallback of `SaveManager::currentMap()` (the game flow's map is 0: the resume map's) isn't the exe's: `0x101BCC80` returns no world while `GF+0xA8` is 0; the menu's Continue sets `GF+0xA8` from the save's resume state (`0x101AC6E0`, `0x101A0C70`), so the window doesn't need it and the fallback only serves the tools' direct starts. The save writers (`0x101BF100`: the profile serialised when the machine's state `0xD` is entered, the files written by the worker in order) and `profileRead` / `treeRead` are not involved: the file the user's session wrote held what the memory held. `tools/save_diff.py BEFORE AFTER` prints the world records that differ between two saves (per map and collection, the doors in full); `--front-end-play-area-change FRAME,STATE,MAP` and `--front-end-play-bed FRAME,OBJECT` drive an area change and a bed's use in the window's frames. The user's damaged file can't be repaired from the file alone; the backup holds the doors as the user left them, and play after the fix keeps what it saves.
 
 
+*The Church report of the same day (the audience still making noise, the Prepper talking by the ladder) was not this race* [V run]: the user's file (`nov13saveafterchurch`, the save folder's file byte for byte) was not damaged, and the asynchronous window route with the guard removed wrote no record over a church one; the cause was a sequencer record the port wrote in the wrong form (a sequencer saved by its sequences, `saves.md`, Sequencer records), which reproduces in a synchronous headless run.
+
 ## 12. Implementation and checks
 
 The gamecode lives in `engine/src/gamecode/rabbids/gpe/door*.{h,cpp}`:
