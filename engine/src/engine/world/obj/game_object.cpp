@@ -440,7 +440,10 @@ void GameObject::zd_Reinit() {
     // transform, 0x62F470, and the father's initialisation) isn't mirrored here
     sectors = k3d::SectorList{};
     world_.changed(*this, kInitChanges);
-    for (const auto& m : modifiers_) m->init();
+    // vt+0x1C of each modifier, then vt+0xCC (0x6E9680): the first init of a new one, the world's
+    // reinit pair for an AI or event modifier initialised before (the start screen's idle movie
+    // starts its cinematic over each time, 0x101A7800)
+    for (const auto& m : modifiers_) m->zd_ObjectReinit();
 }
 
 }  // namespace obj

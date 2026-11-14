@@ -52,6 +52,11 @@ void CAM_ViewRectSet(i64 viewport, f32 x, f32 y, f32 w, f32 h);  // 0x64A8C0: +0
 // scale and the size are the viewport's (+0x144, +0x10..+0x24): here the vertical field of view's
 // over a 16:9 viewport (docs/deviations.md T69)
 void CAM_View3Dto2D(i64 viewport, const core::Vec3* position, core::Vec3* out);
+// 0x649D10 -> 0x48C510(out, in, 1, 0, 0, 0): CAM_View3Dto2D's inverse: the screen point (x and y from 0
+// to 1 across the viewport, z the depth as CAM_View3Dto2D gives it) back to the world: the viewport's
+// pixels from the centre, times the depth over the projection's scale, through the view's frame (X, -Z, Y,
+// the eye). `out` may be `in`. [I] The same scale, size and always-perspective as CAM_View3Dto2D
+void CAM_View2Dto3D(i64 viewport, const core::Vec3* in, core::Vec3* out);
 
 // 0x48AEA0 (the viewport's, from OBJ_BVView3Dto2DRect): the box `lo`..`hi` (object space) through
 // the matrix `m`, its corners (the centre ± the half size; one missed, known-bugs #112) each projected as CAM_View3Dto2D

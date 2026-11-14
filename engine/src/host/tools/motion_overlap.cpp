@@ -111,11 +111,22 @@ int motionOverlapCheck() {
         check("mesh beside", boxAt({20.3f, 0, 0}, {0.25f, 0.25f, 0.25f}), false, 0);
         check("mesh past its edge", boxAt({20.0f, 2.3f, 0}, {0.25f, 0.25f, 0.25f}), false, 0);
         check("mesh at its corner", boxAt({20.0f, 1.9f, 1.9f}, {0.25f, 0.25f, 0.25f}), true, 1);
+        // The sphere-mesh pair (0x91CF20, the sphere-then-mesh order's wrapper at 0x908DC9): the same
+        // plane, the sphere's centre against the nearest point of a triangle (0x8CB7D0)
+        auto sphereAt = [&](core::Vec3 at, f32 radius) { return mot::overlapSphereWorld(world, at, radius, 16, filter); };
+        check("mesh sphere crossed", sphereAt({20.2f, 0, 0}, 0.25f), true, 1);
+        check("mesh sphere beside", sphereAt({20.3f, 0, 0}, 0.25f), false, 0);
+        check("mesh sphere behind", sphereAt({19.8f, 0, 0}, 0.25f), true, 1);
+        check("mesh sphere past its edge", sphereAt({20.0f, 2.3f, 0}, 0.25f), false, 0);
+        check("mesh sphere at its corner", sphereAt({20.0f, 2.1f, 2.1f}, 0.25f), true, 1);
+        check("mesh sphere off its corner", sphereAt({20.0f, 2.2f, 2.2f}, 0.25f), false, 0);
         filter.materialAny = 0x1;
         check("mesh material masked", boxAt({20.2f, 0, 0}, {0.25f, 0.25f, 0.25f}), false, 0);
+        check("mesh sphere material masked", sphereAt({20.2f, 0, 0}, 0.25f), false, 0);
         filter.materialAny = 0x2;
         filter.materialAll = 0x2;
         check("mesh material kept", boxAt({20.2f, 0, 0}, {0.25f, 0.25f, 0.25f}), true, 1);
+        check("mesh sphere material kept", sphereAt({20.2f, 0, 0}, 0.25f), true, 1);
         filter.materialAny = ~0u;
         filter.materialAll = 0;
         world.removeEntity(meshEntity);

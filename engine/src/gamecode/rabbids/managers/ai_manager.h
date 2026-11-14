@@ -12,6 +12,7 @@
 namespace rabbids {
 
 class AIDirector;
+class AimingHelpManager;
 class AchievementManager;
 class CharactersCyclingManager;
 class DRCManager;
@@ -48,9 +49,9 @@ public:
     // default (nothing) or an equivalent run at the instance's own init or reset: the enemy manager's
     // (EnemyManager::zd_Start), the sound manager's (0x102A4C00), the weather manager's (0x102B85C0),
     // the music manager's (0x102BBA40), the interactive objects' (0x102B5310); the difficulty
-    // (0x10285830), tracking (0x1028CB80), chill (0x102B6DF0), aiming help (0x102B4660) and rumble
-    // (0x102BE470) managers' only reset state of managers the port doesn't hold (no reader in the
-    // campaign: docs/formats/census.md; the aiming help is OT-0261, the chill manager SA-018). +0x34
+    // (0x10285830), tracking (0x1028CB80), chill (0x102B6DF0) and rumble (0x102BE470) managers' only reset state of
+    // managers the port doesn't hold (no reader in the campaign: docs/formats/census.md; the chill manager SA-018);
+    // the aiming help manager's (0x102B4660: its list emptied) runs after the achievements'. +0x34
     // isn't reset (the reinit of the worlds' modifiers would reset it mid-session,
     // docs/deviations.md T74 (2))
     void zd_Init() override;
@@ -81,6 +82,9 @@ public:
     SoundManager* sound() const { return sound_; }
     void soundSet(SoundManager* m) { sound_ = m; }
 
+    // +0x78, set by the manager's attach (its vt+0x0C, 0x102B4720) and cleared by its destructor (0x102B41D0)
+    AimingHelpManager* aimingHelp() const { return aimingHelp_; }
+    void aimingHelpSet(AimingHelpManager* m) { aimingHelp_ = m; }
     // +0x7C, set by the manager's attach (its vt+0x0C, 0x102B66E0)
     InteractiveObjectsManager* interactiveObjects() const { return interactiveObjects_; }
     void interactiveObjectsSet(InteractiveObjectsManager* m) { interactiveObjects_ = m; }
@@ -130,6 +134,7 @@ public:
 
 private:
     AIDirector* director_ = nullptr;              // +0x60
+    AimingHelpManager* aimingHelp_ = nullptr;     // +0x78
     AchievementManager* achievements_ = nullptr;  // +0x6C
     u32 updates_ = 0;  // +0x34
     CharactersCyclingManager* characters_ = nullptr;  // +0x8C

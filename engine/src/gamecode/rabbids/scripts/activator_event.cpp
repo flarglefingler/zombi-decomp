@@ -147,8 +147,10 @@ void ActivatorEvent::zd_Start() {
 }
 
 void ActivatorEvent::zd_Update(f32 dt) {
-    // 0x1014E5A0
-    if (!event_) return;
+    // 0x1014E5A0: only with an event and a machine that's started (the context's +0x24): a finished
+    // event's machine is reset here once, and the object applied off once, so an object something
+    // applies again (the start screen's idle movie, 0x101A7690) stays applied and shows it's over
+    if (!event_ || !machine_.started()) return;
     machine_.tick(dt);
     if (over_) {
         machine_.reset();

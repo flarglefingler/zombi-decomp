@@ -121,7 +121,7 @@ So in the game as shipped, **Fly with LB + RB is a horizontal noclip at the play
 | `MapOverwriter.m_HasFakeSave` / `m_FakeSave` | a developer start with a fake profile (John Doe's) | 24 overwriters set `m_HasFakeSave` 1 | see [firearms.md](gameplay/firearms.md), saves.md |
 | `rabbids::CAM_DebugEntityCamera` (`m_DebugBind_Entity`, `m_DebugBind_Index`, ctor `0x101910B0`, 0xB4 bytes) | a free camera bound to an entity | one applied instance in the kits; nothing selects it as the view | not built |
 | `rabbids::TextDisplayer` (`_textDisplayer.obj`, `BasicGlobal.m_TextDisplayer`, update `0x1014FF10`) | the game's screen / 3D text object that `0x1014F8E0(1)` duplicates (the enemy-count text, the Fly selector) | 10 objects: 8 cinematic labels ("11 - presentation de Sondra", "33 - envolee de corbeaux", ...), the template, M03's `LD_TextDisplayer` | not built (our printer stands in) |
-| `AutoTestPathNode` (21), `Section_LD` (62) | the Nightmare's automatic-test nodes | inert | no |
+| `AutoTestPathNode` (21) | the Nightmare's automatic-test nodes | inert | no |
 | reflection fields named `m_debug*`, `m_DEBUG_*`, `m_Show*Debug*`, `m_displayDebugAttack`, `m_DebugPrepareGrab`, `m_DisplayRoamingRadius`, `m_DisplayGuardZone`, `m_DisplayProximity`, `m_Debug_MovementsHistory_Display`, `m_SphereCast_Debug`, `m_CapsuleCast_Debug`, `m_Camera_DisplayDebug`, `m_DEBUG_TraceLog`, `m_DEBUG_DisplaySpawnPoint`, `m_Ref_DEBUG_TraceLog`, `m_debug_mode` (RessourcesManager), `m_DEBUG_DisplayInformation_Sound`, `m_DEBUG_DiplayRay` (Tesla) | per-class drawing / tracing flags that draw through the DBG natives (no-ops) or the printer (null) | every one is 0 in the data and the defaults [V scan of every `.reflx` / `.rflxi`] | no: they draw nothing even if set |
 
 ## 6. The exe

@@ -14,8 +14,8 @@ Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; noth
 | B | unreachable with shipped data | 347 | [b.md](open-traces/b.md) |
 | C | needs a retail check by the user | 207 | [c.md](open-traces/c.md) |
 | D | stale, duplicate or already done | 166 | [d.md](open-traces/d.md) |
-| E | blocked on tooling or a permanent platform adaptation | 109 | [e.md](open-traces/e.md) |
-| | total | 1094 | |
+| E | blocked on tooling or a permanent platform adaptation | 108 | [e.md](open-traces/e.md) |
+| | total | 1093 | |
 
 By module group (the six groups are also the six agents of category A):
 
@@ -26,7 +26,7 @@ By module group (the six groups are also the six agents of category A):
 | sound-misc | 40 | 49 | 36 | 69 | 41 |
 | player-ui | 73 | 53 | 35 | 21 | 9 |
 | enemies-combat | 18 | 46 | 29 | 19 | 2 |
-| flow-gpe | 2 | 59 | 52 | 39 | 23 |
+| flow-gpe | 2 | 59 | 52 | 39 | 22 |
 
 Category A by size (S about an agent-hour, M a few hours, L a day or more): S 175, M 98, L 27 (Round 4 of the flow-gpe group closed 27 of its 33: 18 S, 9 M).
 

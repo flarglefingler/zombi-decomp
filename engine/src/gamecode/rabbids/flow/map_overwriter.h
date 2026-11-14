@@ -27,10 +27,12 @@ public:
     // GF+0xA8 the map id and the rebirth rule (0x102439D0), or with m_activateRTS the level manager's
     // spawns (0x10286B50); then the player manager's m_ForceUseNetworkPlayer (+0x44 = 1) and its HUD
     // flags (the d-pad's bit 2, and 4), DAT_1035EC94 the map type.
-    // [I] Not mirrored: the AI director's (0x1029F730, 0x1029F290), the async download manager's
-    // (0x102EDAB0), the RTS branch (m_activateRTS), the
-    // sound propagation and the GMat debug (slib::ai vt+0x12C, +0x4C), the Buddha cheat and the game
-    // manager's +0x30 / +0x34 (m_LifePool, m_MapType: no reader in the campaign, open-traces OT-0411)
+    // Also: the AI director's dataset id and priority (0x1029F730(m_Mission_Forced2, m_priority): the
+    // sections' paths are chosen by it, rabbids::Section_LD) and, without m_AIDirector_IsUsed, its flags
+    // (0x1029F290), then the game manager's +0x30 / +0x34 (m_LifePool unless -2, m_MapType: Section_LD's random
+    // lists pick their pair of limits by it).
+    // [I] Not mirrored: the async download manager's (0x102EDAB0), the RTS branch (m_activateRTS), the
+    // sound propagation and the GMat debug (slib::ai vt+0x12C, +0x4C)
     void zd_Init() override;
     // vt+0x18 (0x10243BC0): the first apply's: when +0x4F0 (the priority checked again), the enemy
     // manager's struct (m_EnemyManager_IsUsed), the achievements, GF+0x88 = m_GameModeType when it
@@ -54,11 +56,13 @@ private:
     i32 weatherState_ = 0;      // m_WeatherManager_State
     reflx::View achievements_;             // +0x144 m_AchievementManager_Struct
     LevelManager_Struct levelManager_;  // +0x94
+    bool aiDirectorIsUsed_ = true;  // +0x140 m_AIDirector_IsUsed
     bool activateRTS_ = false;  // +0x154
     i32 gameModeType_ = 0;      // +0x158
     i32 lifePool_ = -2;         // +0x15C m_LifePool (-2: unchanged)
     bool displayDPadInterface_ = false;  // +0x160
     bool cheatBuddha_ = false;           // +0x161 m_Cheat_Buddha
+    i32 missionForced2_ = -1;  // +0x164 m_Mission_Forced2 (an int, -1 by default: the AI director's dataset id)
     bool applies_ = false;      // +0x4F0
 };
 

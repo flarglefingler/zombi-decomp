@@ -10,6 +10,23 @@ namespace {
 View g_views[kViewCount];
 
 View* at(i64 index) { return index >= 0 && size_t(index) < kViewCount ? &g_views[index] : nullptr; }
+
+// The viewport's size in pixels and the projection's scale (+0x144) that CAM_View3Dto2D and CAM_View2Dto3D share.
+// [I] The host fits view 1 to the 854 × 480 HUD_MENU_COMMANDER stage (T282).
+// Other views still use their logical 1280 × 720 display here (T69).
+struct ScreenSize {
+    f32 width;
+    f32 height;
+    f32 scale;
+};
+
+ScreenSize screenSize(i64 viewport, const View& v) {
+    ScreenSize s;
+    s.width = viewport == 1 ? 854.0f : 1280.0f;
+    s.height = viewport == 1 ? 480.0f : 720.0f;
+    s.scale = (s.height * 0.5f) / std::tan(v.focal * 0.5f);
+    return s;
+}
 }  // namespace
 
 const View* view(size_t index) { return index < kViewCount ? &g_views[index] : nullptr; }
@@ -89,13 +106,37 @@ void CAM_View3Dto2D(i64 viewport, const core::Vec3* position, core::Vec3* out) {
         return;
     }
     // 0x48C7A0: divide by depth, then the view's pixel width and height.
-    // [I] The host fits view 1 to the 854 × 480 HUD_MENU_COMMANDER stage (T282).
-    // Other views still use their logical 1280 × 720 display here (T69).
-    const f32 width = viewport == 1 ? 854.0f : 1280.0f;
-    const f32 height = viewport == 1 ? 480.0f : 720.0f;
-    const f32 scale = (height * 0.5f) / std::tan(v->focal * 0.5f);
-    *out = {(width * 0.5f + scale * (x * (1.0f / depth))) / width,
-            (height * 0.5f + scale * (y * (1.0f / depth))) / height, depth};
+    const ScreenSize screen = screenSize(viewport, *v);
+    *out = {(screen.width * 0.5f + screen.scale * (x * (1.0f / depth))) / screen.width,
+            (screen.height * 0.5f + screen.scale * (y * (1.0f / depth))) / screen.height, depth};
+}
+
+void CAM_View2Dto3D(i64 viewport, const core::Vec3* in, core::Vec3* out) {
+    // 0x649D10 -> 0x48C510(out, in, 1, 0, 0, 0): the inverse of CAM_View3Dto2D. A viewport without a
+    // camera is not tested in the exe (0x615560 gives the viewport whatever it holds).
+    // [I] Zeros for one the engine has no camera or focal for, as CAM_View3Dto2D, and the
+    // perspective branch only (the view's flag bit 0 set, +0xB0), which it too takes always
+    View* v = at(viewport);
+    if (!out) return;
+    if (!v || !in || v->focal <= 0.0f) {
+        *out = {0, 0, 0};
+        return;
+    }
+    const core::Vec3 p = *in;  // 0x48C510 reads the point before it writes (out may be in)
+    const ScreenSize screen = screenSize(viewport, *v);
+    // 0x48C513..0x48C53E: the scale's inverse (0xD250C0 is 1.0), times the depth
+    const f32 depthOverScale = p.z * (1.0f / screen.scale);
+    // 0x48C541..0x48C5F1: the pixels (the width and height times x and y; the viewport's own offset +0x18 and
+    // +0x1C is [I] 0 here as in CAM_View3Dto2D), the centre (+0x20, +0x24: half the size) off them, times it
+    const f32 x = (screen.width * p.x - screen.width * 0.5f) * depthOverScale;
+    const f32 y = (screen.height * p.y - screen.height * 0.5f) * depthOverScale;
+    const f32 depth = p.z;
+    // 0x48C61D..0x48C6A7: through the view's frame (+0x30..+0x6F: rows X, then -Z (CAM_ViewBankingGet takes
+    // its negative), Y and the eye), the first row's product with y, then x's, the third's, the eye
+    const core::Mat4& m = v->matrix;
+    *out = {(((-m.at(0, 2)) * y + m.at(0, 0) * x) + m.at(0, 1) * depth) + m.at(0, 3),
+            (((-m.at(1, 2)) * y + m.at(1, 0) * x) + m.at(1, 1) * depth) + m.at(1, 3),
+            (((-m.at(2, 2)) * y + m.at(2, 0) * x) + m.at(2, 1) * depth) + m.at(2, 3)};
 }
 
 bool View3Dto2DRect(i64 viewport, core::Vec3 lo, core::Vec3 hi, const core::Mat4& m, core::Vec3* min, core::Vec3* max) {
