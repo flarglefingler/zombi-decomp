@@ -709,6 +709,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/hud/hud_recap.cpp
   src/gamecode/rabbids/hud/hud_reset.cpp
   src/gamecode/rabbids/hud/hud_cctv_log.cpp
+  src/gamecode/rabbids/hud/hud_gamertag.cpp
   src/gamecode/rabbids/hud/hud_loot_log.cpp
   src/gamecode/rabbids/hud/hud_bag_item.cpp
   src/gamecode/rabbids/hud/hud_drc.cpp
@@ -938,6 +939,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/bunny/bunny_puppet_effects.cpp
   src/gamecode/rabbids/bunny/bunny_actor_spitter.cpp
   src/gamecode/rabbids/bunny/bunny_actor_explosive.cpp
+  src/gamecode/rabbids/bunny/bunny_actor_gamer_tag.cpp
   src/gamecode/rabbids/bunny/bunny_actor_jammer.cpp
   src/gamecode/rabbids/bunny/bunny_actor_screamer.cpp
   src/gamecode/rabbids/bunny/bunny_actor_stuck.cpp

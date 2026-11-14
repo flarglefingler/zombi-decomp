@@ -387,6 +387,13 @@ public:
     bool zombiePaf(u32 type, f32 damage, i32 weaponType, i32 part) { return tools_->zd_ZombiePafSend(type, damage, weaponType, part); }
     // ZOMBI --headless --zreset: the nearest zombie's reset, its special flags before and after in `text` (abi/tools.h)
     bool zombieReset(char* text, i32 size) { return tools_->zd_ZombieReset(text, size); }
+    // ZOMBI --headless --loot-callbacks / --gamertag (abi/tools.h)
+    std::vector<zd_LootCallbackState> lootCallbacks() const {
+        std::vector<zd_LootCallbackState> out(64);
+        out.resize(size_t(tools_->zd_LootCallbacksGet(out.data(), i32(out.size()))));
+        return out;
+    }
+    bool gamerTag(char* text, i32 size) { return tools_->zd_GamerTagGet(text, size); }
     bool objectPaf(zd_OBJ* object, u32 type, f32 damage, i32 weaponType, i32 part = -1) {
         return tools_->zd_ObjectPafSend(object, type, damage, weaponType, part);
     }

@@ -250,7 +250,8 @@ void BunnyActor::teardown() {
     serum_->beforeDestroy();
     if (EnemyManager* m = EnemyManager::instance()) m->unregisterEnemy(object);  // the AI manager's +0x54
     sonar_.unregister();  // 0x101F12C0
-    puppetRelease();  // 0x1025C270
+    gamerTagRemove();     // a former survivor's name tag, 0x1012FBC0
+    puppetRelease();      // 0x1025C270
 }
 
 void BunnyActor::zd_Init() {
@@ -420,6 +421,8 @@ void BunnyActor::zd_Update3(f32 dt) {
     const f32 d = std::sqrt((a.x - b.x) * (a.x - b.x) + dy * dy + (a.z - b.z) * (a.z - b.z));
     gasLeakUpdate(d);
     jammerTorchUpdate(*pa, d, dt);
+    // The former survivor's name tag (bunny_actor_gamer_tag.cpp)
+    gamerTagUpdate(*pa, dt);
 }
 
 void BunnyActor::controllerForget() {

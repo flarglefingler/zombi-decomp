@@ -53,6 +53,7 @@ public:
     void rangeSet(f32 range) { range_ = range; }                     // +0xFC
     void localPositionSet(core::Vec3 p) { localPosition_ = p; }      // +0x108
     void globalPositionSet(core::Vec3 p) { globalPosition_ = p; }    // +0x114
+    core::Vec3 globalPosition() const { return globalPosition_; }    // (tools)
     void zoneSet(core::Vec3 lo, core::Vec3 hi) {                     // +0x120
         zone_[0] = lo;
         zone_[1] = hi;
@@ -77,6 +78,7 @@ public:
     void genericActionSet(i32 a) { animToPlay_ = a; }
     // vt+0xFC: the saved generic action (+0x24C) the next use takes (a body's container in water)
     void savedActionSet(i32 a) { animSaved_ = a; }
+    i32 savedAction() const { return animSaved_; }  // (tools)
     // +0x100 m_Angle (a body's container's refused use writes 0)
     void angleSet(f32 deg) { angle_ = deg; }
     // 0x1015E130: with a user (+0xA8) or a timed text's user (+0x250) and the HUD, the prompt hidden

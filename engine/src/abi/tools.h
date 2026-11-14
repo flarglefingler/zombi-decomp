@@ -289,6 +289,15 @@ struct zd_LootState {
     bool noMoreDialog = false; // +0x5A0
 };
 
+// A loot container's two callbacks' saved actions (vt+0xFC, +0x24C: 0x1000008 / 0x1000009 for a body, the water
+// search's 0x1000027 / 0x1000028 for a hung one) and m_PositionGlobal (+0x114: a body's m_Offset), for ZOMBI
+// --headless --loot-callbacks (docs/gameplay/zombie_actor_fields.md 6.3).
+struct zd_LootCallbackState {
+    zd_OBJ* object = nullptr;
+    i32 enterSaved = -1, exitSaved = -1;
+    core::Vec3 enterPoint{}, exitPoint{};
+};
+
 // A pickup (rabbids::PickableObject, docs/gameplay/inventory.md 7), for ZOMBI --headless --pickups: its
 // object (a copy for a dropped item), inventory type, count and maximum, picked, whether its AI
 // modifier applies.
@@ -850,6 +859,12 @@ public:
     // spitter, super, evolved, screamer, armour, doctor, rage, hit, the phases' loop) before and after.
     // False without a zombie.
     virtual bool zd_ZombieReset(char* text, i32 size) = 0;
+    // Every loot container's callbacks' saved actions and points (at most `max` into `out`; how many):
+    // ZOMBI --headless --loot-callbacks
+    virtual i32 zd_LootCallbacksGet(zd_LootCallbackState* out, i32 max) = 0;
+    // The former survivor's zombie's name tag (the first one that has made it) into `text`: its index, name,
+    // score, whether its element shows, and where it is (ZOMBI --headless --gamertag); false without one
+    virtual bool zd_GamerTagGet(char* text, i32 size) = 0;
     // A paf of `type`, `damage` and `weaponType` sent from the player to an object's rank-0
     // modifier, at the object's position along the player's sight, with no body-part record: a
     // test switch standing in for a hit on a prop (ZOMBI --headless --opaf). False without the player or
