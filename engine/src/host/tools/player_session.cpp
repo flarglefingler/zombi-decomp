@@ -310,6 +310,9 @@ void PlayerSession::kitLoad(bool defaultBank) {
         if (!loadKitObject(requireKey(library, "Mng_Enemy.obj"))) LOG_WARN("player: no enemy manager");
         // The interest manager (Mng_Interest.obj), the stimuli the zombies perceive
         if (!loadKitObject(requireKey(library, "Mng_Interest.obj"))) LOG_WARN("player: no interest manager");
+        // The aiming help manager (Mng_AimingHelp.obj, in _kit_interne, [I] by name): the aim assist's list of
+        // targets, which the zombies' bodies' AimingHelpers list themselves with as they initialise
+        if (!loadKitObject(requireKey(library, "Mng_AimingHelp.obj"))) LOG_WARN("player: no aiming help manager");
         // The items' drop manager (MNG_ItemsDrop.obj, in _kit_interne, [I] by name), which the zombies
         // register with at their start (docs/gameplay/loot.md 6.1)
         if (!loadKitObject(requireKey(library, "MNG_ItemsDrop.obj"))) LOG_WARN("player: no items' drop manager");

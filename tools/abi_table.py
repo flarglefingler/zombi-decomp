@@ -83,6 +83,8 @@ ENTRIES = [
     (158, 'i64', 'zd_MDF* kit, i64 node, i64 item', "the tree of the action node's item node `item`", None),
     (159, 'f32', 'zd_MDF* kit, i64 action, i64 item',
      "the item's track list's m_speed times its f32_FreqMul (0 for an item with a tree)", None),
+    (198, 'void', 'i64 viewport, const core::Vec3* in, core::Vec3* out',
+     "the inverse of CAM_View3Dto2D (0x48C510): the screen point (x and y from 0 to 1, z the depth) back to the world", None),
     (199, 'void', 'i64 viewport, const core::Vec3* position, core::Vec3* out',
      "the point in the viewport's view (0x48C7A0): x and y from 0 to 1 across the screen (2^31 behind), z its depth", None),
     (200, 'void', 'i64 viewport, core::Vec3* out',

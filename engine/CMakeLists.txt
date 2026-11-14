@@ -642,6 +642,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/playable_actor/playable_actor_weapon.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_reload.cpp
   src/gamecode/rabbids/player/player_controller.cpp
+  src/gamecode/rabbids/player/player_controller_look.cpp
   src/gamecode/rabbids/state_machine.cpp
   src/gamecode/rabbids/behaviours/behaviour_manager.cpp
   src/gamecode/rabbids/behaviours/behaviour_table.cpp
@@ -979,6 +980,10 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/bunny/behaviour_scripted_move.cpp
   src/gamecode/rabbids/entity/actor_detector_perception.cpp
   src/gamecode/rabbids/managers/interest_manager.cpp
+  src/gamecode/rabbids/managers/aiming_help/aiming_help_manager.cpp
+  src/gamecode/rabbids/managers/aiming_help/aiming_helper.cpp
+  src/gamecode/rabbids/managers/aiming_help/aiming_helper_sight.cpp
+  src/gamecode/rabbids/managers/aiming_help/aiming_helper_snap.cpp
   src/gamecode/rabbids/managers/interest_point.cpp
   src/gamecode/rabbids/managers/items_drop_manager.cpp
   src/gamecode/rabbids/managers/ressources_manager.cpp
@@ -1158,6 +1163,9 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
                             src/gamecode/rabbids/weapons/weapon_puppet_cartridges.cpp
                             src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_ik.cpp
                             src/gamecode/rabbids/sondra/sondra_aim.cpp
+                            src/gamecode/rabbids/player/player_controller_look.cpp
+                            src/gamecode/rabbids/managers/aiming_help/aiming_help_manager.cpp src/gamecode/rabbids/managers/aiming_help/aiming_helper.cpp
+                            src/gamecode/rabbids/managers/aiming_help/aiming_helper_sight.cpp src/gamecode/rabbids/managers/aiming_help/aiming_helper_snap.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What ZOMBI's window and its headless mode share to run the player: the gamecode library loaded

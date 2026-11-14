@@ -33,6 +33,9 @@
 #include "rabbids/managers/score_manager.h"
 #include "rabbids/managers/achievement_manager/achievement_manager.h"
 #include "rabbids/managers/interest_manager.h"
+#include "rabbids/managers/aiming_help/aiming_help_manager.h"
+#include "rabbids/managers/aiming_help/aiming_helper.h"
+#include "rabbids/managers/aiming_help/obj_owner.h"
 #include "rabbids/managers/interest_point.h"
 #include "rabbids/managers/items_drop_manager.h"
 #include "rabbids/managers/ressources_manager.h"
@@ -293,6 +296,9 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     EnemyManager::methodsRegister();
     registerClass<InterestManager>();           // 0x10296F70
     registerClass<InterestPoint>();             // 0x10297050
+    registerClass<AimingHelpManager>();         // 0x102B4770
+    registerClass<AimingHelper>();              // 0x102B3B80
+    registerClass<ObjOwner>();                  // 0x102479C0
     registerClass<ItemsDropManager>();          // 0x102CB8F0
     registerClass<RessourcesManager>();         // 0x102C5270
     RessourcesManager::methodsRegister();

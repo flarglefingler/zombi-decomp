@@ -17,7 +17,6 @@ namespace rabbids {
 
 namespace {
 constexpr core::Vec3 kY{0, 1, 0}, kZ{0, 0, 1};  // DAT_1035C0DC / C0E8
-constexpr f32 kUturnNudge = 0.05f;  // 0x100EFA70: the pad's turn seeded while a U-turn starts
 
 // The walk's and the run's sight and look (0x100F5A50 / 0x100F6020): the body turned by the yaw
 // input (cos / sin on its X and Y axes), the look taken into the body's frame (the matrix's
@@ -107,7 +106,10 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
         if (blocked || first->unbound()) first->unboundSet(blocked);
     const bool runAllowed = canRun && !blocked;
     rawStick_ = {};
-    core::Vec3 v = in.stick;  // (the calibration curve's factor, FUN_100E3290: 1 without one)
+    core::Vec3 v = in.stick;
+    // 0x100E3290 (m_MoveTweaks' CalibrationCurve, profile 0: none in PC_Actor.reflx, so 1)
+    const f32 calibration = calibrationFactor(tweak_.calibration, v);
+    v = {v.x * calibration, v.y * calibration, v.z * calibration};
     if (!canMove) {
         v = {};
     } else {
@@ -132,6 +134,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     blendY_ = blendY_ == 0.0f ? v.y : (v.y - blendY_) * blend + blendY_;
     v.x = blendX_;
     v.y = blendY_;
+    blendedStick_ = v;  // the 5th argument 0x100EEBC0 gives back: the look input's move stick
     f32 mag = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
     const f32 maxSpeed = puppet.maxSpeed();
     uturn_ = false;
@@ -247,66 +250,22 @@ bool PlayableActor::shotReleaseLatch(bool start) {
     return false;
 }
 
-core::Vec2 PlayableActor::lookInput(const ControlInput& in) {
-    // 0x100EFA70, the PC pad path (controller type 1, tweak index 0). 0x100F3CA0 first maps the
-    // stick's length through rotationSpeedMaxFromToggle_Hor. 0x100EE740 remaps its acute angle
-    // through rotationPadValueFromAngle; 0x100F3C20 gives its angular speed. The horizontal and
-    // vertical rates blend at RotBlendIncrease/Decrease per second; the result is radians per
-    // frame. The mouse joins after that and has neither acceleration nor a dt multiplier.
-    const f32 dt = g_AIFunctionTable->TIME_GetDT();
-    const int profile = aiming() ? 1 : 0;
-    const RotationTweakData& t = rotationTweak_;
-    const f32 x = in.padLook.x, y = in.padLook.y;
-    const f32 length = std::hypot(x, y);
-    f32 padX = 0, padY = 0;
-    if (length > 0) {
-        const f32 amount = evalCurve(t.speedMax[profile], length, 0.0f);
-        const f32 theta = std::atan2(y, x);
-        const f32 absDeg = std::fabs(theta) * (180.0f / 3.14159265358979323846f);
-        const f32 acute = absDeg > 90.0f ? 180.0f - absDeg : absDeg;
-        const f32 mapped = evalCurve(t.padValueFromAngle[profile], acute, acute);
-        const f32 full = (absDeg > 90.0f ? 180.0f - mapped : mapped) * (3.14159265358979323846f / 180.0f);
-        const f32 angle = std::copysign(full, theta);
-        const f32 speed = evalCurve(t.speedFromAngle[profile], mapped, 0.0f);
-        f32 modifier = in.run ? t.runningCoef : 1.0f;
-        for (f32 value : rotationModifiers_) modifier *= value;  // controller +0x68, the shove's
-        padX = -amount * std::cos(angle) * speed * modifier;
-        padY = amount * std::sin(angle) * speed * modifier;
-        // While aiming (vt+0x1CC), both rates are scaled by the weapon in use's m_AimRotationCoef (+0x2E8,
-        // 1 without a weapon: 0x100F0D46, 0x100F1065; 1.75 in the three weapon files that set it, 1 elsewhere)
-        if (aiming()) {
-            const f32 coef = weaponInUse_ ? weaponInUse_->aimRotationCoef() : 1.0f;
-            padX *= coef;
-            padY *= coef;
-        }
+f32 PlayableActor::calibrationFactor(zd_MTH_tt_Curve* curve, const core::Vec3& stick) {
+    // 0x100E3290 (the move's) and 0x100E33B0 (the look's): 1 unless the stick isn't null (either axis above 1e-7)
+    // and the tweak has a curve; then the curve at the stick's direction's angle from X (the unit 2D direction
+    // through FUN_10300540 about Z), in degrees, 0 to 360
+    if (1e-07f < std::fabs(stick.x) || 1e-07f < std::fabs(stick.y)) {
+        const f32 length = std::sqrt(stick.y * stick.y + stick.x * stick.x);
+        const f32 inverse = 1.0f / length;
+        const core::Vec3 direction{inverse * stick.x, inverse * stick.y, inverse * 0.0f};
+        const f32 angle = vecAngle(direction, {1, 0, 0}, kZ);
+        f32 degrees = angle * 57.295776f;
+        if (angle < 0.0f) degrees = degrees + 360.0f;
+        if (curve) return g_AIFunctionTable->MTH_FloatCurve(curve, degrees);
     }
-    // 0x100EFA70 while the controller's U-turn latch (+0x1AC) is set: the pad's rotation blend
-    // starts over (+0xB4 = 0, +0xB8 = 0, or 0.05 turned the way the last U-turn step went,
-    // +0xC4C, when the look stick's x isn't 0: FUN_100F4460), and the pad's smoothed yaw below
-    // (+0x16C and +0x168 = 0) takes no part in the actor's yaw or in +0xC14
-    const bool uturnLatch = controller_.uturnLatch();
-    if (uturnLatch) {
-        padRate_.x = x == 0.0f ? 0.0f : (uturnStep_ < 0.0f ? -kUturnNudge : kUturnNudge);
-        padRate_.y = 0.0f;
-    }
-    const f32 yawBlend = std::min(1.0f, (std::fabs(x) >= 0.001f ? t.blendIncrease[profile] : t.blendDecrease[profile]) * dt);
-    const f32 pitchBlend = std::min(1.0f, (std::fabs(y) >= 0.001f ? t.blendIncrease[profile] : t.blendDecrease[profile]) * dt);
-    padRate_.x += (padX - padRate_.x) * yawBlend;
-    padRate_.y += (padY - padRate_.y) * pitchBlend;
-    const f32 padYaw = padRate_.x * dt, padPitch = padRate_.y * dt;
-    const f32 padS = in.padSensitivity;
-    // 0x100F1856..0x100F18A6: the pad's smoothed yaw (a latch's 0) joins the mouse's turn; when it
-    // isn't 0 it is kept at +0xC14, which the U-turn's direction reads
-    const f32 smoothedYaw = uturnLatch ? 0.0f : padYaw;
-    if (smoothedYaw != 0.0f) lastPadYaw_ = smoothedYaw;
-    yaw_ = (smoothedYaw - in.mouse.x * 3.3333334e-05f) * padS;
-    pitch_ = (in.mouse.y * 3.3333334e-05f + padPitch) * padS;
-    // The controller's look (0x100F173F..0x100F1856, before the sensitivity): the pad's turn fmod
-    // 2π (_CIfmod, in double, by 0x1032AF88) with the mouse's (1/30000 a count, 0x1032AF50)
-    const f32 lookYaw = f32(std::fmod(double(padYaw), 6.2831854820251465));
-    const f32 lookPitch = f32(std::fmod(double(padPitch), 6.2831854820251465));
-    return {lookYaw - in.mouse.x * 3.3333334e-05f, in.mouse.y * 3.3333334e-05f + lookPitch};
+    return 1.0f;
 }
 
+f32 PlayableActor::aimRotationCoef() const { return weaponInUse_ ? weaponInUse_->aimRotationCoef() : 1.0f; }
 
 }  // namespace rabbids

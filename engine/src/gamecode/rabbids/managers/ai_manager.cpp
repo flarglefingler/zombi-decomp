@@ -1,4 +1,5 @@
 #include "rabbids/managers/ai_manager.h"
+#include "rabbids/managers/aiming_help/aiming_help_manager.h"
 
 #include "rabbids/flow/universe.h"
 #include "rabbids/managers/ai_director.h"
@@ -48,6 +49,7 @@ void AIManager::zd_Init() {
     if (director_) director_->start();
     if (drc_) drc_->appsInit();
     if (achievements_) achievements_->worldInit();
+    if (aimingHelp_) aimingHelp_->reset();  // +0x78, 0x102B4660: its list emptied
     PadRumble::reset();  // +0x90, 0x102BE470 (the last of the ones that hold state here, after the music's)
 }
 

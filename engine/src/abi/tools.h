@@ -28,6 +28,16 @@ struct zd_PlayerState {
     f32 groundTimer = 0;     // the puppet's ground timer (+0x234)
     f32 airTime = 0;         // the puppet's air time (+0x734)
     f32 landingTime = 0;     // the landing curves' time (+0x728, -1 when none)
+    // The look and the aim assist (docs/player.md, The pad; docs/gameplay/firearms.md 7.4): the controller's look
+    // (+0x198 / +0x19C), its turn rates (+0xB8 / +0xB4) and the assist's state (+0x18 strength, +0x20 blend,
+    // +0x24 strafe, +0x1C turn factor, +0x28 / +0x2C the snap), with the manager's helper count and the best
+    // target's distance (+0x10C) and ratio (+0x110)
+    f32 lookYaw = 0, lookPitch = 0, yawRate = 0, pitchRate = 0;
+    f32 assistStrength = 0, assistBlend = 0, assistStrafe = 0, assistTurnFactor = 1, assistSnapTimer = 0;
+    bool assistSnapOn = false;
+    i32 assistHelpers = 0;
+    bool assistTarget = false;
+    f32 assistDistance = 0, assistRatio = 0;
     // The torch (docs/player.md, Flashlight)
     bool torchOn = false;        // the actor's m_displayFlashLight (+0x950)
     bool torchHighBeam = false;  // +0xEA0
