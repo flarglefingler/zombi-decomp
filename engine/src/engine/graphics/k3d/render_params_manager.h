@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <memory>
 #include <vector>
 
 #include "core/math.h"
@@ -44,12 +45,29 @@ public:
         f32 fadeIn = 0, fadeOut = 0;
         const wor::RenderSettings* settings = nullptr;  // live settings owned by the RDP modifier (+0x2C)
     };
+    // The composite as one group's cross-fade can name it: which volumes fed the group and their shares (0x6AC490)
+    struct Share {
+        u8 group = 0;
+        u32 volume = 0;  // Volume::index
+        f32 share = 0;   // the weight after the layers (0x6ACED0), normalised over the group's volumes
+    };
+    // What a group's blend starts from: the copy of the view's output the exe takes at the switch (0x6A7C50),
+    // kept as how that output came about, so that it doesn't depend on anyone having rendered the frames
+    // before: a block (or the composite, with the shares it had), or the earlier blend of such a block
+    // over an origin at the factor it had reached (`from` null: the defaults). A cross-fade that had gone all the way
+    // is its block alone; one that had shown nothing of its block is its origin.
+    struct Origin {
+        u32 key = 0;                         // the block's render-parameter file (0: the defaults, kCompositeKey: the volumes')
+        std::vector<Share> shares;           // the composite's, for this group, when it was the block
+        std::shared_ptr<const Origin> from;  // set: the block faded in over this origin to `b`
+        f32 b = 1;
+    };
     // One group's cross-fade in a view (+0xED0 + group * 0xC: the block, the start, the duration).
-    // `from` is the block the group showed before, for the logs: the blend starts from a copy of the view's
-    // output taken at the switch (0x6A7C50), which the renderer keeps (Renderer::Impl::settingsAt).
+    // `from` is the key of the block the group showed before, for the logs; `origin` the output the blend starts from.
     struct Fade {
         u32 from = 0, to = 0;  // render-parameter files (0: the defaults; kCompositeKey: the volumes')
         f32 start = 0, duration = 0;
+        std::shared_ptr<const Origin> origin;
     };
     // A render-parameter volume (an object's .rdp, component class 40) as 0x6ACED0 reads it: the header,
     // the boxes in the object's scaled space (the object's inverse transform) and `index`, the place of its
@@ -65,11 +83,6 @@ public:
     };
     // The composite of one view (0x6AC490's block): its header and, per group, the volumes that feed it
     struct Composite {
-        struct Share {
-            u8 group = 0;
-            u32 volume = 0;  // Volume::index
-            f32 share = 0;   // the weight after the layers (0x6ACED0), normalised over the group's volumes
-        };
         u8 priority = 0;      // +1: the highest of the volumes feeding colours, fog, bloom or the grade
         u8 viewports = 0xFF;  // +2
         u32 groups = 0;       // +0x10: the groups a volume claims
@@ -109,6 +122,9 @@ public:
     // The blocks registered this frame, in order (tools' logs)
     const std::vector<const Block*>& globals() const { return globals_; }
 
+    // 0x6A6940's blend factor of a group's fade at `now`: t * lerp(1, to strength, t), the strengths being 1 but the
+    // composite's coverage
+    static f32 blendFactor(f32 now, const Fade& f, f32 toStrength);
     // 0x747600: a volume's weight at `p`: per axis of the object's scaled space 1 inside the inner box
     // falling to 0 at the outer box, the smallest of the three
     static f32 boxWeight(const core::Mat4& worldToLocal, const f32 nearBox[3], const f32 farBox[3], core::Vec3 p);

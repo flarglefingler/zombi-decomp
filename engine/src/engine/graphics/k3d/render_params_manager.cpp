@@ -136,10 +136,22 @@ void RenderParamsManager::buildComposite(u32 index, core::Vec3 camera) {
     }
 }
 
+f32 RenderParamsManager::blendFactor(f32 now, const Fade& f, f32 toStrength) {
+    // 0x6A6940's blend loop: t = (now - start) / max(duration, 0.001), 1 once past or for a duration of 0,
+    // and t * lerp(from strength, to strength, t), the snapshot's strength being 1
+    const f32 duration = f.duration <= 0.001f ? 0.001f : f.duration;
+    f32 t = std::max((now - f.start) / duration, 0.0f);
+    if (t > 1.0f || f.duration == 0.0f) t = 1.0f;
+    return t * (1.0f + (toStrength - 1.0f) * t);
+}
+
 void RenderParamsManager::viewUpdate(u32 index, f32 now, core::Vec3 camera) {
     // 0x6A6940
     View& v = views_[index];
     const u32 viewBit = 1u << index;
+    // The output the view showed at the last update, which a switch now copies (0x6A7C50): the composite as it was
+    const Composite before = v.composite;
+    const f32 before_now = v.now;
     // The composite, registered after the world blocks (0x6A68C0) like any block
     buildComposite(index, camera);
     Block& composite = compositeBlocks_[index];
@@ -173,6 +185,28 @@ void RenderParamsManager::viewUpdate(u32 index, f32 now, core::Vec3 camera) {
             if (!(b->groups & (1u << g)) || b->priority != best[g] || v.source[g] == b) continue;
             const Block* old = v.source[g] ? v.source[g] : &defaults_;
             Fade& f = v.fades[g];
+            // 0x6A7C50: what the group showed at the last update is what the new blend starts from: the block it
+            // was going to, in as far as its own blend had got, over the origin that one started from
+            if (v.source[g]) {
+                const bool wasComposite = f.to == kCompositeKey;
+                const f32 shown = blendFactor(before_now, f, wasComposite ? before.strength[g] : 1.0f);
+                if (shown <= 0.0f) {
+                    // (nothing of the block yet: the origin stays)
+                } else {
+                    auto origin = std::make_shared<Origin>();
+                    origin->key = f.to;
+                    if (wasComposite)
+                        for (const Share& share : before.shares)
+                            if (share.group == g) origin->shares.push_back(share);
+                    if (shown < 1.0f) {
+                        origin->from = f.origin;
+                        origin->b = shown;
+                    }
+                    f.origin = std::move(origin);
+                }
+            } else {
+                f.origin = nullptr;  // (the defaults)
+            }
             f.duration = rising[g] ? b->fadeIn : old->fadeOut;
             f.start = now;
             f.from = old->key;

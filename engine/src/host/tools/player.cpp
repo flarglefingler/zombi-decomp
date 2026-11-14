@@ -3350,10 +3350,9 @@ int headlessMain(int argc, char** argv) {
                 const k3d::RenderParamsManager::Fade& f = v.fades[g];
                 const bool composite = f.to == k3d::RenderParamsManager::kCompositeKey;
                 const f32 strength = composite ? v.composite.strength[g] : 1.0f;
+                const f32 b = k3d::RenderParamsManager::blendFactor(v.now, f, strength);
                 const f32 duration = f.duration <= 0.001f ? 0.001f : f.duration;
-                f32 t = std::max((v.now - f.start) / duration, 0.0f);
-                if (t > 1.0f || f.duration == 0.0f) t = 1.0f;
-                const f32 b = t * (1.0f + (strength - 1.0f) * t);
+                const f32 t = f.duration == 0.0f ? 1.0f : std::min(std::max((v.now - f.start) / duration, 0.0f), 1.0f);
                 std::printf("%6u %7.3f render params blend group %#x %s t %.4f strength %.4f b %.4f (priority %u)\n", frame,
                             frame * dt, 1u << g, composite ? "composite" : f.to ? lib.nameOf(f.to).c_str() : "defaults", t,
                             strength, b, v.priority[g]);

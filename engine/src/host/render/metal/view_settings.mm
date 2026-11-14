@@ -490,67 +490,64 @@ static const u32 kResolvedGroups[] = {Group::kColours,  Group::kFog,     Group::
                                       Group::kVignette, Group::kFullscreenColor, Group::kChromatic, Group::kRefraction,
                                       Group::kBorder};
 
+// A group's values for a block, as a blend's side: a world modifier's settings (the neutral values when it doesn't
+// have the group), the volumes' composite built from the shares it had (0x6AC490), or the defaults
+ViewSettings Renderer::Impl::blockSettings(u32 key, const std::vector<k3d::RenderParamsManager::Share>& shares, u32 group,
+                                           const ViewSettings& base, const ViewSettings& neutral) {
+    if (key == k3d::RenderParamsManager::kCompositeKey) {
+        const int g = std::countr_zero(group);
+        std::vector<Weighted> vols;
+        for (const k3d::RenderParamsManager::Share& share : shares) {
+            if (share.group != g || share.volume >= volumeSources.size() || volumeSources[share.volume] < 0) continue;
+            vols.push_back({&sources[size_t(volumeSources[share.volume])], share.share});
+        }
+        ViewSettings composite = neutral;
+        compositeGroup(group, vols, composite);
+        return composite;
+    }
+    if (key) {
+        for (const SettingsSource& src : sources)
+            if (!src.volume && src.key == key) return (src.groups & group) ? src.settings : neutral;
+    }
+    return base;
+}
+
+// The output a group's blend starts from (0x6A7C50's copy): the block it was blending to, over the origin that blend
+// started from, at the factor it had reached
+ViewSettings Renderer::Impl::originSettings(const k3d::RenderParamsManager::Origin* origin, u32 group,
+                                            const ViewSettings& base, const ViewSettings& neutral) {
+    if (!origin) return base;
+    const ViewSettings leaf = blockSettings(origin->key, origin->shares, group, base, neutral);
+    if (!origin->from) return leaf;
+    ViewSettings out = base;
+    blendGroup(group, originSettings(origin->from.get(), group, base, neutral), leaf, origin->b, out, neutral);
+    return out;
+}
+
 // 0x6A6940 for one view of a session: per parameter group, the block its fade shows (the world blocks and the
-// volumes' composite the render parameters' update chose: k3d::RenderParamsManager::viewUpdate), blended from
-// the copy of the view's output the group's last switch took (0x6A7C50) by
-// t * lerp(from strength, to strength, t), t = (now - start) / duration at once for a duration of 0 (the blocks'
-// strengths are 1, the composite's its coverage). So a group the composite takes over from a block that
-// went (the cinematics' parameters at the end of their event) cross-fades over the block's fade-out, and
-// between two blocks of one priority (a tie) it holds the output it had at the switch, as the exe's does.
+// volumes' composite the render parameters' update chose: k3d::RenderParamsManager::viewUpdate), blended from the
+// output the view showed at the group's last switch (0x6A7C50) by t * lerp(from strength, to strength, t),
+// t = (now - start) / duration at once for a duration of 0 (the blocks' strengths are 1, the composite's its
+// coverage). So a group the composite takes over from a block that went (the cinematics' parameters at the end of
+// their event) cross-fades over the block's fade-out, and between two blocks of one priority (a tie) it holds the
+// output it had at the switch, as the exe's does.
 void Renderer::Impl::settingsFromFades(ViewSettings& s, f32* coverage, int* winnerPriority) {
     const ViewSettings base;  // the engine's defaults (mgr+0x4A70), priority 0, every group
     const ViewSettings neutral = neutralSettings();
-    ViewOutput& output = viewOutputs[viewIndex & 3];
     const k3d::RenderParamsManager::Composite& composite = renderParams.composite;
-
-    // A world modifier's settings by its render-parameter file (null: the defaults, base)
-    auto worldSource = [&](u32 key) -> const SettingsSource* {
-        if (!key) return nullptr;
-        for (const SettingsSource& src : sources)
-            if (!src.volume && src.key == key) return &src;
-        return nullptr;
-    };
-    std::shared_ptr<const ViewSettings> taken;  // the output as this call found it, for the groups that switched
     for (u32 group : kResolvedGroups) {
         const int g = std::countr_zero(group);
         const k3d::RenderParamsManager::Fade& f = renderParams.fades[g];
-        // 0x6A7C50: the group's blend starts from a copy of the output when its fade is a new one
-        if (!output.snapshot[g] || output.start[g] != f.start || output.to[g] != f.to) {
-            if (!taken) taken = std::make_shared<const ViewSettings>(output.last);
-            output.snapshot[g] = taken;
-            output.start[g] = f.start;
-            output.to[g] = f.to;
-        }
-        const ViewSettings& from = *output.snapshot[g];
-
-        // The block the group shows: a world modifier's settings, or the volumes' composite built from the
-        // shares the update weighted (0x6AC490); a block that doesn't have the group fades to the neutral values
-        ViewSettings compositeValues;
-        const ViewSettings* to = &base;
-        f32 toStrength = 1;
-        if (f.to == k3d::RenderParamsManager::kCompositeKey) {
-            std::vector<Weighted> vols;
-            for (const k3d::RenderParamsManager::Composite::Share& share : composite.shares) {
-                if (share.group != g || share.volume >= volumeSources.size() || volumeSources[share.volume] < 0) continue;
-                vols.push_back({&sources[size_t(volumeSources[share.volume])], share.share});
-            }
-            compositeValues = neutral;
-            compositeGroup(group, vols, compositeValues);
-            to = &compositeValues;
-            toStrength = composite.strength[g];  // +0x24 + g * 4
-        } else if (const SettingsSource* source = worldSource(f.to)) {
-            to = (source->groups & group) ? &source->settings : &neutral;
-        }
-        const f32 duration = f.duration <= 0.001f ? 0.001f : f.duration;
-        f32 t = std::max((renderParams.now - f.start) / duration, 0.0f);
-        if (t > 1.0f || f.duration == 0.0f) t = 1.0f;
-        const f32 b = t * lerp(1.0f, toStrength, t);  // (the snapshot block's strength is 1)
-        blendGroup(group, from, *to, b, s, neutral);
+        const bool volumes = f.to == k3d::RenderParamsManager::kCompositeKey;
+        const f32 toStrength = volumes ? composite.strength[g] : 1.0f;  // +0x24 + g * 4
+        const ViewSettings from = originSettings(f.origin.get(), group, base, neutral);
+        const ViewSettings to = blockSettings(f.to, composite.shares, group, base, neutral);
+        const f32 b = k3d::RenderParamsManager::blendFactor(renderParams.now, f, toStrength);
+        blendGroup(group, from, to, b, s, neutral);
         if (group == Group::kBloom) s.bloomBlend = b;  // 0x487A60: this+0xB0 = t x lerp(from strength, to strength, t)
         winnerPriority[g] = renderParams.priority[g];
-        coverage[g] = f.to == k3d::RenderParamsManager::kCompositeKey ? toStrength : 0.0f;
+        coverage[g] = volumes ? toStrength : 0.0f;
     }
-    output.last = s;
 }
 
 // Without a session (a --wog view, --map): per group the highest-priority world modifier applied at load, with the

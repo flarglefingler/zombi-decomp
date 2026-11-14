@@ -1020,16 +1020,6 @@ struct Renderer::Impl {
     std::vector<u32> resolvedThisCall;
     // setRenderParams' view; `updated` false: the static mix of the sources applied at load
     k3d::RenderParamsManager::View renderParams;
-    // 0x6A6940's per-view output (the view block, mgr + view * 0x10C0, the settings the view last drew with) and
-    // the copy of it a group's blend starts from (0x6A7C50, the snapshot block at +0x10): taken when the group's
-    // fade is a new one, kept with the fade's start and block, shared by the groups that switched together
-    struct ViewOutput {
-        ViewSettings last;  // (the engine's defaults before the first frame)
-        std::array<std::shared_ptr<const ViewSettings>, k3d::RenderParamsManager::kGroups> snapshot;
-        std::array<u32, k3d::RenderParamsManager::kGroups> to{};
-        std::array<f32, k3d::RenderParamsManager::kGroups> start{};
-    };
-    std::array<ViewOutput, 4> viewOutputs;
     // k3d::Scene::renderParams' index -> the place of its volume in `sources` (-1: not a source)
     std::vector<i32> volumeSources;
     id<MTLTexture> noiseTexture;
@@ -1378,6 +1368,10 @@ struct Renderer::Impl {
     // The settings of the view being drawn (viewIndex: its CAM view, 0 the TV's) at its camera `p`
     ViewSettings settingsAt(core::Vec3 p);
     void settingsFromFades(ViewSettings& s, f32* coverage, int* winnerPriority);
+    ViewSettings blockSettings(u32 key, const std::vector<k3d::RenderParamsManager::Share>& shares, u32 group,
+                               const ViewSettings& base, const ViewSettings& neutral);
+    ViewSettings originSettings(const k3d::RenderParamsManager::Origin* origin, u32 group, const ViewSettings& base,
+                                const ViewSettings& neutral);
     void settingsFromSources(core::Vec3 p, ViewSettings& s, f32* coverage, int* winnerPriority);
     u32 viewIndex = 0;  // the view being drawn's index (encodeDisplayView's display entry's)
     void makeNoiseTexture();
