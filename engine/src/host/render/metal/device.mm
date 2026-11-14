@@ -155,7 +155,6 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     // Read at the level's load
     srgbAllGammaTextures = std::getenv("ZD_SRGB_COLOR_MAPS") != nullptr;
     firstLayerOnly = std::getenv("ZD_FIRST_LAYER") != nullptr;
-    if (const char* m = std::getenv("ZD_LDR_BLOOM_MUL")) ldrBloomMul = f32(std::atof(m));
     envCapture = std::getenv("ZD_NO_ENV_CAPTURE") == nullptr;
     if (std::getenv("ZD_PC_VIGNETTE")) options.restoreVignette = false;
     if (std::getenv("ZD_PC_NORMALS")) options.normalMaps = false;
@@ -380,6 +379,34 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         shadowSkinned = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Skinning"), nil, {}, kShadowFormat, svd);
         shadowMaskSkinned = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Mask_Skinning"),
                                          fn("lighting/shadowMap", "ps_Main_ShadowMapDB_Mask"), {}, kShadowFormat, svd);
+        // The post-process mask's draws (post_process_mask.mm, 0x4F3E90): one blend state per set of channels written, its
+        // colour-write mask; the 17th is the +0x17C = 4 layers' own (0x4F3E90's last: DestColor / InvDestColor, B only)
+        for (int skinned = 0; skinned < 2; skinned++) {
+            id<MTLFunction> maskVs = fn("postprocess/LDRBloom_3DPass", skinned ? "vs_RenderMask_Skinning" : "vs_RenderMask");
+            for (u32 state = 0; state < 17; state++) {
+                MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
+                pd.vertexFunction = maskVs;
+                pd.fragmentFunction = fn("postprocess/LDRBloom_3DPass", "ps_RenderMask");
+                pd.vertexDescriptor = skinned ? svd : vd;
+                auto* c = pd.colorAttachments[0];
+                c.pixelFormat = kLdrFormat;
+                if (state < 16) {
+                    c.writeMask = (state & 1 ? MTLColorWriteMaskRed : 0) | (state & 2 ? MTLColorWriteMaskGreen : 0) |
+                                  (state & 4 ? MTLColorWriteMaskBlue : 0) | (state & 8 ? MTLColorWriteMaskAlpha : 0);
+                } else {
+                    c.writeMask = MTLColorWriteMaskBlue;
+                    c.blendingEnabled = YES;
+                    c.rgbBlendOperation = MTLBlendOperationAdd;
+                    c.sourceRGBBlendFactor = MTLBlendFactorDestinationColor;
+                    c.destinationRGBBlendFactor = MTLBlendFactorOneMinusDestinationColor;
+                }
+                pd.depthAttachmentPixelFormat = kDepthFormatMtl();
+                NSError* error = nil;
+                postProcessMaskDraw[skinned][state] = [device newRenderPipelineStateWithDescriptor:pd error:&error];
+                if (!postProcessMaskDraw[skinned][state])
+                    throw core::LoadError(std::string("post-process mask pipeline: ") + error.localizedDescription.UTF8String);
+            }
+        }
         id<MTLFunction> skinnedSfx = fn("rabbids/SfxMat", "FW_vs_Main_Skinning");
         for (u32 b = 0; b < 5; b++) sfxForwardSkinned[b] = makeSfxPipeline(skinnedSfx, sfxForwardPs, kHdrFormat, b, svd);
         // A run-time object's skinned forward BasicRabbids layers (the zombies' eyes, hair and visors)

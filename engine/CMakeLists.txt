@@ -1221,6 +1221,7 @@ set(ZD_RENDER_SOURCES
   src/host/render/metal/texture_projection.mm
   src/host/render/metal/effects.mm
   src/host/render/metal/ldr_bloom.mm
+  src/host/render/metal/post_process_mask.mm
   src/host/render/metal/ambient_occlusion.mm
   src/host/render/metal/postprocess.mm
   src/host/render/metal/view_settings.mm

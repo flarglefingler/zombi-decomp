@@ -69,6 +69,10 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
     v.fog.smogDensity = rs.fog.smogDensity;
     v.fog.smogPower = rs.fog.smogPower;
     v.fullscreenColor = pp.fullscreenColor;
+    v.fullscreenFlags = pp.fullscreenFlags;
+    v.fullscreenMaskDefault = pp.fullscreenMaskDefault;
+    v.remapMaskDefault = pp.remapMaskDefault;
+    v.boxBlurMaskDefault = pp.boxBlurMaskDefault;
     v.border.enabled = rs.border.enabled;
     v.border.size = rs.border.size;
     for (int k = 0; k < 4; k++) v.border.rgba[k] = f32((rs.border.color >> (8 * k)) & 0xFF) / 255.0f;
@@ -290,6 +294,7 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
     case Group::kGrade: {  // 0x487E20 + the LUT builder 0x51F140
         const ViewSettings &f = side(from, 0x10), &t = side(to, 0x10);
         out.saturation = lerp(f.saturation, t.saturation, b);
+        out.remapMaskDefault = lerp(f.remapMaskDefault, t.remapMaskDefault, b);  // 0x487E20: +0x128
         out.remap = b >= 1.0f ? t.remap : (f.remap || t.remap);
         out.remapCurves = t.remapCurves;
         // 16 samples per channel: y = lerp(from_c(x), to_c(x), b), then the masters the
@@ -334,6 +339,9 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
         std::copy(to.fullscreenRgba, to.fullscreenRgba + 4, tc);
         if (!(from.effects & 0x8000)) std::copy(tc, tc + 3, fc), fc[3] = 0;
         if (!(to.effects & 0x8000)) std::copy(fc, fc + 3, tc), tc[3] = 0;
+        // 0x487FB0: the flags OR'ed, the mask default (+0x2EC) lerped; the colour's side-without rule is above
+        out.fullscreenFlags = from.fullscreenFlags | to.fullscreenFlags;
+        out.fullscreenMaskDefault = lerp(from.fullscreenMaskDefault, to.fullscreenMaskDefault, b);
         // ... packed back into +0x2E8 (0xB60370: each channel x 255 rounded, 1 and over 255, 0 and under 0)
         out.fullscreenColor = 0;
         for (int k = 0; k < 4; k++) {
@@ -553,6 +561,7 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
         // blocks' per-group strengths 1); without, the highest priority applied at load (ties to the
         // later source)
         ViewSettings global = base;
+        f32 globalBlend = 1;  // the blend's factor t (strengths 1): ViewSettings::bloomBlend takes the bloom group's
         if (renderParams.updated) {
             const k3d::RenderParamsManager::Fade& f = renderParams.fades[g];
             const SettingsSource* from = worldSource(f.from);
@@ -564,6 +573,7 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
             const ViewSettings& fs = !from ? base : (from->groups & group) ? from->settings : neutral;
             const ViewSettings& ts = !to ? base : (to->groups & group) ? to->settings : neutral;
             blendGroup(group, fs, ts, t, global, neutral);
+            globalBlend = t;
             priority = renderParams.priority[g];
         } else {
             const ViewSettings* winner = &base;
@@ -584,10 +594,12 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
             compositeGroup(group, vols, composite);
             blendGroup(group, global, composite, c, s, neutral);
             winnerPriority[g] = compositePriority;
+            if (group == Group::kBloom) s.bloomBlend = c;  // the composite's strength is its coverage, its fade 0
         } else {
             blendGroup(group, global, global, 1.0f, s, neutral);
             winnerPriority[g] = priority;
             c = 0;
+            if (group == Group::kBloom) s.bloomBlend = globalBlend;  // 0x487A60: this+0xB0 = t x lerp(1, 1, t)
         }
         coverage[g] = c;
     }
@@ -598,6 +610,18 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
     if (const char* f = std::getenv("ZD_FORCE_REFRACTION")) {  // debug: refraction on, with these flags
         s.effects |= 0x8;
         s.refractionFlags = u32(std::strtoul(f, nullptr, 0));
+    }
+    if (const char* f = std::getenv("ZD_FORCE_FULLSCREEN_COLOR")) {  // debug: the fullscreen colour "r,g,b,a[,mask default]" in 0..255
+        f32 c[5] = {0, 0, 0, 174, 255};
+        std::sscanf(f, "%f,%f,%f,%f,%f", &c[0], &c[1], &c[2], &c[3], &c[4]);
+        s.effects |= 0x8000;
+        s.fullscreenColor = 0;
+        for (int k = 0; k < 4; k++) {
+            s.fullscreenRgba[k] = c[k] / 255.0f;
+            s.fullscreenColor |= u32(std::clamp(int(c[k] + 0.5f), 0, 255)) << (8 * k);
+        }
+        s.fullscreenMaskDefault = c[4] / 255.0f;
+        s.fullscreenFlags = 1;
     }
     if (const char* f = std::getenv("ZD_FORCE_AO")) {  // debug: the AO switch on, with this contrast
         s.ao = true;

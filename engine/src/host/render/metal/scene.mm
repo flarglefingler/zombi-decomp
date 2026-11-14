@@ -289,9 +289,10 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
                 refractionItems.push_back(item);
             }
-            // The part's K3D_material_LDRBloom layers: the LDR bloom list (pass bit 0x100000)
-            for (const GpuMaterial* mat : ldrBloomLayers(mtaKey, assets)) {
-                DrawItem item{&gm, &gm.parts[p], mat, white, du, center, radius, inst.objectKey, mtaKey, 0};
+            // The part's layers of the two post-chain lists, which draw into their own buffers: K3D_material_LDRBloom
+            // (pass bit 0x100000: the bloom's batch buffer) and K3D_material_PostProcessMask (0x80000: the mask texture)
+            auto postListItem = [&](const GpuMaterial* mat, int layer) {
+                DrawItem item{&gm, &gm.parts[p], mat, white, du, center, radius, inst.objectKey, mtaKey, layer};
                 item.precompGroup = inst.precompGroup;
                 item.viiKey = inst.viiKey;
                 item.mirrorAxes = u8(inst.instanceFlags & 7u);
@@ -311,11 +312,16 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 item.viewDistance = viewDistance;
                 item.farCullFactor = inst.farCullFactor;
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
-                ldrBloomItems.push_back(item);
-            }
-            // The part's K3D_material_CastShadowOnly layers: the spot shadow maps only (pass mask 2, 0x4FB020), when
-            // the instance casts (0x400000, the collector 0x4A9850). [I] solid, or through the layer's enabled
-            // texture as the mask (T352)
+                return item;
+            };
+            for (const GpuMaterial* mat : ldrBloomLayers(mtaKey, assets)) ldrBloomItems.push_back(postListItem(mat, 0));
+            for (int layer : postProcessMaskLayers(mtaKey, assets))
+                postProcessMaskItems.push_back(postListItem(gpuMaterial(mtaKey, layer, assets), layer));
+            // The part's K3D_material_CastShadowOnly layers: the spot shadow maps only (the layer's pass mask is 2,
+            // or 3 with flags 1: 0x4FB2E0; nothing in the colour passes), when the instance casts (0x400000, the
+            // collector 0x4A9850), through the shadow pass's own shader (0x5A8A00), solid or masked by the texture
+            // when the flags are 1 (resources.mm). The layer's two draws (0x4FAFA0: the pass mask & ~0x20 and
+            // & ~0x48, both 2) draw the same depth twice: once here
             if (inst.drawMask & 0x400000) {
                 for (int layer : castShadowOnlyLayers(mtaKey, assets)) {
                     const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);
@@ -474,7 +480,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                 for (DrawItem& d : list)
                     if (d.objectKey == p.objectKey) po.items.push_back(&d);
             };
-            for (auto* list : {&opaque, &mask, &decals, &blend, &skies, &sfxOpaque, &refractionItems, &ldrBloomItems, &shadowSolid, &shadowMasked,
+            for (auto* list : {&opaque, &mask, &decals, &blend, &skies, &sfxOpaque, &refractionItems, &ldrBloomItems, &postProcessMaskItems, &shadowSolid, &shadowMasked,
                                &smogItems})
                 collect(*list);
             for (SfxCaster& c : shadowSfx)

@@ -831,4 +831,61 @@ Material parseMaterial(const res::Resource& resource) {
     return m;
 }
 
+// K3D_material_PostProcessMask's draw setup 0x4F3C20, down to the constants and the colour-write bits: x from
+// +0x178 and y from +0x174 (1 -> 1.0, 2 -> 0.0, each marking its channel written), z and w from +0x17C: 1 with the
+// layer enabled (+0x180) and active writes B = 1.0; 2 writes B = 0.0; 3 writes A = 1.0 and no colour (B's constant 0
+// unused); 4 draws x = y = 0.5, z = w = 0 with the layer's own blend state (+0x1C4) over B only; any other value
+// leaves z and w at 0.5 and writes nothing for them.
+MaterialLayer::MaskDraw MaterialLayer::maskDraw(const PostProcessMask& p, bool active) {
+    MaskDraw d;
+    if (p.mode178 == 1) {
+        d.params[0] = 1.0f;
+        d.writeBits |= 1;
+    } else if (p.mode178 == 2) {
+        d.params[0] = 0.0f;
+        d.writeBits |= 1;
+    }
+    if (p.mode174 == 1) {
+        d.params[1] = 1.0f;
+        d.writeBits |= 2;
+    } else if (p.mode174 == 2) {
+        d.params[1] = 0.0f;
+        d.writeBits |= 2;
+    }
+    if (p.mode17C == 1 && p.enabled != 0 && active) {
+        d.params[2] = 1.0f;
+        d.writeBits |= 4;
+    } else if (p.mode17C == 2 || p.mode17C == 3 || p.mode17C == 4) {
+        if (p.mode17C == 2) {
+            d.writeBits |= 4;
+        } else if (p.mode17C == 3) {
+            d.params[3] = 1.0f;
+            d.writeBits |= 8;
+        } else {
+            d.params[0] = d.params[1] = 0.5f;
+            d.params[3] = 0.0f;
+            d.writeBits = 4;
+            d.destColorBlend = true;
+        }
+        d.params[2] = 0.0f;
+    }
+    return d;
+}
+
+// 0x4F42C0: the bits of the view's mask state (view80+8) as one layer leaves them.
+u32 MaterialLayer::maskViewBits(const PostProcessMask& p, u32 bits, bool active) {
+    if (p.mode178 == 1) bits = (bits & ~2u) | 1u;
+    else if (p.mode178 == 2) bits = (bits & ~1u) | 2u;
+    if (p.mode174 == 1) bits = (bits & ~8u) | 4u;
+    else if (p.mode174 == 2) bits = (bits & ~4u) | 8u;
+    if (!active) return bits;
+    switch (p.mode17C) {
+        case 1:
+        case 3: return (bits & ~0x20u) | 0x10u;
+        case 2: return (bits & ~0x50u) | 0x20u;
+        case 4: return (bits & ~0x20u) | 0x40u;
+        default: return bits;
+    }
+}
+
 }  // namespace k3d

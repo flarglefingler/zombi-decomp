@@ -27,7 +27,7 @@ Ranked by what a player can see or hear in the shipped game, whether the data re
 | # | Item | Why | Size |
 |---:|---|---|---|
 | 1 | A-28 / OT-1207 | Section_LD: a whole unregistered class that runs for 62 objects in 193 level states (every Revisit world and three story worlds); addresses and the picking rule are in the row; gameplay-visible and the only A item with a missing class. | M |
-| 2 | A-14 / OT-0147 | PostProcessMask objects (68 materials, the scanner-highlighted pickups): the scanner's colour remap and blur cover the whole screen instead of the masked objects; known-bugs #6 becomes reproducible; mask texture 0x4B8950. | M |
+| 2 | A-14 / OT-0147 | **Done 2026-11-14** (T353, `post_process_mask.mm`, regress `scanner_mask`): PostProcessMask objects (68 materials, the scanner-highlighted pickups) are drawn into the mask texture (`0x4B8950`) the post chain's colour remap, desaturation and fullscreen colour read; known-bugs #6 is reproduced. | M |
 | 3 | A-13 / OT-0132 | RNM lightmaps: 75 entries, 129 maps drawn as plain lightmaps; shipped data reaches it; the shader blob names the maths. | M |
 | 4 | A-15 / OT-0144 | **Done 2026-11-13** (T351, T352; `tools/check_material_classes.py`): the 91 materials' five classes (PostProcessMask, SimpleSprite, LDRBloom, PixelLitTransparency, CastShadowOnly) plus one layer name the exe has no class for are decoded or explained: [formats/material.md](formats/material.md#material-layer-classes-ot-0144). Left: OT-1211 (CastShadowOnly's shadow draw), OT-1212 (retail: the LDR bloom's multiplier), OT-0147 (the mask draw). | M |
 | 5 | A-13 / OT-0131 | Forward draws behind a smog volume read no smog (cold room, Bucks out, GS rain); `applySmog` exists unused in smog.h. | M |

@@ -61,6 +61,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     sfxOpaque.clear();
     refractionItems.clear();
     ldrBloomItems.clear();
+    postProcessMaskItems.clear();
     shadowSolid.clear();
     shadowMasked.clear();
     shadowSfx.clear();

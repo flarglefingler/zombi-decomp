@@ -62,6 +62,7 @@ void Renderer::Impl::sweepRun() {
     noteAll(sfxOpaque);
     noteAll(refractionItems);
     noteAll(ldrBloomItems);
+    noteAll(postProcessMaskItems);
     noteAll(shadowSolid);
     noteAll(shadowMasked);
     noteAll(smogItems);
@@ -74,6 +75,7 @@ void Renderer::Impl::sweepRun() {
     noteAll(itemDecals);
     noteAll(itemShadowSolid);
     noteAll(itemShadowMasked);
+    noteAll(itemPostProcessMask);
     auto noteEmitters = [&](const std::unordered_map<const vfx::Emitter*, EmitterGpu>& emitters) {
         for (const auto& [emitter, gpu] : emitters) {
             for (const GpuMaterial* m : gpu.layers) usedMaterials.insert(m);
