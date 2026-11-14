@@ -60,6 +60,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     blend.clear();
     sfxOpaque.clear();
     refractionItems.clear();
+    ldrBloomItems.clear();
     shadowSolid.clear();
     shadowMasked.clear();
     shadowSfx.clear();
@@ -185,11 +186,11 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     sweepArmed = true;  // the earlier states' resources go some frames from now (sweepStep)
     sweepFrames = 0;
     LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend "
-             "(%zu SplashRabbids, %zu lit BasicRabbids), %zu SplashRabbids G-buffer, %zu sky, %zu refraction; spot shadow "
+             "(%zu SplashRabbids, %zu lit BasicRabbids), %zu SplashRabbids G-buffer, %zu sky, %zu refraction, %zu LDR bloom; spot shadow "
              "casters: %zu solid (%zu depth batch), %zu alpha-tested, %zu SplashRabbids with their own shader or a "
              "mask; %zu instances of LOD sets with several levels",
              meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), decals.size(), blend.size(),
-             sfxForwardDraws, litBasic, sfxOpaque.size(), skies.size(), refractionItems.size(), shadowSolid.size(),
+             sfxForwardDraws, litBasic, sfxOpaque.size(), skies.size(), refractionItems.size(), ldrBloomItems.size(), shadowSolid.size(),
              size_t(std::count_if(shadowSolid.begin(), shadowSolid.end(), [](const DrawItem& d) { return d.spotShadow == 1; })),
              shadowMasked.size(), shadowSfx.size(), lodGroups.size());
 }

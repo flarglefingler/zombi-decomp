@@ -29,7 +29,7 @@ Ranked by what a player can see or hear in the shipped game, whether the data re
 | 1 | A-28 / OT-1207 | Section_LD: a whole unregistered class that runs for 62 objects in 193 level states (every Revisit world and three story worlds); addresses and the picking rule are in the row; gameplay-visible and the only A item with a missing class. | M |
 | 2 | A-14 / OT-0147 | PostProcessMask objects (68 materials, the scanner-highlighted pickups): the scanner's colour remap and blur cover the whole screen instead of the masked objects; known-bugs #6 becomes reproducible; mask texture 0x4B8950. | M |
 | 3 | A-13 / OT-0132 | RNM lightmaps: 75 entries, 129 maps drawn as plain lightmaps; shipped data reaches it; the shader blob names the maths. | M |
-| 4 | A-15 / OT-0144 | 91 shipped materials with an undecoded layer class draw white-opaque or nothing; a `zd_dump --check-materials` census names the classes first. | M |
+| 4 | A-15 / OT-0144 | **Done 2026-11-13** (T350, T351; `tools/check_material_classes.py`): the 91 materials' five classes (PostProcessMask, SimpleSprite, LDRBloom, PixelLitTransparency, CastShadowOnly) plus one layer name the exe has no class for are decoded or explained: [formats/material.md](formats/material.md#material-layer-classes-ot-0144). Left: OT-1211 (CastShadowOnly's shadow draw), OT-1212 (retail: the LDR bloom's multiplier), OT-0147 (the mask draw). | M |
 | 5 | A-13 / OT-0131 | Forward draws behind a smog volume read no smog (cold room, Bucks out, GS rain); `applySmog` exists unused in smog.h. | M |
 | 6 | A-03 + A-04 / OT-0010, OT-0066, OT-0073, OT-0081 | Hidden static visuals (Safe House crossable part, DayRain fog volumes) and the missing particle-system volumes (737 objects); one volume/placement area. | M |
 | 7 | A-02 / OT-0047 + OT-0050 | A static triangle-mesh body is never reported by the grenade/explosion sphere overlap, and the extraction ray cannot hit from inside; explicit stand-ins in code (`overlap_tests.cpp:169`, `capsule_cast.cpp`). | M |
@@ -46,7 +46,7 @@ Next five if the ten move: OT-0178 (global parameter 0 fade in the ID-5 sound zo
 | L1 | gamecode flow | OT-1207 (and OT-1209, OT-1210 afterwards) | gamecode/rabbids/flow or gpe (a new file), library.cpp registration; engine/animation/act only for OT-1209 | disjoint from every other lane |
 | L2 | post chain | OT-0147, OT-0151, OT-0150, OT-0101 | host/render/metal effects.mm, view_settings.mm, post shaders; gamecode/rabbids/vfx/sfx_manager for OT-0101 | shares view_settings.mm with L7: run L2 before L7 or give both to one agent |
 | L3 | lighting shaders | OT-0132, OT-0131 | host/render/metal basic.metal, SfxMat.metal, GPUSprite.metal, lightmap code, smog.h; engine/graphics/k3d light parser | shares renderer_impl.h with L2 and L7: small header edits, merge main often |
-| L4 | materials | OT-0144 | engine/graphics/k3d/material.cpp, host/render/metal/resources.mm | disjoint from L2/L3 apart from resources.mm comments |
+| L4 | materials | OT-0144 (done 2026-11-13) | engine/graphics/k3d/material.cpp, host/render/metal/resources.mm | disjoint from L2/L3 apart from resources.mm comments |
 | L5 | world volumes | OT-0010, OT-0066, OT-0073, OT-0081 (+ A-03 chain only if time) | engine/world/wor, engine/graphics/vfx/modifier, k3d/object_volume.h, k3d/scene.cpp | disjoint from L4 (material.cpp) if the scene's hidden-instance code is left to this lane |
 | L6 | physics queries | OT-0047, OT-0050 | engine/physics/mot/collision/overlap_tests.cpp, mot/queries, physics/motion/extraction.cpp, physics/capsule_cast.cpp | disjoint from everything above; full physics regress (--texts and `zd_physics`) |
 | L7 | render parameters | OT-0097, OT-0098, OT-0099, OT-0152 | engine/graphics/k3d/render_params_manager, engine/graphics/rdp, view_settings.mm | after L2 (view_settings.mm) |
@@ -198,8 +198,8 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 
 - **Rows:** OT-0080, OT-0086, OT-0087, OT-0088, OT-0092, OT-0093, OT-0096, OT-0121, OT-0122, OT-0135, OT-0136, OT-0144, OT-0168 (S 7, M 5, L 1)
 - **Where:** engine/graphics/k3d (material.cpp, material_anim/, scene), host/render/metal (resources.mm, visual_items.mm), gamecode/rabbids/vfx
-- **Visible or audible?** OT-0144 is visible: 91 of 3,945 shipped materials have a layer of an undecoded class, drawn as a white opaque stand-in when it is the base layer (and not at all otherwise); OT-0093 draws level visuals with a material animation as run-time items; OT-0087 only SplashRabbids' and the Projector's layer parameters are mirrored.
-- **Start from:** OT-0144: `zd_dump --check-materials` names the classes, then decode them (golden against the exe loaders); material anim instance update 0x529FF0 -> 0x52A470; UV mappers 0x4ECB50 / 0x4EC900 (SplashRabbids), 0x4FF5E0 / 0x4FFA20 (BasicRabbids); SfxMat skinned tech_ZOnly (spot shadow of splash layers, 0x499AA0); 0x63DAC0 (skinned binding hand-over, OT-0122); OT-0121 `SFX_MaterialSetup` 0x1011ECE0 is mirrored but no shipped run applies it (reachability to confirm, may move to B).
+- **Visible or audible?** OT-0144 (closed 2026-11-13) was visible in two places only: the Front Swamp and Thames shelters' lamp (its LDRBloom base layer was a white stand-in, its BasicRabbids layer hidden) and the Safe House manhole plate's glow; the other 89 materials draw as before; OT-0093 draws level visuals with a material animation as run-time items; OT-0087 only SplashRabbids' and the Projector's layer parameters are mirrored.
+- **Start from:** material anim instance update 0x529FF0 -> 0x52A470; UV mappers 0x4ECB50 / 0x4EC900 (SplashRabbids), 0x4FF5E0 / 0x4FFA20 (BasicRabbids); SfxMat skinned tech_ZOnly (spot shadow of splash layers, 0x499AA0); 0x63DAC0 (skinned binding hand-over, OT-0122); OT-0121 `SFX_MaterialSetup` 0x1011ECE0 is mirrored but no shipped run applies it (reachability to confirm, may move to B).
 
 #### A-16. Views and the minimap picture-in-picture
 
@@ -483,7 +483,7 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 | `engine/physics/dyn/dyn.cpp:46, 673, 816` | DYN flag 2, box/ellipsoid shapes, off-axis contact turn aren't implemented | B: OT-0051, OT-0052, OT-0471, OT-0477, OT-0478 (11 .dyn files, all sphere) |
 | `engine/graphics/k3d/light_modifier.cpp:19` | light modifier parameter isn't implemented | B: OT-0502 (no shipped user) |
 | `engine/graphics/k3d/material_anim/material_anim_layer.cpp:29` | matanim: GetFloat / SetFloat of the UV mapper's parameters isn't mirrored | A: OT-0087 (A-15) |
-| `host/render/metal/visual_items.mm:362` | a run-time item's layer isn't drawn yet | A: OT-0144 (A-15), B: OT-0495 (unproven census) |
+| `host/render/metal/visual_items.mm:362` | a run-time item's layer isn't drawn yet | B: OT-0495 (unproven census); OT-0144 closed 2026-11-13 (its classes are decoded; the comment is about refracting SplashRabbids, smog and sky layers) |
 | `engine/graphics/k3d/visibility.cpp:261, 278` | sector hierarchy / volume type not supported | B with proof, no OT row: world.md:56 (every shipped sector is a box, level 0, hierarchy 0); N-B-02 |
 | `engine/animation/skl/skeleton.cpp:48` | .skn morph targets aren't read | no OT row and no census over all shipped .skn: N-A-18 |
 | `engine/ui/fire/draw.cpp:56, movie.cpp:218, movie_clip.cpp:43` | fire: a draw / tag / character isn't drawn, read or placed | B: OT-0602, OT-0646, OT-0647 (the nine movies' census) |

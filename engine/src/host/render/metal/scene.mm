@@ -289,6 +289,58 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
                 refractionItems.push_back(item);
             }
+            // The part's K3D_material_LDRBloom layers: the LDR bloom list (pass bit 0x100000)
+            for (const GpuMaterial* mat : ldrBloomLayers(mtaKey, assets)) {
+                DrawItem item{&gm, &gm.parts[p], mat, white, du, center, radius, inst.objectKey, mtaKey, 0};
+                item.precompGroup = inst.precompGroup;
+                item.viiKey = inst.viiKey;
+                item.mirrorAxes = u8(inst.instanceFlags & 7u);
+                item.hidden = inst.hiddenAtLoad;
+                item.viewports = inst.viewportVisibility;
+                item.meshKey = meshKey;
+                item.instanceMeshKey = inst.meshKey;
+                item.zList = inst.zList;
+                item.item = itemId;
+                item.depthTest = (inst.drawMask & 0x4000) != 0;
+                item.lodGroup = lodGroup;
+                item.lodLevel = lodLevel;
+                item.bvRadius = bv->second;
+                item.sectors = sectors;
+                item.boxVolume = !mesh->render.volume.sphere;
+                if (item.boxVolume) volumeWorldBox(inst.transform, mesh->render.volume, item.boundsMin, item.boundsMax);
+                item.viewDistance = viewDistance;
+                item.farCullFactor = inst.farCullFactor;
+                if (!(mta && mta->doubleSided())) item.cull = maskCull;
+                ldrBloomItems.push_back(item);
+            }
+            // The part's K3D_material_CastShadowOnly layers: the spot shadow maps only (pass mask 2, 0x4FB020), when
+            // the instance casts (0x400000, the collector 0x4A9850). [I] solid, or through the layer's enabled
+            // texture as the mask (T351)
+            if (inst.drawMask & 0x400000) {
+                for (int layer : castShadowOnlyLayers(mtaKey, assets)) {
+                    const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);
+                    DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center, radius, inst.objectKey, mtaKey, layer};
+                    item.viiKey = inst.viiKey;
+                    item.mirrorAxes = u8(inst.instanceFlags & 7u);
+                    item.hidden = inst.hiddenAtLoad;
+                    item.viewports = inst.viewportVisibility;
+                    item.meshKey = meshKey;
+                    item.instanceMeshKey = inst.meshKey;
+                    item.item = itemId;
+                    item.castsShadow = true;
+                    item.bvRadius = bv->second;
+                    item.lodGroup = lodGroup;
+                    item.lodLevel = lodLevel;
+                    item.sectors = sectors;
+                    item.boxVolume = !mesh->render.volume.sphere;
+                    if (item.boxVolume) volumeWorldBox(inst.transform, mesh->render.volume, item.boundsMin, item.boundsMax);
+                    item.viewDistance = viewDistance;
+                    item.farCullFactor = inst.farCullFactor;
+                    if (!(mta && mta->doubleSided())) item.cull = maskCull;
+                    item.spotShadow = 2;
+                    (mat->shadowMask ? shadowMasked : shadowSolid).push_back(item);
+                }
+            }
         }
     }
 }
@@ -422,7 +474,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                 for (DrawItem& d : list)
                     if (d.objectKey == p.objectKey) po.items.push_back(&d);
             };
-            for (auto* list : {&opaque, &mask, &decals, &blend, &skies, &sfxOpaque, &refractionItems, &shadowSolid, &shadowMasked,
+            for (auto* list : {&opaque, &mask, &decals, &blend, &skies, &sfxOpaque, &refractionItems, &ldrBloomItems, &shadowSolid, &shadowMasked,
                                &smogItems})
                 collect(*list);
             for (SfxCaster& c : shadowSfx)

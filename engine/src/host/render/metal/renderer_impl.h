@@ -442,6 +442,21 @@ struct RefractionMaterial {
     k3d::UvMapper uv[2];        // mat_UV1 (the distortion map), mat_UV2 (the mask)
 };
 
+// A K3D_material_LDRBloom layer (postprocess/LDRBloom_3DPass.metal): what its draw setup (0x4F1460)
+// derives from its class data. It draws only into the bloom's batch buffer (ldr_bloom.mm).
+struct LdrBloomMaterial {
+    id<MTLTexture> texture;  // samp_Bloom: +0xD8 when it is used (+0x188) and set, else the white default
+    f32 color[4] = {1, 1, 1, 1};  // PS_BloomColor (c7): the colour (+0x174..+0x180) times the intensity (+0x184)
+};
+
+// shaders/postprocess/LDRBloom_3DPass.metal LdrBloomUniforms
+struct LdrBloomUniforms {
+    f32 model[16];
+    f32 modelViewProj[16];
+    f32 color[4];      // PS_BloomColor
+    f32 bloomMul[4];   // VS_Global.f4_bloomMul (c6)
+};
+
 // shaders/postprocess/refraction_3DPass.metal RefractionUniforms
 struct RefractionUniforms {
     f32 model[16];
@@ -545,6 +560,8 @@ struct GpuMaterial {
     // K3D_material_Refraction (postprocess/refraction_3DPass.metal): drawn into the refraction
     // effect's perturbation texture only
     std::shared_ptr<RefractionMaterial> refraction;
+    // K3D_material_LDRBloom (postprocess/LDRBloom_3DPass.metal): drawn into the bloom's batch buffer only
+    std::shared_ptr<LdrBloomMaterial> ldrBloom;
     // K3D_material_Projector (material/ProjectorMaterial.metal): a run-time item's projections, forward
     std::shared_ptr<ProjectorMaterial> projector;
     // SmogRabbids (rabbids/smog.metal): drawn into the smog buffer
@@ -791,6 +808,12 @@ struct Renderer::Impl {
     std::vector<DrawItem> refractionItems;
     id<MTLRenderPipelineState> refractionPass, refractionParticlePass;  // refraction_3DPass.fx tech_Refraction
     id<MTLTexture> perturbationRT;   // RefractionPerturbationTex (A8R8G8B8, full size)
+    // The LDR bloom list (view80+0x12D0, pass bit 0x100000): the K3D_material_LDRBloom layers, drawn by the
+    // bloom pass (0x4BAC30) into "po_TempBloomTex", the batch buffer (ldr_bloom.mm)
+    std::vector<DrawItem> ldrBloomItems;
+    id<MTLRenderPipelineState> ldrBloomDraw, ldrBloomComposite;  // LDRBloom_3DPass.fx tech_RenderBloom3D; tech_Copy added
+    id<MTLTexture> ldrBloomRT;       // po_TempBloomTex as the batch buffer (A8R8G8B8, the view's size)
+    f32 ldrBloomMul = 0;             // VS_Global.f4_bloomMul: 0 [I] (ldr_bloom.mm); ZD_LDR_BLOOM_MUL overrides it for a test
     // Spot shadow-map casters (pass 2, 0x5A6580): solid, and alpha-tested
     std::vector<DrawItem> shadowSolid, shadowMasked;
     // SplashRabbids casters with alpha test or noise (rabbids/SfxMat.metal ZOnly_vs_Main): mode 0
@@ -1179,9 +1202,11 @@ struct Renderer::Impl {
     void encodeBootImage(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h);
     // 0x4B8F70 -> 0x4B9C20: the view's border, two bars over its finished image (view_settings.mm)
     void encodeBorder(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h);
-    static bool neverInSceneColour(const std::string& className);
+    static bool neverInSceneColour(const k3d::MaterialLayer& layer);
     std::vector<int> drawnLayers(u32 mtaKey, k3d::Assets& assets);
     std::vector<const GpuMaterial*> refractionLayers(u32 mtaKey, k3d::Assets& assets);
+    std::vector<const GpuMaterial*> ldrBloomLayers(u32 mtaKey, k3d::Assets& assets);
+    std::vector<int> castShadowOnlyLayers(u32 mtaKey, k3d::Assets& assets);
     const GpuMaterial* gpuMaterial(u32 mtaKey, int layerIndex, k3d::Assets& assets);
     static void curveTable(const k3d::Curve* c, f32 value, f32 out[3][4]);
     void setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets);
@@ -1419,8 +1444,9 @@ struct Renderer::Impl {
     void encodeDownscale(QuadPass& quadPass, id<MTLTexture> source);
     template <typename QuadPass>
     void encodeDof(QuadPass& quadPass, const ViewSettings& vs);
-    template <typename QuadPass>
-    void encodeBloom(QuadPass& quadPass, const ViewSettings& vs);
+    // afterBrightpass runs between the brightpass and the blurs (the LDR bloom batch buffer is added there)
+    template <typename QuadPass, typename AfterBrightpass>
+    void encodeBloom(QuadPass& quadPass, const ViewSettings& vs, AfterBrightpass&& afterBrightpass);
     id<MTLTexture> rawTexture(u32 texKey, k3d::Assets& assets);
     id<MTLTexture> restoredDirt(u32 texKey, k3d::Assets& assets);
     void placeLensFlare(GpuLensFlare& flare, const core::Mat4& matrix);
@@ -1437,6 +1463,10 @@ struct Renderer::Impl {
                        const std::vector<TrailDraw>& trailDraws, id<MTLBuffer> trailVertices,
                        const std::vector<EffectDraw>& effectDraws, id<MTLBuffer> effectVertices,
                        const std::vector<GpuSpriteDraw>& spriteDraws, id<MTLBuffer> spriteVertices, FrameStats& stats);
+    // The LDR bloom batch buffer (ldr_bloom.mm): drawn before the bloom's brightpass, added to its result
+    bool encodeLdrBloomBatch(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Frustum& frustum);
+    void encodeLdrBloomComposite(id<MTLCommandBuffer> cb, id<MTLTexture> target);
+    void setupLdrBloom(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets);
     bool encodeRefraction(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Frustum& frustum,
                           const std::vector<DrawItem>& meshItems, const std::vector<ParticleDraw>& particleDraws,
                           id<MTLBuffer> particleVertices, FrameStats& stats);

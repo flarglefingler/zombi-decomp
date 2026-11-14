@@ -61,6 +61,7 @@ void Renderer::Impl::sweepRun() {
     noteAll(skies);
     noteAll(sfxOpaque);
     noteAll(refractionItems);
+    noteAll(ldrBloomItems);
     noteAll(shadowSolid);
     noteAll(shadowMasked);
     noteAll(smogItems);

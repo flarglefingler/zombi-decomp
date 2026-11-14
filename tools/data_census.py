@@ -20,12 +20,15 @@ Usage (from the repo root):
     orphans     the .obj files no world lists, and those no resource names (OT-0076; slow)
     steering    the puppets' m_Steering blocks: STEERING_SPEED_MAX_RUN_CURVE and SlopeGravityCurve, class defaults and instances
     fauna       the GPE_Raven animals' components (a zone among them?) and the objects' list bits (OT-0394, OT-0388)
+    materials   the .mta layers of the classes the engine used not to decode (OT-0144) and what binds them: the
+                .mat lists, meshes, visuals, objects and worlds that reach each
 
 Prints to stdout only; the first run indexes the archives (about 30 s). Needs `dissect.util` (requirements.txt).
 """
 
 import argparse
 import collections
+import re
 import struct
 import sys
 from pathlib import Path
@@ -695,10 +698,53 @@ def steering(d):
         print("  (neither key is in any puppet default or instance)")
 
 
+def materials(d):
+    """The material classes the engine did not decode before OT-0144 (docs/formats/material.md, Material layer
+    classes): the .mta files that hold one (every layer's class name is a fixed 0x40-byte field at the layer's
+    start, so the name is found in the file), and the chain that reaches them: the .mat lists that name the .mta,
+    the .geo meshes and .vii visuals that name those lists, the .obj objects that name the visuals, and the worlds
+    that list the objects (prefab objects through their parents are not followed: the worlds of the chain's own
+    objects only). Prints, per class, the files at each step and the ten first names."""
+    classes = ("LDRBloom", "PostProcessMask", "SimpleSprite", "CastShadowOnly", "PixelLitTransparency", "SpecularEnvLight")
+    holders = {c: set() for c in classes}
+    for key, name, data in entries(d, ".mta"):
+        for c in classes:
+            if re.search(re.escape(c.encode()) + rb"\x00{4}", data):
+                holders[c].add(key)
+    users = collections.defaultdict(set)  # a key -> the files that name it
+    wanted = {".mat", ".geo", ".vii", ".obj", ".wor", ".ssg", ".trg", ".par", ".pam"}
+    for key, (archive, entry) in d.files.items():
+        ext = entry.name[entry.name.rfind("."):].lower() if "." in entry.name else ""
+        if ext not in wanted:
+            continue
+        try:
+            refs = Resource(archive.read(entry)).refs
+        except Exception:
+            continue
+        for r in refs:
+            users[r.key].add(key)
+    for c in classes:
+        print("%s: %d .mta files" % (c, len(holders[c])))
+        level, seen = set(holders[c]), set(holders[c])
+        found = collections.defaultdict(set)
+        while level:
+            nxt = set()
+            for k in level:
+                for u in users.get(k, ()):
+                    if u not in seen:
+                        seen.add(u)
+                        nxt.add(u)
+                        found[d.name(u).rsplit(".", 1)[-1].lower()].add(u)
+            level = nxt
+        for ext in ("mat", "geo", "vii", "obj", "ssg", "trg", "par", "pam", "wor"):
+            names = sorted(d.name(k) for k in found[ext])
+            print("  %-4s %4d  %s%s" % (ext, len(names), ", ".join(names[:10]), " ..." if len(names) > 10 else ""))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("data")
-    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers", "skips", "scr", "hordes", "ladders", "world", "steering", "dynamics", "groups", "controls", "worldmods", "fauna", "orphans"))
+    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers", "skips", "scr", "hordes", "ladders", "world", "steering", "dynamics", "groups", "controls", "worldmods", "fauna", "materials", "orphans"))
     a = ap.parse_args()
     data_dir = Path(a.data)
     d = Data(data_dir, data_dir.parent)
@@ -707,7 +753,7 @@ def main():
         {"animation": animations, "modifiers": modifiers, "zones": zones, "fields": fields, "movers": movers,
          "skips": skips, "scr": scr_waits, "hordes": hordes, "ladders": ladders, "world": world, "steering": steering,
          "dynamics": dynamics, "groups": groups, "controls": controls, "worldmods": worldmods, "fauna": fauna,
-         "orphans": orphans}[census](d)
+         "materials": materials, "orphans": orphans}[census](d)
 
 
 if __name__ == "__main__":

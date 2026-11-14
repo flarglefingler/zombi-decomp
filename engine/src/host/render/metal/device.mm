@@ -155,6 +155,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     // Read at the level's load
     srgbAllGammaTextures = std::getenv("ZD_SRGB_COLOR_MAPS") != nullptr;
     firstLayerOnly = std::getenv("ZD_FIRST_LAYER") != nullptr;
+    if (const char* m = std::getenv("ZD_LDR_BLOOM_MUL")) ldrBloomMul = f32(std::atof(m));
     envCapture = std::getenv("ZD_NO_ENV_CAPTURE") == nullptr;
     if (std::getenv("ZD_PC_VIGNETTE")) options.restoreVignette = false;
     if (std::getenv("ZD_PC_NORMALS")) options.normalMaps = false;
@@ -345,6 +346,11 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     // Blend state 0: opaque, every channel written (the list's begin 0x4C9B60)
     refractionPass = makePipeline(fn("postprocess/refraction_3DPass", "vs_Refraction"),
                                   fn("postprocess/refraction_3DPass", "ps_Refraction"), {kLdrFormat}, kDepthFormatMtl(), vd);
+    // The LDR bloom batch buffer (ldr_bloom.mm): the K3D_material_LDRBloom layers added into it, then it is added
+    // to the bloom's brightpass result
+    ldrBloomDraw = makePipeline(fn("postprocess/LDRBloom_3DPass", "vs_RenderBloom3D"),
+                                fn("postprocess/LDRBloom_3DPass", "ps_RenderBloom3D"), {kLdrFormat}, kDepthFormatMtl(), vd);
+    ldrBloomComposite = makePipeline(quad, fn("postprocess/LDRBloom_3DPass", "ps_LdrBloomComposite"), {kLdrFormat}, noDepth, nil);
     shadow = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB"), nil, {}, kShadowFormat, vd);
     shadowMask = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Mask"),
                               fn("lighting/shadowMap", "ps_Main_ShadowMapDB_Mask"), {}, kShadowFormat, vd);
@@ -573,6 +579,7 @@ void Renderer::Impl::ensureTargets(u32 w, u32 h) {
     // 0x51EEB0; PostProcessBuffer's A2R10G10B10 is format 0xF, 0x4B9120)
     lensRT = makeTarget(kLdrFormat, std::max(w / 2, 1u), std::max(h / 2, 1u));
     perturbationRT = makeTarget(kLdrFormat, w, h);
+    ldrBloomRT = makeTarget(kLdrFormat, w, h);  // 0x4BAC30's batch buffer: po_TempBloomTex at the view's size
     targetWidth = w;
     targetHeight = h;
 }

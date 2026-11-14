@@ -29,14 +29,10 @@ std::vector<std::optional<GlyphSource>> materialSources(const big::Library& libr
         if (!mtaBytes) continue;
         const res::Resource mta(std::move(*mtaBytes));
         const k3d::Material layerList = k3d::parseMaterial(mta);
-        if (layerList.layers.empty() || layerList.layers[0].className != "SimpleSprite") continue;
-        // Every shipped SimpleSprite .mta has its first layer's TEX key at 0x70.
-        // 0x518C40 selects this layer and calls its texture getter, then reads
-        // that texture's +0x64 font pointer and +0x44/+0x46 dimensions.
-        if (mta.data().size() < 0x74) continue;
-        res::Reader keyReader(mta.data());
-        keyReader.skip(0x70);
-        const u32 textureKey = mta.keyAt(0x70, keyReader.readU32());
+        if (layerList.layers.empty() || !layerList.layers[0].isClass("SimpleSprite")) continue;
+        // 0x518C40 selects the first layer (K3D_material_SimpleSprite, read by 0x4D7FA0) and calls its
+        // texture getter, then reads that texture's +0x64 font pointer and +0x44/+0x46 dimensions.
+        const u32 textureKey = layerList.layers[0].textureSlots[0];
         if (!textureKey) continue;
         auto texBytes = library.read(textureKey);
         if (!texBytes) continue;
