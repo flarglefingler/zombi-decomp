@@ -1,6 +1,6 @@
 # Open traces A: Physics, world, navigation, AI, data (engine/physics, engine/world, engine/navigation, engine/ai, engine/data)
 
-Category A of [open-traces](../open-traces.md): traceable and implementable now. 38 items (76 before Round 3, 53 before Round 4, 50 before Round 5). Size: S about an agent-hour, M a few hours, L a day or more. "Verification" is what the sweep read or grepped, and what check would prove the transcription (a golden against the exe, a census, an emulator run); an entry that says "status not verified" rests on the doc wording only and must be re-checked against the code first.
+Category A of [open-traces](../open-traces.md): traceable and implementable now. 34 rows on 2026-11-14 (76 before Round 3, 53 before Round 4, 50 before Round 5, 38 before the MOTION 2 round of 2026-11-13). Size: S about an agent-hour, M a few hours, L a day or more. "Verification" is what the sweep read or grepped, and what check would prove the transcription (a golden against the exe, a census, an emulator run); an entry that says "status not verified" rests on the doc wording only and must be re-checked against the code first.
 
 | ID | Where | Missing piece | Size | Module | Needs / related | Verification |
 |---|---|---|---|---|---|---|

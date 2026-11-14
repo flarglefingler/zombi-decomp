@@ -274,8 +274,8 @@ void Modifier::boneTranslationSet(u32 boneHash, core::Vec3 t) {
         local = {r[4] * t.y + t.x * r[0] + r[8] * t.z + r[12], r[1] * t.x + r[5] * t.y + r[9] * t.z + r[13],
                  r[2] * t.x + r[6] * t.y + r[10] * t.z + r[14]};
     }
-    // 0x71A890: the local's translation; the owners out of date (+0x64 = 0; +0x65 = 1, [I] read by
-    // the job, not mirrored)
+    // 0x71A890: the local's translation; the owners out of date (+0x64 = 0; +0x65 = 1, which
+    // prepare() reads, 0x637560)
     core::Mat4& l = locals_[size_t(b)];
     l.m[12] = local.x;
     l.m[13] = local.y;

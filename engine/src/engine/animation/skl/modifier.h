@@ -79,7 +79,7 @@ public:
     // SKL_GlobalRotationSet (0x715EA0): the bone's local 3x3 becomes `m` against its parent's world
     // matrix (0x6379F0; a root's, the object's world matrix, 0xB65140) inverted (0x4B0A90): the 3x3
     // of m × P⁻¹ (0x4B0EE0, copied by 0xB62580), its local translation kept, and the owners out of
-    // date (+0x64 = 0; +0x65 = 1, [I] read by the job, not mirrored). Unknown bones are ignored.
+    // date (+0x64 = 0; +0x65 = 1, which prepare() reads, 0x637560). Unknown bones are ignored.
     void globalRotationSet(u32 boneHash, const core::Mat4& m);
     // 0x7165F0: the entire matrix against the parent world matrix, including translation.
     void globalSet(u32 boneHash, const core::Mat4& m);
@@ -87,7 +87,7 @@ public:
     // 0x638D90), the identity (DAT_00DB9218) for an unknown bone.
     core::Mat4 local(u32 boneHash) const;
     // SKL_LocalSet (0x7189E0): the bone's local matrix, the owners out of date (+0x64 = 0; +0x65 = 1,
-    // [I] read by the job, not mirrored). Unknown bones are ignored.
+    // which prepare() reads, 0x637560). Unknown bones are ignored.
     void localSet(u32 boneHash, const core::Mat4& m);
     // Every bone's owner matrix as a read finds them (0x637F50: the buffer skl+0x4C + skl[0x48]·0xC,
     // recomputed first when +0x64 is clear).

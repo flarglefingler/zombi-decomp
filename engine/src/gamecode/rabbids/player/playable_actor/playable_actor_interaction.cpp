@@ -128,7 +128,8 @@ InteractiveTemplate* PlayableActor::currentInteraction() {
 }
 
 bool PlayableActor::canSelectInteraction() {
-    // 0x100DD070 (no DRC app 7: no DRC; behaviours 0x3D and 0x43 aren't mirrored)
+    // 0x100DD070 (no DRC app 7: no DRC); the paired action 0x3D (zd_BehaviourPairedPlayer) or the backpack's 0x43
+    // (zd_BehaviourBackpack) running holds the choice back
     if (isRunning(0x3D) || isRunning(0x43)) return false;
     if (!interactionsAllowed_) return false;
     return currentInteraction() == nullptr;

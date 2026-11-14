@@ -156,7 +156,7 @@ void APPMacroMap::zd_Update(f32 dt) {
             const GameManager* gm = GameManager::instance();
             const GameManager::zd_ShortcutItem* item = gm ? gm->shortcutOfMap(map) : nullptr;
             if (item) {
-                // (The AI director's notices, 0x102E10C0(0x18) and 0x102E1280(0x24, …): [I] not mirrored)
+                // (The telemetry counters' notices, TrackingGlobalManager 0x102E10C0(0x18) and 0x102E1280(0x24, …): [I] not mirrored)
                 if (drc) drc->macroMapTravelClose();  // 0x102ACCF0
                 const u32 state = item->targetMap.key();  // 0x101B1F40 ("GameManager shortcut list")
                 if (Universe* u = Universe::instance()) {

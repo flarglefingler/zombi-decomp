@@ -56,8 +56,9 @@ Lanes L1, L4, L5, L6 and L8 touch disjoint files and can start the same day. L2,
 
 ### 1.4 For the user
 
+- **Update 2026-11-14:** the retail checks are now one walk-through, [retail-checklist.md](retail-checklist.md): 13 sittings in story order, each item with the steps, what to look at, what each outcome means and the ids it settles, plus how to report; the 14 sittings below are its source.
 - One sitting of retail checks: **section 4** groups the 204 live checks into 14 sittings (C-01 to C-14), each with the place, what to do, what to look for and what each outcome means. The two with the most value for the least time are C-07 (the virucide glow and a minimap screenshot: answers five rows and unblocks OT-0137) and C-06 (the walking speed: one stopwatch run settles the `OBJ_PosSetCut` trace that `a-physics-world.md` Round 3 left switched on).
-- Deletable now without a decision: the 52 done rows in the A tables, the 3 retired rows in `c.md`, the 166 rows of `d.md` once its four stale code comments are fixed (section 5).
+- Deletable now without a decision: the 52 done rows in the A tables, the 3 retired rows in `c.md`, the 166 rows of `d.md` once its four stale code comments are fixed (section 5). **Done 2026-11-14** except `d.md`: the 52 rows and the 3 rows are deleted, the stale comments and docs are fixed, the counts are recounted, and `d.md` stays (5.3).
 
 ---
 
@@ -511,6 +512,8 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 
 ## 4. Bucket C: needs a retail check by the user
 
+**Update 2026-11-14:** [retail-checklist.md](retail-checklist.md) replaces this section as the thing to work through (13 sittings by place and save, with the steps, the outcomes and how to report; it also holds OT-1208 and OT-1212 to OT-1217, the known bugs #248, #249 and #257, T348 and the door-persistence check, and records what you confirmed on 2026-11-12 to 2026-11-14 as done). The three retired rows below are deleted from `c.md` and its counts are recounted (208 rows).
+
 The 207 rows of [open-traces/c.md](open-traces/c.md), with the three already retired removed (OT-0860, OT-0842, OT-1198), merged into 14 sittings. The row text holds the exact steps; each sitting here says where to be, what to do, what to look for and what each outcome means. Tick a sitting, then for each row: *same* closes it (delete the C row and the doc text that asked for it), *differs* turns it into an A row with your observation (name the cluster below), *cannot tell* leaves it. The sound sitting is also scripted in [sound_audit/retail-checks.md](sound_audit/retail-checks.md) (R01 to R29). Order for one day: C-07, C-06 and C-01 (30 minutes each, no special save), then the level sittings in the order of your save (C-03, C-04, C-05, C-10, C-09, C-12, C-11, C-13).
 
 | Sitting | Where | Rows |
@@ -642,6 +645,8 @@ Not a retail check, though listed there: OT-0404 (whether the Safe House's scrip
 
 The A tables kept 52 rows whose Verification column says DONE, CLOSED or STALE (or, for OT-0337 and OT-0338, whose twin OT-0402 is done). Verified by checking that every file and symbol the status text cites exists in `engine/src` or `tools` (24 rows cite code, all found; the others close by a traced absence or a census, quoted in the row). Delete the rows and fix the T-row text they came from.
 
+**Done 2026-11-14:** the 52 rows are deleted (48 from `a-player-ui.md`, 2 from `a-enemies-combat.md`, 2 from `a-sound-misc.md`), after reading each row's status; the closure-log stubs OT-0337 and OT-0338 in `a-flow-gpe.md` stay as the log and now say the row is gone. The headings of the six A files and the counts in [open-traces.md](open-traces.md) are recounted from the rows (A 200: S 109, M 68, L 23). The table below stays as the record.
+
 | Row | Status | Closed by (the row's own words, shortened) |
 |---|---|---|
 | OT-0233 | CLOSED | (Round 4): the caller is the player manager's 0x102DC6D0(slot, matrix) (the game flow's start 0x1019D320 through it): with the slot's actor and no ne |
@@ -707,15 +712,17 @@ Rows only partly stale (keep the rest as A): OT-0164 (its 'sorts each mesh parti
 
 | Row | Where | What the comment or text says, and the fact | State |
 |---|---|---|---|
-| OT-0952 | `engine/src/engine/graphics/vfx/par.h:49-50` | `globalColor` / `globalSize` still say `(use not traced)`; they are used (particles.cpp:124-125, :198, :912-915, modifier.cpp:107) | still stale (checked 2026-11-13) |
-| OT-1014 | `engine/src/engine/animation/skl/modifier.cpp:277-278, modifier.h:82, :90` | '+0x65 ... [I] read by the job, not mirrored': `Modifier::prepare()` reads it (0x637560) | still stale |
+| OT-0952 | `engine/src/engine/graphics/vfx/par.h:49-50` | `globalColor` / `globalSize` still say `(use not traced)`; they are used (particles.cpp:124-125, :198, :912-915, modifier.cpp:107) | **fixed 2026-11-14**: `par.h` says what the fields do (the draw, 0x492859; the quad generators' scale, 0x4E6D60) |
+| OT-1014 | `engine/src/engine/animation/skl/modifier.cpp:277-278, modifier.h:82, :90` | '+0x65 ... [I] read by the job, not mirrored': `Modifier::prepare()` reads it (0x637560) | **fixed 2026-11-14**: the three comments say `prepare()` reads +0x65 |
 | OT-1057 | `engine/src/gamecode/rabbids/bunny/bunny_actor.cpp:149-150` | 'only the tuning's armoured zombie sets them, 0x100994A0, [I] not mirrored': `armouredTake` sets them (bunny_actor_specials.cpp:68-70) | **fixed 2026-11-13 (L8)**: the comment is the reset's full list now |
 | OT-1058 | `engine/src/gamecode/rabbids/bunny/bunny_actor.h:22-23, bunny_actor.cpp:250-251` | 'Its loot and serum callbacks and the auto-injector aren't mirrored' and 'the loot's callback ... isn't mirrored': mirrored (bunny_actor_loot.cpp, bunny_actor_virucide.cpp, serum_->beforeDestroy at bunny_actor.cpp:172) | **fixed 2026-11-13 (L8)**: `bunny_actor.h` and `bunny_actor.cpp` say what is mirrored |
-| new | `engine/src/engine/world/wor/objects.cpp:1363` | '(the physics steps, 0xB690A0 / 0xB68FA0 / 0xB68CA0: MOTION isn't implemented)': MOTION is implemented (motion::Modifier at objects.cpp:27, :357-359; roadmap MOTION packages 1-7); the comment can say which step runs where | found by this sweep |
-| new | `engine/src/gamecode/rabbids/player/playable_actor/playable_actor_interaction.cpp:131` | 'behaviours 0x3D and 0x43 aren't mirrored': 0x3D is `zd_BehaviourPairedPlayer` (behaviour_table.cpp:89) and 0x43 is `zd_BehaviourBackpack` (behaviour_backpack.h:8) | found by this sweep |
-| new | `docs/deviations.md T45 (6)` | 'of the player manager's init (0x102DD2B0) only the sound helper on m_LoadingSoundBank': OT-0258 mirrored it whole in `PlayerManager::zd_Init` (2026-11-12) | found by this sweep (doc text) |
+| new | `engine/src/engine/world/wor/objects.cpp:1363` | '(the physics steps, 0xB690A0 / 0xB68FA0 / 0xB68CA0: MOTION isn't implemented)': MOTION is implemented (motion::Modifier at objects.cpp:27, :357-359; roadmap MOTION packages 1-7); the comment can say which step runs where | **fixed 2026-11-14**: it says the physics steps run once a frame in the host's frame, `Physics::update`, 0x647E00(1) |
+| new | `engine/src/gamecode/rabbids/player/playable_actor/playable_actor_interaction.cpp:131` | 'behaviours 0x3D and 0x43 aren't mirrored': 0x3D is `zd_BehaviourPairedPlayer` (behaviour_table.cpp:89) and 0x43 is `zd_BehaviourBackpack` (behaviour_backpack.h:8) | **fixed 2026-11-14**: it names the two behaviours' classes |
+| new | `docs/deviations.md T45 (6)` | 'of the player manager's init (0x102DD2B0) only the sound helper on m_LoadingSoundBank': OT-0258 mirrored it whole in `PlayerManager::zd_Init` (2026-11-12) | **fixed 2026-11-14**: struck through, `PlayerManager::zd_Init` mirrors the init whole |
 
 ### 5.3 `d.md`: the 166 rows
+
+**Update 2026-11-14:** the five claims the spot check could not clear are read: OT-0982 and OT-0983 (the wording "the AI director's notices" stood in T77 and in two code comments; now "the telemetry counters' notices", TrackingGlobalManager), OT-1014 (fixed in code), OT-1051 and OT-1061 (T48 (6) and T76 (4) already strike or correct the claim), OT-1079 (the roadmap's Circus row now strikes the death-line report); also OT-1054 (the "none (T24)" text is gone) and OT-1074 (T90 (8) was stale: struck through, `DoorBlocker::activation` mirrors `0x1016D960`). `d.md` is **not deleted**: 74 of its rows were never spot-checked, and eight say why they were kept or not changed (OT-0969, OT-0981 to OT-0984, OT-0986, OT-1009 and OT-1018, which the sweep did not find clearly stale). Each fixed or verified row's status says so.
 
 Each row says what closed it. A spot check of 92 of them (the quoted stale claim searched for in `docs/` and `engine/src`, automated) found the claim gone in 87 and in the other 5 the phrase belongs to a different, current statement (OT-0982: a later row; OT-1014: the code comment above; OT-1051, OT-1061, OT-1079: the phrase also occurs in `known-bugs.md`, `deviations.md` T76 and `roadmap.md` for other facts). So the file's "doc text fixed" status holds. Once the four still-stale comments (and the three found here) in 5.2 are fixed, and the T90 (6e) / (8) text behind OT-1054 and OT-1074 is re-read (T40 (14), (1g), (2), (3), T45 (7) and T90 (2) are struck through in `deviations.md` today, checked), the whole file can be deleted: its content is this list's history.
 
@@ -732,6 +739,8 @@ Each row says what closed it. A spot check of 92 of them (the quoted stale claim
 - **duplicate** (1): OT-0405
 
 ### 5.4 Retired rows still in `c.md`
+
+**Done 2026-11-14:** the three rows are deleted and the section headings in `c.md` and the table in open-traces.md section 4 are recounted from the rows (208 checks: 12, 45, 28, 23, 12, 11, 22, 2, 16, 37).
 
 OT-0860 and OT-0842 (the arena pistol over the hands after the M13 to M14 ladder capture: the port's, retired 2026-11-12) and OT-1198 (the wake's landing sound, known-bugs #243) are ticked `[x]`; delete the rows. Also the deviations rows that say 'Retired' (T117, T118, T123, T127, T129, T132, T133, T171: OT-0969) are short pointers by design.
 
