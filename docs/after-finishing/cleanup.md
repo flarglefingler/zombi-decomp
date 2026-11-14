@@ -1,6 +1,6 @@
 # Cleanup: an uplift for the code and the docs
 
-[README.md](README.md) has this folder's rules. The idea is the user's (2026-10-17). After the milestone, one pass leaves the code and the docs usable by anyone with some experience in this kind of work, AI or not. It changes how the code is laid out and reads, never what it does: parity with retail stays exactly as it is.
+**The detailed audit and the plan to carry this out are in [cleanup-plan.md](cleanup-plan.md) (2026-11-14): where the two differ (the order of work, naming, tooling), the plan wins.** [README.md](README.md) has this folder's rules. The idea is the user's (2026-10-17). After the milestone, one pass leaves the code and the docs usable by anyone with some experience in this kind of work, AI or not. It changes how the code is laid out and reads, never what it does: parity with retail stays exactly as it is.
 
 ## 0. What changes and what doesn't
 
