@@ -1,6 +1,6 @@
 // ZOMBI --headless <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
 //           [--start x,y,z,yawDeg] [--opening] [--generator] [--no-collision] [--torch] [--sound] [--breath] [--switches] [--anim] [--fields]
-//           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble] [--assist]
+//           [--zombies] [--zombie NAME] [--zreset S] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble] [--assist]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame[,capacityMax]]]
 //           [--drc-level level,frame] [--scanner] [--scanner-channels] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--cctv] [--shortcut id,frame]
@@ -256,7 +256,7 @@ int headlessMain(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: ZOMBI --headless [<Data dir>] [--wog <level state> | world keys] [--input <script>] "
                              "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] "
-                             "[--anim] [--fields] [--sound-sources] [--interact] [--reports] [--player-zombie] [--doors] [--commodes] [--zombies] [--zombie NAME] [--omniscient NAME] [--crit-roll] [--look] [--hud] [--melee] "
+                             "[--anim] [--fields] [--sound-sources] [--interact] [--reports] [--player-zombie] [--doors] [--commodes] [--zombies] [--zombie NAME] [--zreset S] [--omniscient NAME] [--crit-roll] [--look] [--hud] [--melee] "
                              "[--paf type,damage,period] [--give NAME[,clip,reserve]] [--gore]\n");
         return 2;
     }
@@ -368,6 +368,7 @@ int headlessMain(int argc, char** argv) {
         i32 weapon = -1, part = -1, count = 0;
     };
     std::vector<ZPaf> zpafs;
+    std::vector<f32> zresets;  // --zreset START: the nearest zombie's reset at START s, its flags before and after printed
     // --opaf NAME,type,damage,weaponType,start: a paf to the first live object of that name (or key)
     struct OPaf {
         std::string name;
@@ -852,6 +853,8 @@ int headlessMain(int argc, char** argv) {
             }
             zpafs.push_back(z);
             melee = true;
+        } else if (a == "--zreset") {
+            zresets.push_back(f32(std::atof(value().c_str())));
         } else if (a == "--opaf") {
             const std::string v = value();
             const size_t comma = v.find(',');
@@ -3733,6 +3736,13 @@ int headlessMain(int argc, char** argv) {
                         std::printf("%6u %7.3f zpaf type 0x%X dmg %.1f wt %d part %d%s\n", frame, frame * dt, z.type,
                                     z.damage, z.weapon, z.part, sent ? "" : " (no zombie)");
                     }
+            // --zreset: the nearest zombie's reset at the second, its special flags before and after
+            for (const f32 start : zresets)
+                if (frame == u32(std::lround(start / dt))) {
+                    char text[640] = {};
+                    const bool done = player.zombieReset(text, i32(sizeof(text)));
+                    std::printf("%6u %7.3f zreset %s\n", frame, frame * dt, done ? text : "(no zombie)");
+                }
             // --opaf: one paf to the named object (its first live copy in the world's order)
             for (const OPaf& op : opafs)
                 if (frame == u32(std::lround(op.start / dt))) {
