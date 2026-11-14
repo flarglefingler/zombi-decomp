@@ -27,8 +27,7 @@ def read_settings(r):
     if v < 0x13:
         raise ValueError(f"render settings version {v} not supported")
     s["byte0"], s["priority"] = r.u8(), r.u8()          # +0, +1: priority of the parameter groups
-    if v > 0x11:
-        r.u8()                                            # +4
+    s["layer"] = r.u8() if v > 0x11 else 0                # +4: the stacking layer of a volume (0x6ACED0)
     s["viewports"], s["byte3"] = r.u8(), r.u8()           # +2: viewport mask, +3
     s["color9c"], s["ambient"], s["colora4"] = r.u32(), r.u32(), r.u32()
     if v > 0x10:
@@ -125,7 +124,8 @@ def read_post(r):
     p["saturation"] = r.f32() if v > 5 else 1.0           # +0x124: f4_SaturationParams.a
     if v > 0xE: r.f32()                                   # +0x128
     p["refraction_flags"] = r.u32() if v > 0x19 else 0    # +0x16C: 2 REFRACTION_MASK, 8 half size
-    if v > 6: r.skip(12)                                  # +0x190, +0x194, +0x1A0
+    if v > 6:                                             # remanence: +0x190 (alpha weight), +0x194 (blend factor cap, s), +0x1A0
+        p["remanence"] = (r.f32(), r.f32(), r.u32())
     p["noise"] = r.f32() if v > 7 else 0.0                # +0x174: f4_NoiseParams = (n/4, -n/8)
     if v > 0xC: r.skip(16)
     if v > 0xD: r.skip(16)

@@ -747,13 +747,17 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     fu.post[1] = vs.noise * 0.25f;
     fu.post[2] = vs.noise * -0.125f;
     fu.post[3] = vs.remap ? 1.0f : 0.0f;
-    if (vs.vignette && (vs.effects & 0x4000)) {
-        // 0x521DF0
+    // The vignette runs when the effect's bit is set and a texture is (0x521F10: the new one, +0x2CC, or the old one, +0x2D0).
+    // 0x521DF0: with both, the old is samp_VignettingPrevious and ENABLE_VIGNETTING_BLEND blends the two by +0x2D4; with
+    // the old alone it is read as the vignette (the new one gone: the group's target has none); the constants are the same
+    if ((vs.vignette || vs.vignetteOld) && (vs.effects & 0x4000)) {
         f32 lo = vs.vignetteCenter - vs.vignetteWidth;
         f32 range = (vs.vignetteWidth + vs.vignetteCenter) - lo;
+        fu.vignette[0] = vs.vignetteBlend;
         fu.vignette[1] = range == 0 ? 0 : 1.0f / range;
         fu.vignette[2] = range == 0 ? 0 : -(fu.vignette[1] * lo);
         fu.vignette[3] = vs.vignetteStrength;
+        fu.postExtra[0] = vs.vignetteOld && vs.vignette && !debug.noVignetteBlend ? 1.0f : 0.0f;
     }
     for (int i = 0; i < 16; i++)
         for (int c = 0; c < 3; c++) fu.remap[i][c] = vs.remapLut[i][c];

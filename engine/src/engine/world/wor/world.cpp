@@ -86,7 +86,11 @@ PostProcessSettings readPost(res::Reader& r) {
     if (v > 5) p.saturation = r.readF32();
     if (v > 0xE) p.remapMaskDefault = r.readF32();  // +0x128
     if (v > 0x19) p.refractionFlags = r.readU32();  // +0x16C
-    if (v > 6) r.skip(12);
+    if (v > 6) {  // remanence (slot 6): +0x190, +0x194 and +0x1A0 are in the file, +0x198 keeps the constructor's 1 (0x487390)
+        p.remanenceWeight = r.readF32();
+        p.remanenceCap = r.readF32();
+        r.skip(4);  // +0x1A0: copied by the group's blend (0x6A9260), read by no effect traced
+    }
     if (v > 7) p.noise = r.readF32();
     if (v > 0xC) readVec4(r, p.zoomBlur);
     if (v > 0xD) {

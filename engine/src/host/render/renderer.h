@@ -71,6 +71,8 @@ struct DebugSettings {
     bool noSfx = false;          // ZD_NO_SFX=1 skips the forward SplashRabbids draws
     bool noParticles = false;    // ZD_NO_PARTICLES=1 skips the particle draws
     bool noRefraction = false;   // ZD_NO_REFRACTION=1 skips the refraction post effect
+    bool noRemanence = false;    // ZD_NO_REMANENCE=1 skips the remanence post effect
+    bool noVignetteBlend = false;  // ZD_NO_VIGNETTE_BLEND=1 draws the vignette with its new texture alone (before the cross-fade was mirrored)
     bool lightCulling = true;    // ZD_NO_LIGHT_CULL=1 clears it: every light on every pixel
     bool frustumCulling = true;  // ZD_NO_FRUSTUM_CULL=1 clears it: everything drawn
     bool sectors = true;         // ZD_NO_SECTORS=1 clears it: no sector visibility

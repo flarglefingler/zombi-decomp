@@ -24,7 +24,7 @@ struct FrameUniforms {
                        // z: the AO switch (view +0x2E68), w: its contrast (+0x2E6C)
     float4 post;       // x: saturation (f4_SaturationParams.a), yz: f4_NoiseParams.xy, w: 1 = colour remap
     float4 noiseTransform;  // noise UV scale xy, offset zw
-    float4 vignette;   // f4_VignettingParams: y, z alpha scale/offset, w strength (0 = off)
+    float4 vignette;   // f4_VignettingParams: x the blend factor between the two textures, y, z alpha scale/offset, w strength (0 = off)
     float4 bloom;      // x: 1 = ENABLE_BLOOM, y: 1 = ENABLE_LENSFLARE, z: 1 = ENABLE_BLOOM_DEPTH_FOG
     float4 chromatic;  // chromaticAberrationParams: x green scale, y blue scale about the centre;
                        // z: 1 = in its own last pass; w: 1 = on
@@ -52,6 +52,7 @@ struct FrameUniforms {
     float4 zBufferParam;  // ps_ZBufferParam.f4_NearFarParam: view depth = x / (depth - y) (ReadGBuffer.h linearZ)
     float4 mask;       // the PostProcessMask's readers: x COLOREMAP_USE_MASK (the remap and the desaturation read r),
                        // y BOXBLUR_USE_MASK (g), z FULLSCREENCOLOR_USE_MASK (b); w: 1 = the fullscreen colour is left out
+    float4 postExtra;  // x: ENABLE_VIGNETTING_BLEND (samp_VignettingPrevious is read), y: ENABLE_REMANENCE (samp_Remanence)
 };
 
 struct DrawUniforms {

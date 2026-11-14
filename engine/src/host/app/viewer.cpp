@@ -6,7 +6,7 @@
 //         [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--fov degrees]
 //         [--play --display 1] (capture the GamePad's camera and FIRe players)
 //         [--frames N] [--time seconds] [--path "x,y,z,yaw,pitch;x,y,z,yaw,pitch"] [--replay cameras.txt]
-//         [--play [--play-input script] [--play-shots N] [--play-start x,y,z,yawDeg]
+//         [--play [--play-input script] [--play-shots N] [--play-history K] [--play-start x,y,z,yawDeg]
 //          [--play-give weapon[,clip,reserve]] [--play-give-item type,count] [--play-profile rebirth|new]
 //          [--play-weather 0|1|2] (weather script call at play start, for captures)
 //          [--play-paf type,damage,period]
@@ -917,6 +917,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     bool play = false;      // --play: start as the player
     std::string playInput;  // --play-input (or ZD_PLAY_INPUT): a scripted input for --screenshot
     u32 playShots = 0;      // --play-shots N: with --screenshot, every Nth frame of the script
+    u32 playHistory = 0;    // --play-history K: the last K frames of the script are rendered (the first K-1 thrown away), the
+                            // last one the screenshot: the effects that keep the frames before (the remanence) have them
     std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (the headless mode's --start)
     struct PlayTeleport { f32 time, x, y, z, yaw; bool camera = false; };
     struct PlayLoad { f32 time; std::string state; };
@@ -1026,6 +1028,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         else if (a == "--play") play = true;
         else if (a == "--play-input") playInput = value();
         else if (a == "--play-shots") playShots = u32(std::max(1, std::atoi(value().c_str())));
+        else if (a == "--play-history") playHistory = u32(std::max(1, std::atoi(value().c_str())));
         else if (a == "--play-start") playStart = value();
         else if (a == "--play-teleport" || a == "--play-fly-to") {
             PlayTeleport t{};
@@ -1683,6 +1686,20 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 if (!renderer.renderSequenceToPngs(shots, width, height, paths, tick)) return 1;
                 LOG_INFO("wrote %zu frames to %s_NNN.png", paths.size(), stem.c_str());
                 return 0;
+            }
+            if (playHistory > 1 && inputs.size() >= playHistory) {
+                // The last K frames rendered, as the window would: the first K-1 are drawn and let go (no paths), so the post
+                // chain's history (the remanence's accumulation buffer) is what K frames of the run make it
+                while (played + (playHistory - 1) < inputs.size()) playFrame();
+                std::vector<render::Camera> history(playHistory - 1, pcPlayerCamera(player, captureDisplay == 2 ? 0 : captureDisplay));
+                showPlayer();
+                auto tick = [&](size_t i) {
+                    if (i == 0) return;
+                    playFrame();
+                    showPlayer();
+                    history[i] = pcPlayerCamera(player, captureDisplay == 2 ? 0 : captureDisplay);
+                };
+                if (!renderer.renderSequenceToPngs(history, width, height, {}, tick)) return 1;
             }
             while (played < inputs.size()) playFrame();
             camera = pcPlayerCamera(player, captureDisplay == 2 ? 0 : captureDisplay);
