@@ -32,6 +32,10 @@ public:
     virtual void zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const = 0;
     // vt+0x64: 0xBB4AB0 -> 0xBB81F0, whether the pad has its player-slot registration.
     virtual bool zd_PadInUse(i32 pad) const = 0;
+    // [I] Not the exe's (T356): whether the pad is the device the player last used, which decides
+    // the movies' glyph set while a pad is connected; true for a connected pad until the keyboard or
+    // the mouse is used, and again once the pad is.
+    virtual bool zd_PadLastUsed(i32 pad) const = 0;
     // vt+0xA0 / +0xA4 / +0xA8: 0xBB4960 / 0xBB4820 / 0xBB48C0, LyN button masks.
     virtual bool zd_PadHeld(i32 pad, u32 mask) const = 0;
     virtual bool zd_PadJustPressed(i32 pad, u32 mask) const = 0;

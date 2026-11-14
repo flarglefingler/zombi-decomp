@@ -118,6 +118,9 @@ void PlayerManager::controllerRenew() {
     // before the next actor; before this, the zones those resets forgot stayed taken for good
     // (nine a reinit, 128 in all: docs/known-bugs.md, the mouse on the GamePad's screen)
     touch_ = zd_Touch{};
+    // The constructor (0x10196727) sets the platform sent (+0x2C5C) and the forced resend (+0x2C60)
+    // to -1: the new controller's first update (0x101990B0) sends the platform to the movies again
+    lastPlatform_ = platformForced_ = -1;
     actionSetSet(0);  // 0x10196A90(0)
 }
 

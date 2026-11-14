@@ -501,7 +501,8 @@ public:
     // The controller's update (vt+0x3C, 0x10197FE0) starts with 0x101990B0: the platform the
     // movies' buttons are drawn for, sent to the ten players with setInitalizeEvent when it
     // changed (+0x2C5C, −1 at first) or is forced (+0x2C60): 0 for the keyboard; a pad's glyph set
-    // + 1 while a pad is used
+    // + 1 while a pad is used, [I] and the last device used (docs/deviations.md T356). The menu's
+    // controller calls it too (MainMenu: as the start screen is entered, and each update)
     void initializeEventSend();
     // +0x2C5C: the platform the movies' buttons were last drawn for (0 the keyboard)
     i32 platform() const { return lastPlatform_; }

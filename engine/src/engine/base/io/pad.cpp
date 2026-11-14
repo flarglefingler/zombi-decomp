@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "io/input.h"
+#include "io/last_device.h"
 
 namespace io {
 namespace {
@@ -46,15 +47,17 @@ bool held(const Input& in, i32 pad, u32 mask) {
     return value(state(in, pad), mask) >= 30;
 }
 
-f32 axis(i16 v, i32 stick) {
+f32 axis(i16 v, i32 stick) { return padAxis(v, stick); }
+
+}  // namespace
+
+f32 padAxis(i16 v, i32 stick) {
     // 0x567110 / 0x56E360 / 0x56F610: a per-axis dead zone, no edge rescaling. The saturation
     // is 1; sThumb / 32768 never passes it except at -32768, already exactly -1.
     const f32 f = f32(v) / 32768.0f;
     const f32 dead = f32(stick == 0 ? 7849 : 8689) / 32768.0f;
     return std::fabs(f) < dead ? 0.0f : std::clamp(f, -1.0f, 1.0f);
 }
-
-}  // namespace
 
 i32 PadInterface::zd_XboxPadIndex() const {
     // io::Interface vt+0x20 -> 0xBA09D0 checks pad 0.
@@ -83,6 +86,11 @@ void PadInterface::zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const {
     const f32 length = std::sqrt(x * x + y * y);
     if (length > 1.0f) x /= length, y /= length;
     *out = {x, y, 0};
+}
+
+bool PadInterface::zd_PadLastUsed(i32 pad) const {
+    // [I] T356: a connected pad is the device in hand until the keyboard or the mouse is used
+    return zd_PadExists(pad) && zd_LastDevice() != LastDevice::Keyboard;
 }
 
 bool PadInterface::zd_PadInUse(i32 pad) const {

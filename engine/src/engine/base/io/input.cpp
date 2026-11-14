@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "io/last_device.h"
+
 namespace io {
 
 void zd_PointerInWindow(f32 cursorX, f32 cursorY, i32 windowWidth, i32 windowHeight, f32& x, f32& y) {
@@ -25,6 +27,7 @@ Input g_previous;  // the last frame's, for the just-pressed and just-released t
 void set(const Input& input) {
     g_previous = g_input;
     g_input = input;
+    zd_LastDeviceUpdate(g_previous, g_input);  // [I] T356
 }
 
 const Input& current() { return g_input; }
