@@ -111,6 +111,15 @@ public:
     // Added by the level's load and waiting for its turn of the init walk (wor::Objects::levelInitStep;
     // the exe's object flag 0x10 until 0x601E90 inits it); not applied until then [I]
     bool zd_initPending = false;
+    // Its reset (0x632250 -> model vt+0x10) made by the level's init walk, its init (model vt+0x14, `0x6E9680`, which
+    // reads the save's records) not yet: wor::Objects::levelInitFinish ends it. The exe's commit slices its objects'
+    // init over frames as well (`0x60D9F0`, 5 ms: per object `0x6E9680`, then `0x63DB30(0x101)`), and the object pass
+    // runs between them; whether its test (`0x602FE0`: the pause bits, `+0x18 & 0x4000000` without `0x400000`) keeps
+    // an object whose init hasn't come out of that pass isn't traced. Here the asynchronous commit's frames ran it:
+    // a door applied before its init updated with its locks as the reset left them, saved that default state over
+    // its record in its first update, and read the default back at its init (docs/gpe/doors.md 11.8). Not applied
+    // until the load's init ends [I].
+    bool zd_initFinishPending = false;
     // [I] The world's order of the objects it took in (wor::Objects::add, from 1), and the one being
     // applied in the object pass when this one came in (0 none: the universe, the worlds' modifiers,
     // the callbacks, a load), which an area change's unload follows to the copies a dropped object

@@ -918,6 +918,13 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     struct PlayTeleport { f32 time, x, y, z, yaw; bool camera = false; };
     struct PlayLoad { f32 time; std::string state; };
     std::vector<PlayLoad> playLoads;  // --play-load T,state: a level state loaded at T s (the loops of the memory checks)
+    // --front-end-play-area-change FRAME,STATE,MAP: the headless mode's --area-change in the window's frames: the
+    // snapshot and the game flow's level change an airlock or the macro map makes (zd_TestAreaChange), at that frame
+    // of the script; --front-end-play-bed FRAME,OBJECT: a bed's use (--bed-use), the save it makes included
+    struct PlayAreaChange { u32 frame; std::string state; i32 map; };
+    struct PlayBed { u32 frame; std::string object; };
+    std::vector<PlayAreaChange> playAreaChanges;
+    std::vector<PlayBed> playBeds;
     std::vector<PlayTeleport> playTeleports;  // --play-teleport T,x,y,z,yawDeg (the headless mode's --teleport)
     std::string playGive;   // --play-give weapon (the headless mode's --give)
     std::vector<std::pair<i32, i32>> playGiveItems;  // --play-give-item type,count (the headless mode's --give-item)
@@ -1037,6 +1044,31 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             l.time = std::strtof(v.c_str(), nullptr);
             l.state = v.substr(comma + 1);
             playLoads.push_back(l);
+        }
+        else if (a == "--front-end-play-area-change") {
+            PlayAreaChange c{};
+            const std::string v = value();
+            const size_t first = v.find(','), second = v.rfind(',');
+            if (first == std::string::npos || second == first) {
+                LOG_ERROR("--front-end-play-area-change needs FRAME,STATE,MAP");
+                return 2;
+            }
+            c.frame = u32(std::strtoul(v.c_str(), nullptr, 10));
+            c.state = v.substr(first + 1, second - first - 1);
+            c.map = i32(std::strtol(v.c_str() + second + 1, nullptr, 10));
+            playAreaChanges.push_back(c);
+        }
+        else if (a == "--front-end-play-bed") {
+            PlayBed b{};
+            const std::string v = value();
+            const size_t comma = v.find(',');
+            if (comma == std::string::npos) {
+                LOG_ERROR("--front-end-play-bed needs FRAME,OBJECT");
+                return 2;
+            }
+            b.frame = u32(std::strtoul(v.c_str(), nullptr, 10));
+            b.object = v.substr(comma + 1);
+            playBeds.push_back(b);
         }
         else if (a == "--play-give") playGive = value();
         else if (a == "--play-weather") {
@@ -1882,6 +1914,20 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     target.position = {t.x, t.y, t.z};
                     target.yaw = t.yaw * kDegToRad;
                     playState.player->teleport(cameraStart(target));
+                }
+            for (const PlayAreaChange& c : playAreaChanges)
+                if (frame == c.frame) {
+                    const u32 key = findByName(library, c.state, ".wog");
+                    const bool done = key && playState.player->testAreaChange(key, c.map);
+                    say(core::format("front-end-play frame %u area change %s map %d: %s", frame, c.state.c_str(), c.map,
+                                     done ? "done" : "not in play"));
+                }
+            for (const PlayBed& b : playBeds)
+                if (frame == b.frame) {
+                    const u32 key = findByName(library, b.object, ".obj");
+                    const bool done = key && playState.player->bedUse(key);
+                    say(core::format("front-end-play frame %u bed use %s: %s", frame, b.object.c_str(),
+                                     done ? "done" : "refused"));
                 }
             // (the window's frame is an autorelease pool around its update and its render, platform/sdl/app.mm: what a
             // load's uploads autorelease goes at the end of the frame, not at the end of the run)

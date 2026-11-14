@@ -484,7 +484,10 @@ void Objects::initialise(obj::GameObject& o, bool deferInit) {
         if (deferInit) m->initReset();
         else m->init();
     }
-    if (deferInit) levelInitFinishes_.push_back(o.zd_serial);
+    if (deferInit) {
+        levelInitFinishes_.push_back(o.zd_serial);
+        o.zd_initFinishPending = true;
+    }
     // 0x632250 calls 0x632D10 to recompute the rendered bit from control +0x20,
     // then queues the initial state flags; 0x610AE0 flushes them through 0x63DB30.
     // The sniper sight's file has +0x40 set while +0x20 is clear: it must start hidden,
@@ -551,6 +554,9 @@ void Objects::levelInitFinish() {
         if (object && !object->destroyed)
             for (const auto& modifier : object->modifiers()) modifier->initFinish();
     }
+    // (every object of the load is applied from here: the objects pass runs after the whole init)
+    for (u64 serial : pending)
+        if (obj::GameObject* object = loadedObjectBySerial(serial)) object->zd_initFinishPending = false;
 }
 
 void Objects::levelInit(obj::GameObject& o) {
@@ -1276,7 +1282,8 @@ void Objects::worldFrameEnd() {
 }
 
 bool Objects::zd_ObjectActive(const obj::GameObject& o) const {
-    if (o.zd_appliedByOwner || o.destroyed || o.zd_initPending || (o.flags & 0x300000u)) return false;
+    if (o.zd_appliedByOwner || o.destroyed || o.zd_initPending || o.zd_initFinishPending || (o.flags & 0x300000u))
+        return false;
     return sectorsActive(o.sectors, o.control) && (o.control & obj::GameObject::kControlApplied) &&
            !(o.control & 0x20000000u);
 }
@@ -1306,8 +1313,8 @@ void Objects::pass(f32 dt, bool loadingSession) {
     auto applies = [this](obj::GameObject& o) {
         if (o.zd_appliedByOwner || o.destroyed || (o.flags & 0x300000u)) return false;
         // [I] Not before its init: the asynchronous load's walk runs in slices between the passes
-        // (docs/deviations.md T22)
-        if (o.zd_initPending) return false;
+        // (docs/deviations.md T22), and not before the end of the load's init either (zd_initFinishPending)
+        if (o.zd_initPending || o.zd_initFinishPending) return false;
         const bool sectorActive = sectorsActive(o.sectors, o.control);
         const bool wasInactive = (o.flags & 0x10000u) != 0;
         if (sectorActive != !wasInactive) {
