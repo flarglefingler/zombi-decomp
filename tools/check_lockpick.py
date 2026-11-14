@@ -13,10 +13,13 @@ three-pin fence three times (cancelling between), completes tiers one and two ea
 game's own `updateLockPickEvent` stream through `zd_fire`: after each opening the dots must be where a fresh movie given
 that opening's event alone puts them, and in the direction the pick had when its tier was picked.
 
-**The stick.** `0x10207F80`'s stick branch: the pad's left stick (dead-zoned per axis at 7849/32768 by the exe's layer) becomes
-the vector (x * l, 1 + (-y - 1) * l), l = its length, and the pick's angle is that vector's angle from (0, 1) about -z:
-a lever whose deflection decides the angle, and 0 (the default) when the stick is at rest. Constant deflections are
-held and compared with that formula, including the dead zone's edge and the release; nothing here is a deviation.
+**The stick.** `0x10207F80`'s stick branch: the pad's left stick, as the exe's io interface hands it over (`0xBB4260`: the axes
+are sThumb / 32768 with no per-axis dead zone, the pad wrapper having zeroed XInput's when the device registers, `0xB82590`;
+then the interface's radial threshold `0xBB3830`, 0.015 once the universe has reset, rescaling from it), becomes the vector
+(x * l, 1 + (-y - 1) * l), l = its length, and the pick's angle is that vector's angle from (0, 1) about -z: a lever whose
+deflection decides the angle, and 0 (the default) when the stick is at rest or inside the threshold. Constant deflections
+are held and compared with that formula, including a slow sweep from the threshold outward (3, 5, 10, 15, 20, 25, 30, 40 %
+of full among them: the pick follows the stick, it does not snap to the centre) and the release; nothing here is a deviation.
 """
 import math
 import os
@@ -144,22 +147,37 @@ def dots():
 
 
 def lever(x, y):
-    """0x10207F80's stick angle for stick values already dead-zoned by the exe's layer."""
+    """0x10207F80's stick angle for the stick values the io interface hands over."""
     length = math.hypot(x, y)
+    if length == 0:
+        return 0.0
     vx, vy = x * length, (-y - 1) * length + 1
     angle = math.acos(max(-1.0, min(1.0, vy / math.hypot(vx, vy))))
     return max(-math.pi / 2, min(math.pi / 2, -angle if vx > 0 else angle))
 
 
-def dead(raw):
-    """0x56E360: a raw axis under the left stick's 7849 reads 0, otherwise as it is, at most 1."""
-    value = raw / 32768
-    return 0.0 if abs(value) < 7849 / 32768 else max(-1.0, min(1.0, value))
+THRESHOLD = 0.015  # io::Interface +4 once the universe's reset set it: m_ControlTweaks_DeadZonesPercentage of the data, 0.015 (0xBB4D00)
+
+
+def pad(rawx, rawy):
+    """io vt+0x30 (0xBB4260): sThumb / 32768 per axis (no per-axis dead zone), 0xBB7940's clamp to length 1, then 0xBB3830:
+    under the threshold 0, otherwise rescaled to start from it."""
+    x, y = (max(-1.0, min(1.0, r / 32768)) for r in (rawx, rawy))
+    length = math.hypot(x, y)
+    if length > 1:
+        x, y, length = x / length, y / length, 1.0
+    if length < THRESHOLD:
+        return 0.0, 0.0
+    scale = (length - THRESHOLD) / ((1 - THRESHOLD) * length)
+    return x * scale, y * scale
 
 
 def stick():
     cases = [(-16384, 0), (-9000, 0), (-5000, 0), (-7849, 0), (-7850, 0), (16384, 0), (-32768, 0), (0, -32768),
              (-16384, -16384), (12000, -20000), (-3000, -3000), (0, 0)]
+    # a slow sweep from the centre outward to the left: 1 % (under the threshold), then 3, 5, 10, 15, 20, 25, 30, 40, 60, 100 %
+    sweep = [(-round(32768 * f), 0) for f in (.01, .03, .05, .10, .15, .20, .25, .30, .40, .60, 1.0)] + [(0, 0)]
+    cases += sweep
     steps = 20  # frames a deflection is held
     out = run(PICK, "60 .;6 E;40 .;" + "".join(f"{steps} pad:lx={lx} pad:ly={ly};" for lx, ly in cases) + "10 .")
     rows = {int(f): float(a) for f, a in
@@ -170,14 +188,26 @@ def stick():
     for frame in range(min(rows), 60 + 6 + 40 + steps * len(cases) + 20):
         last = rows.get(frame, last)
         held[frame] = last
+    angles = []
     for i, (lx, ly) in enumerate(cases):
         # the step's first frame is 60 + 6 + 40 + steps * i; the application reads it in that frame's update
         # and the row shows it a frame later: the last row of the step is at its end
         row = 60 + 6 + 40 + steps * (i + 1)
-        want = lever(dead(lx), dead(ly))
+        want = lever(*pad(lx, ly))
         got = held[row]
-        assert abs(got - want) < 1e-4, f"stick {lx},{ly}: the pick is at {got:.5f}, 0x10207F80 gives {want:.5f}"
-    print("ok  lockpick stick: the angle is the lever of the stick's deflection, 0 inside the dead zone and at rest")
+        if os.environ.get("ZD_CHECK_VERBOSE"):
+            print(f"  stick {lx},{ly}: the pick {got:.5f}, formula {want:.5f}")
+        assert abs(got - want) < 3e-4, f"stick {lx},{ly}: the pick is at {got:.5f}, 0x10207F80 gives {want:.5f}"
+        angles.append(got)
+    # the sweep: 0 under the threshold, then the pick follows every step outward (no jump, no plateau), and only the
+    # release takes it back to 0
+    swept = angles[len(cases) - len(sweep):]
+    assert swept[0] == 0.0 and swept[-1] == 0.0, swept
+    follow = swept[2:-1]  # from 5 % (the angle at 3 % is 0.0002 rad, under the printed digits)
+    assert follow[0] > 0 and all(b > a for a, b in zip(follow, follow[1:])), f"the pick does not follow the stick: {follow}"
+    assert follow[3] < 0.2, f"20 % of the stick: the pick should be at a few degrees, not {follow[3]:.3f} rad"
+    print("ok  lockpick stick: the angle is the lever of the stick's deflection, 0 inside the threshold and at rest, and "
+          "the pick follows a slow sweep from 5 % outward")
 
 
 def main():

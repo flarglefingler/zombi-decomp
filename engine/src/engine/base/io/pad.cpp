@@ -46,12 +46,15 @@ bool held(const Input& in, i32 pad, u32 mask) {
     return value(state(in, pad), mask) >= 30;
 }
 
-f32 axis(i16 v, i32 stick) {
-    // 0x567110 / 0x56E360 / 0x56F610: a per-axis dead zone, no edge rescaling. The saturation
+f32 axis(i16 v) {
+    // 0x56E360 / 0x56F610 with the XInput pad's per-axis dead zone and saturation as the game
+    // leaves them: 0x567110 sets 7849 / 32768 (left) and 8689 / 32768 (right), but the pad
+    // wrapper made when the device registers (0xB82590, the listener 0x552F00 calls) sets both
+    // sticks' dead zone to (0, 0) through the pad's vt+0x74 (0x568330) and the saturation to
+    // (1, 1) through vt+0x84 (0x568370). So an axis is sThumb / 32768, and the dead zone is the
+    // io interface's radial threshold (0xBB3830, in PadInterface::zd_PadStick). The saturation
     // is 1; sThumb / 32768 never passes it except at -32768, already exactly -1.
-    const f32 f = f32(v) / 32768.0f;
-    const f32 dead = f32(stick == 0 ? 7849 : 8689) / 32768.0f;
-    return std::fabs(f) < dead ? 0.0f : std::clamp(f, -1.0f, 1.0f);
+    return std::clamp(f32(v) / 32768.0f, -1.0f, 1.0f);
 }
 
 }  // namespace
@@ -77,11 +80,24 @@ void PadInterface::zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const {
         return;
     }
     if (stick != 0 && stick != 1) return;
-    f32 x = axis(stick == 0 ? p->thumbLX : p->thumbRX, stick);
-    f32 y = axis(stick == 0 ? p->thumbLY : p->thumbRY, stick);
+    f32 x = axis(stick == 0 ? p->thumbLX : p->thumbRX);
+    f32 y = axis(stick == 0 ? p->thumbLY : p->thumbRY);
     // 0xBB7940: radial dead zone is zero; only vectors longer than one are scaled to one.
-    const f32 length = std::sqrt(x * x + y * y);
+    f32 length = std::sqrt(x * x + y * y);
     if (length > 1.0f) x /= length, y /= length;
+    // io vt+0x30 (0xBB4260, the call the gamecode makes) then passes the vector through 0xBB3830
+    // with the interface's threshold (+4: 0.1 from 0xBA0790 until the universe's reset sets it to
+    // m_ControlTweaks_DeadZonesPercentage, 0.015): a shorter vector reads 0, a longer one is
+    // rescaled to start from the threshold, (length - t) / ((1 - t) * length), one at most.
+    length = std::sqrt(x * x + y * y);  // 0xBB4BF0
+    if (deadZone_ > length) {
+        x = y = 0.0f;
+    } else if (length <= 1.0f) {
+        const f32 scale = (length - deadZone_) / ((1.0f - deadZone_) * length);
+        x *= scale, y *= scale;
+    } else {
+        x /= length, y /= length;
+    }
     *out = {x, y, 0};
 }
 
