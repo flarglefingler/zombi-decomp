@@ -18,7 +18,7 @@ Keep it cheap: a sentence per item is plenty. For each ticked item say **same**,
 
 **From our port** (only when an item asks you to compare, or something goes wrong in it):
 
-- A screenshot **with the frame overlay on**: open the console and type `dev_overlay "info,profiler"` (or `dev_overlay 3`), see [devconsole.md](devconsole.md), The overlay. It prints the build, the player and world state, the frame times and the last warnings over the picture. `dev_overlay 0` switches it off. Name the same place as in retail.
+- A screenshot **with the status overlay on**: start ZOMBI with `ZD_OVERLAY=1` in the environment (see [engine.md](engine.md), The status overlay). It prints the build, the frame rate, the level and the player's position, angle and state over the picture. Name the same place as in retail.
 - For a freeze, a soft lock or a wrong sound, start the window from a terminal with the trace switch the item names and send the file it writes (details in [engine.md](engine.md)):
   - `ZD_LOOT_TRACE=1 ZOMBI > /tmp/loot-trace.txt` for anything with looting (the loot kneel with no screen).
   - `ZD_DOOR_SAVE_TRACE=1 ZOMBI 2> doors.txt` for doors that come up locked or with a changed code after Continue (it prints every door record read and written, with the map).
