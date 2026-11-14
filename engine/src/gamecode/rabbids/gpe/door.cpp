@@ -803,6 +803,10 @@ void Door::locksOff() {
         l.onSet(false);
         l.enableSet(0);
     }
+    // 0x10155FC8: the door's record is written here, at once (0x101BFB20), not at the next update's comparison of the
+    // locks' mask: a door scanned with the door hacking device, or opened by a script, whose update doesn't come
+    // before its state is left must still be saved unlocked
+    saveRecord();
 }
 
 f32 Door::damageNeeded() const {
