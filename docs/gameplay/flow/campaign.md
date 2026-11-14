@@ -204,6 +204,8 @@ Retail check: die in the arena during the second or third wave, then play it aga
 cage, the confiscation and the first wave start over, and the zombies of the three raised rooms
 drop into the arena as on the first visit.
 
+**The revisit (2026-11-14) [V DLL/data/run].** Until mission 15 starts (it needs mission 18, the seven letters, validated: `LD_MissionObj_SEQ`, sequence 1) the church's airlocks and loading objects pick the mission-14 states (`M14_ChurchSewerSASS`, `M14_ChurchSewerSASStoChurchSewer`, ...: the keys' last entry whose mission is done), which load the arena's `MBrkLnCh_M14_SaveYourArse_LD` and `_SND` worlds again. `SEQSAV_Kill_M14_Activator`'s saved sequence is what shuts the arena down there (its `m_Skip` applies `SEQSAV_Kill_M14`, which turns off the public's throws, the crowd's reactions, the Prepper's "bag" talk, the cages' scripts and the waves); the port saved it in the wrong form until 2026-11-14 and the arena restarted as the player came near (the Prepper's talk, the waves' zombies; [saves.md](saves.md), Sequencer records, `sequencer_save`). The arena's ambient crowd (`SND_Crowd01..04`, `SND_Trashes01..04`, `SND_BellChurchArena`) is applied by those states and not switched off by `SEQSAV_Kill_M14` (retail check 10.6).
+
 Nightmare death-to-title and the dark Safe House are checked by `nightmare_death`
 ([death](death.md), Nightmare death route). The ladder knock-out and the Nightmare chute's blackout and blur are implemented and checked ([video](../../formats/video.md)); open follow-up: John Doe returning after Supermarket/save-load. The scanner's retained
 green corpse channels are original PC behavior ([known bug 216](../../known-bugs.md)); the

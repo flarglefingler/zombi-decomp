@@ -668,6 +668,11 @@ Needs: M13/M14: the Circus (`M14_ChurchCircustoChurchCatacombs` for the church a
   Look at: every wave waking; no zombie at the two spawners (the kit lacks the family).
   Same: close those rows. Differs: a handoff in the horde code or the spawner's applied family.
 
+- [ ] **10.6 Back at the church between the Circus and mission 15: the crowd and the Prepper.** Settles the 2026-11-14 report (saves.md, Sequencer records).
+  Do: finish the Circus (take the bag, leave), then before mission 15 starts (the seven letters, mission 18, not finished) go back to the church by the Safe House subway's church airlock or the macro map's shortcut; walk to the trap ladder and the arena's entrance, and into the arena.
+  Look at: (a) whether the crowd of the arena (a murmur and shouts, thrown bottles: `Amb_Sfx_ChurchArena_Crowd`, `Amb_Sfx_TrashesThrow`) is audible from the sewer, at the ladder and in the arena; (b) whether the Prepper talks as if you had just taken the bag ("I don't know how the hell you got out of there alive", "There's a shitload of gear past that door"); (c) whether any wave or cage starts again.
+  Same: (b) and (c) never happen (ours: the arena's scripts are off, `SEQSAV_Kill_M14`) and (a): note what you hear and where, to settle whether the crowd's emitters are left on in retail's mission 14 states (ours: they are). Differs: (a) silent in retail: send where you stood; (b) or (c) happen in retail: the Kill sequencer's apply is wrong.
+
 ---
 
 ## Sitting 11. M15 Front Gates yard, the bunker's vault and the Palace (25 min)

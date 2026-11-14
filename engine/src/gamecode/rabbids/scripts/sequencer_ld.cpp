@@ -174,7 +174,13 @@ void Sequencer_LD::completeAll(bool save) {
     // 0x10248A70
     for (Sequence& s : sequences_) s.complete = true;
     allComplete_ = true;
-    if (save) saveRecord();
+    // 0x10248A70 writes the record (0x101C0190) only when the sequencer is saved as a whole (+0x43: m_Save without
+    // m_Reinit) as well as on change (+0x78: that, or any sequence's m_Save). A sequencer whose own m_Save is off keeps
+    // what its saved sequences' executions wrote (execute: `complete` clear and the details' bits), which the restore
+    // (0x10248CA0) marks complete each with its own m_Skip; a whole-sequencer `complete` runs only the sequencer's
+    // bypass lists. 173 of the data's 789 sequencers are saved by sequence only (docs/gameplay/flow/saves.md,
+    // Sequencer records); until 2026-11-14 the record was written `complete` for them too.
+    if (save && saveOnChange_ && save_) saveRecord();
     sequenceLog(*this, -1, false);
     if (deactivateObject_)
         g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
