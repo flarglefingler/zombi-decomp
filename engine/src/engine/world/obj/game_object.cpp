@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 
+#include "core/nan_trace.h"
 #include "mth/matrix.h"
 #include "wor/objects.h"
 
@@ -93,6 +94,7 @@ void GameObject::zd_MatrixSetM44(const core::Mat4* m) {
 }
 
 void GameObject::zd_HierarchyMatrixSet(const core::Mat4& world) {
+    core::nanTraceCheck("GameObject matrix", world.m, 16);
     matrix = world;
     // 0x62F880 -> 0x62F3F0(0): pending flag 2, the object queued for the flush (0x60CEB0).
     if (inWorld_) world_.changed(*this, 2);
