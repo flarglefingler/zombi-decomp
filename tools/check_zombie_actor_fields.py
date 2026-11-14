@@ -10,20 +10,24 @@
              manager and destroyed when its object stops applying. The stuck zombie under the supermarket's
              shutter (Spawn_Mission_02UnderRideau) is killed at 10 s and its object stops applying a frame later:
              its spawner (CB_SpawnedObjDestroyed) goes to status 2 within a few frames; it never did before.
-  phases     m_ScriptPhases (+0x5C4): the data's own list (Zombie_Actor.reflx: one phase, stance 0) is the actor's from
-             its creation and only the spawner's take replaces it. The previous survivor's infected zombie takes
-             no tuning, so it keeps it: its brain's phase counter is 1 once it has run (the scripted move,
-             behaviour 0x23, at its first update), where the earlier port, which started the list empty, kept 0.
+  loot       the take's hanged-body and offset blocks (0x100994A0): the supermarket's hanged corpse has its loot
+             callbacks' saved actions at the water search's 0x1000027 / 0x1000028 until the head is cut (then
+             0x1000008 / 0x1000009), and the Bunker's SPW_ZombieDeadScreen zombies carry m_Offset (1.25 up) as the
+             callbacks' m_PositionGlobal (`--loot-callbacks`).
+  (the infected former survivor's data phase and its name tag: tools/check_infected_survivor.py)
 Uses the installed game Data and temporary save/config folders; nothing enters the repo.
 """
 
+import os
 from pathlib import Path
 import re
-import shutil
 import sys
 import tempfile
 
 from check_saves import run
+
+# The hanged corpse's look and the arms' idle fidgets draw from the gamecode's random table (check_hanged_loot.py)
+os.environ["ZD_NO_IDLE_VARIATIONS"] = "1"
 
 # (name, ZOMBI arguments, the flag that is set before the reset and clear after)
 RESETS = [
@@ -75,30 +79,33 @@ def check_corpse(folder):
           f"its spawner's status 2 at {gone[0]}")
 
 
-def check_phases(folder):
-    seed = folder / "infected"
-    death = run(seed, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--start", "-11,-14.278,60.92,180",
-                "--paf", "0x1008001,1000,2", "--input", "500 .;2 Enter;75 .", "--every", "1000", "--flow")
-    assert "recorded (infected)" in death, "the death did not leave an infected former survivor"
-    back = folder / "back"
-    shutil.copytree(seed, back)
-    log = run(back, "--continue", "0", "--teleport", "21,-11,-12.9,60.92,270",
-              "--input", "1260 .;1 . 0,270;90 .;3 E;160 .;300 .",
-              "--area-change", "M02_SupermarketSAS1toSupermarketEXT,5,36",
-              "--area-change", "M01M02_SafeHouseRoomSASS,1,41",
-              "--bed-use", "WP_LD_Trigg_REST,46", "--flow", "--player-zombie", "--every", "3")
-    rows = [(int(f), s, b, int(p)) for f, s, b, p in
-            re.findall(r"^\s*(\d+)\s+[\d.]+ brain PlayerZombieSpawner\.obj st (0x\w+) beh (\S+) .* phase (\d+) ", log, re.M)]
-    assert rows, "no brain rows of the former survivor's zombie"
-    first = rows[0]
-    assert first[1] == "0x12" and first[3] == 0, f"it did not start asleep in its sector: {first}"
-    ran = next((r for r in rows if r[1] != "0x12"), None)
-    assert ran, "the former survivor's zombie never became active"
-    # Its first update: the data's own phase as the scripted move (0x23) with the counter on 1, not no phase at all
-    assert ran[3] == 1 and ran[2].startswith("0x23"), f"first active row {ran}: the data's phase did not run"
-    assert all(r[3] == 1 for r in rows if r[0] >= ran[0]), "the phase counter went back"
-    print(f"ok  the infected former survivor runs the data's own phase (scripted move 0x23, phase 1) at frame "
-          f"{ran[0]} before it engages")
+def lootcb(log):
+    """[(frame, name, enter saved, enter point, exit saved, exit point)] of the `lootcb` rows."""
+    return [(int(f), n, int(es, 16), tuple(map(float, ep.split(","))), int(xs, 16), tuple(map(float, xp.split(","))))
+            for f, n, es, ep, xs, xp in
+            re.findall(r"^\s*(\d+)\s+[\d.]+ lootcb (\S+) enter saved (0x\w+) point (\S+) exit saved (0x\w+) point (\S+)$",
+                       log, re.M)]
+
+
+def check_loot(folder):
+    # The supermarket's hanged corpse (check_hanged_loot.py's setup), head cut at 6 s
+    log = run(folder / "hanged", "--wog", "M02_SupermarketEXTtoSupermarketIN", "--start", "186.5,193.6,2.2,0",
+              "--local-second", "0", "--zapply", "Spawn_Mission_Hanged", "--opaf", "Chav_Third_Z_F_Reg.obj,0x100032,1000,2,6.0,6",
+              "--loot-callbacks", "Zombie_Actor", "--input", "500 .")
+    rows = lootcb(log)
+    hung = [r for r in rows if r[2] == 0x1000027 and r[4] == 0x1000028]
+    assert hung, f"the hanged corpse's loot callbacks never took the water search's actions: {rows[:3]}"
+    cut = [r for r in rows if r[2] == 0x1000008 and r[4] == 0x1000009 and r[0] > hung[0][0]]
+    assert cut, "the head's cut did not give the ordinary actions (0x1000008 / 0x1000009) back"
+    print(f"ok  the hanged corpse's loot callbacks hold 0x1000027 / 0x1000028 from the take (frame {hung[0][0]}) and "
+          f"0x1000008 / 0x1000009 after the head's cut (frame {cut[0][0]})")
+    # The Bunker's dead-screen zombies: m_Offset (0, 0, 1.25) in both callbacks' m_PositionGlobal
+    log = run(folder / "deadscreen", "--wog", "M05_BunkerHUBtoBunkerRQ", "--zapply", "SPW_ZombieDeadScreen", "--zombies",
+              "--loot-callbacks", "Zombie_Actor", "--input", "5 .")
+    offset = [r for r in lootcb(log) if r[3] == (0.0, 0.0, 1.25) and r[5] == (0.0, 0.0, 1.25)]
+    assert offset, "no loot callback took the dead-screen spawner's m_Offset"
+    print(f"ok  SPW_ZombieDeadScreen's m_Offset (0, 0, 1.25) is in both loot callbacks' m_PositionGlobal "
+          f"({len({r[1:2] + (r[0],) for r in offset})} row(s), first at frame {offset[0][0]}), where an ordinary zombie's is not")
 
 
 def main():
@@ -106,7 +113,7 @@ def main():
         folder = Path(temporary)
         check_reset(folder)
         check_corpse(folder)
-        check_phases(folder)
+        check_loot(folder)
 
 
 if __name__ == "__main__":
