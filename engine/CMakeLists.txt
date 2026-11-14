@@ -571,6 +571,10 @@ set_source_files_properties(src/engine/sound/snd/slib/random_draws.cpp src/engin
 set_source_files_properties(src/engine/animation/eve/transport.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the particle systems' volume (0x538730: the emitters' boxes carried by the elements' transforms; scalar SSE, no fused multiply-adds), which its golden compares to the bit.
 set_source_files_properties(src/engine/graphics/vfx/particle_volume.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# And the views' projections (CAM_View3Dto2D 0x48C7A0, CAM_View2Dto3D 0x48C510) and the aim assist's snap vector (0x102B2750 over
+# them: the exe's and the DLL's scalar SSE), which tools/aim_snap_golden.py compares to the bit (aim_snap).
+set_source_files_properties(src/engine/graphics/cam/view.cpp src/gamecode/rabbids/managers/aiming_help/aiming_helper_snap.cpp
+                            PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the GPU sprites' generation and packs (0xC16A30, 0x4EB7E0: the exe's scalar SSE, no fused multiply-adds).
 set_source_files_properties(src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.cpp src/engine/graphics/k3d/gpu_sprite/sprite_pack.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
@@ -797,6 +801,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_test_objects.cpp
   src/gamecode/rabbids/scripts/sequencer_ld.cpp
   src/gamecode/rabbids/gpe/section_ld/section_ld.cpp
+  src/gamecode/rabbids/gpe/section_ld/section_ld_methods.cpp
   src/gamecode/rabbids/gpe/section_ld/section_ld_path.cpp
   src/gamecode/rabbids/scripts/activator_event.cpp
   src/gamecode/rabbids/player/player_manager_cinematic.cpp
@@ -1177,7 +1182,7 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
 
 # What ZOMBI's window and its headless mode share to run the player: the gamecode library loaded
 # and driven through the engine, and the scripted input.
-add_library(zd_play STATIC src/host/tools/kit_triggers.cpp src/host/tools/player_session.cpp src/host/tools/player_session_level.cpp src/host/tools/input_script.cpp src/host/tools/motion_listing.cpp src/host/tools/navigation_listing.cpp)
+add_library(zd_play STATIC src/host/tools/aim_snap_check.cpp src/host/tools/kit_triggers.cpp src/host/tools/player_session.cpp src/host/tools/player_session_level.cpp src/host/tools/input_script.cpp src/host/tools/motion_listing.cpp src/host/tools/navigation_listing.cpp)
 target_link_libraries(zd_play PUBLIC zd_engine PRIVATE zd_reflx)
 target_include_directories(zd_play PRIVATE src/gamecode)  # reflx/: the profiles' save states (--profile)
 add_dependencies(zd_play rabbids)

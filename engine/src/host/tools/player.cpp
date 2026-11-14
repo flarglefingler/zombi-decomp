@@ -224,6 +224,7 @@
 #include "cob/cob.h"
 #include "cam/view.h"
 #include "bink/stream.h"
+#include "tools/aim_snap_check.h"
 #include "tools/kit_triggers.h"
 #include "tools/motion_listing.h"
 #include "motion/mtn/modifier.h"
@@ -279,6 +280,7 @@ int headlessMain(int argc, char** argv) {
     bool lights = false;
     bool torchFull = false;  // test fixture after the shipped zero-battery new-game profile
     bool withSound = false;
+    std::string aimSnapGolden;  // --check-aim-snap: the golden file of tools/aim_snap_golden.py
     bool kitTriggers = false;  // --kit-triggers: the sound kits' trigger methods against the registered ones
     bool soundFilters = false;  // --sound-filters
     bool soundMute = false;     // --sound-mute
@@ -1042,6 +1044,8 @@ int headlessMain(int argc, char** argv) {
             torchFull = true;
         } else if (a == "--kit-triggers") {
             kitTriggers = true;
+        } else if (a == "--check-aim-snap") {
+            aimSnapGolden = value();
         } else if (a == "--crt-rand") {
             // The first N draws of the game thread's C runtime rand() the gamecode shares with the
             // engine (core/crt_rand.h; tools/check_crt_rand.py), then exit
@@ -1153,6 +1157,7 @@ int headlessMain(int argc, char** argv) {
     std::unique_ptr<snd::SoundWorld> soundWorld;
     tools::PlayerSession player(lib, noCollision ? nullptr : &collision, true);
     if (kitTriggers) return tools::kitTriggerCensus(lib, player);
+    if (!aimSnapGolden.empty()) return tools::aimSnapCheck(player, aimSnapGolden);
     player.setDeterministicRun(true);
     player.setSectors(&scene.sectors);
     player.setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects,

@@ -255,6 +255,8 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 
 #### A-23. Player, pad and camera: look assist, run roll, input order, outfit swap, cinematic cameras
 
+- **Status (2026-11-14):** OT-0274 closed (the third-person puppet is made by `SetupPuppets` when a view wants it; T100 retired) and the pad look's leftovers done (serializer masks, the snap vector and view projections checked under Unicorn, `aim_snap`): [open-traces/a-player-ui.md](open-traces/a-player-ui.md), Round 7. OT-0261, OT-0309, OT-0237, OT-0254, OT-0290 and OT-0304 are as before.
+
 - **Rows:** OT-0261, OT-0309, OT-0237, OT-0254, OT-0274, OT-0290, OT-0304 (S 1, M 5, L 1)
 - **Where:** gamecode/rabbids/player (playable_actor_explore.cpp, human_puppet_fps_arms.cpp, player_manager*), gamecode/rabbids/camera
 - **Visible or audible?** OT-0261 / OT-0309 is the pad's look: `lookInput` is a different (blend-rate) model from 0x100EFA70 (springs, ramp timers, 90-degree timers, aim assist via the aiming-help manager 0x102B4280 and `rabbids::AimingHelper` 0x102B2050 on the zombie bodies, and the keyboard's strafe tracking); the PC options page has a `noAimingAssist` switch (+0x10D3), so the retail PC game has an assist. Visible on a gamepad. About 900 decompiled lines; the calibration-curve half is B (all 0).
@@ -292,6 +294,7 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 #### A-28. Flow and lifecycle items found by round 5: Section_LD, the hanged ragdoll's double 0x3D, the C4 ghost's leak
 
 - **Rows:** OT-1207, OT-1209, OT-1210 (S 2, M 1, L 0)
+- **Status (2026-11-14):** OT-1207's leftovers done: what applies the 14 sections that wait is traced ([gameplay/flow/scripts.md](gameplay/flow/scripts.md), Section_LD) and `Test_Section_LD_PathChosen` is registered; `section_ld` lets the scripts apply the Circus's, the Nurse's and the Speciaux section.
 - **Status (2026-11-13):** OT-1207 done (`Section_LD` registered and mirrored, `rabbids/gpe/section_ld/`, `section_ld`) and OT-1209 closed as faithful (the exe's own signal arithmetic, known-bugs 250, T336 retired): [open-traces/a-flow-gpe.md](open-traces/a-flow-gpe.md), Round 6. OT-1210 is open.
 - **Where:** gamecode/rabbids/flow or gpe (new `Section_LD` class), gamecode/rabbids/puppet + engine/animation/act, wor + gpe/c4_wall
 - **Visible or audible?** OT-1207 is the biggest gameplay piece: `rabbids::Section_LD` (hash 0xC363BD6E, size 0x150) is unregistered but its start is not inert, 62 objects in 193 level states (the Revisit worlds: MBrkLnCh_Revisit_DAYNIGHT_LD 12, MBrkLnRF_Revisit_DAY_LD 11, MThaToBe_Revisit_DAYNIGHT_LD 10, MBrkLnSM_Revisit 7, Front_Revisit_LD 6, MBukPaPa_Revisit_DAYNIGHT_LD 4, BrkLnGS_A_Revisit_NIGHT_LD 3, BrkLnNur_Revisit_LD 2; and the story worlds MBrkLnRF_M08_RavensFlat_LD 3, MBrkLnCh_M13_SaveTheGirl_LD 2, MThaTo_M10_CallForEvac_LD 2); OT-1209 changes nothing visible (the mode set is the same); OT-1210 leaks one object (4 KB heap, 0.14 to 0.38 MiB GPU) per load of the Supermarket.

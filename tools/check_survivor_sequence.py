@@ -30,27 +30,36 @@ def check(output):
     rows = looks(output)
     previous = None
     for index, (first, third) in enumerate(templates):
-        matching = [r for r in rows if r.startswith(f"survivor {index} ")
-                    and f"first {first}.obj " in r and f"third {third}.obj " in r]
+        # A life's third person is made when a view wants it, at its death's camera (docs/player.md, The survivor's
+        # puppets), after the DNA moved on to the next survivor. So the spawn's row (no third person yet, the life's
+        # own survivor number) gives the DNA's family and template and the voice bound with its bank, and the death's
+        # row, found by the two templates, the third person's picks
+        spawn = [r for r in rows if r.startswith(f"survivor {index} ") and f"first {first}.obj " in r
+                 and " third - " in r]
+        assert spawn, f"life {index + 1}: no spawn row with the first person's template {first}"
+        matching = [r for r in rows if f"first {first}.obj " in r and f"third {third}.obj " in r]
         assert matching, f"life {index + 1}: missing matching first/third-person templates"
         row = matching[-1].split(" corpse ", 1)[0]  # after the material-channel update, not during the load
-        fields = re.search(r"family (\d+) outfit (\d+).* head-id (\d+).* skin (\d+)/(\d+) material", row)
-        assert fields, row
-        spawn = child(database.children[index], "m_SpawnData")
+        label = re.search(r"family (\d+) outfit (\d+)", spawn[-1])
+        picks = re.search(r"head-id (\d+).* skin (\d+)/(\d+) material", row)
+        assert label and picks, (spawn[-1], row)
+        fields = (label[1], label[2], *picks.groups())
+        spawn_row = spawn[-1]
+        spawn_database = child(database.children[index], "m_SpawnData")
         for name, actual in zip(("m_FamilyTab", "m_TemplateTab", "m_HeadIdTab", "m_SkinSetTab",
-                                 "m_SkinColorTab"), map(int, fields.groups())):
-            allowed = [value(e, "m_value") for e in child(spawn, name).children]
+                                 "m_SkinColorTab"), map(int, fields)):
+            allowed = [value(e, "m_value") for e in child(spawn_database, name).children]
             if index and allowed and allowed != [0]:
                 assert actual in allowed, f"life {index + 1}: {name} {actual} outside {allowed}"
         if index == 0:
-            assert tuple(map(int, fields.groups())) == (12, 1, 10518, 10, 13), row
-        sex = "F" if int(fields[2]) in (2, 4) else "M"
+            assert tuple(map(int, fields)) == (12, 1, 10518, 10, 13), row
+        sex = "F" if int(fields[1]) in (2, 4) else "M"
         assert re.search(r" head ChGen_Nak_H_" + sex + r"_", row), row
         head, upper, lower = re.search(r" tint (\w+)/(\w+)/(\w+)", row).groups()
         assert head == upper == lower, f"life {index + 1}: mixed skin colours"
         first_skin = re.search(r" first-skin (\d+)/(\d+)", row).groups()
-        assert first_skin == (fields[4], fields[5]), f"life {index + 1}: arms use another skin set"
-        bound_voice(row)
+        assert first_skin == (fields[3], fields[4]), f"life {index + 1}: arms use another skin set"
+        bound_voice(spawn_row)
         if previous:
             corpse = matching[-1].split(" corpse ", 1)[1]
             old_body, old_head = previous

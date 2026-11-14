@@ -23,9 +23,10 @@
 //
 // The dataset id the paths are chosen by is the AI director's (rabbids::AIDirector::datasetId: m_Mission_Forced2
 // of the highest-priority MapOverwriter, whose init gives it to the director).
-// Not mirrored: its one method, `Test_Section_LD_PathChosen` (0x10246BE0 -> 0x102471B0: the trigger's first int
-// equal to +0x4C): no trigger of the data names it (tools/level_scripts.py --methods) and its parameter struct's
-// field isn't registered with a name.
+// Its one method, `Test_Section_LD_PathChosen` (0x10246BE0 -> 0x102471B0, section_ld_methods.cpp): the trigger's
+// first int equal to +0x4C. No trigger of the data names it (tools/level_scripts.py --methods) and the registration
+// gives its parameter struct no class or field name (the record's third word is 0), so the test reads the first
+// field of whatever struct the trigger carries.
 namespace rabbids {
 
 class Section_LD final : public ai::Model {
@@ -68,6 +69,9 @@ public:
     };
 
     explicit Section_LD(const reflx::View& values);
+
+    // The registration's method (0x10247710, right after the class)
+    static void methodsRegister();
 
     // The path's triggers' methods are bound once the object has its modifiers ([I], as the other classes' with
     // lists of triggers: the original binds them when it loads the object, deviations.md T70)

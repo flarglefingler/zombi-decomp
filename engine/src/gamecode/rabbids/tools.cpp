@@ -142,6 +142,18 @@ public:
         const PlayerManager* m = PlayerManager::instance();
         return m && m->spawned();
     }
+    void zd_AimSnapVector(const zd_AimSnapCase& c, f32 out[2]) override {
+        std::array<AimingHelper::SnapBone, 4> bones;
+        for (size_t k = 0; k < bones.size(); k++) {
+            bones[k].id = c.boneId[k];
+            bones[k].factor = c.boneFactor[k];
+            bones[k].position = c.bonePosition[k];
+        }
+        core::Vec2 yawPitch;
+        AimingHelper::snapVectorOf(&yawPitch, {c.point[0], c.point[1]}, c.view, bones, c.offsets, c.frame);
+        out[0] = yawPitch.x;
+        out[1] = yawPitch.y;
+    }
     zd_PlayerObjects zd_PlayerObjectsGet() override {
         zd_PlayerObjects o;
         if (const PlayerManager* m = PlayerManager::instance(); m && m->actor()) {
