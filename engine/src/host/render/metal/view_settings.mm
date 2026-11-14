@@ -38,6 +38,9 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
     const bool grade = (pp.effects & 0x10) != 0, noiseOn = (pp.effects & 0x20) != 0;
     v.saturation = grade && std::fabs(1.0f - pp.saturation) > 1.0f / 255.0f ? pp.saturation : 1.0f;
     std::copy(pp.zoomBlur, pp.zoomBlur + 4, v.zoomBlur);
+    v.remanenceWeight = pp.remanenceWeight;
+    v.remanenceCap = pp.remanenceCap;
+    v.remanenceScale = pp.remanenceScale;
     v.noise = noiseOn && pp.noise > 1.0f / 255.0f ? pp.noise : 0.0f;
     std::copy(pp.bloomThreshold, pp.bloomThreshold + 4, v.bloomThreshold);
     v.bloomWeight = pp.bloomWeight;
@@ -106,6 +109,7 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
         }
         if (useStandIn) key = kWiiUVignetteStandIn;
         v.vignette = texture(key, assets);
+        v.vignetteKey = key;
         v.vignetteStrength = pp.vignetteStrength;
         v.vignetteCenter = pp.vignetteCenter;
         v.vignetteWidth = pp.vignetteWidth;
@@ -166,6 +170,7 @@ ViewSettings Renderer::Impl::neutralSettings() {
     n.bloomWeight = n.bloomAlphaWeight = 0;
     n.bloomAspect = 1;
     n.bloomExtra.radius = 8;
+    n.remanenceWeight = n.remanenceCap = n.remanenceScale = 0;  // 0x6ABFF0
     return n;
 }
 
@@ -309,13 +314,49 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
     case Group::kCamera:  // instant: the ten fields +0xD4..+0xF8 copied
         out.camera = to.camera;
         break;
-    case Group::kVignette: {  // 0x6A94F0; a blend of two different textures isn't done yet
+    case Group::kVignette: {  // 0x6A5010: the effect off on both sides, nothing runs (the output keeps its old texture); else 0x6A94F0
         const ViewSettings &f = side(from, 0x4000), &t = side(to, 0x4000);
-        out.vignette = t.vignette ? t.vignette : f.vignette;
-        out.vignetteStrength = lerp(f.vignetteStrength, t.vignetteStrength, bs);
-        out.vignetteCenter = lerp(f.vignetteCenter, t.vignetteCenter, bs);
-        out.vignetteWidth = lerp(f.vignetteWidth, t.vignetteWidth, bs);
+        const bool blends = ((from.effects | to.effects) & 0x4000) != 0;
+        if (blends) {
+            // 0x6A94F0: the new texture is the target's, the old one the outgoing side's while the two differ (else the
+            // output's own, kept from the last blend: `from` here is that output, copied at the switch), and the factor
+            // is the group's, unclamped; the strength, centre and width go by the clamped one
+            if (f.vignetteKey != t.vignetteKey) {
+                out.vignetteOld = f.vignette;
+                out.vignetteOldKey = f.vignetteKey;
+            } else {
+                out.vignetteOld = from.vignetteOld;
+                out.vignetteOldKey = from.vignetteOldKey;
+            }
+            out.vignette = t.vignette;
+            out.vignetteKey = t.vignetteKey;
+            out.vignetteBlend = b;
+            out.vignetteStrength = lerp(f.vignetteStrength, t.vignetteStrength, bs);
+            out.vignetteCenter = lerp(f.vignetteCenter, t.vignetteCenter, bs);
+            out.vignetteWidth = lerp(f.vignetteWidth, t.vignetteWidth, bs);
+            if (b >= 1.0f) {  // the blend is done (0x6A5010 calls 0x6A8950): the target's, the old texture let go
+                out.vignetteOld = nil;
+                out.vignetteOldKey = 0;
+                out.vignetteBlend = 1.0f;
+                out.vignetteStrength = t.vignetteStrength;
+                out.vignetteCenter = t.vignetteCenter;
+                out.vignetteWidth = t.vignetteWidth;
+            }
+        } else {
+            out.vignette = nil;
+            out.vignetteKey = 0;
+            out.vignetteOld = from.vignetteOld;
+            out.vignetteOldKey = from.vignetteOldKey;
+        }
         effect(0x4000);
+        break;
+    }
+    case Group::kRemanence: {  // 0x6A4C50 -> 0x6A9260: weight, cap and scale lerped (the factor unclamped)
+        const ViewSettings &f = side(from, 0x40), &t = side(to, 0x40);
+        out.remanenceWeight = lerp(f.remanenceWeight, t.remanenceWeight, b);
+        out.remanenceCap = lerp(f.remanenceCap, t.remanenceCap, b);
+        out.remanenceScale = lerp(f.remanenceScale, t.remanenceScale, b);
+        effect(0x40);
         break;
     }
     case Group::kFullscreenColor: {  // 0x487FB0: a side without it has the other's colour, alpha 0
@@ -471,7 +512,7 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols
         break;
     }
     default: {  // claimed with the neutral values, effect off
-        static const u32 effectOf[][2] = {{Group::kZoomBlur, 0x100}, {Group::kDof, 0x4},        {Group::kNoise, 0x20},
+        static const u32 effectOf[][2] = {{Group::kZoomBlur, 0x100}, {Group::kDof, 0x4},        {Group::kNoise, 0x20}, {Group::kRemanence, 0x40},
                                           {Group::kVignette, 0x4000}, {Group::kFullscreenColor, 0x8000},
                                           {Group::kChromatic, 0x10000}, {Group::kRefraction, 0x8}};
         const ViewSettings n = neutralSettings();
@@ -486,7 +527,7 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols
 
 // The groups the engine resolves, in the order 0x6A6940's blend loop walks them (bit 0 to 29)
 static const u32 kResolvedGroups[] = {Group::kColours,  Group::kFog,     Group::kAo,           Group::kCamera, Group::kBloom,
-                                      Group::kDof,      Group::kZoomBlur, Group::kGrade,   Group::kNoise,        Group::kAntiAliasing,
+                                      Group::kDof,      Group::kRemanence, Group::kZoomBlur, Group::kGrade,   Group::kNoise,        Group::kAntiAliasing,
                                       Group::kVignette, Group::kFullscreenColor, Group::kChromatic, Group::kRefraction,
                                       Group::kBorder};
 
@@ -682,6 +723,11 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) {
                  s.camera.objectDistance, s.camera.distanceScale);
         LOG_INFO("view AO: %s, contrast %.3f, group 0x8 priority %s", s.ao ? "on" : "off", s.aoContrast,
                  info(Group::kAo).c_str());
+        auto textureName = [&](u32 key) { return key && assets ? assets->library().nameOf(key) : std::string("-"); };
+        LOG_INFO("view vignette: %s (strength %.3f, centre %.3f, width %.3f) old %s blend %.3f; remanence %s weight %.3f cap %.3f scale %.3f",
+                 (s.effects & 0x4000) ? textureName(s.vignetteKey).c_str() : "off", s.vignetteStrength, s.vignetteCenter,
+                 s.vignetteWidth, textureName(s.vignetteOldKey).c_str(), s.vignetteBlend, (s.effects & 0x40) ? "on" : "off",
+                 s.remanenceWeight, s.remanenceCap, s.remanenceScale);
     }
     return s;
 }

@@ -46,7 +46,7 @@ struct FrameUniforms {
     f32 lighting[4];        // x: world light factor, y: environment intensity, z: AO switch, w: AO contrast
     f32 post[4];            // x: saturation, y, z: f4_NoiseParams.xy, w: 1 = colour remap
     f32 noiseTransform[4];  // noise UV scale xy, offset zw
-    f32 vignette[4];        // f4_VignettingParams (x unused: no blend), 0 strength = off
+    f32 vignette[4];        // f4_VignettingParams: x the blend factor between the two textures, y z the alpha window, w the strength (0 = off)
     f32 bloom[4];           // x: 1 = ENABLE_BLOOM, y: 1 = ENABLE_LENSFLARE, z: 1 = ENABLE_BLOOM_DEPTH_FOG
     f32 chromatic[4];       // chromaticAberrationParams.f4_Param0: x green scale, y blue scale; w: 1 = on
     f32 cameraForward[4];   // xyz: for view depth (GBufferZRead)
@@ -70,6 +70,8 @@ struct FrameUniforms {
     f32 zBufferParam[4];    // ps_ZBufferParam.f4_NearFarParam: view depth = x / (depth - y)
     f32 mask[4];            // the PostProcessMask's readers (0x4B9120): x COLOREMAP_USE_MASK (the remap and the desaturation read
                             // r), y BOXBLUR_USE_MASK (g), z FULLSCREENCOLOR_USE_MASK (b), w: the fullscreen colour is left out
+    f32 postExtra[4];       // x: ENABLE_VIGNETTING_BLEND (the old texture is read as samp_VignettingPrevious),
+                            // y: ENABLE_REMANENCE (the accumulation buffer is read as samp_Remanence)
 };
 
 struct DrawUniforms {
@@ -285,6 +287,15 @@ struct ViewSettings {
     } remapCurves;
     f32 remapLut[16][3] = {};
     id<MTLTexture> vignette = nil;  // f4_VignettingParams: y = 1/2w, z = -(c - w)/2w, w = strength
+    // The vignette's old texture and the blend factor between the two (the post object's +0x2D0 and +0x2D4: 0x6A94F0 keeps
+    // the outgoing block's texture while the textures differ, and the factor it blends with, unclamped; 0x6A8950 clears
+    // them when the blend is done)
+    id<MTLTexture> vignetteOld = nil;
+    u32 vignetteKey = 0, vignetteOldKey = 0;  // the two textures' files (0: none), which say whether they differ
+    f32 vignetteBlend = 1;
+    // Remanence (slot 6, group 0x1000): +0x190 the alpha weight, +0x194 the cap of the blend factor, +0x198 the colour
+    // scale; the defaults block's (0x487390), the neutral block's all 0 (0x6ABFF0)
+    f32 remanenceWeight = 0.25f, remanenceCap = 0.1f, remanenceScale = 1;
     f32 zoomBlur[4] = {0.5f, 0.5f, 0, 0};
     f32 vignetteStrength = 0, vignetteCenter = 0.5f, vignetteWidth = 0.5f;
     f32 bloomThreshold[4] = {0.75f, 0.75f, 0.75f, 0.65f};
@@ -363,6 +374,7 @@ constexpr u32 kAo = 0x8;             // separate from material RGBAO maps
 constexpr u32 kCamera = 0x10;          // clip planes and object distances (+0xD4..+0xF8)
 constexpr u32 kBloom = 0x80;           // also the depth fog, radius and feedback
 constexpr u32 kDof = 0x100;
+constexpr u32 kRemanence = 0x1000;     // effect bit 0x40
 constexpr u32 kZoomBlur = 0x4000;
 constexpr u32 kRefraction = 0x200;     // effect bit 0x8 and the flags +0x16C
 constexpr u32 kAntiAliasing = 0x40;     // enables slot 1 from settings +0x1DC, not the mask bit
@@ -1112,6 +1124,14 @@ struct Renderer::Impl {
     // Slot 17's downscaled scene (0x51C090), packed like the RGB10A2 scene: half, then quarter
     // size (bloomRT[0]). The bloom and DOF targets are A8R8G8B8, as on PC.
     id<MTLTexture> halfRT;
+    // Remanence (slot 6, 0x5202E0): per view a half-size A8R8G8B8 accumulation buffer ("mpo_AccumulationBuffer", made
+    // when the effect first runs and then kept), and the half-size scene of the last frame the downscaler kept for it
+    // (0x51C460: while the effect was on); `remanenceTime` is the effect's +0x4C, the elapsed time up to the cap, which
+    // the blend factor is, and `remanenceKept` the downscaler's +0x78 (the last run's mask had the effect)
+    id<MTLTexture> remanenceAccum[4], remanencePrev[4];
+    f32 remanenceTime = 0;
+    bool remanenceKept = false;
+    id<MTLRenderPipelineState> remanenceFirst, remanenceBlend;
     id<MTLTexture> aaRT, postRT;     // the post chain's pass 0 (AA) and pass 1 outputs when more passes follow
     id<MTLTexture> bloomRT[3];       // quarter size: downscaled scene, then the brightpass/blur ping-pong
     id<MTLTexture> zoomBlurRT;   // quarter size, packed scene RGB and opacity
@@ -1509,6 +1529,8 @@ struct Renderer::Impl {
     void drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats, bool bindTextures);
     template <typename QuadPass>
     void encodeDownscale(QuadPass& quadPass, id<MTLTexture> source);
+    // Slot 6 (0x5202E0): the half-size accumulation draw, from this frame's half-size scene (halfRT) and the last one's
+    void encodeRemanence(id<MTLCommandBuffer> cb, FrameUniforms& fu, const ViewSettings& vs, bool prevKept);
     template <typename QuadPass>
     void encodeDof(QuadPass& quadPass, const ViewSettings& vs);
     // afterBrightpass runs between the brightpass and the blurs (the LDR bloom batch buffer is added there)

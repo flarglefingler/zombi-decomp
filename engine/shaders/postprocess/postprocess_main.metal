@@ -49,6 +49,23 @@ fragment float4 PS_DOF_BlurPass(QuadOut in [[stage_in]],
     return c * 0.25;
 }
 
+// PS_RemanenceCopy (tech_RemanenceCopy, 0x5202E0): the mean of this frame's and the last frame's half-size scene (point,
+// mirror: sampler state 10), and in alpha 255 times how much they differ (the summed channel differences), the four
+// scaled by f4_RemanenceParams = (s, s, s, weight * s), 0 in alpha on the frame the buffer is made. The A8R8G8B8 target
+// clamps to 0..1 and the blend (blend state 0x18) mixes it into the buffer.
+fragment float4 PS_RemanenceCopy(QuadOut in [[stage_in]],
+                                 constant BloomPass& pass [[buffer(2)]],
+                                 texture2d<float> current [[texture(0)]],
+                                 texture2d<float> previous [[texture(1)]]) {
+    constexpr sampler pointMirror(filter::nearest, address::mirrored_repeat);
+    const float4 cur = current.sample(pointMirror, in.uv);
+    const float4 prev = previous.sample(pointMirror, in.uv);
+    float4 out;
+    out.rgb = mix(cur, prev, 0.5).rgb;
+    out.a = 255.0 * dot(abs(cur.rgb - prev.rgb), float3(1.0));
+    return out * pass.params;
+}
+
 // A 16-texel remap texture read with linear filtering at the original's coordinate,
 // (c + 0.5/16) * 15/16 (slightly off the texel centres; see known-bugs.md).
 static float remapChannel(constant FrameUniforms& frame, float c, int channel) {
@@ -85,8 +102,10 @@ fragment float4 PS_Main(QuadOut in [[stage_in]],
                         depth2d<float> depth [[texture(5)]],
                         texture2d<float> dofTex [[texture(6)]],
                         texture2d<float> perturbation [[texture(7)]],
+                        texture2d<float> vignettePrevious [[texture(8)]],
                         texture2d<float> zoomBlurTex [[texture(9)]],
                         texture2d<float> maskTex [[texture(10)]],
+                        texture2d<float> remanenceTex [[texture(11)]],
                         sampler samp [[sampler(0)]],
                         sampler clampSamp [[sampler(1)]],
                         sampler wrapSamp [[sampler(2)]]) {
@@ -130,6 +149,13 @@ fragment float4 PS_Main(QuadOut in [[stage_in]],
     if (frame.dof.x > 0.0) {
         float4 d = dofTex.sample(wrapSamp, uv);
         color = mix(color, d.rgb, 2.0 * abs(d.a - 0.5));
+    }
+
+    // ENABLE_REMANENCE: towards the accumulation buffer (colour in packed units, so by 4) by its alpha, the movement it
+    // has gathered; bilinear wrap (samp_Remanence, sampler state 5)
+    if (frame.postExtra.y > 0.0) {
+        const float4 r = remanenceTex.sample(wrapSamp, uv);
+        color = mix(color, r.rgb * kMaxRgb10a2Range, r.a);
     }
 
     // ENABLE_ZOOMBLUR: the quarter-size result holds packed RGB and the effect's opacity.
@@ -180,9 +206,11 @@ fragment float4 PS_Main(QuadOut in [[stage_in]],
         const float fullscreenMask = frame.mask.z > 0.0 ? effectMask.b : 1.0;
         color = mix(color, frame.fullscreen.rgb, frame.fullscreen.a * fullscreenMask);
     }
-    // ENABLE_VIGNETTING
+    // ENABLE_VIGNETTING, with ENABLE_VIGNETTING_BLEND the old texture (samp_VignettingPrevious) blended to the new by
+    // f4_VignettingParams.x, all four channels
     if (frame.vignette.w > 0.0) {
         float4 image = vignette.sample(clampSamp, uv);
+        if (frame.postExtra.x > 0.0) image = mix(vignettePrevious.sample(clampSamp, uv), image, frame.vignette.x);
         float alpha = image.a * frame.vignette.y + frame.vignette.z;
         color = mix(color, image.rgb, saturate(alpha * frame.vignette.w));
     }

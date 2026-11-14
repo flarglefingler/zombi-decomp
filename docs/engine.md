@@ -99,7 +99,7 @@ engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --wog M01M02_SafeHouseRoomSASS --pla
   --play-start -77.5,11.156,57.922,0 --play-input '120 .;120 W' --screenshot out/walk.png
 ```
 
-Use `--play-shots N` for intermediate frames, `--play-camera x,y,z,yaw,pitch` for a separate inspection view,
+Use `--play-shots N` for intermediate frames, `--play-history K` to draw the last K frames of the run (the first K-1 thrown away, the last one the screenshot: the effects that keep the frames before, the remanence, then show: regress `eye_remanence`), `--play-camera x,y,z,yaw,pitch` for a separate inspection view,
 and `--play-give`, `--play-zplace` and `--play-zpaf` for controlled fixtures. The corresponding headless
 options and their argument formats are documented beside the parser in
 `engine/src/host/tools/player.cpp`; window-specific options are in `engine/src/host/app/viewer.cpp`.
@@ -154,7 +154,7 @@ Debug controls are the environment variables of the table below. Material-specif
 | `ZD_DEBUG_VIEW` | 1 precomputed lighting, 2 live lights, 3 albedo, 4 normals, 7 the flare buffer, 8 lights per tile, 9 smog, 10 refraction perturbation |
 | `ZD_SECTION_Z` | drops the geometry above this height |
 | `ZD_TONEMAP` | the old Reinhard tone map |
-| `ZD_NO_BLOOM`, `ZD_NO_SFX`, `ZD_NO_PARTICLES`, `ZD_NO_REFRACTION` | skip the bloom, the forward SplashRabbids draws, the particles, the refraction post effect |
+| `ZD_NO_BLOOM`, `ZD_NO_SFX`, `ZD_NO_PARTICLES`, `ZD_NO_REFRACTION`, `ZD_NO_REMANENCE`, `ZD_NO_VIGNETTE_BLEND` | skip the bloom, the forward SplashRabbids draws, the particles, the refraction post effect, the remanence post effect; draw the vignette with its new texture alone (no cross-fade) |
 | `ZD_NO_LIGHT_CULL`, `ZD_NO_FRUSTUM_CULL`, `ZD_NO_SECTORS` | every light on every pixel; everything drawn; no sector visibility |
 | `ZD_NO_OCCLUDERS` | the sectors' occluder polygons hide nothing |
 | `ZD_LOG_SECTORS`, `ZD_LOG_ITEMS` | the sectors' and the run-time items' logs |

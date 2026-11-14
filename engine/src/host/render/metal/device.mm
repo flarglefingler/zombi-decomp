@@ -146,6 +146,8 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     debug.noSfx = std::getenv("ZD_NO_SFX") != nullptr;
     debug.noParticles = std::getenv("ZD_NO_PARTICLES") != nullptr;
     debug.noRefraction = std::getenv("ZD_NO_REFRACTION") != nullptr;
+    debug.noRemanence = std::getenv("ZD_NO_REMANENCE") != nullptr;
+    debug.noVignetteBlend = std::getenv("ZD_NO_VIGNETTE_BLEND") != nullptr;
     if (const char* v = std::getenv("ZD_SHOW_COLLISION")) debug.collision = u32(std::max(0, std::atoi(v)));
     if (const char* v = std::getenv("ZD_SHOW_NAVMESH")) {
         debug.navMesh = true;
@@ -236,6 +238,22 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     bloomBlur = makePipeline(quad, fn("postprocess/postprocess_utils", "PS_LogBlur"), {kLdrFormat}, noDepth, nil);
     zoomBlurPass = makePipeline(quad, fn("postprocess/postprocess_main", "PS_ComputeZoomBlur"), {kLdrFormat}, noDepth, nil);
     dofFirst = makePipeline(quad, fn("postprocess/postprocess_main", "PS_DOF_FirstPass"), {kLdrFormat}, noDepth, nil);
+    {
+        // PS_RemanenceCopy into the accumulation buffer (0x5202E0): opaque the frame the buffer is made (blend state 0),
+        // else blend state 0x18 (0x4ABA00: BlendFactor / InvBlendFactor, every channel; the factor is set per draw)
+        remanenceFirst = makePipeline(quad, fn("postprocess/postprocess_main", "PS_RemanenceCopy"), {kLdrFormat}, noDepth, nil);
+        MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
+        pd.vertexFunction = quad;
+        pd.fragmentFunction = fn("postprocess/postprocess_main", "PS_RemanenceCopy");
+        auto* c = pd.colorAttachments[0];
+        c.pixelFormat = kLdrFormat;
+        c.blendingEnabled = YES;
+        c.sourceRGBBlendFactor = c.sourceAlphaBlendFactor = MTLBlendFactorBlendColor;
+        c.destinationRGBBlendFactor = c.destinationAlphaBlendFactor = MTLBlendFactorOneMinusBlendColor;
+        NSError* error = nil;
+        remanenceBlend = [device newRenderPipelineStateWithDescriptor:pd error:&error];
+        if (!remanenceBlend) throw core::LoadError(std::string("remanence pipeline: ") + error.localizedDescription.UTF8String);
+    }
     aaPass = makePipeline(quad, fn("postprocess/postprocess_main", "PS_EdgeSmooth"), {kHdrFormat}, noDepth, nil);
     {
         // Fog blend: src * (1 - a) + dst * a (InvSrcAlpha / SrcAlpha), RGB only

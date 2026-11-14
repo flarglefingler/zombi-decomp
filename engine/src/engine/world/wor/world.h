@@ -70,6 +70,12 @@ struct PostProcessSettings {
     u32 refractionFlags = 0;        // +0x16C
     f32 zoomBlur[4] = {0.5f, 0.5f, 0, 0};  // +0x1C0..+0x1CC: centre, strength, opacity (0x51E9B0)
     f32 noise = 0;                  // +0x174: f4_NoiseParams = (noise / 4, -noise / 8)
+    // Remanence (slot 6, group 0x1000, 0x5202E0; constructor defaults 0x487390): +0x190 the alpha weight
+    // (PS_RemanenceCopy's alpha scale), +0x194 the cap the blend factor ramps to, in seconds of elapsed time,
+    // +0x198 the colour scale (not in the file)
+    f32 remanenceWeight = 0.25f;    // +0x190
+    f32 remanenceCap = 0.1f;        // +0x194
+    f32 remanenceScale = 1;         // +0x198
     u32 fullscreenFlags = 1;        // +0x2E4: bit 2 ignores the PostProcessMask
     u32 fullscreenColor = 0;        // +0x2E8: bytes R, G, B, A; the effect runs when non-zero
     f32 fullscreenMaskDefault = 0;  // +0x2EC
