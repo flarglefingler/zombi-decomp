@@ -1462,6 +1462,9 @@ TEXTS=(
   "video_bunker_pose_start|zd_bink --event-pose-check CineEVT_BK_CBukBunker_DocPiqure 8"
   "video_bunker_pose_later|zd_bink --event-pose-check CineEVT_BK_CBukBunker_DocPiqure 100"
   "video_outro_pose_blend|zd_bink --event-pose-check CineEVT_Outro_EvacFinal 575"
+  # The ending film's zombie crowd walks: the animation cues' spec flag 4 moves the object by the magic box (0x841F30); the
+  # walkers are sampled at frames 1, 290 and 727, and the check fails when fewer than ten moved or one ends off its authored spot
+  "video_outro_walk|zd_bink --event-walk-check CineEVT_Outro_EvacFinal 290 727"
   # The rebirth wake-up's camera holds each of its four shots (cue flag 0x10, 0x83E2F0/0x83FF60)
   # and cuts at event frames 50, 90 and 130 (60 Hz): sampled on both sides of each cut
   "video_rebirth_camera_cuts|zd_bink --cina-play-check CineEVT_RTC_Rebirth_FirstSurvival 1,49,51,89,91,129,131,190"
