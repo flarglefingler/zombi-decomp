@@ -129,6 +129,9 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [e endEncoding];
     };
+    // The mask texture first (0x4B8BE0 calls 0x4B8950 before the chain's passes: it reads the scene's depth, which the
+    // refraction and bloom draws below leave alone); the main pass reads it as samp_Mask when an effect uses it
+    const bool hasMask = encodePostProcessMask(cb, fu, Frustum(vp), vs, w, h);
     quadPass(sceneRT, scenePass, hdrRT, nullptr, nil, "post: scene");
     // The post chain runs up to three passes (0x4B8830, 0x4B9120): AA, then everything
     // else, then chromatic aberration. Each reads the previous pass's output.
@@ -152,7 +155,7 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     if (fu.bloom[0] > 0) {
         // The LDR bloom list (K3D_material_LDRBloom layers, pass bit 0x100000) is drawn into the batch buffer first
         // (0x4BAC30: only with bloom on and a visible item), then added to the brightpass result
-        const bool ldrBatch = encodeLdrBloomBatch(cb, fu, Frustum(vp));
+        const bool ldrBatch = encodeLdrBloomBatch(cb, fu, Frustum(vp), vs);
         encodeBloom(quadPass, vs, [&](id<MTLTexture> brightpass) {
             if (ldrBatch) encodeLdrBloomComposite(cb, brightpass);
         });
@@ -194,6 +197,7 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     [enc setFragmentTexture:dofRT atIndex:6];
     [enc setFragmentTexture:perturbationRT atIndex:7];
     [enc setFragmentTexture:zoomBlurRT atIndex:9];
+    [enc setFragmentTexture:hasMask ? postProcessMaskRT : white atIndex:10];
     [enc setFragmentSamplerState:pointWrapSampler atIndex:0];
     [enc setFragmentSamplerState:clampSampler atIndex:1];
     [enc setFragmentSamplerState:linearWrapSampler atIndex:2];

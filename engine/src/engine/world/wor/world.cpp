@@ -84,12 +84,16 @@ PostProcessSettings readPost(res::Reader& r) {
         for (u32& c : p.remapCurves) c = r.readU32();
     }
     if (v > 5) p.saturation = r.readF32();
-    if (v > 0xE) r.readF32();            // +0x128
+    if (v > 0xE) p.remapMaskDefault = r.readF32();  // +0x128
     if (v > 0x19) p.refractionFlags = r.readU32();  // +0x16C
     if (v > 6) r.skip(12);
     if (v > 7) p.noise = r.readF32();
     if (v > 0xC) readVec4(r, p.zoomBlur);
-    if (v > 0xD) r.skip(16);
+    if (v > 0xD) {
+        r.skip(8);                       // +0x1E0, +0x1E4
+        p.boxBlurMaskDefault = r.readF32();  // +0x1E8: the box blur's mask default (0x4B9D40)
+        r.skip(4);                       // +0x1EC
+    }
     if (v > 0xF) r.skip(28);
     if (v > 0x11) {
         r.skip(32);

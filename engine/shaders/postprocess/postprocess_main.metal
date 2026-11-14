@@ -86,6 +86,7 @@ fragment float4 PS_Main(QuadOut in [[stage_in]],
                         texture2d<float> dofTex [[texture(6)]],
                         texture2d<float> perturbation [[texture(7)]],
                         texture2d<float> zoomBlurTex [[texture(9)]],
+                        texture2d<float> maskTex [[texture(10)]],
                         sampler samp [[sampler(0)]],
                         sampler clampSamp [[sampler(1)]],
                         sampler wrapSamp [[sampler(2)]]) {
@@ -106,6 +107,15 @@ fragment float4 PS_Main(QuadOut in [[stage_in]],
         const float2 shifted = (t.xy * 2.0 - 1.0) * t.z * t.w * (255.0 / 128.0) + in.uv;
         uv = frame.refraction.y > 0.0 && perturbation.sample(pointClamp, shifted).z - 0.01 < 0.0 ? in.uv : shifted;
         color = scene.sample(clampSamp, uv).rgb;
+    }
+
+    // EffectMask = tex2D(samp_Mask, f2_TexCoord0) (point: sampler state 0), at the refraction's shifted UV, read when
+    // one of COLOREMAP_USE_MASK (r), BOXBLUR_USE_MASK (g) or FULLSCREENCOLOR_USE_MASK (b) is on: the post chain's
+    // PostProcessMask texture (post_process_mask.mm, 0x4B8950)
+    float4 effectMask = float4(1.0);
+    if (frame.mask.x + frame.mask.y + frame.mask.z > 0.0) {
+        constexpr sampler maskSamp(filter::nearest, address::clamp_to_edge);
+        effectMask = maskTex.sample(maskSamp, uv);
     }
 
     // ENABLE_CHROMATIC_ABERRATION: green and blue sampled nearer the centre. Only here when
@@ -153,14 +163,23 @@ fragment float4 PS_Main(QuadOut in [[stage_in]],
         float2 noiseUv = in.uv * frame.noiseTransform.xy + frame.noiseTransform.zw;
         color += frame.post.y * noise.sample(samp, noiseUv).rgb + frame.post.z;
     }
-    // ENABLE_DESAT
-    if (frame.post.x != 1.0) color = mix(float3(dot(color, kLumVector)), color, frame.post.x);
-    // ENABLE_COLOREMAP
-    if (frame.post.w > 0.0) {
-        color = float3(remapChannel(frame, color.r, 0), remapChannel(frame, color.g, 1), remapChannel(frame, color.b, 2));
+    // ENABLE_DESAT, by the mask's r with COLOREMAP_USE_MASK (the desaturation shares the colour remap's key)
+    if (frame.post.x != 1.0) {
+        const float3 desaturated = mix(float3(dot(color, kLumVector)), color, frame.post.x);
+        color = frame.mask.x > 0.0 ? mix(color, desaturated, effectMask.r) : desaturated;
     }
-    // ENABLE_FULLSCREENCOLOR (no PostProcessMask objects: the whole screen)
-    if (frame.fullscreen.w > 0.0) color = mix(color, frame.fullscreen.rgb, frame.fullscreen.a);
+    // ENABLE_COLOREMAP, by the mask's r with COLOREMAP_USE_MASK
+    if (frame.post.w > 0.0) {
+        const float3 remapped =
+            float3(remapChannel(frame, color.r, 0), remapChannel(frame, color.g, 1), remapChannel(frame, color.b, 2));
+        color = frame.mask.x > 0.0 ? mix(color, remapped, effectMask.r) : remapped;
+    }
+    // ENABLE_FULLSCREENCOLOR, times the mask's b with FULLSCREENCOLOR_USE_MASK; left out (its key cleared, 0x4B9120)
+    // when the mask excludes it
+    if (frame.fullscreen.w > 0.0 && frame.mask.w == 0.0) {
+        const float fullscreenMask = frame.mask.z > 0.0 ? effectMask.b : 1.0;
+        color = mix(color, frame.fullscreen.rgb, frame.fullscreen.a * fullscreenMask);
+    }
     // ENABLE_VIGNETTING
     if (frame.vignette.w > 0.0) {
         float4 image = vignette.sample(clampSamp, uv);

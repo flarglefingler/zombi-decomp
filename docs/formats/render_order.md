@@ -48,7 +48,7 @@ Each item (a render instance: a mesh instance, a particle system, a sprite pack,
 | `0x800` | `+0xB1C` | `0xC6999C`, back to front | EarlyTransparency |
 | `0x1000` | `+0x788` | `0xC6999C`, back to front | pass `0x1400` |
 | `0x200`, `0x400` | `+0x774`, `+0x760` | `0xC6B190` (sort `0x4AA3F0`) | the CrackDirt decal passes |
-| `0x10`, `0x10000`, `0x80000`, `0x100000` | `+0x1244`, `+0x1258`, `+0x12E4`, `+0x12D0` | plain lists (`0xC6B160`) | the refraction pass (postprocess), and passes with those masks (`0x4C9C10`, `0x4CAF90`, `0x4CB110`): `0x80000` is K3D_material_PostProcessMask's (the post chain's mask texture, OT-0147), `0x100000` K3D_material_LDRBloom's (the bloom's batch buffer, drawn in `0x4BAC30`: [postprocess.md](postprocess.md), Bloom; engine `ldr_bloom.mm`) |
+| `0x10`, `0x10000`, `0x80000`, `0x100000` | `+0x1244`, `+0x1258`, `+0x12E4`, `+0x12D0` | plain lists (`0xC6B160`) | the refraction pass (postprocess), and passes with those masks (`0x4C9C10`, `0x4CAF90`, `0x4CB110`): `0x80000` is K3D_material_PostProcessMask's (the post chain's mask texture, drawn first by `0x4B8950`: [postprocess.md](postprocess.md), PostProcessMask; engine `post_process_mask.mm`), `0x100000` K3D_material_LDRBloom's (the bloom's batch buffer, drawn in `0x4BAC30`: [postprocess.md](postprocess.md), Bloom; engine `ldr_bloom.mm`) |
 | `0x20000` | `+0x126C` | plain | the sky |
 | `0x2000` | `+0x130C` | plain | the smog volumes |
 | `0x4000`, `0x8000` | `+0x1294` (`0xC6B180`, sort `0x4A9F20`), `+0x12A8` | lights | the deferred and forward light lists |

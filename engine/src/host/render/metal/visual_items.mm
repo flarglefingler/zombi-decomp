@@ -69,6 +69,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
     itemDecals.clear();
     itemShadowSolid.clear();
     itemShadowMasked.clear();
+    itemPostProcessMask.clear();
     sectorLists.resize(sceneSectorLists);
     itemDepthRange = false;
     if (!assets) return;
@@ -245,6 +246,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 int layer;
                 const k3d::MatAnimDraw::Layer* anim;
                 bool shadowOnly = false;  // a K3D_material_CastShadowOnly layer: the spot shadow maps only
+                bool maskList = false;    // a K3D_material_PostProcessMask layer: the post-process mask list only
             };
             std::vector<Drawn> drawn;
             if (const k3d::MatAnimDraw* anim = list ? matAnimOf(it, part.materialId, list->size()) : nullptr) {
@@ -255,6 +257,10 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                     const k3d::MaterialLayer& ml = src->layers[l.index];
                     if (ml.isClass("CastShadowOnly")) {
                         drawn.push_back({l.mtaKey, int(l.index), &l, true});
+                        continue;
+                    }
+                    if (ml.isClass("PostProcessMask")) {  // the mask list while its enable (+0x180) is set (0x4F4280)
+                        if (l.maskEnabled) drawn.push_back({l.mtaKey, int(l.index), &l, false, true});
                         continue;
                     }
                     if (neverInSceneColour(ml)) continue;
@@ -269,6 +275,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
             } else {
                 for (int layer : drawnLayers(mtaKey, *assets)) drawn.push_back({mtaKey, layer, nullptr});
                 for (int layer : castShadowOnlyLayers(mtaKey, *assets)) drawn.push_back({mtaKey, layer, nullptr, true});
+                for (int layer : postProcessMaskLayers(mtaKey, *assets)) drawn.push_back({mtaKey, layer, nullptr, false, true});
             }
             // Each part of the depth batch casts once (its layers share the draw), as the scene's
             // (scene.mm, addInstance): together they are the batch's merged range, which the game
@@ -300,7 +307,11 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 item.paletteBytes = paletteBytes;
                 item.maxZ = maxZ;
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
-                if (dl.shadowOnly) {  // pass mask 2 only (0x4FB020): [I] solid, or through its enabled texture (T352)
+                if (dl.maskList) {  // pass mask 0x80000 only: the post chain's mask texture (post_process_mask.mm)
+                    itemPostProcessMask.push_back(item);
+                    continue;
+                }
+                if (dl.shadowOnly) {  // pass mask 2 only (0x4FB2E0): the shadow pass's shader, solid or through the texture (flags 1)
                     if (castsShadow) {
                         item.spotShadow = 2;
                         (mat->shadowMask ? itemShadowMasked : itemShadowSolid).push_back(item);

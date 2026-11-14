@@ -50,6 +50,8 @@ struct FrameUniforms {
     float4 fillColor;  // rgb: the background colour (settings +0x9C, FillHole 0x4BCA80), real units
     float4 refraction; // x: 1 = ENABLE_REFRACTION (the perturbation texture was drawn), y: 1 = REFRACTION_MASK
     float4 zBufferParam;  // ps_ZBufferParam.f4_NearFarParam: view depth = x / (depth - y) (ReadGBuffer.h linearZ)
+    float4 mask;       // the PostProcessMask's readers: x COLOREMAP_USE_MASK (the remap and the desaturation read r),
+                       // y BOXBLUR_USE_MASK (g), z FULLSCREENCOLOR_USE_MASK (b); w: 1 = the fullscreen colour is left out
 };
 
 struct DrawUniforms {
