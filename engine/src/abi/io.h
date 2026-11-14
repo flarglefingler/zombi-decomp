@@ -25,7 +25,7 @@ public:
     // vt+0x24, 0xBB3EF0: the interface threshold (+4), initialised to 0.1 by 0xBA0790.
     virtual f32 zd_PadDeadZone() const = 0;
     // vt+0x28, 0xBB4D00: the same threshold (+4) set. The universe's reset (0x1018F7E0) sets it from its
-    // m_ControlTweaks_DeadZonesPercentage (0.06 in the shipped rflxi, not the 0.1 of the constructor)
+    // m_ControlTweaks_DeadZonesPercentage (0.015 in the shipped data, not the 0.1 of the constructor)
     virtual void zd_PadDeadZoneSet(f32 zone) = 0;
     // vt+0x2C / +0x30: 0xBB4A00 and 0xBB4260 -> 0xBB7940.
     virtual bool zd_PadExists(i32 pad) const = 0;

@@ -8,10 +8,6 @@
 
 namespace io {
 
-// A stick axis as 0x56E360 reads it: 0 inside the stick's dead zone (stick 0 the left, 1 the right),
-// else the value, within -1..1.
-f32 padAxis(i16 raw, i32 stick);
-
 // LyN's pad view over XInputGetState, 0x54F850 -> 0x5677A0/0x567340 -> 0xBB6F60/0xBB7940.
 class PadInterface final : public Interface {
 public:

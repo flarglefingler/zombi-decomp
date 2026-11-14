@@ -1,6 +1,7 @@
 #include "io/last_device.h"
 
 #include <cmath>
+#include <cstdlib>
 
 #include "io/pad.h"
 
@@ -20,8 +21,12 @@ bool keyboardActivity(const Input& before, const Input& now) {
 }
 
 bool stickMoved(i16 nowX, i16 nowY, i16 beforeX, i16 beforeY, i32 stick) {
-    // moved: out of its dead zone on either axis (0x56E360) and different from the last frame's
-    const bool out = padAxis(nowX, stick) != 0.0f || padAxis(nowY, stick) != 0.0f;
+    // moved: out of the XInput pad's own dead zone on either axis (7849 / 32768 the left stick, 8689 the
+    // right, set by 0x567110) and different from the last frame's. [I] The game itself has no such test:
+    // the exe clears these dead zones when the pad registers (0xB82590, docs/player.md), so this one only
+    // keeps a resting stick's drift from taking the device
+    const i32 dead = stick == 0 ? 7849 : 8689;
+    const bool out = std::abs(i32(nowX)) >= dead || std::abs(i32(nowY)) >= dead;
     return out && (nowX != beforeX || nowY != beforeY);
 }
 
