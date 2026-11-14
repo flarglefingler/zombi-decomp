@@ -27,7 +27,7 @@ follows. Several original draws are combined into a Metal draw but retain the pi
 | The sun, its cascades and screen shadow mask | `deferredLight.fx` tech_SunLight2D (4), `shadowFiltering.fx` tech_SunShadow_FilteringMediumDB (1), `shadowMap.fx` (ortho bias), `0x4B0330`, `0x49DA40`, `0x4AFB60` | `deferredLight.metal` `sunLight`, `shadowFiltering.metal`, `shadowMap.metal`, `sun.mm`; present (2026-10-15) without the quarter-size mask pass and the forward `USE_SUN` path (deviations.md T190). |
 | G-buffer, skinned and alpha-tested meshes | `basic.fx` tech_GBuffer (39 VS, 172 PS), `SfxMat.fx` tech_GBuffer (16 VS, 24 PS) | `basic.metal`, `SfxMat.metal`, `gbuffer.mm`; present. The Basic dynamic flag correction is below. |
 | G-buffer decals and projectors | `crackDirt.fx` (40), `textureProjection.fx` (4), `0x4BD490` | `crackDirt.metal`, `textureProjection.metal`; present with the original RGB-only target blends. |
-| Deferred omni, spot and environment lights; precomputed lightmaps and SH | `deferredLight.fx` (83), `precompLighting.fxh`, `0x4AEF60` | `deferredLight.metal`, `precompLighting.h`, `environmentLight.metal`; present. A single tiled draw combines the original per-light quads. |
+| Deferred omni, spot and environment lights; precomputed lightmaps and SH | `deferredLight.fx` (83), `precompLighting.fxh`, `0x4AEF60` | `deferredLight.metal`, `precompLighting.h`, `environmentLight.metal`; present. A single tiled draw combines the original per-light quads. The RNM lightmaps (`USE_RNM`: the ten `basic.fx` pixel shaders, run on the CPU by `tools/check_rnm_lightmap.py` and bit for bit the Metal function) since 2026-11-14: [lighting.md](lighting.md#rnm-lightmaps-type-3-use_rnm). |
 | Ambient occlusion | `ambientOcclusion.fx` (14), `0x4AEF60` → `0x51A6B0` and `0x51A570` | The compute (`ambientOcclusion.metal`, `ambient_occlusion.mm`) is never drawn by ZOMBI: `0x4AF1E9` skips it for the "Rabbids" project. The apply runs whenever the settings' switch is on (`deferredLight.metal`, `ambientApply`), over a white fallback; the switch is off in shipped startup views. See below. |
 | Volumetric shafts | `lightShaft.fx` (12), `0x4C8510`, `0x4C80D0` | `lightShaft.metal`; present, with the spot's shadow map shaping its volume. |
 | Fog and smog | `fog.fx` (3), `smog.fx` (7), `0x4C3550`, `0x4BE2E0` | `fog.metal`, `smog.metal`, `smog.h`; present for opaque and forward draws (the forward draws' smog since 2026-11-14, correction 4). |
@@ -85,6 +85,17 @@ flare visibility/dirt and debug overlays around the original equations.
    24 variants executed against `applySmog`'s formula). Visible only where a forward draw with the flag lies
    behind a smog volume (the Brick Lane freezer's smoke particles, the gas station's rain layers); details and the
    cases that change in [lighting.md](lighting.md), Fog and smog.
+
+5. **RNM lightmaps (OT-0132, 2026-11-14).** The cache has ten pixel shaders with `USE_RNM`, all
+   `basic.fx` (nine G-buffer, one lit forward), which the engine drew as a plain lightmap of the
+   first of the three maps. They weigh the three maps (stages 9 to 11, the slots 1 to 3 of the
+   lightmap entry, sampled with a border-addressed state) by the pixel's tangent-space normal with
+   the basis (0.8165, 0, 0.577), (-0.408, -0.707, 0.577), (-0.408, 0.707, 0.577), then scale and
+   offset like a plain lightmap: `tools/zombi/shadercache.py` disassembles and runs the blobs, and
+   `tools/check_rnm_lightmap.py` compares them with the Metal function on 1,800 random cases (bit
+   for bit). The weights use the normal map even where the PC G-buffer's lighting normal does not
+   (deviations.md #2). The visible change is the Front Gates' leaf pile; the Nursery's RNM fixtures
+   are almost black at night and the Safe House's `Generator_GRAPH` is hidden at load.
 
 The default Metal output still has two **documented intentional departures from PC retail**:
 the restored vignette and opaque normal maps (entries 1–2 in [deviations.md](../deviations.md)).

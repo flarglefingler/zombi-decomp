@@ -140,19 +140,14 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         // and vt+0x34 don't touch it): the hung zombie's rope (GPE_cable_pendu_LM, state 0); a
         // dynamic one never is, and takes SH below (the strip curtain 4, the carcasses 3: neither
         // has a lightmap)
-        id<MTLTexture> lightmap = nil;
+        LightmapSet lms;
         u8 precompGroup = 0;  // 0x529FF0: the .vii's +0x10D lightmapped, the SH block's +0x40 else
         if (it.dynamicState < 3)
-            if (auto f = viiLightmaps.find(it.viiKey); f != viiLightmaps.end())
-                if (auto t = assets->texture(f->second)) {
-                    lightmap = texture(f->second, *assets);
-                    if (lightmap) {
-                        std::copy(t->desc.colorScale, t->desc.colorScale + 3, du.lmScale);
-                        std::copy(t->desc.colorOffset, t->desc.colorOffset + 3, du.lmOffset);
-                        du.lmScale[3] = 1;
-                        precompGroup = vi.lightmapGroup;
-                    }
-                }
+            if (auto f = viiLightmaps.find(it.viiKey); f != viiLightmaps.end()) {
+                lms = lightmapSet(f->second, *assets, du);
+                if (lms.lightmap) precompGroup = vi.lightmapGroup;
+            }
+        const id<MTLTexture> lightmap = lms.lightmap;
         // 0x529FF0 -> 0x4D04E0: a dynamic, unlightmapped instance has USE_SH on either a hit
         // or a miss. 0x5AE200 zeros the block at creation; 0x4D0570 changes it only on a hit.
         // Its +0x44 frame stamp and +0xC flag 0x80000 skip a second successful lookup in the
@@ -287,6 +282,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 const GpuMaterial* mat = gpuMaterial(dl.mtaKey, layer, *assets);
                 logSlow("material", dl.mtaKey, materialStart);
                 DrawItem item{gm, &part, mat, lightmap ? lightmap : white, du, center, radius, it.objectKey, dl.mtaKey, layer};
+                std::copy(lms.rnm, lms.rnm + 2, item.lightmapRnm);
                 item.matAnim = dl.anim;
                 item.precompGroup = precompGroup;
                 item.zList = vi.zList;

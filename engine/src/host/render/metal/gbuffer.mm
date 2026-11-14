@@ -72,6 +72,9 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
                 u.features[0] = m.basicUv.planarProjected() ? 1 : 0;
                 u.features[1] = m.basicXyzMapping ? 1 : 0;
             }
+            // An RNM lightmap's weights come from the material's normal map whether the lighting normal uses it or not
+            // (precompLighting.fxh USE_RNM; shaders/rabbids/basic.metal basicPrecomp): its mode travels in lmOffset.w
+            if (u.lmScale[3] > 1.5f) u.lmOffset[3] = float(m.features[3]);
             // deviations.md #2: the PC G-buffer ignores normal maps; its forward pass doesn't
             if (!options.normalMaps && m.alpha != k3d::AlphaMode::Blend) u.features[3] = 0;
             u.forward[0] = m.forwardFlags;
@@ -107,6 +110,8 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
             state.fragmentTexture(d.material->uv1Params ? d.material->uv1Params : white, 2);
             state.fragmentTexture(d.material->rgbao ? d.material->rgbao : white, 3);
             state.fragmentTexture(d.material->normalMap ? d.material->normalMap : white, 4);
+            state.fragmentTexture(d.lightmapRnm[0] ? d.lightmapRnm[0] : white, 5);  // RNM2, RNM3 (stages 10 and 11)
+            state.fragmentTexture(d.lightmapRnm[1] ? d.lightmapRnm[1] : white, 6);
         }
         [enc setVertexBytes:&u length:sizeof(DrawUniforms) atIndex:2];
         [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle

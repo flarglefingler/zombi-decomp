@@ -30,6 +30,11 @@ class Entry:
     def is_pixel(self):
         return bool(self.low & 0x800)
 
+    @property
+    def mask(self):
+        """The define mask: a pixel shader's is the key's high `u64`, a vertex shader's sits above bit 12 of the low one."""
+        return self.high if self.is_pixel else self.low >> 12
+
 
 def load(path):
     """Every entry of the cache, copies resolved to their original's bytecode."""
@@ -278,10 +283,11 @@ class Interpreter:
                     r = np.log2(np.abs(srcs[0]))
                 elif o == "lrp":
                     r = srcs[0] * srcs[1] + (f32(1) - srcs[0]) * srcs[2]
-                elif o == "dp3":
-                    r = np.full(4, srcs[0][:3] @ srcs[1][:3], dtype=f32)
+                elif o == "dp3":  # the products added in order (a `@` is free to fuse and reorder them)
+                    r = np.full(4, (srcs[0][0] * srcs[1][0] + srcs[0][1] * srcs[1][1]) + srcs[0][2] * srcs[1][2], dtype=f32)
                 elif o == "dp4":
-                    r = np.full(4, srcs[0] @ srcs[1], dtype=f32)
+                    r = np.full(4, ((srcs[0][0] * srcs[1][0] + srcs[0][1] * srcs[1][1]) + srcs[0][2] * srcs[1][2])
+                                + srcs[0][3] * srcs[1][3], dtype=f32)
                 elif o == "dp2add":
                     r = np.full(4, srcs[0][0] * srcs[1][0] + srcs[0][1] * srcs[1][1] + srcs[2][0], dtype=f32)
                 elif o == "nrm":

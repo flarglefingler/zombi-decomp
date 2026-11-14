@@ -1,4 +1,4 @@
-// zd_scene <Data dir> <world key hex>...
+// zd_scene <Data dir> <world key hex | wog:LevelState>...
 // Builds a scene and loads every mesh, material and texture it uses, then prints totals.
 
 #include <chrono>
@@ -16,6 +16,7 @@
 #include "k3d/object_volume.h"
 #include "k3d/scene.h"
 #include "obj/object.h"
+#include "wor/group.h"
 
 int main(int argc, char** argv) {
     core::installFatalHandler();
@@ -28,7 +29,20 @@ int main(int argc, char** argv) {
     auto t1 = std::chrono::steady_clock::now();
     k3d::Assets assets(lib);
     std::vector<u32> worlds;
-    for (int i = 2; i < argc; i++) worlds.push_back(u32(std::strtoul(argv[i], nullptr, 16)));
+    for (int i = 2; i < argc; i++) {
+        // "wog:Name": a level state's worlds, as the game loads it (wor::worldsToLoad)
+        if (std::strncmp(argv[i], "wog:", 4) == 0) {
+            const u32 group = lib.keyByName(std::string(argv[i] + 4) + ".wog");
+            if (!group) {
+                std::fprintf(stderr, "no level state %s\n", argv[i] + 4);
+                return 2;
+            }
+            const auto w = wor::worldsToLoad(lib, group);
+            worlds.insert(worlds.end(), w.begin(), w.end());
+        } else {
+            worlds.push_back(u32(std::strtoul(argv[i], nullptr, 16)));
+        }
+    }
     // ZD_AS_LOADED=1: the worlds as a play session's asynchronous load places them (k3d::BuildActivity::AsLoaded), where an
     // object's particle system has its box at the first placement only when the object is active then
     const bool asLoaded = std::getenv("ZD_AS_LOADED") != nullptr;
@@ -89,6 +103,93 @@ int main(int argc, char** argv) {
         std::printf("particle objects with a mask: %zu, prepared (applied, the .par applies): %zu, box differs from position: %zu, "
                     "as made differs from position: %zu, outside every sector by position: %zu\n",
                     total, applied, differ, positionDiffer, outside);
+        return 0;
+    }
+    // ZD_RNM_CENSUS=1 (and nothing else is done): the instances that take an RNM lightmap set (a type 3 .lml entry,
+    // docs/formats/lighting.md Lightmaps: USE_RNM, OT-0132) with the three textures and, per part, each active
+    // layer's class and for BasicRabbids the pixel shader's define bits as the key builder 0x4FFDC0 sets them
+    // (basic.fx's list, bit i of the file's mask) against the ten USE_RNM variants the PC cache has for basic.fx
+    // (file 45: G-buffer masks 0x20, 0x4480, 0x4080, 0, 0x44A4, 0xA0, 0x4000, 0x480, 0x4024; forward 0x4493 with
+    // the RGB10A2 and box environment bits). One line per instance part, then the totals.
+    if (std::getenv("ZD_RNM_CENSUS")) {
+        constexpr u32 kCachedG[] = {0x20, 0x4480, 0x4080, 0x0, 0x44A4, 0xA0, 0x4000, 0x480, 0x4024};
+        constexpr u32 kCachedForward = 0x4493;
+        size_t instances = 0, parts = 0, basicLayers = 0, otherLayers = 0, withVariant = 0, withoutVariant = 0;
+        std::map<std::string, size_t> classes;
+        const auto census = [&](const k3d::DrawInstance& inst, const char* where) {
+            if (!inst.lightmapRnmKeys[0]) return;
+            instances++;
+            const core::Vec3 at = inst.transform.transformPoint({});
+            std::printf("rnm %-6s %-44s vii %-32s at %.1f %.1f %.1f  RNM %s %s %s\n", where, lib.nameOf(inst.objectKey).c_str(),
+                        lib.nameOf(inst.viiKey).c_str(), at.x, at.y, at.z, lib.nameOf(inst.lightmapKey).c_str(),
+                        lib.nameOf(inst.lightmapRnmKeys[0]).c_str(), lib.nameOf(inst.lightmapRnmKeys[1]).c_str());
+            if (auto t = assets.texture(inst.lightmapKey)) {  // PS_LMScale / PS_LMOffset: the first map's
+                const auto& d = t->desc;
+                std::printf("      lmScale %.3f %.3f %.3f lmOffset %.3f %.3f %.3f\n", d.colorScale[0], d.colorScale[1],
+                            d.colorScale[2], d.colorOffset[0], d.colorOffset[1], d.colorOffset[2]);
+            }
+            for (size_t p = 0; p < inst.partMaterials.size(); p++) {
+                if (p < inst.partNoMaterial.size() && inst.partNoMaterial[p]) continue;
+                auto mta = inst.partMaterials[p] ? assets.material(inst.partMaterials[p]) : nullptr;
+                if (!mta) continue;
+                parts++;
+                for (size_t l = 0; l < mta->layers.size(); l++) {
+                    const k3d::MaterialLayer& layer = mta->layers[l];
+                    if (layer.inactive) continue;
+                    classes[layer.className]++;
+                    if (!layer.isClass("BasicRabbids")) {
+                        otherLayers++;
+                        std::printf("      part %zu %s layer %zu class %s\n", p, lib.nameOf(inst.partMaterials[p]).c_str(), l,
+                                    layer.className.c_str());
+                        continue;
+                    }
+                    basicLayers++;
+                    namespace F = k3d::BasicRabbidsFlags;
+                    u32 mask = 0;
+                    const bool forward = layer.blendMode >= 1 && layer.blendMode <= 4;
+                    if (forward) {
+                        mask |= 1u << 4;
+                        if (layer.classFlags & F::kDiffuseLighting) mask |= 1u << 0;
+                        if (layer.classFlags & F::kSpecularLighting) mask |= 1u << 1;
+                    }
+                    if (layer.classFlags & F::kAlphaTest) {
+                        mask |= 1u << 5;
+                        auto t = assets.texture(layer.slotKey(0));
+                        if (t && t->data.format == k3d::PixelFormat::DXT1) mask |= 1u << 2;
+                    }
+                    if (layer.rgbaoKey()) {
+                        if (layer.rgbaoMode & 1) mask |= 1u << 6;
+                        if (layer.rgbaoMode & 2) mask |= 1u << 13;
+                        if (layer.classFlags & F::kUv2Details) mask |= 1u << 15;
+                    }
+                    if (layer.normalMapKey()) {
+                        mask |= 1u << 7;
+                        auto t = assets.texture(layer.normalMapKey());
+                        if (t && t->data.format == k3d::PixelFormat::BC5) mask |= 1u << 10;
+                    }
+                    // (USE_INSTANCECOLOR and USE_INSTANCECOLOR2, bits 8 and 9, are vertex shader defines only:
+                    // 0x4FFDC0 sets them in the key's +0x38/+0x3c words, not the pixel shader's +0x40/+0x44)
+                    if (layer.classFlags & F::kRim) mask |= 1u << 11;
+                    if (layer.classFlags & F::kRimVertexNormal) mask |= 1u << 12;
+                    if (layer.uv1ParamsKey()) mask |= 1u << 14;
+                    bool cached = false;
+                    if (forward) {
+                        cached = (mask & ~0x3u) == (kCachedForward & ~0x3u) && (mask & 3) == 3;  // lit forward draws
+                    } else {
+                        for (u32 c : kCachedG) cached |= c == mask;
+                    }
+                    (cached ? withVariant : withoutVariant)++;
+                    std::printf("      part %zu %s layer %zu BasicRabbids mask %04X %s%s\n", p,
+                                lib.nameOf(inst.partMaterials[p]).c_str(), l, mask, forward ? "forward " : "",
+                                cached ? "cached" : "NO CACHED USE_RNM VARIANT");
+                }
+            }
+        };
+        for (const auto& inst : scene.instances) census(inst, "scene");
+        for (const auto& inst : scene.hiddenInstances) census(inst, "hidden");
+        std::printf("RNM instances %zu, their parts %zu, BasicRabbids layers %zu (%zu with a cached USE_RNM variant, %zu without), "
+                    "other active layers %zu\n", instances, parts, basicLayers, withVariant, withoutVariant, otherLayers);
+        for (const auto& [name, n] : classes) std::printf("  class %-24s %zu\n", name.c_str(), n);
         return 0;
     }
     if (const char* name = std::getenv("ZD_FIND_DIFFUSE")) {

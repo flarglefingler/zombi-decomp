@@ -48,7 +48,7 @@ IDs are `OT-0001` and up, numbered by category, group and source, and are stable
 | Agent | File | Items | Size S/M/L | Modules touched (items) |
 |---|---|---:|---|---|
 | Agent A1: physics, world, navigation, AI, data | [a-physics-world.md](open-traces/a-physics-world.md) | 38 | 15 / 11 / 12 | `engine/world/wor` 20, `engine/physics/mot` 9, `engine/world/obj` 8, `engine/physics/motion` 4, `engine/physics/dyn` 3, `engine/data/txt` 3 |
-| Agent A2: rendering and effects | [a-rendering.md](open-traces/a-rendering.md) | 93 | 43 / 40 / 10 | `host/render/metal` 23, `engine/graphics/k3d` 19, `engine/graphics/vfx` 14, `engine/graphics/render` 8, `gamecode/rabbids/vfx` 5, `engine/graphics/cam` 3 |
+| Agent A2: rendering and effects | [a-rendering.md](open-traces/a-rendering.md) | 94 | 44 / 40 / 10 | `host/render/metal` 23, `engine/graphics/k3d` 19, `engine/graphics/vfx` 14, `engine/graphics/render` 8, `gamecode/rabbids/vfx` 5, `engine/graphics/cam` 3 |
 | Agent A3: sound, animation, base, host, tools, abi, reflection | [a-sound-misc.md](open-traces/a-sound-misc.md) | 63 | 48 / 13 / 2 | `engine/sound/snd` 30, `engine/animation/act` 11, `engine/animation/eve` 6, `engine/animation/skl` 3, `host/tools` 2, `gamecode/reflx` 2 |
 | Agent A4: player, GamePad and UI | [a-player-ui.md](open-traces/a-player-ui.md) | 78 | 58 / 30 / 1 | `gamecode/rabbids/player` 30, `engine/ui/fire` 22, `gamecode/rabbids/drc` 20, `gamecode/rabbids/camera` 2, `gamecode/rabbids/player (player_manager_touch)` 2, `gamecode/rabbids/inventory` 2 |
 | Agent A5: enemies and combat | [a-enemies-combat.md](open-traces/a-enemies-combat.md) | 18 | 15 / 3 / 0 | `gamecode/rabbids/bunny` 12, `gamecode/rabbids/weapons` 7, `gamecode/rabbids/behaviours` 6, `gamecode/rabbids/entity` 5, `gamecode/rabbids/puppet` 4, `gamecode/rabbids/projectiles` 1 |
@@ -77,7 +77,7 @@ Proposed split: three agents, (physics-world + sound-misc), (rendering + player-
 
 ## 4. Category C: retail checks (the user)
 
-208 checks in [c.md](open-traces/c.md), grouped by level or area so one session can run through them (each line has the steps and what to look for):
+209 checks in [c.md](open-traces/c.md), grouped by level or area so one session can run through them (each line has the steps and what to look for):
 
 | Area | Checks |
 |---|---:|
@@ -89,7 +89,7 @@ Proposed split: three agents, (physics-world + sound-misc), (rendering + player-
 | Palace, Tower, Swamp, Ravens Flat, crypt and lifts | 11 |
 | Window, display, menus, options and input | 22 |
 | Audio (any level) | 2 |
-| Rendering look (any level) | 15 |
+| Rendering look (any level) | 16 |
 | Any level (general) | 38 |
 
 How to use it: play with the checklist open, tick a line when done, and note the result as one of *same as ours* (close the doc text, no code), *differs* (give the observation; it becomes an A item) or *cannot tell*. The areas with the most value for the least time are the ones where several checks share one spot (the Safe House subway, the Front Gates tunnels, the supermarket). Checks marked size S are quick, a few minutes each; M need a prepared save or a short play. Several are live reports that are not reproduced (the hanged-corpse loot stall, John Doe after the M02 round trip, the wet arms below the Front Gates manhole, the Tower helicopter at arrival, the water flicker): run those with `ZD_LOOT_TRACE=1` or the notes in the spec and keep the trace.

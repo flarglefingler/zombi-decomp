@@ -106,7 +106,8 @@ private:
 struct DrawInstance {
     u32 objectKey = 0;
     u32 viiKey = 0;        // visual instance
-    u32 lightmapKey = 0;   // lightmap .tex from the world's .lml, 0 if none or dynamic (0x5297C0)
+    u32 lightmapKey = 0;   // lightmap .tex from the world's .lml, 0 if none or dynamic (0x5297C0); an RNM entry's slot 1
+    u32 lightmapRnmKeys[2] = {};  // an RNM entry's slots 2 and 3 (stages 10 and 11); 0 for a plain lightmap
     bool hasSh = false;    // 0x4D04E0: dynamic and unlightmapped uses SH even when no cloud hits
     u8 dynamicState = 0;   // the object's mu8_DynamicState: 3 or more takes SH (0x529FF0)
     f32 sh[16] = {};       // PS_SHData c0..c3; 0x5AE200 zeros the block before its first hit

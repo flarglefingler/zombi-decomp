@@ -35,6 +35,8 @@ The order the exe draws a frame in: which passes run, which lists feed them, how
 | 17 | `0x4B8F70` → `0x4B9C20` / `0x4B9120` | The post chain: pass 0 (AA), pass 1 (`postprocess_main.fx`: refraction, DOF, bloom, lens flare, noise, grade, vignette), pass 2 (chromatic aberration); the order inside pass 1 is in [postprocess.md](postprocess.md), Main pass order | `postprocess.mm`, `effects.mm` |
 | 18 | `0x4C1050` | The HUD: the FIRe players draw into the post chain's output (depth always, no writes) | `fire.mm` |
 
+A render instance with a lightmap takes it (or, for a type 3 entry, its three RNM maps, stages 9 to 11) when the instance is made (`0x5297C0`), so the G-buffer and the lit forward draws of BasicRabbids read them at the pixel stage: `USE_LIGHTMAP` or `USE_RNM` in the instance's define mask, [lighting.md](lighting.md#rnm-lightmaps-type-3-use_rnm). The engine binds the first map at texture 1 and the other two at 5 and 6 of those draws (`gbuffer.mm`, `drawItem`).
+
 The G-buffer pass context is made by `0x4CA310`; `0x4CA6D0` and `0x4CB3F0` make two more mask-`0x20` passes (used in forward mode, `+0x3E0` = 1) [I].
 
 ## 2. The lists
