@@ -19,6 +19,9 @@
 //                           0x72A600) in a MOTION world of the manager's classes (tools/motion_ignore.h)
 //   --motion-tribox-check F the library's triangle-against-box overlap test (0x8CD280) against the exe's
 //                           own (tools/motion_tribox.h; F = tools/motion_tribox_golden.txt)
+//   --motion-mesh-check F   the triangle-mesh routines (the sphere-mesh overlap 0x91CF20, the tree's box
+//                           query 0x886F40) against the exe's own (tools/motion_mesh.h; F =
+//                           tools/motion_mesh_golden.txt)
 //   --geo-ray-check F       K3D_geometric's ray cast (the sound fields' area ray) against the exe's own
 //                           (tools/geo_ray_check.h; F = tools/geo_ray_golden.txt)
 //   --motion-ccd-check F   the CCD's constraint rows, points and round-shape contact queries against the
@@ -72,6 +75,7 @@
 #include "tools/geo_ray_check.h"
 #include "tools/motion_pairs.h"
 #include "tools/motion_tribox.h"
+#include "tools/motion_mesh.h"
 #include "tools/motion_ignore.h"
 #include "tools/reaper_check.h"
 #include "tools/motion_listing.h"
@@ -154,7 +158,8 @@ int main(int argc, char** argv) {
     if (argc > 3 && std::string(argv[2]) == "--motion-pairs-check") return tools::motionPairsCheck(argv[3]);
     if (argc > 2 && std::string(argv[2]) == "--motion-ignore-check") return tools::motionIgnoreCheck();
     if (argc > 3 && std::string(argv[2]) == "--motion-tribox-check") return tools::motionTriboxCheck(argv[3]);
-    if (argc > 3 && std::string(argv[2]) == "--geo-ray-check") return tools::geoRayCheck(argv[3]);
+    if (argc > 3 && std::string(argv[2]) == "--motion-mesh-check") return tools::motionMeshCheck(argv[3]);
+    if (argc > 3 && std::string(argv[2]) == "--geo-ray-check")return tools::geoRayCheck(argv[3]);
     if (argc > 3 && std::string(argv[2]) == "--motion-ccd-check") return tools::motionCcdCheck(argv[3]);
     if (argc > 2 && std::string(argv[2]) == "--motion-ccd-world") return tools::motionCcdWorld();
     if (argc > 2 && std::string(argv[2]) == "--motion-pairs-settle") return tools::motionPairsSettle();

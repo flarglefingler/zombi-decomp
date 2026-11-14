@@ -207,6 +207,8 @@ Every `.mtn` shape of the 18,780 files, with the body kind it sits on and the gr
 
 Forty classes of round-shape pairs can meet (`PAIR` lines of the census): the grenade's and the flare's capsule (group 18, rules 0x498BE) against the keyframed capsules of the player (g3), the NPCs (g2), the live zombies (g5) and the rats (g7), and against the ragdolls' capsules and spheres (g4) and the props'; the ragdolls' capsules and spheres against the props' (g1, g12) and a gas cylinder's capsule (g0); balloons against each other and against the ragdolls; the hung nurse's capsules against each other. The three contact routines of motion_library.md 8.4 make them meet; before 2026-11-11 a grenade passed through a live zombie's capsules and a ragdoll's limbs through a balloon or a hanging body.
 
+**Zone shapes against meshes** [V data, `zd_physics --motion-census`, 2026-11-13: the census's last block]: a zone's detecting shape against a mesh that detects, when the groups' rules let them meet, comes in three classes, all against a static group-12 mesh (`Elevator_Gabarit.mtn`): a door zone's box (30 files), a floating zone's box (34) and a repulsive zone's capsule (12: the player's, the zombies'). No zone has a sphere or a hull. The pair's vt+4 for the box and the sphere is transcribed (T60); the capsule's isn't.
+
 ## 3. Runtime: the manager, the worlds, the frame
 
 **Component for role 68** [V]: the motion modifier, class 0x44, vtable `0xCA3CD8`. Load request vt+0xBC `0x7C8220` → callback `0x7C8270` (creates the modifier with `0x750B60` and parses with `0x7C8320`); AfterLoading vt+0xC0 `0x7C8150`; script natives vt+0x34 `0x7C4CF0` (the 108 `MOTION_*`, all bound to the empty `0x829D80`, 4.9).
@@ -691,7 +693,7 @@ TBL / SHP (not physics: the outfit tables, [visual.md](visual.md#the-first-perso
 - `mot/queries/` and `physics/queries.cpp`: library rays, sphere/capsule sweeps and sphere overlaps, with hit bodies, parts, materials and surfaces (`0x7336A0`, `0x7331B0`, `0x7348A0`). COB/bone-capsule query stand-ins are retired.
 - The puppet and enemy manager implement ragdoll transitions, the awake cap, cadaver tracking and decay (section 5); props, hats, ropes and hanging meshes use the same bodies (section 6).
 
-Remaining library limits are the spatial trees/candidate order (T52), 6-DOF joints (T55), actions/callback constraints (T54) and the zones' mesh overlap tests (T60). Type-7 contacts (T53) are proved unreachable (2026-11-13, [motion_library.md](motion_library.md) 8.1); the round-shape pairs came with the B7 audit (2026-11-11), the sphere–mesh overlap query with the 2026-11-13 pass. Other wrapper and host limits remain in T49–T51, T55 and T59 in [deviations.md](../deviations.md).
+Remaining library limits are the broadphase's k-d tree and so the bodies' candidate order (T52), 6-DOF joints (T55), actions/callback constraints (T54) and the capsule's mesh overlap for the zones (T60). Type-7 contacts (T53) are proved unreachable (2026-11-13, [motion_library.md](motion_library.md) 8.1); the round-shape pairs came with the B7 audit (2026-11-11), the sphere–mesh overlap query and the meshes' AABB trees (so every mesh pair's, ray's, sweep's and contact query's triangle order) with the 2026-11-13 passes, the zones' sphere and box against a mesh (T60) with them. Other wrapper and host limits remain in T49–T51, T55 and T59 in [deviations.md](../deviations.md).
 
 ## 11. Verification
 

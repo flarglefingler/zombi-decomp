@@ -1210,6 +1210,11 @@ TEXTS=(
   "motion_overlap|zd_physics --motion-overlap-check"
   # the library's triangle-against-box overlap test (0x8CD280, the per-triangle test of the box-mesh overlap 0x91EE90) against the exe's own answers on 6,000 synthetic cases (tools/motion_tribox_golden.py)
   "motion_tribox|zd_physics --motion-tribox-check tools/motion_tribox_golden.txt"
+  # the triangle-mesh routines against the exe's own answers on 160 invented meshes built by the exe's loader under the emulator
+  # (tools/motion_mesh_golden.py): the AABB trees (0x889880) byte for byte, their box walk (0x886F40) and segment walk (0x886F60)
+  # in order (3,840 and 5,760 queries), and the sphere and box overlaps of a mesh (the pairs' vt+8, 0x91CF20 / 0x91EE90, a
+  # query's, and their vt+4, 0x91C940 / 0x91E730, a zone's: 3,840 cases)
+  "motion_mesh|zd_physics --motion-mesh-check tools/motion_mesh_golden.txt"
   # the pairs a body ignores while it overlaps (0x726080: a .mtn-flag-0x800 body leaving keyframed or switching its collision on; the post-frame's re-test 0x72A600), in a MOTION world of the manager's classes
   "motion_ignore|zd_physics --motion-ignore-check"
   # the sphere/capsule pair routines (0x925C90, 0x926680, 0x92D100) against the exe's own results on 416 synthetic pairs

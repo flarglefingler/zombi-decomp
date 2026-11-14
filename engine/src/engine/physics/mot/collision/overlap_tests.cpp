@@ -168,17 +168,26 @@ bool overlapShapes(const CollisionPair& p) {
     const bool hull = (ta == 5 || tb == 5) && ta >= 2 && ta <= 5 && tb >= 2 && tb <= 5;
     if ((ta == 3 && tb == 4) || (hull && ta <= tb)) return mprOverlap(p);
     if ((ta == 4 && tb == 3) || (hull && tb < ta)) return mprOverlap(p.swapped());
-    return false;  // [I] the meshes' and type 7's not decoded (overlap_tests.h)
+    // The meshes' pairs (the zones' overlaps, vt+4): a sphere or a box with a mesh, whose triangles
+    // are filtered by the materials' groups and rules (0x91C940, 0x91E730; the other order's
+    // wrappers 0x907940 and 0x907520 swap the pair into them)
+    constexpr u32 mesh = Shape::TriMesh, box = Shape::Box & 0x7FFF, sphere = Shape::Sphere & 0x7FFF;
+    if (ta == mesh && tb == box) return overlapMeshBox(p, MeshOverlapFilter::pair());
+    if (ta == box && tb == mesh) return overlapMeshBox(p.swapped(), MeshOverlapFilter::pair());
+    if (ta == mesh && tb == sphere) return overlapMeshSphere(p, MeshOverlapFilter::pair());
+    if (ta == sphere && tb == mesh) return overlapMeshSphere(p.swapped(), MeshOverlapFilter::pair());
+    return false;  // [I] the capsule's and the hull's mesh pairs (0x920EA0, 0x925560's neighbours) and type 7's aren't transcribed (overlap_tests.h)
 }
 
 bool overlapShapesQuery(const CollisionPair& p, u32 materialAny, u32 materialAll) {
     // 0x88C150's table entry, then its vt+8
     const u32 ta = p.shapeA->type() & 0x7FFF, tb = p.shapeB->type() & 0x7FFF;
     constexpr u32 mesh = Shape::TriMesh, box = Shape::Box & 0x7FFF, sphere = Shape::Sphere & 0x7FFF;
-    if (ta == mesh && tb == box) return overlapMeshBox(p, materialAny, materialAll);          // 0x91EE90
-    if (ta == box && tb == mesh) return overlapMeshBox(p.swapped(), materialAny, materialAll);  // 0x908860
-    if (ta == mesh && tb == sphere) return overlapMeshSphere(p, materialAny, materialAll);          // 0x91CF20
-    if (ta == sphere && tb == mesh) return overlapMeshSphere(p.swapped(), materialAny, materialAll);  // 0x908DC9's
+    const MeshOverlapFilter filter = MeshOverlapFilter::query(materialAny, materialAll);
+    if (ta == mesh && tb == box) return overlapMeshBox(p, filter);                  // 0x91EE90
+    if (ta == box && tb == mesh) return overlapMeshBox(p.swapped(), filter);        // 0x908860
+    if (ta == mesh && tb == sphere) return overlapMeshSphere(p, filter);            // 0x91CF20
+    if (ta == sphere && tb == mesh) return overlapMeshSphere(p.swapped(), filter);  // 0x908DC9's
     return overlapShapes(p);
 }
 
