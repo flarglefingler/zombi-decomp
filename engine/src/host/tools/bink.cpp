@@ -426,6 +426,64 @@ void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dat
     }
 }
 
+// The root motion of the type-17 animation cues whose spec flags have bit 4 (0x841F30: the animation's magic box
+// moves the bound object). The evacuation film's zombies are placed at the walk's start by a held position cue and
+// walk to the spot their object was authored at: the object is sampled at frame 1 (authored), at `from` (the walk's
+// start) and at `to` (the walk's end). A walker must have moved, and ended where it was authored.
+void eventWalkCheck(const big::Library& lib, std::string_view name, int from, int to) {
+    const u32 key = lib.keyByName(std::string(name) + ".obj");
+    if (!key) throw std::runtime_error("event object not found: " + std::string(name));
+    ai::ClassRegistrator classes;
+    wor::Objects world(lib, classes);
+    obj::GameObject* object = world.load(key);
+    if (!object) throw std::runtime_error("event object failed to load");
+    auto* event = dynamic_cast<eve::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
+    if (!event) throw std::runtime_error("event object has no EVE component");
+    for (const auto& binding : event->component().bindings)
+        if (binding.type == 1 && binding.key) world.load(binding.key);
+    const auto& file = event->component();
+    const auto data = file.trackList.data();
+    std::map<u16, std::string> walkers;  // the bound ids whose type-17 tracks have a root-motion cue
+    for (const auto& track : file.timeline.tracks) {
+        if (track.type != 17) continue;
+        for (const auto& cue : track.cues)
+            if (!(cue.flags & 2) && cue.payloadSize == 17 && (core::readU16(data.data() + cue.payload) & 4) &&
+                file.trackList.keyAt(cue.payload + 5, core::readU32(data.data() + cue.payload + 5)))
+                walkers[track.objectIndex] = {};
+    }
+    for (const auto& binding : file.bindings)
+        if (walkers.count(binding.id)) walkers[binding.id] = lib.nameOf(binding.key);
+    auto where = [&](u16 id) {
+        for (const auto& binding : file.bindings)
+            if (binding.id == id)
+                if (obj::GameObject* target = world.loadedObject(binding.key)) return target->zd_PosGet();
+        throw std::runtime_error("walker not loaded");
+    };
+    event->playAll();
+    std::map<u16, core::Vec3> authored, start, end;
+    int frame = 0;
+    for (const auto& [mark, into] : {std::pair{1, &authored}, std::pair{from, &start}, std::pair{to, &end}}) {
+        for (; frame < mark; ++frame) event->advance(1.0f / 60.0f);
+        for (const auto& [id, walker] : walkers) (*into)[id] = where(id);
+    }
+    auto distance = [](const core::Vec3& a, const core::Vec3& b) {
+        return std::sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z));
+    };
+    size_t moved = 0;
+    std::cout << std::fixed << std::setprecision(1);
+    for (const auto& [id, walker] : walkers) {
+        const f32 walked = distance(start[id], end[id]);
+        const f32 off = distance(authored[id], end[id]);
+        std::cout << name << " walker " << walker << " walked " << walked << " m, ends " << (off < 0.05f ? "on" : "off")
+                  << " its authored spot\n";
+        if (walked > 0.5f) ++moved;
+        if (walked > 0.5f && off >= 0.05f)
+            throw std::runtime_error(walker + " ends " + std::to_string(off) + " m from its authored spot");
+    }
+    if (moved < 10) throw std::runtime_error("only " + std::to_string(moved) + " of the walkers moved");
+    std::cout << name << " walkers moved " << moved << " of " << walkers.size() << '\n';
+}
+
 void eventBindings(const big::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(std::string(name) + ".eve");
     if (!key) throw std::runtime_error("event component not found: " + std::string(name));
@@ -771,7 +829,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
 int main(int argc, char** argv) {
     core::installFatalHandler();
     if (argc < 2 || argc > 6) {
-            std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --audio-audit | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --event-play-all-check | --cina-play-check event frames | --event-pose-check event frames | --event-sound-check event frames | --event-sound-clock-check event frames audio-delay-frames | --event-bindings event | --event-param-check event world.wor frames | --animation-signals list.trl | --transport-check list.tre | --transport-sound-check list.tre loop-seconds | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check | --snapshot-check | --worker-check clip.bik]\n";
+            std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --audio-audit | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --event-play-all-check | --cina-play-check event frames | --event-pose-check event frames | --event-sound-check event frames | --event-sound-clock-check event frames audio-delay-frames | --event-bindings event | --event-walk-check event from to | --event-param-check event world.wor frames | --animation-signals list.trl | --transport-check list.tre | --transport-sound-check list.tre loop-seconds | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check | --snapshot-check | --worker-check clip.bik]\n";
         return 2;
     }
     try {
@@ -820,6 +878,8 @@ int main(int argc, char** argv) {
             cinaPlaybackCheck(lib, argv[1], argv[3], argv[4], false, true, {}, std::stoi(argv[5]));
         } else if (argc == 6 && std::string_view(argv[2]) == "--event-param-check") {
             cinaPlaybackCheck(lib, argv[1], argv[3], argv[5], false, false, argv[4]);
+        } else if (argc == 6 && std::string_view(argv[2]) == "--event-walk-check") {
+            eventWalkCheck(lib, argv[3], std::stoi(argv[4]), std::stoi(argv[5]));
         } else if (argc == 4 && std::string_view(argv[2]) == "--event-bindings") {
             eventBindings(lib, argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--animation-signals") {

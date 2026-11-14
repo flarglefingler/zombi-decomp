@@ -5,6 +5,7 @@
 #include <span>
 #include <vector>
 
+#include "act/magic_box.h"
 #include "anim/track_list.h"
 #include "core/log.h"
 #include "edge/blend.h"
@@ -64,6 +65,45 @@ void animationBlend(std::vector<core::Mat4>& locals, std::vector<core::Mat4>& ow
 
 }  // namespace
 
+// 0x841F30's root motion (the event's own flag 4, +0x18 of 0x770D20's seek, is set only on the nested
+// runners of 0x83AF50 and the type-19 tracks, which have no type-17 tracks of their own; so the path
+// of a plain event). The list's magic box is sampled alone at the cue's start time on the cue's first
+// application (the track state's bit 4 not yet set), else it is the last frame's pose (local 0); its
+// rigid inverse is the base. A frame whose time went back (the list looped) takes the box at the list's
+// end and then at 0 (0x6E9410's mode 1) and the base is the box at 0: the stretch to the end is lost, as
+// in the exe (its running sum D is never read). After the pose, the move = the new box x the base, and
+// the object's matrix = that move x the object's matrix (0x4B0EE0 twice, 0xB652B0 reading the object's
+// block, 0xB647E0 and 0x62F880(1, 1) setting it).
+void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, obj::GameObject& target,
+                                     const anim::TrackList& list, const edge::Skeleton& skeleton,
+                                     f32 baseTime, f32 poseTime, const core::Mat4& now) {
+    const bool first = !(event.transport().state(track).flags & 4);
+    const f32 duration = list.duration();
+    core::Mat4 held;
+    if (first || !haveMagicBox_) {
+        playerTime_ = baseTime;
+        held = act::magicBoxSample(list.animation(), skeleton, playerTime_);
+    } else {
+        held = magicBox_;
+    }
+    core::Mat4 base = mth::rigidInverse(held);  // 0x478360
+    if (poseTime - playerTime_ < 0.0f) {
+        playerTime_ = 0.0f;
+        base = mth::rigidInverse(act::magicBoxSample(list.animation(), skeleton, 0.0f));
+    }
+    // the player's advance (0x6E3940): its time plus the step, kept at the list's end
+    playerTime_ = playerTime_ + (poseTime - playerTime_);
+    if (duration < playerTime_) playerTime_ = duration;
+    const core::Mat4 move = mth::mul(now, base);
+    core::Mat4 object = target.matrix;  // 0xB652B0: the rotation rows, the translation, the w lanes
+    object.m[3] = object.m[7] = object.m[11] = 0.0f;
+    object.m[15] = 1.0f;
+    const core::Mat4 placed = mth::mul(move, object);
+    target.zd_MatrixSetM44(&placed);
+    magicBox_ = now;
+    haveMagicBox_ = true;
+}
+
 void AnimationTrack::stopSounds(EventModifier& event) {
     // The in-flight signal records end: their sounds stop when the signal's m_flags has bit 1
     if (snd::System* sound = event.owner() ? event.owner()->world().eventSound() : nullptr)
@@ -79,6 +119,8 @@ void AnimationTrack::stop(EventModifier& event) {
     previousKey_ = 0;
     previousList_.reset();
     time_ = 0;
+    haveMagicBox_ = false;
+    playerTime_ = 0;
 }
 
 void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fraction) {
@@ -126,9 +168,20 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         time_ = 0;
     }
     const auto& skel = skeleton->skeleton();
+    // 0x841F30: the time within the list, less its duration while it passes it by more than 0.0001
+    // (the cue's base time, its start frame's, then going to 0), then kept within [0, duration]
+    f32 poseTime = time;
+    f32 baseTime = start;
+    const f32 duration = list.duration();
+    if (duration > 1e-7f)
+        while (duration + 0.0001f < poseTime) { poseTime -= duration; baseTime = 0.0f; }
+    poseTime = std::clamp(poseTime, 0.0f, duration);
     std::vector<core::Mat4> l, o;
-    animationPose(list, skel, time, l, o);
+    animationPose(list, skel, poseTime, l, o);
     if (l.empty()) return;
+    // The cue's spec flag 4 (its payload's first u16, the cue record's +8): the magic box moves the object
+    const bool rootMotion = (core::readU16(data.data() + p) & 4) != 0;
+    const core::Mat4 magicBoxNow = l[0];  // before the blend: the exe puts the new list's back in local 0
     const f32 blendDuration = f32(blendFrames) * file.timeline.frameDelay;
     if (blendDuration > 0 && cueTime < blendDuration && cue > 0) {
         // 0x841F30 reads the prior cue's resource, start frame, duration
@@ -161,6 +214,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     }
     skeleton->poseSet(l, o);
     skeleton->zd_PosedSet();
+    if (rootMotion) rootMotionApply(event, track, *target, list, *skel.edge(), baseTime, poseTime, magicBoxNow);
     // 0x841F30 calls 0x6E92F0, which visits the TRL signal lists through
     // 0x6E3840/0x776E50. For each crossed type-1 sound, 0x835A10 invokes
     // 0x84BDA0: kIn plays the target's class-22 kit bank/item with
