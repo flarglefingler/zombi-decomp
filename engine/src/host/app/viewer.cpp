@@ -1982,6 +1982,9 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                             say(core::format("front-end-play frame %u mission %d %s", frame, e.a, what));
                         else
                             say(core::format("front-end-play frame %u mission %d objective %d %s", frame, e.a, e.b, what));
+                    } else if (e.kind == zd_FlowEvent::kNote) {
+                        // (the gamecode's notes: the menu's idle movie begins and ends, the loading's skip button...)
+                        say(core::format("front-end-play frame %u flow %s", frame, e.text));
                     }
                 }
             if (frontEndPlayShots && frame % frontEndPlayShots == 0) {

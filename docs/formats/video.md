@@ -545,6 +545,8 @@ before the outgame view appears; the display page uses the same interface for
 later changes. The host presentation/gamma mapping and old zero-filled
 key-binding compatibility are [I] (T115).
 
+**The start screen's idle movie** [V DLL `0x101AE920`, `0x101A7800`, `0x101A7890`, `0x101A7690`, 2026-11-13]. Left alone for 30 s the start screen plays `CineEVT_BK_Loading` (the universe's `m_LoadingCine`), the film a continue's loading screen plays: `Cine_Loading.PC.bik` (1280 × 720, 30 fps, 842 frames, 28.07 s, full screen, no embedded audio) with the loop sound `EVT_Cine_Loading_lp.set`. The menu's state 6 initialises the cinematic's object again, applies it and keeps the start screen's music off; a pad button or any keyboard-table key, or the event's own end (the sentinel track, then the object applied off and on again, `+0xFC`), takes the menu back to the start screen with its music. The timer, what resets it and the exit are in [front end](../gameplay/flow/front_end.md) 1.1; `front_end_attract` plays it through the offscreen front end (`tools/check_front_attract.py`).
+
 The idle menu motion is in `CineEVT_CamsSnap.tre`, not a procedural sway.
 Its type-20 cue names `CineCAM_mesh.obj` key `0x9CD01A56` and bone
 `CineCAM_Bone` hash `0x36B0CEC4`; that object's two-bone `CineCAM.skn` and

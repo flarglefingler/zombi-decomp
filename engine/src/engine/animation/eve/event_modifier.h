@@ -50,6 +50,11 @@ public:
     void apply(f32 dt) override;
     void enterWorld() override;
     void zd_Reinit() override;
+    // zd_OBJ::zd_Reinit's vt+0x1C (0x6DFF10): the same rewind as the world's reinit, its callbacks freed first
+    void zd_ObjectReinit() override {
+        callbacksClear();
+        zd_Reinit();
+    }
 
     const EventComponent& component() const { return *file_; }
     void playAll() { transport_.playAll(); }

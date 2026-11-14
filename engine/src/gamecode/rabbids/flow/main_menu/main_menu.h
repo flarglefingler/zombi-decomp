@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "abi/handles.h"
 #include "core/types.h"
 #include "rabbids/state_machine.h"
 
@@ -48,6 +49,9 @@ public:
         kPause = 0x1F,       // 0x101ACF90 / 0x101ACFF0 / 0x101ACF40
         kMultiplayer = 0x21, // 0x101AF790
     };
+
+    // 0x101AE920: the idle time on the start screen (the literal 30.0) before the attract movie
+    static constexpr f32 kAttractIdleTime = 30.0f;
 
     MainMenu();  // 0x101A16C0: the fields, the two machines
 
@@ -112,6 +116,10 @@ private:
     void startScreenExit();    // 0x101AF180
     void startScreenUpdate();  // 0x101AE920
     void startPressed();       // 0x101AF1F0
+    zd_OBJ* attractObject() const;  // the universe's m_LoadingCine (the attract movie's cinematic)
+    void attractEnter();       // 0x101A7800
+    void attractExit();        // 0x101A7890
+    void attractUpdate();      // 0x101A7690
     void profileWaitEnter();   // 0x101AAC10
     void profileWaitExit();    // 0x101AAC30
     void profileWaitUpdate();  // 0x101AAB30
