@@ -8,6 +8,7 @@
 
 #include "abi/physics.h"
 #include "rabbids/entity/entity.h"
+#include "rabbids/gpe/loot/loot_trace.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/matrix.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -131,6 +132,9 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
             if (camMode_ == 5 && inv * dist < 0.3f && customTime_ > 2.0f && customActions_.size() > 1) {
                 const i32 i = customPick();
                 if (i != -1 && i != customAction_) {
+                    // ZD_LOOT_TRACE: the loot camera swings to another of its actions (the front view among them)
+                    loot_trace::line("custom camera: blocked within 0.3 of the way for %.1f s, action %d -> %d of %d",
+                                     f64(customTime_), customAction_, i, int(customActions_.size()));
                     customAction_ = i;
                     ai.ACT_CurSet(customKit_, customActions_[size_t(i)], 0);
                     customTime_ = 0.0f;

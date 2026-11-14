@@ -274,6 +274,12 @@ int headlessMain(int argc, char** argv) {
     u32 frontEndFrames = 300;
     std::string script = "120 W";
     f32 fps = 60;
+    // --dt-jitter SEED,MIN_MS,MAX_MS[,FIRST,LAST]: a test switch for live-play frame times: from frame FIRST to LAST
+    // (default: every frame) the dt each frame runs with is a draw between MIN and MAX milliseconds
+    // (docs/gameplay/loot.md 10); the scripts' frame numbers and the printed times stay the fixed rate's
+    u32 jitterSeed = 0;
+    f32 jitterMin = 0, jitterMax = 0;
+    u32 jitterFirst = 0, jitterLast = ~0u;
     int every = 1;
     bool noCollision = false;
     bool torch = false;
@@ -698,6 +704,18 @@ int headlessMain(int argc, char** argv) {
             script = value();
         } else if (a == "--fps") {
             fps = f32(std::atof(value().c_str()));
+        } else if (a == "--dt-jitter") {
+            unsigned seed = 0, first = 0, last = ~0u;
+            float lo = 0, hi = 0;
+            if (std::sscanf(value().c_str(), "%u,%f,%f,%u,%u", &seed, &lo, &hi, &first, &last) < 3) {
+                std::fprintf(stderr, "--dt-jitter needs SEED,MIN_MS,MAX_MS[,FIRST,LAST]\n");
+                return 2;
+            }
+            jitterSeed = seed ? seed : 1;
+            jitterMin = lo;
+            jitterMax = hi;
+            jitterFirst = first;
+            jitterLast = last;
         } else if (a == "--no-collision") {
             noCollision = true;
         } else if (a == "--anim") {
@@ -3962,7 +3980,15 @@ int headlessMain(int argc, char** argv) {
                 }
             core::perf::frameBegin();
             const auto frameStart = core::perf::Clock::now();
-            player.frame(dt, step.input);
+            f32 frameDt = dt;
+            if (jitterSeed && frame >= jitterFirst && frame <= jitterLast) {
+                // xorshift32: one draw a frame between the switch's two times
+                jitterSeed ^= jitterSeed << 13;
+                jitterSeed ^= jitterSeed >> 17;
+                jitterSeed ^= jitterSeed << 5;
+                frameDt = (jitterMin + (jitterMax - jitterMin) * f32(jitterSeed & 0xFFFFu) / 65535.0f) * 0.001f;
+            }
+            player.frame(frameDt, step.input);
             core::perf::frameEnd(std::chrono::duration<double, std::milli>(core::perf::Clock::now() - frameStart).count());
             frame++;
             afterFrame(frame, true);

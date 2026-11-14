@@ -520,11 +520,13 @@ DLL, none seen in a run yet): the activation `0x10177D70` asks the screen (`0x10
 the manager's open request `+0x62B`) and the player's behaviour 0x34 then waits for the exit callback's use. The
 only things that end that wait are the screen's close (`0x102ACC70` / `0x102AA5F0` → `0x101FA320(0)` →
 `0x10177710` → the exit's use) or the behaviour's abort. `0x101FA320(0)` starts the exit **only when the application
-is on (`+0xA4`)**; the application turns on one frame after the manager takes the request (`0x102AEA00`'s open sets
-the current application, then the carousel's close test `0x102AD320` runs in the same call, before `0x102AD010`
-turns the application on). So a close in that first frame (key `0x119` Q, `0x11A` Tab, Esc, or `fallReference -
-feet z >= 0.05` of the carousel's `still` test: a player placed in the air by the walk-in, or falling) ends the
-looting without the exit: the screen never shows and 0x34 never ends. The container's own `partsState` (`+0x5A4`)
+is on (`+0xA4`)**. [Corrected 2026-11-14: the application is on in the same update that takes the request: `0x102ACE00`
+runs `0x102AEA00` (the request taken, the current application set), then `0x102AD010`, whose second loop turns the
+application on (`vt+0x70(1)` sets `+0xA4` at once) and which ends with `0x102AD320`, the close test. The window this
+paragraph described, a close with the application still off, is the one frame between the activation (the behaviour,
+later in the frame) and the next frame's request: no key or fall test runs in it. The traces agree: `request taken`
+and `app on 1` in the same update.] A close by a key or the fall test in the update after the request therefore does
+start the exit. The container's own `partsState` (`+0x5A4`)
 is the other gate (the activation skips the open and the screen while it isn't 0 and still answers success):
 only the callback's update (`0x10176DC0`, while its modifier applies) brings it back to 0, so a body whose loot
 modifier is applied off between the activation and that update (the body's lootable test, `0x1009A930`) leaves
@@ -555,3 +557,85 @@ trace in gore.md 7.2; a retail check: the prompt's flicker beside a just-cut han
 
 A live report (Ravens Flat): the player rode the lift, two shaft zombies fell into the car and were killed, one corpse was looted in the car, the player walked out, killed another zombie outside, and looting that one put the player back in the car, at the first corpse, whose doors then closed with the player in it. Not the loot's own target: the walk-in's point was the second body's (`ZD_LOOT_TRACE`: `interaction walk-in: from ... to ...` is right) and no script moves the player (`tools/level_scripts.py`: the only `Exec_Teleport` of Ravens Flat moves a blip). The cause is the **puppet swap** every third-person view makes (the backpack's too: Tab alone reproduces it): the swap places the puppet it brings out at the actor with `Puppet::placeObject` → `OBJ_PosSetCut` (`0x6D0730`, which sets the matrix through `0x62F880(m, 1, 1)`, keeping a child's local in its father's space). In the car the player's puppets are the car's children (the DYN's ground report on the COB with flag `0x20000`, physics.md 2.4); the third person's, parked after the first loot, kept the car as father with its local in the car, and the engine's `OBJ_PosSetCut` wrote only the world translation: the next object pass put the puppet back at its stale local, and the actor, which follows its puppet, came with it. Fixed (`OBJ_PosSetCut` through `zd_PosSet`); `dyn_lift_puppets` (`tools/check_lift_puppets.py`: ride the lift, open the backpack in the car, walk out, open it again: the player stays in the hall; before the fix the puppet came out at the car, 5.9 m away, the frame after the second Tab). Also seen while looking: a body killed in the car is a child of the car (the zombie's puppet grounded on it) and stays one; its callback point is its object's, which follows the car. `--zitem NAME,TYPE,COUNT` (a test switch, docs/engine.md) gives a spawner's next zombie an item so a check can loot its body.
 
+
+## 10. The loot screen dropped by an attack slot, and the kneel that stays [2026-11-14]
+
+The report (user, 2026-11-14, the 2026-11-10 build `396eeb88`, the supermarket `M02_SupermarketEXTtoSupermarketIN`, feet
+194.50 192.24 2.18, `behaviour: 0x8 [3C 34 18s]`, 34 fps, health 100, the pistol in hand): after E on the hanged corpse
+the inventory never shows and the player stays in the loot kneel with no way out; the camera is in front of the
+survivor's face. Every stall has had that camera.
+
+**What the screenshot says** [V, 2026-11-14]. (1) **The camera is not the cause, it is the 2 s mark.** The loot's camera
+is the custom camera's action set 700 (`CAM_PlayableActorCamera::customSet`, several actions); the shipped view is
+behind and above the survivor, and a view blocked within 0.3 of its way for more than 2 s swings to another action
+(`customPick`, `0x101936C0`, 0x101945F0's tail; `ZD_LOOT_TRACE` prints `custom camera: blocked ... action a -> b`). The
+survivor kneels against the butcher's tiled wall, so the front action is the one left clear: it shows after a stall
+of a couple of seconds, behind an open screen it would be hidden. (2) **The HUD is the idle one**: the minimap's
+picture in picture (bottom right, with the level selector and its button) is drawn and the call buttons are not,
+where a loot in its first second (a render of the hanged corpse's loot 0.6 s after E, taken for this note) shows the call
+buttons ("Backpack", "Pad Upgrade") and no picture in picture. So the DRC manager's current application is the minimap, not the inventory
+(`current_` 11): the screen was never requested, or it was dropped. (3) The screen needs a full second even when
+nothing goes wrong: the application's display flag (`0x101CF790`) turns on once the application has been on for 1 s
+(`onTime_ <= 1.0`, unless another group-1 application was just turned off), so the first second of a loot shows the
+kneel, the minimap's picture in picture gone and the call buttons: the screen "pops up" at +1 s, after the open
+request, and a drop before that is a screen that never appeared.
+
+**The mechanism** [V, DLL; reproduced]. `AppInventory::lootList` (`0x101FD4B0`, each update while looting) closes the
+screen with `0x102ACC70(0, 0)` when the container is gone **or the player's grabber (`+0xE50`) or puncher (`+0xE54`) is
+set**, and that call passes no container, so the container is not closed and the exit callback never starts (`0x102ACC70`:
+`close` asked, `0x10177710` only with a container). The slots are taken when a zombie *begins* an attack (the prepare
+states: `0x100B8350` the puncher's, `0x100B8030` the grabber's; given back at the prepare's end, a miss or the blow's
+end, `0x100B2BB0` / `0x100B2AC0`, mirrored in `bunny_controller_states.cpp`), about a second before the blow lands. The close sets `close_`, the next update's request makes the minimap current, the switch turns
+the inventory application off, and `AppInventory::activeSet(false)` (`0x101F9ED0`) clears the looting (`+0x9C4`) and
+nothing else. The player's use (behaviour `0x34`, `0x101049C0`) waits on its generic action `0x1000008`, a loop that only
+the exit callback's use ends, so the kneel's end is the attack itself: the blow's paf starts the third-person hit
+(behaviour 7), whose channels meet the use's, and the use is aborted (`loot_body_punched`). **If the blow never
+lands the kneel never ends**, and while it lasts the backpack (Tab) doesn't start either (the closing Tab of the check below, 25 s into the kneel,
+starts no `0x43`): no screen, no way out, health untouched. A holder that gives its slot back without hitting: killed after its prepare
+began (the bat or a shot from the window of a second the screen's drop leaves, a burn, a trap, another zombie), its
+prepare ended with the blow out of reach or a miss (`0x100B5620`, `0x100B8640`: the slot given back, the zombie goes on
+to another prepare, which takes it again), or lost its target. Every one of these is in the DLL as in ours: this is the
+exe's own soft lock (known bug 257), not a defect of the port's loot code, and nothing in the DLL times it out.
+
+**Reproduced** (`tools/check_loot_slot_stall.py`, regress `loot_slot_stall`): the hanged corpse's head cut at 6 s, the
+cold crawler woken (`--zapply Spawn_Mission_02CrawlerCold`), E at 6.9 s: the crawler's prepare takes the puncher slot at
+8.18 s (`loot list: the player is PUNCHED`, `drc ... puncher 8AD01D7A/1189 alive 1`), its blow would land at 9.17 s
+(the hit aborts the kneel at frame 551); `--zpaf` kills it at 8.3 s or 8.6 s and the kneel is still waiting at 34 s with
+`looting 0`, `current 11`, `puncher -`, and the closing Tab does nothing (kill at 8.9 s or later: the blow lands first,
+no stall). The check also holds the guard below.
+
+**What was ruled out** (each traced in the DLL, then run): the open request is not lost to the world's pause (`0x102AEA00`
+returns early only while `WOR_PauseIsActive(0, 0)`, which nothing sets in play) nor to `mayOpen` (`held` is true while
+looting); the close in the first frame (the old text of 9) does not exist; the activation's `partsState` gate needs the
+callback to have been enabled with the state 0 at its last update, and nothing changes the state between the begin and
+the activation; the container is not gone (the reference resolves until the object is destroyed, and the hanged corpse
+keeps its cadaver); a frame time sweep (about 220 headless runs: `--dt-jitter SEED,MIN,MAX`, 8 to 275 ms frames, 60/45/30/20 fps, E at
+2.6 to 11 s, W held, mashed E, the head cut at 3 to 6 s or none, starts from 36 places around the cut corpse and 96
+around the uncut one): every loot whose begin was accepted opened the screen and closed with Tab, with no zombie
+attacking; the sectors keep the corpse active at the user's spot (`--object-activity`);
+the walk-in's teleport places the player at 1.0 m from the callback point (it can't produce the report's 0.5 to 0.65 m from the corpse, which
+is a player placed there by something else, or a corpse that lay elsewhere).
+
+**The guard** (a deviation, deviations.md 14, off by default): `ZD_LOOT_STALL_GUARD=1` makes `AppInventory::activeSet(false)`
+close the container (`lootEndAs(true)`, `0x101FA320(0)` as it runs with the application on) when the application goes
+off with the looting and its reference still set. The container's close then starts the exit callback's use (the
+third-person `0x1000009`), the kneel ends a frame later with the screen gone, and the zombie's blow, if it comes, finds
+a standing player. The container-gone case can't be closed (no container) and is not guarded. With it off the run is
+the DLL's. The retail check: whether the Wii U / PC game stalls the same way (a zombie that begins its attack while the
+screen is open, then dies or misses).
+
+**Diagnostics for a live stall** (`ZD_LOOT_TRACE=1`, [engine.md](../engine.md) debug variables): the lines now say who
+holds the slots (`puncher <key>/<serial> alive 0|1 grabber ...` on every `drc ...` line, and a `drc the zombie that
+holds the attack slot` line when the list closes), `inventory goes off while looting: ...` when the application goes off
+with the container still open, and `custom camera: blocked ... action a -> b` when the loot camera swings. Run from a
+terminal at the repo root, `ZD_LOOT_TRACE=1 engine/build/ZOMBI.app/Contents/MacOS/ZOMBI > ~/Desktop/loot-trace.txt`, play
+to the stall, quit, send the file: the stall reads (1) `loot begin ACCEPTED`, `interaction 0x34 ENTER`, `loot
+activation ... -> the container opens and the screen is asked` and `drc loot screen open request made`, then (2) either
+`loot list: the player is PUNCHED` or `GRABBED` with the holder and its `alive` flag (the DLL's case), or `the
+container is GONE`, or no `open request taken` at all (a lost request), and (3) `interaction 0x34 waiting` every half
+second with `looting 0` and the `drc` line's `current 11`.
+
+**Also fixed here**: `tools/check_hanged_loot.py` named the corpse's body by a constant (`Chav_Third_Z_F_Reg.obj`) that the
+spawner's draw of the gamecode's random table stopped giving after the 2026-11-13 merges (it is `Chav_Third_Z_M_Fat.obj`
+now), so `--opaf` found no target and the check failed with "the head was not cut" on main; it reads the body from a
+probe run now.
