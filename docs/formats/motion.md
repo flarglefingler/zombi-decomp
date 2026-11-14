@@ -691,7 +691,7 @@ TBL / SHP (not physics: the outfit tables, [visual.md](visual.md#the-first-perso
 - `mot/queries/` and `physics/queries.cpp`: library rays, sphere/capsule sweeps and sphere overlaps, with hit bodies, parts, materials and surfaces (`0x7336A0`, `0x7331B0`, `0x7348A0`). COB/bone-capsule query stand-ins are retired.
 - The puppet and enemy manager implement ragdoll transitions, the awake cap, cadaver tracking and decay (section 5); props, hats, ropes and hanging meshes use the same bodies (section 6).
 
-Remaining library limits are type-7 contacts (T53; the round-shape pairs came with the B7 audit, 2026-11-11), the spatial trees/candidate order (T52), 6-DOF joints (T55), actions/callback constraints (T54), and mesh/type-7 overlap tests (T60). Other wrapper and host limits remain in T49–T51, T55 and T59 in [deviations.md](../deviations.md).
+Remaining library limits are the spatial trees/candidate order (T52), 6-DOF joints (T55), actions/callback constraints (T54) and the zones' mesh overlap tests (T60). Type-7 contacts (T53) are proved unreachable (2026-11-13, [motion_library.md](motion_library.md) 8.1); the round-shape pairs came with the B7 audit (2026-11-11), the sphere–mesh overlap query with the 2026-11-13 pass. Other wrapper and host limits remain in T49–T51, T55 and T59 in [deviations.md](../deviations.md).
 
 ## 11. Verification
 
