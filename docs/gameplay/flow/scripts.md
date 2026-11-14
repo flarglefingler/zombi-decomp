@@ -829,3 +829,21 @@ The targeted comparison against `2c1e0cf9` has these differences:
 - `missions_nightmare` and `flow_area_nightmare` only add the fixed kit
   world and its object count. `scr_frontgates_thunder` and the three
   `sondra_swamp` cases compare identical.
+
+## Section_LD: what applies the sections that wait [V data, 2026-11-14]
+
+`rabbids::Section_LD` (`rabbids/gpe/section_ld/`, OT-1207) starts once, when its object first applies. 48 of the 62 sections have the control flags `0xC55` and start at the load; 14 have `0xC51` / `0x20C51` (no apply bit) and start when a level script applies them: an `Exec_GaoControlFlagSet` with `m_mode` 1 (apply and render), from a `Sequencer_LD`, or the object being in the random list of another section. The references of every `.ai`, `.reflx`, `.eve`, `.tre`, `.obj` and `.wor` of the data to the 62 objects name who does it (the sequencers' own listing by `tools/level_scripts.py` prints the wrong object for a self-referencing name, so the reflection files' reference tables are the evidence):
+
+| Section(s) | Applied by | When |
+|---|---|---|
+| `LD_Section_Revisit_Circus`, `_Armored`, `_Spitters`, `_Explosifs` (`MBrkLnCh_Revisit_DAYNIGHT_LD`) | `SEQ_ActivLDsectionAImovers` | `Test_PivotInBV` on its own box (the player's pivot inside it; at 98.02, 23.94, -4.22) |
+| `LD_Section_Revisit_Labyrinth_Nurse` (`MThaToBe_Revisit_DAYNIGHT_LD`) | `SEQ_Active_Section_Nurse` | `Test_PivotInBV` on `LD_ZDE_Active_Nurse` (at -250.07, -41.60, -26.07) or `Test_MissionIsValidated` 12 |
+| `LD_Section_Revisit_Labyrinth` | `LD_Section_Revisit_Labyrinth_Main`'s path (`m_RandomObjects`: one list of two objects, one drawn; the Main section starts at the load) | the list's draw |
+| `LD_Section_Speciaux` (`Front_Revisit_LD`) | `LD_SectionTRIGGER_Speciaux` | `Test_MissionObjectiveIsValidated` mission 6, objective 1 |
+| `LD_Section_RevisitM08_Part01`, `_Part02`, `_Part03` (`MBrkLnRF_M08_RavensFlat_LD`) | `SEQSAV_RevisitM08_Part01`..`03` | `Test_PivotInBV` on the sequencer's box and `Test_ZombiSpawnedDead` of its spawners at 0.75 |
+| `LD_Section_M13Revisit_Catacombs` (`MBrkLnCh_M13_SaveTheGirl_LD`) | `SEQSAV_RevisitM13_Part02` | the same, 14 spawners |
+| `LD_Section_M13Revisit_SewersCaves` | nothing (no object, list or script refers to it) | never: the section stays off |
+| `LD_Section_Rebirth_Ponton` (`MThaTo_M10_CallForEvac_LD`) | `SEQ_BeachZone_Clear` | `Test_ZombiSpawnedDead`, ratio 1, of the six beach spawners |
+| `LD_Section_Rebirth_Z2` | `SEQ_LabyrinthZone_Clear` | `Test_ZombiSpawnedDead`, ratio 0.8, of eight spawners |
+
+The engine mirrors all of it through the sequencers (nothing in the section's own code applies the others): `tools/check_section_ld.py` (`section_ld`) teleports the player into the Circus's and the Nurse's boxes and validates mission 6's objective 1, and the sections start by their scripts and by nothing before. The five story-world ones wait for spawners to be dead (combat), which a headless run can't bring about, so the check applies them by hand (`--obj-apply`) as the exec would; they choose no path anyway (the id lists are empty or `Choice` is 2). `Test_Section_LD_PathChosen` (`0x10246BE0` → `0x102471B0`) is registered with the class: the trigger's first int against the chosen path (`+0x4C`); the registration's record has no parameter class and no shipped trigger names it.

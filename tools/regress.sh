@@ -476,6 +476,9 @@ TEXTS=(
   # The aim assist of the look input (0x100EFA70, firearms.md 7.4): the strafe tracking with the keys, the pad's slow-down and
   # snap, the mouse untouched
   "aim_assist|check_aim_assist.py"
+  # the pad look's snap vector (0x102B2750, AimingHelper::snapVector) and the views' CAM_View3Dto2D / CAM_View2Dto3D against the
+  # DLL's and the exe's own code under Unicorn (tools/aim_snap_golden.py): 3,900 cases, the projections within a few ulps
+  "aim_snap|ZOMBI --headless --check-aim-snap tools/aim_snap_golden.txt"
   "pad_assist_aim|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_HandGunBrowningMP_Entity --zplace Roaming_00,3.99,5,55.5,270 --zapply Roaming_00 --input 50~pad:on;60~pad:lt=255;10~pad:lt=255~pad:rx=12000;40~pad:lt=255 --every 5 --assist"
   "pad_assist_strafe|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --zplace Roaming_00,3.99,5,55.5,270 --zapply Roaming_00 --input 50~.;60~D --every 5 --assist"
   # the hit marks (HIT_DIR.obj copies), the vomit screen's flag and the landing's camera shake

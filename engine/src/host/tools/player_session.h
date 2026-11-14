@@ -223,6 +223,7 @@ public:
     // The puppet's object: its matrix (the feet; X right, Y the sight, Z up) and its DYN.
     const core::Mat4& puppetMatrix() const;
     // The player's actor object (another one after a rebirth's set-up), null before the spawn
+    void aimSnapVector(const zd_AimSnapCase& c, f32 out[2]) { tools_->zd_AimSnapVector(c, out); }
     const void* playerActor() const { return tools_->zd_PlayerObjectsGet().actor; }
     const dyn::Dyn& puppetDyn() const;
     // The puppet's object, whose action kit and skeleton the headless mode's --anim reads.

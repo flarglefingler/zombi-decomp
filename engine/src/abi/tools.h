@@ -636,6 +636,17 @@ struct zd_PlayerObjects {
 };
 
 // Tools-only resolved identity across the player's two puppets and the last survivor's body.
+// A snap-vector case (tools/aim_snap_golden.py): the data rabbids::AimingHelper's snap (0x102B2750) reads
+struct zd_AimSnapCase {
+    i32 view = 0;                  // the engine view the CAM_* calls ask about
+    f32 point[2] = {0.5f, 0.5f};   // the crosshair on the screen
+    f32 offsets[2] = {0, 0};       // m_ShapeSnapBoneOffSet
+    u32 boneId[4] = {};            // m_ShapeSnapBoneId (0: none)
+    f32 boneFactor[4] = {};        // m_ShapeSnapBoneFactor
+    core::Vec3 bonePosition[4];    // the bones' positions in the object's frame
+    core::Mat4 frame;              // the object's matrix (vt+0x3C)
+};
+
 struct zd_SurvivorLook {
     u32 index = 0, voiceBank = 0;
     u32 boundVoiceObject = 0;  // tools: SoundBankObject currently supplying puppet kit ranks 0/1
@@ -807,6 +818,10 @@ public:
     virtual bool zd_PlayerSpawned() = 0;
     virtual zd_PlayerObjects zd_PlayerObjectsGet() = 0;
     virtual zd_SurvivorLook zd_SurvivorLookGet() = 0;
+    // A test switch: the aim assist's snap vector (rabbids::AimingHelper, 0x102B2750) on the case's data, through
+    // the engine's views (cam::View, set by the caller): yaw in out[0], pitch in out[1] (ZOMBI --headless
+    // --check-aim-snap)
+    virtual void zd_AimSnapVector(const zd_AimSnapCase& c, f32 out[2]) = 0;
     // An action held in the last frame, through Mng_Player's keyboard table (docs/player.md, PC
     // controls: 31 is the torch).
     virtual bool zd_ActionHeld(u32 action) = 0;

@@ -89,26 +89,40 @@ void CAM_ViewRectSet(i64 viewport, f32 x, f32 y, f32 w, f32 h) {
 }
 
 void CAM_View3Dto2D(i64 viewport, const core::Vec3* position, core::Vec3* out) {
+    // 0x649DF0 -> 0x48C7A0(out, in, 1, 0, 0): the point through the viewport's inverse block (+0x70..+0xAF, made by
+    // 0x4B5B40 -> 0x478360 from the view block +0x30: the axes X, -Z, Y and the eye, transposed, the eye carried by
+    // -(axis . eye)), then the projection. The exe's order of operations is kept
     View* v = at(viewport);
     if (!out) return;
     if (!v || !position || v->focal <= 0.0f) {
         *out = {0, 0, 0};
         return;
     }
-    // The camera's columns: X right, Y the sight, Z up; its translation the eye
     const core::Mat4& m = v->matrix;
-    const core::Vec3 d{position->x - m.at(0, 3), position->y - m.at(1, 3), position->z - m.at(2, 3)};
-    const f32 x = d.x * m.at(0, 0) + d.y * m.at(1, 0) + d.z * m.at(2, 0);
-    const f32 depth = d.x * m.at(0, 1) + d.y * m.at(1, 1) + d.z * m.at(2, 1);
-    const f32 y = -(d.x * m.at(0, 2) + d.y * m.at(1, 2) + d.z * m.at(2, 2));
+    const f32 xx = m.at(0, 0), xy = m.at(1, 0), xz = m.at(2, 0);  // +0x30: X
+    const f32 bx = -m.at(0, 2), by = -m.at(1, 2), bz = -m.at(2, 2);  // +0x40: -Z (the banking's negative)
+    const f32 sx = m.at(0, 1), sy = m.at(1, 1), sz = m.at(2, 1);  // +0x50: Y (the sight)
+    // 0x478360: the translation row of the inverse, from the negated eye (+0x60)
+    const f32 n0 = -m.at(0, 3), n1 = -m.at(1, 3), n2 = -m.at(2, 3);
+    const f32 t0 = (xx * n0 + n1 * xy) + xz * n2;
+    const f32 t1 = (bx * n0 + n1 * by) + bz * n2;
+    const f32 t2 = (sy * n1 + n0 * sx) + sz * n2;
+    const f32 px = position->x, py = position->y, pz = position->z;
+    const f32 x = ((xy * py + px * xx) + xz * pz) + t0;
+    const f32 y = ((bx * px + by * py) + bz * pz) + t1;
+    const f32 depth = ((sx * px + sy * py) + sz * pz) + t2;
     if (!(0.0f < depth)) {
         *out = {2147483648.0f, 2147483648.0f, depth};
         return;
     }
-    // 0x48C7A0: divide by depth, then the view's pixel width and height.
+    // 0x48C7A0: scaled by the projection, divided by the depth (the scale first), the centre (+0x20, +0x24) added,
+    // the viewport's own offset (+0x18, +0x1C: [I] 0) taken off, divided by the pixel width and height
     const ScreenSize screen = screenSize(viewport, *v);
-    *out = {(screen.width * 0.5f + screen.scale * (x * (1.0f / depth))) / screen.width,
-            (screen.height * 0.5f + screen.scale * (y * (1.0f / depth))) / screen.height, depth};
+    const f32 inverseDepth = 1.0f / depth;
+    const f32 sxp = (screen.scale * x) * inverseDepth;
+    const f32 syp = inverseDepth * (screen.scale * y);
+    *out = {((screen.width * 0.5f + sxp) - 0.0f) / screen.width, ((screen.height * 0.5f + syp) - 0.0f) / screen.height,
+            depth};
 }
 
 void CAM_View2Dto3D(i64 viewport, const core::Vec3* in, core::Vec3* out) {
