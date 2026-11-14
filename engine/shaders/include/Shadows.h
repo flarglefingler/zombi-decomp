@@ -8,9 +8,15 @@ constant uint kMaxSpotMasks = 8;  // projected textures of shadowed spots a fram
 
 // The in-shader spot shadow (USE_SHADOW_FORWARD, f4_ComputeLightAmount with
 // f_ShadowFilteringMediumDB, as in the PC cache's spot variants): four hardware-compared bilinear
-// taps (shadowTap, include/ShadowsHelper.h) on a 2x2 texel grid shifted by the pixel's parity
-// (f_ComputeJitteringLow), f4_ShadowFetchConst = (2/S, 0, -1/S, 0) with S the map's size
-// (0x4B39B0), averaged.
+// taps (shadowTap, include/ShadowsHelper.h) on a 2x2 texel grid shifted by f_ComputeJitteringLow
+// (the PS's `frc(0.5 * v2.xy) * f4_ShadowFetchConst.x + f4_ShadowFetchConst.yyzz`, with
+// f4_ShadowFetchConst = (2/S, 0, -1/S, 0), S the map's size, 0x4B39B0), averaged.
+//
+// What the jitter reads is TEXCOORD2 of the shadowed variants' vertex shader (PC cache file 10,
+// technique 1, VS mask 0x400000000000: `mad oT3.xy, ndc, (0.5, -0.5), 0.5`), which is the pixel's
+// SCREEN UV, 0 to 1: its half never reaches the frc's wrap, so the grid's shift is the UV in texels,
+// (u, v) and (u - 1, v - 1), a ramp across the screen and not a per-pixel parity (the name and the frc say VPOS
+// was meant; the vertex shader delivers a UV: known-bugs.md 259, reproduced). `screenUv` is that value.
 //
 // SHADOW_USE_DIST_ATTENUATION (flag 0x10) also widens the grid with the distance to the light:
 // jitter += jitter x f4_LightPos.w (the spot shadow blur, +0x9C) x the lookup's w.
@@ -18,7 +24,7 @@ constant uint kMaxSpotMasks = 8;  // projected textures of shadowed spots a fram
 // sampled at the lookup's own UV with a bilinear clamp sampler (state 1, stage 9), multiplies the
 // shadow by mask.r x 2 (neutral 0.5; PC cache blob 126650: avg x 0.5 x mask x 4 - 1, then the
 // lerp by the fade). Only shadowed spots have it: it's part of the shadow term.
-static float spotShadow(constant GpuLight& light, float3 worldPos, float2 pixel, depth2d_array<float> shadowMaps,
+static float spotShadow(constant GpuLight& light, float3 worldPos, float2 screenUv, depth2d_array<float> shadowMaps,
                         sampler shadowSampler, array<texture2d<float>, kMaxSpotMasks> spotMasks, sampler maskSampler) {
     const float resolution = light.normalAtt.y;
     if (resolution <= 0.0) return 1.0;  // no map this frame (its fade is 0)
@@ -28,8 +34,7 @@ static float spotShadow(constant GpuLight& light, float3 worldPos, float2 pixel,
     const float2 uv = float2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
     const float2 texel = uv * resolution;
     const uint slice = light.misc.z - 1;
-    // frac(VPOS * 0.5): D3D9's VPOS is the pixel's integer position
-    const float2 f = fract(floor(pixel) * 0.5) * 2.0;
+    const float2 f = fract(screenUv * 0.5) * 2.0;  // (u, v) in texels: 0.5 x 2 / S x S
     float4 j = float4(f, f - 1.0);  // f_ComputeJitteringLow, in texels
     if (light.misc.y & kLightShadowDistAtt) j += j * p.w * light.position.w;
     float lit = shadowTap(shadowMaps, shadowSampler, slice, texel + j.zw, resolution, ndc.z);

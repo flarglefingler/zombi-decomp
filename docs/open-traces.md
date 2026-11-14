@@ -10,19 +10,19 @@ Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; noth
 
 | Category | Meaning | Items | File |
 |---|---|---:|---|
-| A | traceable and implementable now | 200 | one file per agent group, below |
+| A | traceable and implementable now | 201 | one file per agent group, below |
 | B | unreachable with shipped data | 347 | [b.md](open-traces/b.md) |
 | C | needs a retail check by the user | 208 | [c.md](open-traces/c.md) |
 | D | stale, duplicate or already done | 166 | [d.md](open-traces/d.md) |
 | E | blocked on tooling or a permanent platform adaptation | 108 | [e.md](open-traces/e.md) |
-| | total | 1029 | |
+| | total | 1030 | |
 
 By module group (the six groups are also the six agents of category A). The A column is counted from the rows on 2026-11-14; B, D and E are the rows of their files by group as of 2026-11-11 (their totals still hold); C is listed by area in section 4, not by group:
 
 | Group | A | B | C | D | E |
 |---|---:|---:|---:|---:|---:|
 | physics-world | 34 | 77 | - | 3 | 26 |
-| rendering | 93 | 63 | - | 15 | 8 |
+| rendering | 94 | 63 | - | 15 | 8 |
 | sound-misc | 32 | 49 | - | 69 | 41 |
 | player-ui | 24 | 53 | - | 21 | 9 |
 | enemies-combat | 16 | 46 | - | 19 | 2 |
