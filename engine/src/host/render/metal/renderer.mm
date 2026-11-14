@@ -509,20 +509,14 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
         [e endEncoding];
     }
     if (boxed) {
-        // The uncovered part: the whole back buffer cleared to the game's colour (a D3DCOLOR, 0x4828E0;
-        // black until the gamecode asks), then the viewport over it. The exe's ramp covers the whole
-        // screen, the bars included, so their colour goes through it here.
-        const u32 colour = globals.clearUncovered ? globals.clearColour : 0;
-        const f32 inverse = 1.0f / displayGamma;
-        auto channel = [&](u32 byte) {
-            const f32 level = f32(byte) / 255.0f;
-            if (std::fabs(displayGamma - 1.0f) <= 1e-5f) return f64(level);
-            return std::floor(std::min(std::pow(f64(level), f64(inverse)) * 65535.0, 65535.0)) / 65535.0;
-        };
+        // The uncovered part: the whole back buffer cleared, then the viewport over it. The exe's clear
+        // (0x482BB0 -> 0x4828E0, a D3DCOLOR) is set by the gamecode to 0x121212 (K3D_ClearUncoveredScreenSet),
+        // which our ramp pass would brighten to a clear gray; the retail game's bars are BLACK (the user's
+        // retail observation, 2026-11-14), so they are cleared to black and the traced colour is not
+        // used here (docs/deviations.md T313 (2)). Black stays black through the ramp.
         MTLRenderPassDescriptor* const compose = [windowOutput copy];
         compose.colorAttachments[0].loadAction = MTLLoadActionClear;
-        compose.colorAttachments[0].clearColor = MTLClearColorMake(channel(colour & 0xFF), channel((colour >> 8) & 0xFF),
-                                                                   channel((colour >> 16) & 0xFF), 1.0);
+        compose.colorAttachments[0].clearColor = MTLClearColorMake(0.0, 0.0, 0.0, 1.0);
         id<MTLRenderCommandEncoder> e = beginPass(cb, compose, "display: viewport");
         {
             [e setRenderPipelineState:viewportPass];
