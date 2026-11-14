@@ -19,6 +19,8 @@ Usage (from the repo root):
     worldmods   the modifiers the worlds list themselves, by tag (OT-0035)
     orphans     the .obj files no world lists, and those no resource names (OT-0076; slow)
     steering    the puppets' m_Steering blocks: STEERING_SPEED_MAX_RUN_CURVE and SlopeGravityCurve, class defaults and instances
+    hidden      the objects whose visual lacks the render-at-start bit and the resources that name them (OT-0010; slow)
+    particles   the objects with a particle system, their apply bits and the .par files' slots (OT-0066, OT-0073, OT-0081)
     fauna       the GPE_Raven animals' components (a zone among them?) and the objects' list bits (OT-0394, OT-0388)
     materials   the .mta layers of the classes the engine used not to decode (OT-0144) and what binds them: the
                 .mat lists, meshes, visuals, objects and worlds that reach each
@@ -579,6 +581,124 @@ def fauna(d):
     print("%d objects; list bits set (m_ListFlagInit): %s" % (objects, {b: n for b, n in sorted(bits.items()) if n}))
 
 
+# The resources whose reference tables name a level object to something that can act on it: the AI instances' reflection
+# (.ai / .reflx / .rflxi: the object fields the gamecode's instances read), the event lists (.eve / .tre: the tracks'
+# objects, whose scripts call the natives), the groups and tables (.grp, .tbl: the GRP_* and TBL_* natives). The others
+# only place or point at an object: the worlds (.wor, .wog) and the prefab groups (.igr) place it, a navigation net (.net)
+# and the sound kits (.skm, .snk, .snf) use its position, the action kits, cameras, zones, render parameters and
+# effects hold the object they belong to.
+NAMING = {"ai", "reflx", "rflxi", "eve", "tre", "grp", "tbl"}
+PLACING = {"wor", "wog", "igr", "net", "skm", "snk", "snf", "aci", "ack", "act", "nav", "cam", "zde", "rdp", "efg", "efc",
+           "efl", "cina", "mdf"}
+
+
+def hidden(d):
+    """The objects whose visual has no 'rendered at start' bit (the .vii header's mu32_Flags bit 2: 0x63EBC0 leaves
+    the visual modifier's render flag 8 clear, and 0x63DB30 then clears the object's draw bits) and who can show them:
+    open-traces OT-0010, docs/formats/visual.md (Rendered at start). Nothing shows a hidden visual unless a script or
+    the gamecode names its object (OBJ_ControlRenderSet / MDF_ControlRenderSet need its reference): the references
+    that name an object are read from every resource's reference table (the AI instances' object fields, the events'
+    tracks, the groups, tables and nets), and the objects only a world or a prefab group lists are named by nothing.
+    The gamecode doesn't search objects by name or key either (docs/formats/census.md 7.2): the natives that would
+    (SCR_ObjByKeyGet, LST_ObjectSearch, OBJ_ChildrenGet) have no call site in the DLL (data/abi_map.csv), and the
+    object lists it walks (LST_ObjectGet) hold no hidden visual but the six rain splash spawners', which the weather
+    manager leaves as they are (class 86). Slow: reads every small resource once."""
+    objs = {}
+    vii_flags = {}
+    for key, (archive, entry) in d.files.items():
+        extension = entry.name.rsplit(".", 1)[-1].lower() if "." in entry.name else ""
+        if extension == "obj":
+            try:
+                objs[key] = obj.parse(archive.read(entry))
+            except Exception:
+                pass
+        elif extension == "vii":
+            try:
+                vii_flags[key] = header_flags(Resource(archive.read(entry)).data)
+            except Exception:
+                pass
+    shown = collections.defaultdict(list)
+    for key, o in objs.items():
+        for r in o.refs:
+            if r.role == 3 and not r.flags & 0x10000000 and vii_flags.get(r.key) is not None and not vii_flags[r.key] & 4:
+                shown[key].append(r.key)
+    print("objects with a visual whose header lacks the render bit: %d (%d visuals)" % (len(shown), sum(map(len, shown.values()))))
+    referrers = collections.defaultdict(set)
+    for key, (archive, entry) in d.files.items():
+        extension = entry.name.rsplit(".", 1)[-1].lower() if "." in entry.name else ""
+        if extension not in NAMING | PLACING:
+            continue
+        try:
+            resource = Resource(archive.read(entry))
+        except Exception:
+            continue
+        for ref in resource.refs:
+            if ref.key in shown:
+                referrers[ref.key].add(extension)
+    kinds = collections.Counter(tuple(sorted(referrers.get(k, ()))) for k in shown)
+    for kind, n in sorted(kinds.items(), key=lambda kv: -kv[1]):
+        print("  %3d named by %s" % (n, ", ".join(kind) if kind else "nothing"))
+    unnamed = [k for k in shown if not referrers.get(k, set()) & NAMING]
+    named = [k for k in shown if referrers.get(k, set()) & NAMING]
+    print("named by something that can show them: %d; named by nothing that can: %d" % (len(named), len(unnamed)))
+    run = [k for k in unnamed if any(r.role == 69 and not r.flags & 0x10000000 for r in objs[k].refs)]
+    print("of those named by nothing: %d have an AI instance (the engine's world runs them at load, whatever they do to "
+          "their own visuals the exe's world does the same), %d are in no script's reach" % (len(run), len(unnamed) - len(run)))
+    for k in sorted(unnamed, key=lambda k: objs[k] and d.name(k)):
+        o = objs[k]
+        print("  unnamed %-48s %08X control flags %08X roles %s" % (d.name(k), k, o.control_flags,
+                                                                  sorted({r.role for r in o.refs if not r.flags & 0x10000000})))
+    lists = [(d.name(k), hex(objs[k].list_flag_init)) for k in shown if objs[k].list_flag_init]
+    print("hidden-visual objects in an object list (m_ListFlagInit): %d %s" % (len(lists), sorted(lists)[:8]))
+    named_by = collections.Counter()
+    for k in named:
+        for kind in referrers[k] & NAMING:
+            named_by[kind] += 1
+    print("named objects by the referrer's kind: %s" % dict(sorted(named_by.items())))
+
+
+def particles(d):
+    """The particle systems' volume (open-traces OT-0066, OT-0073, OT-0081; docs/formats/census.md 7.2): the objects
+    with a sector mask and a particle system (component class 10), their control flags and their .par's header flags
+    (the apply bit, which with the object's applied bit has the object pass prepare the system, 0x63D8B0 -> 0x7E9B60),
+    and the .par files' sub-system slots. The item's box itself is `zd_scene` with ZD_PARTICLE_VOLUMES=1 (the sector
+    placements)."""
+    par_flags = {}
+    slots = collections.Counter()
+    for key, name, data in entries(d, ".par"):
+        try:
+            resource = Resource(data)
+            par_flags[key] = header_flags(resource.data)
+            slots[struct.unpack_from("<I", resource.data, 18)[0] == 0] += 1
+        except Exception:
+            pass
+    print(".par files: %d, with no sub-system slot: %d" % (len(par_flags), slots[True]))
+    masked = total_objects = 0
+    by_state = collections.Counter()
+    for key, name, data in entries(d, ".obj"):
+        try:
+            o = obj.parse(data)
+        except Exception:
+            continue
+        pars = [r.key for r in o.refs if r.role == 10 and not r.flags & 0x10000000]
+        if not pars:
+            continue
+        total_objects += 1
+        if not o.secto_mask:
+            continue
+        masked += 1
+        applied = bool(o.control_flags & 4)
+        applies = all(par_flags.get(p, 0) & 1 for p in pars)
+        rendered = bool(o.control_flags & 0x10)
+        others = {r.role for r in o.refs if not r.flags & 0x10000000} & {3, 7, 9, 83, 35, 18, 39, 56, 82}
+        by_state[(applied, applies, rendered, bool(others))] += 1
+    print("objects with a particle system: %d, with a sector mask: %d" % (total_objects, masked))
+    for (applied, applies, rendered, others), n in sorted(by_state.items(), key=lambda kv: -kv[1]):
+        print("  %3d masked: object %s, .par %s, object %s, %s" % (
+            n, "applied" if applied else "not applied", "applies" if applies else "does not apply",
+            "rendered" if rendered else "not rendered", "other volume classes too" if others else "no other volume class"))
+
+
 def controls(d):
     """The objects' control flags (file field mu32_ControlFlags, obj+0x14) and the modifier headers' flag bits above
     the apply/render ones: open-traces OT-0005, OT-0022, OT-0025."""
@@ -744,7 +864,7 @@ def materials(d):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("data")
-    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers", "skips", "scr", "hordes", "ladders", "world", "steering", "dynamics", "groups", "controls", "worldmods", "fauna", "materials", "orphans"))
+    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers", "skips", "scr", "hordes", "ladders", "world", "steering", "dynamics", "groups", "controls", "worldmods", "fauna", "materials", "orphans", "hidden", "particles"))
     a = ap.parse_args()
     data_dir = Path(a.data)
     d = Data(data_dir, data_dir.parent)
@@ -753,7 +873,7 @@ def main():
         {"animation": animations, "modifiers": modifiers, "zones": zones, "fields": fields, "movers": movers,
          "skips": skips, "scr": scr_waits, "hordes": hordes, "ladders": ladders, "world": world, "steering": steering,
          "dynamics": dynamics, "groups": groups, "controls": controls, "worldmods": worldmods, "fauna": fauna,
-         "materials": materials, "orphans": orphans}[census](d)
+         "orphans": orphans, "hidden": hidden, "particles": particles, "materials": materials}[census](d)
 
 
 if __name__ == "__main__":

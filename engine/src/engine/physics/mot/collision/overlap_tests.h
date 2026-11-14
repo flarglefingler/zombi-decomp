@@ -17,11 +17,12 @@ bool overlapShapes(const CollisionPair& pair);
 
 // The pair's vt+8, which a world query's overlap asks (0x8DEAF0, query flag 8 clear; the query's
 // shape is A): for every pair but the meshes' the same test as vt+4 (the wrapper 0x91ACD0, or
-// the swap of one); for a mesh with a box, 0x91EE90 (collision/overlap_mesh_box.h), which also
-// filters the mesh's triangles by the query's material masks (the pair's vt+4, 0x91E730, which
-// the zones ask, filters them by the shapes' groups instead and isn't transcribed). [I] The
-// other mesh pairs' (the sphere's, the capsule's, the hull's: 0x91CF20, 0x920EA0, 0x925560) answer
-// no overlap (docs/open-traces/b.md OT-0463)
+// the swap of one); for a mesh with a box, 0x91EE90 (collision/overlap_mesh_box.h), and with a
+// sphere, 0x91CF20 (collision/overlap_mesh_sphere.h), which also filter the mesh's triangles by
+// the query's material masks (the pair's vt+4, 0x91E730 for the box, which the zones ask, filters
+// them by the shapes' groups instead and isn't transcribed). [I] The capsule's and the hull's
+// (0x920EA0, 0x925560) answer no overlap: a query's shape is a sphere or a box, and the capsule
+// overlap (physics::Interface vt+0xA8 / +0xAC) has no caller (docs/formats/motion_library.md 9.3)
 bool overlapShapesQuery(const CollisionPair& pair, u32 materialAny, u32 materialAll);
 
 }  // namespace mot

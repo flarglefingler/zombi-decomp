@@ -31,7 +31,7 @@ void Renderer::Impl::setupLdrBloom(GpuMaterial& gm, const k3d::MaterialLayer& l,
 // under 1e-10, whose fourth power underflows to 0. So the multiplier is 0 and every draw adds nothing: the engine has no
 // old vignette texture (OT-0150), so `ldrBloomMul` stays 0 [I] and the pass isn't encoded, which gives the same
 // image. ZD_LDR_BLOOM_MUL=<m> (the value of v^4) runs it with a test multiplier: the pass is checked that way
-// (docs/formats/material.md, LDRBloom; tools/check_material_classes.py, deviations.md T351).
+// (docs/formats/material.md, LDRBloom; tools/check_material_classes.py, deviations.md T352).
 bool Renderer::Impl::encodeLdrBloomBatch(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Frustum& frustum) {
     if (!(ldrBloomMul > 0)) return false;
     std::vector<const DrawItem*> items;

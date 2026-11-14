@@ -20,9 +20,9 @@ namespace {
 // (0x8DF570, 0x889050) tested in its world frame with the pair's vt+8 (overlapShapesQuery,
 // 0x8DEAF0 with query flag 8 clear), one record per intersecting entry (0x8D98C0) in discovery
 // order, stopping at maxHits.
-// [I, T201] Contact-report flag 8 and the pairs' tests of the mesh with a sphere, a capsule or a
-// hull are not implemented. The explosion caller uses flags 0; its result consumes bodies, not
-// contact points.
+// [I, T201] Contact-report flag 8 and the pairs' tests of the mesh with a capsule or a hull (no
+// query has either shape) are not implemented. The explosion caller uses flags 0; its result
+// consumes bodies, not contact points.
 QueryResult overlapShape(const std::vector<Body*>& candidates, const Shape& shape, const Transform& frame,
                          u32 maxHits, const QueryFilter& filter) {
     QueryRecord q;
@@ -46,8 +46,8 @@ QueryResult overlapShape(const std::vector<Body*>& candidates, const Shape& shap
             CollisionPair pair{Frame::from(frame), Frame::from(entry.transformIn(body->transform())),
                                &shape, entry.shape.get(), false, false};
             // The pair's vt+8 (0x8DEAF0): sphere/box vtable 0xCB313C, sphere/capsule 0xCB3150, box/mesh
-            // 0xCB327C; the query's material masks go to the mesh's. Other mesh and type-7 overlap tests
-            // remain T60; no AABB substitute is used.
+            // 0xCB327C, sphere/mesh 0xCB30D8; the query's material masks go to the mesh's. The zones' mesh
+            // tests (vt+4) remain T60; no AABB substitute is used.
             if (!overlapShapesQuery(pair, q.materialAny, q.materialAll)) continue;
             result.hit = true;
             if (!maxHits) return result;

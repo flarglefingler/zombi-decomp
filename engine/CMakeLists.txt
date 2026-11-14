@@ -238,6 +238,7 @@ add_library(zd_engine STATIC
   src/engine/physics/mot/collision/overlap_record.cpp
   src/engine/physics/mot/collision/overlap_tests.cpp
   src/engine/physics/mot/collision/overlap_mesh_box.cpp
+  src/engine/physics/mot/collision/overlap_mesh_sphere.cpp
   src/engine/physics/mot/collision/overlap_triangle_box.cpp
   src/engine/physics/mot/solver/island.cpp
   src/engine/physics/mot/solver/island_manager.cpp
@@ -413,6 +414,7 @@ add_library(zd_engine STATIC
   src/engine/sound/snd/natives.cpp
   src/engine/graphics/vfx/par.cpp
   src/engine/graphics/vfx/pam.cpp
+  src/engine/graphics/vfx/particle_volume.cpp
   src/engine/graphics/vfx/particles.cpp
   src/engine/graphics/vfx/modifier.cpp
   src/engine/graphics/vfx/natives.cpp
@@ -543,7 +545,7 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             src/engine/physics/mot/collision/collision_dispatcher.cpp src/engine/physics/mot/rotation.cpp src/engine/physics/mot/collision/manifold.cpp
                             src/engine/physics/mot/collision/contact_record.cpp src/engine/physics/mot/collision/broadphase.cpp src/engine/physics/mot/collision/narrowphase.cpp
                             src/engine/physics/mot/collision/narrowphase_overlaps.cpp src/engine/physics/mot/collision/overlap_record.cpp src/engine/physics/mot/collision/overlap_tests.cpp
-                            src/engine/physics/mot/collision/overlap_mesh_box.cpp src/engine/physics/mot/collision/overlap_triangle_box.cpp
+                            src/engine/physics/mot/collision/overlap_mesh_box.cpp src/engine/physics/mot/collision/overlap_mesh_sphere.cpp src/engine/physics/mot/collision/overlap_triangle_box.cpp
                             src/engine/physics/mot/solver/island.cpp src/engine/physics/mot/solver/island_manager.cpp src/engine/physics/mot/solver/solver_rows.cpp
                             src/engine/physics/mot/solver/solver_contacts.cpp src/engine/physics/mot/solver/solver.cpp src/engine/base/crt/qsort.cpp
                             src/engine/physics/mot/joints/constraint.cpp src/engine/physics/mot/joints/joint_rows.cpp src/engine/physics/mot/joints/cone_limit.cpp
@@ -565,6 +567,8 @@ set_source_files_properties(src/engine/graphics/k3d/visual/skin.cpp src/engine/g
 set_source_files_properties(src/engine/sound/snd/slib/random_draws.cpp src/engine/sound/snd/slib/gain_tables.cpp src/engine/sound/snd/slib/mic_angle.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the event tracks' positions and advance (0x6FF170, 0x791060: scalar SSE; the slaved tracks' step is a difference of two positions).
 set_source_files_properties(src/engine/animation/eve/transport.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# And the particle systems' volume (0x538730: the emitters' boxes carried by the elements' transforms; scalar SSE, no fused multiply-adds), which its golden compares to the bit.
+set_source_files_properties(src/engine/graphics/vfx/particle_volume.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the GPU sprites' generation and packs (0xC16A30, 0x4EB7E0: the exe's scalar SSE, no fused multiply-adds).
 set_source_files_properties(src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.cpp src/engine/graphics/k3d/gpu_sprite/sprite_pack.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
@@ -641,6 +645,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/playable_actor/playable_actor_weapon.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_reload.cpp
   src/gamecode/rabbids/player/player_controller.cpp
+  src/gamecode/rabbids/player/player_controller_look.cpp
   src/gamecode/rabbids/state_machine.cpp
   src/gamecode/rabbids/behaviours/behaviour_manager.cpp
   src/gamecode/rabbids/behaviours/behaviour_table.cpp
@@ -788,6 +793,8 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/hud/hud_subtitle.cpp
   src/gamecode/rabbids/scripts/trigger_test_objects.cpp
   src/gamecode/rabbids/scripts/sequencer_ld.cpp
+  src/gamecode/rabbids/gpe/section_ld/section_ld.cpp
+  src/gamecode/rabbids/gpe/section_ld/section_ld_path.cpp
   src/gamecode/rabbids/scripts/activator_event.cpp
   src/gamecode/rabbids/player/player_manager_cinematic.cpp
   src/gamecode/rabbids/scripts/trigger_exec_missions.cpp
@@ -976,6 +983,10 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/bunny/behaviour_scripted_move.cpp
   src/gamecode/rabbids/entity/actor_detector_perception.cpp
   src/gamecode/rabbids/managers/interest_manager.cpp
+  src/gamecode/rabbids/managers/aiming_help/aiming_help_manager.cpp
+  src/gamecode/rabbids/managers/aiming_help/aiming_helper.cpp
+  src/gamecode/rabbids/managers/aiming_help/aiming_helper_sight.cpp
+  src/gamecode/rabbids/managers/aiming_help/aiming_helper_snap.cpp
   src/gamecode/rabbids/managers/interest_point.cpp
   src/gamecode/rabbids/managers/items_drop_manager.cpp
   src/gamecode/rabbids/managers/ressources_manager.cpp
@@ -1155,6 +1166,9 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
                             src/gamecode/rabbids/weapons/weapon_puppet_cartridges.cpp
                             src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_ik.cpp
                             src/gamecode/rabbids/sondra/sondra_aim.cpp
+                            src/gamecode/rabbids/player/player_controller_look.cpp
+                            src/gamecode/rabbids/managers/aiming_help/aiming_help_manager.cpp src/gamecode/rabbids/managers/aiming_help/aiming_helper.cpp
+                            src/gamecode/rabbids/managers/aiming_help/aiming_helper_sight.cpp src/gamecode/rabbids/managers/aiming_help/aiming_helper_snap.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What ZOMBI's window and its headless mode share to run the player: the gamecode library loaded
@@ -1167,7 +1181,7 @@ add_dependencies(zd_play rabbids)
 # The dev-only command-line tools for checking the engine against the Python tools: built next to
 # the build directory's ffmpeg/lib, never part of ZOMBI.app.
 add_executable(zd_dump src/host/tools/dump.cpp src/host/tools/edge_weights_check.cpp src/host/tools/world_natives_check.cpp src/host/tools/item_spans_check.cpp src/host/tools/save_stream_check.cpp src/host/tools/particle_follow_check.cpp
-  src/host/tools/str_timed_check.cpp src/host/tools/render_sort_check.cpp src/host/tools/occluder_check.cpp src/host/tools/view_pointer_check.cpp)
+  src/host/tools/str_timed_check.cpp src/host/tools/render_sort_check.cpp src/host/tools/occluder_check.cpp src/host/tools/particle_volume_check.cpp src/host/tools/view_pointer_check.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx)
 target_include_directories(zd_dump PRIVATE src/gamecode)  # reflx/, the gamecode's reader it lists files with
 add_executable(zd_scene src/host/tools/scene.cpp)

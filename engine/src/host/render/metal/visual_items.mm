@@ -300,7 +300,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 item.paletteBytes = paletteBytes;
                 item.maxZ = maxZ;
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
-                if (dl.shadowOnly) {  // pass mask 2 only (0x4FB020): [I] solid, or through its enabled texture (T351)
+                if (dl.shadowOnly) {  // pass mask 2 only (0x4FB020): [I] solid, or through its enabled texture (T352)
                     if (castsShadow) {
                         item.spotShadow = 2;
                         (mat->shadowMask ? itemShadowMasked : itemShadowSolid).push_back(item);

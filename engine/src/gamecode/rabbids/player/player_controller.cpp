@@ -24,6 +24,7 @@ enum : i32 { kEventWalk = 6, kEventRun = 7, kEventIdle = 8, kEventCrouchIn = 9 }
 }  // namespace
 
 zd_PlayerController::zd_PlayerController(PlayableActor& actor) : actor_(actor) {
+    reset();  // the actor's controller set (0x10255990) runs vt+8 once the controller is linked
     // 0x100EC890: the states, root first (a parent's first child its default), then the
     // transitions in the order they're added (the order a state tries them).
     auto exit = [this](f32) { subStateExit(); };
@@ -145,7 +146,7 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
     } else {
         uturnLatch_ = false;
     }
-    look_ = actor_.lookInput(*in_);  // 0x100EFA70
+    lookInput(actor_.runRequested(), actor_.blendedStick(), *in_);  // 0x100EFA70
     const bool run = !actor_.staminaLow() && actor_.runRequested() && actor_.canDo(0x2D, true);
     // No run while a reload (0x22) runs, unless the run action changed since the run last started
     // (+0x1F0, read before this frame's): then the run, forced, displaces the reload (equal
@@ -183,7 +184,7 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
     // The pad's look copied for the actor (+0xC24; [I] +0xC18, the move stick's copy, isn't
     // mirrored: nothing reads it here). The explore's actions: the weapon's (0x100F1A90), then the
     // controller's move and turn factors emptied (+0x7C, +0x6C)
-    actor_.rawLookSet(*in_);
+    actor_.rawLookSet(rawLook_);
     weaponControl(dt);
     actor_.modifiersClear();
 }
@@ -273,9 +274,9 @@ void zd_PlayerController::lockedUpdate(f32 dt) {
     HumanPuppet* p = actor_.puppet();
     if (p && p->hasCommand()) {
         actor_.moveInput(dt, *in_);
-        look_ = actor_.lookInput(*in_);
+        lookInput(actor_.runRequested(), actor_.blendedStick(), *in_);
     }
-    actor_.rawLookSet(*in_);  // +0xC24 (0x100EE523)
+    actor_.rawLookSet(rawLook_);  // +0xC24 (0x100EE523)
 }
 
 }  // namespace rabbids

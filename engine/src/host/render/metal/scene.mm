@@ -315,7 +315,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
             }
             // The part's K3D_material_CastShadowOnly layers: the spot shadow maps only (pass mask 2, 0x4FB020), when
             // the instance casts (0x400000, the collector 0x4A9850). [I] solid, or through the layer's enabled
-            // texture as the mask (T351)
+            // texture as the mask (T352)
             if (inst.drawMask & 0x400000) {
                 for (int layer : castShadowOnlyLayers(mtaKey, assets)) {
                     const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);

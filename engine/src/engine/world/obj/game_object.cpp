@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 #include "mth/matrix.h"
 #include "wor/objects.h"
@@ -350,28 +351,50 @@ void GameObject::volumeUpdate() {
     // the action kit, the DYN, the zone, the AI, MOTION, the sound kit, and the group (0xCA4228), the
     // events (0xC9D370), the texts (0xC9A748), the collision object (0xC9AE48), the render parameters
     // (0xCA3878), the camera (0xCA55A0), the SSG (0xCA6BC8), the sound field and the others.
-    // Mirrored: the visual, the light, the table and the lens flare. [I] The other volume classes'
+    // Mirrored: the visual, the light, the table, the lens flare and the particle system (vfx/modifier.h: its
+    // volume object as the preparation pass has left it). [I] The other volume classes'
     // (docs/formats/world.md, Placing objects; deviations.md T34): the object keeps no volume and is
     // placed by its position. A level object keeps the volume the scene placed it by.
+    static const bool asBefore = std::getenv("ZD_NO_PARTICLE_VOLUMES") != nullptr;
     k3d::ObjectVolume v;
+    const Modifier* first = nullptr;
+    size_t givers = 0;
     for (const auto& m : modifiers_) {
         switch (m->type()) {
             case 3:   // visual (0x7DDE10)
             case 7:   // table (0x69EAA0)
             case 9:   // light (0x7671E0)
+            case 10:  // particle system (0x7E9BE0: +0xD0)
+            case 18:  // effect (0x818E30: +0xF0)
             case 83:  // lens flare (0x76D370)
-                if (std::optional<k3d::ObjectVolume> c = m->zd_Volume()) v.add(*c);
+                if (asBefore && (m->type() == 10 || m->type() == 18)) {  // ZD_NO_PARTICLE_VOLUMES=1: no volume, as before 2026-11-13
+                    volume.reset();
+                    volumeShared_ = nullptr;
+                    return;
+                }
+                if (std::optional<k3d::ObjectVolume> c = m->zd_Volume()) {
+                    if (!givers++) first = m.get();
+                    v.add(*c);
+                }
                 break;
-            case 10: case 18: case 35: case 39: case 53: case 56: case 82:
-                // a volume the engine doesn't build (the particle system's, the effect's, the occluder's...)
+            case 35: case 39: case 53: case 56: case 82:
+                // a volume the engine doesn't build (the occluder's, the trail's...)
                 volume.reset();
+                volumeShared_ = nullptr;
                 return;
             default:
                 break;  // none (0x567E10)
         }
     }
+    volumeShared_ = givers == 1 ? first : nullptr;
     if (v.kind == k3d::ObjectVolume::Kind::None) volume.reset();
     else volume = v;
+}
+
+void GameObject::zd_ModifierVolumeChanged(const Modifier& m) {
+    // The component's volume object is the object's own (+0x64) when it was the only one that gave a volume
+    if (volumeShared_ != &m || zd_level) return;
+    if (std::optional<k3d::ObjectVolume> c = m.zd_Volume()) volume = *c;
 }
 
 void GameObject::zd_ControlSet(u32 set, u32 clear) {
@@ -440,7 +463,10 @@ void GameObject::zd_Reinit() {
     // transform, 0x62F470, and the father's initialisation) isn't mirrored here
     sectors = k3d::SectorList{};
     world_.changed(*this, kInitChanges);
-    for (const auto& m : modifiers_) m->init();
+    // vt+0x1C of each modifier, then vt+0xCC (0x6E9680): the first init of a new one, the world's
+    // reinit pair for an AI or event modifier initialised before (the start screen's idle movie
+    // starts its cinematic over each time, 0x101A7800)
+    for (const auto& m : modifiers_) m->zd_ObjectReinit();
 }
 
 }  // namespace obj

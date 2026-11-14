@@ -137,8 +137,9 @@ hurt pulse. `grenade_blast` captures the flash, debris and damaged zombie.
 `motion_overlap` checks query masks, per-shape results, caps and ignored entities.
 The `zombie_type_explosive` cases exercise the same explosion path.
 
-[I] T201 retains broadphase ordering, missing mesh/type-7 overlap pairs and the
-contact-report flag-8 branch; the grenade uses flags 0. Null action nodes return
+[I] T201 retains broadphase ordering and the contact-report flag-8 branch (the
+sphere's overlap with a static mesh, `0x91CF20`, is transcribed since 2026-11-13, so
+the explosion reports level meshes as the exe's does; type 7 is unreachable); the grenade uses flags 0. Null action nodes return
 safe values in the two ACT natives. Retail comparison remains for timing,
 sound/flash, prop response and the physical controller's hurt pulse. Shared
 explosion ignition is implemented in §§9–11, not a future grenade-only path.

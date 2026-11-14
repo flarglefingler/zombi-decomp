@@ -28,6 +28,16 @@ struct zd_PlayerState {
     f32 groundTimer = 0;     // the puppet's ground timer (+0x234)
     f32 airTime = 0;         // the puppet's air time (+0x734)
     f32 landingTime = 0;     // the landing curves' time (+0x728, -1 when none)
+    // The look and the aim assist (docs/player.md, The pad; docs/gameplay/firearms.md 7.4): the controller's look
+    // (+0x198 / +0x19C), its turn rates (+0xB8 / +0xB4) and the assist's state (+0x18 strength, +0x20 blend,
+    // +0x24 strafe, +0x1C turn factor, +0x28 / +0x2C the snap), with the manager's helper count and the best
+    // target's distance (+0x10C) and ratio (+0x110)
+    f32 lookYaw = 0, lookPitch = 0, yawRate = 0, pitchRate = 0;
+    f32 assistStrength = 0, assistBlend = 0, assistStrafe = 0, assistTurnFactor = 1, assistSnapTimer = 0;
+    bool assistSnapOn = false;
+    i32 assistHelpers = 0;
+    bool assistTarget = false;
+    f32 assistDistance = 0, assistRatio = 0;
     // The torch (docs/player.md, Flashlight)
     bool torchOn = false;        // the actor's m_displayFlashLight (+0x950)
     bool torchHighBeam = false;  // +0xEA0
@@ -834,6 +844,12 @@ public:
     // record of kind 1 and part `part` (none when −1): a test switch standing in for a weapon's
     // hit (ZOMBI --headless --zpaf). False without a zombie.
     virtual bool zd_ZombiePafSend(u32 type, f32 damage, i32 weaponType, i32 part) = 0;
+    // The reset of the living zombie nearest to the player (its actor's vt+0x10, 0x1009B940), which the
+    // DLL runs when an object is made and again when a world is reinitialised, never on a zombie that
+    // is playing: a test switch (ZOMBI --headless --zreset). `text` gets the special flags (explosive,
+    // spitter, super, evolved, screamer, armour, doctor, rage, hit, the phases' loop) before and after.
+    // False without a zombie.
+    virtual bool zd_ZombieReset(char* text, i32 size) = 0;
     // A paf of `type`, `damage` and `weaponType` sent from the player to an object's rank-0
     // modifier, at the object's position along the player's sight, with no body-part record: a
     // test switch standing in for a hit on a prop (ZOMBI --headless --opaf). False without the player or

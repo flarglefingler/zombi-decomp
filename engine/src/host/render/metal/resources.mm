@@ -148,7 +148,7 @@ id<MTLSamplerState> Renderer::Impl::textureSampler(u32 texKey, k3d::Assets& asse
 //   (0x100000: the bloom's batch buffer, ldr_bloom.mm);
 // - the transparency list's in the exe (pass mask 8) but bound by no visible part: SimpleSprite (the HUD and
 //   font sprites; the STR text draws its own quads, str.mm) and PixelLitTransparency (Glass.mta and
-//   LD_Crystal.mta, on level-design parts hidden at load): the census in docs/formats/material.md, T350;
+//   LD_Crystal.mta, on level-design parts hidden at load): the census in docs/formats/material.md, T351;
 // - a class the loader couldn't read (undecoded Refraction or SmogRabbids): never in the colour either.
 bool Renderer::Impl::neverInSceneColour(const k3d::MaterialLayer& l) {
     const std::string& c = l.className;
@@ -325,7 +325,7 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
             const u32 flags = layer.isClass("SplashRabbids") ? layer.splash.flags : layer.classFlags;
             gm.shadowMask = (flags & 0x40) && layer.slotKey(0) != 0;
         } else if (layer.isClass("CastShadowOnly")) {
-            gm.shadowMask = layer.slotKey(0) != 0;  // [I] its enabled texture is the caster's alpha mask (T351)
+            gm.shadowMask = layer.slotKey(0) != 0;  // [I] its enabled texture is the caster's alpha mask (T352)
         }
     }
     return &materials.emplace(cacheKey, gm).first->second;

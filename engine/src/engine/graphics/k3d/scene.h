@@ -24,6 +24,7 @@
 #include "k3d/visibility.h"
 #include "k3d/visual/visual.h"
 #include "mth/trmatrix.h"
+#include "vfx/particle_volume.h"
 #include "wor/world.h"
 
 namespace k3d {
@@ -76,6 +77,8 @@ public:
     std::shared_ptr<const Curve> curve(u32 crvKey);
     std::shared_ptr<const LensFlare> lensFlare(u32 lnsKey);
     std::shared_ptr<const OccluderFile> occluder(u32 occKey);
+    // A particle system's item box and header flags (vfx::particleVolumeData: the .par and its .pam files, read once)
+    std::shared_ptr<const vfx::ParticleVolumeData> particleVolume(u32 parKey);
 
     std::shared_ptr<const VisualInstance> visualInstance(u32 viiKey);
 
@@ -95,6 +98,7 @@ private:
     AssetCache<Curve> curves_;
     AssetCache<LensFlare> lensFlares_;
     AssetCache<OccluderFile> occluders_;
+    AssetCache<vfx::ParticleVolumeData> particleVolumes_;
     AssetCache<VisualInstance> visualInstances_;
     std::unordered_set<u32> failed_;
 };

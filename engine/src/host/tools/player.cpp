@@ -1,6 +1,6 @@
 // ZOMBI --headless <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
 //           [--start x,y,z,yawDeg] [--opening] [--generator] [--no-collision] [--torch] [--sound] [--breath] [--switches] [--anim] [--fields]
-//           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
+//           [--zombies] [--zombie NAME] [--zreset S] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble] [--assist]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame[,capacityMax]]]
 //           [--drc-level level,frame] [--scanner] [--scanner-channels] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--cctv] [--shortcut id,frame]
@@ -256,7 +256,7 @@ int headlessMain(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: ZOMBI --headless [<Data dir>] [--wog <level state> | world keys] [--input <script>] "
                              "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] "
-                             "[--anim] [--fields] [--sound-sources] [--interact] [--reports] [--player-zombie] [--doors] [--commodes] [--zombies] [--zombie NAME] [--omniscient NAME] [--crit-roll] [--look] [--hud] [--melee] "
+                             "[--anim] [--fields] [--sound-sources] [--interact] [--reports] [--player-zombie] [--doors] [--commodes] [--zombies] [--zombie NAME] [--zreset S] [--omniscient NAME] [--crit-roll] [--look] [--hud] [--melee] "
                              "[--paf type,damage,period] [--give NAME[,clip,reserve]] [--gore]\n");
         return 2;
     }
@@ -368,6 +368,7 @@ int headlessMain(int argc, char** argv) {
         i32 weapon = -1, part = -1, count = 0;
     };
     std::vector<ZPaf> zpafs;
+    std::vector<f32> zresets;  // --zreset START: the nearest zombie's reset at START s, its flags before and after printed
     // --opaf NAME,type,damage,weaponType,start: a paf to the first live object of that name (or key)
     struct OPaf {
         std::string name;
@@ -401,6 +402,7 @@ int headlessMain(int argc, char** argv) {
     };
     std::vector<RagdollCommand> zcmds;
     bool rumble = false;
+    bool assist = false;
     i32 localSecond = 0;
     bool critRoll = false;  // --crit-roll
     std::string profile;    // --profile
@@ -851,6 +853,8 @@ int headlessMain(int argc, char** argv) {
             }
             zpafs.push_back(z);
             melee = true;
+        } else if (a == "--zreset") {
+            zresets.push_back(f32(std::atof(value().c_str())));
         } else if (a == "--opaf") {
             const std::string v = value();
             const size_t comma = v.find(',');
@@ -1018,6 +1022,8 @@ int headlessMain(int argc, char** argv) {
             debugTextLog = true;
         } else if (a == "--rumble") {
             rumble = true;
+        } else if (a == "--assist") {
+            assist = true;
         } else if (a == "--torch") {
             torch = true;
         } else if (a == "--lights") {
@@ -2183,6 +2189,12 @@ int headlessMain(int argc, char** argv) {
                             p.weaponClip, p.weaponClipCapacity, p.weaponReserve, p.weaponFlags, p.reloadRequested ? 1 : 0,
                             p.weaponCategory, p.weaponLevel, p.recoilGauge, p.recoilGaugeAtShot, p.recoilPitch * 57.29578f,
                             p.recoilYaw * 57.29578f);
+        }
+        if (assist) {
+            std::printf("%6s assist helpers %d target %d dist %7.3f ratio %6.3f strength %7.4f blend %5.3f strafe %8.5f turn %5.3f "
+                        "snap %d t %5.3f rate %8.5f %8.5f look %9.6f %9.6f\n", "", p.assistHelpers, p.assistTarget ? 1 : 0,
+                        p.assistDistance, p.assistRatio, p.assistStrength, p.assistBlend, p.assistStrafe, p.assistTurnFactor,
+                        p.assistSnapOn ? 1 : 0, p.assistSnapTimer, p.yawRate, p.pitchRate, p.lookYaw, p.lookPitch);
         }
         if (torch) {
             const std::vector<k3d::LightItem> items = player.lightItems();
@@ -3724,6 +3736,13 @@ int headlessMain(int argc, char** argv) {
                         std::printf("%6u %7.3f zpaf type 0x%X dmg %.1f wt %d part %d%s\n", frame, frame * dt, z.type,
                                     z.damage, z.weapon, z.part, sent ? "" : " (no zombie)");
                     }
+            // --zreset: the nearest zombie's reset at the second, its special flags before and after
+            for (const f32 start : zresets)
+                if (frame == u32(std::lround(start / dt))) {
+                    char text[640] = {};
+                    const bool done = player.zombieReset(text, i32(sizeof(text)));
+                    std::printf("%6u %7.3f zreset %s\n", frame, frame * dt, done ? text : "(no zombie)");
+                }
             // --opaf: one paf to the named object (its first live copy in the world's order)
             for (const OPaf& op : opafs)
                 if (frame == u32(std::lround(op.start / dt))) {

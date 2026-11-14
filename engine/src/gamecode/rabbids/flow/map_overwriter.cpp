@@ -7,6 +7,9 @@
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/managers/ai_director.h"
+#include "rabbids/managers/ai_manager.h"
+#include "rabbids/managers/game_manager.h"
 #include "rabbids/managers/level_manager.h"
 #include "rabbids/managers/weather_manager.h"
 #include "rabbids/player/player_manager.h"
@@ -35,6 +38,8 @@ MapOverwriter::MapOverwriter(const reflx::View& values) {
     lifePool_ = values.i32Field("m_LifePool").value_or(-2);
     displayDPadInterface_ = values.boolField("m_displayDPadInterface").value_or(false);
     cheatBuddha_ = values.boolField("m_Cheat_Buddha").value_or(false);
+    aiDirectorIsUsed_ = values.boolField("m_AIDirector_IsUsed").value_or(true);
+    missionForced2_ = values.i32Field("m_Mission_Forced2").value_or(-1);
 }
 
 bool MapOverwriter::priorityTake() {
@@ -56,7 +61,10 @@ void MapOverwriter::zd_Init() {
     if (!applies_ || !priorityTake()) return;
     zd_GameFlow* flow = zd_GameFlow::instance();
     if (!activateRTS_) {
-        // (0x1029F730 on the AI manager's +0x60 with m_Mission_Forced2 and m_priority: [I] not loaded)
+        // 0x10243D9F: the AI director's dataset id (m_Mission_Forced2) and priority (+0x418, +0x420: 0x1029F730), which
+        // the sections' starts choose their paths by. [I] The original reads the director without a null check
+        if (AIManager* manager = AIManager::instance(); manager && manager->director())
+            manager->director()->datasetSet(missionForced2_, priority_);
         if (mapId_ != 0) flow->mapIdSet(mapId_);  // GF+0xA8 (0x102FE270), the async downloads' 0x102EDAB0 [I]
         // 0x10243DE4: only a non-null map and nonempty state table replace the existing override.
         if (rebirthMapId_ && !rebirthWogByMission_.keys.empty())
@@ -77,8 +85,16 @@ void MapOverwriter::zd_Init() {
     // MapOverwriter has it (the 74 of the data and the class default are 0)
     if (cheatBuddha_)
         if (Universe* universe = Universe::instance()) universe->cheats().buddha = true;
-    // (m_AIDirector_IsUsed's 0x1029F290, slib::ai's sound propagation and GMat debug, the game
-    // manager's +0x30 (m_LifePool unless -2) and +0x34 (m_MapType))
+    // 0x10243ED6: without m_AIDirector_IsUsed the director's flags (+0x428) cleared of bit 0 and bit 1 set (0x1029F290)
+    if (!aiDirectorIsUsed_)
+        if (AIManager* manager = AIManager::instance(); manager && manager->director())
+            manager->director()->usedSet(false);
+    // (slib::ai's sound propagation and GMat debug)
+    // 0x10243F1A: the game manager's +0x30 (m_LifePool unless -2) and +0x34 (m_MapType)
+    if (GameManager* game = GameManager::instance()) {
+        if (lifePool_ != -2) game->lifePoolSet(lifePool_);
+        game->mapTypeSet(mapType_);
+    }
     // The weather state is the MapOverwriter's three-way call at 0x10243D30.
     if (WeatherManager* weather = WeatherManager::instance()) weather->stateSet(weatherState_);
     g_mapType = mapType_;  // DAT_1035EC94

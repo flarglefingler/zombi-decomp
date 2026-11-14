@@ -18,6 +18,8 @@
 #include "rabbids/drc/door_picking/app_door_picking.h"
 #include "rabbids/drc/digicode/app_digicode.h"
 #include "rabbids/managers/ai_manager.h"
+#include "rabbids/managers/aiming_help/aiming_help_manager.h"
+#include "rabbids/managers/aiming_help/aiming_helper.h"
 #include "rabbids/bunny/ai_spawner_template.h"
 #include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/behaviours/bunny/behaviour_path_move.h"
@@ -263,6 +265,27 @@ public:
         s.groundTimer = p.groundTimer();
         s.airTime = f ? f->airTime() : 0.0f;
         s.landingTime = f ? f->landingTime() : 0.0f;
+        {
+            const zd_PlayerController& c = a.controller();
+            s.lookYaw = c.look().x;
+            s.lookPitch = c.look().y;
+            s.yawRate = c.yawRate();
+            s.pitchRate = c.pitchRate();
+            s.assistStrength = c.assist();
+            s.assistBlend = c.assistBlend();
+            s.assistStrafe = c.strafe();
+            s.assistTurnFactor = c.turnFactor();
+            s.assistSnapTimer = c.snapTimer();
+            s.assistSnapOn = c.snapOn();
+            if (const AimingHelpManager* m = AimingHelpManager::instance()) {
+                s.assistHelpers = i32(m->helperCount());
+                if (const AimingHelper* t = m->best()) {
+                    s.assistTarget = true;
+                    s.assistDistance = t->distance();
+                    s.assistRatio = t->ratio();
+                }
+            }
+        }
         s.torchOn = a.flashLightOn();
         s.torchHighBeam = a.flashLightHighBeam();
         s.torchBattery = a.flashLightBattery();
@@ -438,6 +461,11 @@ public:
     }
     // The living zombie nearest the player (its body), for the test switches
     const Puppet* nearestZombie() const {
+        const BunnyActor* best = nearestZombieActor();
+        return best ? best->puppet() : nullptr;
+    }
+    // ... and its actor
+    const BunnyActor* nearestZombieActor() const {
         const PlayerManager* m = PlayerManager::instance();
         if (!m || !m->puppet()) return nullptr;
         const core::Vec3 at = m->puppet()->position();
@@ -456,7 +484,23 @@ public:
         if (const EnemyManager* em = EnemyManager::instance())
             for (const EnemyManager::Enemy& e : em->alive())
                 if (e.ref && g_AIFunctionTable->SCR_ObjRefResolve(e.ref)) consider(instanceOf<BunnyActor>(e.object));
-        return best ? best->puppet() : nullptr;
+        return best;
+    }
+    bool zd_ZombieReset(char* text, i32 size) override {
+        BunnyActor* a = const_cast<BunnyActor*>(nearestZombieActor());
+        if (!a) return false;
+        auto flags = [&](char* out, size_t n) {
+            std::snprintf(out, n,
+                          "explosive %d spitter %d super %d evolved %d screamer %d armour %u doctor %d rage %.2f hit %d loop %d",
+                          a->explosive(), a->spitter(), a->superZombie(), a->evolved(), a->screamer(), a->armoured(), a->d2e(),
+                          f64(a->rage()), a->hitReceived(), a->phasesLoop());
+        };
+        char before[256], after[256];
+        flags(before, sizeof(before));
+        a->zd_Reset();
+        flags(after, sizeof(after));
+        std::snprintf(text, size_t(size), "before: %s | after: %s", before, after);
+        return true;
     }
     bool zd_ZombiePafSend(u32 type, f32 damage, i32 weaponType, i32 part) override {
         const PlayerManager* m = PlayerManager::instance();

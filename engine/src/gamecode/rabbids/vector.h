@@ -140,4 +140,37 @@ inline bool linePlaneHit(core::Vec3* out, core::Vec3 p, core::Vec3 d, core::Vec3
     return 0.0f <= t && t <= 1.0f;
 }
 
+// FUN_103012D0: p with its component along the axis taken off: n = axis / |axis| (as axis · (1 / |axis|), (0, 0, 0)
+// for a zero length), d = (p.x n.x + p.y n.y) + p.z n.z, p − n d: p projected onto the plane of normal `axis`.
+inline core::Vec3 projectOnPlane(core::Vec3 p, core::Vec3 axis) {
+    const f32 len = std::sqrt((axis.x * axis.x + axis.y * axis.y) + axis.z * axis.z);
+    core::Vec3 n{};
+    if (len != 0.0f) {
+        const f32 inv = 1.0f / len;
+        n = {axis.x * inv, axis.y * inv, axis.z * inv};
+    }
+    const f32 d = (p.x * n.x + p.y * n.y) + p.z * n.z;
+    return {p.x - d * n.x, p.y - d * n.y, p.z - d * n.z};
+}
+
+// FUN_103017D0: where the segment p1 p2 crosses the segment p3 p4, on the screen: with d = p2 − p1 and
+// e = p4 − p3, the cross product c = d.x e.y − e.x d.y (parallel when |c| is under 1e-7) and
+// t = ((p1.y − p3.y) d.x − (p1.x − p3.x) d.y) / c along p3 p4, which must be within 0 and 1 (the position along
+// p1 p2 is not tested: the line through p1 p2 is what crosses); then out = p3 + e t, as e t + p3. out is
+// written only for a hit.
+inline bool segmentCross2D(core::Vec2* out, core::Vec2 p1, core::Vec2 p2, core::Vec2 p3, core::Vec2 p4) {
+    constexpr f32 kParallel = 1e-07f;  // 0x1031AED0
+    const f32 dx = p2.x - p1.x;
+    const f32 dy = p2.y - p1.y;
+    const f32 ex = p4.x - p3.x;
+    const f32 ey = p4.y - p3.y;
+    const f32 c = dx * ey - ex * dy;
+    if (kParallel > std::fabs(c)) return false;
+    const f32 t = ((p1.y - p3.y) * dx - (p1.x - p3.x) * dy) / c;
+    if (0.0f > t) return false;
+    if (t > 1.0f) return false;
+    *out = {ex * t + p3.x, ey * t + p3.y};
+    return true;
+}
+
 }  // namespace rabbids
