@@ -195,7 +195,7 @@ fragment float4 ps_Main_Lighting2D(QuadOut in [[stage_in]],
             if (light.misc.x == 4) {
                 att *= saturate(dot(l, -light.direction.xyz) * light.info.z + light.info.w);
                 if (light.misc.z != 0 && att > 0.0) {
-                    float shadow = spotShadow(light, worldPos, in.position.xy, shadowMaps, shadowSampler, spotMasks, clampSampler);
+                    float shadow = spotShadow(light, worldPos, in.uv, shadowMaps, shadowSampler, spotMasks, clampSampler);
                     float fade = light.color.a;
                     if (light.misc.y & kLightShadowDistAtt) fade *= pow(distAtt, light.direction.w);
                     att *= mix(1.0, shadow, fade);
