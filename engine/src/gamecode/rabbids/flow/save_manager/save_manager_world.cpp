@@ -5,9 +5,22 @@
 #include "rabbids/drc/notebook/app_notebook.h"
 #include "rabbids/managers/ressources_manager.h"
 
+#include <cstdio>
+#include <cstdlib>
+
 namespace rabbids {
 
 using namespace save_detail;
+
+namespace {
+// Tools: ZD_DOOR_SAVE_TRACE prints each door record written (0x101BFB20) and read (0x101BDFA0) with the map
+// it goes to or comes from (GF+0xA8), so a door that comes up in another state than the player left it can
+// be traced to a record missing in a map or written under another one (docs/gpe/doors.md 11.4)
+bool doorSaveTrace() {
+    static const bool on = std::getenv("ZD_DOOR_SAVE_TRACE") != nullptr;
+    return on;
+}
+}  // namespace
 
 SaveManager::World* SaveManager::currentWorld() {
     const i32 map = currentMap();
@@ -30,12 +43,22 @@ std::optional<SaveManager::SequencerRecord> SaveManager::sequencerRead(u32 key) 
 }
 
 void SaveManager::doorWrite(u32 key, const DoorRecord& record) {
+    if (doorSaveTrace())
+        std::fprintf(stderr, "door save write %08X map %d state %d released %#x code %d%s\n", key, currentMap(),
+                     record.state, record.unlockedBlockers, record.digicodeUnlockNumber,
+                     currentMap() ? "" : " (no map: not written)");
     if (World* w = currentWorld()) recordForWrite(w->doors, key) = record;
 }
 
 std::optional<SaveManager::DoorRecord> SaveManager::doorRead(u32 key) const {
     if (const World* w = currentWorld())
-        if (const auto* value = recordFind(w->doors, key)) return *value;
+        if (const auto* value = recordFind(w->doors, key)) {
+            if (doorSaveTrace())
+                std::fprintf(stderr, "door save read %08X map %d state %d released %#x code %d\n", key, currentMap(),
+                             value->state, value->unlockedBlockers, value->digicodeUnlockNumber);
+            return *value;
+        }
+    if (doorSaveTrace()) std::fprintf(stderr, "door save read %08X map %d: no record\n", key, currentMap());
     return std::nullopt;
 }
 
