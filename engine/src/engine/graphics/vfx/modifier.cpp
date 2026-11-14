@@ -65,6 +65,18 @@ void Modifier::zd_RenderUpdate(f32 dt) {
     if (dt > 0.0f) systemStep(*system_, dt);
 }
 
+void Modifier::prepare() {
+    // 0x63D8B0 -> vt+0x3C (0x7E9B60)
+    if (boxed_ || !applied()) return;
+    obj::GameObject* o = owner();
+    if (!o || !(o->control & obj::GameObject::kControlApplied) || (o->control & 0x20000000u)) return;
+    const auto data = o->world().assets().particleVolume(fileKey());
+    if (!data) return;
+    boxed_ = true;
+    volume_ = boxVolume(data->box);  // 0x538730, then 0x538C70's vt+4 (0xB6FCC0)
+    o->zd_ModifierVolumeChanged(*this);
+}
+
 void Modifier::zd_Seti(u64 key, i64 value) {
     // 0x7ECF40
     if (!system_ || def_->slotCount == 0) return;

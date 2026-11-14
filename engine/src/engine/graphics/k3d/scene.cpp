@@ -205,6 +205,7 @@ size_t Assets::dropUnused() {
     dropped += lights_.dropUnused(generation_);
     dropped += lensFlares_.dropUnused(generation_);
     dropped += occluders_.dropUnused(generation_);
+    dropped += particleVolumes_.dropUnused(generation_);
     dropped += curves_.dropUnused(generation_);
     return dropped;
 }
@@ -247,6 +248,20 @@ std::shared_ptr<const OccluderFile> Assets::occluder(u32 occKey) {
         return f;
     } catch (const std::exception& e) {
         markFailed(occKey, "occluder", e);
+        return nullptr;
+    }
+}
+
+std::shared_ptr<const vfx::ParticleVolumeData> Assets::particleVolume(u32 parKey) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (const auto* hit = particleVolumes_.find(parKey, generation_)) return *hit;
+    if (failedBefore(parKey)) return nullptr;
+    try {
+        auto d = std::make_shared<const vfx::ParticleVolumeData>(vfx::particleVolumeData(lib_, parKey));
+        particleVolumes_.put(parKey, d, generation_);
+        return d;
+    } catch (const std::exception& e) {
+        markFailed(parKey, "particle system", e);
         return nullptr;
     }
 }
@@ -561,7 +576,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 scene.motionObjects.push_back({objectKey, mtn->key, world, l.worldKey, applied(li)});
             // AI components (role 69) likewise, for the objects the engine's world runs
             // and every one, for the objects the gamecode names (wor::Objects::levelObject)
-            const ObjectVolume volume = objectVolume(assets, o);
+            const ObjectVolume volume = objectVolume(assets, o, applied(li));
             // Keep the file's parent and local matrix as well as the initially composed
             // matrix. 0x62ED80 links the child to its father; 0x62F250 / 0x62F340
             // recompute it whenever that father turns (door tags and indicator lights).
