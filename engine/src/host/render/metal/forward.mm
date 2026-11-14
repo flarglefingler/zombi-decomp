@@ -52,6 +52,9 @@ SfxUniforms Renderer::Impl::sfxUniforms(const SfxMaterial& m, const DrawUniforms
     u.features[0] = m.features;
     // USE_FOG: the material allows it and the view has fog on (0x4C96C0)
     if (!gbuffer && viewFog && (m.p.flags & k3d::SplashFlags::kFog)) u.features[0] |= Sfx::kFog;
+    // USE_SMOG: the layer allows it (0x5017C0, flag 4), and the pass keeps it while the smog buffer
+    // exists (0x4C96C0: the shader reads FrameUniforms.smog.z)
+    if (!gbuffer && (m.p.flags & k3d::SplashFlags::kSmog)) u.features[3] = Sfx::kSmog;
     // The fog colour follows the draw's blend state (0x5AFA10: its bits 26-28, set by the 5th
     // argument of 0x5AAFE0): 1 (black) for the additive states 0x27 / 0x28, 0 (the settings'
     // colour) for blend state 0, which a refracting draw uses even in blend mode 3 (0x5017C0)
@@ -274,6 +277,9 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         state.fragmentSampler(sampler, 0);
         state.fragmentSampler(clampSampler, 1);  // samp_BackBufferCopy (mgr+0x141C, bilinear)
         state.fragmentTexture(sceneDepthRT, 7);
+        // samp_SmogBuffer (sampler 12, 0x4BE060): the smog volumes' buffer, read by the draws that keep USE_SMOG
+        // (rabbids/smog.h applySmog); a frame without smog binds a placeholder the shaders don't read
+        state.fragmentTexture(fu.smog[2] > 0 ? smogRT : white, 12);
     };
     begin(hdrRT, MTLLoadActionLoad);
     // The list's depth state for a draw (0x5A6200): the pass's state 1 (LESSEQUAL, no writes, 0x4C96C0) for a

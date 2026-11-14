@@ -30,7 +30,7 @@ Ranked by what a player can see or hear in the shipped game, whether the data re
 | 2 | A-14 / OT-0147 | **Done 2026-11-14** (T353, `post_process_mask.mm`, regress `scanner_mask`): PostProcessMask objects (68 materials, the scanner-highlighted pickups) are drawn into the mask texture (`0x4B8950`) the post chain's colour remap, desaturation and fullscreen colour read; known-bugs #6 is reproduced. | M |
 | 3 | A-13 / OT-0132 | RNM lightmaps: 75 entries, 129 maps drawn as plain lightmaps; shipped data reaches it; the shader blob names the maths. | M |
 | 4 | A-15 / OT-0144 | **Done 2026-11-13** (T351, T352; `tools/check_material_classes.py`): the 91 materials' five classes (PostProcessMask, SimpleSprite, LDRBloom, PixelLitTransparency, CastShadowOnly) plus one layer name the exe has no class for are decoded or explained: [formats/material.md](formats/material.md#material-layer-classes-ot-0144). Left: OT-1211 (CastShadowOnly's shadow draw), OT-1212 (retail: the LDR bloom's multiplier), OT-0147 (the mask draw). | M |
-| 5 | A-13 / OT-0131 | Forward draws behind a smog volume read no smog (cold room, Bucks out, GS rain); `applySmog` exists unused in smog.h. | M |
+| 5 | A-13 / OT-0131 | **Done 2026-11-14** (T355, `tools/check_forward_smog.py`, regress `freezer_carcass_swing` and `freezer_light_flicker`): forward draws read the smog buffer after their fog (`smog.h applySmog` is called by `basic.metal`, `SfxMat.metal`, `GPUSprite.metal`; the buffer is bound at texture 12): [formats/lighting.md](formats/lighting.md), Fog and smog. Left: OT-1215 (retail look at the cold room's smoke). | M |
 | 6 | A-03 + A-04 / OT-0010, OT-0066, OT-0073, OT-0081 | **Done 2026-11-13 (lane L5)**: the hidden static visuals need no code (census: no shipped script reaches the ones the engine does not run), the particle systems' and effects' volumes are built (T350). | M |
 | 7 | A-02 / OT-0047 + OT-0050 | A static triangle-mesh body is never reported by the grenade/explosion sphere overlap, and the extraction ray cannot hit from inside; explicit stand-ins in code (`overlap_tests.cpp:169`, `capsule_cast.cpp`). | M |
 | 8 | A-11 / OT-0097 OT-0098 OT-0099 OT-0152 | Render-parameter groups freeze on tied priorities (known-bugs #7, #153) and the volumes' composite is not a source; visible lighting/fog state differences between areas. | M |
@@ -45,7 +45,7 @@ Next five if the ten move: OT-0178 (global parameter 0 fade in the ID-5 sound zo
 |---|---|---|---|---|
 | L1 | gamecode flow | OT-1207 (and OT-1209, OT-1210 afterwards) | gamecode/rabbids/flow or gpe (a new file), library.cpp registration; engine/animation/act only for OT-1209 | disjoint from every other lane |
 | L2 | post chain | OT-0147, OT-0151, OT-0150, OT-0101 | host/render/metal effects.mm, view_settings.mm, post shaders; gamecode/rabbids/vfx/sfx_manager for OT-0101 | shares view_settings.mm with L7: run L2 before L7 or give both to one agent |
-| L3 | lighting shaders | OT-0132, OT-0131 | host/render/metal basic.metal, SfxMat.metal, GPUSprite.metal, lightmap code, smog.h; engine/graphics/k3d light parser | shares renderer_impl.h with L2 and L7: small header edits, merge main often |
+| L3 | lighting shaders | OT-0132, OT-0131 (done 2026-11-14) | host/render/metal basic.metal, SfxMat.metal, GPUSprite.metal, lightmap code, smog.h; engine/graphics/k3d light parser | shares renderer_impl.h with L2 and L7: small header edits, merge main often |
 | L4 | materials | OT-0144 (done 2026-11-13) | engine/graphics/k3d/material.cpp, host/render/metal/resources.mm | disjoint from L2/L3 apart from resources.mm comments |
 | L5 | world volumes | OT-0010, OT-0066, OT-0073, OT-0081 (+ A-03 chain only if time) | engine/world/wor, engine/graphics/vfx/modifier, k3d/object_volume.h, k3d/scene.cpp | disjoint from L4 (material.cpp) if the scene's hidden-instance code is left to this lane |
 | L6 | physics queries | OT-0047, OT-0050 | engine/physics/mot/collision/overlap_tests.cpp, mot/queries, physics/motion/extraction.cpp, physics/capsule_cast.cpp | disjoint from everything above; full physics regress (--texts and `zd_physics`) |
@@ -185,10 +185,10 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 
 #### A-13. Lighting shaders and lights: RNM lightmaps, forward smog, fog stencil, instance colour, light multiplier timing
 
-- **Rows:** OT-0077, OT-0078, OT-0089, OT-0102, OT-0104, OT-0127, OT-0130, OT-0131, OT-0132, OT-0133, OT-0166 (S 6, M 4, L 1)
+- **Rows:** OT-0077, OT-0078, OT-0089, OT-0102, OT-0104, OT-0127, OT-0130, OT-0132, OT-0133, OT-0166 (S 6, M 3, L 1; OT-0131 closed 2026-11-14)
 - **Where:** host/render/metal (basic.metal, SfxMat.metal, GPUSprite.metal, lights.mm, lightShaft.metal, crackDirt.metal), shaders/rabbids, engine/graphics/k3d/light*
-- **Visible or audible?** visible and reached by shipped data: 75 RNM entries (129 RNM maps, `USE_RNM`) are drawn as a plain lightmap (OT-0132); transparent forward draws behind a smog volume read no smog (OT-0131: cold room, Bucks out, GS rain); the wound projector has no sun (OT-0089); CrackDirt write masks (OT-0133).
-- **Start from:** OT-0132: lighting.md:469, `lightmap.cpp` already parses `rnmKeys[3]`, the PC cache blob of `precompLighting` `USE_RNM` (sampler +0x1438, stages 9-11); OT-0131: `smog.h applySmog` is defined and never called, `ComputeForwardFogAndSmog`; fog quad 0x4C3550 (stencil bit); light multiplier queue 0x4B1CC0.
+- **Visible or audible?** visible and reached by shipped data: 75 RNM entries (129 RNM maps, `USE_RNM`) are drawn as a plain lightmap (OT-0132); transparent forward draws behind a smog volume read no smog (OT-0131, closed 2026-11-14: it showed in the Brick Lane freezer, where the cold room's smoke particles are forward layers inside the volume, and by 13 pixels at the gas station; the Bucks-out volume (z -64.5, in the Front Gates cases' logs) changes none of the renders); the wound projector has no sun (OT-0089); CrackDirt write masks (OT-0133).
+- **Start from:** OT-0132: lighting.md:469, `lightmap.cpp` already parses `rnmKeys[3]`, the PC cache blob of `precompLighting` `USE_RNM` (sampler +0x1438, stages 9-11); OT-0131 (done): `ComputeForwardFogAndSmog` in `smog.fxh`, `0x4C96C0`; fog quad 0x4C3550 (stencil bit); light multiplier queue 0x4B1CC0.
 
 #### A-14. Post-process chain: scanner mask objects, remanence, vignette blend, the SFX manager's fades
 
@@ -377,7 +377,7 @@ The proof for every B row is a census or a documented absence in the shipped dat
 
 #### B-05. Metal renderer paths the shipped settings never select
 
-- **Rows:** OT-0488, OT-0489, OT-0490, OT-0493, OT-0495, OT-0498, OT-0505, OT-0506, OT-0507, OT-0508, OT-0509, OT-0510, OT-0511, OT-0512, OT-0514, OT-0516, OT-0517, OT-0518, OT-0519, OT-0520, OT-0521, OT-0522, OT-0524, OT-0525, OT-0526, OT-0528, OT-0529, OT-0535, OT-0537, OT-0538, OT-0539, OT-0540, OT-0541, OT-0542, OT-0543, OT-0544, OT-0547
+- **Rows:** OT-0488, OT-0489, OT-0490, OT-0493, OT-0495, OT-0498, OT-0505, OT-0506, OT-0507, OT-0508, OT-0509, OT-0510, OT-0511 (closed 2026-11-14 with OT-0131), OT-0512, OT-0514, OT-0516, OT-0517, OT-0518, OT-0519, OT-0520, OT-0521, OT-0522, OT-0524, OT-0525, OT-0526, OT-0528, OT-0529, OT-0535, OT-0537, OT-0538, OT-0539, OT-0540, OT-0541, OT-0542, OT-0543, OT-0544, OT-0547
 - **Proof:** forward `USE_SUN` / `USE_SUN_SHADOW` is deferred only (only SUN_Thunder renders, and it is not in the forward list; OT-0507, OT-0508, OT-0520, OT-0521, OT-0547 are one item); post slots 9, 10, 12, 13 are 0 of 479 `.rdp` (OT-0540); zoom blur extended and shake are used by no setting (known-bugs #9; OT-0537, OT-0538); all 420 live shadowed spots have flag 0x800000 (OT-0526); no shipped planar mapper 0 has a normal map (OT-0528); no run-time object's material has the extra lists (OT-0488); box lights (type 5) have no live census (OT-0519, OT-0525). Unproven census: OT-0490, OT-0495, OT-0537, OT-0544 (see B?).
 - **Transcribe-and-self-check candidates (the open traces' proposal):** OT-0490, OT-0493, OT-0495, OT-0508, OT-0510, OT-0516, OT-0519, OT-0541, OT-0542
 

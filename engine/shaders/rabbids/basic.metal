@@ -248,6 +248,7 @@ fragment float4 FW_ps_Main(ForwardVertexOut in [[stage_in]],
                            texture2d<float> normalMap [[texture(4)]],
                            texturecube<float> env0 [[texture(8)]],
                            texturecube<float> env1 [[texture(9)]],
+                           texture2d<float> smogBuffer [[texture(12)]],  // samp_SmogBuffer
                            sampler samp [[sampler(0)]]) {
     GBufferVertexOut base;
     base.uv0 = in.uv0;
@@ -305,11 +306,15 @@ fragment float4 FW_ps_Main(ForwardVertexOut in [[stage_in]],
         // Self-illumination and ambient only
         color = c.rgb * (rgbao.rgb * kMaxRgb10a2Range + rgbao.a * frame.ambient.rgb);
     }
-    // ComputeForwardFogAndSmog: USE_FOG when the material allows it (smog volumes aren't drawn)
+    // ComputeForwardFogAndSmog: USE_FOG, then USE_SMOG, when the material allows them
+    const float z = dot(in.worldPos - frame.cameraPos.xyz, frame.cameraForward.xyz);
+    // the additive blend states 0x27 / 0x28 carry fog mode 1: fog (and smog) towards black (0x5AFA10)
+    const float3 fogColor = draw.forward.y ? float3(0.0) : frame.worldFog.rgb;
     if ((flags & kBasicFog) && frame.worldFogRange.y > 0.0) {
-        float z = dot(in.worldPos - frame.cameraPos.xyz, frame.cameraForward.xyz);
-        // the additive blend states 0x27 / 0x28 carry fog mode 1: fog towards black (0x5AFA10)
-        color = mix(draw.forward.y ? float3(0.0) : frame.worldFog.rgb, color, fogTransmission(frame, z));
+        color = mix(fogColor, color, fogTransmission(frame, z));
+    }
+    if (flags & kBasicSmog) {
+        color = applySmog(frame, color, fogColor, z, uint2(in.position.xy), smogBuffer);
     }
     // PackColor into the RGB10A2 target
     return float4(clamp(color, 0.0, kMaxRgb10a2Range), saturate(c.a));
