@@ -4,6 +4,7 @@
 
 #include "mot/collision/mpr.h"
 #include "mot/collision/overlap_mesh_box.h"
+#include "mot/collision/overlap_mesh_sphere.h"
 #include "mot/shapes/shape.h"
 #include "mot/shapes/shape_box.h"
 #include "mot/shapes/shape_capsule.h"
@@ -173,9 +174,11 @@ bool overlapShapes(const CollisionPair& p) {
 bool overlapShapesQuery(const CollisionPair& p, u32 materialAny, u32 materialAll) {
     // 0x88C150's table entry, then its vt+8
     const u32 ta = p.shapeA->type() & 0x7FFF, tb = p.shapeB->type() & 0x7FFF;
-    constexpr u32 mesh = Shape::TriMesh, box = Shape::Box & 0x7FFF;
+    constexpr u32 mesh = Shape::TriMesh, box = Shape::Box & 0x7FFF, sphere = Shape::Sphere & 0x7FFF;
     if (ta == mesh && tb == box) return overlapMeshBox(p, materialAny, materialAll);          // 0x91EE90
     if (ta == box && tb == mesh) return overlapMeshBox(p.swapped(), materialAny, materialAll);  // 0x908860
+    if (ta == mesh && tb == sphere) return overlapMeshSphere(p, materialAny, materialAll);          // 0x91CF20
+    if (ta == sphere && tb == mesh) return overlapMeshSphere(p.swapped(), materialAny, materialAll);  // 0x908DC9's
     return overlapShapes(p);
 }
 

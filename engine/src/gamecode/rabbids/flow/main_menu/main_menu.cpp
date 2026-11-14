@@ -3,6 +3,10 @@
 
 #include "rabbids/flow/main_menu/main_menu.h"
 
+#include <cstdio>
+
+#include "rabbids/class_registration.h"
+#include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/main_menu/menu_input.h"
 #include "rabbids/flow/main_menu/menu_list.h"
@@ -13,6 +17,7 @@
 #include "rabbids/managers/viewport_manager.h"
 #include "rabbids/managers/outgame_manager.h"
 #include "rabbids/player/player_manager.h"
+#include "rabbids/scripts/activator_event.h"
 #include "rabbids/string_struct.h"
 
 namespace rabbids {
@@ -117,9 +122,9 @@ MainMenu::MainMenu() {
     m.transitionAdd(kCredits, kOptions, 7);
     m.stateAdd(kRewards, kOptionsRoot, h(&MainMenu::rewardsEnter), {}, h(&MainMenu::rewardsUpdate));
     m.transitionAdd(kRewards, kOptions, 7);
-    // [I] 0x101A7800 / 0x101A7890 / 0x101A7690: the start screen's idle movie (docs/deviations.md
-    // T124): its event 0x1D isn't posted
-    m.stateAdd(kAttract, kRoot);
+    // 0x101A7800 / 0x101A7890 / 0x101A7690: the start screen's idle movie (event 0x1D after 30 s,
+    // docs/gameplay/flow/front_end.md); any input or its end posts 0x1E, back to the start screen
+    m.stateAdd(kAttract, kRoot, h(&MainMenu::attractEnter), h(&MainMenu::attractExit), h(&MainMenu::attractUpdate));
     m.transitionAdd(kAttract, kStartScreen, 0x1E);
 
     // 0x101A38E0: the overlays' machine, started now. [I] Its screens (7: a lost pad's, 0x101AA5B0;
@@ -296,13 +301,44 @@ void MainMenu::startScreenExit() {
 }
 
 void MainMenu::startScreenUpdate() {
-    // 0x101AE920: the input with no rows, Return / a click / pad Start or A start (0x101AF1F0); the
-    // idle time's attract movie after 30 s ([I] not posted: T124); with the memory notice up, a
-    // confirm or back closes it and goes on
+    // 0x101AE920: the input with no rows; Return / a click / pad Start or A start (0x101AF1F0) (the
+    // menu's controller, +0xBC: its +0xC4 and its +0x33A8 bit 8, which also starts, T122). The idle
+    // time (+0x238) takes this frame's dt (+0x23C) on the codes none, back, the arrows and sticks,
+    // Delete and pad X (the switch's cases 0, 3..0xB, 0x10 and 0x11) while no movie runs (+0x240); at
+    // 30 s the attract movie's event 0x1D is posted, every frame until the machine takes it. The
+    // click codes on rows and the scroll (0xC..0xF) neither add to it nor clear it: so a pointer
+    // moved over the start screen doesn't reset it (the mouse gives no code without rows, except a
+    // click, which starts). The byte at +0x24D, a signed-in user's flag (0x101B0540 clears it when
+    // that user goes), clears the idle time ahead of the read; nothing in the menu's code
+    // (0x101A0000..0x101B1000) sets it, so it stays 0 on PC. With the memory notice up, a confirm
+    // or back closes it and goes on
     const i32 code = zd_MenuInputRead(&selection_, 0, &timer_, false, 0xFFFF);
     if (!popup_) {
-        if (code == kMenuConfirm || code == kMenuStart) startPressed();
-        // (other codes: the controller's +0x33A8 bit 8 also starts, T122)
+        switch (code) {
+            case kMenuConfirm:
+            case kMenuStart:
+                startPressed();
+                return;
+            case kMenuNone:
+            case kMenuBack:
+            case kMenuDown:
+            case kMenuUp:
+            case kMenuRight:
+            case kMenuLeft:
+            case kMenuStickDown:
+            case kMenuStickUp:
+            case kMenuStickRight:
+            case kMenuStickLeft:
+            case kMenuDelete:
+            case kMenuPadX:
+                if (!attract_) {
+                    idle_ += dt_;
+                    if (kAttractIdleTime <= idle_) machine_.post(0x1D);
+                }
+                break;
+            default:
+                break;
+        }
         return;
     }
     if (code == kMenuConfirm || code == kMenuBack || code == kMenuClickValue || code == kMenuClickLabel) {
@@ -315,6 +351,74 @@ void MainMenu::startScreenUpdate() {
         machine_.post(6);
         popup_ = false;
     }
+}
+
+// --- The start screen's idle movie (6) ---
+
+zd_OBJ* MainMenu::attractObject() const {
+    // 0x101A7800 / 0x101A7890 / 0x101A7690 each ask ai::EngineInterface vt+0x18 for the object the
+    // universe's m_LoadingCine (+0x54, which a continue's loading screen plays too) names, the one
+    // the level state's loads made
+    const Universe* u = Universe::instance();
+    const u32 key = u ? u->loadingCine() : 0;
+    return key && g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr;
+}
+
+void MainMenu::attractEnter() {
+    // 0x101A7800: the start screen's music off (0x101AF840(0)), the movie's flag (+0x240) set, and the
+    // cinematic's object initialised again (its event back at its start), applied and not rendered
+    musicSet(false);
+    attract_ = true;
+    zd_FlowEvent note{zd_FlowEvent::kNote};  // (tools: the flow log's note)
+    std::snprintf(note.text, sizeof(note.text), "menu: the start screen's idle movie begins (idle %.2f s)", idle_);
+    zd_FlowLogAdd(note);
+    if (zd_OBJ* object = attractObject()) {
+        object->zd_Reinit();                 // vt+0xB0
+        object->zd_ControlApplySet(true);    // vt+0x6C
+        object->zd_ControlRenderSet(false);  // vt+0x74
+    }
+}
+
+void MainMenu::attractExit() {
+    // 0x101A7890: the music back on (0x101AF840(1)), the flag cleared, the object initialised again
+    // (its event stopped), applied off and not rendered
+    musicSet(true);
+    attract_ = false;
+    zd_FlowEvent note{zd_FlowEvent::kNote};
+    std::snprintf(note.text, sizeof(note.text), "menu: the start screen's idle movie ends");
+    zd_FlowLogAdd(note);
+    if (zd_OBJ* object = attractObject()) {
+        object->zd_Reinit();
+        object->zd_ControlApplySet(false);
+        object->zd_ControlRenderSet(false);
+    }
+}
+
+void MainMenu::attractUpdate() {
+    // 0x101A7690: any pad's Start, A, B, X or Y just pressed (0x101A13A0 with 0x200, 1, 2, 4, 8) or
+    // any key of the keyboard table (0x100013D0) ends it: with an object that has its event, the
+    // cinematic's interface off (0x1014DCA0(0): the render-parameter block 0x1A5), then event 0x1E.
+    // Without input: no object is over at once; an object that isn't applied yet (its apply bit,
+    // vt+0x68, comes after the call: the object pass) is applied again and the update goes no
+    // further; once applied, its event over (the instance's +0xFC) posts 0x1E
+    zd_OBJ* object = attractObject();
+    const PlayerManager* pm = PlayerManager::instance();
+    const bool input = zd_PadsJustPressed(0x200) || zd_PadsJustPressed(1) || zd_PadsJustPressed(2) ||
+                       zd_PadsJustPressed(4) || zd_PadsJustPressed(8) || (pm && pm->keySlotJustPressed() != -1);
+    if (input) {
+        if (object && instanceOf<ActivatorEvent>(object))
+            if (zd_MDF* bars = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5))
+                g_AIFunctionTable->MDF_ControlApplySet(bars, 0);
+    } else if (object) {
+        if (!object->zd_ControlAppliedGet()) {
+            object->zd_ControlApplySet(true);
+            object->zd_ControlRenderSet(false);
+            return;
+        }
+        const ActivatorEvent* event = instanceOf<ActivatorEvent>(object);
+        if (!event || !event->over()) return;
+    }
+    machine_.post(0x1E);
 }
 
 void MainMenu::startPressed() {

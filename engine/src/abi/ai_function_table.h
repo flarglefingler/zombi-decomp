@@ -47,7 +47,8 @@ struct AIFunctionTable {
     void (*ACT_TreeClear)(zd_MDF* kit);  // 157, exe 0x8011F0: the component's tree emptied
     i64 (*ACT_TreeGet)(zd_MDF* kit, i64 node, i64 item);  // 158, exe 0x832050: the tree of the action node's item node `item`
     f32 (*ACT_ItemSpeedGet)(zd_MDF* kit, i64 action, i64 item);  // 159, exe 0x7FB660: the item's track list's m_speed times its f32_FreqMul (0 for an item with a tree)
-    void* zd_unused_160_198[39];
+    void* zd_unused_160_197[38];
+    void (*CAM_View2Dto3D)(i64 viewport, const core::Vec3* in, core::Vec3* out);  // 198, exe 0x649D10: the inverse of CAM_View3Dto2D (0x48C510): the screen point (x and y from 0 to 1, z the depth) back to the world
     void (*CAM_View3Dto2D)(i64 viewport, const core::Vec3* position, core::Vec3* out);  // 199, exe 0x649DF0: the point in the viewport's view (0x48C7A0): x and y from 0 to 1 across the screen (2^31 behind), z its depth
     void (*CAM_ViewBankingGet)(i64 viewport, core::Vec3* out);  // 200, exe 0x649ED0: the view's banking vector (0x649ED0: negative viewport column at +0x40, the source object's Z)
     void* zd_unused_201_201[1];
@@ -172,7 +173,8 @@ struct AIFunctionTable {
     void* zd_unused_765_776[12];
     i64 (*MTH_IntAbs)(i64 value);  // 777, exe 0x651280: the low half's absolute value (CDQ, XOR, SUB), sign-extended
     i64 (*MTH_IntMax)(i64 a, i64 b);  // 778, exe 0x651360: the larger of the two (signed)
-    void* zd_unused_779_780[2];
+    i64 (*MTH_IntMin)(i64 a, i64 b);  // 779, exe 0x651470: the smaller of the two (signed)
+    void* zd_unused_780_780[1];
     i64 (*MTH_IntRand)(i64 min, i64 max);  // 781, exe 0x651780: the engine's shared generator's next value (DAT_00D91CC0 stepped) modulo |max - min|, plus min (the low halves)
     i64 (*MTH_IntRandSeed)(i64 min, i64 max);  // 782, exe 0x651750: the seeded generator's next value modulo (max - min), plus min (mth::randomSeed, DAT_00D91EB8 vt+0x2C)
     void* zd_unused_783_788[6];
@@ -473,6 +475,7 @@ static_assert(offsetof(AIFunctionTable, ACT_NodeRatioSet) == 153 * sizeof(void*)
 static_assert(offsetof(AIFunctionTable, ACT_TreeClear) == 157 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeGet) == 158 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ItemSpeedGet) == 159 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, CAM_View2Dto3D) == 198 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_View3Dto2D) == 199 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_ViewBankingGet) == 200 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_ViewFlagsSet) == 202 * sizeof(void*));
@@ -558,6 +561,7 @@ static_assert(offsetof(AIFunctionTable, MTH_FloatNullEpsilon) == 761 * sizeof(vo
 static_assert(offsetof(AIFunctionTable, MTH_FloatRand) == 764 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_IntAbs) == 777 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_IntMax) == 778 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_IntMin) == 779 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_IntRand) == 781 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_IntRandSeed) == 782 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_M44FromRotation) == 789 * sizeof(void*));

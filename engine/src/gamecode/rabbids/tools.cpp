@@ -18,6 +18,8 @@
 #include "rabbids/drc/door_picking/app_door_picking.h"
 #include "rabbids/drc/digicode/app_digicode.h"
 #include "rabbids/managers/ai_manager.h"
+#include "rabbids/managers/aiming_help/aiming_help_manager.h"
+#include "rabbids/managers/aiming_help/aiming_helper.h"
 #include "rabbids/bunny/ai_spawner_template.h"
 #include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/behaviours/bunny/behaviour_path_move.h"
@@ -263,6 +265,27 @@ public:
         s.groundTimer = p.groundTimer();
         s.airTime = f ? f->airTime() : 0.0f;
         s.landingTime = f ? f->landingTime() : 0.0f;
+        {
+            const zd_PlayerController& c = a.controller();
+            s.lookYaw = c.look().x;
+            s.lookPitch = c.look().y;
+            s.yawRate = c.yawRate();
+            s.pitchRate = c.pitchRate();
+            s.assistStrength = c.assist();
+            s.assistBlend = c.assistBlend();
+            s.assistStrafe = c.strafe();
+            s.assistTurnFactor = c.turnFactor();
+            s.assistSnapTimer = c.snapTimer();
+            s.assistSnapOn = c.snapOn();
+            if (const AimingHelpManager* m = AimingHelpManager::instance()) {
+                s.assistHelpers = i32(m->helperCount());
+                if (const AimingHelper* t = m->best()) {
+                    s.assistTarget = true;
+                    s.assistDistance = t->distance();
+                    s.assistRatio = t->ratio();
+                }
+            }
+        }
         s.torchOn = a.flashLightOn();
         s.torchHighBeam = a.flashLightHighBeam();
         s.torchBattery = a.flashLightBattery();

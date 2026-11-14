@@ -103,6 +103,7 @@ void PlayerManager::readPadActions(f32 dt) {
             }
             if (action >= action::kCount) continue;
             if (down) held_[action] = true;
+            if (down && group <= 16) padButtonHeld_[action] = true;
             if (changed) changed_[action] = true;
         }
     }
