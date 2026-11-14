@@ -39,7 +39,7 @@ def main():
     print(f"ok  the backpack opens at frame {opened[0]}; Esc closes it at frame {closed[0]} with no pause; "
           f"the next Esc pauses at frame {paused[0]}")
     gate = [(int(m[1]), int(m[2]), int(m[3])) for m in re.finditer(
-        r"^loot-trace f=(\d+) .* drc [^:]*: ready \d current (-?\d+) .* may-pause (\d)$", log, re.M)]
+        r"^loot-trace f=(\d+) .* drc [^:]*: ready \d current (-?\d+) .* may-pause (\d)\b", log, re.M)]
     nothing = [g for g in gate if g[1] == -1]
     minimap = [g for g in gate if g[1] >= 0]
     assert nothing and all(g[2] == 0 for g in nothing), f"the gate with no application current: {nothing[:3]}"
