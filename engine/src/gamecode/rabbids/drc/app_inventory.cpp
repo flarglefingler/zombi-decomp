@@ -8,6 +8,7 @@
 #include "rabbids/behaviours/player/behaviour_weapon_switch.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/drc/notebook/app_notebook.h"
+#include "rabbids/gpe/loot/loot_trace.h"
 #include "rabbids/hud/hud_bag_item.h"
 #include "rabbids/hud/hud_element.h"
 #include "rabbids/interfaces.h"
@@ -182,6 +183,16 @@ void AppInventory::activeSet(bool on) {
                 zd_BehaviourHandle h;
                 actor->startResumable(h, std::make_unique<zd_BehaviourWeaponSwitch>());  // 0x100D8920, 0x10253DA0
             }
+        }
+        // 0x101F9ED0 clears the looting here and nothing else: a screen that goes off while it is looting (a
+        // zombie's attack slot, 0x101FD4B0 -> 0x102ACC70(0, 0)) never closes its container, so the exit callback
+        // never starts and the player's use (behaviour 0x34) waits for it. ZD_LOOT_STALL_GUARD closes it now, as
+        // 0x101FA320(0) does with the application on (docs/gameplay/loot.md 10)
+        if (looting_ && lootRef_) {
+            loot_trace::line("inventory goes off while looting: %s",
+                             lootStallGuard() ? "ZD_LOOT_STALL_GUARD closes the container" : "the container stays "
+                             "open, the player's use waits for a close nobody makes (known bug 257)");
+            if (lootStallGuard()) lootEndAs(true);
         }
         looting_ = false;
         actor->weaponFlagsClear(2);

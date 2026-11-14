@@ -4,6 +4,8 @@
 #include "rabbids/drc/app_inventory.h"
 
 #include <algorithm>
+#include <cstdlib>
+#include <string>
 
 #include "rabbids/class_registration.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
@@ -39,12 +41,22 @@ void AppInventory::lootStart(AI_InteractiveObjectCallback* container) {
     for (Slot& s : loot_) s = Slot{-1, 0, 0};
 }
 
-void AppInventory::lootEnd() {
+bool AppInventory::lootStallGuard() {
+    static const bool on = [] {
+        const char* v = std::getenv("ZD_LOOT_STALL_GUARD");
+        return v && *v && std::string(v) != "0";
+    }();
+    return on;
+}
+
+void AppInventory::lootEnd() { lootEndAs(on_); }
+
+void AppInventory::lootEndAs(bool appOn) {
     // 0x101FA320(0)
-    loot_trace::line("inventory looting ENDS: reference %d app on %d -> %s", lootRef_ ? 1 : 0, on_ ? 1 : 0,
-                     lootRef_ && on_ ? "the container is closed by the game player (the exit follows)"
-                                     : "NO close of the container: the exit callback never starts");
-    if (lootRef_ && on_) {
+    loot_trace::line("inventory looting ENDS: reference %d app on %d -> %s", lootRef_ ? 1 : 0, appOn ? 1 : 0,
+                     lootRef_ && appOn ? "the container is closed by the game player (the exit follows)"
+                                       : "NO close of the container: the exit callback never starts");
+    if (lootRef_ && appOn) {
         // 0x101F4690: with +0x9C6, the zones of the loot entries' bag items (+0x4A4, 0x1C apart, m_NbSlot
         // of them) freed (0x10125D20) and +0x9C6 cleared
         if (lootZonesMade_) {
@@ -76,8 +88,12 @@ void AppInventory::lootList() {
         return;
     }
     if (player_ && player_->actor && (player_->actor->grabber() || player_->actor->puncher())) {
-        if (!announced)
-            loot_trace::line("loot list: the player is %s: close", player_->actor->grabber() ? "GRABBED" : "PUNCHED");
+        if (!announced) {
+            loot_trace::line("loot list: the player is %s: close (the screen goes, the kneel stays until the attack "
+                             "lands: no exit is started)",
+                             player_->actor->grabber() ? "GRABBED" : "PUNCHED");
+            if (drc) drc->zd_LootTrace("the zombie that holds the attack slot");
+        }
         announced = true;
         if (drc) drc->lootClose(nullptr, false);
         return;

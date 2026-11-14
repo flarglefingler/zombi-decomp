@@ -105,6 +105,12 @@ public:
     // (resolved, 0x10093150) closed by the game player (+0x98, 0x10177710); the reference and
     // +0x9C4 cleared
     void lootEnd();
+    // lootEnd as it runs with the application's on flag `appOn` (the DLL reads +0xA4)
+    void lootEndAs(bool appOn);
+    // ZD_LOOT_STALL_GUARD=1, a deviation of ours (docs/gameplay/loot.md 10): the container's close that the
+    // DLL leaves out when the application goes off with the looting still set (the screen dropped by a zombie's
+    // attack slot, 0x101FD4B0): without it the player's use (behaviour 0x34) waits on a close nobody makes
+    static bool lootStallGuard();
     // 0x101FD4B0 (the update's, while looting): the container gone (its reference resolves to no
     // object or no container) or the game player's actor grabbed or punched (+0xE50 / +0xE54): the
     // close (the DRC manager's 0x102ACC70(0, 0)); else the loot's entries (+0x130 the container's

@@ -21,7 +21,22 @@ from check_saves import run
 # (docs/engine.md): the cases need a fixed run of draws, as the other corpse checks do.
 os.environ["ZD_NO_IDLE_VARIATIONS"] = "1"
 
-BODY = "Chav_Third_Z_F_Reg.obj"  # the body `--local-second 0` gives the spawner
+BODY = None  # the hanged corpse's body object, which `--local-second 0` draws for the spawner (discovered per run)
+
+
+def hanged_body(folder):
+    """The body object the spawner's draw gives the hanged corpse: it follows the gamecode's random table, so it
+    changes whenever something earlier in the boot draws one more (Chav_Third_Z_F_Reg.obj until 2026-11-13,
+    Chav_Third_Z_M_Fat.obj after), and `--opaf` names its target by object name."""
+    global BODY
+    if BODY is None:
+        log = run(folder / "probe", "--wog", "M02_SupermarketEXTtoSupermarketIN", "--start", "186.5,193.6,2.2,0",
+                  "--local-second", "0", "--zapply", "Spawn_Mission_Hanged", "--corpse-attachments", "--every", "15",
+                  "--input", "20 .")
+        found = re.search(r"attachments (\S+) bolts \d+ live \d+ rendered \d+ loot \d+ hanging 1", log)
+        assert found, "the hanged corpse's body wasn't found"
+        BODY = found.group(1)
+    return BODY
 
 
 def hanged(folder, inputs, teleport="6.1,194.5,192.2,2.2,90", cut=6.0, extra=()):
@@ -29,7 +44,7 @@ def hanged(folder, inputs, teleport="6.1,194.5,192.2,2.2,90", cut=6.0, extra=())
     return run(folder, "--wog", "M02_SupermarketEXTtoSupermarketIN", "--start", "186.5,193.6,2.2,0",
                "--local-second", "0", "--zapply", "Spawn_Mission_Hanged",
                "--give-item", "520,1,1", "--give-item", "532,1,2",
-               "--opaf", f"{BODY},0x100032,1000,2,{cut},6", "--teleport", teleport,
+               "--opaf", f"{hanged_body(folder.parent)},0x100032,1000,2,{cut},6", "--teleport", teleport,
                "--corpse-attachments", "--corpse-behaviours", "--every", "15", "--loot", "Zombie_Actor",
                "--interact", "--drc", "--gore", *extra, "--input", inputs)
 
