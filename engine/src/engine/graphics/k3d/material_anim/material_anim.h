@@ -29,6 +29,7 @@ struct MatAnimDraw {
         u16 index = 0;
         bool active = false;
         bool splash = false;
+        bool maskEnabled = true;  // a PostProcessMask layer's +0x180
         f32 curves[4] = {};    // f4_Curves
         f32 colorAlpha = 1;    // f4_Color.w
         std::optional<MaterialLayer::Sky> sky; // the SkyMat instance's mutable copy

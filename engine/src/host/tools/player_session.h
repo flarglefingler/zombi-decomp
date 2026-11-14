@@ -223,6 +223,7 @@ public:
     // The puppet's object: its matrix (the feet; X right, Y the sight, Z up) and its DYN.
     const core::Mat4& puppetMatrix() const;
     // The player's actor object (another one after a rebirth's set-up), null before the spawn
+    void aimSnapVector(const zd_AimSnapCase& c, f32 out[2]) { tools_->zd_AimSnapVector(c, out); }
     const void* playerActor() const { return tools_->zd_PlayerObjectsGet().actor; }
     const dyn::Dyn& puppetDyn() const;
     // The puppet's object, whose action kit and skeleton the headless mode's --anim reads.
@@ -256,6 +257,11 @@ public:
     // The level objects the world runs (the doors), for the renderer
     // (render::Renderer::setObjectPlacements), as they are after the last frame.
     const std::vector<k3d::ObjectPlacement>& placements() const { return objects_.placements(); }
+    // The object pass's sector gate (0x602FE0) for the preparation of the scene's particle systems, which the world
+    // doesn't run as objects (vfx::ParticleWorld::prepare): the sectors the player has raised
+    vfx::ParticleWorld::SectorGate sectorGate() const {
+        return [this](const k3d::SectorList& sectors, u32 control) { return objects_.sectorsActive(sectors, control); };
+    }
     // The engine's world (tools: ZOMBI --headless --doors reads the doors' objects).
     const wor::Objects& objects() const { return objects_; }
     // The engine's physics::Interface (tools: ZOMBI --headless --ray casts its probes through it).
@@ -390,6 +396,15 @@ public:
     void playerPaf(u32 type, f32 damage, i32 f2C = 0, f32 fromDegrees = NAN) { tools_->zd_PlayerPafSend(type, damage, f2C, fromDegrees); }
     // ZOMBI --headless --zpaf: a paf from the player to the nearest zombie (abi/tools.h)
     bool zombiePaf(u32 type, f32 damage, i32 weaponType, i32 part) { return tools_->zd_ZombiePafSend(type, damage, weaponType, part); }
+    // ZOMBI --headless --zreset: the nearest zombie's reset, its special flags before and after in `text` (abi/tools.h)
+    bool zombieReset(char* text, i32 size) { return tools_->zd_ZombieReset(text, size); }
+    // ZOMBI --headless --loot-callbacks / --gamertag (abi/tools.h)
+    std::vector<zd_LootCallbackState> lootCallbacks() const {
+        std::vector<zd_LootCallbackState> out(64);
+        out.resize(size_t(tools_->zd_LootCallbacksGet(out.data(), i32(out.size()))));
+        return out;
+    }
+    bool gamerTag(char* text, i32 size) { return tools_->zd_GamerTagGet(text, size); }
     bool objectPaf(zd_OBJ* object, u32 type, f32 damage, i32 weaponType, i32 part = -1) {
         return tools_->zd_ObjectPafSend(object, type, damage, weaponType, part);
     }

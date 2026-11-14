@@ -8,10 +8,14 @@
 #include <cstring>
 #include <map>
 #include <set>
+#include <string>
+#include <unordered_map>
 
 #include "core/fatal.h"
 #include "core/log.h"
+#include "k3d/object_volume.h"
 #include "k3d/scene.h"
+#include "obj/object.h"
 
 int main(int argc, char** argv) {
     core::installFatalHandler();
@@ -25,7 +29,68 @@ int main(int argc, char** argv) {
     k3d::Assets assets(lib);
     std::vector<u32> worlds;
     for (int i = 2; i < argc; i++) worlds.push_back(u32(std::strtoul(argv[i], nullptr, 16)));
-    k3d::Scene scene = k3d::buildScene(assets, worlds);
+    // ZD_AS_LOADED=1: the worlds as a play session's asynchronous load places them (k3d::BuildActivity::AsLoaded), where an
+    // object's particle system has its box at the first placement only when the object is active then
+    const bool asLoaded = std::getenv("ZD_AS_LOADED") != nullptr;
+    k3d::Scene scene = k3d::buildScene(assets, worlds, asLoaded ? k3d::BuildActivity::AsLoaded : k3d::BuildActivity::Everywhere);
+    // ZD_PARTICLE_VOLUMES=1 (and nothing else is done): every object with a sector mask and a particle system (component
+    // class 10) the worlds place, with its .par's header flags, its item's box (vfx/particle_volume.h), how the scene placed
+    // it and what each volume would place it by: its position (the volume object as made, a point), and the item's box.
+    // One line per object, then the totals (tools/data_census.py particles, docs/formats/census.md 7.2)
+    if (std::getenv("ZD_PARTICLE_VOLUMES")) {
+        std::unordered_map<u32, const k3d::SceneAiObject*> placed;
+        for (const auto& po : scene.placedObjects) placed[po.objectKey] = &po;
+        size_t total = 0, applied = 0, boxed = 0, differ = 0, positionDiffer = 0, outside = 0;
+        for (const auto& po : scene.placedObjects) {
+            if (!po.sectoMask) continue;
+            auto bytes = lib.read(po.objectKey);
+            if (!bytes) continue;
+            const obj::Object o = obj::parse(res::Resource(std::move(*bytes)));
+            const auto parts = o.components(obj::kComponentParticles);
+            if (parts.empty()) continue;
+            total++;
+            const bool isApplied = po.controlFlags & obj::kControlApplyInit;
+            for (const res::Ref* par : parts) {
+                auto data = assets.particleVolume(par->key);
+                if (!data) continue;
+                const bool prepared = isApplied && (data->modifierFlags & 1);
+                const k3d::ObjectVolume asMade = k3d::objectVolume(assets, o, false), asBox = k3d::objectVolume(assets, o, true);
+                auto list = [&](const k3d::ObjectVolume& v) {
+                    const k3d::SectorPlacement p = k3d::placeObject(scene.sectors, v, po.controlFlags, po.sectoMask,
+                                                                    po.sectoExceptions, po.transform);
+                    std::string s;
+                    for (u8 i = 0; i < p.sectors.count; i++) s += core::format("%s%u", i ? "," : "", p.sectors.sector[i]);
+                    return std::make_pair(s.empty() ? std::string("0") : s, p.outside);
+                };
+                const auto [byMade, outMade] = list(asMade);
+                const auto [byBox, outBox] = list(asBox);
+                const auto [byPosition, outPosition] = list(k3d::ObjectVolume{});
+                const auto [byScene, outScene] = list(po.volume);
+                applied += prepared;
+                boxed += byBox != byMade;
+                differ += byBox != byPosition;
+                positionDiffer += byMade != byPosition;
+                outside += outPosition;
+                std::printf("particles %-44s par %-36s flags %02X ctrl %08X applied %d slots %zu emitters %zu box %.3f %.3f %.3f .. %.3f %.3f %.3f "
+                            "sectors by position [%s]%s as made [%s] by box [%s] scene [%s]%s\n",
+                            lib.nameOf(po.objectKey).c_str(), lib.nameOf(par->key).c_str(), data->modifierFlags, po.controlFlags,
+                            int(prepared), data->slots, data->emitters, data->box.lo.x, data->box.lo.y, data->box.lo.z,
+                            data->box.hi.x, data->box.hi.y, data->box.hi.z, byPosition.c_str(), outPosition ? " (outside)" : "",
+                            byMade.c_str(), byBox.c_str(), byScene.c_str(), byBox != byPosition ? " DIFFERS-BY-BOX" : "");
+            }
+        }
+        size_t boxAtLoad = 0, particleObjects = 0;
+        for (const k3d::SceneParticles& sp : scene.particles) {
+            particleObjects++;
+            boxAtLoad += sp.boxAtLoad;
+        }
+        std::printf("scene particle objects (any mask): %zu, with the item's box at the first placement (%s): %zu\n", particleObjects,
+                    asLoaded ? "as loaded" : "everywhere", boxAtLoad);
+        std::printf("particle objects with a mask: %zu, prepared (applied, the .par applies): %zu, box differs from position: %zu, "
+                    "as made differs from position: %zu, outside every sector by position: %zu\n",
+                    total, applied, differ, positionDiffer, outside);
+        return 0;
+    }
     if (const char* name = std::getenv("ZD_FIND_DIFFUSE")) {
         const u32 key = lib.keyByName(name);
         std::set<u32> checked;

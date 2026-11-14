@@ -68,20 +68,6 @@ zd_OBJ* PlayableActor::puppetFixedPart(i32 kind) {
     return copy;
 }
 
-void PlayableActor::zd_PrepareThirdOutfit() {
-    // [I, T100]: kept from the host's former camera-less start, whose random picks (the third
-    // person's skin set and colour for a DNA without them, 0x102BD180) the sessions' draws follow
-    bool made = false;
-    HumanPuppet* third = puppetOfContext(2, &made);
-    if (!third) return;
-    third->kindSet(2);
-    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(third->object); shapes && !shapes->puppetAssigned()) {
-        shapes->spawnDataSet(survivorLook_);
-        shapes->zd_PuppetSetup(nullptr, third->object, 2, false);
-    }
-    third->controlSet(false, false);  // vt+0x84(0, 0)
-}
-
 CAM_BaseCamera* PlayableActor::gamePlayerCamera(i32 screen) const {
     // 0x100DF330: the game player's (+0x328) camera slots (+0x38, +0x3C), the first there is of the
     // screen (4: any, else its m_DisplayTarget). Without one, the game manager's HUD's current

@@ -47,7 +47,6 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     tweak_.calibration = curveGet(m.key("CalibrationCurve"));
     tweak_.axeConvertionFromPadAngle = curveGet(m.key("AxeConvertionFromPadAngle"));
     tweak_.speedFactorInWater = curveGet(m.key("speedFactor_InWater"));
-    if (tweak_.calibration) LOG_WARN("rabbids::PlayableActor: the move CalibrationCurve (FUN_100E3290) isn't implemented");
 
     // 0x100EFA70: Xbox controller type 1 uses tweak index 0, with the IS_ fields when aiming.
     const reflx::View rv = actor.element("m_RotationTweaks", 0);
@@ -62,7 +61,16 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
         rotationTweak_.speedFromAngle[profile] = curveGet(rot.key(field("rotationSpeedFromAngle").c_str()));
         rotationTweak_.blendIncrease[profile] = rot.f(field("RotBlendIncrease").c_str());
         rotationTweak_.blendDecrease[profile] = rot.f(field("RotBlendDecrease").c_str());
+        rotationTweak_.accelerationHor[profile] =
+            curveGet(rot.key(field("rotationAccelerationFromAccelerationTime_Hor").c_str()));
+        rotationTweak_.accelerationVer[profile] =
+            curveGet(rot.key(field("rotationAccelerationFromAccelerationTime_Ver").c_str()));
+        rotationTweak_.padXRemap[profile] = curveGet(rot.key(field("rotationPadValueXRemap").c_str()));
+        rotationTweak_.padYRemap[profile] = curveGet(rot.key(field("rotationPadValueYRemap").c_str()));
     }
+    rotationTweak_.changeDirection90 = rot.f("RotTweak90DegreeChangeDirection");
+    rotationTweak_.timeSameDirection = rot.f("TimeSameDirectionFor");
+    rotationTweak_.joyNullEpsilon = rot.f("JoyNullEpsilon");
 
     // The damage (the constructor 0x100D92A0 sets +0x2F8: the Entity's update dispatches its pafs)
     damageable_ = true;
@@ -101,6 +109,15 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     delayAutoReload_ = t.f("m_Delay_AutoReload");                          // +0x90C
     expertReloadLevel_ = t.i("m_WeaponMinimumHandlingLevelToHaveToLaunchExpertReloadAnims");  // +0x910
     footkickCurve_ = curveGet(t.key("m_Footkick_AnimSpeedRatioCurve"));    // +0x83C
+    footkickMinPitch_ = t.f("m_Footkick_MinPitch");                        // +0x82C
+    footkickMaxPitch_ = t.f("m_Footkick_MaxPitch");                        // +0x830
+    footkickBlendSpeed_ = t.f("m_Footkick_BlendSpeed");                    // +0x834
+    aimingHelperBlendSpeed_ = t.f("m_AimingHelper_BlendSpeed");            // +0x8AC
+    noAimingHelperBlendSpeed_ = t.f("m_NoAimingHelper_BlendSpeed");        // +0x8B0
+    noAimRotationFactor_ = t.f("m_AimingHelper_NoAimRotationFactor");      // +0x8B4
+    noAimStrafeFactor_ = t.f("m_AimingHelper_NoAimStrafeFactor");          // +0x8B8
+    snapTime_ = t.f("m_AimingHelper_SnapTime");                            // +0x8BC
+    snapDistance_ = t.f("m_AimingHelper_SnapDistance");                    // +0x8C0
     hthMove_ = curveGet(t.key("hthCoefFromTime_Move"));                    // +0x4B0
     hthRotate_ = curveGet(t.key("hthCoefFromTime_Rotate"));                // +0x6AC
     uturnCurve_ = curveGet(t.key("m_UturnCurveAngularSpeed"));             // +0x4B8
@@ -128,6 +145,8 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     const reflx::View vt = actor.element("m_ViewTweaks", 0);
     if (!vt.valid()) LOG_ERROR("rabbids::PlayableActor: no m_ViewTweaks[0]");
     Tuning v(vt, "m_ViewTweaks[0]");
+    viewCalibration_ = curveGet(v.key("CalibrationCurve"));
+    aimingHelperSnapSpeed_ = curveGet(v.key("aimingHelperSnapSpeed"));
     ladderCurves_[0][0] = curveGet(v.key("ladder_ClimbUp_Input_Offset_Hor"));
     ladderCurves_[0][1] = curveGet(v.key("ladder_ClimbUp_Input_Offset_Ver"));
     ladderCurves_[1][0] = curveGet(v.key("ladder_ClimbDown_Input_Offset_Hor"));

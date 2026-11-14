@@ -18,8 +18,11 @@
 // vt+0x4C: the controller's tick and the behaviours; vt+0x50: the command's resolution), the
 // scripted phases, what its brain reads of it (rabbids/bunny/bunny_controller.h), its hits and the
 // finishing blow's callback (docs/gameplay/melee.md 5.3, 6), the special types' tuning (bunny_actor_
-// specials.cpp, docs/gameplay/zombie_types.md; their own parts: deviations.md T65). Its loot and serum
-// callbacks and the auto-injector aren't mirrored (docs/deviations.md T32, T38).
+// specials.cpp, docs/gameplay/zombie_types.md; their own parts: deviations.md T65), its loot and serum
+// callbacks and the auto-injector's roll (bunny_actor_loot.cpp, bunny_actor_virucide.cpp), the deactivation
+// that takes a dead zombie out (bunny_actor_decay.cpp) and its reset's every clear. Every offset of the class
+// (0x468..0xEF8) is in docs/gameplay/zombie_actor_fields.md, with who reads it; what isn't mirrored there is
+// unreachable in the shipped data (the former survivor's name tag is mirrored, bunny_actor_gamer_tag.cpp), docs/deviations.md T32, T65.
 // docs/gameplay/zombies.md 2, 4.
 namespace physics {
 class zd_Joint;
@@ -33,6 +36,7 @@ class zd_BehaviourHitReaction;
 class InteractiveCallback;
 class AI_InteractiveObjectCallback;
 class PlayableActor;
+class zd_HudElement;
 struct zd_Player;
 
 // A scripted phase (m_ScriptPhases' 0xB0-byte entries, registration 0x1009E1B0; zd_: the struct's
@@ -57,10 +61,14 @@ public:
     ~BunnyActor() override;
 
     // vt+0x10 (0x1009B940): the ActorDetector's reset (0x10259420 -> the Actor's 0x10256AC0 -> the
-    // Entity's 0x1025CE00: its ranks 30, vt+0xC4 = 0x100A09B0), its own state (+0xE54 = 1, +0xD2C =
-    // 1), then the health: the maximum (+0x2C0) × m_Health_EasyCoef in Easy, × m_Health_SurvivorCoef
-    // in Survivor (the profile's bytes +0xAFD / +0xAFE, 0x101BD080 / 0x101BD280), else × 1
-    // (vt+0xE0; healthCoefficient)
+    // Entity's 0x1025CE00: its ranks 30, vt+0xC4 = 0x100A09B0), its own state (the special types'
+    // flags and clocks, the jammer's, the screamer's, the spitter's, the explosive's, the armour's,
+    // the doctor's, the rage, the sleeper, the pushed list, the sonar entry, the rope's references,
+    // the phases' loop mode; +0xE54 = 1, +0xD2C = 1: bunny_actor.cpp), then the health: the maximum
+    // (+0x2C0) × m_Health_EasyCoef in Easy, × m_Health_SurvivorCoef in Survivor (the profile's
+    // bytes +0xAFD / +0xAFE, 0x101BD080 / 0x101BD280), else × 1 (vt+0xE0; healthCoefficient). The
+    // DLL runs it when the object is made, before the spawner's take (0x100994A0), and when a world
+    // is reinitialised; `ZOMBI --headless --zreset` runs it on a live zombie (tools)
     void zd_Reset() override;
     // vt+0x14 (0x102562C0, the Actor's): the Entity's init (0x1025CAA0), vt+0x104 (0x10097960: the
     // zombies' table, mask 0xBF), +0x2B0..+0x2B8 = −1
@@ -190,7 +198,17 @@ public:
     void virucideExtractionResult(bool success);  // 0x10096050 / 0x10096090
     // 0x102373B0 / 0x10178170: the previous survivor's inventory on the loot callback.
     struct PlayerZombieLootItem { i32 type = -1, count = 0; };
-    void playerZombieRecordSet(bool fake, const std::vector<PlayerZombieLootItem>& items);
+    // `id` (the spawner's request index: 0 offline), `score` and `name` become the name tag's (+0xE7C,
+    // +0xE80, +0xE84), as the spawner stores them before the loot
+    void playerZombieRecordSet(bool fake, const std::vector<PlayerZombieLootItem>& items, i32 id, i32 score,
+                               const std::string& name);
+    // 0x1012FBC0's: the HUD deleted the tag's element (+0xEB4 cleared)
+    void gamerTagForget() { gamerTag_ = nullptr; }
+    // Tools: the tag (--player-zombie)
+    i32 gamerTagId() const { return gamerTagId_; }
+    i32 gamerTagScore() const { return gamerTagScore_; }
+    const std::string& gamerTagName() const { return gamerTagName_; }
+    const zd_HudElement* gamerTag() const { return gamerTag_; }
     i32 playerZombieLootTake();  // 0x10097C80: John Doe's handover from his loot (the tools' for a real one)
     // 0x10099340 (the take's): the flag and the type; on, walking, no rage, no ragdoll and its
     // puppet's map for the type
@@ -410,10 +428,17 @@ public:
 protected:
     // vt+0x50 (0x10094640): (frozen: nothing) the command resolved into the puppet's target
     // (0x102531D0 -> 0x1025B300); with the first player, the explosive's gas leak and the jammer's
-    // torch (every other zombie's clearing its curve); [I] the player's zombie's HUD part (+0xE7A)
-    // isn't mirrored
+    // torch (every other zombie's clearing its curve), then the former survivor's name tag
+    // (+0xE7A, bunny_actor_gamer_tag.cpp)
     void zd_Update3(f32 dt) override;
     void controllerForget() override;
+    // vt+0xBC (0x10097D80, bunny_actor_decay.cpp): the Actor's (0x10255420: its paf record taken
+    // out), then a zombie with no health left whose death's clock counts (vt+0x188, deathCounting)
+    // is out of the enemy manager's lists (0x10292B70) and its sonar entry out of the players list's
+    // (0x101F12C0) and on the entity manager's destroy list (0x102A7010): a corpse whose object stops
+    // applying is destroyed, not kept (m_KeepCadaver zombies and a former survivor's with loot left
+    // are kept: their clock doesn't count)
+    void deactivated() override;
     // vt+0x1A8 (0x10095D50), the death behaviour's start: the Entity's (0x10254C90: the +0x18
     // gate's vt+8, none here), the stimuli meant for this zombie only dropped (0x102959F0), the
     // super zombie's look and the spitter's smoke off (0x1026AA80, 0x1026A250), the run-time control
@@ -423,8 +448,8 @@ protected:
     void deathStart() override;
     // vt+0xB4 (0x10097E10), its object's BeforeDestroy_CB's last step: out of the enemy manager's
     // lists (0x10292B70), its sonar entry out of the players list's (0x101F12C0), then the puppet let
-    // go and destroyed (0x1025C270). [I] Not mirrored: a player's zombie's HUD part (+0xE7A,
-    // 0x1012FBC0: none here), the +0xEE8 object's destruction (never made here)
+    // go and destroyed (0x1025C270). A former survivor's name tag removed (0x1012FBC0).
+    // [I] Not mirrored: the +0xEE8 object's destruction (never made here)
     void teardown() override;
     // Its sonar entry (+0xEB8, docs/gameplay/minimap.md 3), which the minimap's sonar finds
     const zd_SonarActor& sonarEntry() const { return sonar_; }
@@ -452,6 +477,11 @@ private:
     // vt+0x50's jammer part (0x10094640): every other zombie clears the player's jammer curve; a
     // jammer beyond m_JammerRadiusNotToFlick starts one every m_JammerTimeBetween2Flick + a draw
     void jammerTorchUpdate(PlayableActor& player, f32 distance, f32 dt);
+    // vt+0x50's tail (0x10094640, bunny_actor_gamer_tag.cpp): the former survivor's name tag, made once and
+    // put at the zombie's head every frame it is in front of the player and the camera
+    void gamerTagUpdate(PlayableActor& player, f32 dt);
+    // 0x10097E10's part: the tag removed from the HUD (gamerTagRemoverEvent)
+    void gamerTagRemove();
     // The finishing blow's callback (bunny_actor_finish_him.cpp): its part of the reset (0x1009B940:
     // the modifier and object, 0x1015E270; its reset, vt+0x10; its five delegates), of the eye-point
     // update (0x1009A930: its base point and direction, its enable), and the delegates: the test
@@ -550,7 +580,7 @@ private:
     AI_InteractiveObjectCallback* loot_ = nullptr;  // +0xE5C
     bool screamerSpawned_ = false;  // +0xD18
     bool registered_ = false;
-    std::vector<zd_ScriptPhase> phases_;  // +0x5C4
+    std::vector<zd_ScriptPhase> phases_;  // +0x5C4: the data's own list (m_ScriptPhases) from the creation; the take replaces it
     zd_ZombiTunning tuning_;     // +0xD30: the spawner's, copied (0x10094350)
     // The special types' values (0x1009BF30): health, headshot multiplier, punch
     struct zd_SpecialStats {
@@ -610,7 +640,7 @@ private:
     bool screamForced_ = false;      // +0xCED
     f32 screamClock_ = 0;            // +0xCF0
     f32 screamIn_ = 0;               // +0xCF4: m_Screamer_TimerToScream + a draw × RandMax
-    std::vector<u32> screamerList_;  // +0xCF8: the spawners it copies (the tuning's)
+    std::vector<u32> screamerList_;  // +0xCF8..+0xD04: the spawners it copies (a tag, begin, size, capacity; the tuning's)
     u32 screamerMax_ = 0;            // +0xD20
     f32 screamerVfxIn_ = -1;         // +0xD1C: the aura's time left, −1 for good
     std::vector<zd_OBJRef*> screamerCopies_;  // +0xD0C: his spawners' copies
@@ -623,6 +653,15 @@ private:
     bool fakePlayerZombie_ = false;  // +0xE79
     bool playerZombie_ = false;      // +0xE7A
     bool playerZombieKilled_ = false; // +0xE7B, 0x10098600
+    // The former survivor's name tag (bunny_actor_gamer_tag.cpp): the survivor's index (+0xE7C, −1 from
+    // the constructor, 0x100933C0), score (+0xE80) and name (+0xE84, a copy of the localised string,
+    // 0x10009CF0) the spawner stores (0x102373B0), the latch of the tag's first frame play (+0xE88) and
+    // the HUD's element (+0xEB4; the HUD owns it)
+    i32 gamerTagId_ = -1;
+    i32 gamerTagScore_ = 0;
+    std::string gamerTagName_;
+    bool gamerTagShown_ = false;
+    zd_HudElement* gamerTag_ = nullptr;
     // +0xEB8: its sonar entry, registered at its start (0x1009B4D0 -> 0x101F10D0), kept at its place and
     // detectable while alive and its puppet not in category 6 by its command update (0x1009AFF0), out
     // when it's killed (0x10097500), at its teardown (0x10097E10) and its end (0x10093C00)
@@ -648,7 +687,20 @@ private:
     StringStruct serumText_;
     StringStruct eyeText_;  // m_Text_ExtractDoctorEye
     std::unique_ptr<InteractiveCallback> finishHim_;  // +0x660 m_finishHimCallback
-    std::vector<zd_OBJRef*> pushed_;  // +0xE64: the objects a push window has pushed (references)
+    std::vector<zd_OBJRef*> pushed_;  // +0xE64..+0xE70: the objects a push window has pushed (a tag, begin, size, capacity)
+
+    // The offsets of the class that ours holds no member for, each with its proof in
+    // docs/gameplay/zombie_actor_fields.md (the DLL's reader or writer, and why nothing in the shipped data reaches it):
+    //   reflected, never read by zombie code: +0x468 m_displayDebugAttack, +0x470 m_V1ToV2Limit, +0x474 m_V2ToV3Limit,
+    //     +0x530 m_Spitter_DyingEffectZoneObj, +0x590 m_ZdeRadius, +0x594 m_ZdeOffset, +0x598 m_MinRadiusToEatDeadPlayer,
+    //     +0x5A0 m_DamageFirstattack_NonLethal, +0x5A4 / +0x5A8 / +0x5AC m_Width / Length / HeightFirstattack, +0x5B8
+    //     m_CooldownFirstattack, +0x5BC m_CurveDistanceDurationFirstattack, +0xB7C m_AvoidDistance1MMin, +0xBCC
+    //     m_PercentToPunch, +0xC04 m_TimeToExitFromWolfTrap, +0xC18 m_DisplayRoamingRadius
+    //   runtime: +0xC98..+0xCA4 the former survivor's network identity (-1 offline), +0xCC0 a dead byte, +0xCD9 / +0xCE8 /
+    //     +0xE8C the spitter's dying zone (latch, copy, flag), +0xE45 the wolf trap's flag, +0xE46 a byte the start
+    //     clears, +0xE7C / +0xE80 / +0xE84 / +0xE88 and +0xEB4 the former survivor's name tag (id, score, name, shown
+    //     latch, HUD element: OT-0326), +0xE98 the scanner pickable cache of the weak point's debug marks, +0xEA4 the
+    //     constant 16.0 (written, never read), +0xEE8 the optional zombie object (never made)
 };
 
 }  // namespace rabbids

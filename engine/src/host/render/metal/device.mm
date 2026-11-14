@@ -345,6 +345,11 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     // Blend state 0: opaque, every channel written (the list's begin 0x4C9B60)
     refractionPass = makePipeline(fn("postprocess/refraction_3DPass", "vs_Refraction"),
                                   fn("postprocess/refraction_3DPass", "ps_Refraction"), {kLdrFormat}, kDepthFormatMtl(), vd);
+    // The LDR bloom batch buffer (ldr_bloom.mm): the K3D_material_LDRBloom layers added into it, then it is added
+    // to the bloom's brightpass result
+    ldrBloomDraw = makePipeline(fn("postprocess/LDRBloom_3DPass", "vs_RenderBloom3D"),
+                                fn("postprocess/LDRBloom_3DPass", "ps_RenderBloom3D"), {kLdrFormat}, kDepthFormatMtl(), vd);
+    ldrBloomComposite = makePipeline(quad, fn("postprocess/LDRBloom_3DPass", "ps_LdrBloomComposite"), {kLdrFormat}, noDepth, nil);
     shadow = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB"), nil, {}, kShadowFormat, vd);
     shadowMask = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Mask"),
                               fn("lighting/shadowMap", "ps_Main_ShadowMapDB_Mask"), {}, kShadowFormat, vd);
@@ -374,6 +379,34 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         shadowSkinned = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Skinning"), nil, {}, kShadowFormat, svd);
         shadowMaskSkinned = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Mask_Skinning"),
                                          fn("lighting/shadowMap", "ps_Main_ShadowMapDB_Mask"), {}, kShadowFormat, svd);
+        // The post-process mask's draws (post_process_mask.mm, 0x4F3E90): one blend state per set of channels written, its
+        // colour-write mask; the 17th is the +0x17C = 4 layers' own (0x4F3E90's last: DestColor / InvDestColor, B only)
+        for (int skinned = 0; skinned < 2; skinned++) {
+            id<MTLFunction> maskVs = fn("postprocess/LDRBloom_3DPass", skinned ? "vs_RenderMask_Skinning" : "vs_RenderMask");
+            for (u32 state = 0; state < 17; state++) {
+                MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
+                pd.vertexFunction = maskVs;
+                pd.fragmentFunction = fn("postprocess/LDRBloom_3DPass", "ps_RenderMask");
+                pd.vertexDescriptor = skinned ? svd : vd;
+                auto* c = pd.colorAttachments[0];
+                c.pixelFormat = kLdrFormat;
+                if (state < 16) {
+                    c.writeMask = (state & 1 ? MTLColorWriteMaskRed : 0) | (state & 2 ? MTLColorWriteMaskGreen : 0) |
+                                  (state & 4 ? MTLColorWriteMaskBlue : 0) | (state & 8 ? MTLColorWriteMaskAlpha : 0);
+                } else {
+                    c.writeMask = MTLColorWriteMaskBlue;
+                    c.blendingEnabled = YES;
+                    c.rgbBlendOperation = MTLBlendOperationAdd;
+                    c.sourceRGBBlendFactor = MTLBlendFactorDestinationColor;
+                    c.destinationRGBBlendFactor = MTLBlendFactorOneMinusDestinationColor;
+                }
+                pd.depthAttachmentPixelFormat = kDepthFormatMtl();
+                NSError* error = nil;
+                postProcessMaskDraw[skinned][state] = [device newRenderPipelineStateWithDescriptor:pd error:&error];
+                if (!postProcessMaskDraw[skinned][state])
+                    throw core::LoadError(std::string("post-process mask pipeline: ") + error.localizedDescription.UTF8String);
+            }
+        }
         id<MTLFunction> skinnedSfx = fn("rabbids/SfxMat", "FW_vs_Main_Skinning");
         for (u32 b = 0; b < 5; b++) sfxForwardSkinned[b] = makeSfxPipeline(skinnedSfx, sfxForwardPs, kHdrFormat, b, svd);
         // A run-time object's skinned forward BasicRabbids layers (the zombies' eyes, hair and visors)
@@ -573,6 +606,7 @@ void Renderer::Impl::ensureTargets(u32 w, u32 h) {
     // 0x51EEB0; PostProcessBuffer's A2R10G10B10 is format 0xF, 0x4B9120)
     lensRT = makeTarget(kLdrFormat, std::max(w / 2, 1u), std::max(h / 2, 1u));
     perturbationRT = makeTarget(kLdrFormat, w, h);
+    ldrBloomRT = makeTarget(kLdrFormat, w, h);  // 0x4BAC30's batch buffer: po_TempBloomTex at the view's size
     targetWidth = w;
     targetHeight = h;
 }

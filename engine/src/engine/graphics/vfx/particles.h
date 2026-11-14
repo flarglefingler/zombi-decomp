@@ -1,14 +1,17 @@
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <unordered_map>
 #include <vector>
 
 #include "core/math.h"
 #include "k3d/curve.h"
+#include "k3d/object_volume.h"
 #include "k3d/visibility.h"
 #include "vfx/pam.h"
 #include "vfx/par.h"
+#include "vfx/particle_volume.h"
 
 namespace k3d {
 class Assets;
@@ -96,6 +99,14 @@ struct ParticleSystem {
     u32 objectKey = 0;
     u32 parKey = 0;
     core::Vec3 position;
+    // Its render item's matrix (+0x20: the object's, which the PAR modifier hands it when its object's matrix
+    // changes, 0x7E9C00 flag 2 -> 0x4C2B90) and its volume object (+0x60, vt+0x10 / vt+0x24: the sort centre and
+    // the sector cull, 0x4D10D0 and 0x47D820). The volume is the box of no size at the origin 0xB6EF90 makes until
+    // the preparation hands it the item's box (0x538C70, vfx/particle_volume.h): then it is that box, in the
+    // object's space. The mesh particles' items (below) keep the same two values (0x538C70 hands the box to each
+    // mesh's volume together with the item's).
+    core::Mat4 matrix = core::Mat4::identity();
+    k3d::ObjectVolume volume = k3d::volumeObjectAsMade();
     u32 globalColor = 0xFFFFFFFF;   // the .par's global colour (gen+0x98): multiplies the quads' colour
     f32 globalSize = 1;             // the .par's global size (gen+0x94)
     u8 zList = 3;                   // the .par's u8_ZList (visual instance +0x92): the transparent sort's first key
@@ -104,6 +115,21 @@ struct ParticleSystem {
     f32 lastStep = 1.0f / 30.0f;    // its last step's dt: the quads' age one step back (NORMAL.w)
     std::vector<Emitter> emitters;  // in element order, which is also the update and draw order
 };
+
+// The system's item centre as the sort reads it (0x4D10D0 -> the volume's vt+0x10, 0xB66800): the volume's centre
+// through the item's matrix.
+// (ZD_PARTICLE_OLD_ORDER=1, a debugging aid like ZD_NO_PARTICLE_VOLUMES: the system's position, as the sort took it
+// before 2026-11-13; a render that differs with it unset and not with it set owes the difference to the item's centre.)
+core::Vec3 itemCentre(const ParticleSystem& sys);
+
+// The sort centre of one of an emitter's mesh items (the render items 0x490470 makes per mesh of a mesh particle
+// emitter, +0x530, children of the system's item, 0x4DCAA0 -> 0x4C2BD0: the lists add them after their parent,
+// 0x4A93C0, each keyed by 0x4D10D0 of its own): the same volume through the item's matrix, which is the identity
+// (0x490850 gives it the global DAT_00DB9260, made from the identity block at 0xDB9218 by 0xB89390) unless the
+// emitter keeps its particles in its own space (flag 0x200 of its +0x524: 0x4E6330 gives it the emitter's matrix,
+// +0x214, every frame). The box lies in the object's space, so a mesh item sorts by its object-space centre
+// taken as a world point (docs/known-bugs.md).
+core::Vec3 meshItemCentre(const ParticleSystem& sys, const Emitter& emitter);
 
 // A run-time object's registered system as the renderer takes it (vfx/modifier.h,
 // Renderer::setRuntimeParticles): the system and its object's sectors.
@@ -128,7 +154,7 @@ struct ParticleBatch {
     const ParticleSystem* system = nullptr;
     u32 mtaKey = 0;
     u32 firstVertex = 0, vertexCount = 0;  // 4 per quad
-    core::Vec3 center;
+    core::Vec3 center;  // the system's position (the forward lights' pick); the sort and the cull take itemCentre / its volume
 };
 
 // The .pam definitions with their phase curves baked (0x4E4A40), each loaded once by key (the
@@ -180,6 +206,14 @@ public:
     bool hasAttachedObjects() const { return attached_; }
     static constexpr f32 kStep = 1.0f / 30.0f;
 
+    // The object pass's preparation of the scene's systems (0x63B9C0 -> 0x63D8B0 -> vt+0x3C, 0x7E9B60 -> 0x538C70),
+    // before the frame's render: each system whose object is applied from load and whose .par applies hands its
+    // item's box to its volume object, once its object passes the sector gate (0x602FE0: `active` is told the
+    // object's sectors and control flag, as obj::GameObject::control has them), as the run-time objects' modifiers
+    // do (vfx::Modifier::prepare). The systems placed with their box at the load have it already.
+    using SectorGate = std::function<bool(const k3d::SectorList& sectors, u32 control)>;
+    void prepare(const SectorGate& active);
+
     // Quads for the current state, facing the camera.
     void build(core::Vec3 camPos, core::Vec3 camRight, core::Vec3 camUp, core::Vec3 camForward,
                std::vector<ParticleVertex>& vertices, std::vector<ParticleBatch>& batches) const;
@@ -195,6 +229,15 @@ private:
     std::vector<const ParticleSystem*> list() const;
 
     std::vector<ParticleSystem> systems_;
+    // What the preparation needs of each system's object (parallel to systems_)
+    struct Prepared {
+        k3d::SectorList sectors;      // the object's sectors, as it was placed
+        bool applied = false;         // the object is applied from load
+        bool activeAlways = false;    // control flag 0x20000: active whatever its sectors
+        std::shared_ptr<const ParticleVolumeData> data;  // the item's box; null for a .par that can't be read
+        bool prepared = false;        // the item's box is in the volume object
+    };
+    std::vector<Prepared> prepared_;
     bool attached_ = false;
     f32 carry_ = 0;
 };

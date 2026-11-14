@@ -9,7 +9,16 @@ MeshData::MeshData(std::vector<Vec3> points, const std::vector<u16>& indices) : 
     for (size_t i = 0; i + 2 < indices.size(); i += 3) triangles_.push_back({indices[i], indices[i + 1], indices[i + 2]});
     dropDegenerates();
     buildPatches();
-    // [I] The bounds the tree's build keeps (0x889880): the points' box
+    // 0x889880: the tree (its bounds are the data's +0x44 size and +0x50 minimum, which the mesh shape's
+    // box 0x8F38B0 reads)
+    if (triangles_.size() >= 2) {
+        tree_.emplace(points_, triangles_);
+        min_ = tree_->origin();
+        size_ = tree_->size();
+        return;
+    }
+    // [I] Fewer than two triangles: the exe's build reads past its arrays, so no shipped mesh has so
+    // few; the points' box stands in for the tree's bounds
     if (points_.empty()) return;
     Vec3 lo = points_[0], hi = points_[0];
     for (const Vec3& p : points_) {
@@ -140,6 +149,11 @@ void MeshData::buildPatches() {
 
 void MeshData::query(const Aabb& box, std::vector<u16>& out) const {
     out.clear();
+    if (tree_) {
+        out.resize(triangles_.size());
+        out.resize(tree_->query(box, u32(triangles_.size()), out.data()));
+        return;
+    }
     for (size_t i = 0; i < triangles_.size(); i++) {
         const Vec3 a = points_[triangles_[i][0]], b = points_[triangles_[i][1]], c = points_[triangles_[i][2]];
         const Vec3 lo{std::min({a.x, b.x, c.x}), std::min({a.y, b.y, c.y}), std::min({a.z, b.z, c.z})};

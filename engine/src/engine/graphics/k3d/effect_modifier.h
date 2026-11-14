@@ -41,6 +41,10 @@ public:
     bool zd_Setv(u64 key, const core::Vec3& value) override;
     void stateChange(u32 flags) override;
     void zd_RenderChanged(bool) override { stateChange(1); }
+    // vt+0x4C (0x818E30: +0xF0): the volume object, made by 0xB6EF90 (a point at the origin) and handed the item's
+    // box by the render's update (0x4DB480), which follows the object's first placement. [I] Not mirrored: the
+    // box a moved effect is placed by later.
+    std::optional<ObjectVolume> zd_Volume() const override { return volumeObjectAsMade(); }
 
     const LineEffect& effect() const { return current_; }
     bool registered() const { return registered_; }

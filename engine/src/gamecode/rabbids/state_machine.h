@@ -43,6 +43,8 @@ public:
     // id 2), and the machine stopped (start() runs it again); the queued events dropped
     void reset();
 
+    // The context's +0x24: started and not reset since (0x1014E5A0 gates its tick on it)
+    bool started() const { return started_; }
     bool active(i32 id) const;
     i32 leaf() const { return active_.empty() ? -1 : active_.back(); }
     // 0x10013B30: started, and the current (leaf) state is `id`

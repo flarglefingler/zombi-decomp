@@ -11,7 +11,7 @@ puppet's set-up (0x10278FD0 with kind 1) colours its parts as 0x1027A0C0 does:
     is 11, else the skin colour, nothing with colour 0;
   - any other part keeps its .vii's instance colour (FFFFFFFF on every first-person part).
 The first person reads the same DNA as the third person, so its skin set and colour are the third
-person's. The sixth survivor is the soldier: his first-person table (Ch_Gen_Mil_H_M_Reg_First.shp)
+person's (compared once the third person exists: it is made when a view wants it, at the death's camera). The sixth survivor is the soldier: his first-person table (Ch_Gen_Mil_H_M_Reg_First.shp)
 links the arms on Hips with id 2, where the shared Shape_Manager definitions name Spine2, so no part 4
 is found and his arms keep their own colour whatever his skin (known-bugs.md #135), as in the DLL.
 Uses the installed Data and temporary save and config folders; nothing enters the repo.
@@ -34,14 +34,14 @@ UNTOUCHED = "FFFFFFFF"
 
 
 def survivors(out):
-    """The last look of each survivor's puppets: the rows between two rebirths' tear-downs."""
+    """The last look of each survivor's puppets. A life's third person is made at its death (docs/player.md, The
+    survivor's puppets), so the next life's first row, with no third person (`third -`), ends the one before."""
     rows, last = [], None
     for m in LOOK.finditer(out):
-        if m[3] == "-":
-            if last:
-                rows.append(last)
+        if m[10] == "-" and last is not None and last[10] != "-":
+            rows.append(last)
             last = None
-        else:
+        if m[3] != "-":
             last = m
     if last:
         rows.append(last)
@@ -73,8 +73,12 @@ def main():
         for n, m in enumerate(rows[:9], 1):
             first, skin_set, colour, head_mat, rgba = m[3], int(m[5]), int(m[6]), int(m[7]), m[8]
             linked = parts(m[9])
-            assert (skin_set, colour) == (int(m[11]), int(m[12])), \
-                f"survivor {n}: first person's skin {skin_set}/{colour}, third person's {m[11]}/{m[12]}"
+            # The third person's copy exists once a view wants it (the death's camera: docs/player.md, The
+            # survivor's puppets), so a life that hasn't ended has none to compare; the first person's picks
+            # are the DNA's, which the third person then reads
+            if m[10] != "-":
+                assert (skin_set, colour) == (int(m[11]), int(m[12])), \
+                    f"survivor {n}: first person's skin {skin_set}/{colour}, third person's {m[11]}/{m[12]}"
             skin = rgba if colour else UNTOUCHED
             for where, (name, tint) in linked.items():
                 if name.startswith("WPN_"):

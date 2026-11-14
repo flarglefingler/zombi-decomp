@@ -96,6 +96,19 @@ void Modifier::zd_ReinitInit() {
     if (model_) model_->zd_Init();
 }
 
+void Modifier::zd_ObjectReinit() {
+    // zd_OBJ::zd_Reinit (0x632250's vt+0x1C, 0x6E9680's vt+0xCC): the first time the instance's init
+    // (init() runs once); after it the pair the world's reinit runs, the callbacks hooked on it
+    // freed first (0x63EBC0 -> 0x63E8F0), so an object a script initialises again starts over
+    if (!initialised_) {
+        init();
+        return;
+    }
+    callbacksClear();
+    zd_Reinit();
+    zd_ReinitInit();
+}
+
 void Modifier::apply(f32 dt) {
     // 0x702FA0: the instance's vt+0x18 once, while the modifier's flag 0x10000000 is set (the
     // modifier's vt+0x1C, 0x7032B0, sets it after the instance's vt+0x10), then its update with

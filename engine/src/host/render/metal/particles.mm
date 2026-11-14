@@ -2,6 +2,7 @@
 #include "render/metal/renderer_impl.h"
 
 #include <algorithm>
+#include <unordered_map>
 
 namespace render {
 
@@ -18,6 +19,16 @@ void Renderer::Impl::drawParticles(id<MTLRenderCommandEncoder> enc, const Partic
                     baseVertex:p.batch->firstVertex
                   baseInstance:0];
     stats.drawCalls++;
+}
+
+bool Renderer::Impl::particleItemSeen(const vfx::ParticleSystem& system, const k3d::SectorList& sectors) const {
+    // The item's viewport bits are the item's default (kItemViewports: [I] no particle file sets them), against
+    // the view's masks (0x47D820); its bounding volume is its volume object (+0x60: a box, as made a point at the
+    // origin until the preparation hands it the item's box, vfx/particle_volume.h) through its matrix (+0x20, the
+    // object's), tested as every box volume is (the sector's volume plane by plane, the oriented box's reach, the far
+    // distance: 0xB70D30)
+    if (!viewSees(kItemViewports)) return false;
+    return sectorView.acceptsOrientedVolume(sectors, system.matrix, system.volume.center, system.volume.half);
 }
 
 // The particle systems' quads for this frame, and a draw per batch and material layer.
@@ -38,11 +49,8 @@ id<MTLBuffer> Renderer::Impl::buildParticles(const Camera& cam, std::vector<vfx:
         maxQuads = std::max(maxQuads, b.vertexCount / 4);
         const EmitterGpu* g = emitterGpuFind(b.emitter);
         if (!g) continue;
-        // An item of its object's sectors (0x4DCC80); its volume isn't traced: the batch's
-        // centre and the emitter's radius are tested. Its viewport bits are the item's default
-        // (kItemViewports: [I] no particle file sets them), against the view's masks (0x47D820)
-        if (!viewSees(kItemViewports)) continue;
-        if (!sectorView.accepts(g->sectors, b.center, g->radius)) continue;
+        // The system's item, in its object's sectors (0x4DCC80), collected by the view's traversal (0x47D820)
+        if (!particleItemSeen(*b.system, g->sectors)) continue;
         for (const GpuMaterial* m : g->layers) draws.push_back({&b, m, g});
         for (const GpuMaterial* m : g->refractionLayers) refractionDraws.push_back({&b, m, g});
     }
@@ -95,6 +103,7 @@ void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::v
     std::vector<const vfx::ParticleSystem*> runtime;
     for (const vfx::ParticleItem& item : runtimeParticles) runtime.push_back(item.system);
     vfx::meshesBuild(runtime, list);
+    std::unordered_map<const vfx::ParticleSystem*, bool> itemSeen;
     for (const vfx::MeshParticle& m : list) {
         const EmitterGpu* gpu = emitterGpuFind(m.emitter);
         if (!gpu || m.mesh >= gpu->meshItems.size()) continue;
@@ -108,10 +117,14 @@ void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::v
             for (int c = 0; c < 4; c++) d.uniforms.instanceColor[c] = f32((m.color >> (8 * c)) & 0xFF) / 255.0f;
             d.center = m.transform.transformPoint(t.center);
             d.radius = t.radius * scale;
-            d.system = m.system;  // the system's item draws its elements together
+            d.system = m.system;  // its emitter's mesh item, a child of the system's
             d.emitterIndex = u32(m.emitter - m.system->emitters.data());
-            if (!viewSees(kItemViewports)) continue;  // the system's item (0x47D820), as above
-            if (!sectorView.accepts(gpu->sectors, d.center, d.radius)) continue;
+            d.meshItem = m.mesh + 1;
+            // The mesh items are children of the system's item, which the lists add with it (0x4A93C0): they are
+            // collected when the system's item is, whatever their particles' own bounds
+            auto seen = itemSeen.find(m.system);
+            if (seen == itemSeen.end()) seen = itemSeen.emplace(m.system, particleItemSeen(*m.system, gpu->sectors)).first;
+            if (!seen->second) continue;
             if (d.material->refraction) {
                 if (refractionOut) refractionOut->push_back(d);
                 continue;

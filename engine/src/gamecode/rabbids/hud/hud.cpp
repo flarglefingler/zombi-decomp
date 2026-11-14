@@ -43,6 +43,10 @@ void zd_Hud::partsDelete() {
     for (auto& e : elements_) e.reset();
     for (auto& c : crosshairs_) c.reset();
     drcPart_.reset();
+    // The survivors' tags: each one removed with its event (the entries stay while they are walked),
+    // then the references let go and the list emptied
+    for (size_t i = 0; i < tags_.size(); i++) gamerTagRemove(tags_[i].id, true);
+    tags_.clear();
 }
 
 void zd_Hud::infoLogClear() {

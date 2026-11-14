@@ -99,6 +99,11 @@ public:
     // ignore them.
     virtual void zd_Reinit() {}
     virtual void zd_ReinitInit() {}
+    // One object's initialisation again (zd_OBJ::zd_Reinit, vt+0xB0 -> 0x632560: every modifier's
+    // vt+0x1C from 0x632250, then vt+0xCC from 0x6E9680, as the world's reinit runs them): the
+    // first init by default; the AI and event modifiers, once initialised, run the pair of the
+    // world's reinit (its callbacks freed first), so their instance and their cues start over
+    virtual void zd_ObjectReinit() { init(); }
     // The world's old-transform pass after the frame (0x610BE0): the DYN takes its owner's
     // current transform as the old one it sweeps from next time.
     virtual void frameEnd() {}

@@ -301,6 +301,87 @@ struct MaterialLayer {
         UvMapper uv;                // +0x3F8: the diffuse's and the normal map's UVs (mat_UV1)
     } projector;
 
+    // K3D_material_LDRBloom ("LDR Bloom Effect", postprocess/LDRBloom_3DPass.fx tech_RenderBloom3D;
+    // primary vtable 0xC6D250, 0x18C bytes). Load 0x4F15C0 (vt+0x64), defaults 0x4F1390, draw setup
+    // 0x4F1460 (vt+0x20), pass mask 0x4F1830 = 0x100000 (the view's LDR bloom list, +0x12D0, drawn
+    // into the bloom pass's batch buffer by pass class 0xC6C298 / 0x4CB110; docs/formats/postprocess.md
+    // Bloom). Texture slot 0 is samp_Bloom (+0xD8), used only when `useTexture` (+0x188) is set;
+    // the draw's PS_BloomColor is the colour times the intensity.
+    struct LdrBloom {
+        f32 color[4] = {1, 1, 1, 1};  // +0x174, +0x178, +0x17C, +0x180 (the file order; MATANIM 0xA0001 sets them)
+        f32 intensity = 1;            // +0x184 (version != 0; MATANIM 0xA0002)
+        u32 useTexture = 0;           // +0x188 (version > 1)
+        UvMapper uv;                  // +0xDC (read; the shader has no UV transform)
+    } ldrBloom;
+
+    // K3D_material_PostProcessMask (the same .fx's tech_RenderMask; vtable 0xC6D578, pass mask 0x80000
+    // set by its constructor 0x4F3BC0, the view's list +0x12E4, drawn by pass class 0xC6C274 /
+    // 0x4CAF90 into the post chain's mask texture, 0x4B8950). Load 0x4F3F70, defaults 0x4F3BC0, draw
+    // setup 0x4F3C20 (the mask channel constants f4_PostProcessMaskParams). Not drawn into the scene.
+    // Texture slot 0 (+0xD8) is the alpha-clipped mask (used when +0x1C8, which the loader never
+    // sets, is non-zero).
+    struct PostProcessMask {
+        u32 mode178 = 0;            // +0x178: the mask constant's x: 1 -> 1.0, 2 -> 0.0, else 0.5 (version 2 derives it)
+        u32 mode174 = 0;             // +0x174: its y, the same way
+        u32 mode17C = 0;              // +0x17C (version > 3): its z / w: 1..4, read by the draw setup
+        u32 enabled = 1;              // +0x180: 1 by the constructor (0x4F3BC0), the loader doesn't read it; MATANIM_SetInt
+                                      //   0x1000001 sets it (0x4F3B90); without it the layer's pass mask loses 0x80000
+        UvMapper uv;                  // +0xDC
+    } postProcessMask;
+
+    // What the draw setup 0x4F3C20 makes of a PostProcessMask layer: the constants f4_PostProcessMaskParams
+    // (c6; the channels it doesn't set are 0.5), which channels the draw writes (bits 1 R, 2 G, 4 B, 8 A: the
+    // blend state of table +0x184 + bits x 4, built by 0x4F3E90 with that colour-write mask) and the one case
+    // (+0x17C == 4) that draws with its own state at +0x1C4: blend DestColor / InvDestColor, B only.
+    // `active`: the layer's header flag +0x08 bit 0 clear.
+    struct MaskDraw {
+        f32 params[4] = {0.5f, 0.5f, 0.5f, 0.5f};  // x: R (colour remap), y: G (box blur), z: B (fullscreen colour), w: A
+        u32 writeBits = 0;
+        bool destColorBlend = false;               // +0x17C == 4 (the state at +0x1C4)
+    };
+    static MaskDraw maskDraw(const PostProcessMask& p, bool active);
+    // The layer's refresh (vt+0x1C, 0x4F42A0 -> 0x4F42C0): the view's mask bits (view80+0x8) as this layer sets them.
+    // Bits 1 / 2: it writes R = 1 / 0 (x = +0x178 1 / 2; the pair's other bit is cleared), 4 / 8: G = 1 / 0 (y),
+    // 0x10 / 0x20 / 0x40: B = 1 (+0x17C 1 or 3) / 0 (2) / 0.5 then the blend (4), the last three only for an
+    // active layer
+    static u32 maskViewBits(const PostProcessMask& p, u32 bits, bool active);
+
+    // K3D_material_SimpleSprite ("Simple Sprite", material/simpleSprite.fx; vtable 0xC6C5F0): the HUD
+    // and font sprites (docs/formats/material.md). Load 0x4D7FA0 (vt+0x64), draw setup 0x4D8870,
+    // pass mask 0x4D8330 = 8 (the transparency list). Texture slots: 0 the diffuse (+0x1C0, enabled
+    // by +0x1C8), 1 a second (+0x1C4, enabled by +0x1CC, version > 6). The draw's PS constant 0x10
+    // is the colour (+0x1D0..+0x1DC, the file stores +0x1DC first) times the intensity (+0x1E0): the
+    // colour and intensity are in slotParams[0].
+    struct SimpleSprite {
+        u32 blendState = 0;           // +0x1E4: the blend state passed to 0x4AB7F0
+        UvMapper uv;                  // +0x168
+    } simpleSprite;
+
+    // K3D_material_CastShadowOnly (vtable 0xC6DEA8, 0x70 bytes). Load 0x4FB050 (whatever the
+    // version), defaults 0x4FAEB0, draw setup 0x4FAEF0, pass mask 0x4FB020: 2 (the spot shadow
+    // maps only) when its two draw handles exist, never the scene colour. Texture slot 0 is +0x54,
+    // enabled by +0x58; five floats +0x5C..+0x6C (default 1); flags +0x50.
+    struct CastShadowOnly {
+        f32 values[5] = {1, 1, 1, 1, 1};  // +0x5C, +0x60, +0x64, +0x68, +0x6C
+        u32 flags = 0;                    // +0x50 (read last)
+    } castShadowOnly;
+
+    // K3D_material_PixelLitTransparency ("Pixel Lit Transparency", material/pixelTransparency.fx;
+    // vtable 0xC6D368). Load 0x4F2D30, version 9 shipped (Glass.mta and LD_Crystal.mta, layers after a
+    // Refraction and a VertexLitTransparency layer, on level-design parts hidden at load): every
+    // field is read in the loader's order and kept as its raw bits (the floats and flags of the
+    // draw setup 0x4F2600, which nothing visible reaches: docs/formats/material.md). Below version
+    // 7 the loader reads nothing after the version.
+    struct PixelLit {
+        // The six texture groups: key (slot i of textureSlots) and the words read with it
+        // (+0x22C: 6, +0x248: 1, +0x250: 1, +0x258: 12, +0x28C: 1, +0x2A8: 1 flags word).
+        std::vector<u32> groupWords[6];
+        u32 words294[4] = {};         // +0x2A0, +0x29C, +0x298, +0x294 (in the file's order)
+        u32 words21C[12] = {};        // +0x21C..+0x228, +0x2B4..+0x2D0
+        UvMapper uv[3];               // three mappers, 0x4ED1E0
+        u32 words208[6] = {};         // +0x208, +0x20C, [v > 7] +0x210, +0x214, +0x2D4, [v > 8] +0x218
+    } pixelLit;
+
     // A texture slot's key when both the key and the slot's enable flag are set, else 0.
     u32 slotKey(size_t i) const;
     bool isClass(const char* name) const { return classDecoded && className == name; }
@@ -369,6 +450,12 @@ struct Material {
     // (MAT_SoundTypeIdGet, ABI 648; what a ray's hit on a mesh reads, 0x645540)
     u32 soundTypeId = 0;
     bool allLayersRead = false;  // every layer's class data was read to its end
+    // The class name of the layer zd_MTA_Load (0x54CAF0) stopped at: the exe's class registry
+    // (0xC6AA94..0xC70710: the K3D_material_ classes of the exe) has no such class, so the factory
+    // returns null, the layer count becomes the index and the load ends there (the unread bytes
+    // stay unread). Empty when every layer's class exists (all but PLoPuddle.mta's second layer,
+    // "SpecularEnvLight").
+    std::string unregisteredClass;
     size_t trailingBytes = 0;    // bytes left after the last layer read (0 for every shipped material read in full)
 
     u32 diffuseKey() const;  // the base layer's slot 0

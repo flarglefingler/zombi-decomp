@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
+#include "k3d/effect_modifier.h"
 #include "k3d/lensflare.h"
 #include "k3d/light.h"
 #include "k3d/scene.h"
@@ -116,6 +118,12 @@ ObjectVolume lightVolume(const Light& l) {
     return v;
 }
 
+ObjectVolume volumeObjectAsMade() {
+    ObjectVolume v;  // 0xB6EF90: +0x10 and +0x20 both (0, 0, 0, 1)
+    v.kind = ObjectVolume::Kind::Box;
+    return v;
+}
+
 ObjectVolume lensFlareVolume(const LensFlare& flare) {
     // 0x8342A0 (version above 4): the render instance's volume box (0xB6ECF0, min +0x10, max +0x20)
     const core::Vec3 lo{flare.boxMin[0], flare.boxMin[1], flare.boxMin[2]};
@@ -127,7 +135,7 @@ ObjectVolume lensFlareVolume(const LensFlare& flare) {
     return v;
 }
 
-ObjectVolume objectVolume(Assets& assets, const obj::Object& o) {
+ObjectVolume objectVolume(Assets& assets, const obj::Object& o, bool prepared) {
     ObjectVolume volume;
     for (const res::Ref& ref : o.refs) {
         if (!ref.resolvedByLoader()) continue;
@@ -150,6 +158,24 @@ ObjectVolume objectVolume(Assets& assets, const obj::Object& o) {
             if (auto flare = assets.lensFlare(ref.key)) volume.add(lensFlareVolume(*flare));
         } else if (ref.role == kComponentOccluder) {
             if (auto occ = assets.occluder(ref.key)) volume.add(occ->volume());
+        } else if (ref.role == kComponentEffect) {
+            // The effect's volume (vt+0x4C 0x818E30: the modifier's +0xF0, the volume object its item shares with the
+            // object, made by 0xB6EF90): the item hands it its box in the render's update (0x4DB480), after the object's
+            // first placement (the render follows the flush, 0x63BC00), so it places the object as made, a point.
+            // [I] Later placements of a moved effect use that box (the item's +0x38 / +0x44), not mirrored.
+            volume.add(volumeObjectAsMade());
+        } else if (ref.role == obj::kComponentParticles) {
+            // The particle system's volume (+0xD0, vt+0x4C 0x7E9BE0; vfx/particle_volume.h): the item's box once
+            // the object pass has prepared the modifier (0x63B9C0 -> 0x63D8B0 -> vt+0x3C 0x7E9B60: its flags have
+            // 0x2002, the header's apply bit and the always-set 0x2000 of 0x75A120, and its object is
+            // applied), which the object's first flush (0x610AE0: 0x63DB30's flag 4, then 0x63E1E0) follows; else
+            // the volume object as it was made (0xB6EF90), a box of no size at the origin.
+            // The scene's placement is made once, as that first flush leaves it (which objects the pass has
+            // prepared by then is BuildActivity's, k3d/scene.h; deviations.md T350).
+            // (ZD_NO_PARTICLE_VOLUMES=1: every system as made, as the engine placed them before 2026-11-13)
+            static const bool asMade = std::getenv("ZD_NO_PARTICLE_VOLUMES") != nullptr;
+            if (auto data = assets.particleVolume(ref.key))
+                volume.add(!asMade && prepared && (data->modifierFlags & 1) ? vfx::boxVolume(data->box) : vfx::initialVolume());
         }
     }
     return volume;

@@ -613,6 +613,7 @@ public:
             renderer_.setRenderParams(play_.player->renderParams());  // the settings' sources and fades
             const auto& placements = play_.player->placements();
             particles_.placeObjects(placements);
+            particles_.prepare(play_.player->sectorGate());  // the object pass's preparation (0x63B9C0), before the render
             renderer_.setObjectPlacements(placements);  // the doors and their children
         }
         if (in.key('p') && !captureHeld_ && captureLeft_ == 0) startCapture();
@@ -1221,7 +1222,9 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     }
 
     k3d::Assets assets(library);
-    k3d::Scene scene = k3d::buildScene(assets, worlds);
+    // A play session's loads are the game's (the init walk places each object before a player has raised a sector,
+    // k3d::BuildActivity); the views without a player show every object prepared
+    k3d::Scene scene = k3d::buildScene(assets, worlds, play ? k3d::BuildActivity::AsLoaded : k3d::BuildActivity::Everywhere);
     if (bootState) scene.kitVisuals = k3d::stateVisuals(library, bootState);
     LOG_INFO("%zu objects, %zu drawn, %zu without a mesh, %zu failed; %zu from %zu prefab groups, %zu hierarchy "
              "children, %zu helper meshes skipped",
@@ -1580,6 +1583,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     placementsNow = player.placements();
                     particles.placeObjects(placementsNow);
                 }
+                particles.prepare(player.sectorGate());  // the object pass's preparation (0x63B9C0), before the render
                 particles.update(dt);
                 if (log && player.puppetObject()) {
                     const core::Vec3 v = player.puppetDyn().speed();
@@ -1599,6 +1603,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             auto showPlayer = [&]() {
                 placementsNow = player.placements();
                 particles.placeObjects(placementsNow);
+                particles.prepare(player.sectorGate());
                 renderer.setLightItems(player.lightItems());
                 renderer.setVisualItems(pcPlayerVisuals(player, captureDisplay));
                 {
@@ -1983,6 +1988,9 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                             say(core::format("front-end-play frame %u mission %d %s", frame, e.a, what));
                         else
                             say(core::format("front-end-play frame %u mission %d objective %d %s", frame, e.a, e.b, what));
+                    } else if (e.kind == zd_FlowEvent::kNote) {
+                        // (the gamecode's notes: the menu's idle movie begins and ends, the loading's skip button...)
+                        say(core::format("front-end-play frame %u flow %s", frame, e.text));
                     }
                 }
             if (frontEndPlayShots && frame % frontEndPlayShots == 0) {

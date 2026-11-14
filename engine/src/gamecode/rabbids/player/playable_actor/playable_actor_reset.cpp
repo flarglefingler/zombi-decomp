@@ -28,13 +28,41 @@ void PlayableActor::weaponsReset() {
     reloadRequested_ = false;    // +0xDF4
 }
 
+u8 PlayableActor::serializerMask(u32 kind) {
+    // 0x1009FB80 (its low byte is the mask: the other bytes of the dword it returns are the kind's own)
+    switch (kind) {
+        case 0: return 0x00;
+        case 1: return 0x01;
+        case 2: return 0x03;
+        case 3: return 0x07;
+        case 4: return 0x0F;
+        case 5: return 0x1F;
+        case 6: return 0x3F;
+        case 7: return 0x7F;
+        case 8: return 0xFE;
+        default: return 0xFF;
+    }
+}
+
+void PlayableActor::lookSet(f32 yaw, f32 pitch) {
+    // 0x100EFA70's end (and 0x100F1A53 for the front kick's pitch): each value behind its serializer, whose byte
+    // mask (+0x87C, +0x890) the write makes from the kind (+0x878, +0x88C) when it's still the constructors' 0xFF.
+    // The mask is read by the network's serializer only (0x1015B203), which PC doesn't run
+    if (yawMask_ == 0xFF) yawMask_ = serializerMask(yawKind_);
+    yaw_ = yaw;
+    if (pitchMask_ == 0xFF) pitchMask_ = serializerMask(pitchKind_);
+    pitch_ = pitch;
+}
+
 void PlayableActor::zd_Reset() {
-    // 0x100E7C70. (The byte before each of +0x864, +0x880 and +0x894 is the "unset" mark of the
-    // DLL's lazily made vectors and scalars, 0xFF until the first reset makes it from the mask
-    // 0x1009FB80 answers: not kept, nothing reads it but this function.)
+    // 0x100E7C70. (The byte before +0x864, +0x860, is the "unset" mark of the DLL's lazily made vector, 0xFF until
+    // the first reset makes it from the mask 0x1009FB80 answers: not kept, nothing reads it but this function.
+    // +0x880 and +0x894 are written behind their serializers, whose masks the write makes: lookSet)
     moveVelocity_ = {};  // +0x864
-    pitch_ = 0;          // +0x894
-    yaw_ = 0;            // +0x880
+    if (pitchMask_ == 0xFF) pitchMask_ = serializerMask(pitchKind_);  // +0x890
+    pitch_ = 0;                                                       // +0x894
+    if (yawMask_ == 0xFF) yawMask_ = serializerMask(yawKind_);        // +0x87C
+    yaw_ = 0;                                                         // +0x880
     weaponsReset();      // vt+0x218
 
     // The HUD's timers and the hit marks (the copies the hit indicators made are let go, not

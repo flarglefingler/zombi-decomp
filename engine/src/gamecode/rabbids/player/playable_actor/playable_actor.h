@@ -62,6 +62,14 @@ struct RotationTweakData {
     f32 blendIncrease[2]{};
     f32 blendDecrease[2]{};
     f32 runningCoef = 1;
+    // The rest 0x100EFA70 reads (the profile's, else element 0's: only element 0 is read here, [I] T24 (2))
+    zd_MTH_tt_Curve* accelerationHor[2]{};  // rotationAccelerationFromAccelerationTime_Hor (+0x44), IS_ (+0x90)
+    zd_MTH_tt_Curve* accelerationVer[2]{};  // ..._Ver (+0x4C), IS_ (+0x98)
+    zd_MTH_tt_Curve* padXRemap[2]{};        // rotationPadValueXRemap (+0x2C), IS_ (+0x78)
+    zd_MTH_tt_Curve* padYRemap[2]{};        // rotationPadValueYRemap (+0x34), IS_ (+0x80)
+    f32 changeDirection90 = 0;              // RotTweak90DegreeChangeDirection (+0x14)
+    f32 timeSameDirection = 0;              // TimeSameDirectionFor (+0x18)
+    f32 joyNullEpsilon = 0;                 // JoyNullEpsilon (+0x58)
 };
 
 // What the controller reads each frame.
@@ -72,6 +80,9 @@ struct ControlInput {
     core::Vec2 mouse;           // IO_MouseMove after the invert and mouseMul (FUN_10196E70)
     f32 padSensitivity = 1;     // (pad sensitivity - 50) · 0.012 + 1
     core::Vec2 padLook;         // the right stick, after Gear's dead zone and unit-length clamp
+    // The pad's aim button (action 7's binding, +0x48, vt+4: the pad's mask 0x40 held, not the key) while the game's
+    // window is active, whatever the controller's set: the aim assist's snap asks for it (0x100EFA70)
+    bool aimPadHeld = false;
 };
 
 class PlayableActor final : public Actor {
@@ -214,22 +225,58 @@ public:
     // --- The controller's input and the locomotion behaviours' work (playable_actor_explore.cpp) ---
     // 0x100EEBC0: the move input (+0x864), the run key and the U-turn
     void moveInput(f32 dt, const ControlInput& in);
+    // 0x100EEBC0's last argument: the stick as the move input leaves it (calibrated, dead-zoned, its angle
+    // remapped, blended: the strafe tracking asks whether it's null)
+    core::Vec3 blendedStick() const { return blendedStick_; }
+    // 0x100E3290 / 0x100E33B0: the tweaks' calibration curve at the stick's direction (1 without a curve)
+    static f32 calibrationFactor(zd_MTH_tt_Curve* curve, const core::Vec3& stick);
     // 0x100DD0E0 (called by the move input's full-stick branch with start = 1): the shot's latch on
     // the puppet's signal list 6012 (0x177C): once it has been live (+0xBC0) and is not now (+0xBC1)
     // the continuous attack's release (behaviour 0x21) is started once per latch (+0xBC2).
     // 0x100E22D0 clears the latch at a gun's shot start
     bool shotReleaseLatch(bool start);
     void shotReleaseLatchClear() { shotLatchSeen_ = false; shotLatchNow_ = false; shotLatchReleased_ = false; }
-    // 0x100EFA70: the look input (+0x880 yaw, +0x894 pitch); returns the controller's look
-    // (its +0x198 / +0x19C)
-    core::Vec2 lookInput(const ControlInput& in);
+    // The look input is the controller's (zd_PlayerController::lookInput, 0x100EFA70). These are what it gives
+    // the actor and reads of it: +0x880 yaw and +0x894 pitch (the turn input), +0xC14 the pad's last non-zero
+    // smoothed yaw
+    // Each value sits behind a replication serializer (the scalar at +0x878 / +0x88C: its kind dword, then the byte
+    // mask +0x87C / +0x890, 0xFF from the constructor until the first write makes it from the kind, 0x1009FB80);
+    // lookSet and the reset (0x100E7C70) make them, as the DLL's writes do
+    void lookSet(f32 yaw, f32 pitch);
+    // 0x1009FB80: the byte mask of a serializer kind (0 none, 1..7 the low 1..7 bits, 8 all but the first, else all)
+    static u8 serializerMask(u32 kind);
+    u8 yawMask() const { return yawMask_; }      // +0x87C
+    u8 pitchMask() const { return pitchMask_; }  // +0x890
+    void lastPadYawSet(f32 yaw) { lastPadYaw_ = yaw; }
     // +0xC24: the pad's look as the controller last read it (its +0x180, copied at the end of the
     // explore's and the locked state's updates, 0x100ED5D1 / 0x100EE523): the stick (the game
     // player's controller vt+0x18 in 0x100EFA70) times 0x100E33B0's calibration curve (the view
     // tweaks' CalibrationCurve, none in PC_Actor's data: 1). The player camera's lag reads it.
-    // [I] The stick is the ControlInput's padLook, behind 0x100F38C0's test (not traced)
-    void rawLookSet(const ControlInput& in) { rawLook_ = {in.padLook.x, in.padLook.y, 0.0f}; }
+    void rawLookSet(const core::Vec3& look) { rawLook_ = look; }
     core::Vec3 rawLook() const { return rawLook_; }
+    // The rotation tweaks (+0x4C0, element 0), the view tweaks' curves and the assist's numbers 0x100EFA70 reads
+    const RotationTweakData& rotationTweak() const { return rotationTweak_; }
+    zd_MTH_tt_Curve* viewCalibration() const { return viewCalibration_; }      // m_ViewTweaks[0].CalibrationCurve (+0x6F4)
+    zd_MTH_tt_Curve* aimingHelperSnapSpeed() const { return aimingHelperSnapSpeed_; }  // ...aimingHelperSnapSpeed (+0x6E4)
+    f32 aimingHelperBlendSpeed() const { return aimingHelperBlendSpeed_; }            // +0x8AC
+    f32 noAimingHelperBlendSpeed() const { return noAimingHelperBlendSpeed_; }        // +0x8B0
+    f32 aimingHelperNoAimRotationFactor() const { return noAimRotationFactor_; }      // +0x8B4
+    f32 aimingHelperNoAimStrafeFactor() const { return noAimStrafeFactor_; }          // +0x8B8
+    f32 aimingHelperSnapTime() const { return snapTime_; }                            // +0x8BC
+    f32 aimingHelperSnapDistance() const { return snapDistance_; }                    // +0x8C0
+    // +0x82C..+0x834: the front kick's pitch limits (degrees) and blend speed (rad/s), read when it's out (+0xE20)
+    f32 footkickMinPitch() const { return footkickMinPitch_; }
+    f32 footkickMaxPitch() const { return footkickMaxPitch_; }
+    f32 footkickBlendSpeed() const { return footkickBlendSpeed_; }
+    bool kickOut() const { return kickOut_; }
+    // vt+0x1CC's weapon in use's m_AimRotationCoef (+0x2E8; 1 without a weapon: 0x100F0D46, 0x100F1065)
+    f32 aimRotationCoef() const;
+    // The product of the controller's turn factors (+0x68's list: the shove's), 1 for none (0x100EFA70)
+    f32 rotationModifier() const {
+        f32 product = 1.0f;
+        for (f32 f : rotationModifiers_) product = product * f;
+        return product;
+    }
     // 0x100F5A50: the walk's command (the move ×0.5 while Crouched 0x46 runs, the turn and the look)
     void walkCommand();
     // 0x10024290 / +0x1010: event tracks merge a command for this frame;
@@ -261,11 +308,6 @@ public:
     // view, the first person's; else the third person's), the other kind's its other puppet while a
     // view needs it; after a change, set up (its outfit, its views, its weapon, what it takes over)
     void setupPuppets();
-    // [I, T100] The third-person copy (m_PuppetsContext +0x92C) made at the actor's creation and its
-    // outfit set up (0x1027B0D0 -> 0x10278FD0, before any placement: its parts in sector 0, 0x63D960),
-    // off, as SetupPuppets leaves a copy it doesn't use; the DLL makes it when a view first wants the
-    // third person, its picks then
-    void zd_PrepareThirdOutfit();
     // 0x100DF330: the game player's camera (its slots, +0x38, +0x3C) of the screen (4: any), none
     CAM_BaseCamera* gamePlayerCamera(i32 screen) const;
     // vt+0xC8 (0x100E12F0)
@@ -745,7 +787,6 @@ private:
     struct Shake { i32 action, channel; f32 start, duration; };
     std::vector<Shake> shakes_;  // +0xC0C, newest first (0x100D8CF0)
     bool staminaRumbleQueued_ = false;  // +0xC51, 0x100E7C70
-    core::Vec2 padRate_{};      // 0x100EFA70's smoothed horizontal and vertical angular speed
     bool shotLatchSeen_ = false;      // +0xBC0 (0x100DD0E0)
     bool shotLatchNow_ = false;       // +0xBC1
     bool shotLatchReleased_ = false;  // +0xBC2
@@ -830,6 +871,7 @@ private:
 
     // Controller state
     core::Vec3 rawStick_;           // +0x174
+    core::Vec3 blendedStick_;       // 0x100EEBC0's output (the caller's local)
     core::Vec3 rawLook_;            // +0xC24 (the controller's +0x180)
     f32 blendX_ = 0, blendY_ = 0;   // +0xAC, +0xB0: the stick blended toward the input
     f32 timerSinceMoved_ = 0;       // +0x44
@@ -879,6 +921,11 @@ private:
     f32 invincibility_ = 0;          // +0xE64
     f32 pushInvincibility_ = 0, meleeInvincibility_ = 0;  // +0x948, +0x94C
     zd_MTH_tt_Curve* footkickCurve_ = nullptr;  // +0x83C m_Footkick_AnimSpeedRatioCurve
+    f32 footkickMinPitch_ = 0, footkickMaxPitch_ = 0, footkickBlendSpeed_ = 0;  // +0x82C, +0x830, +0x834
+    zd_MTH_tt_Curve* viewCalibration_ = nullptr;         // m_ViewTweaks[0].CalibrationCurve
+    zd_MTH_tt_Curve* aimingHelperSnapSpeed_ = nullptr;   // m_ViewTweaks[0].aimingHelperSnapSpeed
+    f32 aimingHelperBlendSpeed_ = 0, noAimingHelperBlendSpeed_ = 0, noAimRotationFactor_ = 0;  // +0x8AC, +0x8B0, +0x8B4
+    f32 noAimStrafeFactor_ = 0, snapTime_ = 0, snapDistance_ = 0;                              // +0x8B8, +0x8BC, +0x8C0
     zd_MTH_tt_Curve* hthMove_ = nullptr;        // +0x4B0 hthCoefFromTime_Move
     zd_MTH_tt_Curve* hthRotate_ = nullptr;      // +0x6AC hthCoefFromTime_Rotate
     zd_MTH_tt_Curve* uturnCurve_ = nullptr;     // +0x4B8 m_UturnCurveAngularSpeed (Uturn.crv)
@@ -886,6 +933,8 @@ private:
     // Actor state
     core::Vec3 moveVelocity_;       // +0x864
     f32 yaw_ = 0, pitch_ = 0;       // +0x880, +0x894
+    u32 yawKind_ = 0, pitchKind_ = 0;      // +0x878, +0x88C (the constructors' 0: 0x100D9454, 0x100D9484)
+    u8 yawMask_ = 0xFF, pitchMask_ = 0xFF; // +0x87C, +0x890 (the constructors' 0xFF)
     bool run_ = false, uturn_ = false;
     f32 stamina_ = 1;               // +0xC34
     bool staminaLow_ = false;       // +0xC30

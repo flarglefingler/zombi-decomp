@@ -33,6 +33,9 @@
 #include "rabbids/managers/score_manager.h"
 #include "rabbids/managers/achievement_manager/achievement_manager.h"
 #include "rabbids/managers/interest_manager.h"
+#include "rabbids/managers/aiming_help/aiming_help_manager.h"
+#include "rabbids/managers/aiming_help/aiming_helper.h"
+#include "rabbids/managers/aiming_help/obj_owner.h"
 #include "rabbids/managers/interest_point.h"
 #include "rabbids/managers/items_drop_manager.h"
 #include "rabbids/managers/ressources_manager.h"
@@ -106,6 +109,7 @@
 #include "rabbids/paf.h"
 #include "rabbids/random.h"
 #include "rabbids/scripts/sequencer_ld.h"
+#include "rabbids/gpe/section_ld/section_ld.h"
 #include "rabbids/scripts/activator_event.h"
 #include "rabbids/scripts/trigger_exec.h"
 #include "rabbids/scripts/trigger_test.h"
@@ -226,6 +230,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<GMatManager>();               // 0x102A92A0
     registerClass<AIManager>();                 // 0x102850A0
     registerClass<AIDirector>();                // 0x102A0AA0
+    AIDirector::methodsRegister();
     registerClass<WeatherManager>();            // 0x102BB210
     WeatherManager::methodsRegister();
     registerClass<OutgameManager>();            // 0x102EECA0
@@ -291,6 +296,9 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     EnemyManager::methodsRegister();
     registerClass<InterestManager>();           // 0x10296F70
     registerClass<InterestPoint>();             // 0x10297050
+    registerClass<AimingHelpManager>();         // 0x102B4770
+    registerClass<AimingHelper>();              // 0x102B3B80
+    registerClass<ObjOwner>();                  // 0x102479C0
     registerClass<ItemsDropManager>();          // 0x102CB8F0
     registerClass<RessourcesManager>();         // 0x102C5270
     RessourcesManager::methodsRegister();
@@ -381,6 +389,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     // A script class's registration also registers its methods (vt+0x28)
     registerClass<Sequencer_LD>();              // 0x10249500
     Sequencer_LD::methodsRegister();
+    registerClass<Section_LD>();                // 0x10247710
+    Section_LD::methodsRegister();
     registerClass<ActivatorEvent>();            // 0x1014EA50
     registerClass<sharedLib::TriggerExec>();    // 0x10027890
     sharedLib::TriggerExec::methodsRegister();

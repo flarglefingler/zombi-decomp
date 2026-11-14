@@ -629,9 +629,9 @@ bool PlayerManager::createPlayer() {
     actor->setPlayer(&player_);
     // 0x100E2BD0's front kick. (Its inventory and puppets are made at the spawn, spawn() below:
     // 0x100E2BD0 is the actor's vt+0x58, which 0x102DC6D0 runs at the placement, so PA+0xDB0 is 0
-    // until then and the GamePad's applications wait for it.) [I, T100] The third-person copy and its
-    // outfit are made here, off, where the DLL makes them when a view first wants the third person
-    actor->zd_PrepareThirdOutfit();
+    // until then and the GamePad's applications wait for it.) The puppets are the DLL's SetupPuppets's
+    // (0x100E2C7C at the spawn, 0x100DB2ED every frame): the first person's at the spawn, the third
+    // person's when a view that has a camera of another context than 2 or 3 wants it (T100)
     actor->frontKickCreate();
     player_.cameraSet(0, camera);  // 0x1019A7C0(0, camera)
     actor_ = actor;
@@ -733,6 +733,7 @@ void PlayerManager::readActions() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     wasHeld_ = held_;
     held_.fill(false);
+    padButtonHeld_.fill(false);
     changed_.fill(false);
     menuHeld_.fill(false);
     menuChanged_.fill(false);
@@ -858,6 +859,7 @@ ControlInput PlayerManager::controlInput() {
     const f32 mul = options.mouseMul();
     c.mouse = {c.mouse.x * mul, c.mouse.y * mul};
     c.padSensitivity = options.padSensitivityCoef();
+    c.aimPadHeld = padButtonHeld(action::Aim);  // 0x100EFA70's binding +0x48, vt+4
     // 0x100EFA70 reads action 0x11 only in gameplay set 0. Its sole menu-set
     // fallback is action 0x107 while application 7 is current (0x102ABD10).
     // Reading the device unconditionally also rotated the actor while that same

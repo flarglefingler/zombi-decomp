@@ -37,6 +37,8 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
     add(smogItems, "smog volume");
     add(blend, "forward");
     add(refractionItems, "refraction (perturbation texture)");
+    add(ldrBloomItems, "LDR bloom (the bloom batch buffer)");
+    add(postProcessMaskItems, "post-process mask (the mask texture)");
     add(extra, "mesh particle");
     id<MTLBuffer> hits = [device newBufferWithLength:std::max<size_t>(all.size(), 1) * sizeof(u32)
                                              options:MTLResourceStorageModeShared];

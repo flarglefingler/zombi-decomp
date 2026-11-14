@@ -21,8 +21,8 @@ struct Light;
 // volumes (vt+0x4C), the first as it is, two or more as one box around their boxes (vt+0x2C,
 // 0xB6ECF0). A visual gives its geometry's volume (the visual instance's +0x60, shared with the
 // visual's +0x10: the box stored in the .geo for nearly every mesh; RenderMesh::volume), a light
-// its volume (0x506800). Particle systems and lens flares give none here: their volumes aren't
-// traced.
+// its volume (0x506800), a lens flare its file's box, an occluder its polygon's box, a particle system the
+// box of its emitters (vfx/particle_volume.h). The effect's, trail's and FIRe's volumes aren't traced.
 struct ObjectVolume {
     enum class Kind { None, Sphere, Box, Cone, Infinite } kind = Kind::None;
     core::Vec3 center;  // object space
@@ -38,6 +38,12 @@ struct ObjectVolume {
 // A cone's world box as the forward light pick computes it (0xB797B0; render/metal/lights.mm coneBounds):
 // the apex and the discs at far·cos(a) and far along the axis.
 WorldBox coneBox(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle);
+
+// A volume object as 0xB6EF90 makes it, which the particle item (0x4DC540) and the effect and trail items (0x4DAB10,
+// 0x4DCCE0) each make for themselves: a box of no size at the origin (its +0x10 and +0x20 both (0, 0, 0, 1)), until
+// the item's update hands it a box (the particle item's, in the preparation pass, 0x7E9B60; the effect's, in the render's
+// update, 0x4DB480, after the object's first placement)
+ObjectVolume volumeObjectAsMade();
 
 // The volume's centre in the world (vt+0x10: a sphere's or box's centre moved by the matrix,
 // 0xB66800; a cone's apex plus half its length along the (scaled) Y axis, 0xB787B0).
@@ -57,8 +63,12 @@ struct LensFlare;
 ObjectVolume lensFlareVolume(const LensFlare& flare);
 ObjectVolume lightVolume(const Light& l);
 
-// The object's volume from its components (its visuals' and lights' volumes, in reference order).
-ObjectVolume objectVolume(Assets& assets, const obj::Object& o);
+// The object's volume from its components (its visuals', lights', lens flares', occluders' and particle systems'
+// volumes, in reference order). `prepared`: the object pass has prepared the object's particle system by the object's
+// placement (0x63B9C0 -> 0x63D8B0: its object applied, 0x602FE0, and its .par with the apply bit), so that the
+// system's volume is its item's box (vfx/particle_volume.h); else it is the volume object as made, a point at the
+// origin. Which objects the pass has prepared at their first flush is the scene's (BuildActivity, k3d/scene.h).
+ObjectVolume objectVolume(Assets& assets, const obj::Object& o, bool prepared = false);
 
 // 0x63E1E0 for an object at `world`: with its secto mask, the sectors its volume overlaps, or its
 // position when the volume gives none; with control flag 0x800000 (obj::kControlSectoByCenter) the

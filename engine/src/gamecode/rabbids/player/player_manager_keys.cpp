@@ -168,8 +168,9 @@ void PlayerManager::keyBindingsLoad(const std::vector<i32>& slots) {
 std::vector<i32> PlayerManager::keyBindingsSave() const { return keyTable_; }
 
 i32 PlayerManager::keySlotJustPressed() const {
-    // 0x100013D0 scans the 128 table slots in order, excluding slot zero.
-    for (i32 slot = 1; slot < 128; ++slot)
+    // 0x100013D0 scans the 128 table slots in order, from slot 0 (Escape: the remap's caller,
+    // 0x101A8850, ignores it)
+    for (i32 slot = 0; slot < 128; ++slot)
         if (zd_KeySlotJustPressed(slot, false)) return slot;
     return -1;
 }

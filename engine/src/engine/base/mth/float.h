@@ -14,6 +14,9 @@ inline f32 MTH_FloatAbs(f32 x) { return std::fabs(x); }
 i64 MTH_FloatNullEpsilon(f32 value);
 // 778 (0x651360): the larger of the two (a signed 64-bit compare)
 inline i64 MTH_IntMax(i64 a, i64 b) { return a > b ? a : b; }
+// 779 (0x651470): the smaller of the two (a signed 64-bit compare: b when its high half is lower, or equal and
+// its low half is not above a's, else a)
+inline i64 MTH_IntMin(i64 a, i64 b) { return b < a ? b : a; }
 // 0x64F540: a + (b − a) × t, t clamped to 0..1
 f32 MTH_FloatBlend(f32 a, f32 b, f32 t);
 // 0x64FF80: b when a − b < 0, else a

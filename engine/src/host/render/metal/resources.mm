@@ -142,18 +142,26 @@ id<MTLSamplerState> Renderer::Impl::textureSampler(u32 texKey, k3d::Assets& asse
     return it->second;
 }
 
-// Undecoded classes the engine draws as a white opaque stand-in when they're a base layer.
-// The ones below never draw into the scene colour (a shadow caster, the post chain's
-// refraction and mask buffers, smog volumes), so they're skipped instead.
-bool Renderer::Impl::neverInSceneColour(const std::string& className) {
-    return className == "CastShadowOnly" || className == "PostProcessMask" || className == "Refraction" ||
-           className == "SmogRabbids";
+// Layers that never draw into the scene colour, so the scene's layer loop (drawnLayers) leaves them out:
+// - their own buffers: CastShadowOnly (pass mask 2, 0x4FB020: the spot shadow maps only), PostProcessMask
+//   (0x80000: the post chain's mask texture, 0x4B8950; docs/formats/postprocess.md, OT-0147) and LDRBloom
+//   (0x100000: the bloom's batch buffer, ldr_bloom.mm);
+// - the transparency list's in the exe (pass mask 8) but bound by no visible part: SimpleSprite (the HUD and
+//   font sprites; the STR text draws its own quads, str.mm) and PixelLitTransparency (Glass.mta and
+//   LD_Crystal.mta, on level-design parts hidden at load): the census in docs/formats/material.md, T351;
+// - a class the loader couldn't read (undecoded Refraction or SmogRabbids): never in the colour either.
+bool Renderer::Impl::neverInSceneColour(const k3d::MaterialLayer& l) {
+    const std::string& c = l.className;
+    if (c == "CastShadowOnly" || c == "PostProcessMask" || c == "LDRBloom") return true;
+    if (c == "SimpleSprite" || c == "PixelLitTransparency") return true;
+    return !l.classDecoded && (c == "Refraction" || c == "SmogRabbids");
 }
 
 // The layers of a material that draw: every active layer, each its own draw (the layer
-// loop 0x5A6EA0 skips layers whose draw flag 0x4D3DE0 cleared, i.e. inactive ones). A layer
-// of a class the engine doesn't decode draws as a white opaque stand-in when it's the base
-// layer (as before), and not at all otherwise. -1 = the fallback material (no .mta).
+// loop 0x5A6EA0 skips layers whose draw flag 0x4D3DE0 cleared, i.e. inactive ones). Every class of the
+// shipped data is decoded (OT-0144; the one name the exe has no class for ends the material's layers,
+// k3d::Material::unregisteredClass), so the white opaque stand-in for an undecoded base layer is only for a
+// class the loader couldn't read. -1 = the fallback material (no .mta).
 std::vector<int> Renderer::Impl::drawnLayers(u32 mtaKey, k3d::Assets& assets) {
     std::vector<int> out;
     auto m = mtaKey ? assets.material(mtaKey) : nullptr;
@@ -164,7 +172,8 @@ std::vector<int> Renderer::Impl::drawnLayers(u32 mtaKey, k3d::Assets& assets) {
     for (size_t i = 0; i < m->layers.size(); i++) {
         const k3d::MaterialLayer& l = m->layers[i];
         if (l.inactive) continue;
-        if (!l.classDecoded && (i != 0 || neverInSceneColour(l.className))) continue;
+        if (neverInSceneColour(l)) continue;
+        if (!l.classDecoded && i != 0) continue;
         if (l.isClass("Refraction")) continue;  // the perturbation texture only (refractionLayers)
         out.push_back(int(i));
         if (firstLayerOnly) break;
@@ -185,6 +194,45 @@ std::vector<const GpuMaterial*> Renderer::Impl::refractionLayers(u32 mtaKey, k3d
         const GpuMaterial* g = gpuMaterial(mtaKey, int(i), assets);
         if (g->refraction) out.push_back(g);
     }
+    return out;
+}
+
+// The layers of a material in the LDR bloom list: its active K3D_material_LDRBloom layers (pass mask 0x100000,
+// 0x4F1830, the view's list +0x12D0).
+std::vector<const GpuMaterial*> Renderer::Impl::ldrBloomLayers(u32 mtaKey, k3d::Assets& assets) {
+    std::vector<const GpuMaterial*> out;
+    auto m = mtaKey ? assets.material(mtaKey) : nullptr;
+    if (!m) return out;
+    for (size_t i = 0; i < m->layers.size(); i++) {
+        const k3d::MaterialLayer& l = m->layers[i];
+        if (l.inactive || !l.isClass("LDRBloom")) continue;
+        out.push_back(gpuMaterial(mtaKey, int(i), assets));
+    }
+    return out;
+}
+
+// The layers of a material in the post-process mask list: its active K3D_material_PostProcessMask layers (pass mask
+// 0x80000, set by its constructor 0x4F3BC0 and kept by 0x4F4280 while its enable +0x180 is set, the class's default;
+// the view's list +0x12E4). The layer indices, drawn with gpuMaterial into the mask texture (post_process_mask.mm).
+std::vector<int> Renderer::Impl::postProcessMaskLayers(u32 mtaKey, k3d::Assets& assets) {
+    std::vector<int> out;
+    auto m = mtaKey ? assets.material(mtaKey) : nullptr;
+    if (!m) return out;
+    for (size_t i = 0; i < m->layers.size(); i++) {
+        const k3d::MaterialLayer& l = m->layers[i];
+        if (!l.inactive && l.isClass("PostProcessMask") && l.postProcessMask.enabled) out.push_back(int(i));
+    }
+    return out;
+}
+
+// The layers of a material in the spot shadow maps only: its active K3D_material_CastShadowOnly layers (pass
+// mask 2, 0x4FB020). The layer indices, drawn with gpuMaterial into the shadow lists (scene.mm, visual_items.mm).
+std::vector<int> Renderer::Impl::castShadowOnlyLayers(u32 mtaKey, k3d::Assets& assets) {
+    std::vector<int> out;
+    auto m = mtaKey ? assets.material(mtaKey) : nullptr;
+    if (!m) return out;
+    for (size_t i = 0; i < m->layers.size(); i++)
+        if (!m->layers[i].inactive && m->layers[i].isClass("CastShadowOnly")) out.push_back(int(i));
     return out;
 }
 
@@ -277,6 +325,10 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
             setupRefraction(gm, layer, assets);
         } else if (layer.isClass("Projector")) {
             setupProjector(gm, layer, assets);
+        } else if (layer.isClass("LDRBloom")) {
+            setupLdrBloom(gm, layer, assets);
+        } else if (layer.isClass("PostProcessMask")) {
+            setupPostProcessMask(gm, layer, assets);
         } else if (!layer.textureSlots.empty() && layer.textureSlots[0]) {
             if (id<MTLTexture> tex = texture(layer.textureSlots[0], assets)) {
                 gm.diffuse = tex;
@@ -288,6 +340,13 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
         if (layer.isClass("BasicRabbids") || layer.isClass("SplashRabbids")) {
             const u32 flags = layer.isClass("SplashRabbids") ? layer.splash.flags : layer.classFlags;
             gm.shadowMask = (flags & 0x40) && layer.slotKey(0) != 0;
+        } else if (layer.isClass("CastShadowOnly")) {
+            // The class's vt+0x34 (0x4FADE0, read by 0x4D3DE0 -> 0x4D3F80): the texture (+0x54) is the shadow pass's mask
+            // only when the flags (+0x50) are exactly 1 (the enable +0x58 isn't read), with the threshold 0.5, the mask
+            // scale 1 and no UV transform; otherwise the shadow draw is solid (0x5A8A00: shadowMap.fx tech_ShadowMapDB
+            // without USE_MASK). The shipped layer has no texture and flags 0
+            gm.shadowMask = layer.castShadowOnly.flags == 1 && layer.slotKey(0) != 0;
+            gm.alphaThreshold = 0.5f;
         }
     }
     return &materials.emplace(cacheKey, gm).first->second;
@@ -624,6 +683,8 @@ void Renderer::Impl::warmMaterial(u32 mtaKey, k3d::Assets& assets, bool kit) {
         sweepKeepMaterial(mtaKey, layer);
     }
     refractionLayers(mtaKey, assets);
+    ldrBloomLayers(mtaKey, assets);
+    for (int layer : postProcessMaskLayers(mtaKey, assets)) gpuMaterial(mtaKey, layer, assets);
     if (material)
         for (size_t layer = 0; layer < material->layers.size(); layer++) sweepKeepMaterial(mtaKey, int(layer));
 }

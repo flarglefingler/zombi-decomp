@@ -144,6 +144,7 @@ void MatAnimInstance::drawInto(u32 sub, MatAnimDraw& d) const {
         dl.index = l.index();
         dl.active = l.active();
         dl.splash = l.splash();
+        dl.maskEnabled = l.maskEnabled();
         std::copy(l.curves(), l.curves() + 4, dl.curves);
         dl.colorAlpha = l.colorAlpha();
         dl.sky = l.sky();

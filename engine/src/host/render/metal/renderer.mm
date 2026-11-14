@@ -60,6 +60,8 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     blend.clear();
     sfxOpaque.clear();
     refractionItems.clear();
+    ldrBloomItems.clear();
+    postProcessMaskItems.clear();
     shadowSolid.clear();
     shadowMasked.clear();
     shadowSfx.clear();
@@ -185,11 +187,11 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     sweepArmed = true;  // the earlier states' resources go some frames from now (sweepStep)
     sweepFrames = 0;
     LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend "
-             "(%zu SplashRabbids, %zu lit BasicRabbids), %zu SplashRabbids G-buffer, %zu sky, %zu refraction; spot shadow "
+             "(%zu SplashRabbids, %zu lit BasicRabbids), %zu SplashRabbids G-buffer, %zu sky, %zu refraction, %zu LDR bloom; spot shadow "
              "casters: %zu solid (%zu depth batch), %zu alpha-tested, %zu SplashRabbids with their own shader or a "
              "mask; %zu instances of LOD sets with several levels",
              meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), decals.size(), blend.size(),
-             sfxForwardDraws, litBasic, sfxOpaque.size(), skies.size(), refractionItems.size(), shadowSolid.size(),
+             sfxForwardDraws, litBasic, sfxOpaque.size(), skies.size(), refractionItems.size(), ldrBloomItems.size(), shadowSolid.size(),
              size_t(std::count_if(shadowSolid.begin(), shadowSolid.end(), [](const DrawItem& d) { return d.spotShadow == 1; })),
              shadowMasked.size(), shadowSfx.size(), lodGroups.size());
 }
@@ -906,17 +908,17 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         u8 zList = 3;
         core::Vec3 centre;
     };
-    constexpr u64 kInstance = 1ull << 62, kSystem = 2ull << 62;
+    constexpr u64 kInstance = 1ull << 62, kSystem = 2ull << 62, kMeshItem = 3ull << 62;
     std::vector<GEntry> gEntries;
     auto addDraw = [&](GEntry::Kind kind, const DrawItem& d) {
         GEntry e{kind, &d};
         e.zList = d.zList;
         e.centre = d.center;
-        if (d.system) {  // a mesh particle: its system's item
-            e.group = kSystem | reinterpret_cast<uintptr_t>(d.system);
-            e.sub = d.emitterIndex;
-            e.zList = d.system->zList;
-            e.centre = d.system->position;
+        if (d.system) {  // a mesh particle: its emitter's mesh item (0x490470), a child of its system's item (0x4DCAA0)
+            const vfx::Emitter& emitter = d.system->emitters[d.emitterIndex];
+            e.group = kMeshItem | (u64(reinterpret_cast<uintptr_t>(&emitter)) << 8) | d.meshItem;
+            e.zList = d.system->zList;                           // copied from the system's item (0x490850)
+            e.centre = vfx::meshItemCentre(*d.system, emitter);  // its volume through its matrix (0x4D10D0)
         } else if (d.item) {
             e.group = kInstance | d.item;
             e.sub = d.mesh && d.part ? u32(d.part - d.mesh->parts.data()) * 64 + u32(d.layer & 63) : 0;
@@ -945,7 +947,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             e.group = kSystem | reinterpret_cast<uintptr_t>(p.batch->system);
             e.sub = u32(p.batch->emitter - p.batch->system->emitters.data());
             e.zList = p.batch->system->zList;
-            e.centre = p.batch->center;
+            e.centre = vfx::itemCentre(*p.batch->system);  // its volume's centre through its matrix (0x4D10D0)
             gEntries.push_back(e);
         }
     }

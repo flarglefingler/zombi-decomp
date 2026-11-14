@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "abi/handles.h"
 #include "core/types.h"
 
 // The HUD: what the gamecode shows on FIRe's HUD movie (HUD.feu, FIRe's player 4) for a game
@@ -135,6 +136,26 @@ public:
     void recapSubDisplay(const std::string& text, i32 state);
     void recapObjectiveDisplay(const std::string& text, i32 state);
 
+    // The survivors' name tags (hud_gamertag.cpp; the HUD's tag list, +0x90, 0xC bytes each: the tag's
+    // element, its id, a reference to the zombie it belongs to)
+    // 0x1012D2F0 (called by the former survivor's zombie, once): gamerTagAdderEvent("gamertag_<id>",
+    // `name`, "<text 7/0x31> <score>", `identity` as "%d") to FIRe's player, then a HUD element of the
+    // same _fireDPSId kept in the list with `zombie`; the element, which the zombie positions and
+    // updates every frame
+    zd_HudElement* gamerTagAdd(i32 id, const std::string& name, i32 score, bool identity, zd_OBJRef* zombie);
+    // 0x1012FBC0: gamerTagRemoverEvent("gamertag_<id>"), then the first entry of that id with an
+    // element: the element deleted. With `partsDelete` (0x1012E190's) the entry stays and the zombie
+    // it names (while it exists) forgets its element (+0xEB4); without (the zombie's own teardown,
+    // 0x10097E10) the entry is erased
+    void gamerTagRemove(i32 id, bool partsDelete);
+    // +0x8: the HUD moved to the GamePad's screen (0x1012D0A0(1): never set here); the tags' view is
+    // 2 then, else 0 (0x10094640 with 0x1000E540's constant 2)
+    bool zd_HudOnDrc() const { return reset_; }
+    // Tools: the tag list's size and the id and element of each
+    size_t gamerTagCount() const { return tags_.size(); }
+    i32 gamerTagId(size_t i) const { return tags_[i].id; }
+    const zd_HudElement* gamerTagElement(size_t i) const { return tags_[i].element.get(); }
+
     // Tools: the slots' texts (5, 4, 1, 2: +0x74, +0x78, +0x7C, +0x80)
     const std::string& slot(size_t i) const { return slots_[i]; }
     u32 player() const { return player_; }  // +0x00: the game player
@@ -192,6 +213,13 @@ private:
         i32 kind = 0;                            // +0x10
     };
     std::vector<LootLine> lootLines_;
+    // +0x90 / +0x94: the survivors' name tags {element, id, the zombie's reference}
+    struct GamerTag {
+        std::unique_ptr<zd_HudElement> element;  // +0 (0x101252B0's, "gamertag_<id>")
+        i32 id = 0;                              // +4
+        zd_OBJRef* zombie = nullptr;             // +8 (0x10006150 of its object)
+    };
+    std::vector<GamerTag> tags_;
     i32 lootNextId_ = 0;      // +0xBC: the next line's id (back to 0 past 100)
     f32 lootTimer_ = -1;      // +0xC4: the time since the last line, −1 none
     bool lootShown_ = false;  // +0xCC: DisplayLogLootEvent("1") sent

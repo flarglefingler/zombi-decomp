@@ -18,6 +18,8 @@
 #include "rabbids/drc/door_picking/app_door_picking.h"
 #include "rabbids/drc/digicode/app_digicode.h"
 #include "rabbids/managers/ai_manager.h"
+#include "rabbids/managers/aiming_help/aiming_help_manager.h"
+#include "rabbids/managers/aiming_help/aiming_helper.h"
 #include "rabbids/bunny/ai_spawner_template.h"
 #include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/behaviours/bunny/behaviour_path_move.h"
@@ -58,6 +60,7 @@
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/vfx/gore_log.h"
 #include "rabbids/hud/hud.h"
+#include "rabbids/hud/hud_element.h"
 #include "rabbids/gpe/interactive_objects_manager.h"
 #include "rabbids/local_time.h"
 #include "rabbids/mat_anim_group.h"
@@ -138,6 +141,18 @@ public:
     bool zd_PlayerSpawned() override {
         const PlayerManager* m = PlayerManager::instance();
         return m && m->spawned();
+    }
+    void zd_AimSnapVector(const zd_AimSnapCase& c, f32 out[2]) override {
+        std::array<AimingHelper::SnapBone, 4> bones;
+        for (size_t k = 0; k < bones.size(); k++) {
+            bones[k].id = c.boneId[k];
+            bones[k].factor = c.boneFactor[k];
+            bones[k].position = c.bonePosition[k];
+        }
+        core::Vec2 yawPitch;
+        AimingHelper::snapVectorOf(&yawPitch, {c.point[0], c.point[1]}, c.view, bones, c.offsets, c.frame);
+        out[0] = yawPitch.x;
+        out[1] = yawPitch.y;
     }
     zd_PlayerObjects zd_PlayerObjectsGet() override {
         zd_PlayerObjects o;
@@ -263,6 +278,27 @@ public:
         s.groundTimer = p.groundTimer();
         s.airTime = f ? f->airTime() : 0.0f;
         s.landingTime = f ? f->landingTime() : 0.0f;
+        {
+            const zd_PlayerController& c = a.controller();
+            s.lookYaw = c.look().x;
+            s.lookPitch = c.look().y;
+            s.yawRate = c.yawRate();
+            s.pitchRate = c.pitchRate();
+            s.assistStrength = c.assist();
+            s.assistBlend = c.assistBlend();
+            s.assistStrafe = c.strafe();
+            s.assistTurnFactor = c.turnFactor();
+            s.assistSnapTimer = c.snapTimer();
+            s.assistSnapOn = c.snapOn();
+            if (const AimingHelpManager* m = AimingHelpManager::instance()) {
+                s.assistHelpers = i32(m->helperCount());
+                if (const AimingHelper* t = m->best()) {
+                    s.assistTarget = true;
+                    s.assistDistance = t->distance();
+                    s.assistRatio = t->ratio();
+                }
+            }
+        }
         s.torchOn = a.flashLightOn();
         s.torchHighBeam = a.flashLightHighBeam();
         s.torchBattery = a.flashLightBattery();
@@ -438,6 +474,11 @@ public:
     }
     // The living zombie nearest the player (its body), for the test switches
     const Puppet* nearestZombie() const {
+        const BunnyActor* best = nearestZombieActor();
+        return best ? best->puppet() : nullptr;
+    }
+    // ... and its actor
+    const BunnyActor* nearestZombieActor() const {
         const PlayerManager* m = PlayerManager::instance();
         if (!m || !m->puppet()) return nullptr;
         const core::Vec3 at = m->puppet()->position();
@@ -456,7 +497,50 @@ public:
         if (const EnemyManager* em = EnemyManager::instance())
             for (const EnemyManager::Enemy& e : em->alive())
                 if (e.ref && g_AIFunctionTable->SCR_ObjRefResolve(e.ref)) consider(instanceOf<BunnyActor>(e.object));
-        return best ? best->puppet() : nullptr;
+        return best;
+    }
+    bool zd_ZombieReset(char* text, i32 size) override {
+        BunnyActor* a = const_cast<BunnyActor*>(nearestZombieActor());
+        if (!a) return false;
+        auto flags = [&](char* out, size_t n) {
+            std::snprintf(out, n,
+                          "explosive %d spitter %d super %d evolved %d screamer %d armour %u doctor %d rage %.2f hit %d loop %d",
+                          a->explosive(), a->spitter(), a->superZombie(), a->evolved(), a->screamer(), a->armoured(), a->d2e(),
+                          f64(a->rage()), a->hitReceived(), a->phasesLoop());
+        };
+        char before[256], after[256];
+        flags(before, sizeof(before));
+        a->zd_Reset();
+        flags(after, sizeof(after));
+        std::snprintf(text, size_t(size), "before: %s | after: %s", before, after);
+        return true;
+    }
+    i32 zd_LootCallbacksGet(zd_LootCallbackState* out, i32 max) override {
+        i32 n = 0;
+        for (const AI_InteractiveObjectCallback* c : AI_InteractiveObjectCallback::zd_All()) {
+            if (n >= max) break;
+            zd_LootCallbackState& s = out[n++];
+            s.object = c->object;
+            s.enterSaved = c->enterCallback().savedAction();
+            s.exitSaved = c->exitCallback().savedAction();
+            s.enterPoint = c->enterCallback().globalPosition();
+            s.exitPoint = c->exitCallback().globalPosition();
+        }
+        return n;
+    }
+    bool zd_GamerTagGet(char* text, i32 size) override {
+        for (const PlayerZombieSpawner* sp : PlayerZombieSpawner::zd_All()) {
+            const BunnyActor* a = sp->zombie();
+            if (!a || !a->playerZombie()) continue;
+            const zd_HudElement* e = a->gamerTag();
+            const zd_Hud* hud = zd_GameHud();
+            std::snprintf(text, size_t(size), "id %d name \"%s\" score %d made %d shown %d at %.2f,%.2f listed %zu",
+                          a->gamerTagId(), a->gamerTagName().c_str(), a->gamerTagScore(), e ? 1 : 0,
+                          e && (e->flags() & 1) ? 1 : 0, e ? double(e->x()) : -1.0, e ? double(e->y()) : -1.0,
+                          hud ? hud->gamerTagCount() : size_t(0));
+            return true;
+        }
+        return false;
     }
     bool zd_ZombiePafSend(u32 type, f32 damage, i32 weaponType, i32 part) override {
         const PlayerManager* m = PlayerManager::instance();

@@ -1,6 +1,7 @@
 #include "vfx/particles.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <bit>
 #include <cmath>
 
@@ -121,6 +122,7 @@ ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKe
     sys.objectKey = objectKey;
     sys.parKey = parKey;
     sys.position = {transform.m[12], transform.m[13], transform.m[14]};
+    sys.matrix = transform;  // the item's matrix (0x4C2B90)
     sys.globalColor = def.globalColor;
     sys.globalSize = def.globalSize;
     sys.zList = def.zList;
@@ -171,6 +173,7 @@ ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKe
 
 void systemPlace(ParticleSystem& sys, const core::Mat4& transform) {
     sys.position = {transform.m[12], transform.m[13], transform.m[14]};
+    sys.matrix = transform;  // 0x7E9C00 flag 2: the item's matrix (0x4C2B90) and each sub-system's (0x849990)
     for (Emitter& em : sys.emitters) {
         em.objectPos = sys.position;
         em.matrix = transform * em.element.local;
@@ -198,6 +201,25 @@ void systemStep(ParticleSystem& sys, f32 dt) {
             if (e.def->renderType == 0 || e.def->renderType == 1) e.scale = sys.globalSize;
     sys.stepped = true;
     sys.lastStep = dt;
+}
+
+namespace {
+bool oldOrder() {
+    static const bool old = std::getenv("ZD_PARTICLE_OLD_ORDER") != nullptr;
+    return old;
+}
+}  // namespace
+
+core::Vec3 itemCentre(const ParticleSystem& sys) {
+    return oldOrder() ? sys.position : k3d::volumeCenter(sys.volume, sys.matrix);
+}
+
+core::Vec3 meshItemCentre(const ParticleSystem& sys, const Emitter& emitter) {
+    if (oldOrder()) return sys.position;
+    // 0x4E6330's tail gives the mesh item the emitter's matrix (+0x214) for an emitter-space emitter; the
+    // item's own is the identity (0x490850: DAT_00DB9260)
+    if (emitter.element.flags & ElementFlags::kEmitterSpace) return k3d::volumeCenter(sys.volume, emitter.matrix);
+    return k3d::volumeCenter(sys.volume, core::Mat4::identity());
 }
 
 ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
@@ -228,7 +250,20 @@ ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
             ParticleSystem sys = systemMake(def, sp.objectKey, sp.parKey, sp.transform, assets, defs, true, sp.objectKey);
             if (sys.emitters.empty()) continue;
             attached_ |= sp.fatherKey != 0;
+            // The item's volume object: as made (0xB6EF90) unless the object was prepared before its first flush
+            // (k3d::BuildActivity), then the item's box (0x538730, 0x538C70)
+            Prepared prep;
+            prep.sectors = sp.sectors;
+            prep.applied = sp.applied;
+            prep.activeAlways = sp.activeAlways;
+            prep.data = assets.particleVolume(sp.parKey);
+            static const bool asMade = std::getenv("ZD_NO_PARTICLE_VOLUMES") != nullptr;  // (k3d/object_volume.cpp)
+            if (sp.boxAtLoad && prep.data && !asMade) {
+                sys.volume = boxVolume(prep.data->box);
+                prep.prepared = true;
+            }
             systems_.push_back(std::move(sys));
+            prepared_.push_back(std::move(prep));
         } catch (const std::exception& e) {
             failed++;
             LOG_WARN("particle system %08X (%s): %s", sp.parKey, lib.nameOf(sp.parKey).c_str(), e.what());
@@ -263,6 +298,21 @@ void ParticleWorld::update(f32 dt) {
     while (carry_ >= kStep) {
         carry_ -= kStep;
         for (ParticleSystem& sys : systems_) systemStep(sys, kStep);
+    }
+}
+
+void ParticleWorld::prepare(const SectorGate& active) {
+    // 0x63B9C0: an object the gate (0x602FE0) passes has its modifiers' vt+0x3C called (0x63D8B0): the particle
+    // system's hands its box on (0x7E9B60 -> 0x7596F0 -> 0x538730, 0x538C70), once (vfx/particle_volume.h). The
+    // gate's other tests, the object's applied bit, are the scene's `applied`.
+    static const bool asMade = std::getenv("ZD_NO_PARTICLE_VOLUMES") != nullptr;
+    if (asMade) return;
+    for (size_t i = 0; i < systems_.size(); i++) {
+        Prepared& p = prepared_[i];
+        if (p.prepared || !p.applied || !p.data || (p.data->modifierFlags & 1) == 0) continue;
+        if (!active(p.sectors, p.activeAlways ? 0x40000u : 0u)) continue;
+        systems_[i].volume = boxVolume(p.data->box);
+        p.prepared = true;
     }
 }
 
@@ -897,8 +947,10 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
             b.system = &sys;
             b.mtaKey = e.materialKey;
             b.firstVertex = u32(vertices.size());
-            // Each emitter is its own render instance, walked in element order (0x5381E0): sorting the
-            // batches by the system's position keeps that order inside a system.
+            // Each emitter is its own render instance, walked in element order (0x5381E0), all of the system's
+            // item; the sort keys the item (itemCentre), the batches share it, which keeps the elements' order
+            // inside a system. The centre kept here is the system's position, where the forward lights are picked
+            // ([I] the exe's pick for the item isn't traced).
             b.center = sys.position;
             order.clear();
             order.reserve(e.particles.size());
