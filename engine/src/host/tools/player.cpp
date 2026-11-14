@@ -283,6 +283,7 @@ int headlessMain(int argc, char** argv) {
     int every = 1;
     bool noCollision = false;
     bool torch = false;
+    bool cinematicLog = false;  // --cinematic-locks
     bool lights = false;
     bool torchFull = false;  // test fixture after the shipped zero-battery new-game profile
     bool withSound = false;
@@ -1058,6 +1059,8 @@ int headlessMain(int argc, char** argv) {
             rumble = true;
         } else if (a == "--assist") {
             assist = true;
+        } else if (a == "--cinematic-locks") {
+            cinematicLog = true;
         } else if (a == "--torch") {
             torch = true;
         } else if (a == "--lights") {
@@ -1954,6 +1957,7 @@ int headlessMain(int argc, char** argv) {
         displaysLast = line;
         std::printf("%6u %7.3f displays%s\n", frame, frame * dt, line.c_str());
     };
+    u32 cinematicLogLast = ~0u;  // --cinematic-locks
     // --fire-players: a line whenever FIRe's drawn players change
     u32 firePlayersLast = ~0u;
     auto firePlayersCheck = [&](u32 frame) {
@@ -2233,6 +2237,15 @@ int headlessMain(int argc, char** argv) {
                         "snap %d t %5.3f rate %8.5f %8.5f look %9.6f %9.6f\n", "", p.assistHelpers, p.assistTarget ? 1 : 0,
                         p.assistDistance, p.assistRatio, p.assistStrength, p.assistBlend, p.assistStrafe, p.assistTurnFactor,
                         p.assistSnapOn ? 1 : 0, p.assistSnapTimer, p.yawRate, p.pitchRate, p.lookYaw, p.lookPitch);
+        }
+        if (cinematicLog) {
+            // A line whenever the sequence check (0x10288D60) or the third-person puppet changes
+            const u32 state = (p.cinematicLocksInputs ? 1u : 0u) | (p.thirdPerson ? 2u : 0u) | (u32(p.actionSet) << 2);
+            if (state != cinematicLogLast) {
+                cinematicLogLast = state;
+                std::printf("%6u %7.3f cinematic locks inputs %d third person %d action set %d\n", frame, frame * dt,
+                            p.cinematicLocksInputs ? 1 : 0, p.thirdPerson ? 1 : 0, p.actionSet);
+            }
         }
         if (torch) {
             const std::vector<k3d::LightItem> items = player.lightItems();

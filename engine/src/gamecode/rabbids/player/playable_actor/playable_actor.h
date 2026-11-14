@@ -671,6 +671,7 @@ public:
     f32 batteryMinToBlink() const { return minToBlink_; }
     f32 batteryMinToOrange() const { return minToOrange_; }
     f32 flashLightFactor() const { return flashLightFactor_; }  // the last update's intensity factor
+    bool flashLightThirdPerson() const { return thirdPerson(); }  // 0x100E0700: tools
 
     // Exec_SwitchPlayerFlashLightMode (0x10022F90), the scripts' way to drive the torch: 0 clears
     // the curve modes, 1 fades in, 2 fades out, 3..12 blink curve 0..9, 13..22 cinematic curve

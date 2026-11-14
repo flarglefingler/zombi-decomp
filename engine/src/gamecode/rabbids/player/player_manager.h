@@ -285,6 +285,15 @@ public:
     }
     // The binding's vt+4 on the pad's side (see padButtonHeld_), whatever the controller's set and the inputs' lock
     bool padButtonHeld(u32 action) const { return action < action::kCount && padButtonHeld_[action]; }
+    // A gameplay action's binding read as the torch's own code reads it (the end of 0x100E36F0 calls
+    // the action's condition, the controller's +0x2C + 4 × 31, vt+0x1C held / vt+0x20 changed, itself,
+    // not through 0x10006980): neither the controller's set (0x1000A7B0) nor the sequence check
+    // (0x10288D60, the cinematics' LockInputs) is asked, so the Torch key works in a cutscene that
+    // locks the inputs. Only the just-pressed test asks the set itself: the controller's +0x250 is 0
+    // and bit 31 of that set's low mask word (+0x8 + 8 × set) is set. docs/player.md, Flashlight
+    bool bindingHeldGameplay(u32 action) const { return action < action::kCount && held_[action]; }
+    bool bindingChangedGameplay(u32 action) const { return action < action::kCount && changed_[action]; }
+    bool torchPressAllowed() const { return actionSet_ == 0 && actionAllowed(0, action::Torch); }
     bool pressed(u32 action) const { return held(action) && !wasHeld_[action]; }
     bool released(u32 action) const {
         return action < action::kCount && actionOn(action) && !held_[action] && wasHeld_[action] &&
