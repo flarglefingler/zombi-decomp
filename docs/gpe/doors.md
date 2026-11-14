@@ -480,6 +480,45 @@ collision at y=35.326. The original build accepted the badge but stayed in close
 the fixed build reaches open state 12 at frame 118 and the player reaches y=36.882.
 Scratch save/config folders are used throughout.
 
+### 11.8 The Nursery's hack door and the Revisit worlds (2026-11-14, a reported softlock)
+
+[V data, DLL, run] `GPE_Door_PrepperDoor.obj` (`AFD0B96C`, `BrkLnNur_Topo_LD`, hinge (-159.768, 225.822, -4.349), the
+leaf swinging toward -y; the corridor from the SAS1 airlock reaches it from +y) is the Nursery's only type-10 lock. Its
+`ScannerPickable` (rank 3 of the door's AIs) is switched on in M12 by `SEQ_DIAL_Endure` sequence 8 once item 505 (the
+medicine) is held, and before that `AI_Scan_PrepperAngry` ("It's jammed. Not my problem.") takes the scan; the hack is
+the escape (objective 4): scanned, the lock arms (5 s, the Prepper's line, the horde's warning, `m_PrepperHack_trigTest` a
+`Test_Timer` of 90 s), then opens by itself. The horde, the dialogues and the `GPE_DoorTeleport` bits are `M12_LD`'s
+(`SEQ_DIAL_Endure`); the `REVISIT_NIGHT_Nursery…` states have `BrkLnNur_Revisit_LD` instead (`SEQ_Revisite_OuverturePorte`
+activates another door's AI, `SEQ_Revisite_DestroyFloor` the falling floor) and no script that locks, unlocks or
+re-arms this door: none of the data's `Exec_Lock` / `Exec_RealLock` / `Exec_UnlockAll` calls names it (the data holds 11
+`Exec_Lock` and 20 `Exec_RealLock` calls, on the card-lock, bunker, swamp-fence and lift doors).
+
+**What persists.** The door's record in map 3 (the Nursery; every Nursery state shares it through `GF+0xA8`, set by the
+airlock's `m_TargetMapId` at the level change and by the state's `MapOverwriter`): the lock's release bit
+(`0x1016DE20`: an enabled typed lock that's off, or any disabled one) and `m_InitialState`. The bit is written **when the hack is
+armed** (`0x1016D120` clears the lock's enable and on bytes, calls `0x101BFB20`, sets them back: the door is saved
+unlocked from the scan on, whatever happens to the player during the 95 s) and again when the hack ends (`0x10155610`'s
+blocker mask changes on the door's update). The restore (`0x101BDFA0` -> `0x10156330` -> `0x1016D600`) disables a
+released lock and switches it off. The opened/closed state is saved only while `D+0x680` is set; this door isn't a
+streaming, synchro-loading or special door, so it is (the hack's end writes state 2, a later closing state 0), and a door
+restored open is placed open at the init.
+
+**Run** (`tools/check_door_revisit.py`, `door_revisit`; `ZD_DOOR_SAVE_TRACE=1` prints each record's reads and writes
+with the map): scan and hack in `M12_NurserySAS1toNursery` (the writes: map 3, released `0x1`, at the arming and at the
+end), mission 13, the Gas Station airlock (`level change: ADD19EB4, map 3, mode 5` into `REVISIT_NIGHT_NurserySAS1`), the
+`DynLoading` into `…toNursery`: the door reads its record and comes up with the lock off, and E opens it. The same
+through a bed's save (map 3's door record `unlockedBlockers` 1, the scan's `scannerPickables` state 2) and a fresh
+process. Also unlocked, with every other route tried: the macro map's shortcut arrival (`…SASS`), a death during the
+hack and the rebirth (the arming's record keeps it unlocked), a hack interrupted by an area change, the window's
+asynchronous loads, and the user's own save of 2026-11-13 22:18 (map 3: `AFD0B96C` state 0, released 1, scan analysed;
+a copy was read, nothing written). **A locked Nursery door in the Revisit could not be produced** by any of them, so no
+code changed: if it shows up in play, `ZD_DOOR_SAVE_TRACE=1` on the window's launch names the map each door record is
+read from and written to (a read "no record" for `AFD0B96C` in a map other than 3, or a write into another map, is the
+cause); the red lamp: `VFX_DoorPrepper_LightRed01`'s sequences 1 (scanned and closed: red
+flashing) and 2 (unlocked: green) both test true on an unlocked closed door whose scan was restored [I: here only 2
+completed in every run, the lamp dark or dim red; the exe's order of the scan's restore and the sequencer's first frame isn't traced]. Retail check: in the real game, after the M12 escape and Save the Girl, does the
+Nursery's hack door answer E ("OPEN", opens) or refuse ("Locked Door") from the SAS1 side?
+
 ## 12. Implementation and checks
 
 The gamecode lives in `engine/src/gamecode/rabbids/gpe/door*.{h,cpp}`:
