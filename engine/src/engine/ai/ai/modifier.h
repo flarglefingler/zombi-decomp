@@ -44,6 +44,7 @@ public:
     // again; then its vt+0x14 (0x702F30)
     void zd_Reinit() override;
     void zd_ReinitInit() override;
+    void zd_ObjectReinit() override;
     // The instance's first-apply call (ai::Model vt+0x18), then its update (vt+0x1C) with the
     // frame's dt.
     void apply(f32 dt) override;
