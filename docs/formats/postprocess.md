@@ -132,7 +132,7 @@ The post chain has 17 effect objects, created in this order by `0x4B8170` (slot 
 
 Film grain is on in only 5 settings (`SEWER_RDP_Viv`, `05_LABO_SEWER_Gabarit`, `BPalace_exterior`, `RDP_Scanner`, `09_Test_Menu`), so it's almost never visible.
 
-**PostProcessMask** (`0x4B8950`): when colour remap, box blur or fullscreen colour are on and objects with `K3D_material_PostProcessMask` materials are in view (68 materials: scanner-highlighted pickups and the like), those objects are drawn into a mask texture whose channels restrict the three effects. The engine doesn't draw mask objects yet, so those effects cover the whole screen.
+**PostProcessMask** (`0x4B8950`): when colour remap, box blur or fullscreen colour are on and objects with `K3D_material_PostProcessMask` materials are in view (68 materials: scanner-highlighted pickups and the like), those objects are drawn into a mask texture whose channels restrict the three effects. The engine reads the class since 2026-11-13 ([material.md](material.md#material-layer-classes-ot-0144): `0x4F3F70`, the channel modes and the UV mapper of its 68 layers; its pass mask is `0x80000`, the view's list `+0x12E4`, pass class `0x4CAF90`) but doesn't draw mask objects yet, so those effects cover the whole screen (OT-0147).
 
 The **PC build's `LGT_vignette.PC.tdt` is blank** (all DXT5 blocks zero, every copy in every archive), so on PC the vignette is a flat ~5% darkening. See deviations.md #1 for what the engine does about it. `vignette_DA.tex` (used by `RDP_FrontGates`) is a real one: black, alpha 0 in the centre up to ~145/255 in the corners.
 
@@ -190,6 +190,8 @@ Mask bit 0 (the loader forces the old `+0x4` switch on) and a blur weight of at 
 4. `PS_Main` merges it (bilinear wrap): `c + b − c·b + b.a / 2`, on the unpacked scene with the packed bloom.
 
 The radius `R` (`+0x90`) is 6 by default (`0x488110`); of the 92 settings that drive bloom, 59 use 11, the others between 2.6 and 16.
+
+**LDR bloom batch** (K3D_material_LDRBloom, the view's list `view80+0x12D0`, render flag `0x100000`; [material.md](material.md#material-layer-classes-ot-0144)). Between the downscale and the brightpass `0x4BAC30` makes a view-sized buffer (`po_TempBloomTex`, A8R8G8B8, cleared to 0) when bloom is on and the list has a visible item (`0x4BC8A0` sets the bloom effect's `+0xA8` from the settings' bloom switch and the list's count `view80+0x12D8`), draws the list into it over the scene's depth (`0x4CB1E0`: LESSEQUAL, no writes; blend state 5, One / One; colour = `samp_Bloom` x the layer's colour x intensity x `f4_bloomMul`), and adds it to the brightpass result with `tech_Copy` (blend state 5, bilinear) before the blurs. `f4_bloomMul` is `v^4` of the float at `+0x2D0` of the view's settings block, the old vignette texture's handle, which is null or a handle below `0x2F800000` (so 0) in every state the engine reaches: the batch adds nothing [I] (deviations.md T352). The engine's pass is `ldr_bloom.mm` (`ZD_LDR_BLOOM_MUL=<m>` runs it with a test multiplier; regress `ldr_bloom_rope_batch`).
 
 **Feedback** (`+0x14`): the brightpass is drawn into last frame's bloom with blend factor `+0x5C` (BlendFactor / InvBlendFactor), but the target is cleared first (`0x4BB114`), so on PC it only scales the brightpass by `+0x5C`, from the second frame it's on. 4 settings use it (`Bloom.rdp` ×2, `BloomEnd.rdp`, `Bloom_End.rdp`).
 

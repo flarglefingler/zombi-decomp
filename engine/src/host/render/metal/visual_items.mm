@@ -244,6 +244,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 u32 mtaKey;
                 int layer;
                 const k3d::MatAnimDraw::Layer* anim;
+                bool shadowOnly = false;  // a K3D_material_CastShadowOnly layer: the spot shadow maps only
             };
             std::vector<Drawn> drawn;
             if (const k3d::MatAnimDraw* anim = list ? matAnimOf(it, part.materialId, list->size()) : nullptr) {
@@ -252,7 +253,12 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                     auto src = l.active ? assets->material(l.mtaKey) : nullptr;
                     if (!src || l.index >= src->layers.size()) continue;
                     const k3d::MaterialLayer& ml = src->layers[l.index];
-                    if (!ml.classDecoded && (i != 0 || neverInSceneColour(ml.className))) continue;
+                    if (ml.isClass("CastShadowOnly")) {
+                        drawn.push_back({l.mtaKey, int(l.index), &l, true});
+                        continue;
+                    }
+                    if (neverInSceneColour(ml)) continue;
+                    if (!ml.classDecoded && i != 0) continue;
                     if (ml.isClass("Refraction")) continue;
                     // A Projector layer draws only with a projection (its pass mask, 0x4FE890: none
                     // without, unless FORCE_PROJECTION, which the loader clears)
@@ -262,6 +268,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 }
             } else {
                 for (int layer : drawnLayers(mtaKey, *assets)) drawn.push_back({mtaKey, layer, nullptr});
+                for (int layer : castShadowOnlyLayers(mtaKey, *assets)) drawn.push_back({mtaKey, layer, nullptr, true});
             }
             // Each part of the depth batch casts once (its layers share the draw), as the scene's
             // (scene.mm, addInstance): together they are the batch's merged range, which the game
@@ -293,6 +300,13 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 item.paletteBytes = paletteBytes;
                 item.maxZ = maxZ;
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
+                if (dl.shadowOnly) {  // pass mask 2 only (0x4FB020): [I] solid, or through its enabled texture (T352)
+                    if (castsShadow) {
+                        item.spotShadow = 2;
+                        (mat->shadowMask ? itemShadowMasked : itemShadowSolid).push_back(item);
+                    }
+                    continue;
+                }
                 // The spot shadow maps (pass 2), as addInstance: the depth batch once, material-less,
                 // or a part whose .mta casts (+0x18 bit 2), solid or through its mask
                 const char* shadowRoute = "no shadow: the draw mask lacks 0x400000";

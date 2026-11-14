@@ -66,8 +66,8 @@ void Renderer::Impl::encodeDof(QuadPass& quadPass, const ViewSettings& vs) {
     quadPass(dofRT, dofBlur, dofTempRT, &p, nil, "post: DOF");
 }
 
-template <typename QuadPass>
-void Renderer::Impl::encodeBloom(QuadPass& quadPass, const ViewSettings& vs) {
+template <typename QuadPass, typename AfterBrightpass>
+void Renderer::Impl::encodeBloom(QuadPass& quadPass, const ViewSettings& vs, AfterBrightpass&& afterBrightpass) {
     const ViewSettings::BloomExtra& be = vs.bloomExtra;
     const f32 dx = 1.0f / f32(bloomWidth), dy = 1.0f / f32(bloomHeight);
     BloomPassUniforms p{};
@@ -81,6 +81,7 @@ void Renderer::Impl::encodeBloom(QuadPass& quadPass, const ViewSettings& vs) {
     bloomFeedbackPrev = be.feedback;
     std::copy(vs.bloomThreshold, vs.bloomThreshold + 4, p.threshold);
     quadPass(bloomRT[1], bloomBrightpass, bloomRT[0], &p, nil, "post: bloom");
+    afterBrightpass(bloomRT[1]);  // 0x4BAC30 "Bloom #2 (after brightpass copy)": the LDR bloom batch buffer is added
 
     const f32 weight = vs.bloomWeight, alphaWeight = vs.bloomAlphaWeight, r = be.radius;
     f32 ax = vs.bloomAspect, ay = 1.0f;  // +0x58 over 1 shortens y instead
@@ -149,7 +150,12 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     }
     if (fu.dof[0] > 0) encodeDof(quadPass, vs);
     if (fu.bloom[0] > 0) {
-        encodeBloom(quadPass, vs);
+        // The LDR bloom list (K3D_material_LDRBloom layers, pass bit 0x100000) is drawn into the batch buffer first
+        // (0x4BAC30: only with bloom on and a visible item), then added to the brightpass result
+        const bool ldrBatch = encodeLdrBloomBatch(cb, fu, Frustum(vp));
+        encodeBloom(quadPass, vs, [&](id<MTLTexture> brightpass) {
+            if (ldrBatch) encodeLdrBloomComposite(cb, brightpass);
+        });
         // Lens flares are drawn by the bloom effect (0x4BAC30), so only when bloom runs.
         if (encodeLensFlares(cb, fu, vp, cam, w, h)) fu.bloom[1] = 1;
     } else {

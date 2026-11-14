@@ -499,6 +499,131 @@ bool readGpuSprite(res::Reader& r, MaterialLayer& l) {
     return true;
 }
 
+// K3D_material_LDRBloom::Load 0x4F15C0 (vt+0x64), version 2 shipped (4 layers): the colour in memory
+// order (+0x174..+0x180), the intensity (+0x184) from version 1, the UV mapper (+0xDC) and, from
+// version 2, the texture's use flag (+0x188). The texture (+0xD8) is read before them, as its key.
+bool readLdrBloom(res::Reader& r, MaterialLayer& l) {
+    const u32 v = l.classVersion = r.readU32();
+    auto& b = l.ldrBloom;
+    l.textureSlots.assign(1, r.readU32());  // +0xD8 (samp_Bloom)
+    l.slotParams.assign(1, MaterialLayer::SlotParams{});
+    for (f32& c : b.color) c = r.readF32();  // +0x174, +0x178, +0x17C, +0x180
+    if (v != 0) b.intensity = r.readF32();   // +0x184
+    if (!readUvMapper(r, b.uv)) return false;  // +0xDC
+    if (v > 1) b.useTexture = r.readU32();   // +0x188
+    l.slotParams[0].color[0] = b.color[0];
+    l.slotParams[0].color[1] = b.color[1];
+    l.slotParams[0].color[2] = b.color[2];
+    l.slotParams[0].color[3] = b.color[3];
+    l.slotParams[0].intensity = b.intensity;
+    l.slotParams[0].enabled = b.useTexture;
+    return true;
+}
+
+// K3D_material_PostProcessMask::Load 0x4F3F70, version 4 shipped (68 layers): the mask texture (+0xD8),
+// the two channel modes (+0x178, +0x174; version 2 reads four words and derives them), from version 4
+// the third (+0x17C), and the UV mapper (+0xDC).
+bool readPostProcessMask(res::Reader& r, MaterialLayer& l) {
+    const u32 v = l.classVersion = r.readU32();
+    auto& p = l.postProcessMask;
+    l.textureSlots.assign(1, r.readU32());  // +0xD8
+    l.slotParams.assign(1, MaterialLayer::SlotParams{});
+    l.slotParams[0].enabled = 0;  // +0x1C8: the constructor clears it and the loader never sets it
+    if (v == 2) {
+        const u32 a = r.readU32(), b = r.readU32(), c = r.readU32(), d = r.readU32();
+        p.mode178 = a != 0 ? 1 : (b != 0 ? 2 : 0);
+        p.mode174 = c != 0 ? 1 : (d != 0 ? 2 : 0);
+    } else {
+        p.mode178 = r.readU32();  // +0x178
+        p.mode174 = r.readU32();   // +0x174
+    }
+    if (v > 3) p.mode17C = r.readU32();  // +0x17C
+    return readUvMapper(r, p.uv);        // +0xDC
+}
+
+// K3D_material_SimpleSprite::Load 0x4D7FA0, version 7 shipped (17 layers); nothing is read below
+// version 6. Texture 0 (+0x1C0, enabled by +0x1C8), the colour (+0x1DC first: the file stores the
+// memory order reversed) and intensity (+0x1E0), the UV mapper (+0x168), the blend state (+0x1E4)
+// and, from version 7, texture 1 (+0x1C4, enabled by +0x1CC).
+bool readSimpleSprite(res::Reader& r, MaterialLayer& l) {
+    const u32 v = l.classVersion = r.readU32();
+    auto& s = l.simpleSprite;
+    l.textureSlots.assign(2, 0);
+    l.slotParams.assign(2, MaterialLayer::SlotParams{});
+    l.slotParams[1].enabled = 0;
+    l.alpha = AlphaMode::Blend;  // the transparency list (pass mask 8)
+    if (v < 6) return true;
+    l.textureSlots[0] = r.readU32();               // +0x1C0
+    l.slotParams[0].enabled = r.readU32();         // +0x1C8
+    for (int i = 3; i >= 0; --i) l.slotParams[0].color[i] = r.readF32();  // +0x1DC..+0x1D0
+    l.slotParams[0].intensity = r.readF32();       // +0x1E0
+    if (!readUvMapper(r, s.uv)) return false;      // +0x168
+    s.blendState = r.readU32();                    // +0x1E4
+    if (v > 6) {
+        l.textureSlots[1] = r.readU32();           // +0x1C4
+        l.slotParams[1].enabled = r.readU32();     // +0x1CC
+    }
+    return true;
+}
+
+// K3D_material_CastShadowOnly::Load 0x4FB050 (whatever the version, shipped 0: one layer): the
+// texture (+0x54), its enable (+0x58), five floats (+0x5C..+0x6C) and the flags (+0x50).
+bool readCastShadowOnly(res::Reader& r, MaterialLayer& l) {
+    l.classVersion = r.readU32();
+    auto& c = l.castShadowOnly;
+    l.textureSlots.assign(1, r.readU32());      // +0x54
+    l.slotParams.assign(1, MaterialLayer::SlotParams{});
+    l.slotParams[0].enabled = r.readU32();      // +0x58
+    for (f32& x : c.values) x = r.readF32();    // +0x5C..+0x6C
+    c.flags = r.readU32();                      // +0x50
+    l.classFlags = c.flags;
+    return true;
+}
+
+// K3D_material_PixelLitTransparency::Load 0x4F2D30, version 9 shipped (2 layers). Below version 7 the
+// loader reads nothing after the version. Every field is kept as read (raw bits), in the loader's
+// order; the six texture groups are {key, words}: see MaterialLayer::PixelLit.
+bool readPixelLit(res::Reader& r, MaterialLayer& l) {
+    const u32 v = l.classVersion = r.readU32();
+    auto& p = l.pixelLit;
+    l.textureSlots.assign(6, 0);
+    l.slotParams.assign(6, MaterialLayer::SlotParams{});
+    for (auto& s : l.slotParams) s.enabled = 0;
+    if (v < 7) return true;
+    // {key, words}: +0x22C {+0x230, +0x240, +0x23C, +0x238, +0x234, +0x244}, +0x248 {+0x24C},
+    // +0x250 {+0x254}, +0x258 {+0x25C, +0x26C, +0x268, +0x264, +0x260, +0x270..+0x288}, +0x28C {+0x290}
+    static const int kCounts[5] = {6, 1, 1, 12, 1};
+    for (int g = 0; g < 5; g++) {
+        l.textureSlots[g] = r.readU32();
+        for (int i = 0; i < kCounts[g]; i++) p.groupWords[g].push_back(r.readU32());
+    }
+    for (u32& w : p.words294) w = r.readU32();      // +0x2A0, +0x29C, +0x298, +0x294
+    l.textureSlots[5] = r.readU32();                // +0x2A8
+    p.groupWords[5].push_back(r.readU32());         // its flags word: +0x2AC = bit 0, +0x2B0 = bit 1
+    for (u32& w : p.words21C) w = r.readU32();      // +0x21C, +0x220, +0x224, +0x228, +0x2B4..+0x2D0
+    for (UvMapper& m : p.uv)
+        if (!readUvMapper(r, m)) return false;
+    p.words208[0] = r.readU32();                    // +0x208
+    p.words208[1] = r.readU32();                    // +0x20C
+    if (v > 7) p.words208[2] = r.readU32();         // +0x210
+    p.words208[3] = r.readU32();                    // +0x214
+    p.words208[4] = r.readU32();                    // +0x2D4
+    if (v > 8) p.words208[5] = r.readU32();         // +0x218
+    return true;
+}
+
+// The classes the exe registers (the K3D_material_<name> factories: strings 0xC6AA94..0xC70710). A
+// layer of any other name makes zd_MTA_Load (0x54CAF0) stop: the factory (0xD9428C vt+0x14) returns
+// null for it. "BasicTransparent" is renamed to PixelLitTransparency before the lookup.
+bool registeredClass(const std::string& name) {
+    static const char* const kNames[] = {"SimpleSprite", "BasicOpaque", "SkyMat", "CrackDirt", "LDRBloom",
+                                         "PixelLitTransparency", "PostProcessMask", "Refraction", "SelfIllum",
+                                         "VertexLitTransparency", "SphericalBillboard", "AnimLayers", "CastShadowOnly",
+                                         "GPUSprite", "SmogRabbids", "Projector", "BasicRabbids", "SplashRabbids",
+                                         "BasicTransparent"};
+    return std::any_of(std::begin(kNames), std::end(kNames), [&](const char* n) { return name == n; });
+}
+
 }  // namespace
 
 // 0x5A4BC0 with the modifiers' draw-time data (their copy functions 0x54A7D0, 0x54A660, 0x54A620,
@@ -646,6 +771,10 @@ Material parseMaterial(const res::Resource& resource) {
     for (u16 i = 0; i < layerCount; i++) {
         MaterialLayer l;
         l.className = r.readFixedString(0x40);
+        if (!registeredClass(l.className)) {  // the factory fails: the load stops with the layers before it
+            m.unregisteredClass = l.className;
+            break;
+        }
         l.headerFlags = r.readU32();  // +0x08
         l.inactive = (l.headerFlags & 1) != 0;
         l.groupId = r.readU32();      // +0x14
@@ -679,6 +808,16 @@ Material parseMaterial(const res::Resource& resource) {
             complete = decoded = readSelfIllum(r, l);
         } else if (l.className == "GPUSprite") {
             complete = decoded = readGpuSprite(r, l);
+        } else if (l.className == "LDRBloom") {
+            complete = decoded = readLdrBloom(r, l);
+        } else if (l.className == "PostProcessMask") {
+            complete = decoded = readPostProcessMask(r, l);
+        } else if (l.className == "SimpleSprite") {
+            complete = decoded = readSimpleSprite(r, l);
+        } else if (l.className == "CastShadowOnly") {
+            complete = decoded = readCastShadowOnly(r, l);
+        } else if (l.className == "PixelLitTransparency") {
+            complete = decoded = readPixelLit(r, l);
         } else {
             decoded = false;  // unknown class data length: can't reach the next layer
         }
