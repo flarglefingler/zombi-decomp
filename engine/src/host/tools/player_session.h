@@ -257,6 +257,11 @@ public:
     // The level objects the world runs (the doors), for the renderer
     // (render::Renderer::setObjectPlacements), as they are after the last frame.
     const std::vector<k3d::ObjectPlacement>& placements() const { return objects_.placements(); }
+    // The object pass's sector gate (0x602FE0) for the preparation of the scene's particle systems, which the world
+    // doesn't run as objects (vfx::ParticleWorld::prepare): the sectors the player has raised
+    vfx::ParticleWorld::SectorGate sectorGate() const {
+        return [this](const k3d::SectorList& sectors, u32 control) { return objects_.sectorsActive(sectors, control); };
+    }
     // The engine's world (tools: ZOMBI --headless --doors reads the doors' objects).
     const wor::Objects& objects() const { return objects_; }
     // The engine's physics::Interface (tools: ZOMBI --headless --ray casts its probes through it).

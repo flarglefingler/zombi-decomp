@@ -347,7 +347,26 @@ struct SceneParticles {
     core::Mat4 transform;  // the object's world transform
     bool scripted = false; // the object also has an .ai component: gamecode starts and drives it
     SectorList sectors;    // its object's sectors
+    // The object pass's preparation hands the item its box (vt+0x3C, 0x7E9B60) for an object applied from load whose
+    // .par has the apply bit that passes the sector gate (0x602FE0): `applied`, `activeAlways` (control flag 0x20000,
+    // 0x40000 at run time: active whatever its sectors) and `boxAtLoad`, whether the box was in the item's volume
+    // when the object was first placed (the first flush, 0x610AE0, follows that frame's preparation): the object's
+    // sectors are then the box's, else its position's (BuildActivity, deviations.md T350)
+    bool applied = false;
+    bool activeAlways = false;
+    bool boxAtLoad = false;
 };
+
+// Which sectors count as active (sector +0x244, 0x602FE0) when the objects of a world load, which decides whether
+// an object's first frame prepares it (SceneParticles).
+//  - Everywhere: every one, as the exe's own debug state (world +0x8B58) makes them, or as the synchronous init walk
+//    (0x601CF0 with 0) leaves them: an object stays in sector 0 until its first flush, and sector 0 is active. The
+//    developer views without a player (the map views, the tools) load so.
+//  - AsLoaded: none but sector 0 and the objects with control flag 0x20000: the asynchronous init walk (0x60E240 ->
+//    0x601CF0 with 1, 5 ms at a time) places each object by its position as it is initialised (0x601E90 -> 0x63E1E0),
+//    before any player has raised a sector (ViD_SectoUpdateApply, from the player's landing in the object pass), so
+//    the first preparation passes the objects in no sector alone. The game's loads (a play session) are these.
+enum class BuildActivity { Everywhere, AsLoaded };
 
 struct Scene {
     std::vector<DrawInstance> instances;
@@ -409,7 +428,7 @@ struct Scene {
     size_t unrenderedLights = 0;  // their modifier doesn't render (the .lig header's bit 2): not registered
 };
 
-Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys);
+Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivity activity = BuildActivity::Everywhere);
 
 // 0x4D0570: try each active point cloud whose oriented influence box contains p; the first
 // cloud with a containing tetrahedron supplies PS_SHData, and its precomputed-light group `group`

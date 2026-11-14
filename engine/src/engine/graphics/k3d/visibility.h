@@ -104,6 +104,9 @@ struct SectorView {
     // item's matrix (column-major, its axes in the first three columns' rows as core::Mat4 keeps
     // them), `lo` / `hi` the local box.
     bool acceptsOrientedBox(const SectorList& list, const core::Mat4& world, core::Vec3 lo, core::Vec3 hi) const;
+    // The same for a volume object's own centre and half-size (its +0x10 and +0x20: what 0xB70D30 reads, with no
+    // min / max round trip): a particle system's item volume (vfx/particle_volume.h)
+    bool acceptsOrientedVolume(const SectorList& list, const core::Mat4& world, core::Vec3 center, core::Vec3 half) const;
     // The first recorded pair, in traversal order, whose volume holds the item (the one it is collected through:
     // 0x47D820 stamps an item once, so it joins the view's lists at the first pair of its sectors that accepts
     // it, in that sector's own array order); -1 when none does, 0 when the view sees everything.

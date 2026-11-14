@@ -66,14 +66,16 @@ void Modifier::zd_RenderUpdate(f32 dt) {
 }
 
 void Modifier::prepare() {
-    // 0x63D8B0 -> vt+0x3C (0x7E9B60)
+    // 0x63D8B0 -> vt+0x3C (0x7E9B60), for an object the gate (0x602FE0) passes (0x63B9C0: the object's sectors
+    // active, its applied bit 0x400 without 0x20000000)
     if (boxed_ || !applied()) return;
     obj::GameObject* o = owner();
-    if (!o || !(o->control & obj::GameObject::kControlApplied) || (o->control & 0x20000000u)) return;
+    if (!o || !o->world().zd_ObjectActive(*o)) return;
     const auto data = o->world().assets().particleVolume(fileKey());
     if (!data) return;
     boxed_ = true;
     volume_ = boxVolume(data->box);  // 0x538730, then 0x538C70's vt+4 (0xB6FCC0)
+    if (system_) system_->volume = volume_;  // the item's volume object, which its sort and cull read, and its mesh items'
     o->zd_ModifierVolumeChanged(*this);
 }
 

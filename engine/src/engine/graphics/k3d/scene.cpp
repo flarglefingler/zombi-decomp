@@ -318,7 +318,7 @@ void collectWorldModifiers(const big::Library& lib, const wor::World& world, Lig
 
 }  // namespace
 
-Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
+Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivity activity) {
     Scene scene;
     std::vector<core::Vec3> positions;
     const big::Library& lib = assets.library();
@@ -576,7 +576,21 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 scene.motionObjects.push_back({objectKey, mtn->key, world, l.worldKey, applied(li)});
             // AI components (role 69) likewise, for the objects the engine's world runs
             // and every one, for the objects the gamecode names (wor::Objects::levelObject)
-            const ObjectVolume volume = objectVolume(assets, o, applied(li));
+            // A particle system's item has its box when the object is first placed if the object pass prepared it
+            // before its first flush (0x63B9C0 -> 0x63D8B0 -> vt+0x3C): it is applied from load, its .par applies (in
+            // objectVolume) and its sectors pass the gate (0x602FE0), which with the loads' activity (BuildActivity)
+            // is every object, or those the init walk left in sector 0 (it placed each by its position, as made)
+            // or that are active whatever their sectors (control flag 0x20000)
+            bool boxAtLoad = false;
+            if (applied(li) && !o.components(obj::kComponentParticles).empty()) {
+                boxAtLoad = activity == BuildActivity::Everywhere || (o.controlFlags & obj::kControlActiveInit) != 0;
+                if (!boxAtLoad) {
+                    const SectorPlacement byPosition = placeObject(scene.sectors, objectVolume(assets, o, false), o.controlFlags,
+                                                                   o.sectoMask, o.sectoExceptions, world);
+                    boxAtLoad = byPosition.sectors.count == 0 || byPosition.sectors.sector[0] == 0;
+                }
+            }
+            const ObjectVolume volume = objectVolume(assets, o, boxAtLoad);
             // Keep the file's parent and local matrix as well as the initially composed
             // matrix. 0x62ED80 links the child to its father; 0x62F250 / 0x62F340
             // recompute it whenever that father turns (door tags and indicator lights).
@@ -660,6 +674,9 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 sp.transform = world;
                 sp.scripted = o.component(obj::kComponentAi) != nullptr || (o.listFlagInit & 0x20) != 0;
                 sp.sectors = sectors;
+                sp.applied = applied(li);
+                sp.activeAlways = (o.controlFlags & obj::kControlActiveInit) != 0;
+                sp.boxAtLoad = boxAtLoad;
                 scene.particles.push_back(sp);
             }
 

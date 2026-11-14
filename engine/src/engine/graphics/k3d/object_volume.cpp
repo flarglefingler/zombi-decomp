@@ -135,7 +135,7 @@ ObjectVolume lensFlareVolume(const LensFlare& flare) {
     return v;
 }
 
-ObjectVolume objectVolume(Assets& assets, const obj::Object& o, bool applied) {
+ObjectVolume objectVolume(Assets& assets, const obj::Object& o, bool prepared) {
     ObjectVolume volume;
     for (const res::Ref& ref : o.refs) {
         if (!ref.resolvedByLoader()) continue;
@@ -170,12 +170,12 @@ ObjectVolume objectVolume(Assets& assets, const obj::Object& o, bool applied) {
             // 0x2002, the header's apply bit and the always-set 0x2000 of 0x75A120, and its object is
             // applied), which the object's first flush (0x610AE0: 0x63DB30's flag 4, then 0x63E1E0) follows; else
             // the volume object as it was made (0xB6EF90), a box of no size at the origin.
-            // [I] The scene's placement is made once, as that first flush leaves it for an applied object
-            // whose modifier applies (deviations.md T350).
+            // The scene's placement is made once, as that first flush leaves it (which objects the pass has
+            // prepared by then is BuildActivity's, k3d/scene.h; deviations.md T350).
             // (ZD_NO_PARTICLE_VOLUMES=1: every system as made, as the engine placed them before 2026-11-13)
             static const bool asMade = std::getenv("ZD_NO_PARTICLE_VOLUMES") != nullptr;
             if (auto data = assets.particleVolume(ref.key))
-                volume.add(!asMade && applied && (data->modifierFlags & 1) ? vfx::boxVolume(data->box) : vfx::initialVolume());
+                volume.add(!asMade && prepared && (data->modifierFlags & 1) ? vfx::boxVolume(data->box) : vfx::initialVolume());
         }
     }
     return volume;

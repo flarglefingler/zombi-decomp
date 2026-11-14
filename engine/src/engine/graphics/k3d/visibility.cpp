@@ -213,8 +213,13 @@ i32 SectorView::firstPairAny(const SectorList& list) const {
 
 bool SectorView::acceptsOrientedBox(const SectorList& list, const core::Mat4& world, core::Vec3 lo,
                                     core::Vec3 hi) const {
+    const core::Vec3 c = (lo + hi) * 0.5f;
+    return acceptsOrientedVolume(list, world, c, hi - c);
+}
+
+bool SectorView::acceptsOrientedVolume(const SectorList& list, const core::Mat4& world, core::Vec3 c,
+                                       core::Vec3 e) const {
     if (everything) return true;
-    const core::Vec3 c = (lo + hi) * 0.5f, e = hi - c;
     for (u8 i = 0; i < list.count; i++) {
         for (i32 p = first[list.sector[i] & 0xFF]; p >= 0; p = pairs[size_t(p)].next) {
             if (orientedBoxInside(volumes[pairs[size_t(p)].volume], world, c, e, nearPlane, farDistance) &&
