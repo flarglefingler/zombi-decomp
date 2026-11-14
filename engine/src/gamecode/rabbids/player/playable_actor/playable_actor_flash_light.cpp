@@ -291,17 +291,21 @@ void PlayableActor::flashLightUpdate(f32 dt) {
 
     // The Torch action (PA+0x328 -> +0x34): on at the press; while on, a press waits: released
     // within HighBeamToggleHoldTime it switches the torch off, held longer it switches the beam
-    // and the torch stays on. The held test is the action's vt+0x1C (the end of 0x100E36F0); the "just
-    // pressed" one is its set bit 31 (+0x8 + set × 8, the controller's set +0x250 being 0) and its
-    // vt+0x20 "changed" (a key of the action went down or up this frame): held and changed, not held
-    // now and not in the last frame. [I] The set's mask bit is taken as set.
+    // and the torch stays on. The held test is the action's condition's vt+0x1C and the changed
+    // one its vt+0x20, called here directly (the end of 0x100E36F0), not through the action read
+    // 0x10006980, so neither the controller's set check (0x1000A7B0) nor the game's sequence check
+    // (0x10288D60: the current cinematic's or a listed one's LockInputs) applies: the Torch key
+    // works through the cutscenes that lock the inputs, third person or not (a user's retail
+    // observation, 2026-11-14: the Nursery's fall, the Nightmare's shaft, the wake-up). The
+    // just-pressed test asks the set itself: the controller's +0x250 is 0 and bit 31 of that set's
+    // low mask word (+0x8 + 8 × set) is set (0x101997A0: every bit of set 0).
     if (!manager_) return;
-    if (!manager_->held(action::Torch)) {
+    if (!manager_->bindingHeldGameplay(action::Torch)) {
         if (togglePending_) {
             flashLightSetOn(false, false);
             togglePending_ = false;
         }
-    } else if (manager_->changed(action::Torch)) {
+    } else if (manager_->torchPressAllowed() && manager_->bindingChangedGameplay(action::Torch)) {
         if (displayFlashLight_) {
             togglePending_ = true;
             pressTime_ = ai.TIME_Get();
