@@ -172,7 +172,8 @@ struct AIFunctionTable {
     void* zd_unused_765_776[12];
     i64 (*MTH_IntAbs)(i64 value);  // 777, exe 0x651280: the low half's absolute value (CDQ, XOR, SUB), sign-extended
     i64 (*MTH_IntMax)(i64 a, i64 b);  // 778, exe 0x651360: the larger of the two (signed)
-    void* zd_unused_779_780[2];
+    i64 (*MTH_IntMin)(i64 a, i64 b);  // 779, exe 0x651470: the smaller of the two (signed)
+    void* zd_unused_780_780[1];
     i64 (*MTH_IntRand)(i64 min, i64 max);  // 781, exe 0x651780: the engine's shared generator's next value (DAT_00D91CC0 stepped) modulo |max - min|, plus min (the low halves)
     i64 (*MTH_IntRandSeed)(i64 min, i64 max);  // 782, exe 0x651750: the seeded generator's next value modulo (max - min), plus min (mth::randomSeed, DAT_00D91EB8 vt+0x2C)
     void* zd_unused_783_788[6];
@@ -558,6 +559,7 @@ static_assert(offsetof(AIFunctionTable, MTH_FloatNullEpsilon) == 761 * sizeof(vo
 static_assert(offsetof(AIFunctionTable, MTH_FloatRand) == 764 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_IntAbs) == 777 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_IntMax) == 778 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_IntMin) == 779 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_IntRand) == 781 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_IntRandSeed) == 782 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_M44FromRotation) == 789 * sizeof(void*));

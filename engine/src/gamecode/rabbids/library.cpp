@@ -106,6 +106,7 @@
 #include "rabbids/paf.h"
 #include "rabbids/random.h"
 #include "rabbids/scripts/sequencer_ld.h"
+#include "rabbids/gpe/section_ld/section_ld.h"
 #include "rabbids/scripts/activator_event.h"
 #include "rabbids/scripts/trigger_exec.h"
 #include "rabbids/scripts/trigger_test.h"
@@ -226,6 +227,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<GMatManager>();               // 0x102A92A0
     registerClass<AIManager>();                 // 0x102850A0
     registerClass<AIDirector>();                // 0x102A0AA0
+    AIDirector::methodsRegister();
     registerClass<WeatherManager>();            // 0x102BB210
     WeatherManager::methodsRegister();
     registerClass<OutgameManager>();            // 0x102EECA0
@@ -381,6 +383,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     // A script class's registration also registers its methods (vt+0x28)
     registerClass<Sequencer_LD>();              // 0x10249500
     Sequencer_LD::methodsRegister();
+    registerClass<Section_LD>();                // 0x10247710 (its method Test_Section_LD_PathChosen isn't mirrored)
     registerClass<ActivatorEvent>();            // 0x1014EA50
     registerClass<sharedLib::TriggerExec>();    // 0x10027890
     sharedLib::TriggerExec::methodsRegister();

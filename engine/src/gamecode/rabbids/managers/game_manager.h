@@ -76,6 +76,15 @@ public:
     // DAT_1038D7B4 +0x44: the AIManager's game manager, null without either
     static GameManager* instance();
 
+    // +0x30 m_LifePool and +0x34 m_MapType (reflected: Mng_Game.reflx), which a MapOverwriter's init writes
+    // (0x10243F2B: the life pool unless -2, the map type always). The map type is read by
+    // rabbids::Section_LD's random lists (0x10246F10: the pair of m_MinMax it picks); the life pool's reader, the
+    // revival test (0x100DD740, vt+0x180), isn't reached in the campaign (open-traces OT-0411)
+    i32 lifePool() const { return lifePool_; }
+    void lifePoolSet(i32 lifePool) { lifePool_ = lifePool; }
+    i32 mapType() const { return mapType_; }
+    void mapTypeSet(i32 mapType) { mapType_ = mapType; }
+
     // --- The weapons' handling (game_manager_weapons.cpp; docs/gameplay/firearms.md 7.1) ---
     // 0x10059710: the handling category whose m_ProficiencyItems lists the weapon type (each list
     // from its end, the categories in order), −1 for none (the melee weapons)
@@ -195,6 +204,8 @@ private:
     // The fields 0x1028A1F0 registers for the weapons' handling
     void weaponsRead(const reflx::View& values);
 
+    i32 lifePool_ = -1;  // +0x30 m_LifePool
+    i32 mapType_ = 0;   // +0x34 m_MapType
     std::unique_ptr<zd_Hud> hud_;  // +0x508
     std::vector<zd_OBJRef*> scannables_;  // +0x4E8
     std::vector<zd_OBJRef*> prohibitedZones_;  // +0x4FC

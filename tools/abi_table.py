@@ -183,6 +183,8 @@ ENTRIES = [
     (759, 'f32', 'f32 a, f32 b', 'b when b − a < 0, else a', None),
     (761, 'i64', 'f32 value', '1 when |value| <= 0.0001 (0xC94B14), else 0', None),
     (778, 'i64', 'i64 a, i64 b', 'the larger of the two (signed)', None),
+    (779, 'i64', 'i64 a, i64 b', 'the smaller of the two (a signed 64-bit compare: b when b < a, or equal high halves '
+                                 'and b <= a in the low halves, else a)', None),
     (826, 'i64', 'const core::Vec3* v', '1 when each component is within 0.0001 (0xC94B14) of 0 (0x498CB0), else 0', None),
     (764, 'f32', 'f32 min, f32 max', "min + (max - min) × the engine's random table's next value (core::randomTable)", None),
     (777, 'i64', 'i64 value', "the low half's absolute value (CDQ, XOR, SUB), sign-extended", None),
