@@ -33,9 +33,9 @@
 #include <string>
 #include <vector>
 
-#include "core/fatal.h"
+#include "gear/fatal.h"
 #include "big/archive.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "nav/modifier.h"
 #include "nav/nmob.h"
 #include "navigation/editor_implementation.h"

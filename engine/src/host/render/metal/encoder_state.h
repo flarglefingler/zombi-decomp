@@ -19,7 +19,7 @@
 
 #import <Metal/Metal.h>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 namespace render {
 

@@ -60,10 +60,8 @@ class Tree:
             for i in range(1, len(parts)):
                 self.dirs.add("/".join(parts[:i]))
         self.base = collections.Counter(os.path.basename(f) for f in self.files)
-        self.roots = ["", "engine", "engine/src", "engine/src/engine", "engine/shaders", "docs", "tools", "data", "engine/src/gamecode", "engine/src/host"]
-        eng = "engine/src/engine"
-        self.roots += sorted(d for d in self.dirs if d.startswith(eng + "/") and d.count("/") == eng.count("/") + 1)
-        self.roots += ["engine/src/gamecode/rabbids", "engine/src/gamecode/reflx"]
+        self.roots = ["", "engine", "engine/src", "engine/src/lyn", "engine/shaders", "docs", "tools", "data", "engine/src/host"]
+        self.roots += ["engine/src/rabbids", "engine/src/rabbids/reflx"]
         self.anchors = {}
 
     def exists(self, p):

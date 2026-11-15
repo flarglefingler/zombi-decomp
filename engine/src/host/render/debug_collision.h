@@ -1,7 +1,7 @@
 #pragma once
 
 #include <vector>
-#include "core/types.h"
+#include "gear/types.h"
 
 namespace mot { class World; }
 

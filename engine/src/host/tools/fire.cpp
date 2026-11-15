@@ -55,9 +55,9 @@
 #include <string>
 #include <vector>
 
-#include "core/fatal.h"
+#include "gear/fatal.h"
 #include "big/archive.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "fire/as/conversions.h"
 #include "fire/as/coverage.h"
 #include "fire/as/extended_events.h"

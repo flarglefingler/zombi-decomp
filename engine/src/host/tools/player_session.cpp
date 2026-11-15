@@ -10,9 +10,9 @@
 
 #include "cam/view.h"
 #include "cob/cob.h"
-#include "core/debug_switches.h"
-#include "core/log.h"
-#include "core/perf.h"
+#include "gear/debug_switches.h"
+#include "gear/log.h"
+#include "gear/perf.h"
 #include "mot/entity.h"
 #include "motion/physics_body.h"
 #include "motion/physics_entity.h"
@@ -38,7 +38,7 @@
 #include "wor/world.h"
 #include "zde/modifier.h"
 #include "zde/world.h"
-#include "reflx/reflection.h"
+#include "rabbids/reflx/reflection.h"
 #include <chrono>
 #include <thread>
 

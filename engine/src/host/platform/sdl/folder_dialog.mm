@@ -3,7 +3,7 @@
 #import <AppKit/AppKit.h>
 #include <SDL3/SDL.h>
 
-#include "core/log.h"
+#include "gear/log.h"
 
 namespace platform {
 

@@ -8,7 +8,7 @@
 
 #include "big/archive.h"
 #include "cob/cob.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "k3d/visual/visual.h"
 #include "res/resource.h"
 

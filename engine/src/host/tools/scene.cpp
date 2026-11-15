@@ -11,8 +11,8 @@
 #include <string>
 #include <unordered_map>
 
-#include "core/fatal.h"
-#include "core/log.h"
+#include "gear/fatal.h"
+#include "gear/log.h"
 #include "k3d/object_volume.h"
 #include "k3d/scene.h"
 #include "obj/object.h"

@@ -2,3 +2,8 @@
 # Enable with: git config blame.ignoreRevsFile .git-blame-ignore-revs
 # wave 0 dry run: rabbids/music through the whole tool chain
 b1f9c9781ee86a048a2d43bcfca6addca72d5569
+# wave 1: top-level moves (core to gear, engine to lyn flat, anim+edge to edgeanim, gamecode/rabbids to rabbids)
+d11a120614679f007acc502a9c3f57252fe4010f
+9f23c4a0f9e3921ce43214675b8afcec43ef64e5
+1187231d248ebd4da008a555f3cd1c6a856277fb
+ad29a924a2fb76f3b77c57b15cf64acedf81bddf

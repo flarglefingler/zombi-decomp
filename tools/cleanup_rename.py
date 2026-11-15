@@ -8,7 +8,7 @@ every use in every translation unit, and nothing else called the same (docs/afte
     tools/cleanup_rename.py --dry-run                      the edit counts per row and per file; nothing is written
     tools/cleanup_rename.py --apply [--mark-applied]       write the edits; mark the rows `applied` in docs/names.csv
     tools/cleanup_rename.py --apply --docs rewrite --comments rewrite     also fix the names in docs/tools/comments
-    tools/cleanup_rename.py --dry-run --path engine/src/gamecode/rabbids/music --kind type,method
+    tools/cleanup_rename.py --dry-run --path engine/src/rabbids/music --kind type,method
 
 Needs the compile database (`cmake -S engine -B engine/build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON`) and clangd.
 Nothing is installed: Apple's clangd is enough.

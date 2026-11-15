@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 
 // physics::Interface: the physics library's queries, as the DLL asks the registry for them under
 // that name (global 0x1039A0B8; the exe's object is 0x63FB60, vtable 0xC94840). Only what the

@@ -50,14 +50,14 @@ done
 OUT=out/regress/$MODE
 mkdir -p $OUT
 
-# The engine / gamecode boundary (docs/conventions.md, 2): the gamecode and its reflection reader
-# (every file under src/gamecode, its folders included) include only abi/, core/, reflx/ and
-# rabbids/ (and system headers), the ABI only abi/ and core/.
+# The engine / gamecode boundary (docs/conventions.md, 2): the gamecode (every file under src/rabbids,
+# its reflection reader src/rabbids/reflx and its folders included) includes only abi/, gear/ and
+# rabbids/ (and system headers), the ABI only abi/ and gear/.
 INCLUDE='^[[:space:]]*#[[:space:]]*include[[:space:]]*"'
-BAD=$(grep -HnE $INCLUDE engine/src/gamecode/**/*(.) | grep -vE '#[[:space:]]*include[[:space:]]*"(abi|core|reflx|rabbids)/[^".]+\.h"')
-BAD+=$(grep -HnE $INCLUDE engine/src/abi/**/*(.) | grep -vE '#[[:space:]]*include[[:space:]]*"(abi|core)/[^".]+\.h"')
+BAD=$(grep -HnE $INCLUDE engine/src/rabbids/**/*(.) | grep -vE '#[[:space:]]*include[[:space:]]*"(abi|gear|rabbids)/[^".]+\.h"')
+BAD+=$(grep -HnE $INCLUDE engine/src/abi/**/*(.) | grep -vE '#[[:space:]]*include[[:space:]]*"(abi|gear)/[^".]+\.h"')
 if [[ -n $BAD ]]; then
-  echo "FAIL  the gamecode reaches past src/abi, src/core, src/gamecode/reflx, src/gamecode/rabbids:"
+  echo "FAIL  the gamecode reaches past src/abi, src/gear, src/rabbids:"
   echo $BAD
   exit 1
 fi
@@ -632,7 +632,7 @@ TEXTS=(
   # The resources manager's save (loot.md 8): a bed save's deal restored by a continue in the supermarket
   # and handed out there; a known Magnum held nowhere dealt as a lost weapon to area 1 at a death
   "ressources_save|check_ressources.py"
-  # the C runtime's rand() the DLL shares with the exe (core/crt_rand.h, T335): the engine's draws start after the
+  # the C runtime's rand() the DLL shares with the exe (gear/crt_rand.h, T335): the engine's draws start after the
   # post chain's 0x24C2 table words, recomputed independently
   "crt_rand|check_crt_rand.py"
   # the AI manager's init runs the AI director's start: the seeded generator reseeded with MTH_IntRand(0, 100000)

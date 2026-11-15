@@ -6,7 +6,7 @@
 #include <memory>
 
 #include "big/archive.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "k3d/scene.h"
 #include "mot/joints/cone_limit.h"
 #include "mot/joints/joint_hinge.h"

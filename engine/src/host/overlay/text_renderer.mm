@@ -8,7 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "core/log.h"
+#include "gear/log.h"
 
 namespace overlay {
 

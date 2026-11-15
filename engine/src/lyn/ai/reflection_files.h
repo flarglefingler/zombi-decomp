@@ -1,0 +1,33 @@
+#pragma once
+
+#include <memory>
+#include <string_view>
+
+#include "abi/reflx.h"
+#include "big/archive.h"
+
+// The files an AI modifier's values come from: the instance's .reflx and its class's defaults,
+// the .rflxi named after the class (rabbids::PlayableActor -> rabbids_PlayableActor.rflxi; [I]:
+// how the engine finds a class's defaults isn't traced). The engine loads them and hands their
+// data sections and reference tables to the gamecode's reader (abi/reflx.h, src/rabbids/reflx).
+namespace ai {
+
+class ReflectionFiles {
+public:
+    // className: the instance's class ("rabbids::PlayableActor"). Throws core::LoadError if the
+    // instance can't be read; a missing defaults file only logs.
+    ReflectionFiles(const big::Library& library, u32 reflxKey, std::string_view className);
+    // A class's defaults alone as the instance's values: an instance made by its class's name, with
+    // no .ai (the FIRe localizer's, 0x7081F0). Throws core::LoadError without the class's .rflxi.
+    ReflectionFiles(const big::Library& library, std::string_view className);
+    ~ReflectionFiles();
+
+    const reflx::zd_Resource& instance() const;
+    const reflx::zd_Resource* defaults() const;  // null when the class has none
+
+private:
+    struct File;
+    std::unique_ptr<File> instance_, defaults_;
+};
+
+}  // namespace ai

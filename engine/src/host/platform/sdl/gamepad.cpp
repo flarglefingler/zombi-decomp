@@ -2,7 +2,7 @@
 
 #include <cstdlib>
 
-#include "core/log.h"
+#include "gear/log.h"
 
 namespace platform::sdl {
 

@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 
 namespace big {
 class Library;

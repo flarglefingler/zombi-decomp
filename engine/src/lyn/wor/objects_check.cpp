@@ -1,0 +1,268 @@
+// ZD_CHECK_OBJECT_LISTS=1: every per-frame sweep of the world's objects (wor/objects.cpp), compared with the
+// original sweep it replaced, each time it runs. The original sweeps tested every modifier of every object by class
+// (a dynamic_cast each); they are kept here as the reference. A sweep that visits other modifiers, or the same ones in
+// another order, stops the run with the first difference. Off, nothing here runs.
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <unordered_map>
+#include <unordered_set>
+
+#include "gear/log.h"
+#include "eve/event_modifier.h"
+#include "k3d/effect_modifier.h"
+#include "k3d/gpu_sprite/shape_sprite_gen_modifier.h"
+#include "k3d/lensflare_modifier.h"
+#include "k3d/light_modifier.h"
+#include "k3d/trail.h"
+#include "k3d/visual/visual_modifier.h"
+#include "mth/matrix.h"
+#include "obj/object.h"
+#include "rdp/modifier.h"
+#include "skl/modifier.h"
+#include "vfx/modifier.h"
+#include "wor/objects.h"
+#include "wor/objects_check.h"
+
+namespace wor {
+
+namespace {
+
+struct Tally {
+    unsigned long compared = 0;
+    ~Tally() {
+        if (compared)
+            std::fprintf(stderr, "ZD_CHECK_OBJECT_LISTS: %lu sweeps compared with the original sweeps, no difference\n",
+                         compared);
+    }
+};
+
+Tally& tally() {
+    static Tally t;
+    return t;
+}
+
+[[noreturn]] void fail(const char* sweep, const std::string& what) {
+    std::fprintf(stderr, "ZD_CHECK_OBJECT_LISTS: %s differs from the original sweep: %s\n", sweep, what.c_str());
+    std::fflush(stderr);
+    std::abort();
+}
+
+bool sameSectors(const k3d::SectorList& a, const k3d::SectorList& b) {
+    return a.count == b.count && std::equal(a.sector, a.sector + a.count, b.sector);
+}
+
+bool sameMatrix(const core::Mat4& a, const core::Mat4& b) { return std::memcmp(a.m, b.m, sizeof(a.m)) == 0; }
+
+}  // namespace
+
+bool ObjectsCheck::enabled() {
+    static const bool on = [] {
+        const char* value = std::getenv("ZD_CHECK_OBJECT_LISTS");
+        return value && *value && *value != '0';
+    }();
+    return on;
+}
+
+void ObjectsCheck::compare(const char* sweep, const std::vector<const obj::Modifier*>& got,
+                           const std::vector<const obj::Modifier*>& expected) {
+    tally().compared++;
+    if (got == expected) return;
+    size_t at = 0;
+    while (at < got.size() && at < expected.size() && got[at] == expected[at]) at++;
+    fail(sweep, core::format("%zu modifiers where the original visits %zu, the first difference at %zu", got.size(),
+                             expected.size(), at));
+}
+
+std::vector<const obj::Modifier*> ObjectsCheck::shownVisuals(const Objects& w) {
+    std::vector<const obj::Modifier*> out;
+    for (const auto& o : w.objects_) {
+        if (o->destroyed) continue;
+        for (const auto& m : o->modifiers())
+            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_ItemShown()) out.push_back(v);
+    }
+    return out;
+}
+
+std::vector<const obj::Modifier*> ObjectsCheck::registeredParticles(const Objects& w) {
+    std::vector<const obj::Modifier*> out;
+    for (const auto& o : w.objects_) {
+        if (o->destroyed) continue;
+        for (const auto& m : o->modifiers())
+            if (const auto* p = dynamic_cast<const vfx::Modifier*>(m.get()); p && p->registered()) out.push_back(p);
+    }
+    return out;
+}
+
+std::vector<const obj::Modifier*> ObjectsCheck::registeredTrails(const Objects& w) {
+    std::vector<const obj::Modifier*> out;
+    for (const auto& o : w.objects_) {
+        if (o->destroyed) continue;
+        for (const auto& m : o->modifiers())
+            if (const auto* t = dynamic_cast<const k3d::TrailModifier*>(m.get()); t && t->registered()) out.push_back(t);
+    }
+    return out;
+}
+
+std::vector<const obj::Modifier*> ObjectsCheck::registeredEffects(const Objects& w) {
+    std::vector<const obj::Modifier*> out;
+    for (const auto& o : w.objects_) {
+        if (o->destroyed) continue;
+        for (const auto& m : o->modifiers())
+            if (const auto* e = dynamic_cast<const k3d::EffectModifier*>(m.get()); e && e->registered()) out.push_back(e);
+    }
+    return out;
+}
+
+std::vector<const obj::Modifier*> ObjectsCheck::registeredLights(const Objects& w) {
+    std::vector<const obj::Modifier*> out;
+    for (const auto& o : w.objects_) {
+        const bool sceneLights = o->zd_level && (o->control & obj::kControlRenderInit);
+        for (const auto& m : o->modifiers())
+            if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get());
+                l && l->registered() && !(sceneLights && l->fileRendered()))
+                out.push_back(l);
+    }
+    return out;
+}
+
+std::vector<const obj::Modifier*> ObjectsCheck::renderUpdates(const Objects& w) {
+    std::vector<const obj::Modifier*> out;
+    for (const auto& o : w.objects_) {
+        if (o->destroyed) continue;
+        for (const auto& m : o->modifiers()) {
+            // (the sweep called every modifier's zd_RenderUpdate: these four classes are the ones that override it)
+            if (dynamic_cast<const k3d::TrailModifier*>(m.get()) || dynamic_cast<const k3d::ShapeSpriteGenModifier*>(m.get()) ||
+                dynamic_cast<const k3d::VisualModifier*>(m.get()) || dynamic_cast<const vfx::Modifier*>(m.get()))
+                out.push_back(m.get());
+        }
+    }
+    return out;
+}
+
+std::vector<const obj::Modifier*> ObjectsCheck::levelSkeletons(const Objects& w) {
+    std::vector<const obj::Modifier*> out;
+    for (const obj::GameObject* o : w.level_) {
+        if (o->destroyed) continue;
+        const skl::Modifier* skeleton = nullptr;
+        for (const auto& m : o->modifiers())
+            if (const auto* s = dynamic_cast<const skl::Modifier*>(m.get())) skeleton = s;
+        if (!skeleton) continue;
+        out.push_back(skeleton);
+        for (const auto& m : o->modifiers())
+            if (const auto* visual = dynamic_cast<const k3d::VisualModifier*>(m.get()))
+                if (visual->zd_SceneDrawn()) out.push_back(visual);
+    }
+    return out;
+}
+
+std::vector<eve::EventVideoFrame> ObjectsCheck::videoFrames(const Objects& w) {
+    std::vector<eve::EventVideoFrame> frames;
+    for (const auto& o : w.objects_) {
+        if (o->destroyed) continue;
+        for (const auto& m : o->modifiers()) {
+            const auto* event = dynamic_cast<const eve::EventModifier*>(m.get());
+            if (!event) continue;
+            auto active = event->videoFrames();
+            frames.insert(frames.end(), active.begin(), active.end());
+        }
+    }
+    return frames;
+}
+
+void ObjectsCheck::compareVideoFrames(const std::vector<eve::EventVideoFrame>& got,
+                                      const std::vector<eve::EventVideoFrame>& expected) {
+    tally().compared++;
+    bool same = got.size() == expected.size();
+    for (size_t i = 0; same && i < got.size(); i++)
+        same = got[i].textureKey == expected[i].textureKey && got[i].display == expected[i].display &&
+               got[i].fullScreen == expected[i].fullScreen && got[i].frame == expected[i].frame;
+    if (!same) fail("eventVideoFrames", core::format("%zu frames where the original gives %zu", got.size(), expected.size()));
+}
+
+// The original placements(), as it was before the lists
+std::vector<k3d::ObjectPlacement> ObjectsCheck::placements(const Objects& w) {
+    std::vector<k3d::ObjectPlacement> out;
+    std::unordered_map<u32, const obj::GameObject*> live;
+    for (const obj::GameObject* o : w.level_) {
+        if (o->destroyed) continue;
+        live.emplace(o->key(), o);
+        k3d::ObjectPlacement p;
+        p.objectKey = o->key();
+        p.transform = o->matrix;
+        p.sectors = o->sectors;
+        p.lightsVisible = (o->flags & obj::GameObject::kFlagLights) != 0;
+        for (const auto& m : o->modifiers())
+            if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get()))
+                p.lightMultipliers.emplace_back(l->fileKey(), l->multiplier());
+            else if (const auto* f = dynamic_cast<const k3d::LensFlareModifier*>(m.get()))
+                p.lensFlares.push_back({f->fileKey(), f->registered(), f->intensity()});
+            else if (const auto* r = dynamic_cast<const rdp::Modifier*>(m.get()))
+                p.precompGroups = std::array<f32, 4>{r->settings().precompGroups[0], r->settings().precompGroups[1],
+                                                     r->settings().precompGroups[2], r->settings().precompGroups[3]};
+        for (const auto& m : o->modifiers())
+            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn()) {
+                if (!v->rendered() || !(o->flags & obj::GameObject::kFlagVisuals) || v->zd_DrawnAsItem())
+                    p.hiddenVisuals.push_back(v->fileKey());
+                p.viewports.emplace_back(v->fileKey(), v->viewportVisibility());
+            }
+        out.push_back(std::move(p));
+    }
+    if (w.placed_) {
+        std::unordered_map<u32, std::optional<core::Mat4>> cache;
+        std::unordered_set<u32> visiting;
+        std::function<std::optional<core::Mat4>(const k3d::SceneAiObject&)> followed =
+            [&](const k3d::SceneAiObject& child) -> std::optional<core::Mat4> {
+            if (!child.fatherKey) return std::nullopt;
+            if (auto it = cache.find(child.objectKey); it != cache.end()) return it->second;
+            if (!visiting.insert(child.objectKey).second) return std::nullopt;
+            std::optional<core::Mat4> parent;
+            if (auto it = live.find(child.fatherKey); it != live.end()) parent = it->second->matrix;
+            else if (auto it = w.placedIndex_.find(child.fatherKey); it != w.placedIndex_.end())
+                parent = followed((*w.placed_)[it->second]);
+            visiting.erase(child.objectKey);
+            return cache[child.objectKey] = parent ? std::optional<core::Mat4>(mth::mul(child.hierarchyLocal, *parent))
+                                                    : std::nullopt;
+        };
+        for (size_t index : w.placedChildren_) {
+            const auto& child = (*w.placed_)[index];
+            if (live.count(child.objectKey) || !child.renderedAtLoad) continue;
+            const auto world = followed(child);
+            if (!world) continue;
+            k3d::ObjectPlacement p;
+            p.objectKey = child.objectKey;
+            p.transform = *world;
+            if (w.sectors_ && (!w.sectors_->empty() || !child.sectoExceptions.empty()))
+                p.sectors = k3d::placeObject(*w.sectors_, child.volume, child.controlFlags, child.sectoMask,
+                                             child.sectoExceptions, *world).sectors;
+            out.push_back(std::move(p));
+        }
+    }
+    for (const k3d::ObjectPlacement& g : w.gone_) out.push_back(g);
+    return out;
+}
+
+void ObjectsCheck::comparePlacements(const std::vector<k3d::ObjectPlacement>& got,
+                                     const std::vector<k3d::ObjectPlacement>& expected) {
+    tally().compared++;
+    if (got.size() != expected.size())
+        fail("placements", core::format("%zu placements where the original gives %zu", got.size(), expected.size()));
+    for (size_t i = 0; i < got.size(); i++) {
+        const k3d::ObjectPlacement& a = got[i];
+        const k3d::ObjectPlacement& b = expected[i];
+        bool lensFlares = a.lensFlares.size() == b.lensFlares.size();
+        for (size_t k = 0; lensFlares && k < a.lensFlares.size(); k++)
+            lensFlares = a.lensFlares[k].lnsKey == b.lensFlares[k].lnsKey &&
+                         a.lensFlares[k].registered == b.lensFlares[k].registered &&
+                         std::memcmp(&a.lensFlares[k].intensity, &b.lensFlares[k].intensity, sizeof(f32)) == 0;
+        const bool same = a.objectKey == b.objectKey && sameMatrix(a.transform, b.transform) &&
+                          sameSectors(a.sectors, b.sectors) && a.hiddenVisuals == b.hiddenVisuals &&
+                          a.viewports == b.viewports && a.lightsVisible == b.lightsVisible &&
+                          a.lightMultipliers == b.lightMultipliers && lensFlares && a.precompGroups == b.precompGroups;
+        if (!same) fail("placements", core::format("placement %zu (object %08X) differs", i, a.objectKey));
+    }
+}
+
+}  // namespace wor

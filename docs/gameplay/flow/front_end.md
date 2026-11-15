@@ -1,6 +1,6 @@
 # The game flow: the PC menus
 
-Part 10 of [../flow.md](../flow.md) (conventions there). The start screen, the main menu, its options pages, the save slots and the in-game pause list: the game flow's menu object (`GF+0xCC`) and the HUD_MENU movie it drives. Code: `engine/src/gamecode/rabbids/flow/main_menu/`.
+Part 10 of [../flow.md](../flow.md) (conventions there). The start screen, the main menu, its options pages, the save slots and the in-game pause list: the game flow's menu object (`GF+0xCC`) and the HUD_MENU movie it drives. Code: `engine/src/rabbids/flow/main_menu/`.
 
 ## 1. The menu object and its machines [V]
 

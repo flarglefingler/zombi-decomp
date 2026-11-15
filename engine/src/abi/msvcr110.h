@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // msvcr110::Interface [I]: the Visual C++ 2012 C runtime's rand(), which ZOMBI.exe and
 // Rabbids.win32.f.dll both import from the one MSVCR110.DLL, so the calling thread's generator

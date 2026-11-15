@@ -4,7 +4,7 @@
 #include <functional>
 #include <string>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "k3d/render_params_manager.h"
 #include "k3d/scene.h"
 #include "k3d/trail.h"

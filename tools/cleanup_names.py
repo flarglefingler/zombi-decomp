@@ -5,7 +5,7 @@ One row per symbol that is renamed (or deliberately kept under its game name). R
 symbol census, reviewed by a human, and applied by tools/cleanup_rename.py (symbols) and tools/cleanup_move.py (files
 and folders). Nothing is applied from a row whose status is not `approved`.
 
-    tools/cleanup_names.py propose --path engine/src/gamecode/rabbids/music     add rule-based rows (status proposed)
+    tools/cleanup_names.py propose --path engine/src/rabbids/music     add rule-based rows (status proposed)
     tools/cleanup_names.py validate                                             check the map; exit 1 on an error
     tools/cleanup_names.py approve --path ... [--kind type,function] [--reviewed "who/why"]   proposed -> approved
     tools/cleanup_names.py seed out.csv [--path ...]                            the full census as rows (not committed)

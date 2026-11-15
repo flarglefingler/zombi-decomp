@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/math.h"
+#include "gear/math.h"
 
 // The texture projectors (docs/gameplay/gore.md 6.3): decals laid on walls and floors, painted into
 // the G-buffer after the CrackDirt decals. The exe's K3D_TextureProjectorManager (constructor

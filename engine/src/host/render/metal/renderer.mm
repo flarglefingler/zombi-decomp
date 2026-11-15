@@ -22,7 +22,7 @@
 #include <sstream>
 #include <unordered_set>
 
-#include "core/perf.h"
+#include "gear/perf.h"
 
 // Frame structure, after the game's deferred renderer:
 //   1. shadow maps for shadow-casting spot lights (static scene: rendered once) and the view's sun's cascades

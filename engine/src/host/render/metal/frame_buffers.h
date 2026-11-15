@@ -22,7 +22,7 @@
 #include <mutex>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 namespace render {
 

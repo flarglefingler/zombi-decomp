@@ -112,7 +112,7 @@ Covered above for the doors (3.3, 5). For zombies [V calls; I purpose; [doors.md
 
 ## 8. In the engine
 
-`engine/src/gamecode/rabbids/gpe/door_blocker.cpp` mirrors the commode's
+`engine/src/rabbids/gpe/door_blocker.cpp` mirrors the commode's
 placement, callback, switch and saved state.
 `rabbids/behaviours/player/behaviour_commode.cpp` implements behaviour `0x4C`;
 `playable_actor_interaction.cpp` selects it for type 5. The puppet update delegate

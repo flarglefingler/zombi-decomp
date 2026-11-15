@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "pilot/edge_link_geometry.h"
 #include "pilot/geometry.h"
 

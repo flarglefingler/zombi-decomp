@@ -4,7 +4,7 @@
 
 #include "abi/ai_model.h"
 #include "abi/reflx_identifiable.h"
-#include "core/types.h"
+#include "gear/types.h"
 
 // Reflection across the engine / gamecode boundary (docs/formats/reflection.md).
 //
@@ -13,7 +13,7 @@
 // global 0x1035C2F8; PlayableActor's registration is 0x100E88A0), and the engine applies an
 // object's .reflx over the class's .rflxi into the instance itself, resolving the references
 // (curves, objects) as it goes. Here the gamecode reads the values with its own reader
-// (src/gamecode/reflx, [I]; docs/deviations.md): the engine loads the two files and hands over their
+// (src/rabbids/reflx, [I]; docs/deviations.md): the engine loads the two files and hands over their
 // data sections and reference tables.
 namespace reflx {
 

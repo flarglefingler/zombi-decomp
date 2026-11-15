@@ -21,7 +21,7 @@
 #include <chrono>
 #include <cstdlib>
 
-#include "core/log.h"
+#include "gear/log.h"
 
 namespace render {
 

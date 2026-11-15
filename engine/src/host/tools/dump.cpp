@@ -40,7 +40,7 @@
 // must give the mesh's own positions back. Prints the largest difference.
 
 #include <algorithm>
-#include "core/fatal.h"
+#include "gear/fatal.h"
 #include "edge_weights_check.h"
 #include "world_natives_check.h"
 #include "item_spans_check.h"
@@ -61,12 +61,12 @@
 #include <vector>
 
 #include "ai/reflection_files.h"
-#include "reflx/reflection.h"
+#include "rabbids/reflx/reflection.h"
 #include "dyn/dyn.h"
 #include <unordered_set>
 
 #include "big/archive.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "k3d/light.h"
 #include "k3d/light_modifier.h"
 #include "k3d/material.h"

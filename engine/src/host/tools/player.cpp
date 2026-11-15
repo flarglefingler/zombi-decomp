@@ -231,8 +231,8 @@
 #include "motion/physics_entity.h"
 #include "obj/game_object.h"
 #include "vfx/modifier.h"
-#include "core/crt_rand.h"
-#include "core/log.h"
+#include "gear/crt_rand.h"
+#include "gear/log.h"
 #include "k3d/gpu_sprite/shape_sprite_gen_modifier.h"
 #include "k3d/scene.h"
 #include "k3d/visual/visual_modifier.h"
@@ -245,12 +245,12 @@
 #include "str/system.h"
 #include "snd/world.h"
 #include "savegame/files.h"
-#include "reflx/reflection.h"
+#include "rabbids/reflx/reflection.h"
 #include "tools/input_script.h"
 #include "tools/player_session.h"
 #include "tools/navigation_listing.h"
 #include "tools/player.h"
-#include "core/perf.h"
+#include "gear/perf.h"
 #include "wor/group.h"
 
 int headlessMain(int argc, char** argv) {
@@ -1073,7 +1073,7 @@ int headlessMain(int argc, char** argv) {
             aimSnapGolden = value();
         } else if (a == "--crt-rand") {
             // The first N draws of the game thread's C runtime rand() the gamecode shares with the
-            // engine (core/crt_rand.h; tools/check_crt_rand.py), then exit
+            // engine (gear/crt_rand.h; tools/check_crt_rand.py), then exit
             const int count = std::atoi(value().c_str());
             for (int i = 0; i < count; i++) std::printf("crt-rand %d %d\n", i, core::crtRand().next());
             return 0;

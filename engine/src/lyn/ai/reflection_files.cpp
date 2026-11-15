@@ -1,0 +1,59 @@
+#include "ai/reflection_files.h"
+
+#include <string>
+#include <vector>
+
+#include "gear/log.h"
+#include "res/resource.h"
+
+namespace ai {
+
+struct ReflectionFiles::File {
+    explicit File(res::Resource r) : resource(std::move(r)) {
+        for (const res::Ref& ref : resource.refs()) refs.push_back({ref.key, ref.flags, ref.role});
+        view.data = resource.data().data();
+        view.size = resource.data().size();
+        view.refs = refs.data();
+        view.refCount = refs.size();
+    }
+    res::Resource resource;
+    std::vector<reflx::zd_Reference> refs;
+    reflx::zd_Resource view;
+};
+
+ReflectionFiles::ReflectionFiles(const big::Library& library, u32 reflxKey, std::string_view className) {
+    auto bytes = library.read(reflxKey);
+    if (!bytes) throw core::LoadError(core::format("reflection %08X: not in the archives", reflxKey));
+    instance_ = std::make_unique<File>(res::Resource(std::move(*bytes)));
+    std::string defaultsName(className);
+    for (size_t p; (p = defaultsName.find("::")) != std::string::npos;) defaultsName.replace(p, 2, "_");
+    defaultsName += ".rflxi";
+    if (const u32 key = library.keyByName(defaultsName)) {
+        if (auto d = library.read(key)) {
+            try {
+                defaults_ = std::make_unique<File>(res::Resource(std::move(*d)));
+            } catch (const core::LoadError& e) {
+                LOG_WARN("reflection: %s: %s", defaultsName.c_str(), e.what());
+            }
+        }
+    } else {
+        LOG_WARN("reflection: no %s for %s", defaultsName.c_str(), library.nameOf(reflxKey).c_str());
+    }
+}
+
+ReflectionFiles::ReflectionFiles(const big::Library& library, std::string_view className) {
+    std::string defaultsName(className);
+    for (size_t p; (p = defaultsName.find("::")) != std::string::npos;) defaultsName.replace(p, 2, "_");
+    defaultsName += ".rflxi";
+    const u32 key = library.keyByName(defaultsName);
+    auto bytes = key ? library.read(key) : std::nullopt;
+    if (!bytes) throw core::LoadError(core::format("reflection: no %s", defaultsName.c_str()));
+    instance_ = std::make_unique<File>(res::Resource(std::move(*bytes)));
+}
+
+ReflectionFiles::~ReflectionFiles() = default;
+
+const reflx::zd_Resource& ReflectionFiles::instance() const { return instance_->view; }
+const reflx::zd_Resource* ReflectionFiles::defaults() const { return defaults_ ? &defaults_->view : nullptr; }
+
+}  // namespace ai

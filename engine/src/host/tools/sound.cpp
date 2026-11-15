@@ -76,8 +76,8 @@
 #include <string>
 #include <vector>
 
-#include "core/fatal.h"
-#include "core/log.h"
+#include "gear/fatal.h"
+#include "gear/log.h"
 #include "k3d/scene.h"
 #include "snd/slib/chain_source.h"
 #include "snd/slib/echo.h"

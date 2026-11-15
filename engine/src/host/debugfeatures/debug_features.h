@@ -3,7 +3,7 @@
 #include <functional>
 #include <memory>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 namespace render {
 class Renderer;
@@ -12,7 +12,7 @@ namespace tools {
 class PlayerSession;
 }
 
-// The window's side of the retail game's own developer features (ZD_DEBUG, core/debug_switches.h,
+// The window's side of the retail game's own developer features (ZD_DEBUG, gear/debug_switches.h,
 // docs/debug_features.md): the text the DLL's developer menus and displays print (a printer the retail
 // game never sets) drawn over the finished frame. (Their keys, F10 and the menu buttons the DLL reads from
 // a pad, are read from the game's input in tools::PlayerSession, so the headless mode has them too.)

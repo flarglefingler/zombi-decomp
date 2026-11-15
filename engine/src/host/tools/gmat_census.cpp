@@ -8,7 +8,7 @@
 #include "big/archive.h"
 #include "cob/cob.h"
 #include "cob/gmat.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "k3d/scene.h"
 #include "motion/collision_group.h"
 #include "motion/geometry.h"

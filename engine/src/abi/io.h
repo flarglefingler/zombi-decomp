@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/math.h"
+#include "gear/math.h"
 
 // The pad half of the exe's io::Interface (vtable 0xD14768). The DLL obtains it from the
 // interface registry, as it does the other engine interfaces. The host supplies XInput state;

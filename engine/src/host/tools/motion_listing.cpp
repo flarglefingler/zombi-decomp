@@ -10,7 +10,7 @@
 #include <unordered_set>
 
 #include "big/archive.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "k3d/scene.h"
 #include "mot/body.h"
 #include "mot/queries/world_query.h"

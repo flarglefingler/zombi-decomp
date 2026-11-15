@@ -56,10 +56,7 @@ def area(rel):
 
 
 def short_area(rel):
-    p = rel.split("/")
-    if p[0] == "gamecode" and len(p) > 2 and p[1] == "rabbids":
-        return "gamecode"
-    return p[0] if p[0] != "engine" else "engine"
+    return cm.side_of(rel)
 
 
 def table(rows, header):
@@ -388,9 +385,9 @@ def entanglement(fs):
     if th:
         out.append("`abi/tools.h`: %d lines, %d type definitions (the gamecode's export for the tools; every class a tool "
                    "inspects has an entry).\n" % (len(th["raw"]), len(re.findall(r"\b(?:struct|class)\s+\w+\s*\{", th["code"]))))
-    t = fs.get("gamecode/rabbids/tools.cpp")
+    t = fs.get("rabbids/tools.cpp")
     if t:
-        out.append("`gamecode/rabbids/tools.cpp`: %d lines, %d includes of game classes.\n" %
+        out.append("`rabbids/tools.cpp`: %d lines, %d includes of game classes.\n" %
                    (len(t["raw"]), len(re.findall(r'#\s*include\s*"rabbids/', t["text"]))))
     hostn = sum(1 for r in fs if r.startswith("host/tools/"))
     hostl = sum(len(f["raw"]) for r, f in fs.items() if r.startswith("host/tools/"))

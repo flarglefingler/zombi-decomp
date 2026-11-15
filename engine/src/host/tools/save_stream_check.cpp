@@ -5,7 +5,7 @@
 #include <stdexcept>
 
 #include "ai/class_registrator.h"
-#include "core/bytes.h"
+#include "gear/bytes.h"
 #include "reflx/identifiable_services.h"
 #include "reflx/node_stream.h"
 
