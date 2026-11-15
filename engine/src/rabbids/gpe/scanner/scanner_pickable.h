@@ -106,6 +106,7 @@ public:
         useSpecificFloor_ = true;
         floor_ = floor;
     }
+
     bool useSpecificFloor() const { return useSpecificFloor_; }  // m_Use_Specific_MiniMap_Floor (+0x7C)
     i32 specificFloor() const { return floor_; }                  // m_Specific_MiniMap_Floor_ID (+0x80)
 

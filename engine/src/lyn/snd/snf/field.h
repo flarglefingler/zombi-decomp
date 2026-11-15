@@ -73,10 +73,12 @@ struct SoundField {
         mutable PerimeterRecord records[8];
         mutable u32 recordCursor = 0;
     };
+
     struct Area {
         u32 uid = 0;  // = the item index in the layer's bank
         std::string name;  // "Hall", "Toilets"...
     };
+
     struct Layer {
         std::vector<Bind> binds;
         std::vector<Area> areas;

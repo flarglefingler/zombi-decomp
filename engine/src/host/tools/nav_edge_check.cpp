@@ -23,14 +23,17 @@ f32 fromBits(u32 b) {
     std::memcpy(&f, &b, sizeof f);
     return f;
 }
+
 u32 toBits(f32 f) {
     u32 b;
     std::memcpy(&b, &f, sizeof b);
     return b;
 }
+
 Vec4 vec(const std::vector<u32>& w, size_t at) {
     return {fromBits(w[at]), fromBits(w[at + 1]), fromBits(w[at + 2]), fromBits(w[at + 3])};
 }
+
 void put(std::vector<u32>* out, const Vec4& v) {
     for (f32 f : {v.x, v.y, v.z, v.w}) out->push_back(toBits(f));
 }

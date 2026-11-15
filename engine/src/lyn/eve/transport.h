@@ -18,6 +18,7 @@ struct zd_EventCueScale {
     bool applying = false;
     f32 fraction = 0;
 };
+
 zd_EventCueScale& zd_eventCueScale();
 
 // The per-instance transport behind the .eve modifier's +0x38 state array.
@@ -41,6 +42,7 @@ public:
         u16 flags = 0;
         f32 cueDuration = 0;
     };
+
     using ApplyCue = std::function<void(size_t track, size_t cue, f32 fraction)>;
     using StopTrack = std::function<void(size_t track)>;
 

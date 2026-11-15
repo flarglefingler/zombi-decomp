@@ -20,6 +20,7 @@ private:
         const void* owner;
         core::Mat4 frame;
     };
+
     std::unordered_map<u16, Actor> actors_;
     u64 revision_ = 0;
 };

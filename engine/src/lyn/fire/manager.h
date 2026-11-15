@@ -41,6 +41,7 @@ public:
             std::string name;
             DpsRegistry::Entry* entry = nullptr;
         };
+
         std::vector<Element> elements;
     };
 
@@ -82,6 +83,7 @@ public:
         f32 x = 0, y = 0;
         bool moved = false, pressed = false, released = false;
     };
+
     void feedPointer(const PointerInput& in);
 
     // 0x628A90: the element of that name, made in a free slot (or at the end) with its entry when

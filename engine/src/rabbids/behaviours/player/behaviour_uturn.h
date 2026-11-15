@@ -29,6 +29,7 @@ private:
         bool read = false;
         f32 x = 0;
     };
+
     LookStick lookStick() const;
 
     core::Vec3 target_;    // +8: the player's sight turned by pi about its up (the way round)

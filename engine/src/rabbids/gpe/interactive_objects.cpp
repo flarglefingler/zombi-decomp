@@ -116,6 +116,7 @@ const core::Vec3& InteractiveObjects::point() const {
     pointUpdate();
     return point_;
 }
+
 const core::Vec3& InteractiveObjects::direction() const {
     directionUpdate();
     return direction_;
@@ -208,10 +209,12 @@ i32 stop(ai::Model* model, const reflx::zd_MethodParams*) {
     if (auto* o = dynamic_cast<InteractiveObjects*>(model)) o->stopInteractions();
     return 0;
 }
+
 i32 isOn(ai::Model* model, const reflx::zd_MethodParams*) {
     const auto* o = dynamic_cast<const InteractiveObjects*>(model);
     return o && o->isOn() ? 1 : 0;
 }
+
 reflx::zd_Method methods[] = {
     {"Exec_StopInteractions", 0, 0, &stop},  // 0x1015F120 -> 0x1015FD40
     {"Test_IsOn", 0, 0, &isOn},              // 0x1015F150 -> 0x10160130 -> +0xF8

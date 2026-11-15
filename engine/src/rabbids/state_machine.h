@@ -74,6 +74,7 @@ private:
             Guard guard;
             Delegate action;
         };
+
         std::vector<Transition> transitions;
     };
 
@@ -92,6 +93,7 @@ private:
         i32 event;
         f32 dt;
     };
+
     std::vector<Queued> queue_;  // the context's +0x18
     bool started_ = false;       // +0x24
     bool busy_ = false;          // +0x25

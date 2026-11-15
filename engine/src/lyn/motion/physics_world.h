@@ -85,6 +85,7 @@ public:
         PhysicsBody* a = nullptr;
         PhysicsBody* b = nullptr;
     };
+
     const std::vector<DisabledPair>& disabledPairs() const { return disabledPairs_; }
 
     // [I] The exe keeps the list's raw pointers past a body's destruction (a pair outliving the

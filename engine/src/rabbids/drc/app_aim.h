@@ -270,10 +270,12 @@ private:
         i32 type = -1;  // +0: m_InventoryItemType / m_scannerPickableType
         i32 rank = -1;  // +4: m_oasisRank
     };
+
     struct Matchup {
         i32 scannerPickableType = -1;  // +0
         i32 inventoryItemType = -1;    // +4
     };
+
     std::vector<Entry> entities_;     // +0x198 m_scannedEntities
     std::vector<Entry> items_;        // +0x1A8 m_scannedItems
     std::vector<Matchup> matchups_;   // +0x1C8 m_matchupScannerInventory
@@ -282,6 +284,7 @@ private:
         i32 unblocker = -1;   // m_unblockerType
         i32 helpRank = -1;    // m_helpOasisRank
     };
+
     std::vector<Blocker> blockers_;   // +0x1B8 m_scannedBlockers
 
     // The scanner's reflected fields (0x101DD630)

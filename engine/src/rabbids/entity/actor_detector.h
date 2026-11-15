@@ -63,6 +63,7 @@ public:
         roamPoint_ = p;
         roamValid_ = true;
     }
+
     void roamPointClear() { roamValid_ = false; }
 
     // 0x10258BE0 / 0x10258380: the interest point's wait (+0x465 the flag, +0x44C the time, +0x450
@@ -72,6 +73,7 @@ public:
         waitTime_ = time;
         waitSight_ = sight;
     }
+
     bool waitGet(core::Vec3* sight, f32* time) const {
         *sight = waitSight_;
         *time = waitTime_;
@@ -135,6 +137,7 @@ public:
         f32 timer = 0;
         u32 flags = 0;
     };
+
     const Slot& slot(i32 i) const { return slots_[i]; }
 
     // 0x10258810's part after the paf's dispatch: with no target (0x102583B0), a living player who
@@ -193,6 +196,7 @@ protected:
         u32 type = 0;
         f32 timer = 0, duration = 0, probability = 1, rate = 0;
     };
+
     std::vector<Ignore> ignore_;
     f32 waitTime_ = 0;              // +0x44C
     core::Vec3 waitSight_;          // +0x450

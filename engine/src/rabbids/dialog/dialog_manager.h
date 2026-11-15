@@ -125,6 +125,7 @@ private:
         i32 type = 0;  // m_type: the speaker's (0x10298660)
         i32 id = 0;    // m_ID: the radio kit's bank
     };
+
     std::vector<SpecificBank> specificBanks_;  // +0x40 m_dialogSpecificBank (+0x44 data, +0x48 count)
 
     // Run time
@@ -132,6 +133,7 @@ private:
         const char* text = nullptr;
         f32 time = 0;
     };
+
     std::deque<Subtitle> subtitles_;  // +0x60 (push_front, 0x10299750)
     i32 voice_ = 0;                   // +0x84: the voice's instance
     zd_SoundKitPlayer radioSounds_;   // +0x88: on the radio's object (0x10039B30)

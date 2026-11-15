@@ -34,6 +34,7 @@ struct TextFile {
         // sub-entries are (0x6E2950 reads them as entries: [I] the ids' resolution isn't traced)
         std::vector<u32> variants;
     };
+
     std::vector<Entry> entries;
     size_t trailingBytes = 0;  // after the last entry (0 in every shipped file)
 
@@ -60,10 +61,12 @@ struct Line {
     struct Attribute {
         std::string name, value;  // "LYN_Output" and the speaker ("CB-DRC", "HP-SAFEHOUSE"...)
     };
+
     struct Language {
         std::string text;  // UTF-8 (the exe's wchar_t at +0x10)
         u32 voice = 0;     // +0: the voice's .set
     };
+
     std::vector<Attribute> attributes;
     std::vector<Language> languages;
 };

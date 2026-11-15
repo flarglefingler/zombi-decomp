@@ -168,6 +168,7 @@ struct System::Instance {
         size_t setEnd = 0, snapshotEnd = 0;
         bool stopSent = false;
     };
+
     InstanceId id = 0;
     u32 key = 0;  // the resource it plays (+8)
     u32 type = 0;  // its SLib type (+8's +8): 3 set, 5 scene mix, 7 multi-player, 10 wave

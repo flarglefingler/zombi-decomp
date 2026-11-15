@@ -73,11 +73,13 @@ struct LineRun {
     i32 width = 0;  // twips
     i32 x = 0;      // from the box's left, with the alignment
 };
+
 struct PlacedLine {
     std::vector<LineRun> runs;
     i32 start = 0;  // where the text starts, from the box's left, with the alignment
     i32 end = 0;    // where it ends
 };
+
 PlacedLine placeLine(const TextLine& line, const TextLine* previous, const TextBox& box);
 
 }  // namespace fire

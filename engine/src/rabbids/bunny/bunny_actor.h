@@ -290,6 +290,7 @@ public:
         i32 fall = 0;
         bool front = true;
     };
+
     const zd_LastHit& zd_lastHit() const { return lastHit_; }
     void zd_HitRecord(const zd_BehaviourHitReaction& b);
 
@@ -350,6 +351,7 @@ public:
         f32 bottomZombie, bottomPlayer;
         f32 middleZombie, middleFromBottom, middleFromTop;
     };
+
     const EnvironmentGrabDistances& environmentGrabDistances() const { return environmentGrabDistances_; }
     f32 prepareGrabDistance() const { return prepareGrabDistance_; }  // +0xB6C m_DistanceThresholdForPrepareGrab
     f32 avoidHeightMinGrab() const { return avoidHeightMinGrab_; }    // +0xB60 m_AvoidHeightMin_Grab
@@ -388,6 +390,7 @@ public:
         f32 distance = 0, angle = 0, height = 0, window = 0, qteStart = 0;
         bool debug = false;
     };
+
     const zd_Avoid& avoidGrab() const { return avoidGrab_; }
     const zd_Avoid& avoidPunch() const { return avoidPunch_; }
     f32 prepareGrabCoolDown() const { return prepareGrabCoolDown_; }        // +0xB74 m_PrepareGrabCoolDownTime
@@ -683,6 +686,7 @@ private:
     struct zd_SpecialStats {
         f32 health = 0, headshot = 0, punch = 0;
     };
+
     zd_SpecialStats jammerStats_;  // +0x4AC m_JammerHealth, +0x4B0 m_Jammer_HeadShot (the punch: +0x49C)
     zd_SpecialStats explosifStats_;  // +0x4D8, +0x4DC, +0x4E0 m_Explosif_*
     zd_SpecialStats armoredStats_;  // +0x4FC, +0x500, +0x504 m_Armored_*

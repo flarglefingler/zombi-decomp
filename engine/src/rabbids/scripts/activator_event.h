@@ -52,6 +52,7 @@ private:
         std::vector<u32> activate, deactivate;
         std::vector<ai::Trigger> exec;
     };
+
     void machineBuild();          // 0x1014DCE0
     bool startTest() const;       // 0x1014DBF0
     bool trackFinished() const;   // 0x1014E0B0

@@ -394,6 +394,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
         u32 worldKey = 0;   // the world that listed it (or the group's that carried it)
         int applied = -1;   // -1 not worked out yet
     };
+
     std::vector<Loaded> objects;
     std::unordered_map<u32, size_t> byKey;
     std::unordered_set<u32> queued;
@@ -407,6 +408,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
         u32 worldKey;
         std::vector<u32> keys;
     };
+
     std::vector<Walk> walks;
     for (const wor::KitGroup& g : wor::kitGroups(lib))
         if (std::find(worldKeys.begin(), worldKeys.end(), g.worldKey) == worldKeys.end())

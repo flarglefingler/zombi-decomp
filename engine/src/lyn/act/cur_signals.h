@@ -63,6 +63,7 @@ private:
         u32 id = 0;
         std::vector<std::unique_ptr<zd_CurSignal>> signals;
     };
+
     std::vector<List> lists_;
 };
 

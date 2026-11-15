@@ -39,9 +39,11 @@ private:
         i32 feedback = 0;
         bool fixed = false;
     };
+
     struct Goal {
         f32 centre, low, high;
     };
+
     void display(bool on);  // 0x10207630 / 0x10207730
     void displayUpdate();  // 0x10209350
     void inputUpdate(f32 dt);  // 0x10207F80

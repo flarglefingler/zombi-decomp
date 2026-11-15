@@ -35,6 +35,7 @@ struct ShapeMeshes::Impl {
         std::vector<IdBatch> batches;
         f32 toTwips = 1.0f;
     };
+
     std::unordered_map<int, FillMesh> fills;  // by exponent
     std::map<std::array<i32, 4>, std::vector<IdBatch>> strokes;  // by the matrix
     std::map<std::array<i32, 5>, ShapeMesh> composites;          // by the exponent and the matrix

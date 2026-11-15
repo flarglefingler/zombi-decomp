@@ -149,10 +149,12 @@ i32 zd_Behaviour::priority() const {
     const zd_BehaviourSlot* s = slotOf(*this);
     return s ? s->priority : 0;
 }
+
 u32 zd_Behaviour::channels() const {
     const zd_BehaviourSlot* s = slotOf(*this);
     return s ? s->channels : 0;
 }
+
 u32 zd_Behaviour::blocked() const {
     const zd_BehaviourSlot* s = slotOf(*this);
     return s ? s->blocked : 0;

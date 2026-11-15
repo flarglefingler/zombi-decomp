@@ -20,6 +20,7 @@ namespace {
 struct ArmBones {
     u32 shoulder, arm, foreArm, hand, target;
 };
+
 constexpr ArmBones kRightArm{0xF60647E5u, 0x6BB3F727u, 0x7257A1AAu, 0x75F94D30u, 0x63377FDDu};
 constexpr ArmBones kLeftArm{0x2D4660A8u, 0xEB830ADAu, 0x89B93A80u, 0xB675F36Cu, 0x0129EEBCu};
 

@@ -71,6 +71,7 @@ private:
         // m_NbMaxItemsBySpawn (rabbids::NbMaxItemsCategoriesBySpawn, +0x84), −1 none
         std::array<i32, 5> maxBySpawn{};
     };
+
     static NeedData needRead(const reflx::View& v);
 
     // 0x102CAD20: 0 the health (below m_HealthRatio_Min_Need_Health without a medicine), 1 the

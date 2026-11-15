@@ -29,6 +29,7 @@ void GPE_Raven::fallUpdate(f32 dt) {
         physics::zd_QueryParams* params;
         physics::zd_Result* result;
     };
+
     std::array<Query, 6> queries{};
     const core::Vec3 offsets[] = {{0, 0, 0.1f}, {0.1f, 0, 0.1f}, {0, 0.1f, 0.1f}, {-0.1f, 0, 0.1f}, {0, -0.1f, 0.1f}};
     for (size_t i = 0; i < queries.size(); ++i) {

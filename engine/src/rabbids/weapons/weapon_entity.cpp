@@ -42,6 +42,7 @@ enum : i32 {
     kReloading = 0xD,
     kReloadWait = 0xE,
 };
+
 enum : i32 { kEventArm = 7, kEventDisarm = 8, kEventReady = 9, kEventShot = 10 };
 using P = WeaponPerkForUpdagrade;
 

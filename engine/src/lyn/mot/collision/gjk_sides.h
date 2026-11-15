@@ -36,6 +36,7 @@ struct SegmentSide {
         p0 = p0 + d;
         p1 = p1 + d;
     }
+
     Support along(V4 v) const {
         const u32 end = 0.0f < dot3(p1 - p0, v) ? 1u : 0u;
         return {end, end ? p1 : p0};
@@ -51,6 +52,7 @@ struct TriangleSide {
     void move(V4 d) {
         for (V4& p : v) p = p + d;
     }
+
     Support along(V4 d) const {
         const f32 a = dot3(v[0], d), b = dot3(v[1], d), c = dot3(v[2], d);
         const u32 i = (b < a && c < a) ? 0u : (c < b ? 1u : 2u);
@@ -104,6 +106,7 @@ struct PairSupport {
         const Support sa = a.first(), sb = b.first();
         return {sa.feature, sb.feature, sa.point, sb.point};
     }
+
     GjkPoint along(V4 dir) const {
         const Support sa = a.along(-dir), sb = b.along(dir);
         return {sa.feature, sb.feature, sa.point, sb.point};

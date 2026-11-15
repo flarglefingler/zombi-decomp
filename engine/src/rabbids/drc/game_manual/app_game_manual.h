@@ -38,6 +38,7 @@ public:
         i32 templateId = 0;           // +0x1C m_Template: the page's movie frame (0x10234380)
         bool acquired = false;        // +0x20 m_Pageacquired
     };
+
     enum List { kControl, kSurvivalRules, kPrepperPad, kBackpack, kSafehouse, kLists };
     using Saved = std::array<std::vector<std::pair<i32, u32>>, kLists>;
 
@@ -128,6 +129,7 @@ private:
         u32 zone = 0x80;     // +4
         std::unique_ptr<zd_HudElement> element;  // +8 dps_notebook_entry_<n>
     };
+
     std::array<Entry, 5> entries_;            // +0x144
     i32 pageCount_ = 0;                       // +0x180
     i32 page_ = 0;                            // +0x184: FIRe's NotebookPage

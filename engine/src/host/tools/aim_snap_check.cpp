@@ -87,6 +87,7 @@ struct Tally {
             if (bad++ < 5) std::printf("aim-snap %s differs by %.2e: %s\n", name, worstOfCase, what.c_str());
         }
     }
+
     void print() const {
         std::printf("aim-snap %s: %zu cases, %zu bit-identical, %zu outside tolerance, worst %.0e\n", name, cases,
                     exact, bad, worst > 0 ? std::pow(10.0, std::ceil(std::log10(worst))) : 0.0);

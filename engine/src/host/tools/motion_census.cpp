@@ -147,6 +147,7 @@ int motionCensus(const big::Library& lib) {
             return std::tie(bodyType, shapeType, group, rules) < std::tie(o.bodyType, o.shapeType, o.group, o.rules);
         }
     };
+
     std::map<Class, std::pair<size_t, std::string>> classes;
     for (const Seen& s : all) {
         if (s.shapeType != motion::Shape::Sphere && s.shapeType != motion::Shape::Capsule) continue;

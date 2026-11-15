@@ -99,6 +99,7 @@ private:
         bool start = false;
         f32 current = 0;
     };
+
     Timer persistant_;              // +0x160 m_ExploDuration_PersistantDuration
     Timer eachPaf_;                 // +0x16C m_ExploDuration_TimerEachPaf
 
@@ -108,11 +109,13 @@ private:
         bool oriented = false;      // m_OrientionZObject
         u32 sfx = 0;                // m_Sfx
     };
+
     std::vector<Persistant> persistants_;  // +0x178 m_ListSfxZonePersistante
     struct ShakeCam {
         f32 radius;
         i32 action;
     };
+
     std::vector<ShakeCam> shakeCams_;  // +0x188 m_ShakeCams
 
     // State
@@ -120,6 +123,7 @@ private:
         zd_OBJ* object = nullptr;   // its reference
         f32 time = 0;
     };
+
     std::vector<Cooling> cooling_;  // +0x19C
     zd_SoundKitPlayer sounds_;      // (0x10039B30)
     zd_SoundInstanceList oneShots_; // +0x1EC (untracked)

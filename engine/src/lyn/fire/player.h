@@ -164,6 +164,7 @@ private:
         u64 drawn = 0;  // the last display that used it
         TextLayout layout;
     };
+
     u64 displays_ = 0;
     std::unordered_map<u64, CachedLayout> layouts_;  // by the field's serial
     std::unordered_map<u32, std::unique_ptr<Font>> fonts_;  // by .ffd key (nullptr: failed)

@@ -50,6 +50,7 @@ struct Rand16x4 {
     void step() {
         for (u32& s : state) s = ((s * 0xF1u) + 0x7CDu) & 0xFFFFu;
     }
+
     static f32 scale() { return std::bit_cast<f32>(kScaleBits); }
 };
 

@@ -99,6 +99,7 @@ public:
     void viewportVisibilitySet(u32 value, u32 mask) override {
         viewportVisibility_ = (viewportVisibility_ & ~mask) | value;
     }
+
     u32 viewportVisibility() const { return viewportVisibility_; }
     bool registered() const { return registered_; }
 
@@ -179,6 +180,7 @@ private:
         core::Vec3 position;           // +0x40
         skl::Modifier* skeleton = nullptr;  // +0x58 (its matrix buffer), +0x5C (its inverse bind poses)
     };
+
     std::unique_ptr<Binding> binding_;
 
     // The visual's elements' .mat entries (element +4) and its .mat (the first level of a .lod)

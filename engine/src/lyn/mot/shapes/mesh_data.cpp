@@ -87,6 +87,7 @@ void MeshData::buildPatches() {
         u16 from;
         i32 nextFiled;
     };
+
     std::vector<Filed> filed;
     std::vector<i32> head(points_.size(), -1);
     for (u32 e = 0; e < n3; e++) {

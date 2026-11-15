@@ -76,6 +76,7 @@ public:
         u32 wogKey = 0;
         std::string name;
     };
+
     const std::vector<MapLauncherEntry>& mapLauncherList() const { return mapLauncherList_; }
 
     // +0x1139 (0x1018F507: the boot environment's territory, bootEnvironment::Interface vt+0x18, is 2).

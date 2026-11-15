@@ -29,6 +29,7 @@ struct ReadStats {
     u64 reads = 0;
     u64 older = 0;
 };
+
 ReadStats readStats();
 
 class Modifier final : public obj::Modifier {

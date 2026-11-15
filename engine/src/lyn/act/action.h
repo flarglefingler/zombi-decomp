@@ -44,11 +44,13 @@ struct TreeData {
         bool hasCtrlVar = false;
         u32 ctrlVar = 0;
     };
+
     struct Variable {
         u32 key = 0;
         u32 type = 1;         // 0 i32, 1 f32, 2 vec3
         u32 value[3] = {};    // the raw words
     };
+
     std::vector<Node> nodes;  // depth first, [0] the root
     std::vector<std::pair<u32, u32>> ids;  // (node id, node handle): ACT_NodeByIdGet
     std::vector<Variable> variables;       // 0x77A010
@@ -81,6 +83,7 @@ struct Item {
         f32 start = 0.0f;
         f32 end = 0.0f;
     };
+
     Range range() const;
 };
 

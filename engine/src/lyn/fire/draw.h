@@ -18,6 +18,7 @@ void drawPlayer(Player& player, RenderDevice& device);
 struct MaskCoverage {
     u64 count[3] = {};
 };
+
 MaskCoverage& maskCoverage();
 
 // The stage (twips) to the display (0xADF8F0): scaled to fit, centred (showAll), the translation

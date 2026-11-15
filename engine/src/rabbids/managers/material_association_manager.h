@@ -22,6 +22,7 @@ private:
     struct Association {
         i32 human = 0, zombie = 0;
     };
+
     std::vector<Association> associations_;
 };
 

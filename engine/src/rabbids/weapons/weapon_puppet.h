@@ -150,6 +150,7 @@ private:
         core::Vec3 offset{};
         zd_OBJRef* instance = nullptr;
     };
+
     std::vector<zd_IdleEffect> idleEffects_;  // +0x320, Weapon_ObjectLink array (0x28 each)
     zd_OBJ* otherObject_ = nullptr;  // +0x358
     Weapon_Puppet* other_ = nullptr;  // +0x35C

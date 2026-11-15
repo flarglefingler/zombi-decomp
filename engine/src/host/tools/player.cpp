@@ -376,6 +376,7 @@ int headlessMain(int argc, char** argv) {
         core::Vec3 pos;
         f32 yaw = 0;
     };
+
     std::vector<ZPlace> zplaces;
     std::vector<std::string> zapplies;  // --zapply NAME (any number): spawners started as a script would
     std::vector<std::string> zevolved;  // --zevolved NAME: make a matching spawner's next zombie evolved
@@ -384,11 +385,13 @@ int headlessMain(int argc, char** argv) {
         std::string name;
         f32 radius = 0;
     };
+
     std::vector<ZRoam> zroams;  // --zroam NAME,RADIUS: a matching spawner's next zombie takes that m_RoamingRadius
     struct ZItem {
         std::string name;
         i32 type = 0, count = 1;
     };
+
     std::vector<ZItem> zitems;  // --zitem NAME,TYPE,COUNT: a matching spawner's next zombie carries that item
 
     // --zpaf type,damage,weaponType,part,start,period,count (any number)
@@ -397,6 +400,7 @@ int headlessMain(int argc, char** argv) {
         f32 damage = 0, start = 0, period = 0;
         i32 weapon = -1, part = -1, count = 0;
     };
+
     std::vector<ZPaf> zpafs;
 
     // --zreset START: the nearest zombie's reset at START s, its flags before and after printed
@@ -409,6 +413,7 @@ int headlessMain(int argc, char** argv) {
         f32 damage = 0, start = 0;
         i32 weapon = -1, part = -1;
     };
+
     std::vector<OPaf> opafs;
     std::string give;
 
@@ -421,6 +426,7 @@ int headlessMain(int argc, char** argv) {
         f32 length = 0;
         i32 mask = 0x50801, max = 3;
     };
+
     std::vector<Probe> probes;
 
     // --matanim target,channel,on,start (any number)
@@ -428,6 +434,7 @@ int headlessMain(int argc, char** argv) {
         i32 target = -1, channel = 0, on = 0;
         f32 start = 0;
     };
+
     std::vector<MatAnimSwitch> matSwitches;
 
     // --zcmd t:id,value;...: effector commands to the --zombie's ragdoll
@@ -436,6 +443,7 @@ int headlessMain(int argc, char** argv) {
         i32 id = 0;
         f32 value = 0;
     };
+
     std::vector<RagdollCommand> zcmds;
     bool rumble = false;
     bool assist = false;
@@ -454,6 +462,7 @@ int headlessMain(int argc, char** argv) {
         std::string name;
         f32 start = 0;
     };
+
     std::vector<BedUse> bedUses;
     std::vector<f32> zombieLootTimes;  // --loot-zombie T: corpse callback's item handover
     bool inventoryLog = false;  // --inventory
@@ -469,6 +478,7 @@ int headlessMain(int argc, char** argv) {
         i32 type = -1, count = 1, countMax = -1;
         u32 frame = 0;
     };
+
     std::vector<ItemGive> itemGives;  // --give-item
     std::vector<ItemGive> drcLevels;  // --drc-level level,frame (the type the level)
     std::vector<ItemGive> shortcuts;  // --shortcut id,frame (the type the shortcut's id)
@@ -512,6 +522,7 @@ int headlessMain(int argc, char** argv) {
         std::string set;
         size_t live = 0;
     };
+
     std::vector<SoundSpan> soundSpans;
     std::string particleFilter;  // --particles: PAR objects matching this name
     bool splashLog = false;  // --splashes: the shape sprite generators' subsystems and the GPU sprite packs
@@ -521,6 +532,7 @@ int headlessMain(int argc, char** argv) {
         i32 target = 0;
         f32 start = 0;
     };
+
     std::vector<WeatherSet> weatherSets;
     bool subtitles = false;  // --subtitles: the subtitles option on (a test switch)
 
@@ -529,6 +541,7 @@ int headlessMain(int argc, char** argv) {
         i32 action = 0, mission = 0, objective = 0;
         f32 start = 0;
     };
+
     std::vector<MissionAct> missionActs;
 
     // --custom-bits NAME,set,clear,T (any number): a level object's custom bits at T seconds, before the
@@ -538,6 +551,7 @@ int headlessMain(int argc, char** argv) {
         u32 set = 0, clear = 0;
         f32 start = 0;
     };
+
     std::vector<CustomBitsSet> customBits;
 
     // --mdf-active OBJECT,CLASS,RANK,ON,T (any number): a level object's modifier of that component class
@@ -549,6 +563,7 @@ int headlessMain(int argc, char** argv) {
         i32 type = 0, rank = 0, on = 0;
         f32 start = 0;
     };
+
     std::vector<MdfActive> mdfActives;
 
     // --zone-pairs OBJECT[,OBJECT...] (docs/formats/census.md 4): each frame the listed objects' zones' pairs
@@ -565,6 +580,7 @@ int headlessMain(int argc, char** argv) {
         f32 start = 0, period = 0;
         i32 execution = 0, sequence = -1;
     };
+
     std::vector<EvalTriggers> evalTriggers;
     std::vector<ObjectApply> objectApplies;
 
@@ -578,6 +594,7 @@ int headlessMain(int argc, char** argv) {
         std::string stockObject;
         f32 start = 0, period = 0;
     };
+
     std::vector<ScriptCall> scriptCalls;
 
     // --teleport T,x,y,z,yawDeg (any number): the player placed there at T seconds, before the frame,
@@ -586,12 +603,14 @@ int headlessMain(int argc, char** argv) {
     struct Teleport {
         f32 start = 0, x = 0, y = 0, z = 0, yaw = 0;
     };
+
     std::vector<Teleport> teleports;
     struct AreaChange {
         u32 state = 0;
         i32 map = 0;
         f32 time = 0;
     };
+
     std::vector<AreaChange> areaChanges;
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
@@ -2720,6 +2739,7 @@ int headlessMain(int argc, char** argv) {
         zd_CommodeState s;
         core::Vec3 pos, sight;
     };
+
     std::vector<CommodeSeen> lastCommodes;
     auto commodesCheck = [&](u32 f) {
         for (const zd_CommodeState& c : player.commodes()) {

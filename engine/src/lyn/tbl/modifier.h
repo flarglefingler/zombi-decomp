@@ -160,6 +160,7 @@ private:
         obj::GameObject* object = nullptr;      // +0x54
         u32 type = 0;                           // +0x58: 1 rigid, 2 a shape's, 3 skinned (bit 0: not a shape's)
     };
+
     std::vector<Link> links_;
     u32 nextSerial_ = 0;                        // +0x60
     std::optional<k3d::ObjectVolume> box_;      // +0x68 (flag 4)

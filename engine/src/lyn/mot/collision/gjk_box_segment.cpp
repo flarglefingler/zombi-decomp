@@ -18,6 +18,7 @@ struct BoxSegmentSupport {
         // the corner (+, +, +) and the segment's first end
         return {0, 0, box.apply(V4{he.x, he.y, he.z, 0.0f}), segment[0]};
     }
+
     GjkPoint along(V4 dir) const {
         // 0x899F88
         const V4 local = rowDots(box.rotation(), -dir);

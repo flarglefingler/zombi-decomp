@@ -82,6 +82,7 @@ public:
     zd_Crosshair* crosshair() const {
         return crosshair_ < crosshairs_.size() ? crosshairs_[crosshair_].get() : nullptr;
     }
+
     u32 crosshairIndex() const { return crosshair_; }
     void crosshairIndexSet(u32 index) { crosshair_ = index; }
 
@@ -109,6 +110,7 @@ public:
         i32 id, row, kind;
         f32 ratio;
     };
+
     std::vector<zd_LootLineInfo> lootLines() const;
     f32 lootTimer() const { return lootTimer_; }
     f32 lootAlpha() const { return lootAlpha_; }
@@ -133,6 +135,7 @@ public:
         rebirthDuration_ = time;
         rebirthState_ = display ? 1 : 0;
     }
+
     i32 zd_RebirthState() const { return rebirthState_; }  // tools
 
     // +0xDD, which the game flow's set-up (0x1019E370) writes from the game player's +0x25
@@ -245,6 +248,7 @@ private:
         f32 ratio = 0;                           // +0xC: the slide toward the row, 0 to 1
         i32 kind = 0;                            // +0x10
     };
+
     std::vector<LootLine> lootLines_;
 
     // +0x90 / +0x94: the survivors' name tags {element, id, the zombie's reference}
@@ -253,6 +257,7 @@ private:
         i32 id = 0;                              // +4
         zd_OBJRef* zombie = nullptr;             // +8 (0x10006150 of its object)
     };
+
     std::vector<GamerTag> tags_;
     i32 lootNextId_ = 0;      // +0xBC: the next line's id (back to 0 past 100)
     f32 lootTimer_ = -1;      // +0xC4: the time since the last line, −1 none

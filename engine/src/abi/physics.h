@@ -56,6 +56,7 @@ class zd_Sphere {
 public:
     virtual void zd_Set(const core::Vec3* centre, f32 radius) = 0;  // 0x646060
     virtual void zd_Commit() = 0;                                // 0x7340A0
+
 protected:
     ~zd_Sphere() = default;
 };

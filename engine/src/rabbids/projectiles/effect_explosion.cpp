@@ -185,6 +185,7 @@ void Effect_Explosion::waterTest() {
         physics::zd_QueryParams* params;
         physics::zd_Result* result = nullptr;
     };
+
     Query q[2];
     for (Query& x : q) {
         x.params = phys.zd_QueryParamsNew();
@@ -467,6 +468,7 @@ void Effect_Explosion::groundSnap() {
         physics::zd_QueryParams* params;
         physics::zd_Result* result = nullptr;
     };
+
     std::vector<Query> q(copies_.size() + 1);
     for (Query& x : q) {
         x.params = phys.zd_QueryParamsNew();

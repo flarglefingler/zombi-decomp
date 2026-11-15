@@ -188,6 +188,7 @@ public:
         bool viewControlled = false;  // +0x8C m_CameraViewControlled
         f32 viewLimits[4] = {-1, 1, -1, 1};  // +0x90..+0x9C m_CameraViewControlledLimits (left, right, down, up)
     };
+
     const zd_Camera& camera() const { return camera_; }
     i32 cameraActionDefault() const { return camera_.actionDefault; }
     void cameraActionDefaultSet(i32 a) { camera_.actionDefault = a; }

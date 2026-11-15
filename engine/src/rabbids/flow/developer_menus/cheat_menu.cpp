@@ -19,6 +19,7 @@ CheatModes* modes() {
     Universe* universe = Universe::instance();
     return universe ? &universe->cheats() : nullptr;
 }
+
 const char* onOff(bool on) { return on ? "On" : "Off"; }
 
 // 0x101242B0's argument: player 0's puppet of kind 0 (0x102DB320(0): the actor, its +0xBC table's vt+0x94(0)),

@@ -13,6 +13,7 @@ struct Args {
     APPMacroMap* map = nullptr;
     const reflx::View* v = nullptr;
 };
+
 Args args(ai::Model* instance, const reflx::zd_MethodParams* p) {
     Args a;
     a.map = dynamic_cast<APPMacroMap*>(instance);
@@ -26,34 +27,40 @@ i32 setCurrentPlace(ai::Model* instance, const reflx::zd_MethodParams* p) {
     if (a.v) a.map->currentPlaceSet(a.v->i32Field("level").value_or(0));
     return 0;
 }
+
 i32 setShelter(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // Exec_MacroMapSetShelter (0x10212DA0 -> 0x10213F40); 0
     const Args a = args(instance, p);
     if (a.v) a.map->shelterSet(a.v->i32Field("level").value_or(0));
     return 0;
 }
+
 i32 setSewer(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // Exec_MacroMapSetSewer (0x10212D70 -> 0x10213EE0); 0
     const Args a = args(instance, p);
     if (a.v) a.map->sewerSet(a.v->i32Field("level").value_or(0));
     return 0;
 }
+
 i32 setObjective(ai::Model*, const reflx::zd_MethodParams*) {
     // Exec_MacroMapSetObjective (0x10212D40 -> 0x1005D250, the shared "return 0"): nothing
     return 0;
 }
+
 i32 setLink(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // Exec_MacroMapSetLink (0x10212D10 -> 0x10213E70); 0
     const Args a = args(instance, p);
     if (a.v) a.map->linkSet(a.v->i32Field("link").value_or(0));
     return 0;
 }
+
 i32 setNewAreaNotification(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // Exec_SetNewAreaNotification (0x10212DD0 -> 0x10213FB0) {m_newArea, m_newSubArea}: the banner; 0
     const Args a = args(instance, p);
     if (a.v) a.map->newAreaShow(zd_EnumValue(*a.v, "m_newArea"), zd_EnumValue(*a.v, "m_newSubArea"));
     return 0;
 }
+
 i32 isManholeOpened(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // Test_IsManholeOpened (0x10212E00 -> 0x10215A80) {level} (from the SCR stock, 0xA423B612: its
     // word 0)

@@ -168,6 +168,7 @@ public:
         manager_ = manager;
         type_ = type;
     }
+
     DRCManager* manager() const { return manager_; }  // +0x94
     i32 type() const { return type_; }                // +0xC8
     bool on() const { return on_; }                   // +0xA4

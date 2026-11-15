@@ -76,6 +76,7 @@ public:
         bool spawned = false;
         core::Vec3 position;
     };
+
     std::vector<zd_SpawnNote> zd_TakeNotes();
 
 private:

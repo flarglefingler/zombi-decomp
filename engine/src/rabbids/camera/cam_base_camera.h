@@ -77,6 +77,7 @@ protected:
         (void)m;
         (void)dt;
     }
+
     virtual void viewAfter(core::Mat4& m, f32 dt) {
         (void)m;
         (void)dt;

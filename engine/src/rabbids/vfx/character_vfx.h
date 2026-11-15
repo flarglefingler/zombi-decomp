@@ -79,6 +79,7 @@ public:
     i32 curtainFxCount() const {
         return (curtainFx_[0] != nullptr) + (curtainFx_[1] != nullptr) + (curtainFx_[2] != nullptr);
     }
+
     void explodingDeath(f32 time);
     void deathShaderUpdate(f32 dt);
     f32 timeJamDeathShader() const { return timeJamDeathShader_; }  // +0x168 (the puppet's +0x73C)
@@ -333,6 +334,7 @@ private:
         i64 link;
         u32 bone;
     };
+
     std::vector<StuckProjectile> stuckProjectiles_;  // +0x2C0
     std::vector<zd_OBJRef*> cutFx_;      // +0x2E0
     f32 specialTimer_ = 0;               // +0x33C

@@ -38,6 +38,7 @@ public:
             work_.push_back(cell);
         }
     }
+
     void mark(const Value& v);
 
 private:

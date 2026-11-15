@@ -48,6 +48,7 @@ public:
             f32 timer = 0;
             bool ok = false;
         };
+
         std::vector<Cache> cache;
     };
 
@@ -124,6 +125,7 @@ private:
         zd_OBJRef* emitter = nullptr;
         u32 mask = 0;
     };
+
     std::vector<Zone> zones_;
     std::vector<Stimulus> points_;  // +0x50 / +0x54: the interest points (0x38 bytes each)
 };

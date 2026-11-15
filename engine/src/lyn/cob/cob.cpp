@@ -56,6 +56,7 @@ const std::vector<std::vector<Geometry::Adjacent>>& Geometry::adjacency() const 
     struct Corner {
         u32 elem, tri;
     };
+
     std::vector<std::vector<Corner>> corners(points.size());
     for (u32 e = 0; e < elements.size(); e++)
         for (u32 t = 0; t < elements[e].triangles.size(); t++)

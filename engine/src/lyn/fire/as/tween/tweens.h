@@ -27,6 +27,7 @@ private:
         bool yoyo = false;
         std::shared_ptr<bool> cancelled;
     };
+
     std::vector<Tween> pending_, active_;
 };
 

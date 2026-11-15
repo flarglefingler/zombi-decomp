@@ -30,6 +30,7 @@ struct zd_RandomTable {
     // An entry, the cursor moved on (DAT_10397CA0[DAT_10399CA0++ & 0x7FF])
     f32 next() { return values[cursor++ & 0x7FF]; }
 };
+
 extern zd_RandomTable g_zd_RandomTable;
 
 // 0x10046D90(a, b): a + the generator's next value modulo |b − a|

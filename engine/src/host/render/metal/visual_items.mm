@@ -274,6 +274,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 bool shadowOnly = false;  // a K3D_material_CastShadowOnly layer: the spot shadow maps only
                 bool maskList = false;    // a K3D_material_PostProcessMask layer: the post-process mask list only
             };
+
             std::vector<Drawn> drawn;
             if (const k3d::MatAnimDraw* anim = list ? matAnimOf(it, part.materialId, list->size()) : nullptr) {
                 for (size_t i = 0; i < anim->layers.size(); i++) {

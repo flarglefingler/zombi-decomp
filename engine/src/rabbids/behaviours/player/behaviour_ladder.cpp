@@ -47,6 +47,7 @@ i32 nextUp(i32 a) {
             return 311;  // 315, 316, 322 .. 326, the others
     }
 }
+
 i32 nextDown(i32 a) {
     switch (a) {
         case 310:
@@ -70,6 +71,7 @@ i32 nextDown(i32 a) {
             return 313;  // 315 .. 318, 321 .. 323, the others
     }
 }
+
 i32 watchOver(i32 a) {
     switch (a) {
         case 310:
@@ -84,10 +86,12 @@ i32 watchOver(i32 a) {
             return -1;
     }
 }
+
 bool isStep(i32 a) {
     // the finished actions the snap and the choice run after
     return (311 <= a && a <= 314) || (317 <= a && a <= 320) || (324 <= a && a <= 326);
 }
+
 bool nonNull(core::Vec3 v) { return 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z); }
 core::Vec3 translation(const core::Mat4& m) { return {m.at(0, 3), m.at(1, 3), m.at(2, 3)}; }
 

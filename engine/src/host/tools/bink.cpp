@@ -629,6 +629,7 @@ void transportCheck(const big::Library& lib, std::string_view name) {
         int first = -1, last = -1, stop = -1;
         u32 applications = 0;
     };
+
     std::vector<Observation> seen(timeline->tracks.size());
     for (int frame = 0; frame < 20000; ++frame) {
         transport.update(
@@ -964,6 +965,7 @@ int main(int argc, char** argv) {
                 int frame;
                 uint64_t hash;
             };
+
             const Expected expected[] = {
                 {"LOGO_UBI_ZOMBIU.bik", 5, 0x95ff3a59861c0325ull},
                 {"SR_Logo_1080p.PC.bik", 5, 0x81e48dcbf54b79d5ull},

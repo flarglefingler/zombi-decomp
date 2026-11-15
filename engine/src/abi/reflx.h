@@ -74,6 +74,7 @@ public:
     // `ZOMBI --headless --kit-triggers` counts over the shipped sound kits
     virtual void zd_Describe(u32& classHash, u32& methodHash) const = 0;
 };
+
 using zd_TriggerStockFn = std::unique_ptr<zd_TriggerStock> (*)(const zd_Resource& resource);
 
 // EVE type 21 calls its bound method with the engine's 0x8C-byte cue stock

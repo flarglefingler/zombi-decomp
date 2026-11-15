@@ -129,6 +129,7 @@ struct SoundSet {
         Millibel level = kSilence;
         u32 curveKey = 0;
     };
+
     u32 version = 0;
     u32 overrideMask = 0;    // +0x144: bit n set when tag n was read
     u32 parentKey = 0;       // tag 5

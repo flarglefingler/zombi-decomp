@@ -67,6 +67,7 @@ public:
             if (lo <= e.type && e.type <= hi) n++;
         return n;
     }
+
     i32 itemType(i32 index) const { return items_[size_t(index)].type; }
     i32 itemCount() const { return i32(items_.size()); }
     zd_OBJ* itemObject(i32 index) const;
@@ -163,10 +164,12 @@ private:
         i32 type = -1;     // m_ItemType (+0)
         u32 prefab = 0;    // m_ItemTemplate (+4)
     };
+
     struct Item {
         i32 type = -1;              // m_ItemType (+0)
         zd_OBJRef* item = nullptr;  // m_Item (+4): the pickup's copy
     };
+
     std::array<Template, 112> templates_{};  // m_InventoryItemsTemplate (+0x30)
     std::vector<Item> items_;                // m_InventoryItems (+0x570)
     AppInventory* app_ = nullptr;            // +0x580

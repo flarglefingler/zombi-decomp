@@ -1056,6 +1056,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         u8 zList = 3;
         core::Vec3 centre;
     };
+
     constexpr u64 kInstance = 1ull << 62, kSystem = 2ull << 62, kMeshItem = 3ull << 62;
     std::vector<GEntry> gEntries;
     auto addDraw = [&](GEntry::Kind kind, const DrawItem& d) {
@@ -1697,9 +1698,11 @@ void Renderer::setRuntimeParticles(const std::vector<vfx::ParticleItem>& items) 
 void Renderer::setTextureProjectors(const std::vector<k3d::TextureProjector>& projectors) {
     impl_->setTextureProjectors(projectors);
 }
+
 void Renderer::setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements) {
     impl_->setObjectPlacements(placements);
 }
+
 void Renderer::setRenderParams(const k3d::RenderParamsManager::View& view) {
     impl_->renderParams = view;
 
@@ -1753,6 +1756,7 @@ void Renderer::setViewMasks(u32 required, u32 excluded) {
     impl_->viewRequired = required;
     impl_->viewExcluded = excluded;
 }
+
 void Renderer::setDisplayGamma(f32 gamma) { impl_->displayGamma = std::max(0.01f, gamma); }
 void Renderer::setOverlay(Overlay overlay) { impl_->overlay = std::move(overlay); }
 void Renderer::setDebugOverlay(Overlay overlay) { impl_->debugOverlay = std::move(overlay); }

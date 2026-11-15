@@ -191,6 +191,7 @@ void APPWorkbench::kitsMake() {
         i32 type;
         u32 x0, x1;
     };
+
     static constexpr Def kDefs[4] = {{0x1C3, 0x3F080000, 0x3F1232F4},
                                      {0x1C4, 0x3F14CCCD, 0x3F1EFFC1},
                                      {0x1C8, 0x3F21CAC1, 0x3F2C0831},

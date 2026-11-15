@@ -19,12 +19,14 @@ public:
         sounds_.init(object);
         stop();
     }
+
     void zd_Start() override {
         // 0x1024DD90, stop on apply-off and destruction.
         auto& engine = *g_ai_EngineInterface;
         engine.zd_CallbackAdd(modifier, ai::kCallbackApplyOff, modifier, stopCallback);
         engine.zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, stopCallback);
     }
+
     void zd_Update(f32) override;
 
 private:
@@ -33,6 +35,7 @@ private:
         for (auto& list : active_) soundListStop(list);
         active_.clear();
     }
+
     zd_MDF* kit_ = nullptr;
     zd_SoundKitPlayer sounds_;
     zd_SoundInstanceList oneShot_{{-1}, -1};

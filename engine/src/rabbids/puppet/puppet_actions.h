@@ -78,6 +78,7 @@ public:
     void genericSpeedSet(i32 generic, f32 speed) {
         if (generic_ == generic) speed_ = speed;
     }
+
     f32 speed() const { return speed_; }  // +0xFC
 
     // 0x10273610: a ratio for the node to take at the next request (+0x100)
@@ -152,6 +153,7 @@ public:
         variationBase_ = base;
         variationArmed_ = armed;
     }
+
     i32 variationBase() const { return variationBase_; }    // +0x830
     i32 variationArmed() const { return variationArmed_; }  // +0x82C
 

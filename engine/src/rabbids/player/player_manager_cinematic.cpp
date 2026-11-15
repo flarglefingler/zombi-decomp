@@ -169,27 +169,34 @@ bool PlayerManager::cinematicLocksInputs() const {
     // 0x10288D60 alone omits the current event's +0xF5 playing test.
     return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::lockInputs, false);
 }
+
 bool PlayerManager::cinematicLocksPlayers() const {
     return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::lockPlayers, true);
 }
+
 bool PlayerManager::cinematicAllowsPause() const {
     // 0x10288D00
     const zd_GameFlow* flow = zd_GameFlow::instance();
     if (flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer)) return true;
     return !cinematicLocksPlayers() && !cinematicLocksInputs() && !(cinematicCurrent_ && cinematicCurrent_->playing());
 }
+
 bool PlayerManager::cinematicHidesPlayers() const {
     return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::hidePlayers, true);
 }
+
 bool PlayerManager::cinematicLocksNPCs() const {
     return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::lockNPCs, true);
 }
+
 bool PlayerManager::cinematicHidesNPCs() const {
     return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::hideNPCs, true);
 }
+
 bool PlayerManager::cinematicHidesHUD() const {
     return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::hideHUD, true);
 }
+
 bool PlayerManager::cinematicHidesCrosshair() const {
     return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::hideCrosshair, true);
 }

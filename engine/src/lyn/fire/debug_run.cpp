@@ -20,6 +20,7 @@ std::vector<std::string> split(const std::string& s, char sep) {
         start = end + 1;
     }
 }
+
 std::string trim(const std::string& s) {
     const size_t a = s.find_first_not_of(' '), b = s.find_last_not_of(' ');
     return a == std::string::npos ? "" : s.substr(a, b - a + 1);

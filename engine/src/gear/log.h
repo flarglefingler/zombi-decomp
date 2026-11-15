@@ -26,6 +26,7 @@ struct DebugTraces {
     bool fireLocalize = false;
     bool unloaded = false;
 };
+
 const DebugTraces& debugTraces();
 
 }  // namespace core

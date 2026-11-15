@@ -20,6 +20,7 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
         u32 slots[snd::SoundKit::TriggerCount] = {};
         std::vector<std::string> examples;
     };
+
     std::map<std::pair<u32, u32>, Row> rows;
     u32 kitCount = 0, withTriggers = 0, stocks = 0, unreadable = 0;
     const char* slotName[snd::SoundKit::TriggerCount] = {"play test", "play exec", "stop test", "stop exec"};

@@ -45,6 +45,7 @@ public:
         basePosition_ = position;    // +0x228
         baseDirection_ = direction;  // +0x21C
     }
+
     void basePositionSet(core::Vec3 position) { basePosition_ = position; }  // +0x228 (a pickup's, 0x10169BB0)
     void pointHeightSet(f32 h) { pointHeight_ = h; }        // +0x1D8
     void reachPositionSet(bool on) { reachPosition_ = on; }  // +0xE0

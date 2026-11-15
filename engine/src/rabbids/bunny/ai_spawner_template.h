@@ -62,6 +62,7 @@ public:
         horde_ = true;
         save_ = false;
     }
+
     f32 timer() const { return timer_; }           // +0x15C
     f32 delay() const { return delay_; }           // +0x30 m_DelaiBeforeActivation
     const zd_ZombiTunning& tuning() const { return tuning_; }

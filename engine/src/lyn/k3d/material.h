@@ -35,6 +35,7 @@ struct UvModifier {
         SinusRotation = 6,
         SinusScale = 7
     };
+
     u8 type = 0;
     u32 version = 0;
     f32 value[2] = {};
@@ -219,6 +220,7 @@ struct MaterialLayer {
         f32 intensity = 1;
         u32 enabled = 1;
     };
+
     std::vector<SlotParams> slotParams;
 
     // BasicRabbids fields (defaults from its constructor, 0x4FFBB0); how its shader key
@@ -357,6 +359,7 @@ struct MaterialLayer {
         u32 writeBits = 0;
         bool destColorBlend = false;  // +0x17C == 4 (the state at +0x1C4)
     };
+
     static MaskDraw maskDraw(const PostProcessMask& p, bool active);
 
     // The layer's refresh (vt+0x1C, 0x4F42A0 -> 0x4F42C0): the view's mask bits (view80+0x8) as this layer sets them.

@@ -74,6 +74,7 @@ private:
         System::InstanceId sound = 0, mix = 0;
         Millibel volume = 0;
     };
+
     using Transition = SnlLink::Transition;
 
     System* system() const;  // the world's SLib (DAT_00D9B7A4); null without sound

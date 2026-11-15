@@ -99,6 +99,7 @@ struct GlobalSnf {
         int kind = 0;  // 0 none, 1 an area, 2 a bind
         i32 uid = -1;  // the area or bind UID
     };
+
     Field* winner[2] = {nullptr, nullptr};  // +0x14: the field whose bind is the layer's winner
     Candidate sides[2][4];  // +0x1C: what lies beside the winner's bind, per side point
 };

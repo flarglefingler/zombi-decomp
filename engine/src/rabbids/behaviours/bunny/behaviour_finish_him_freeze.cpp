@@ -10,6 +10,7 @@ namespace {
 void speedSet(Actor* a, i32 action, f32 speed) {
     if (Puppet* p = a ? a->puppet() : nullptr) p->actions().speedSet(action, speed);
 }
+
 i32 currentAction(Actor* a) {
     const Puppet* p = a ? a->puppet() : nullptr;
     return p ? p->actions().action() : -1;  // +0xE8

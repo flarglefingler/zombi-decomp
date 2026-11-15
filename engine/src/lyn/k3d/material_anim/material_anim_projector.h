@@ -66,6 +66,7 @@ private:
         i32 rank = 0;                // +0x120
         f32 fade = 0;                // +0x124
     };
+
     Slot slots_[4];
     u32 count_ = 0;   // +0x90
     u32 oldest_ = 0;  // +0x94

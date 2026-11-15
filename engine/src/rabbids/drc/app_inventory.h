@@ -33,6 +33,7 @@ struct zd_InventoryLayout {
     struct Item {
         i32 type = -1, count = 0, countMax = 0;
     };
+
     std::vector<Item> items;          // items
     i32 currentItem = -1;             // inventoryState.currentItem
 };
@@ -274,6 +275,7 @@ public:
                 return;
             }
     }
+
     i32 equipped() const { return equipped_; }       // +0x8EC
     i32 currentType() const { return currentType_; } // +0x8F0
     i32 currentSlot() const { return currentSlot_; } // +0x8F4
@@ -514,6 +516,7 @@ private:
         i32 title = -1;  // m_Title
         i32 description = -1;  // m_Description
     };
+
     std::vector<zd_Oasis> oasis_;
     f32 alphaTarget_ = 1;  // +0x8FC
     f32 alpha_ = 0.5f;  // +0x900

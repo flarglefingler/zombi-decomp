@@ -57,6 +57,7 @@ private:
         PopupOther,
         ClipCount
     };
+
     struct Area {
         i32 level;
         bool scanned;
@@ -77,6 +78,7 @@ private:
         i32 level;
         i32 item;
     };
+
     std::vector<Letter> letters_; // +0xDC m_deeLetters
     std::array<zd_HudElement, ClipCount> clips_;
     std::array<u32, ClipCount> zones_{};

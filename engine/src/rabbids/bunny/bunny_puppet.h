@@ -157,6 +157,7 @@ public:
         playSoundAt(6, smellSounds_, object, -1, -1, 0);
         smellSoundOn_ = true;
     }
+
     void smellSoundStop() {
         soundListStop(smellSounds_);
         smellSoundOn_ = false;
@@ -204,6 +205,7 @@ private:
         u32 bone;
         f32 radius;
     };
+
     std::vector<PenetrationBone> penetrationBones_;     // +0xAD0: a body on its feet (7)
     std::vector<PenetrationBone> penetrationBonesLow_;  // +0xAE0: category 7 or 4 (5)
     core::Vec3 penetrationReach_;                       // +0xAF0: the reach smoothed toward the wanted one

@@ -66,6 +66,7 @@ private:
         u8 reference;
         bool clearStencil;  // before it (0x5A0460 flag 0x20)
     };
+
     static u32 pipelineKey(fire::VertexFormat format, const fire::DrawState& s, bool mask);
     bool pipelineMade(fire::VertexFormat format, const fire::DrawState& s, bool mask) const;
     id<MTLRenderPipelineState> pipeline(fire::VertexFormat format, const fire::DrawState& s, bool mask);

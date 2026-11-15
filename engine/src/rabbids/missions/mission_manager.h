@@ -114,11 +114,13 @@ public:
         i32 id = 0;
         bool active = false, validated = false;
     };
+
     struct SaveMission {
         i32 id = 0;
         bool active = false, validated = false;
         std::vector<SaveObjective> objectives;
     };
+
     std::vector<SaveMission> saveCapture() const;       // 0x102E7850
 
     // 0x102E7850 does nothing while a restore runs (+0xC9): the activations the restore makes
@@ -226,6 +228,7 @@ private:
         i32 objective = 0;  // +0x08 m_FromObjective (an EnumRef)
         i32 txdRank = -1;   // +0x10 m_Dialog.m_TxdRank (−1: no line)
     };
+
     std::vector<ReminderEntry> reminders_;
 
     // 0x102E55C0 (`activeOnly`, its third argument, 1 from the reminder): the last entry whose

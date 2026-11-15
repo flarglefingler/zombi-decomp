@@ -276,6 +276,7 @@ public:
         bool shot = false;
         std::vector<zd_WeaponPafRecord> records;
     };
+
     static std::vector<zd_Press> zd_PressesTake();
     const std::vector<zd_WeaponPafRecord>& pafRecords() const { return pafRecords_; }
 
@@ -404,6 +405,7 @@ public:
         i32 priority = 0;
         f32 pathfindRadius = 0;
     };
+
     static std::vector<zd_Stimulus> zd_StimuliTake();
 
     // Tools (ZOMBI --headless --crit-roll): the critical's roll (0x10053AA0) taken as a success, the

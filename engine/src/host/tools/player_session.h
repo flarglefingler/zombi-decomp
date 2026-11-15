@@ -205,6 +205,7 @@ public:
     void sequencerDoneSet(i32 map, std::string name, u32 sequence = 0xFFFFFFFFu) {
         sequencersDone_.emplace_back(map, std::move(name), sequence);
     }
+
     bool saveContinueSucceeded() const { return continueOk_; }
 
     // The save's difficulty (ZOMBI --headless prints it when it isn't Normal)
@@ -397,6 +398,7 @@ public:
         i32 count = 0;
         i32 entries[8][3] = {};
     };
+
     LootRows loots() const {
         LootRows r;
         r.loots.resize(4096);
@@ -450,11 +452,13 @@ public:
 
         return out;
     }
+
     std::vector<zd_ZombieState> playerZombies() const {
         std::vector<zd_ZombieState> out(16);
         out.resize(size_t(tools_->zd_PlayerZombiesGet(out.data(), i32(out.size()))));
         return out;
     }
+
     bool held(u32 action) const { return tools_->zd_ActionHeld(action); }
 
     // ZOMBI --headless --paf: a paf sent to the player (abi/tools.h)
@@ -476,6 +480,7 @@ public:
         out.resize(size_t(tools_->zd_LootCallbacksGet(out.data(), i32(out.size()))));
         return out;
     }
+
     bool gamerTag(char* text, i32 size) { return tools_->zd_GamerTagGet(text, size); }
     bool objectPaf(zd_OBJ* object, u32 type, f32 damage, i32 weaponType, i32 part = -1) {
         return tools_->zd_ObjectPafSend(object, type, damage, weaponType, part);
@@ -497,9 +502,11 @@ public:
     bool missionAct(i32 action, i32 mission, i32 objective) {
         return tools_->zd_MissionAct(action, mission, objective);
     }
+
     bool mountedWeapon(zd_OBJ* object, zd_MountedWeaponState* out) const {
         return tools_->zd_MountedWeaponGet(object, out);
     }
+
     bool testAreaChange(u32 state, i32 map) { return tools_->zd_TestAreaChange(state, map); }
     bool ladder(zd_OBJ* object, zd_LadderState* out) const { return tools_->zd_LadderGet(object, out); }
     bool c4(zd_OBJ* object, zd_C4State* out) const { return tools_->zd_C4Get(object, out); }
@@ -507,6 +514,7 @@ public:
     bool destructible(zd_OBJ* object, zd_DestructibleState* out) const {
         return tools_->zd_DestructibleGet(object, out);
     }
+
     bool explosion(zd_OBJ* object, zd_ExplosionState* out) const { return tools_->zd_ExplosionGet(object, out); }
     zd_WeatherInfo weather() const { return tools_->zd_WeatherGet(); }
     bool weatherSet(i32 target) { return tools_->zd_WeatherSet(target); }
@@ -587,6 +595,7 @@ public:
     bool inventoryItemGive(i32 type, i32 count, i32 countMax = -1) {
         return tools_->zd_InventoryItemGive(type, count, countMax);
     }
+
     bool drcLevelSet(i32 level) { return tools_->zd_DrcLevelSet(level); }
     zd_InventoryInfo inventory() const { return tools_->zd_InventoryGet(); }
     zd_DrcInfo drc() const { return tools_->zd_DrcGet(); }
@@ -604,6 +613,7 @@ public:
     i32 matAnimChannelSet(i32 target, i32 channel, bool on) {
         return tools_->zd_MatAnimChannelSet(target, channel, on);
     }
+
     bool matAnimChannelGet(f32 out[3]) const { return tools_->zd_MatAnimChannelGet(out); }
 
     // The effects' events since the last call (ZOMBI --headless --gore)
@@ -652,11 +662,13 @@ public:
     std::vector<fire::Player*> fireDrawn(i16 display) {
         return fire_ ? fire_->drawn(display) : std::vector<fire::Player*>{};
     }
+
     bool quitRequested() const { return displays_.quitRequested(); }
     void displayModesSet(std::vector<std::pair<u32, u32>> modes) { displays_.zd_ModesSet(std::move(modes)); }
     bool displayPresentationTake(u32& w, u32& h, bool& fullscreen, bool& vsync) {
         return displays_.presentationTake(w, h, fullscreen, vsync);
     }
+
     f32 displayGamma() const { return displays_.gamma(); }
 
     // Tools: FIRe's players drawn, bit n player n (ZOMBI --headless --fire-players)
@@ -776,6 +788,7 @@ private:
         u32 steps = 0;
         double maxStepMs = 0;
     };
+
     std::optional<PendingSwap> pendingSwap_;
     struct PreparedLevel {
         u32 state = 0;
@@ -784,6 +797,7 @@ private:
         std::unique_ptr<cob::World> collision;
         double elapsedMs = 0;
     };
+
     void levelPrepBegin(u32 state);
     bool levelPrepReady(u32 state);
     std::future<PreparedLevel> levelPrep_;

@@ -114,6 +114,7 @@ i32 CAM_PlayableActorCamera::customPick() {
         physics::zd_QueryParams* params = nullptr;
         physics::zd_Result* result = nullptr;
     };
+
     std::vector<Cast> casts(n);
     std::vector<f32> fractions(n, 0.0f);
     for (size_t i = 0; i < n; i++) {

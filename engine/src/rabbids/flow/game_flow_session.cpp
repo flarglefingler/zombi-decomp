@@ -31,6 +31,7 @@ LoadingManager* loadingManager() {
     Universe* u = Universe::instance();
     return u ? &u->loading() : nullptr;
 }
+
 SaveManager* saveManager() {
     Universe* u = Universe::instance();
     return u ? &u->saves() : nullptr;

@@ -192,6 +192,7 @@ void ViewportManager::viewsDefault(Taken& t) {
         size_t view;
         u32 mode;
     };
+
     for (const Default& d :
          {Default{&t.tv, 0, 1}, Default{&t.main, 2, 0}, Default{&t.pip, 1, 0}, Default{&t.second, 3, 0}}) {
         if (*d.taken) continue;

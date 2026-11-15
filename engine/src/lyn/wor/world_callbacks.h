@@ -41,6 +41,7 @@ private:
         obj::Modifier* aiModifier = nullptr;
         ai::ModifierCallback callback = nullptr;
     };
+
     std::vector<Callback> lists_[64];  // each newest first
 };
 

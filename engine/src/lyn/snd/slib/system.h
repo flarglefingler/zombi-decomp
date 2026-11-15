@@ -99,6 +99,7 @@ struct Config {
     u32 pauseFadeIn[3] = {};
     u32 pauseFadeOut[3] = {};
 };
+
 Config parseConfig(const std::string& text);
 
 // A "micro" (the listener). On PC one micro follows the camera.
@@ -235,6 +236,7 @@ public:
         SectorInactive = 0x11,
         SectorActive = 0x12,  // ... and active again: 0x1000 resumes
     };
+
     void trackObject(InstanceId id, const void* object);
 
     // slib::ai's InstanceOwnerSet and every kit's start (vt+0x2C, 0x5D01C0; the exe joins only an instance already started,
@@ -344,6 +346,7 @@ public:
     void setGameParam(u32 index, f32 value) {
         if (index < 32) gameParams_[index] = value;
     }
+
     f32 gameParam(u32 index) const { return index < 32 ? gameParams_[index] : 0.0f; }
 
     // Game thread, once per frame: delays, sequences, fades, inserts, snapshots, 3D and bus
@@ -402,6 +405,7 @@ public:
         u32 preBusLowpass = 20000, busInsertHz = 0;
         f32 busInsertWeight = 0;
     };
+
     std::vector<VoiceInfo> voices(InstanceId id) const;
 
 private:
@@ -452,6 +456,7 @@ private:
         u32 bone = 0xFF;
         f32 time = 0;
     };
+
     KeyedProbe* keyedFind(const void* object, u32 bone);
     bool keyedGraced(const void* object, u32 bone) const;
     bool graceAdd(const void* object, u32 bone);  // 0x5CF550
@@ -586,6 +591,7 @@ private:
         f32 t = 0;
         i32 level = 0;  // mB, an integer (CVTTSS2SI stores it, 0x5C4440)
     };
+
     PauseLevel pauseLevels_[3];
     f32 gameParams_[32] = {};
     std::vector<SwitchEntry> switches_;
@@ -603,6 +609,7 @@ private:
         u32 frequency = 20000;
         f32 weight = 0;
     };
+
     std::unordered_map<u32, ActiveBusLowpass> busLowpasses_;  // group insert type 1 (0x5F56BC)
     std::unordered_map<u32, std::shared_ptr<const SoundSet>> sets_;
     std::unordered_map<u32, std::shared_ptr<const MultiPlayer>> multiPlayers_;
@@ -624,6 +631,7 @@ struct InstanceList {
     // it are fire-and-forget (FUN_1003A1C0 calls SND_Play and keeps nothing).
     bool untracked = false;
 };
+
 bool playing(const System& system, const InstanceList& list);
 void stop(System& system, InstanceList& list);
 

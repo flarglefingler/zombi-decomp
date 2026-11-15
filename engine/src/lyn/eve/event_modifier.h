@@ -31,6 +31,7 @@ struct EventComponent {
     struct Binding {
         u32 id = 0, type = 0, key = 0;
     };
+
     std::vector<Binding> bindings;
     u32 modifierFlags = 5;
 };
@@ -71,6 +72,7 @@ public:
         stopAll();
         transport_.reset();
     }
+
     bool isTrackRunning(size_t track) const { return transport_.running(track); }
     u32 currentFrameNumber() const;
     EventTransport& transport() { return transport_; }

@@ -39,6 +39,7 @@ public:
         bool acquired = false;  // +8 m_Pageacquired
         i32 contentId = 0;   // +0xC m_contentID: the application object's text file 0's entry
     };
+
     enum List { kDee, kNewspapers, kQueen, kProphecy, kSurvivor, kVarious, kLists };
 
     // 0x10219060 with the reflected lists and speeds (0x1021CE10)
@@ -150,6 +151,7 @@ private:
         u32 zone = 0x80;     // +4
         std::unique_ptr<zd_HudElement> element;  // +8 dps_notebook_entry_<n>
     };
+
     std::array<Entry, 6> entries_;            // +0x158
     std::vector<const Page*> pages_;          // +0x1A4: the book's pages (null for the blank ones)
     i32 pageCount_ = 0;                       // +0x1B0

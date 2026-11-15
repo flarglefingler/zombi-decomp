@@ -47,6 +47,7 @@ struct SoundKit {
         std::vector<u8> bytes;
         std::vector<reflx::zd_Reference> refs;
     };
+
     enum TriggerSlot { PlayTest, PlayExec, StopTest, StopExec, TriggerCount };
     TriggerStock triggers[TriggerCount];
     f32 playDelay = 0;           // seconds (player +0x10)
@@ -73,11 +74,13 @@ struct SoundKit {
         u32 object = 0;          // an object's key (the loader resolves it to the object)
         i32 weightMb = 0;        // its weight in millibels (0x5C2B20), or for mode 5 the channel it places
     };
+
     std::vector<Localizer> localizers;  // modes 3, 4 and 5
     struct ChannelLocalizer {
         u32 channel = 0;
         std::vector<Localizer> objects;
     };
+
     std::vector<ChannelLocalizer> channelLocalizers;  // mode 6
     u32 maxInstance = 0;         // mu_MaxInstance
     bool complete = false;       // the player data was read to its end

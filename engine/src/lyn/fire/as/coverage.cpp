@@ -29,6 +29,7 @@ struct Writer {
             if (at != std::string::npos) file.replace(at, 2, std::to_string(getpid()));
         }
     }
+
     ~Writer() {
         if (file.empty()) return;
         if (std::FILE* f = std::fopen(file.c_str(), "w")) {
@@ -37,6 +38,7 @@ struct Writer {
             std::fclose(f);
         }
     }
+
     std::string file;
 };
 

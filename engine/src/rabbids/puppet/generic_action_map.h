@@ -50,6 +50,7 @@ private:
         std::vector<i32> actions;  // +0x1C / +0x20
         bool reuse = false;        // +0x28
     };
+
     const Entry* find(u32 generic, i32 category) const;
 
     std::map<std::pair<u32, i32>, Entry> entries_;

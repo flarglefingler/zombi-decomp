@@ -117,6 +117,7 @@ private:
         f32 time = 0;                        // +0x18
         i32 frame = 0;                       // +0x1C: 6 a previous survivor, 7 a zombie, 0x19 another
     };
+
     struct Rect {
         f32 x = 0, y = 0, z = 0;
     };

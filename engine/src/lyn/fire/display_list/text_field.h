@@ -52,6 +52,7 @@ public:
         std::optional<f32> leading, letterSpacing, leftMargin, rightMargin, indent;
         void merge(const Format& o);
     };
+
     const Format& currentFormat() const { return currentFormat_; }
     const Format& newFormat() const { return newFormat_; }
     void setCurrentFormat(const Format& f);  // merged over the current text

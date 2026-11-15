@@ -39,14 +39,17 @@ struct MixerCommandBatch {
         matrices.insert(matrices.end(), gains.begin(), gains.end());
         commands.push_back(command);
     }
+
     void clear() {
         commands.clear();
         matrices.clear();
     }
+
     void swap(MixerCommandBatch& other) {
         commands.swap(other.commands);
         matrices.swap(other.matrices);
     }
+
     bool empty() const { return commands.empty(); }
 };
 

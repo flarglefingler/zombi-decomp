@@ -121,6 +121,7 @@ struct EncoderState {
     const void* fragmentBuffer[32] = {};
     NSUInteger vertexOffset[32] = {}, fragmentOffset[32] = {};
 };
+
 thread_local EncoderState gState;
 
 const void* addressOf(id object) { return (__bridge const void*)object; }

@@ -26,6 +26,7 @@ public:
         paf_ = paf;
         kill_ = true;
     }
+
     void enter(bool resumed) override;
     void exit(bool aborted) override;
 };

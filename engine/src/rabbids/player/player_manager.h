@@ -102,6 +102,7 @@ struct zd_Player {
         bool seen = false;
         u8 perks = 0;
     };
+
     std::array<zd_SeenItem, 0x70> seenItems{};
 
     // 0x10199E40: a weapon's (1..0x16) perk (0..5) on (its entry's +0x55 bit; the save's 0x101BB530
@@ -276,6 +277,7 @@ public:
         hasStartOverride_ = m != nullptr;
         startOverrideUsed_ = false;
     }
+
     const core::Mat4* zd_StartOverride() const { return hasStartOverride_ ? &startOverride_ : nullptr; }
 
     // The player's objects, the part of the spawn (0x102D93A0 -> 0x102DC1D0, 0x100E2BD0) that
@@ -365,6 +367,7 @@ public:
         const u32 i = action - 0x100;
         return i < 0x21 && actionOn(action) && menuHeld_[i] && !cinematicLocksInputs();
     }
+
     bool menuChanged(u32 action) const {
         const u32 i = action - 0x100;
         return i < 0x21 && actionOn(action) && menuChanged_[i] && !cinematicLocksInputs();
@@ -376,6 +379,7 @@ public:
         const u32 i = action - 0x100;
         return i < 0x21 && actionOn(action) && menuKeyHeld_[i] && menuKeyChanged_[i] && !cinematicLocksInputs();
     }
+
     bool menuPadPressed(u32 action) const {
         const u32 i = action - 0x100;
         return i < 0x21 && actionOn(action) && menuPadHeld_[i] && menuPadChanged_[i] && !cinematicLocksInputs();
@@ -404,6 +408,7 @@ public:
         if (action - 0x200 < 0x21) return group2Held_[action - 0x200];
         return false;
     }
+
     bool bindingChanged(u32 action) const {
         if (action - 0x100 < 0x21) return menuChanged_[action - 0x100];
         if (action - 0x200 < 0x21) return group2Changed_[action - 0x200];
@@ -448,6 +453,7 @@ public:
         for (const zd_TouchZone& z : touch_.zones) n += z.free ? 0 : 1;
         return n;
     }
+
     f32 touchTime() const { return touch_.time; }               // +0x3398: since the press
     bool zd_PointerShown() const { return touch_.cursor; }      // +0x33A4
     core::Vec3 zd_TouchPosition() const { return touch_.position; }  // +0x2C68
@@ -507,6 +513,7 @@ public:
         bool woman = false;
         std::array<i32, 11> spawn{}; // family, template, shape, head, skin set/color, materials/colors, voice
     };
+
     Survivor survivorNext(i32 current, std::vector<u8>& used);
     std::vector<u8> survivorUsed() const;
     void survivorUsedSet(const std::vector<u8>& used);
@@ -537,6 +544,7 @@ public:
         i32 firstName = 0, lastName = 0, job = 0, age = 0;
         bool woman = false;
     };
+
     Identity survivorIdentityDraw(u32 index, i32 templateId, Identity identity) const;
 
     // 0x102DB110: the player nearest to `pos` (of the active slots whose actor has an object,
@@ -832,6 +840,7 @@ private:
         bool touching = false, pressed = false, held = false, released = false, tapped = false, moved = false;
         bool free = true, flag18 = false;
     };
+
     struct zd_Touch {
         core::Vec3 position{};  // +0x2C68
         core::Vec3 start{};     // +0x3374
@@ -865,6 +874,7 @@ private:
         f32 timer = 0;       // +0x14: the time the button is held
         bool result = false; // +0x18
     };
+
     std::vector<zd_TriggerPress> triggerPress_;
 
     // The controller's listeners (+0x240, 0x10197FE0's end: each one's vt+0x2C): the trigger presses'
@@ -898,6 +908,7 @@ private:
         bool active = false;       // +0x19: pressed twice, until released
         bool justPressed = false;  // +0x1A: the mask just pressed at the last update
     };
+
     std::array<zd_DoublePress, 2> dpadDouble_{{{0x2000}, {0x8000}}};
     u32 actorModel_ = 0, cameraModel_ = 0;    // m_KeyPlayableModelObject, m_KeyCameraModelObject
     u32 rebirthCinePlayerModel_ = 0;         // m_KeyRebirthCinePlayerModel (+0x1024)
@@ -910,6 +921,7 @@ private:
         i32 itemType = 0;  // m_ItemType
         i32 txdRank = 0;   // m_TxdRank: PlayerItemDiscovery.txd's entry
     };
+
     std::vector<ItemDiscoveryDialog> itemDiscoveryDialogs_;  // m_ItemDiscoveryDialogs (+0x1008)
     zd_SoundKitPlayer loadingSounds_;         // +0x11A4
     PlayableActor* actor_ = nullptr;
@@ -965,6 +977,7 @@ private:
         i32 family = 0;
         u32 wog = 0;
     };
+
     std::vector<WogData> wogList_;
 };
 

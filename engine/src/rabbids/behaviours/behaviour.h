@@ -29,6 +29,7 @@ public:
         exit(reason == kAborted);
         return reason;
     }
+
     virtual void exit(bool aborted) { (void)aborted; }     // vt+0x1C
     virtual i32 id() const = 0;                            // vt+0x20
 

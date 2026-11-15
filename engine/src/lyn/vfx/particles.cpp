@@ -93,6 +93,7 @@ f32 rnd(Emitter& e) {
     e.seed = (e.seed * 0xF25 + 0x7385) & 0x1FFFF;
     return f32(((e.seed >> 8) ^ e.seed) & 0x1FFFF) * 7.629453e-06f;
 }
+
 f32 rnd(Emitter& e, f32 a, f32 b) { return a + (b - a) * rnd(e); }
 
 }  // namespace

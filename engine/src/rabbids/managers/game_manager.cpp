@@ -61,18 +61,22 @@ bool GameManager::zd_HudGaugesShown() const {
     const PlayerManager* pm = PlayerManager::instance();
     return !pm || !pm->cinematicHidesHUD();  // 0x10288C10
 }
+
 bool GameManager::zd_CrosshairShown() const {
     const PlayerManager* pm = PlayerManager::instance();
     return !pm || !pm->cinematicHidesCrosshair();  // 0x10288BC0
 }
+
 bool GameManager::zd_StickRead() const {
     const PlayerManager* pm = PlayerManager::instance();
     return !pm || !pm->cinematicLocksInputs();  // 0x10288D60
 }
+
 bool GameManager::zd_Allows2A() const {
     const PlayerManager* pm = PlayerManager::instance();
     return !pm || !pm->cinematicHidesPlayers();  // 0x10288CB0
 }
+
 bool GameManager::zd_Allows2C() const {
     const PlayerManager* pm = PlayerManager::instance();
     return !pm || !pm->cinematicHidesNPCs();  // 0x10288C60

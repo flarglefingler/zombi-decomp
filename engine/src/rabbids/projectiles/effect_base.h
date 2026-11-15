@@ -70,6 +70,7 @@ protected:
         i32 priority = 0;
         f32 pathfindRadius = 0;
     };
+
     std::vector<Stimulus> stimuli_;     // +0x50 m_ListStimulus_Effect
     i32 effectTypeWithBase_ = 0;        // +0x38 m_EffectType_WithBase
     struct EffectType {
@@ -77,6 +78,7 @@ protected:
         u32 sfx;
         f32 damage;
     }; // rabbids::Effect_Type, 0x10 bytes
+
     std::vector<EffectType> effectTypes_; // +0x3C m_EffectsType
 
     // State

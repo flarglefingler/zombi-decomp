@@ -17,6 +17,7 @@ public:
         std::lock_guard lock(mutex_);
         return !chunks_.empty() || end_;
     }
+
     u32 read(i16* dst, u32 frames) override {
         std::lock_guard lock(mutex_);
         u32 copied = 0;
@@ -37,10 +38,12 @@ public:
 
         return copied;
     }
+
     bool ended() const override {
         std::lock_guard lock(mutex_);
         return end_ && chunks_.empty();
     }
+
     void append(std::vector<AudioChunk> chunks) {
         std::lock_guard lock(mutex_);
         for (AudioChunk& chunk : chunks) {
@@ -49,6 +52,7 @@ public:
             chunks_.push_back(std::move(chunk));
         }
     }
+
     void finish() {
         std::lock_guard lock(mutex_);
         end_ = true;

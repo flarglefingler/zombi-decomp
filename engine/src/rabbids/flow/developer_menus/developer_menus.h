@@ -21,9 +21,11 @@ struct DebugMenuList {
     void down() {
         if (++selection > count - 1) selection = first;
     }
+
     void up() {
         if (--selection < first) selection = count - 1;
     }
+
     void reset(i32 items) {
         selection = first = 0;
         count = items;

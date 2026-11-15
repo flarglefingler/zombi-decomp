@@ -95,6 +95,7 @@ public:
         bool flight = false;  // tools: the crossbow's moving bolt, one sample per update
         core::Vec3 velocity;  // tools: a weapon launch's +0x138 (WE vt+0x124; zero for the guns)
     };
+
     static std::vector<zd_Event> zd_EventsTake();
 
 protected:
@@ -140,6 +141,7 @@ protected:
         i32 priority = 0;
         f32 pathRadius = 0;
     };
+
     std::vector<zd_ImpactStimulus> impactStimuli_;  // +0x74, consumed by 0x100498B0
     // +0x84 m_ListStimulus_Start: no reader in these projectile classes (firearms.md 8.5).
 

@@ -38,6 +38,7 @@ public:
     void zd_WaitForWorker() {
         if (task_.valid()) task_.wait();
     }
+
     const std::filesystem::path& directory() const { return directory_; }
 
 private:
@@ -54,6 +55,7 @@ private:
         enum class Output { None, Read, List } output = Output::None;
         int workOpen = -1;
     };
+
     bool start(std::function<Result()> operation);  // 0xB97DD0 guards one job at a time
 
     // Declared last: its destructor waits before the fields a worker uses are destroyed.

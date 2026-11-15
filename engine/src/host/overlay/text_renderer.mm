@@ -83,6 +83,7 @@ struct Vertex {
     f32 uv[2];
     u8 color[4];
 };
+
 static_assert(sizeof(Vertex) == 20, "matches TextVertex");
 
 struct Glyph {
@@ -111,6 +112,7 @@ struct TextRenderer::Impl {
         CGGlyph glyph;
         f32 x, y;  // its cell's top left
     };
+
     std::vector<Placed> placed;
 
     bool ensurePipeline(id<MTLDevice> dev);

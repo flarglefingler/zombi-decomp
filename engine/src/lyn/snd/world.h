@@ -132,6 +132,7 @@ public:
         f32 progression = 0, open = 1;
         i32 volume0 = 0, volume1 = 0;  // mB
     };
+
     std::vector<LayerReport> report() const;
 
     // Headless area-boundary checks: active sound-field beds/mixes and object kits.

@@ -161,6 +161,7 @@ private:
         zd_OBJRef* ref = nullptr;
         zd_MDF* zde = nullptr;
     };
+
     std::vector<Zone> zones_;     // +0x13C
     u32 maxCadavers_ = 8;         // +0x30 ms_MaxCadaverCount
     u32 maxNonCheapCadavers_ = 2; // +0x34 ms_MaxNonCheapCadaverCount

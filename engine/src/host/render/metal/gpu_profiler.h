@@ -36,6 +36,7 @@ private:
         id<MTLCounterSampleBuffer> buffer;
         std::vector<std::string> labels;
     };
+
     bool take(const char* label, u32& index);
     void report();
 

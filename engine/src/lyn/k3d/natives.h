@@ -25,6 +25,7 @@ struct RenderGlobals {
     u32 clearColour = 0;
     u8 lodOffset = 0;
 };
+
 const RenderGlobals& renderGlobals();
 
 }  // namespace k3d

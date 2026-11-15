@@ -31,6 +31,7 @@ struct ButtonBit {
     SDL_GamepadButton button;
     u16 bit;
 };
+
 constexpr ButtonBit kButtons[] = {
     {SDL_GAMEPAD_BUTTON_DPAD_UP, kDpadUp},
     {SDL_GAMEPAD_BUTTON_DPAD_DOWN, kDpadDown},

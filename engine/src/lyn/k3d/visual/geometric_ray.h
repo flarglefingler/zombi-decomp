@@ -54,6 +54,7 @@ private:
         std::vector<std::array<u16, 3>> triangles;  // the three point indices of each triangle
         std::vector<u32> tags;                      // per triangle, empty without the table
     };
+
     struct Context;
 
     bool testTriangle(Context& c) const;

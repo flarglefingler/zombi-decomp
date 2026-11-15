@@ -114,10 +114,12 @@ zd_Player* scarePlayer() {
     zd_Player* player = manager ? manager->slot(0) : nullptr;
     return player && player->state == 0 && player->actor ? player : nullptr;
 }
+
 APPAim* scanner() {
     DRCManager* manager = DRCManager::instance();
     return manager ? dynamic_cast<APPAim*>(manager->applicationAt(0x12)) : nullptr;
 }
+
 void playersVisible(bool shown) {
     if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->firePlayersSet(shown ? 0x3F7 : 0x240);
 }

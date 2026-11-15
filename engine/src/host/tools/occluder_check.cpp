@@ -36,15 +36,18 @@ struct Reader {
         ss >> t;
         return u32(std::strtoul(t.c_str(), nullptr, 16));
     }
+
     f32 flt() { return floatOf(hex()); }
     i64 num() {
         i64 v = 0;
         ss >> v;
         return v;
     }
+
     void floats(f32* out, size_t n) {
         for (size_t i = 0; i < n; i++) out[i] = flt();
     }
+
     std::string word() {
         std::string t;
         ss >> t;
@@ -153,6 +156,7 @@ void checkSector(Reader& r, Tally& t, int line) {
         f32 area, key;
         int planes;
     };
+
     std::vector<EntryState> wantState(want.size());
     for (auto& e : wantState) {
         e.area = r.flt();

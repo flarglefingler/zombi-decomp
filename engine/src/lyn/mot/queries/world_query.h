@@ -101,6 +101,7 @@ public:
         slots_.reserve(maxHits);
         order_.reserve(maxHits);
     }
+
     u32 count() const { return u32(order_.size()); }
     bool full() const { return max_ != 0 && order_.size() == max_; }
     f32 farthest() const { return slots_[order_.back()].distance; }

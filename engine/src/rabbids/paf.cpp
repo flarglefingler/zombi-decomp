@@ -15,6 +15,7 @@ struct Listener {
     ai::Model* instance = nullptr;
     zd_PafCallback callback = nullptr;
 };
+
 std::vector<Listener>& listeners() {
     static std::vector<Listener> l;
     return l;
@@ -42,10 +43,12 @@ public:
         }
     }
 };
+
 Users& users() {
     static Users u;
     return u;
 }
+
 std::vector<zd_Paf>& sent() {
     static std::vector<zd_Paf> s;
     return s;

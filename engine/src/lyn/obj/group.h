@@ -17,6 +17,7 @@ struct Group {
         u32 key = 0;   // .obj
         u32 flag = 0;
     };
+
     std::vector<Member> members;
     std::string name;            // char[0x40]
     u32 prefabRevision = 0;      // po_New->mu32_Prefab_Revision (version 2)

@@ -99,6 +99,7 @@ public:
         Function* boolean = nullptr;
         Function* textFormat = nullptr;
     };
+
     Classes& classes() { return classes_; }
 
     // Making objects

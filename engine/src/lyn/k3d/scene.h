@@ -148,6 +148,7 @@ struct DrawInstance {
         std::vector<u32> partMaterials;
         std::vector<u8> partNoMaterial;
     };
+
     std::vector<LodLevel> lodLevels;
     std::shared_ptr<const LodSet> lod;
 
@@ -360,6 +361,7 @@ struct ObjectPlacement {
         bool registered = true;
         f32 intensity = 1;
     };
+
     std::vector<LensFlareState> lensFlares;
 
     // Its render-parameter volume's precomputed-light group factors now (rdp::Modifier: the file's,
@@ -449,6 +451,7 @@ struct Scene {
         core::Vec3 point;  // the volume's centre, or the point queried
         SectorList sectors;
     };
+
     std::vector<SectorlessObject> sectorless;
     core::Vec3 focus;  // median object position, a good place to start the camera
     size_t objectCount = 0;

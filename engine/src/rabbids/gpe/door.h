@@ -46,6 +46,7 @@ public:
         kOpened = 12,
         kDestroyed = 13,
     };
+
     enum Event : i32 { kTick = 2, kOpen = 6, kClose = 7, kDestroy = 8, kIsOpened = 9, kIsClosed = 10 };
 
     // D+0x690
@@ -99,6 +100,7 @@ public:
         u32 runs = 0;
         i32 found = 0, placed = 0;
     };
+
     const zd_UnstickReport& zd_unstick() const { return zd_unstick_; }
 
     // --- What a commode's lock and the player's push read (docs/gpe/commodes.md) ---

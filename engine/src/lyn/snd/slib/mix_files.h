@@ -53,6 +53,7 @@ private:
         i32 level[2] = {0, 0};      // +0x08, +0x14
         f32 weight[2] = {0, 0};     // +0x0C, +0x18
     };
+
     const SceneMix* registered_ = nullptr;
     std::unordered_set<u32> excluded_;
     std::unordered_map<u32, Record> records_;

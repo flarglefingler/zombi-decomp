@@ -117,6 +117,7 @@ private:
         const Node* node = nullptr;
         const File* file = nullptr;
     };
+
     Found find(std::string_view name) const;
 
     // A view made from this one's nodes, holding its buffer's tree too

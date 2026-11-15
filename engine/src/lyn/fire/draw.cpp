@@ -48,6 +48,7 @@ struct Context {
         const DisplayObject* object;
         Matrix parent;  // its parent's matrix to the display
     };
+
     std::vector<Mask> masks;
     bool submittingMask = false;
     Matrix stage;  // the stage's matrix to the display (0xADF8F0), under every object

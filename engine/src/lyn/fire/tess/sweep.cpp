@@ -259,6 +259,7 @@ void Sweeper::flush(i32 y0, i32 y1) {
         EdgeNode* left;
         EdgeNode* right;
     };
+
     std::vector<Pair> pairs;  // oldest first; the exe takes them newest first
     const u8 level = head->node->level;
     coverage().flushes++;

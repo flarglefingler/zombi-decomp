@@ -41,6 +41,7 @@ struct SceneMix {
         f32 density() const;
         f32 roomSize() const;
     };
+
     std::array<ReverbPreset, 4> reverb;  // aux slots, tag 3 / type 1
     std::array<u32, 4> auxTypes{};       // tag 3: the effect class of each slot, its type + 1 (0: none) [tools]
 
@@ -50,6 +51,7 @@ struct SceneMix {
         u32 version = 0;       // default; 1000 in the heartbeat snapshot), 2: 4 x u32, 3: a
         std::vector<u32> data; // nested object. None is applied.
     };
+
     struct Group {
         struct AuxSend {
             bool present = false;
@@ -57,6 +59,7 @@ struct SceneMix {
             Millibel level = kSilence;
             u32 curveKey = 0;
         };
+
         bool defined = false;
         u32 id = 0;             // mapo_GroupDef[u]->mu_GroupId
         u32 output = 0;         // mu_OutputId: the parent group; >= 0x80000000 = the device
@@ -67,6 +70,7 @@ struct SceneMix {
         std::array<AuxSend, 4> auxSends;  // 0x5F6EA0, one send per aux slot
         std::string name;       // tag 10's name table, when the walk gets there
     };
+
     u16 version = 0;
     std::vector<Group> groups;  // by group index
 
@@ -89,6 +93,7 @@ struct SceneMix {
         u32 key = 0;
         Millibel level = 0;
     };
+
     std::vector<MixFile> mixFileLevels;
     u32 overriding = 0;         // tag 18 mb_MixIsOverriding (+0x64): the per-file levels replace instead of add
 
@@ -107,6 +112,7 @@ struct SceneMix {
         f32 rate = 0;      // +0x14 mode 3: the time that move takes
         u32 curveKey = 0;  // +0x18
     };
+
     zd_ParamVolume paramVolume;
     u32 autoDucking = 0;  // tag 20 m_autoExclusiveDucking.on (+0x6C): 0x5D68F0 caps the weights (mix_ducking.h)
     bool complete = false;  // the walk reached the end tag (else a class-sized payload stopped it)

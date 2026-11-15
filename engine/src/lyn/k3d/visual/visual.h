@@ -48,11 +48,13 @@ struct Octree {
         u16 element = 0;
         std::vector<u16> triangles;
     };
+
     struct Node {
         u8 qmin[3] = {}, qmax[3] = {};  // × (max − min) / 255 + min (0x5121C0, 0x512120)
         u16 info = 0;                   // & 3: 0 leaf, 1 / 2 / 3: 2 / 4 / 8 children from node info >> 2
         std::vector<List> lists;        // a leaf's (info >> 2 of them)
     };
+
     std::vector<Node> nodes;
 };
 
@@ -72,6 +74,7 @@ struct GpuMesh {
         u32 firstIndex = 0;
         u32 materialId = 0;      // 0xFFFFFFFF in the file = the element's material
     };
+
     std::vector<Group> groups;
     std::vector<u32> indices;    // buffer 0: GPU vertex indices
     u32 boundsType = ~0u;        // the stored bounding volume: 1 box, 0 sphere, else none (fitted to the points)

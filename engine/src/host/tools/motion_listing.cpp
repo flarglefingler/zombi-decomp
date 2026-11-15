@@ -39,14 +39,17 @@ const char* bodyType(u32 t) {
     static const char* names[] = {"static", "dynamic", "keyframed", "floating zone", "repulsive zone", "door zone"};
     return t < 6 ? names[t] : "?";
 }
+
 const char* shapeType(u32 t) {
     static const char* names[] = {"sphere", "box", "capsule", "mesh", "hull"};
     return t < 5 ? names[t] : "?";
 }
+
 const char* constraintType(u32 t) {
     static const char* names[] = {"sixDof", "hinge", "point2Point", "spherical"};
     return t < 4 ? names[t] : "?";
 }
+
 const char* libraryShape(mot::Shape::Type t) {
     switch (t) {
         case mot::Shape::Sphere:

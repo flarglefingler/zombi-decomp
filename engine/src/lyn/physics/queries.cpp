@@ -75,6 +75,7 @@ struct Queries::Sphere final : zd_Sphere {
         centre = *c;
         radius = r;
     }
+
     void zd_Commit() override {}  // 0x7340A0: descriptor copies the same centre/radius
     core::Vec3 centre;
     f32 radius = 0;
@@ -102,6 +103,7 @@ struct Queries::Capsule final : zd_CapsuleSweep {
         direction = *d;
         length = l;
     }
+
     void zd_Commit() override {}
     core::Vec3 axis, centre, direction;
     f32 radius = 0, halfLength = 0, length = 0;
@@ -125,6 +127,7 @@ struct Queries::Params final : zd_QueryParams {
             if (const auto* m = dynamic_cast<const motion::Modifier*>(o.modifier(motion::kComponent, i)))
                 if (motion::PhysicsEntity* e = m->entity()) entities.push_back(&e->library());
     }
+
     void zd_QueryMaskSet(u32 low, u32 high) override { mask = u64(low) | (u64(high) << 32); }
     void zd_QueryAllMaskSet(u32 low, u32 high) override { all = u64(low) | (u64(high) << 32); }
     void zd_Reset() override {
@@ -136,6 +139,7 @@ struct Queries::Params final : zd_QueryParams {
         ignoredObjects.clear();
         entities.clear();
     }
+
     void zd_QueryFlagsAdd(u32 f) override { flags |= f; }
     std::vector<u32> ignored;
     std::vector<const zd_OBJ*> ignoredObjects;
@@ -189,10 +193,12 @@ struct Queries::Body final : zd_Body {
         const core::Mat4 w = mth::mul(skeleton->bone(b.boneChannel), m);
         *out = {w.m[12], w.m[13], w.m[14]};
     }
+
     void zd_LocalCenterOfMassGet(core::Vec3* out) const override {
         // [I] T204/T37: legacy no-MOTION wrapper uses the stored local COM.
         *out = zd_StaticIs() ? core::Vec3{} : modifier->file().bodies[index].localCenterOfMass;
     }
+
     void zd_WorldCenterOfMassGet(core::Vec3* out) const override { zd_PositionGet(out); }  // existing no-MOTION T37
 
     // [I] A bone-linked body's frame is its bone's (the .mtn's bodies' own frames aren't read), the
@@ -220,6 +226,7 @@ struct Queries::Body final : zd_Body {
         zd_PositionGet(&minMax[0]);
         minMax[1] = minMax[0];
     }
+
     void zd_LinearVelocitySet(const core::Vec3*, bool) override {}
     void zd_LinearVelocityGet(core::Vec3* out) const override { *out = {}; }
     void zd_AngularVelocitySet(const core::Vec3*, bool) override {}
@@ -308,6 +315,7 @@ struct Queries::Result final : zd_Result {
     const zd_CastHit* zd_HitGet(i32 i) const override {
         return i >= 0 && size_t(i) < hits.size() ? &hits[size_t(i)] : nullptr;
     }
+
     std::vector<Hit> hits;
 };
 

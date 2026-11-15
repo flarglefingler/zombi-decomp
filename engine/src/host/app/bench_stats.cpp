@@ -39,6 +39,7 @@ struct Site {
     u64 count = 0, bytes = 0;
     uintptr_t frames[kDepth] = {};
 };
+
 Site* gSites = nullptr;
 bool gSitesOn = false;
 pthread_key_t gGuard;
@@ -85,11 +86,13 @@ struct Live {
     u64 size = 0;
     u32 group = 0;
 };
+
 struct Group {
     u64 hash = 0;
     u64 liveBytes = 0, liveBlocks = 0;
     uintptr_t frames[kDepth] = {};
 };
+
 Live* gLive = nullptr;
 Group* gGroups = nullptr;
 bool gLargeOn = false;

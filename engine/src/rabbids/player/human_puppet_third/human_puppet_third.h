@@ -233,12 +233,14 @@ private:
         u32 bone = 0;
         bool autokill = false;
     };
+
     struct FXItem {
         i32 channel = 0;
         std::vector<FXSpawner> spawners;
         std::vector<zd_OBJRef*> spawned;
         bool running = false;
     };
+
     std::array<FXItem, 3> fxItems_;
     User user_;                          // +0x300
     Steering steering_;                  // +0x304 m_Steering

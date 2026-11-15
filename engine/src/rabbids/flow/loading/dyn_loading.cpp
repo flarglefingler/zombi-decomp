@@ -84,14 +84,17 @@ i32 isLoaded(ai::Model* instance, const reflx::zd_MethodParams*) {
     const auto* d = dynamic_cast<const DynLoading*>(instance);
     return d && d->loaded() ? 1 : 0;
 }
+
 i32 isLoading(ai::Model* instance, const reflx::zd_MethodParams*) {
     const auto* d = dynamic_cast<const DynLoading*>(instance);
     return d && d->loading() ? 1 : 0;
 }
+
 i32 execLoadMethod(ai::Model* instance, const reflx::zd_MethodParams*) {
     if (auto* d = dynamic_cast<DynLoading*>(instance)) d->execLoad();
     return 1;
 }
+
 reflx::zd_Method g_methods[] = {
     {"Test_IsLoaded", 0, 0, &isLoaded},
     {"Test_IsLoading", 0, 0, &isLoading},

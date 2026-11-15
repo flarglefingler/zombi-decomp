@@ -24,6 +24,7 @@ public:
     Workers() {
         for (unsigned i = 0; i < kWorkerCount; i++) threads_.emplace_back([this] { run(); });
     }
+
     // (the cache, and with it the workers, is never destroyed)
 
     void submit(std::function<void()> job) {

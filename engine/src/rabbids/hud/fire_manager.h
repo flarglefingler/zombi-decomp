@@ -44,6 +44,7 @@ private:
         FireManager& manager;
         FIRe::FIRe_Interface* iface = nullptr;  // +8
     };
+
     Listener listener_{*this};
     i32 notebookPage_ = 0;        // +0x40
     i32 notebookIsFlipping_ = 0;  // +0x44

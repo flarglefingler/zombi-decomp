@@ -23,6 +23,7 @@ struct zd_ZombiTunning {
         bool cutAnimOnHit = false;
         bool ragdoll = false;
     };
+
     i32 speedCategory = 0;          // +0x00 m_SpeedCategory
     bool radarJammer = false;       // +0x04 m_RadarJammer_Enabled (an int)
     i32 jammerType = 3;             // +0x08 m_JammerType
@@ -75,6 +76,7 @@ struct zd_ZombiTunning {
         i32 type = 0;
         i32 quantity = 0;
     };
+
     std::vector<Item> items;        // +0xE8 m_Items (rabbids::...::ItemData: m_Type, m_Quantity)
     i32 virucidePolicy = 0;         // +0xF8 m_VirucidePolicy
     bool removeFromMusicSystem = false;  // +0xFC

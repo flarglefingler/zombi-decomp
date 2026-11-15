@@ -84,6 +84,7 @@ struct SectorPlacement {
     bool infinite = false, hasVolume = false, byCenter = false;
     WorldBox box;
 };
+
 SectorPlacement placeObject(const SectorSystem& sectors, const ObjectVolume& volume, u32 controlFlags, u8 sectoMask,
                             const std::vector<u16>& exceptions, const core::Mat4& world);
 

@@ -68,6 +68,7 @@ struct zd_PickableValues {
     f32 healRatio = 0;   // m_Pickable_HealRatio (+0x444)
     u32 healProba = 0;   // m_Pickable_HealProba (+0x448), a curve
 };
+
 zd_PickableValues pickableValues(zd_OBJ* model) {
     zd_PickableValues v;
     if (!model) return v;

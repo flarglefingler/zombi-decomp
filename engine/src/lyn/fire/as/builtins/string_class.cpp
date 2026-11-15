@@ -28,6 +28,7 @@ char16_t upper(char16_t c) {
 
     return c;
 }
+
 char16_t lower(char16_t c) {
     if (c >= u'A' && c <= u'Z') return c + 32;
     if ((c >= 0xC0 && c <= 0xDE && c != 0xD7)) return c + 32;

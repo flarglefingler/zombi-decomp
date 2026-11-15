@@ -31,6 +31,7 @@ struct SpriteRecord {
     f32 birth = 0;            // +0x44 f4_Direction1Time.w: written by the pack (0x4EBA80)
     f32 direction2[3] = {};   // +0x48 f4_Direction2
 };
+
 static_assert(sizeof(SpriteRecord) == 0x54);
 
 class SpritePack {

@@ -60,6 +60,7 @@ private:
         i32 txdRank = 0;       // +4 m_TxdRank
         i32 subCount = 0;      // +8 m_TxdSubRankCount
     };
+
     std::array<u32, 9> scoreIncrease_{};  // +0x30 m_ScoreIncreasePerEvents
     u32 minScoreEvolved_ = 0;           // +0x54
     u32 minScoreSuper_ = 0;             // +0x58

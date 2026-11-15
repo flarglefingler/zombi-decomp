@@ -31,6 +31,7 @@ struct PlaceObject {
         u8 id = 0;
         std::span<const u8> data;
     };
+
     std::vector<Filter> filters;
     std::span<const u8> clipActions;  // CLIPACTIONS, raw (stage 3)
 };

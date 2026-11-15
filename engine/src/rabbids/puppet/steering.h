@@ -231,6 +231,7 @@ public:
         if (unbound_ == on) return;
         unbound_ = forceNoDyn_ = onZ_ = on;
     }
+
     bool unbound() const { return unbound_; }
 
     // Set by the puppet's gait (vt+0x1A0; 1 = run; the path following's +0x19C for the zombies):
@@ -261,6 +262,7 @@ private:
         f32 period = 10; // +0x2C (the constructor 0x10282C30)
         f32 phase = 0;   // +0x30
     };
+
     SpeedBlock normal_, run_, climbing_, crawling_, aiming_;
     f32 accel_ = 0, decel_ = 0;             // STEERING_ACCEL_MAX / DECEL_MAX
     bool onZ_ = false;                      // STEERING_ON_Z (+0x14C)

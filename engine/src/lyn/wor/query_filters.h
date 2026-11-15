@@ -40,6 +40,7 @@ private:
     struct Filter {
         u32 id = 0, a = 0, b = 0, c = 0, d = 0;
     };
+
     std::vector<Filter> lists_[5];
 };
 

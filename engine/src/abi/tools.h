@@ -184,6 +184,7 @@ struct zd_ShotRecordInfo {
     i32 order = 0;
     f32 distance = 0;          // a shot's record's, from the weapon's object
 };
+
 struct zd_ShotInfo {
     zd_OBJ* weapon = nullptr;
     bool shot = false;  // false: the press; true: its shot's records
@@ -251,6 +252,7 @@ struct zd_GoreEvent {
         // A hit's wound (rabbids::CharacterVFX 0x10271400, the fields below)
         kWound = 12
     };
+
     i32 kind = kSpawn;
     zd_OBJ* object = nullptr;   // the effect object (an impact's: its copy, or its template moved there)
     u32 objectSerial = 0;       // tool-only identity captured when this event is emitted
@@ -298,6 +300,7 @@ struct zd_DoorState {
         char text[64] = {};      // the callback's current text (m_Text_Lock / m_Text_Unlock, or a timed one)
         char failText[64] = {};  // m_Text_FailUnlock
     };
+
     Lock lockInfo[4];
     i32 fieldBind[2] = {-1, -1};  // D+0x620 / +0x624: its sound-field bind's UID on layers 0 and 1
 
@@ -539,6 +542,7 @@ struct zd_FlowEvent {
         // lists (a 3), area b scanned (a 4); object's spawner given a weapon of type b (a 5)
         // or c of type b (a 6)
     };
+
     i32 kind = 0;
     i32 a = 0, b = 0, c = 0;
     zd_OBJ* object = nullptr;

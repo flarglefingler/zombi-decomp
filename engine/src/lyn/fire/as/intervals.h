@@ -30,6 +30,7 @@ private:
         u32 interval = 0, next = 0;
         std::vector<Value> args;
     };
+
     std::map<u32, Timer> timers_;
     u32 nextId_ = 1;
 };

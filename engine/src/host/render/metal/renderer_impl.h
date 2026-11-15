@@ -170,6 +170,7 @@ struct LightCullUniforms {
     f32 viewport[4];
     u32 counts[4];
 };
+
 constexpr u32 kLightTileSize = 16;
 constexpr u32 kMaxCulledLights = 1024;
 
@@ -846,12 +847,14 @@ struct Renderer::Impl {
         i32 pool = -1;  // its captured cube, valid while that entry's serial is still `serial`
         u32 serial = 0;
     };
+
     std::vector<EnvLight> envLights;
     struct EnvCube {
         id<MTLTexture> texture;  // RenderTargetID_EnvLightCubeTexture: A8R8G8B8, 128², 5 levels
         u64 lastUsed = 0;  // the frame it was last listed (0x4C41B0)
         u32 serial = 0;  // bumped each time it's handed to a light
     };
+
     static constexpr u32 kEnvPoolSize = 10;
     EnvCube envPool[kEnvPoolSize];
     id<MTLTexture> envCaptureLevels[5];  // RenderTargetID_EnvLight: A2R10G10B10 cubes of 128, 64, 32, 16 and 8
@@ -872,6 +875,7 @@ struct Renderer::Impl {
         id<MTLTexture> rgb;
         bool dirty = false;
     };
+
     std::unordered_map<u32, VideoTexture> videoTextures;
     VideoTexture fullScreenVideo;
     std::vector<eve::EventVideoFrame> eventVideoFrames;
@@ -949,6 +953,7 @@ struct Renderer::Impl {
         DrawItem item;
         u32 mode = 0;
     };
+
     std::vector<SfxCaster> shadowSfx;
     id<MTLRenderPipelineState> shadowSfxPass;
 
@@ -966,6 +971,7 @@ struct Renderer::Impl {
         k3d::SectorList sectors;  // its system's object's sectors
         u8 stencil = 0x01;  // its G-buffer draws' stencil, by the .par's draw mask (DrawItem::stencil)
     };
+
     std::unordered_map<const vfx::Emitter*, EmitterGpu> emitterGpu;
 
     // The run-time objects' systems (setRuntimeParticles) and their emitters' constants, made again
@@ -979,10 +985,12 @@ struct Renderer::Impl {
         f32 uv[2];
         u8 color[4];
     };
+
     struct TrailUniforms {
         f32 uv[8];
         f32 color[4];
     };
+
     struct TrailDraw {
         u32 first = 0, count = 0;
         u8 zList = 3;
@@ -990,6 +998,7 @@ struct Renderer::Impl {
         id<MTLTexture> diffuse = nil;
         TrailUniforms uniforms{};
     };
+
     id<MTLBuffer> buildTrails(const Camera& cam, std::vector<TrailVertex>& vertices, std::vector<TrailDraw>& draws);
     struct EffectDraw {
         u32 first = 0, count = 0;
@@ -998,6 +1007,7 @@ struct Renderer::Impl {
         const GpuMaterial* material = nullptr;
         DrawUniforms uniforms{};
     };
+
     id<MTLBuffer> buildEffects(const Camera& cam, std::vector<vfx::ParticleVertex>& vertices,
                                std::vector<EffectDraw>& draws);
 
@@ -1013,6 +1023,7 @@ struct Renderer::Impl {
         id<MTLTexture> diffuse = nil;
         GpuSpriteUniforms uniforms{};
     };
+
     id<MTLBuffer> buildGpuSprites(const Camera& cam, std::vector<k3d::SpriteRecord>& sprites,
                                   std::vector<GpuSpriteDraw>& draws, bool viewFog);
     std::unordered_map<const vfx::Emitter*, EmitterGpu> runtimeEmitterGpu;
@@ -1051,6 +1062,7 @@ struct Renderer::Impl {
         LightBounds bounds;  // omni, spot (0x506800)
         u8 mask;  // the light's light mask
     };
+
     std::vector<LightBounds> lightBounds;  // per light (omni, spot): its bounding volume
     std::vector<ForwardCandidate> viewForward;
     const std::vector<GpuLight>* viewForwardLights = &lights;
@@ -1097,6 +1109,7 @@ struct Renderer::Impl {
         u64 signature = 0, drawnSignature = 0;
         bool drawn = false;  // drawnSignature is a drawn map's
     };
+
     std::vector<ShadowJob> shadowJobs;
 
     // Lights an event track turns (eve/track_list.h, the Ravens Flat disco lights): their axes at load
@@ -1109,6 +1122,7 @@ struct Renderer::Impl {
         f32 bigAlpha = 0, farRadius = 0;
         i64 loops = -1;
     };
+
     std::vector<SpinningLight> spinningLights;
     std::vector<id<MTLTexture>> spotMasks;  // projected textures of shadowed spots (GpuLight.normalAtt.z - 1)
     id<MTLTexture> shadowMaps;
@@ -1160,6 +1174,7 @@ struct Renderer::Impl {
         e.label = @(label);
         return e;
     }
+
     id<MTLComputeCommandEncoder> beginCompute(id<MTLCommandBuffer> cb, const char* label) {
         id<MTLComputeCommandEncoder> e = profiler
                                              ? [cb computeCommandEncoderWithDescriptor:profiler->computePass(label)]
@@ -1168,6 +1183,7 @@ struct Renderer::Impl {
         e.label = @(label);
         return e;
     }
+
     id<MTLBlitCommandEncoder> beginBlit(id<MTLCommandBuffer> cb, const char* label) {
         id<MTLBlitCommandEncoder> e =
             profiler ? [cb blitCommandEncoderWithDescriptor:profiler->blitPass(label)] : [cb blitCommandEncoder];
@@ -1203,6 +1219,7 @@ struct Renderer::Impl {
         f32 modParam[4];
         u32 misc[4];
     };
+
     std::vector<ShaftJob> shaftJobs;
     std::vector<id<MTLTexture>> shaftShapes;  // per job, its light's shape texture (+0xD4) or nil
     std::vector<id<MTLTexture>> shaftMods;  // per job, its light's modulation texture (+0xD8) or nil
@@ -1297,6 +1314,7 @@ struct Renderer::Impl {
     bool viewSees(u32 viewports) const {
         return (viewports & viewRequired) == viewRequired && (viewports & viewExcluded) == 0;
     }
+
     bool viewShown(const DrawItem& d) const { return viewSees(d.viewports); }
 
     // A shadow map's caster: collected from the view being drawn (0x4B4150 runs 0x47DDD0 on the
@@ -1305,6 +1323,7 @@ struct Renderer::Impl {
     bool casterKept(const DrawItem& d, const k3d::SectorView& sectors) const {
         return viewShown(d) && sectorVisible(d, sectors);
     }
+
     bool sectorVisible(const DrawItem& d, const k3d::SectorView& view) const {
         // Tested with the item's world bounds (the mesh box through its matrix, scale included), like
         // the game's box volume test (0xB70D30: the .geo's stored box through the item's matrix); the
@@ -1326,6 +1345,7 @@ struct Renderer::Impl {
         std::vector<u32> hidden;  // its hidden visuals
         std::vector<std::pair<u32, u32>> viewports;  // its visuals' viewport bits, as placed last
     };
+
     std::unordered_map<u32, PlacedObject> placedObjects;
 
     // The scene's omni items carried by a placed hierarchy child (door indicators).
@@ -1348,6 +1368,7 @@ struct Renderer::Impl {
         core::Vec3 rgb;
         f32 multiplier = 0;
     };
+
     std::vector<LightSource> lightSources;
     void staticLightMultiplierSet(size_t index, f32 multiplier);
 
@@ -1358,6 +1379,7 @@ struct Renderer::Impl {
         u32 key = 0;  // the lightmap (an RNM entry's slot 1)
         u32 rnm[2] = {};  // an RNM entry's slots 2 and 3
     };
+
     std::unordered_map<u32, LightmapKeys> viiLightmaps;
 
     // A render instance's lightmap set (0x5297C0): the plain lightmap, or the three RNM maps (all three or none), with
@@ -1366,6 +1388,7 @@ struct Renderer::Impl {
         id<MTLTexture> lightmap = nil;  // plain, or RNM1
         id<MTLTexture> rnm[2] = {nil, nil};  // RNM2, RNM3
     };
+
     LightmapSet lightmapSet(const LightmapKeys& keys, k3d::Assets& assets, DrawUniforms& du);
     u64 placementSeq = 0;  // counts the draws setObjectPlacements has moved (DrawItem::placedAt)
     void setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements);
@@ -1564,6 +1587,7 @@ struct Renderer::Impl {
         f32 model[16];  // the COB object's matrix
         size_t instanceIndex = 0;  // current COB placement; no cached object pointer
     };
+
     std::vector<CollisionMesh> collisionMeshes;
     CollisionMesh dynamicCollisionMesh;  // rebuilt from live shapes only while col_show is enabled
     id<MTLRenderPipelineState> collisionPipeline;
@@ -1624,6 +1648,7 @@ struct Renderer::Impl {
         u8 current = 0;
         bool castsShadow = false;
     };
+
     std::vector<LodGroup> lodGroups;
 
     bool updateLods(core::Vec3 camera, f32 fovY);
@@ -1775,6 +1800,7 @@ struct Renderer::Impl {
         u32 flags = 0;  // LIG +0xA4 now
         bool visible = true;  // its object shows its lights (a scene sun's, setObjectPlacements)
     };
+
     std::vector<SunCandidate> sceneSuns;  // setLights
 
     // sun.mm's SunLightConsts and SunShadowConsts (lighting/deferredLight.metal, include/Shadows.h)
@@ -1783,6 +1809,7 @@ struct Renderer::Impl {
         f32 color[4];
         u32 flags[4];
     };
+
     struct SunShadowConsts {
         f32 toLightSpace[3][4];
         f32 projScale[2][4];
@@ -1808,6 +1835,7 @@ struct Renderer::Impl {
         core::Mat4 viewProj;  // ortho x view, for the casters
         k3d::SectorView sectors;  // its caster collection (0x4B4150)
     };
+
     struct SunState {
         bool drawn = false;  // this frame has a view's sun in the deferred list
         bool shadowed = false;  // ... with its shadow (flag 0x40, 0x4B4950 found a buffer)

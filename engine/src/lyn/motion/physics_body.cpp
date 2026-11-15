@@ -309,6 +309,7 @@ void PhysicsBody::setSleepingLinearVelocity(f32 v) {
     else if (mot::RigidBody* r = rigid())
         r->sleepThresholds[0] = v;  // 0x8801B0 -> 0x87F7F0
 }
+
 void PhysicsBody::setSleepingAngularVelocity(f32 v) {
     // 0x729AD0: in a floating zone only kept (+0xA8)
     if (floatingZone)
@@ -316,6 +317,7 @@ void PhysicsBody::setSleepingAngularVelocity(f32 v) {
     else if (mot::RigidBody* r = rigid())
         r->sleepThresholds[1] = v;  // 0x880190 -> 0x87F6E0
 }
+
 void PhysicsBody::setSleepingStillDuration(f32 t) {
     // 0x729BD0: in a floating zone only kept (+0xAC)
     if (floatingZone)

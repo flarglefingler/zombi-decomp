@@ -61,6 +61,7 @@ f64 sinKernel(f64 r) {
     for (int n = 21; n >= 3; n -= 2) p = 1.0 - p * r2 / (f64(n) * f64(n - 1));
     return r * p;
 }
+
 f64 cosKernel(f64 r) {
     const f64 r2 = r * r;
     f64 p = 1.0;

@@ -27,6 +27,7 @@ struct Stump {
     u32 part, bone;
     i32 body;
 };
+
 constexpr Stump kStumps[] = {
     {0x863D09FC, kRightUpLeg, 4},  // RightLeg
     {0x060DF401, kLeftUpLeg, 3},   // LeftLeg

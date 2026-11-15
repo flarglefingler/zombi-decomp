@@ -479,6 +479,7 @@ public:
         ragdoll283_ = b283;
         ragdollUsed_ = b284;
     }
+
     bool ragdollUsed() const { return ragdollUsed_; }  // +0x284
 
     // +0x284 alone (behaviour 9, the corpses, a scripted phase's m_Ragdoll)

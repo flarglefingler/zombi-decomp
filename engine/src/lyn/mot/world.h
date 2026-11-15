@@ -85,6 +85,7 @@ public:
     struct SerialLess {
         bool operator()(const Body* a, const Body* b) const;
     };
+
     const std::set<Body*, SerialLess>& ccdBodies() const { return ccdBodies_; }
 
     BroadPhase& broadPhase() { return broadphase_; }

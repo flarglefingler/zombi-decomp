@@ -83,6 +83,7 @@ private:
         std::array<u32, 44> byMat{};  // m_SfxByMat
         u32 byDefault = 0;            // m_SfxDefault (+0x160)
     };
+
     static WeaponSFX tableRead(const reflx::View& table);
 
     // 0x1028E610: the material's template (0..43), else the table's default, else the generic
@@ -111,6 +112,7 @@ private:
         i32 type = 0;   // m_SFXType
         u32 object = 0; // m_SFXObject
     };
+
     std::vector<Template> templates_;  // +0x8A8 m_SFXTemplates
     i32 count_ = 0;                  // +0x8B8
     std::vector<zd_OBJRef*> list_;   // +0x8BC

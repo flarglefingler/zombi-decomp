@@ -216,6 +216,7 @@ private:
         HumanPuppetFPS* puppet = nullptr;
         void zd_ObjectPassEnd() override { puppet->objectPassEnd(); }
     };
+
     void objectPassEnd();
     User user_;  // +0x300
 
@@ -333,6 +334,7 @@ private:
         f32 radius = 0;
         core::Vec3 centre;
     };
+
     Zdm head_{1, 0.35f, {0, 0, 1.4f}}, torso_{2, 0.35f, {0, 0, 0.9f}}, feet_{0, 0.4f, {0, 0, 0.4f}};
 
     // The crouch (+0x6D0..+0x6D3, +0x72C; the constructor 0x10073C30: applied 0, can stand 1)
@@ -353,15 +355,18 @@ private:
         f32 delayMin = 0;    // DelayToReplace_Min
         f32 delayMax = 0;    // DelayToReplace_Max
     };
+
     struct IdleForcedLaunch {  // rabbids::GenericActionForcedLaunchs: coming from `from`, after `delay`
         i32 from = -1;       // anim
         f32 delay = 0;
     };
+
     struct IdleVariations {
         i32 replaced = -1;                       // AnimToReplace
         std::vector<IdleVariation> variations;   // AnimVariation
         std::vector<IdleForcedLaunch> forced;    // ForcedLaunchAnims
     };
+
     std::vector<IdleVariations> idleVariations_;
     f32 variationTimer_ = 0;  // +0x828: the seconds until the armed variation plays
     bool foleyDone_ = true;  // +0x7BC

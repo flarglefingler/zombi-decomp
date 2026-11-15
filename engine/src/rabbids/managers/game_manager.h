@@ -244,6 +244,7 @@ private:
         std::vector<i32> proficiencyItems;                // +0x00 m_ProficiencyItems: the weapon types
         std::array<zd_WeaponModifiers, 5> modifiersByLevel;  // +0x10 m_ModifiersByLevel
     };
+
     std::array<zd_MTH_tt_Curve*, 6> xpWeaponsPerLevel_{};  // +0xFC m_XP_WeaponsPerLevel
     std::array<WeaponTweaks, 6> xpWeaponsModifierPerLevel_;  // +0x12C m_XP_WeaponsModifierPerLevel
     u32 xpVersusWeaponLevel_ = 0;                          // +0x3E4 m_XP_VersusWeaponLevel

@@ -26,6 +26,7 @@ public:
         vsync_ = vsync;
         presentationDirty_ = true;
     }
+
     void zd_ModesSet(std::vector<std::pair<u32, u32>> modes) { modes_ = std::move(modes); }
     f32 gamma() const { return gamma_; }
     bool presentationTake(u32& width, u32& height, bool& fullscreen, bool& vsync) {
@@ -38,6 +39,7 @@ public:
 
         return true;
     }
+
     bool quitRequested() const { return quitRequested_; }
 
 private:

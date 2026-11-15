@@ -22,6 +22,7 @@ struct InverseDelay {
     bool inverse = false;
     f32 delay = 0;
 };
+
 const InverseDelay* inverseDelay(const reflx::zd_MethodParams* p) {
     const reflx::View* v = methodParams(p);
     const ai::Trigger* t = ai::Trigger::from(p);

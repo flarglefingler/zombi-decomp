@@ -34,14 +34,17 @@ i32 stop(ai::Model* m, const reflx::zd_MethodParams*) {
     if (auto* w = dynamic_cast<WeatherManager*>(m)) w->stateSet(0);  // 0x102B7F50 -> 0x102B8510
     return 0;
 }
+
 i32 light(ai::Model* m, const reflx::zd_MethodParams*) {
     if (auto* w = dynamic_cast<WeatherManager*>(m)) w->stateSet(1);  // 0x102B7F20 -> 0x102B84C0
     return 0;
 }
+
 i32 heavy(ai::Model* m, const reflx::zd_MethodParams*) {
     if (auto* w = dynamic_cast<WeatherManager*>(m)) w->stateSet(2);  // 0x102B7EF0 -> 0x102B8470
     return 0;
 }
+
 i32 isRaining(ai::Model* m, const reflx::zd_MethodParams*) {
     const auto* w = dynamic_cast<WeatherManager*>(m);
     return w && w->state() > 0 ? 1 : 0;  // 0x102B9210

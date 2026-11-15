@@ -36,6 +36,7 @@ enum class BlendMode : u8 {
     Alpha = 12,
     Erase = 13,
 };
+
 BlendMode blendModeOf(u8 swfBlendMode);
 
 struct DrawState {

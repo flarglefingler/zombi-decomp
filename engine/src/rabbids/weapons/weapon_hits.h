@@ -31,6 +31,7 @@ struct zd_WeaponHit {
     std::vector<zd_PafBodyPart> parts;           // +8: +0xC the array, +0x10 the count
     std::vector<zd_HitEnvironment> environment;  // +0x18: +0x1C the array, +0x20 the count
 };
+
 using zd_WeaponHits = std::vector<zd_WeaponHit>;
 
 // 0x1001AF10, else 0x10140E70's +0xBC: the entity a hit's object is, or whose puppet it is

@@ -33,18 +33,21 @@ struct Reader {
         if (p + 1 > d.size()) return ok = false, 0;
         return d[p++];
     }
+
     u16 u16_() {
         if (p + 2 > d.size()) return ok = false, 0;
         const u16 v = u16(d[p] | d[p + 1] << 8);
         p += 2;
         return v;
     }
+
     u32 u32_() {
         if (p + 4 > d.size()) return ok = false, 0;
         const u32 v = u32(d[p]) | u32(d[p + 1]) << 8 | u32(d[p + 2]) << 16 | u32(d[p + 3]) << 24;
         p += 4;
         return v;
     }
+
     std::string cstr() {
         size_t e = p;
         while (e < d.size() && d[e]) e++;

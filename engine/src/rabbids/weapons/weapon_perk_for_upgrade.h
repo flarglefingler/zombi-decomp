@@ -25,6 +25,7 @@ struct WeaponPerkForUpdagrade {
         bool isActivate = false;
         std::string originalName, withPerkName, bonusPerkName;
     };
+
     struct Entry {
         u32 canHave = 0;        // m_<perk>_CanHave (an enum, 0 or 1 in the data)
         bool onWeapon = false;  // m_PerkUpgrade_<perk>_IsOnWeapon

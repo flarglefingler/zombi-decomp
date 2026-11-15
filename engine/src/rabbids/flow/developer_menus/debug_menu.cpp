@@ -16,6 +16,7 @@ CheatModes* modes() {
     Universe* universe = Universe::instance();
     return universe ? &universe->cheats() : nullptr;
 }
+
 const char* onOff(bool on) { return on ? "On" : "Off"; }
 
 // 0x101220E0: the difficulty's name

@@ -110,6 +110,7 @@ private:
         i32 icon = 0, level = 0, last = 0;
         bool operator==(const ScannerShown&) const = default;
     };
+
     struct ScannerLine {
         bool shown = false;
         i32 index = 0;
@@ -118,6 +119,7 @@ private:
         bool flag = false;
         bool operator==(const ScannerLine&) const = default;
     };
+
     ScannerShown scanner_;   // +0xB8 (the strings copied, where the DLL keeps their pointers)
     bool scannerSent_ = false;
     ScannerLine line_;       // +0xD8

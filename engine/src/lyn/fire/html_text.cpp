@@ -130,11 +130,13 @@ public:
         fresh_ = true;
         ended_ = false;
     }
+
     void breakLine(const TextFormat& f) {
         paragraphs_.push_back({{}, f});
         fresh_ = false;  // a <br> line exists even when it stays empty
         ended_ = false;
     }
+
     void endParagraph() { ended_ = true; }
     void text(const std::u32string& s, const TextFormat& f) {
         if (s.empty()) return;
@@ -146,6 +148,7 @@ public:
             p.runs.push_back({s, f});
         fresh_ = false;
     }
+
     std::vector<TextParagraph> take() { return std::move(paragraphs_); }
 
 private:

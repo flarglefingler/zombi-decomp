@@ -143,6 +143,7 @@ void DRCManager::appsInit() {
         u32 player;
         const char* name;
     };
+
     static constexpr Made kMade[] = {
         {kAllItems, 2, "dps_application_backpack_all_items"},
         {kHack, 4, "dps_application_hack"},

@@ -44,6 +44,7 @@ public:
         f32 keyedGrace = 0;      // +0x94: seconds a keyed probe outlives its last sound (on the grace list)
         u32 keyedGraceMax = 0;   // +0x98: entries the grace list takes
     };
+
     struct Probe {
         u32 state = 1;  // 0x5CE550's states 1..6 (+0x00)
         f32 timer = 0;  // +0x04

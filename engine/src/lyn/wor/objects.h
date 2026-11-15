@@ -497,6 +497,7 @@ private:
         obj::GameObject* object;
         bool applied;  // applied at the pass's start, or made during it
     };
+
     std::vector<std::vector<PassEntry>> passLists_;
 
     // The per-kind lists of the objects' modifiers (object_lists.h), and what the sweeps build into: kept between
@@ -517,6 +518,7 @@ private:
         bool visiting = false;
         std::optional<core::Mat4> world;
     };
+
     mutable std::vector<HierarchySlot> hierarchySlots_;
     mutable u32 hierarchyStamp_ = 0;
     struct ChildPlacement {
@@ -524,6 +526,7 @@ private:
         core::Mat4 world;
         k3d::SectorList sectors;
     };
+
     mutable std::vector<ChildPlacement> childPlacements_;  // by placed index
     std::vector<k3d::ObjectPlacement> gone_;  // the level objects destroyed: their scene draws, hidden
     const std::vector<k3d::SceneAiObject>* placed_ = nullptr;

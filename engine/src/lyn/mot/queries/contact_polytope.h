@@ -22,6 +22,7 @@ struct BoxFace {
     V4 sides[4];
     u32 count = 0;
 };
+
 BoxFace boxFace(V4 p, V4 he);
 
 // A face plane from a unit normal and its offset on the box: Σ he·n², the products (n·he)·n summed

@@ -33,6 +33,7 @@ struct MultiPlayer {
         u32 key = 0;          // 0: an empty slot (nothing plays)
         u32 type = 0;         // SLib type
     };
+
     std::vector<Child> children;
 
     // Switch: the child for a variable value (0x5EB9F0: the first slot with that value), -1
@@ -54,6 +55,7 @@ struct SwitchVariables {
         std::vector<u8> values;       // +8: the allowed values; values[0] is the default
         std::vector<std::string> valueNames;
     };
+
     std::vector<Variable> variables;
 
     const Variable* find(u32 id) const;  // 0x5D70C0
@@ -70,6 +72,7 @@ struct Bank {
         u32 key = 0;
         u32 type = 0;  // SLib type; 0 = empty
     };
+
     std::vector<Item> items;
 };
 

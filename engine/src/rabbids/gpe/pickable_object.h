@@ -120,6 +120,7 @@ private:
         i64 instance = -1;
         i32 level = -1;
     };
+
     Layer group33_[10], group34_[10], third_[10];
     zd_MDF* visual_ = nullptr;  // +0x4B0
     bool shown34_ = false;      // +0x620

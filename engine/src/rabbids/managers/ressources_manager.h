@@ -187,6 +187,7 @@ private:
     struct LocalSetup {
         i32 mapId = 0, qtyMin = 0, qtyMax = 0;
     };
+
     std::vector<LocalSetup> localQtyRange_;             // +0xAC m_local_qty_range
     bool debugMode_ = false;                            // +0xBC m_debug_mode
     i32 debugLocalMap_ = 0;                             // +0xC0 m_debug_localMap

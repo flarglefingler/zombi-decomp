@@ -83,6 +83,7 @@ struct FunctionCode {
         u8 reg = 0;  // 0: a named local
         std::string name;
     };
+
     std::vector<Param> params;
     std::span<const u8> code;
 

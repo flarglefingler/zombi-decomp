@@ -54,6 +54,7 @@ public:
         u8 triggered = 0;
         u32 enumKey = 0;
     };
+
     void restore(const std::vector<Record>& records);
     std::vector<Record> capture() const;  // 0x102F1E40: only templates 1 and 2, count truncated to a byte
 
@@ -67,6 +68,7 @@ private:
         u32 triggered = 0;        // +0x14 m_nbTriggered
         bool canBeTriggered = true;  // +0x18 m_canBeTriggered
     };
+
     std::vector<Tutorial> tutorials_;  // +0x34 m_tutorialList (+0x38 data, +0x3C count)
     bool restored_ = false;            // +0x44
     f32 duration_ = -1.0f;             // +0x48

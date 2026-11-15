@@ -22,6 +22,7 @@ APPDigicode::APPDigicode(const reflx::View& values) : DRCApplication(values) {
     for (size_t i = 0; i < numbers_.size(); ++i)
         numbers_[i] = std::make_unique<zd_HudElement>("dps_digicode_number_" + std::to_string(i), 1);
 }
+
 APPDigicode::~APPDigicode() = default;
 
 void APPDigicode::zd_Reset() {

@@ -68,6 +68,7 @@ public:
         u32 modifier = 0;
         vfx::Emitter* emitter = nullptr;
     };
+
     std::optional<SubFx> subFx(u32 token) const;
 
     // VIS_MaterialGet's .mat pointers, for STR_MaterialSet: the visual modifier's handle
@@ -79,6 +80,7 @@ private:
         u32 ownerSerial = 0;
         obj::Modifier* pointer = nullptr;
     };
+
     u32 nextToken();
 
     wor::Objects& world_;

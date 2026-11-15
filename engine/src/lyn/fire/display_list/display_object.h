@@ -66,6 +66,7 @@ public:
         matrix_.tx = tx;
         matrix_.ty = ty;
     }
+
     void setColorTransform(const ColorTransform& c) { colorTransform_ = c; }
     void setVisible(bool v) { visible_ = v; }
 
@@ -86,6 +87,7 @@ public:
         parent_ = parent;
         depth_ = depth;
     }
+
     void setName(const std::string& name) { name_ = name; }
     void setRatio(u16 r) { ratio_ = r; }
     void setClipDepth(u16 d) { clipDepth_ = d; }

@@ -113,6 +113,7 @@ public:
     void setGravityDisabled(bool on) {
         if (bool(flags6E & IgnoresGravity) != on) flags6E ^= IgnoresGravity;
     }
+
     bool gravityDisabled() const { return flags6E & IgnoresGravity; }
 
     // The ORs of the entries' filters into the proxy, the detection flag and +0x6E bit 0 (the tail

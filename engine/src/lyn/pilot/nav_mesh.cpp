@@ -16,6 +16,7 @@ u64 readU64(res::Reader& r) {
     const u64 lo = r.readU32();
     return lo | (u64(r.readU32()) << 32);
 }
+
 bool readBool(res::Reader& r) { return r.readU32() != 0; }
 Vec4 readVec3(res::Reader& r) {
     Vec4 v;

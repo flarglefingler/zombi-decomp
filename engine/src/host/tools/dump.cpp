@@ -140,6 +140,7 @@ static int checkMaterials(const big::Library& lib) {
     struct ClassCensus {
         size_t layers = 0, materials = 0, base = 0, later = 0, followed = 0;
     };
+
     std::map<std::string, ClassCensus> census;
     std::vector<std::string> unregistered;
     for (const auto& archive : lib.archives()) {

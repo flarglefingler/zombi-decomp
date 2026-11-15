@@ -25,6 +25,7 @@ public:
         // +8 au_TransitionIdx: the transition (an index into the transitions) to each entry
         std::vector<u32> transitionIdx;
     };
+
     struct Transition {
         u16 userCount = 0;       // +0 u_UserCount (how many entry pairs use it; not read at run time)
         u16 transitionMode = 0;  // +2 u_TransitionMode (version 6 on): 1 holds the old sound to come back to

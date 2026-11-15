@@ -236,6 +236,7 @@ bool FirePass::prepare() {
         fire::BlendMode blend;
         bool mask;
     };
+
     static const Wanted kWanted[] = {
         {fire::VertexFormat::XYUV, false, fire::BlendMode::Normal, false},
         {fire::VertexFormat::XYUV, true, fire::BlendMode::Normal, false},

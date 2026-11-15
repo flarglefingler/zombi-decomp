@@ -78,6 +78,7 @@ public:
         f32 radius = 0, halfLength = 0, length = 0;
         i32 hits = 0;
     };
+
     const zd_Sweep& zd_lastSweep() const { return lastSweep_; }
     u32 entitiesThisShot() const { return entitiesThisShot_; }  // +0x788
 

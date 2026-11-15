@@ -77,6 +77,7 @@ public:
         size_t size = 0;
         bool writable = true;
     };
+
     Address popAddress() { return pop(); }
     u32 popWord();
     f32 popFloat();
@@ -152,6 +153,7 @@ private:
         bool wide = false;
         std::optional<i32> strIndex;
     };
+
     std::unordered_map<u32, StringRef> stringRefs_;
     std::map<std::pair<const u8*, i32>, u32> stringTokens_;
     u32 nextStringRef_ = 0xE0000000u;
@@ -168,6 +170,7 @@ private:
         size_t resumeWord = 0;
         unsigned depth = 0;
     };
+
     std::vector<SuspendedProcedure> suspendedProcedures_;
     size_t frameBase_ = 0;
     std::optional<size_t> pendingCallBase_;

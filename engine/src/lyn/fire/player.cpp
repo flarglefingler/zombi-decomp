@@ -59,6 +59,7 @@ struct Player::Host : as::Host {
         if (!fsCommand2Fixed(id, answer)) rt.error("fscommand2 %s isn't implemented", command.c_str());
         return as::Value(answer);
     }
+
     const TextLayout& layout(const TextField& field) override { return player.layout(field); }
     as::Value localize(as::Runtime& rt, as::Args args) override {
         if (core::debugTraces().fireLocalize) {
@@ -74,12 +75,14 @@ struct Player::Host : as::Host {
 
         return text ? as::Value(*text) : as::Value();
     }
+
     bool pointerInto(const DisplayObject& d, i32& x, i32& y) override { return player.pointerInto(d, x, y); }
     void dpsRegister(const std::string& name, DisplayObject& d) override { player.dps_.registerObject(name, d); }
     void dpsUnregister(DisplayObject& d) override {
         player.dps_.forget(d);  // 0xAC34D0: clear the entry's object and its back link
         d.dpsUnlink();
     }
+
     Player& player;
 };
 

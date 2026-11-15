@@ -41,6 +41,7 @@ int motionIgnoreCensus(const big::Library& lib) {
         u64 mask = 0;
         size_t shapes = 0;
     };
+
     std::vector<Reached> reached;
     std::map<std::string, size_t> asks;               // by body type and mask
     std::map<std::string, std::set<std::string>> files;  // the files by their kind of body

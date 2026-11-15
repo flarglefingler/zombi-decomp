@@ -70,6 +70,7 @@ void Puppet::puppetReset() {
         i32 index, parent;
         bool random;
     };
+
     const E entries[] = {
         {8, 6, true},   {9, 6, true},   {14, 6, true},  {15, 6, true},  {16, 6, false}, {41, 6, false}, {43, 6, false},
         {17, 6, false}, {10, 0, true},  {11, 0, true},  {12, 0, true},  {13, 0, false}, {24, 0, true},  {25, 0, true},

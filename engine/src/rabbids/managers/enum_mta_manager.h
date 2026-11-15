@@ -37,6 +37,7 @@ private:
         zd_MaterialRef material;
         i32 dependancy = 0;
     };
+
     std::vector<MtaId> mtas_;
 };
 

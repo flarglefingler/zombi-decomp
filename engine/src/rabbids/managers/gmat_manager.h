@@ -82,6 +82,7 @@ private:
         i32 materialType = 0;                   // m_MatType
         zd_MTH_tt_Curve* distanceBySpeed = nullptr;  // m_DistanceBySpeed
     };
+
     std::vector<AudioStimulus> audioStimuli_;   // +0x108: m_AudioStimulusData
 };
 

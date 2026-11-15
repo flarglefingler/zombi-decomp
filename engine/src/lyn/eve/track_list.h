@@ -126,6 +126,7 @@ struct EventCameraValue {
     u32 translationSplineType = 0;
     std::vector<core::Vec3> translationControls;
 };
+
 std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, const EventCueRef& cue);
 
 std::optional<EventTimeline> parseEventTimeline(const res::Resource& trackList);

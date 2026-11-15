@@ -53,6 +53,7 @@ private:
         size_t bits = 0;                              // the key bits
         size_t first[3] = {}, keys[3] = {}, last[3] = {};  // rotations, translations, scales
     };
+
     bool frameLocate(f32 time, Frame& f) const;
     u32 keyBit(const Frame& f, u32 channel, u32 p) const;
     u32 keyCount(const Frame& f, u32 channel) const;

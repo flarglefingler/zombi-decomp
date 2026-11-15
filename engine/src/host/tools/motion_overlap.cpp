@@ -250,6 +250,7 @@ int motionMprSweep() {
         const char* name;
         int a, b;
     };
+
     const Kind kinds[] = {
         {"box-capsule", 0, 1}, {"box-hull", 0, 3}, {"capsule-hull", 1, 3}, {"sphere-hull", 2, 3}, {"hull-hull", 3, 3}};
     auto shapeOf = [&](int which, int i) -> const mot::Shape* {

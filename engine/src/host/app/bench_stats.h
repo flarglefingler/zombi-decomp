@@ -44,6 +44,7 @@ struct AllocCounts {
     u64 allocs = 0, frees = 0, reallocs = 0, bytes = 0;
     u64 mainAllocs = 0, mainFrees = 0, mainBytes = 0;
 };
+
 void startAllocCounting(bool sites);
 void resetAllocCounts();
 AllocCounts allocCounts();

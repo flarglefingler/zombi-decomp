@@ -46,9 +46,11 @@ inline V4 sqrt4(V4 a) { return {std::sqrt(a.x), std::sqrt(a.y), std::sqrt(a.z), 
 inline V4 min4(V4 a, V4 b) {
     return {a.x < b.x ? a.x : b.x, a.y < b.y ? a.y : b.y, a.z < b.z ? a.z : b.z, a.w < b.w ? a.w : b.w};
 }
+
 inline V4 max4(V4 a, V4 b) {
     return {a.x > b.x ? a.x : b.x, a.y > b.y ? a.y : b.y, a.z > b.z ? a.z : b.z, a.w > b.w ? a.w : b.w};
 }
+
 inline V4 abs4(V4 a) { return {std::fabs(a.x), std::fabs(a.y), std::fabs(a.z), std::fabs(a.w)}; }  // ANDPS 0x7FFFFFFF
 
 // a × b as the library forms it: a.yzx · b.zxy − a.zxy · b.yzx (lane x: a.y·b.z − a.z·b.y). Every

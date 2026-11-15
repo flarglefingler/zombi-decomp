@@ -11,6 +11,7 @@ namespace {
 int compareFullKey(const void* a, const void* b) {
     return int(static_cast<const Contact*>(a)->key - static_cast<const Contact*>(b)->key);
 }
+
 int comparePatch(const void* a, const void* b) {
     return int(u32(static_cast<const Contact*>(a)->key & 0xFFFF) - u32(static_cast<const Contact*>(b)->key & 0xFFFF));
 }

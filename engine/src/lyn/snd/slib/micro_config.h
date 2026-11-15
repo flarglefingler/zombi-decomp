@@ -29,6 +29,7 @@ struct MicroDef {
         u32 volumeDistance = 0;       // +0x10
         u32 filterDistance = 0;       // +0x14
     };
+
     bool hasAngleInsert = false;
     AngleInsert angleInsert;
 };

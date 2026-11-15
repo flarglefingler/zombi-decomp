@@ -383,6 +383,7 @@ protected:
         ai::Model* owner;
         DeathCallback callback;
     };
+
     std::vector<DeathDelegate> deathCallbacks_;
     f32 burnDurationAfterDeath_ = 0; // +0x23C m_BurnDurationAfterDeath
     f32 burnDamageTimer_ = 0;        // +0x244 m_BurnDamageTimer

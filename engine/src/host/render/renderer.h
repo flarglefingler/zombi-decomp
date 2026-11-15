@@ -289,6 +289,7 @@ public:
         // sets of what the encoder already had in that slot (a state cache would skip them)
         u64 pipelineRedundant = 0, depthStencilRedundant = 0, textureRedundant = 0, bufferRedundant = 0;
     };
+
     void enableDrawCounters();
 
     // ZD_PROFILE's averages start over (its table then covers the measured frames only)
@@ -306,6 +307,7 @@ public:
         u64 targetBytes = 0;  // all the render targets
         std::vector<std::pair<std::string, u64>> targets;  // each target's name and size
     };
+
     ResourceStats resourceStats() const;
 
     static constexpr u32 kColorFormat = 80;  // MTLPixelFormatBGRA8Unorm

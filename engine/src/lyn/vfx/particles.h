@@ -250,6 +250,7 @@ private:
         std::shared_ptr<const ParticleVolumeData> data;  // the item's box; null for a .par that can't be read
         bool prepared = false;        // the item's box is in the volume object
     };
+
     std::vector<Prepared> prepared_;
     bool attached_ = false;
     f32 carry_ = 0;

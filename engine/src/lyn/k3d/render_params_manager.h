@@ -100,6 +100,7 @@ public:
         std::array<f32, kGroups> strength{};  // +0x24 + g * 4: the group's coverage (the blend's strength)
         std::vector<Share> shares;
     };
+
     struct View {
         std::array<Fade, kGroups> fades{};
         Composite composite;

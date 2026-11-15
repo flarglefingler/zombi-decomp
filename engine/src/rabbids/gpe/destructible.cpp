@@ -54,6 +54,7 @@ struct Hit {
     zd_OBJ* object = nullptr;
     core::Vec3 normal, position;
 };
+
 Hit castDown(zd_OBJ* ignore, core::Vec3 from, core::Vec3 delta) {
     physics::Interface& phys = *g_physics_Interface;
     physics::zd_QueryParams* params = phys.zd_QueryParamsNew();  // vt+0xF4
@@ -593,19 +594,24 @@ i32 destroy(ai::Model* m, const reflx::zd_MethodParams* p) {
     const reflx::View* v = methodParams(p);
     return v ? static_cast<GPE_Destructible_Gen*>(m)->scriptDestroy(*v) : 1;
 }
+
 i32 stopText(ai::Model* m, const reflx::zd_MethodParams*) {
     static_cast<GPE_Destructible_Gen*>(m)->stopText();
     return 0;
 }
+
 i32 testDestroy(ai::Model* m, const reflx::zd_MethodParams*) {
     return static_cast<GPE_Destructible_Gen*>(m)->destroyed() ? 1 : 0;
 }
+
 i32 testNotDestroy(ai::Model* m, const reflx::zd_MethodParams*) {
     return static_cast<GPE_Destructible_Gen*>(m)->destroyed() ? 0 : 1;
 }
+
 i32 testPaf(ai::Model* m, const reflx::zd_MethodParams*) {
     return static_cast<GPE_Destructible_Gen*>(m)->takePaf() ? 1 : 0;
 }
+
 i32 testThreshold(ai::Model* m, const reflx::zd_MethodParams* p) {
     // rabbids::GPE_Destructible_Gen::TriggerPafThreshold {m_Threshold, m_InvertResult}; 0 without
     const reflx::View* v = methodParams(p);

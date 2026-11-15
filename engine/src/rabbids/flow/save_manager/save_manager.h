@@ -43,6 +43,7 @@ public:
         std::vector<QuestItemLost> lostItems;
         QuestItem backpack;
     };
+
     explicit SaveManager(const reflx::View& values);
 
     void init();                          // 0x101BCE60
@@ -67,6 +68,7 @@ public:
         bool fullscreen = true, vsync = false;
         i32 languageText = 0, languageAudio = 0;
     };
+
     const Running& running() const { return running_; }
 
     // The live options as 0x1018E1A0 compares them (the menu's snapshot, 0x101AAA30)
@@ -124,6 +126,7 @@ public:
         u32 deaths = 0, score = 0;
         i32 year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0;
     };
+
     SlotInfo slotInfo(u32 slot) const;      // 0x101BCD90: ProfileInfo for the front-end slot list
     bool survivorMode() const { return survivorMode_; }  // 0x101BD280
     bool casual() const { return casual_; }              // 0x101BD080
@@ -180,6 +183,7 @@ public:
     struct ZombieItem {
         i32 type = -1, count = 0;
     };
+
     struct LastZombie {
         i32 map = 0, backpackLevel = 0;
         core::Vec3 position{};
@@ -223,11 +227,13 @@ public:
         bool complete = false;
         std::vector<u8> details;
     };
+
     struct DoorRecord {
         i32 state = 0;
         u32 unlockedBlockers = 0;
         i32 digicodeUnlockNumber = -1;
     };
+
     void sequencerWrite(u32 key, const SequencerRecord& record);   // 0x101C0190
     std::optional<SequencerRecord> sequencerRead(u32 key) const;  // 0x101BE640
     void doorWrite(u32 key, const DoorRecord& record);           // 0x101BFB20
@@ -319,6 +325,7 @@ private:
         std::vector<std::pair<u32, u32>> scanners;
         std::vector<std::pair<u32, u32>> hordes;
     };
+
     i32 currentMap() const;              // 0x101BCC80, GF+0xA8
     World* currentWorld();
     const World* currentWorld() const;
@@ -347,6 +354,7 @@ private:
         std::vector<u8> payload;
         std::vector<u8>* destination = nullptr;
     };
+
     void queue(Job::Kind kind, i32 id, const char* name = "", std::vector<u8>* buffer = nullptr);
     void queueGlobalWrite(i32 firstId);
 
@@ -361,6 +369,7 @@ private:
     struct Ressource {
         i32 qty = 0, type = -1, mapId = 0, area = 0;
     };
+
     std::vector<Ressource> ressources_;
     bool deeLettersUnlocked_ = false;  // RessourceDistribution +0x10
     std::vector<i32> scannedHubs_;

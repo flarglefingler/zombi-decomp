@@ -36,6 +36,7 @@ struct NavLink {
         Vec4 p1;                // +0x10: a segment link's second point (0 for a point link)
         u32 tri = kNoTriangle;  // +0xC0
     };
+
     u64 id = 0;           // +0: the Pilot id (the meshes' indices and the geometry's CRC32)
     u32 typeLo = 0;       // +8
     u32 typeHi = 0;       // +0xC
@@ -78,6 +79,7 @@ private:
         std::unordered_map<u16, std::vector<NavLink*>> departures;  // +0x10
         std::unordered_map<u16, std::vector<NavLink*>> all;         // +0x24
     };
+
     void detach(NavLink* link);  // 0x41D4A0: off the triangles' lists, order kept
 
     std::map<u64, std::unique_ptr<NavLink>> links_;                      // +0x34

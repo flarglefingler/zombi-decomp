@@ -21,6 +21,7 @@ public:
         system_ = system;
         if (system_) system_->mixer().setMasterGain(outputMuted_ ? 0.0f : outputGain_);
     }
+
     System* system() const { return system_; }
 
     // --- slib::ai ---
@@ -46,6 +47,7 @@ public:
     bool zd_SoundSignalTest(u32 trackMask, i32 id) override {
         return system_ && system_->signalTest(trackMask, u32(id));
     }  // 0xC32380
+
     void zd_ListenerPositionSet(u32 listener, const core::Vec3* position) override;     // 0xC333E0
     void zd_ListenerObjectSet(u32 listener, zd_OBJ* object) override;                   // 0xC333C0
     void zd_EnvironmentListenerSet(zd_OBJ* object) override { environmentListener_ = object; }  // 0xC337B0
@@ -54,6 +56,7 @@ public:
         outputMuted_ = mute;
         if (system_) system_->mixer().setMasterGain(outputMuted_ ? 0.0f : outputGain_);
     }
+
     void zd_OutputVolumeSet(f32 linear) override {
         outputGain_ = std::clamp(linear, 0.0f, 1.0f);
         if (system_) system_->mixer().setMasterGain(outputMuted_ ? 0.0f : outputGain_);
@@ -87,6 +90,7 @@ private:
         core::Vec3 position{};
         bool positionFixed = false;
     };
+
     zd_Listener listeners_[16];
     zd_OBJ* environmentListener_ = nullptr;
 
@@ -97,6 +101,7 @@ private:
         zd_OBJRef* object;
         u32 bone;  // the bone its position follows (0xFF: the object), 0x5D5700's +0x90
     };
+
     std::vector<Following> following_;
     std::vector<System::InstanceId> started_;
 };

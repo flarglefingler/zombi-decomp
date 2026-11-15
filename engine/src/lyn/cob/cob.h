@@ -34,6 +34,7 @@ struct CobFile {
     u16 type = 0;       // cob+0x3C mu16_Cob_Type: DYN only collides with type 0
     u32 crossable = 0;  // cob+0x40 mu32_Crossable: a DYN whose mask shares a bit goes through
 };
+
 CobFile parseCob(const res::Resource& resource);  // throws core::LoadError
 
 // A collision mesh: the parts of the .geo (K3D_geometric) that collision reads.
@@ -50,6 +51,7 @@ struct Geometry {
         std::vector<core::Vec3> normals;
         mutable std::vector<u8> snapped;
     };
+
     std::vector<Element> elements;
     std::vector<u32> firstTriangle;  // per element, the global index of its first triangle
     u32 triangleCount = 0;           // 0x512040
@@ -76,6 +78,7 @@ struct Geometry {
         u32 tri[3] = {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF};
         u16 elem[3] = {0xFFFF, 0xFFFF, 0xFFFF};
     };
+
     const std::vector<std::vector<Adjacent>>& adjacency() const;
 
 private:

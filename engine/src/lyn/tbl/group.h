@@ -18,6 +18,7 @@ struct Group {
         u32 key = 0;  // .obj
         u16 id = 0;   // the reference's role
     };
+
     std::vector<Object> objects;
 
     // The position of the object with this id, or -1 (0x6A1130).

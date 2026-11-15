@@ -20,6 +20,7 @@ public:
         b2_ = b2;
         soundItem_ = soundItem;
     }
+
     // (exit 0x1000E720: with b2, as the grab and the finishing blow set it, nothing)
 };
 

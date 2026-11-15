@@ -38,6 +38,7 @@ private:
         SceneMix::Group::AuxSend value;
         u32 priority = 0;
     };
+
     std::unordered_map<u32, Send> sends_;
     std::optional<SceneMix::ReverbPreset> candidate_, current_, next_;
     SceneMix::ReverbPreset output_;

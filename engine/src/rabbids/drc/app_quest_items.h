@@ -167,6 +167,7 @@ private:
         u32 zone = 0x80; // +4
         std::unique_ptr<zd_HudElement> element;  // +8 dps_quest_slot_<index>
     };
+
     std::vector<Slot> slots_;                // +0x194 (19)
     u32 closeZone_ = 0x80;                   // +0x1A0
     bool ready_ = false;                     // +0x1A4

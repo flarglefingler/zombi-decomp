@@ -33,6 +33,7 @@ struct FillStyle {
         kNonSmoothedRepeatingBitmap = 0x42,
         kNonSmoothedClippedBitmap = 0x43,
     };
+
     u8 type = kSolid;
     Rgba color;       // solid
     Matrix matrix;    // gradients: the gradient square's; bitmaps: the bitmap's pixels to the shape

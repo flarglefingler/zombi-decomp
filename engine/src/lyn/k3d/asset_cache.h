@@ -54,6 +54,7 @@ private:
         std::shared_ptr<const T> value;
         u64 generation = 0;
     };
+
     std::unordered_map<u32, Entry> entries_;
 };
 

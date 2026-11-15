@@ -38,6 +38,7 @@ struct MatAnimDraw {
         // without a projection)
         std::shared_ptr<const MatAnimProjectorDraw> projector;
     };
+
     std::vector<Layer> layers;
 };
 

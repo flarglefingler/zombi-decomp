@@ -47,6 +47,7 @@ private:
         i32 layer = 0;
         f32 initAlpha = 0;
     };
+
     struct Matanim {
         u32 object = 0;
         std::vector<Layer> layers;

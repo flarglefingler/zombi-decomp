@@ -76,10 +76,12 @@ public:
         i32 type = -1;
         std::array<i32, 4> states{};  // the fire power's, the firing speed's, the precision's, the capacity's
     };
+
     struct zd_KitLine {
         i32 index = 0, icon = 0, count = 0, type = 0;
         bool available = false;
     };
+
     std::vector<zd_WeaponLine> zd_Weapons() const;
     std::vector<zd_KitLine> zd_Kits() const;
     i32 zd_Current() const { return current_; }        // +0xF4

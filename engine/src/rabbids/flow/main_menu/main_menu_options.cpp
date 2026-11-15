@@ -70,6 +70,7 @@ struct RemapRow {
     std::array<i32, 4> actions;
     i32 rank;
 };
+
 constexpr std::array<RemapRow, 20> kRemapRows{
     {{{{0x1A, -1, -1, -1}}, 0xD7},    {{{0x1B, -1, -1, -1}}, 0xD4},    {{{0x1C, -1, -1, -1}}, 0xD5},
      {{{0x1D, -1, -1, -1}}, 0xD6},    {{{0x02, -1, -1, -1}}, 0xDA},    {{{0x0A, 0x103, -1, -1}}, 0xD1},
@@ -101,6 +102,7 @@ bool adjusting(i32 code) {
     return code == kMenuRight || code == kMenuLeft || code == kMenuStickRight || code == kMenuStickLeft ||
            code == kMenuClickValue || code == kMenuClickLabel;
 }
+
 bool moving(i32 code) { return code == kMenuDown || code == kMenuUp || code == kMenuStickDown || code == kMenuStickUp; }
 
 void stripHide() { zd_MenuScrollbarShow(-1, 0, 0, "", "0xffffff"); }  // 0x10008740(-1, 0, 0, "", ...)

@@ -37,6 +37,7 @@ private:
         size_t cursor = 0;
         f32 damped = 0;
     };
+
     u32 sampleRate_;
     ReverbSettings settings_;
     std::vector<f32> predelay_;

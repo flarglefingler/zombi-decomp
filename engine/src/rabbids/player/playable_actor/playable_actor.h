@@ -190,6 +190,7 @@ public:
         healthBarTimer_ = 0;
         healthBarHeld_ = false;
     }
+
     f32 batteryGaugeTimer() const { return batteryTimer_; }
     bool batteryGaugeHeld() const { return batteryHeld_; }
 
@@ -335,6 +336,7 @@ public:
         else
             forcedMove_->merge(command);
     }
+
     bool zd_ForcedMovePending() const { return bool(forcedMove_); }
     void zd_ForcedMoveApply() {
         commandSubmit(forcedMove_ ? *forcedMove_ : zd_EntityCommand{});
@@ -608,6 +610,7 @@ public:
         f32 delay = 0;
         f32 timer = 0;
     };
+
     SpoolableAction& spoolableAction(size_t i) { return spoolableActions_[i]; }
 
     // The load's torch (0x101F9610): on (503) or off (502) without the drain (0x100E2470) and its
@@ -618,6 +621,7 @@ public:
         savedMatrix_ = frame;
         overrideMatrix_ = true;
     }
+
     void flashLightLoad(bool on, f32 battery);
 
     // 0x100E2650: `count` the count of the torch's slots in the GamePad's inventory (application
@@ -865,6 +869,7 @@ private:
         f32 returnTime = 0;
         bool bloodScreen = false;
     };
+
     std::vector<zd_GrabBiteParams> grabBiteParams_;
     u32 grabLevel_ = 0;  // +0xE5C: the grabs survived lately (0 from the constructor 0x100E7E7E)
 
@@ -939,6 +944,7 @@ private:
         i32 action, channel;
         f32 start, duration;
     };
+
     std::vector<Shake> shakes_;  // +0xC0C, newest first (0x100D8CF0)
     bool staminaRumbleQueued_ = false;  // +0xC51, 0x100E7C70
     bool shotLatchSeen_ = false;  // +0xBC0 (0x100DD0E0)
@@ -1206,11 +1212,13 @@ private:
         core::Vec3 where;
         f32 time = 0;
     };
+
     std::vector<HitIndicator> hitIndicators_;
     struct HitIndicatorCopy {  // 0x20 bytes at +0xD68: the copy and its material animation instance
         zd_OBJ* object = nullptr;
         i64 matanim = 0;
     };
+
     std::vector<HitIndicatorCopy> hitIndicatorCopies_;
     f32 deathDialogTimer_ = 0;  // +0xCA8: the dead update's one-second timer
     bool deathDialogPending_ = false;  // +0xCAC: armed by the death's HUD part (0x100DD790)

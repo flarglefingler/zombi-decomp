@@ -309,13 +309,13 @@ Found by reading every code comment and `LOG_WARN` that says not mirrored, not t
 |---|---|---|---|
 | N-A-01 | actor_damage.cpp:37, actor.h:338 | slib::ai vt+0x140 with the puppet's object after Callback_Paf (Actor vt+0xB8 0x102553C0 -> 0x100106E0; vt+0xBC 0x10255420) is not mirrored | S; rabbids/entity; possibly audible (the sound environment's emitter registration) |
 | N-A-02 | actor_damage.cpp:170, actor.h:316 | the Actor update's effects' timers (0x10255AC0) are not mirrored | S; rabbids/entity |
-| N-A-03 | bunny_actor.cpp:306, bunny_actor.h:499 | the puppet's CharacterVFX at a zombie's death (0x10266250) and a screamer's aura and burst let go (0x10269D90, 0x10269D20), the hanged one's rope (0x10098600) are not mirrored | S; rabbids/bunny, vfx; visible if the effects are authored |
-| N-A-04 | drc_manager.h:273 | the macro map's 0x102ACCF0 is not mirrored (macro_map.md names it) | S; rabbids/managers, drc |
+| N-A-03 | bunny_actor.cpp:306, bunny_actor.h:502 | the puppet's CharacterVFX at a zombie's death (0x10266250) and a screamer's aura and burst let go (0x10269D90, 0x10269D20), the hanged one's rope (0x10098600) are not mirrored | S; rabbids/bunny, vfx; visible if the effects are authored |
+| N-A-04 | drc_manager.h:274 | the macro map's 0x102ACCF0 is not mirrored (macro_map.md names it) | S; rabbids/managers, drc |
 | N-A-05 | bunny_controller.cpp:75 | the transitions' actions of the four other grab states besides the grab-bite (0x100B0510) and their behaviours are not mirrored | S; census of which grab states the data reaches first |
 | N-A-06 | behaviour_after_raise.cpp:42 | StartDirect of 0x32 (the aim) from 0x100EB600 after a raise is not mirrored | S; rabbids/behaviours/player; visible if a weapon raise ends in the aim |
-| N-A-07 | weapon_entity.h:428, :373 | the weapon puppet's water test (0x10273F90 into +0x6A8), the upgrades' visuals, the game flow's sequence and the holster state's exit (0x10053D30) are not mirrored | S to M; rabbids/weapons |
+| N-A-07 | weapon_entity.h:430, :373 | the weapon puppet's water test (0x10273F90 into +0x6A8), the upgrades' visuals, the game flow's sequence and the holster state's exit (0x10053D30) are not mirrored | S to M; rabbids/weapons |
 | N-A-08 | projectile_ray.cpp:35 | an SFX_ParticuleAutoDestroy trail (0x1011FDF0) class is not mirrored | S; rabbids/projectiles, vfx; trail visible if a projectile uses it |
-| N-A-09 | puppet.h:602, projectile_sent_from_hand.cpp:41, playable_actor.h:102, :138 | the writer of Puppet +0x1F0 (0x10272BF0), the thrown projectile's destructor 0x10049880, the rest of PlayableActor's init after 0x100E00A0 and the writer of +0xCDC (0x100E2810) are untraced | S each; gamecode |
+| N-A-09 | puppet.h:603, projectile_sent_from_hand.cpp:41, playable_actor.h:102, :138 | the writer of Puppet +0x1F0 (0x10272BF0), the thrown projectile's destructor 0x10049880, the rest of PlayableActor's init after 0x100E00A0 and the writer of +0xCDC (0x100E2810) are untraced | S each; gamecode |
 | N-A-10 | steering.h:57, :86 | the speed variations' re-rolls (0x102824B0) drive nothing here (only the table cursor moves) and climbing's GoTo (0x10281FF0) is not mirrored | S to M; rabbids/puppet; zombie climbing and speed variation |
 | N-A-11 | human_puppet_fps.cpp:258 | OBJ_ZoomSet(object, +0x3C) before the sight steering (0x1007AEC0) is not mirrored | S; rabbids/player |
 | N-A-12 | game_object.cpp:253, objects.cpp:1353, game_object.h:187 | a hierarchy child's kept local position (+0xC, 0x62F7F0 / 0x62F540) and what flag 0x300 does in the exe are untraced | S; lyn/obj |
@@ -492,10 +492,10 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 | `lyn/dyn/dyn.cpp:46, 673, 816` | DYN flag 2, box/ellipsoid shapes, off-axis contact turn aren't implemented | B: OT-0051, OT-0052, OT-0471, OT-0477, OT-0478 (11 .dyn files, all sphere) |
 | `lyn/k3d/light_modifier.cpp:19` | light modifier parameter isn't implemented | B: OT-0502 (no shipped user) |
 | `lyn/k3d/material_anim/material_anim_layer.cpp:29` | matanim: GetFloat / SetFloat of the UV mapper's parameters isn't mirrored | A: OT-0087 (A-15) |
-| `host/render/metal/visual_items.mm:413` | a run-time item's layer isn't drawn yet | B: OT-0495 (unproven census); OT-0144 closed 2026-11-13 (its classes are decoded; the comment is about refracting SplashRabbids, smog and sky layers) |
+| `host/render/metal/visual_items.mm:414` | a run-time item's layer isn't drawn yet | B: OT-0495 (unproven census); OT-0144 closed 2026-11-13 (its classes are decoded; the comment is about refracting SplashRabbids, smog and sky layers) |
 | `lyn/k3d/visibility.cpp:287, 278` | sector hierarchy / volume type not supported | B with proof, no OT row: world.md:56 (every shipped sector is a box, level 0, hierarchy 0); N-B-02 |
 | `lyn/skl/skeleton.cpp:53` | .skn morph targets aren't read | no OT row and no census over all shipped .skn: N-A-18 |
-| `lyn/fire/draw.cpp:58, movie.cpp:229, movie_clip.cpp:43` | fire: a draw / tag / character isn't drawn, read or placed | B: OT-0602, OT-0646, OT-0647 (the nine movies' census) |
+| `lyn/fire/draw.cpp:59, movie.cpp:229, movie_clip.cpp:43` | fire: a draw / tag / character isn't drawn, read or placed | B: OT-0602, OT-0646, OT-0647 (the nine movies' census) |
 
 ### 3.4 Sweep-found B items (no open-trace row)
 
@@ -504,7 +504,7 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 | N-B-01 | debug_features.md 9 (items 1-10), devconsole_vs_game_tools.md 5 (removed), wiiu_debug.md:129 | the retail game's developer features not built: the pause menu's state 0xD, the Curves / Statistics pages (0x1028B6B0..0x1028CCC0), the Ai Director page's values, the Fly selector, Unlock all / Start AutoTest, CAM_DebugEntityCamera, the exe's /nouniverse /skipmips /LimitFrame /forceaitarget /cfg-* /shaderlog /showTPInputs, `m_DebugMode_FeedbackDisplay`'s three displays, the Wii U-only texts | B: developer-only, behind ZD_DEBUG; no retail play reaches them (nothing posts event 0xE in the DLL) |
 | N-B-02 | visibility.cpp:287, :278 | sector hierarchy != 0 and non-box volume types are not supported (LOG_WARN) | B: world.md:56 (every shipped sector is a box, level 0, hierarchy 0, height 10) |
 | N-B-03 | enemy_manager.cpp:345, game_manager.h:206, bunny_actor.h:196, shape_manager.h:69 | the enemy manager start's two sound instances (+0x27C / +0x280), the game manager's lists +0x518 / +0x540 / +0x548, the PlayerZombieSpawner's 0x10098870 and the head-index list 0x102BD040 | B: SA-017 (no data reaches the sound instances), 'nothing here reads them', 'never set', 'never here' |
-| N-B-04 | game_flow_session.cpp:311, main_menu.cpp:134, :213, :371, main_menu_loading.cpp:23, main_menu_slots.cpp:127 | multiplayer / online screens 8 and 9 (0x101AA9A0, 0x101AA790), the signed-out user's removal 0x101B0540, the player's name 0x10009CF0, the GamePad copy of player 7 (0x10006F40), the multiplayer's loading texts 0x101A69E0, the zombie-friend manager 0x102CCE90 | B: online or GamePad-only paths (census.md 2.1) |
+| N-B-04 | game_flow_session.cpp:312, main_menu.cpp:134, :213, :371, main_menu_loading.cpp:23, main_menu_slots.cpp:127 | multiplayer / online screens 8 and 9 (0x101AA9A0, 0x101AA790), the signed-out user's removal 0x101B0540, the player's name 0x10009CF0, the GamePad copy of player 7 (0x10006F40), the multiplayer's loading texts 0x101A69E0, the zombie-friend manager 0x102CCE90 | B: online or GamePad-only paths (census.md 2.1) |
 | N-B-05 | sound audit SA-010, SA-014, SA-027 | multiple active micros and output layouts beyond stereo (SA-010 open), the zones' global-parameter-0 fade (SA-014 = OT-0178: this one is A, the audit says unchanged) and surround / door-angle binds (SA-027: 'no shipped data reaches them') | B for SA-010 / SA-027; SA-014 is A-18 (OT-0178): the audit and the open-trace disagree on whether the data reaches it, count the zones |
 | N-B-06 | T322 (3) | sound kit localizer modes 5 and 6 (a position per channel, DAT_00D9CCAC, 0x6E12C0, 0x6E14C0: parsed, not applied) and mode 7's table (the loader reads none) | B: 'no shipped kit has them' (T322 (3); 27 shipped kits use localizers, modes 3, 4 and 7 mirrored) |
 
@@ -690,7 +690,7 @@ The A tables kept 52 rows whose Verification column says DONE, CLOSED or STALE (
 | OT-0298 | DONE | (on main by the enemies-combat round, commit 78b01d60, the same mirror: `Inventory::reloadPick`, `AppInventory::use`, the weapon part's request; my i |
 | OT-0299 | CLOSED | the arming's call site is traced: 0x1024A7E0's only caller is the weapon's state 7 (0x10052CC0 at 0x10052E7B), mirrored in `weapon_entity.cpp` (inv- |
 | OT-0303 | CLOSED | see OT-0259 |
-| OT-0305 | STALE | the only caller of 0x10263490 is the death behaviour's update (0x10262D80, vtable 0x1031A388 + 0x14), mirrored in `behaviour_death.cpp:194` (`zd_Fla |
+| OT-0305 | STALE | the only caller of 0x10263490 is the death behaviour's update (0x10262D80, vtable 0x1031A388 + 0x14), mirrored in `behaviour_death.cpp:196` (`zd_Fla |
 | OT-0308 | CLOSED | see OT-0257 |
 | OT-0310 | CLOSED | (Round 4): the object maker `0xAE0A10` gives every object its `+4` from the context's `+0x508`, a record `0xAD7040` allocates at the context's start, |
 | OT-0312 | DONE | (Round 4): `HumanPuppetFPS::handIk` (`human_puppet_fps_hand_ik.cpp`, solver 0x10011820 in `rabbids/ik_arm.h`): for a weapon in hand that isn't type 6 |
@@ -712,7 +712,7 @@ Rows only partly stale (keep the rest as A): OT-0164 (its 'sorts each mesh parti
 
 | Row | Where | What the comment or text says, and the fact | State |
 |---|---|---|---|
-| OT-0952 | `engine/src/lyn/vfx/par.h:52-53` | `globalColor` / `globalSize` still say `(use not traced)`; they are used (particles.cpp:129-130, :198, :912-915, modifier.cpp:107) | **fixed 2026-11-14**: `par.h` says what the fields do (the draw, 0x492859; the quad generators' scale, 0x4E6D60) |
+| OT-0952 | `engine/src/lyn/vfx/par.h:52-53` | `globalColor` / `globalSize` still say `(use not traced)`; they are used (particles.cpp:130-131, :198, :912-915, modifier.cpp:107) | **fixed 2026-11-14**: `par.h` says what the fields do (the draw, 0x492859; the quad generators' scale, 0x4E6D60) |
 | OT-1014 | `engine/src/lyn/skl/modifier.cpp:298-299, modifier.h:82, :90` | '+0x65 ... [I] read by the job, not mirrored': `Modifier::prepare()` reads it (0x637560) | **fixed 2026-11-14**: the three comments say `prepare()` reads +0x65 |
 | OT-1057 | `engine/src/rabbids/bunny/bunny_actor.cpp:156-157` | 'only the tuning's armoured zombie sets them, 0x100994A0, [I] not mirrored': `armouredTake` sets them (bunny_actor_specials.cpp:70-72) | **fixed 2026-11-13 (L8)**: the comment is the reset's full list now |
 | OT-1058 | `engine/src/rabbids/bunny/bunny_actor.h:22-23, bunny_actor.cpp:271-272` | 'Its loot and serum callbacks and the auto-injector aren't mirrored' and 'the loot's callback ... isn't mirrored': mirrored (bunny_actor_loot.cpp, bunny_actor_virucide.cpp, serum_->beforeDestroy at bunny_actor.cpp:180) | **fixed 2026-11-13 (L8)**: `bunny_actor.h` and `bunny_actor.cpp` say what is mirrored |

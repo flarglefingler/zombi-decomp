@@ -102,6 +102,7 @@ public:
         displayDirty_ = displayDirty_ || display19_ != on;
         display19_ = on;
     }
+
     bool loadingText() const { return display19_; }
 
     // Its PlayerInterface vt+0x3C call is empty on PC (EXE 0xD0F818 -> 0x627F00).
@@ -264,6 +265,7 @@ private:
         zd_OBJ* object = nullptr;
         ActivatorEvent* instance = nullptr;
     };
+
     zd_LoadingCine cine_;
     bool skipShown_ = false;  // +0x34: the "press to continue" shown
     MainMenu mainMenu_;  // GF+0xCC, 0x101A16C0's menu state machine

@@ -352,6 +352,7 @@ void meshAll(const big::Library& lib, u32 key) {
     struct Turn {
         f64 scale, angle;
     };
+
     static const Turn turns[] = {{0.2, 0}, {0.1, 0}, {0.6, 0}, {1.7, 0}, {0.2, 0.52}, {0.4, 1.5708}, {0.25, 3.0}};
     size_t shapes = 0;
     auto mesh = [&](const fire::Shape& s) {
@@ -459,10 +460,12 @@ public:
             if (std::sscanf(v, "%ux%u", &dw, &dh) == 2) w_ = dw, h_ = dh;
         }
     }
+
     void displaySize(u32& w, u32& h) const override {
         w = w_;
         h = h_;
     }
+
     void beginDisplay() override { std::printf("display %ux%u\n", w_, h_); }
     void drawTriangles(const fire::DrawState& s, fire::VertexFormat f, const void* vertices, u32 count) override {
         const u32 stride = f == fire::VertexFormat::XY        ? 2
@@ -497,16 +500,19 @@ public:
         if (s.blend != fire::BlendMode::Normal) std::printf(" blend %u", unsigned(s.blend));
         std::printf("\n");
     }
+
     void beginSubmitMask() override { std::printf("mask {\n"); }
     void nextNestedMask() override { std::printf("nested mask\n"); }
     void endSubmitMask() override {
         std::printf("} masked:\n");
         masked_ = true;
     }
+
     void disableMask() override {
         masked_ = false;
         std::printf("no mask\n");
     }
+
     void endDisplay() override { std::printf("end display\n"); }
 
 private:

@@ -23,15 +23,18 @@ public:
     std::unique_ptr<reflx::zd_TriggerStock> triggerStock(const reflx::zd_Resource& resource) const {
         return triggerStock_ ? triggerStock_(resource) : nullptr;
     }
+
     void zd_EventDialogueRegister(reflx::zd_EventDialogueFn run) override { eventDialogue_ = run; }
     void zd_RecordRegister(const reflx::zd_RecordDescriptor& record) override;
     const reflx::zd_RecordDescriptor* record(u32 hash) const;
     i32 eventTriggerRun(const u8* stock, u64 size, zd_OBJ* owner) const {
         return eventTrigger_ ? eventTrigger_(stock, size, owner) : -2;
     }
+
     i32 eventDialogueRun(const u8* stock, u64 size, zd_OBJ* owner, u32 lineKey, f32 cueDuration) const {
         return eventDialogue_ ? eventDialogue_(stock, size, owner, lineKey, cueDuration) : -2;
     }
+
     const reflx::zd_Method* method(u32 classHash, u32 methodHash) const;
 
     // (tools) every registered method, by class hash then name hash

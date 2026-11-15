@@ -119,6 +119,7 @@ public:
     struct Saved {
         i32 type = -1, count = 0;
     };
+
     void load(const std::vector<Saved>& items, i32 player, bool noPlayer, bool weaponsCounted);
 
     // --- The use (ai_interactive_object_callback_use.cpp) ---

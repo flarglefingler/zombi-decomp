@@ -13,6 +13,7 @@ zd_HudDrc::zd_HudDrc(u32 firePlayer) : firePlayer_(firePlayer) {
         const char* dpsId;
         u32 player;
     };
+
     const Made made[] = {{6, "dps_button_sonar", 7},     {7, "dps_button_sonar_jauge", 7},
                          {16, "dps_minimap_popup", 7},   {0, "dps_sonarWave", 7},
                          {1, "dps_playerArrow", 7},      {2, "dps_player", 7},

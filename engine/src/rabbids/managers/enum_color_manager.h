@@ -20,6 +20,7 @@ private:
         i32 id;
         u32 rgba;
     };
+
     std::vector<Entry> colors_;
 };
 }  // namespace rabbids

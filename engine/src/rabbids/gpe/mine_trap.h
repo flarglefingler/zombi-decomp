@@ -57,6 +57,7 @@ private:
         core::Vec3 position;
         zd_OBJRef* object;
     };
+
     std::vector<Initial> initial_; // +0x6B0
     zd_OBJRef* halo_ = nullptr; // +0x6C0
     ScannerPickable* scanner_ = nullptr; // +0x6C4

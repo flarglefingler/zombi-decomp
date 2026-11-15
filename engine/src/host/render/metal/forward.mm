@@ -140,6 +140,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         u32 sub = 0;        // its place in its item: a particle system draws its emitters in order
         core::Vec3 centre;  // its item's centre
     };
+
     const core::Vec3 forward = cam.forward();
     postDepth = zReadRT;  // GBufferZRead's, until a forward draw may write depth
     std::vector<Entry> entries;

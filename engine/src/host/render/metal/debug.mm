@@ -206,6 +206,7 @@ bool Renderer::Impl::ensureCollision() {
         f32 position[3];
         u8 color[4];
     };
+
     static_assert(sizeof(Vertex) == 16, "matches CollisionVertex in zd/debug/collision.metal");
     const f32 wallCos = std::cos(47.0f * 3.14159265f / 180.0f);  // the player's (Puppet_HM_First($38D)_1.reflx)
     size_t triangles = 0;
@@ -316,6 +317,7 @@ bool Renderer::Impl::ensureNavMesh() {
         f32 position[3];
         u8 color[4];
     };
+
     std::vector<Vertex> vertices;
     size_t triangles = 0, count = 0;
     for (const pilot::NavMesh* m : meshes->meshes()) {
@@ -401,6 +403,7 @@ void Renderer::Impl::encodeNavMesh(id<MTLCommandBuffer> cb, MTLRenderPassDescrip
         f32 modelViewProj[16];
         f32 tint[4];
     };
+
     auto draw = [&](const CollisionMesh& m, bool wire, f32 fill, f32 lines) {
         if (!m.vertices || !m.count) return;
         Uniforms u{};
@@ -443,6 +446,7 @@ void Renderer::Impl::encodeCollision(id<MTLCommandBuffer> cb, MTLRenderPassDescr
         f32 modelViewProj[16];
         f32 tint[4];
     };
+
     for (int wire = 0; wire < 2; wire++) {
         [enc setTriangleFillMode:wire ? MTLTriangleFillModeLines : MTLTriangleFillModeFill];
         auto draw = [&](const CollisionMesh& m, bool dynamic) {
@@ -567,6 +571,7 @@ void Renderer::Impl::hashShadowMaps(id<MTLCommandBuffer> cb, const char* path) {
         size_t slice;
         u32 resolution;
     };
+
     auto copies = std::make_shared<std::vector<Copy>>();
     id<MTLBlitCommandEncoder> blit = nil;
     for (size_t i = 0; i < shadowJobs.size(); i++) {

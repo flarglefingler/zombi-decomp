@@ -226,6 +226,7 @@ bool zeroSegment(const SoundField::Bind& s, const V3& p, V3& a, V3& b) {
         f32 distance;
         size_t index;
     };
+
     std::vector<Key> keys;
     for (size_t i = 0; i < pairs; i++) {
         const V3 m = mid(i);

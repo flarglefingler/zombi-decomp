@@ -522,6 +522,7 @@ public:
         left_ -= n;
         return n;
     }
+
     bool ended() const override { return left_ == 0; }
 
 private:
@@ -1148,6 +1149,7 @@ int selfTestMicAngle(const big::Library& lib, snd::System& system) {
         f32 angle;
         core::Vec3 at;
     };
+
     const Place places[3] = {{"front", 0, {0, 5, 0}}, {"side", 90, {5, 0, 0}}, {"behind", 180, {0, -5, 0}}};
     auto hear = [&](u32 key, core::Vec3 at, i32& level, u32& cutoff) {
         snd::PlayParams params;

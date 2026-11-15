@@ -166,6 +166,7 @@ public:
         (void)object;
         return 0xFF;
     }
+
     virtual skl::Modifier* zd_TableSkeleton() const { return nullptr; }
 
     // A table's: the link to `object`, which is being deleted, undone (0x632690). The others: nothing.
@@ -185,6 +186,7 @@ public:
         (void)value;
         return false;
     }
+
     virtual f32 zd_Getf(u64 key) const { return 0.0f; }
 
     // MDF_Geti (657, 0x7531D0) calls vt+0x88 with the key: the PAR modifier's sub-systems
@@ -217,6 +219,7 @@ private:
         Modifier* aiModifier = nullptr;
         ai::ModifierCallback callback = nullptr;
     };
+
     u32 type_ = 0, fileKey_ = 0, objectKey_ = 0;
     i32 id_ = -1;
     u64 identity_ = nextIdentity();
@@ -224,6 +227,7 @@ private:
         static u64 last = 0;
         return ++last;
     }
+
     bool applied_ = true;
     bool rendered_ = true;
     bool inserted_ = false;  // +0xC bit 0x10: inserted by zd_OBJ::zd_MdfCopy (0x631CF0)

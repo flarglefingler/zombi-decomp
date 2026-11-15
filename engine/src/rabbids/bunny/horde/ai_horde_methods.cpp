@@ -13,6 +13,7 @@ struct Args {
     AI_Horde* horde = nullptr;
     const reflx::View* v = nullptr;
 };
+
 Args args(ai::Model* instance, const reflx::zd_MethodParams* p) {
     Args a;
     a.horde = dynamic_cast<AI_Horde*>(instance);

@@ -29,6 +29,7 @@ struct EditTextDef {
         kHtml = 0x0002,
         kUseOutlines = 0x0001,
     };
+
     enum Align : u8 { kLeft = 0, kRight = 1, kCenter = 2, kJustify = 3 };
 
     u16 id = 0;

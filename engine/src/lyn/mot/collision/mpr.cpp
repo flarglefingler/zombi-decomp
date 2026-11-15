@@ -45,11 +45,13 @@ struct Stats {
             std::fprintf(stderr, "mpr-stats: most portal steps %u, most refinement steps %u\n", portal.load(),
                          refine.load());
     }
+
     static void raise(std::atomic<u32>& most, u32 steps) {
         u32 old = most.load();
         while (steps > old && !most.compare_exchange_weak(old, steps)) {}
     }
 };
+
 Stats stats;
 
 }  // namespace

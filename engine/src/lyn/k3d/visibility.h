@@ -84,6 +84,7 @@ struct SectorView {
         // item reached through the pair is refused when it lies behind every plane of one
         std::vector<PlaneGroup> groups;
     };
+
     std::vector<Pair> pairs;               // in traversal order, at most 1000 (0x47C540)
     std::array<i32, 256> first = [] {      // per sector, its first pair (-1 none)
         std::array<i32, 256> a;
@@ -189,8 +190,10 @@ private:
             u16 sector;
             u32 portal;
         };
+
         std::vector<Link> portals;  // +0x38: (the sector on the other side, the portal), in portal order
     };
+
     struct Portal {
         std::string name;
         std::vector<core::Vec3> vertices;  // welded (0xB72F10)
@@ -201,6 +204,7 @@ private:
         u16 a = 0, b = 0;                  // a: the sector on the positive side (0x4A2C80)
         bool linked = false;
     };
+
     struct Hit {
         u16 sector;
         bool full;
@@ -215,6 +219,7 @@ private:
         i32 front = -1, back = -1;
         std::vector<u16> sectors;
     };
+
     i32 buildTree(const std::vector<u16>& list);
 
     // The queries' working lists stay on the stack: a query keeps at most twice `max` hits (max <= 10 in every
@@ -233,6 +238,7 @@ private:
         std::array<std::vector<Occluder*>, 256> bySector;
         u32 stamp = 0;
     };
+
     void traverseSector(u16 sector, u32 volume, bool followVisible, const SectorCamera& cam, SectorView& out,
                         std::vector<u8>& busy, OccluderPass* occ, std::vector<Occluder*> carried) const;  // 0x4A1FE0
     void traversePortal(u32 portal, u32 volume, u16 dest, const SectorCamera& cam, SectorView& out,

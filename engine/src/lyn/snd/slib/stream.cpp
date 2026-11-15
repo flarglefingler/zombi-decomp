@@ -43,6 +43,7 @@ public:
         if (pcm_->failed.load()) return true;
         return pcm_->loaded.load(std::memory_order_acquire) && (frames() == 0 || (!loop_ && frame_ >= frames()));
     }
+
     u32 read(i16* dst, u32 want) override {
         if (!pcm_->loaded.load(std::memory_order_acquire)) return 0;
         const size_t total = frames();
@@ -87,10 +88,12 @@ public:
         const size_t filled = written_.load(std::memory_order_acquire) - read_.load(std::memory_order_relaxed);
         return eof_.load() || filled >= kRingSamples / 2;
     }
+
     bool ended() const override {
         return eof_.load(std::memory_order_acquire) &&
                read_.load(std::memory_order_relaxed) == written_.load(std::memory_order_acquire);
     }
+
     u32 read(i16* dst, u32 frames) override {
         const size_t r = read_.load(std::memory_order_relaxed);
         const size_t avail = written_.load(std::memory_order_acquire) - r;

@@ -27,6 +27,7 @@ struct ContactRecord {
         u32 key = 0;                 // +4: 0 for a convex pair, the patch (or the full key) for a mesh's
         std::unique_ptr<Manifold> manifold;  // +8
     };
+
     std::vector<Slot> manifolds;  // +0x38 / +0x3C
 
     i32 island = -1;  // +0x5C: the index in its island's pair list

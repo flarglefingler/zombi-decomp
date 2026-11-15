@@ -27,6 +27,7 @@ struct zd_TextureProjectorDesc {
     u8 spotAttenuation = 0;       // +0x84: lit by a spot (+0x85 its id); never from the gamecode
     u8 spotId = 0;                // +0x85
 };
+
 static_assert(sizeof(zd_TextureProjectorDesc) == 0x88);
 
 class K3D_TextureProjectorManager {

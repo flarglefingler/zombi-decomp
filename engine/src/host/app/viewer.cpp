@@ -1027,6 +1027,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         f32 time, x, y, z, yaw;
         bool camera = false;
     };
+
     struct PlayLoad {
         f32 time;
         std::string state;
@@ -1043,10 +1044,12 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         std::string state;
         i32 map;
     };
+
     struct PlayBed {
         u32 frame;
         std::string object;
     };
+
     std::vector<PlayAreaChange> playAreaChanges;
     std::vector<PlayBed> playBeds;
     std::vector<PlayTeleport> playTeleports;  // --play-teleport T,x,y,z,yawDeg (the headless mode's --teleport)
@@ -1331,6 +1334,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         f32 pose[5];
         f32 dt, clock;
     };
+
     std::vector<ReplayFrame> replay;
     if (!replayArg.empty()) {
         std::ifstream in(replayArg);
@@ -1779,6 +1783,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 f32 damage = 0, start = 0, period = 0;
                 i32 weapon = -1, part = -1, count = 0;
             };
+
             std::vector<ZPaf> zpafs;
             for (const std::string& v : playZpaf) {
                 ZPaf z;
@@ -1792,6 +1797,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 i32 target = -1, channel = 0, on = 0;
                 f32 start = 0;
             };
+
             std::vector<MatAnimSwitch> matSwitches;
             for (const std::string& v : playMatAnim) {
                 char target[16] = {};

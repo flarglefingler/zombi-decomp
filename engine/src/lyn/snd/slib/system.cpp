@@ -474,6 +474,7 @@ bool System::admitSet(Instance& inst, SetPlay& sp) {
         Instance* instance;
         SetPlay* set;
     };
+
     std::vector<Candidate> active;
     auto collect = [&](Instance& owner) {
         for (SetPlay& other : owner.sets)

@@ -47,6 +47,7 @@ struct FloatingZone {  // 0x73FE40
         u32 key = 0;       // +0xF0
         u32 fileType = 0;  // m_floatingZoneSoundFxFileType (+0xF4)
     };
+
     std::vector<SoundFx> soundFx;
     f32 density = 0;                         // +0xFC
     f32 appliedLinearHorizontalDamping = 0;  // +0x100
@@ -60,6 +61,7 @@ struct FloatingZone {  // 0x73FE40
     f32 waveHalfAmplitude = 0;               // +0x120
     f32 waveSpeed = 0;                       // +0x124
 };
+
 struct RepulsiveZone {  // 0x740140
     f32 strength = 0;              // m_repulsiveZoneStrength (+0xE0)
     f32 rotationFactor = 0;        // +0xE4
@@ -67,6 +69,7 @@ struct RepulsiveZone {  // 0x740140
     f32 movementInfluence = 0;     // +0xEC
     u32 adaptToSkeletonBone[4] = {};  // A0, A1, B0, B1 (+0xF0..+0xFC)
 };
+
 struct DoorZone {  // 0x73FDF0
     f32 rotationStrength = 0;     // m_doorZoneRotationStrength (+0xE0)
     f32 centrifugalStrength = 0;  // m_doorZoneCentrifugalStrength (+0xE4)

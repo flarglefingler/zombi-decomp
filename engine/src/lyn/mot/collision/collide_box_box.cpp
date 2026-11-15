@@ -141,6 +141,7 @@ u32 incidentQuad(ClipPoint* out, const FaceAxis& ax, const Frame& a, V4 ha, cons
         f32 sx, sy, sz;
         u32 code;
     };
+
     static constexpr Corner kQuads[6][4] = {
         {{1, 1, 1, 0x1000}, {1, -1, 1, 0x4000}, {1, -1, -1, 0x8000}, {1, 1, -1, 0x5000}},        // +x
         {{-1, 1, 1, 0x2001}, {-1, -1, 1, 0x3001}, {-1, -1, -1, 0x7001}, {-1, 1, -1, 0x6001}},    // −x

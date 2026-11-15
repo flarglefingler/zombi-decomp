@@ -57,6 +57,7 @@ private:
         u64 silence = 0;               // frames left
         u32 slot = 0;
     };
+
     bool advance();  // makes the front of the queue the playing segment; false when there's none
 
     mutable std::mutex mutex_;

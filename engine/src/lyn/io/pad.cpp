@@ -151,9 +151,11 @@ bool PadInterface::zd_PadHeld(i32 pad, u32 mask) const { return held(current(), 
 bool PadInterface::zd_PadJustPressed(i32 pad, u32 mask) const {
     return held(current(), pad, mask) && !held(previous(), pad, mask);
 }
+
 bool PadInterface::zd_PadJustReleased(i32 pad, u32 mask) const {
     return !held(current(), pad, mask) && held(previous(), pad, mask);
 }
+
 bool PadInterface::zd_WindowActive() const { return current().windowActive; }
 
 void PadInterface::zd_PadVibrate(i32 pad, i32 motor, f32 force, f32 duration) {

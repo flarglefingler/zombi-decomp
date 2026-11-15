@@ -117,6 +117,7 @@ public:
         core::Vec3 v, w;
         f32 v2 = 0, w2 = 0;
     };
+
     static Drive driveVelocities(const core::Mat4& current, const core::Mat4& target, core::Vec3 centre, f32 dt);
 
     // 0x7264D0: the mode-2 drive: the parent joint's motor toward `m` (the inverse of the
@@ -265,6 +266,7 @@ public:
         f32 movement = 0.5f;        // +0xD0
         u32 bones[4] = {};          // +0xD4..+0xE0: A0, A1, B0, B1, the skeleton's channels
     };
+
     Repulsive repulsive;
 
     // 0x79D7D0 (post-frame, the world's list +0x7C; motion/zone_repulsive.cpp): each overlapping
@@ -278,6 +280,7 @@ public:
         f32 rotationStrength = 1.0f;     // +0xE4
         f32 centrifugalStrength = 3.0f;  // +0xE8
     };
+
     Door door;
 
     // 0x79ECB0 (post-frame, the world's list +0x8C; motion/zone_door.cpp): each overlapping body
@@ -302,6 +305,7 @@ public:
         f32 waveSpeed = 1.0f;                  // +0x114
         f32 shotFactor = 0.5f;                 // +0x118: a shot's impulse in it (0x7247C0)
     };
+
     Floating floating;
 
     // vt+0x10C (0x710B60): a floating zone (flag 0x400)
@@ -384,6 +388,7 @@ public:
     const physics::zd_Contact* zd_ContactGet(u32 i) const override {
         return i < reports_.size() ? &reports_[i] : nullptr;
     }  // vt+0xF8
+
     void zd_QueryFlagsSet(u64 flags) override;
     void zd_CollisionSet(bool on) override;          // vt+0xAC (0x728D40): each shape's vt+0x68
     void zd_PositionGet(core::Vec3* out) const override { *out = position(); }  // vt+0x84
@@ -396,6 +401,7 @@ public:
     void zd_ImpulseApplyAt(const core::Vec3* j, const core::Vec3* p, bool shot, bool pointShot, bool wake) override {
         applyImpulseAt(*j, pointShot ? shotPoint(*p) : *p, shot, wake);  // vt+0x34
     }
+
     void zd_MatrixSet(const core::Mat4* m) override { setMatrix(*m); }  // vt+0x78
     void zd_SleepingLinearVelocitySet(f32 v) override { setSleepingLinearVelocity(v); }    // vt+0xC0
     void zd_SleepingAngularVelocitySet(f32 v) override { setSleepingAngularVelocity(v); }  // vt+0xC8
@@ -413,6 +419,7 @@ private:
         PhysicsBody* body = nullptr;
         zd_OBJRef* effect = nullptr;
     };
+
     void spawnFloatingEffect(u32 i, PhysicsBody& body, core::Vec3 position, f32 scale);  // 0x79BC20
     void playFloatingSound(u32 i, PhysicsBody& body, f32 parameter);                   // 0x79BB30
     void stopRipples(const PhysicsBody* body);  // 0x79BD50 (null: every one)

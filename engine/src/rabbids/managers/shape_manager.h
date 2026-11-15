@@ -197,6 +197,7 @@ public:
         *lowBodyColor = spawn_.lowBodyColor;
         *hat = spawn_.hasHat;
     }
+
     i32 family() const { return family_; }            // +0xB4
     i32 outfit() const { return outfit_; }            // +0xB8
     zd_OBJ* headObject() const;                       // +0xC0 resolved
@@ -292,10 +293,12 @@ private:
         i64 inst = 0;
         i32 region = 0;
     };
+
     struct Channel {
         bool on = false;  // +0x14: set when it's made for group 0 (the materials' own layers)
         std::vector<ChannelEntry> entries;
     };
+
     std::map<i32, Channel> channels_;  // +0xA4 (its size +0xA8)
 
     // +0xD4 (data +0xD8, count +0xDC): the channel calls made before the map, 12 bytes each
@@ -304,6 +307,7 @@ private:
         u32 regions = 0;
         bool on = false;
     };
+
     std::vector<QueuedChannelSet> queued_;
     bool noChannels_ = false;  // +0xF1: cleared by the reset (0x1027C7F0), set by 0x102D9470
     void channelAdd(zd_OBJ* object, zd_MDF* visual, i64 inst, i64 sub, i64 level, i32 region, i32 group);  // 0x10279720

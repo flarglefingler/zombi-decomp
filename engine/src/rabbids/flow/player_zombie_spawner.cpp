@@ -27,6 +27,7 @@ std::vector<PlayerZombieSpawner*>& all() {
     static std::vector<PlayerZombieSpawner*> result;
     return result;
 }
+
 void note(const char* message) {
     zd_FlowEvent event{zd_FlowEvent::kNote};
     std::snprintf(event.text, sizeof(event.text), "%s", message);

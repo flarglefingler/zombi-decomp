@@ -39,10 +39,12 @@ private:
         u32 refs = 0;              // the listeners (the record's +4 count, 0xB0F4E0)
         bool dead = false;         // its last listener removed (FIRe frees the record) [I: inert]
     };
+
     struct Listener {
         Event* event;
         Object* target;
     };
+
     Event* resolve(Runtime& rt, const std::string& name);
     bool addListener(Event* event, Object* target);
     bool removeListener(Runtime& rt, Event* event, Object* target);

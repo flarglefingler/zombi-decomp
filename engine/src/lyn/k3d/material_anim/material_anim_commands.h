@@ -58,6 +58,7 @@ private:
         WordsFunction function = nullptr;  // Words: function(context, level, param, integer as words)
         void* context = nullptr;
     };
+
     std::vector<Message> pending_;
     std::vector<Message> spare_;  // run()'s list, emptied: its storage is the next frame's pending_
 };

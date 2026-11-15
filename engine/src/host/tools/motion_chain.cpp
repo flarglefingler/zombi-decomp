@@ -37,6 +37,7 @@ core::Vec3 sub(core::Vec3 a, core::Vec3 b) { return {a.x - b.x, a.y - b.y, a.z -
 core::Vec3 crossV(core::Vec3 a, core::Vec3 b) {
     return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
 }
+
 core::Vec3 unit(core::Vec3 v) {
     const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
     return {v.x / l, v.y / l, v.z / l};
@@ -47,6 +48,7 @@ core::Vec3 turn(core::Vec3 d, const R3& m) {
     return {d.x * m.r[0].x + d.y * m.r[1].x + d.z * m.r[2].x, d.x * m.r[0].y + d.y * m.r[1].y + d.z * m.r[2].y,
             d.x * m.r[0].z + d.y * m.r[1].z + d.z * m.r[2].z};
 }
+
 R3 mul(const R3& a, const R3& b) { return {{turn(a.r[0], b), turn(a.r[1], b), turn(a.r[2], b)}}; }
 R3 transpose(const R3& m) {
     return {{{m.r[0].x, m.r[1].x, m.r[2].x}, {m.r[0].y, m.r[1].y, m.r[2].y}, {m.r[0].z, m.r[1].z, m.r[2].z}}};

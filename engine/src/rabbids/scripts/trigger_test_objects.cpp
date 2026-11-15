@@ -280,6 +280,7 @@ ai::Model* aiAt(zd_OBJ* o, i64 rank) {
     zd_MDF* m = o ? g_AIFunctionTable->OBJ_MDFGet(o, 0x45, rank) : nullptr;
     return m ? g_ai_EngineInterface->zd_ModelGet(m) : nullptr;
 }
+
 const char* classOf(ai::Model* m) { return m ? g_ai_EngineInterface->zd_ModelClassNameGet(m->modifier) : nullptr; }
 bool sameClass(ai::Model* a, const char* name) { return a && name && classOf(a) && std::strcmp(classOf(a), name) == 0; }
 

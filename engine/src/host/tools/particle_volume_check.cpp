@@ -34,6 +34,7 @@ struct Reader {
         ss >> t;
         return t;
     }
+
     f32 flt() { return floatOf(u32(std::strtoul(word().c_str(), nullptr, 16))); }
 };
 

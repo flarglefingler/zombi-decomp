@@ -47,6 +47,7 @@ public:
         kCctvApplication = 27,
         kMashingApplication = 30
     };
+
     static constexpr i32 kTypes = 0x21;
 
     // +0x6E0's events: set by an application during the frame, seen the next one (the update's end
@@ -571,12 +572,14 @@ private:
         kJam,              // +0x65C, 2: dps_jam
         kElements
     };
+
     std::array<i32, kElements> elements_{};
     struct zd_Application {
         u32 object = 0;  // m_Object (+0)
         i32 type = -1;   // m_Type (+8)
         i32 group = 0;   // m_Group (+0xC)
     };
+
     std::vector<zd_Application> applications_;  // m_AvailableApplications (+0x40: +0x44 / +0x48)
     std::array<zd_Entry, kTypes> entries_{};    // +0x54: the table by type, 0x1C each
     zd_SoundKitPlayer sounds_;                  // +0x410: its object's sound kits

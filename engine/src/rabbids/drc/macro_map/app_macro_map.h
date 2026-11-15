@@ -248,18 +248,22 @@ private:
         bool pin = false;                          // +0x1E8
         std::unique_ptr<zd_HudElement> button;     // +0x1F0 dps_<area>_sewer_button
     };
+
     struct Link {
         std::unique_ptr<zd_HudElement> element;  // +0x6B4 + 8 × link
         bool open = false;                       // +0x6B8
     };
+
     struct Region {
         bool on = false;                         // +0x704 + 8 × region
         std::unique_ptr<zd_HudElement> name;     // +0x708 dps_<area>_name
     };
+
     struct NewArea {
         i32 subArea = 0;  // m_newSubArea (an EnumRef's value)
         i32 textId = 0;   // _textID
     };
+
     struct MapLevel {
         i32 mapId = 0;  // m_MapId
         i32 level = 0;  // m_MacroMapLevel

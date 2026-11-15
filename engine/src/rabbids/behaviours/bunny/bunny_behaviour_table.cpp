@@ -36,10 +36,12 @@ template <typename T>
 std::unique_ptr<zd_Behaviour> make() {
     return std::make_unique<T>();
 }
+
 template <i32 Id>
 std::unique_ptr<zd_Behaviour> prepare() {
     return std::make_unique<zd_BehaviourPrepareAttack>(Id);
 }
+
 template <i32 Id>
 std::unique_ptr<zd_Behaviour> generic() {
     return std::make_unique<zd_BehaviourGenericAction>(Id);

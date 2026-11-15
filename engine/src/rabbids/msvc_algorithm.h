@@ -17,6 +17,7 @@ namespace rabbids {
 struct zd_CrtRand {
     i32 next() { return g_msvcr110_Interface->zd_Rand(); }
 };
+
 extern zd_CrtRand g_zd_CrtRand;
 
 // 0x102C2FE0: a number below `n` from rand()'s 15 bits (the random_shuffle's generator: 15 bits a

@@ -43,6 +43,7 @@ private:
         PadRumbleDescriptor descriptor;
         f32 elapsed = 0;  // +0x18
     };
+
     std::vector<Event> events_;  // +0x30
     i32 current_ = -1;           // +0x40: an index into events_
     static PadRumble& instance();

@@ -1248,6 +1248,7 @@ const std::vector<k3d::VisualItem>& PlayerSession::visualItems() const { return 
 const std::vector<k3d::VisualItem>& PlayerSession::visualItems(u32 required, u32 excluded) const {
     return objects_.visualItems(required, excluded);
 }
+
 const std::vector<vfx::ParticleItem>& PlayerSession::particleItems() const { return objects_.particleItems(); }
 const std::vector<k3d::TrailItem>& PlayerSession::trailItems() const { return objects_.trailItems(); }
 const std::vector<const k3d::EffectModifier*>& PlayerSession::effectItems() const { return objects_.effectItems(); }

@@ -42,16 +42,20 @@ bool Interface::zd_EventCall(u32 player, const char* name, u16 count, const char
 void Interface::zd_PlayerFlag80Set(u32 player, bool on) {
     if (Manager::PlayerSlot* p = manager_.player(player)) p->flags = on ? p->flags | kFlag80 : p->flags & ~kFlag80;
 }
+
 void Interface::zd_PlayerActiveSet(u32 player, bool on) {
     if (Manager::PlayerSlot* p = manager_.player(player)) p->flags = on ? p->flags | kActive : p->flags & ~kActive;
 }
+
 bool Interface::zd_PlayerActiveGet(u32 player) {
     const Manager::PlayerSlot* p = manager_.player(player);
     return p && (p->flags & kActive);
 }
+
 void Interface::zd_PlayerDrawnSet(u32 player, bool on) {
     if (Manager::PlayerSlot* p = manager_.player(player)) p->flags = on ? p->flags | kDrawn : p->flags & ~kDrawn;
 }
+
 bool Interface::zd_PlayerDrawnGet(u32 player) {
     const Manager::PlayerSlot* p = manager_.player(player);
     return p && (p->flags & kDrawn);
@@ -64,11 +68,13 @@ void Interface::zd_MovieRunSet(u32 player, bool on) {
     if (Manager::MovieSlot* m = p ? manager_.movieOf(*p) : nullptr)
         m->flags = on ? m->flags | kMovieRuns : m->flags & ~kMovieRuns;
 }
+
 bool Interface::zd_MovieRunGet(u32 player) {
     Manager::PlayerSlot* p = manager_.player(player);
     const Manager::MovieSlot* m = p ? manager_.movieOf(*p) : nullptr;
     return m && (m->flags & kMovieRuns);
 }
+
 void Interface::zd_MovieFlag2Set(u32 player, bool on) {
     Manager::PlayerSlot* p = manager_.player(player);
     if (Manager::MovieSlot* m = p ? manager_.movieOf(*p) : nullptr)

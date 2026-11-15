@@ -30,6 +30,7 @@ struct zd_CommandSpeed {
         type = 1;
         value = v;
     }
+
     void factor2(f32 f) {  // 0x1025A5B0
         type = 2;
         factor = f;
@@ -57,6 +58,7 @@ struct zd_CommandOrientation {
         type = 1;
         dir = d;
     }
+
     void face(core::Vec3 p) {  // 0x1025A570
         type = 2;
         point = p;

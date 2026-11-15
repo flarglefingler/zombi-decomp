@@ -48,6 +48,7 @@ public:
     struct Stats {
         u64 hits = 0, misses = 0, decodedBytes = 0, heldBytes = 0;
     };
+
     Stats stats() const;
 
 private:
@@ -55,12 +56,14 @@ private:
     struct KeyHash {
         size_t operator()(const ChunkKey& k) const { return size_t(k.archive * 0x9E3779B97F4A7C15ull ^ k.offset); }
     };
+
     struct Entry {
         std::shared_future<Data> future;
         size_t bytes = 0;
         bool ready = false;
         std::list<ChunkKey>::iterator recent;  // while ready
     };
+
     class Workers;
 
     // The entry's future, and whether the caller made the entry (and has to decode it)

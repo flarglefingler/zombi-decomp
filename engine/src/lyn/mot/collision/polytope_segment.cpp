@@ -19,6 +19,7 @@ struct FaceAxis {
     f32 separation = kLeast;
     i32 face = -1;
 };
+
 FaceAxis segmentFaceAxis(const Frame& f, const Polytope& poly, V4 p0, V4 p1) {
     FaceAxis best;
     for (u32 i = 0; i < poly.faceCount; i++) {
@@ -45,6 +46,7 @@ struct EdgeAxis {
     i32 edge = -1;
     i32 segmentEdge = -1;
 };
+
 EdgeAxis segmentEdgeAxis(const Frame& f, const Polytope& poly, V4 p0, V4 p1) {
     const V4 q0 = rowDots(f.rotation(), p0 - f.t);
     const V4 q1 = rowDots(f.rotation(), p1 - f.t);

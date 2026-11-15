@@ -18,11 +18,13 @@ u32 word(std::span<const u8> d, size_t at) {
     std::memcpy(&v, d.data() + at, sizeof v);
     return v;
 }
+
 f32 real(std::span<const u8> d, size_t at) {
     f32 v = 0;
     std::memcpy(&v, d.data() + at, sizeof v);
     return v;
 }
+
 u32 blend(u32 a, u32 b, f32 t) { return u32(std::clamp(roundAway(f32(a) + (f32(b) - f32(a)) * t), 0, 20000)); }
 
 }  // namespace

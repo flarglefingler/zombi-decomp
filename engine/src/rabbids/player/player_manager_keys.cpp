@@ -169,6 +169,7 @@ struct KeyEvent {
     u8 index;
     i32 action;
 };
+
 constexpr KeyEvent kKeyEvents[] = {
     {2, kKey, 1, 0x101},   {2, kKey, 2, 0x106},    {2, kKey, 3, 0x10b},    {2, kKey, 4, 0x119},   {2, kKey, 5, 0x103},
     {2, kKey, 12, 0x11b},  {2, kKey, 13, 0x11c},   {2, kKey, 16, -1},      {2, kKey, 24, 0x115},  {2, kKey, 25, 0x116},

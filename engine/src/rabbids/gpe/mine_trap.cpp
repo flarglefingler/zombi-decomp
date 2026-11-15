@@ -31,10 +31,12 @@ bool liveEnemy(zd_OBJ* o) {
     const auto* a = p ? dynamic_cast<const BunnyActor*>(p->entity()) : nullptr;
     return a && a->health() > 0;
 }
+
 bool category6(zd_OBJ* o) {
     const auto* p = instanceOf<BunnyPuppet>(o);
     return p && p->category(6); // 0x102720B0: the action category, not a collision flag.
 }
+
 zd_OBJ* playerObject() {
     const auto* m = PlayerManager::instance();
     const auto* p = m ? m->player(0) : nullptr;
@@ -54,12 +56,15 @@ AI_MineTrap::AI_MineTrap(const reflx::View& v) : AI_Trap(v.base(AI_Trap::kClassN
     beepMedium_ = t.f("m_BipFrequenceBySeconde_ZoneMedium");
     beepFar_ = t.f("m_BipFrequenceBySeconde_ZoneLight");
 }
+
 u32 AI_MineTrap::pafRecords() const {
     return pafTarget_ ? u32(zd_PafListenerCount(pafTarget_, const_cast<AI_MineTrap*>(this), &onPaf)) : 0;
 }
+
 AI_MineTrap::~AI_MineTrap() {
     if (pafTarget_) zd_PafListenerRemove(pafTarget_, this, &onPaf);
 }
+
 void AI_MineTrap::zd_Reset() {
     // 0x10167BF0: the file object supplies a runtime copy, then is switched off by
     // OBJ_DestroyRequest. PickableObject's reset clears m_Save on the copy (0x1016A0B0).
@@ -71,6 +76,7 @@ void AI_MineTrap::zd_Reset() {
         g_AIFunctionTable->OBJ_DestroyRequest(object);
     }
 }
+
 void AI_MineTrap::zd_Init() {
     AI_Trap::zd_Init(); // 0x10167670
     scriptActivation_ = paffed_ = false;
@@ -91,23 +97,28 @@ void AI_MineTrap::zd_Init() {
         if (zone_) g_AIFunctionTable->ZDE_SizeSet(zone_, &size);
     }
 }
+
 void AI_MineTrap::refresh() {
     PickableObject::refresh(); // 0x10166D30
     pickupCallback().enable(machine_.currentIs(6));
 }
+
 void AI_MineTrap::scriptActivate() {
     scriptActivation_ = true; // 0x10166060
     activate();
 }
+
 void AI_MineTrap::onPaf(ai::Model* model, const zd_Paf& paf) {
     auto& mine = *static_cast<AI_MineTrap*>(model);
     mine.paffed_ = true; // 0x10166220: even a paf without bit 0x100 sets +0x691.
     if (paf.type & 0x100) mine.machine_.post(10);
 }
+
 void AI_MineTrap::idleEnter() {
     // 0x101660B0
     if (auto* danger = instanceOf<MiniMap_Danger>(object)) g_AIFunctionTable->MDF_ControlApplySet(danger->modifier, 0);
 }
+
 void AI_MineTrap::armingEnter() {
     // 0x101655F0: at most four initial overlappers, the same queued SCR filter as the armed pass.
     if (leaveZone_ && zone_) {
@@ -125,10 +136,12 @@ void AI_MineTrap::armingEnter() {
 
     if (!scriptActivation_ && !activeAtInit_) sound(10);
 }
+
 void AI_MineTrap::armedEnter() {
     // 0x10167440. The global statistics counter 0x17 remains T71.
     if (auto* danger = instanceOf<MiniMap_Danger>(object)) g_AIFunctionTable->MDF_ControlApplySet(danger->modifier, 1);
 }
+
 bool AI_MineTrap::moved(zd_OBJ* o, bool initial) {
     // 0x10166E10: remembered objects must move half a metre AND come within 0.6 m.
     for (const Initial& i : initial_) {
@@ -140,6 +153,7 @@ bool AI_MineTrap::moved(zd_OBJ* o, bool initial) {
     initial_.push_back({o->zd_PosGet(), g_AIFunctionTable->OBJ_ObjRefGet(o)});
     return !initial;
 }
+
 bool AI_MineTrap::blocked(zd_OBJ* o) const {
     // 0x10165B70: world/context 0, mask 0x803, max one hit, ignore the mine.
     auto& p = *g_physics_Interface;
@@ -164,6 +178,7 @@ bool AI_MineTrap::blocked(zd_OBJ* o) const {
 
     return hit;
 }
+
 void AI_MineTrap::armedUpdate(f32 dt) {
     // 0x10167080. Strict > for the off interval; the timer advances after the test.
     if (haloTimer_ >= haloPeriod_) {
@@ -215,12 +230,14 @@ void AI_MineTrap::armedUpdate(f32 dt) {
         }
     }
 }
+
 void AI_MineTrap::triggeredEnter() {
     // 0x10165A40: a bullet bypasses the 0.75 s warning; proximity plays item 15.
     if (!paffed_) sound(15);
     fuse_ = paffed_ ? .75f : 0;
     beepTimer_ = haloPeriod_;
 }
+
 void AI_MineTrap::triggeredUpdate(f32) {
     // 0x10165840: effect and removal before advancing the fuse.
     if (fuse_ >= .75f) {
@@ -240,9 +257,11 @@ void AI_MineTrap::triggeredUpdate(f32) {
 
     fuse_ += dt_;
 }
+
 void AI_MineTrap::sound(i32 item) {
     if (sound_) g_AIFunctionTable->SND_Play(sound_, item, object, 0);
 }
+
 void AI_MineTrap::beep(f32 dt) {
     // 0x10166B20. The DRC's +0x670 request word gates this.
     zd_OBJ* player = playerObject();
@@ -261,6 +280,7 @@ void AI_MineTrap::beep(f32 dt) {
         beepTimer_ = 0;
     }
 }
+
 void AI_MineTrap::halo(bool on) {
     // 0x10165340: the shipped halo object, oriented to the mine on every call.
     zd_OBJ* h = halo_ ? g_AIFunctionTable->SCR_ObjRefResolve(halo_) : nullptr;
@@ -277,11 +297,13 @@ void AI_MineTrap::halo(bool on) {
     g_AIFunctionTable->OBJ_ControlApplySet(h, on);
     g_AIFunctionTable->OBJ_ControlRenderSet(h, on);
 }
+
 void AI_MineTrap::haloDestroy() {
     if (zd_OBJ* h = halo_ ? g_AIFunctionTable->SCR_ObjRefResolve(halo_) : nullptr)
         if (!g_AIFunctionTable->OBJ_IsDying(h)) g_AIFunctionTable->OBJ_DestroyRequest(h);
     halo_ = nullptr;
 }
+
 void AI_MineTrap::explode() {
     // 0x10166380: start, then apply the explosion at this position with no owner/projectile.
     zd_OBJ* model = explosion_ ? g_ai_EngineInterface->zd_ObjectGet(explosion_) : nullptr;
@@ -300,11 +322,13 @@ void AI_MineTrap::explode() {
         fx->apply({0, 0, 1}, record, true, nullptr, 0x12F, nullptr, 0, true);
     }
 }
+
 namespace {
 i32 activate(ai::Model* m, const reflx::zd_MethodParams*) {
     static_cast<AI_MineTrap*>(m)->scriptActivate();
     return 0;
 }
+
 reflx::zd_Method methods[] = {{"Exec_ActivateTrap", 0, 0, &activate}}; // 0x10164A00 -> 0x10166060
 }  // namespace
 void AI_MineTrap::methodsRegister() { rabbids::methodsRegister(kClassName, methods); }

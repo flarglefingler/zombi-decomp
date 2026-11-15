@@ -21,6 +21,7 @@ void Modifier::callbacksRun(u32 id) const {
         Modifier* aiModifier;
         ai::ModifierCallback callback;
     };
+
     core::InlineVec<Entry, 8> run;
     for (const Callback& c : callbacks_)
         if (c.id == id && c.aiModifier) run.push_back({c.aiModifier, c.callback});

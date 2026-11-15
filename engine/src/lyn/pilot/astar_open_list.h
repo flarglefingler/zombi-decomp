@@ -20,6 +20,7 @@ public:
         head_ = -1;
         count_ = 0;
     }
+
     u32 count() const { return count_; }  // +0x20
 
     // 0x4192D0: the head taken out (the node's in-list flag cleared)
@@ -38,6 +39,7 @@ private:
         AStarNode* node = nullptr;
         i32 next = -1;
     };
+
     i32 newSlot();               // 0x437040 / 0x4370C0: from the free list, else a new one
     void pushFront(AStarNode* node);
     void insertAfter(i32 after, AStarNode* node);

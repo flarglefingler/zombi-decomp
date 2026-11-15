@@ -33,6 +33,7 @@ struct zd_BehaviourRecord {
         kResumed = 0x400,
         kResumable = 0x800,
     };
+
     std::unique_ptr<zd_Behaviour> behaviour;  // +0
     u32 flags = 0;                            // +4
     std::vector<zd_BehaviourHandle*> handles;  // +0xC: the handles that hold it (its count)

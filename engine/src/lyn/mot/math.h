@@ -25,6 +25,7 @@ struct Transform {
 
         return r;
     }
+
     core::Mat4 toMat4() const {
         core::Mat4 m;
         m.m[0] = x.x, m.m[1] = x.y, m.m[2] = x.z, m.m[3] = 0;

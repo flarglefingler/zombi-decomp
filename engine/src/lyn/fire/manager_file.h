@@ -22,6 +22,7 @@ struct ManagerFile {
         u32 flags = 0;  // [I] 0x20: a value follows (HUD_MENU 8, HUD_VIDEO 256)
         u32 value = 0;
     };
+
     struct PlayerEntry {
         std::string name;
         u32 a = 0, b = 0;  // [I] 0x137 and 1 in every player: a the player's flags (+0x18)
@@ -31,6 +32,7 @@ struct ManagerFile {
         // the TV, 2 the GamePad, 1 HUD_MENU_COMMANDER
         u16 screen = 0;
     };
+
     std::vector<MovieEntry> movies;
     std::vector<PlayerEntry> players;
 };
