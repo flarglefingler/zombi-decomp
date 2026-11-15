@@ -1,4 +1,4 @@
-#include "rabbids/music/music_manager.h"
+#include "rabbids/music/MusicManager.h"
 
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/interfaces.h"
@@ -42,7 +42,7 @@ void MusicManager::update(f32) {
 void MusicManager::play(i32 id, i32 priority, i32 priorityPlaying, core::Vec3 position) {
     // 0x102BBA80 (signed compares)
     const bool plays = id != current_ && priority > priority_;
-    zd_MusicLog(id, priority, plays ? 1 : 0);
+    musicLog(id, priority, plays ? 1 : 0);
     if (!plays) return;
     priority_ = priorityPlaying;
     current_ = id;
@@ -56,7 +56,7 @@ void MusicManager::stop(i32) {
     // (known-bugs #159): (id + 1) > its priority. The music 0, ZombiU_Musics.sld's Mus_Silence.set,
     // is changed to through its transition, at the zero vector (DAT_1039A3B0)
     const bool stops = current_ != 0 && current_ + 1 > priority_;
-    zd_MusicLog(current_, priority_, stops ? 2 : 3);
+    musicLog(current_, priority_, stops ? 2 : 3);
     if (!stops) return;
     priority_ = 0;
     current_ = 0;
@@ -66,7 +66,7 @@ void MusicManager::stop(i32) {
     g_snl_Interface->zd_PosSet(snl_, &zero);
 }
 
-void zd_MusicLog(i32 music, i32 priority, i32 what, zd_OBJ* object) {
+void musicLog(i32 music, i32 priority, i32 what, zd_OBJ* object) {
     zd_FlowEvent e;
     e.kind = zd_FlowEvent::kMusic;
     e.a = music;

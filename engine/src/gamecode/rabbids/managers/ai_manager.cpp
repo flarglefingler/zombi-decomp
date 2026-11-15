@@ -11,7 +11,7 @@
 #include "rabbids/gpe/interactive_objects_manager.h"
 #include "rabbids/managers/interest_manager.h"
 #include "rabbids/managers/weather_manager.h"
-#include "rabbids/music/music_manager.h"
+#include "rabbids/music/MusicManager.h"
 #include "rabbids/player/pad_rumble.h"
 #include "rabbids/sound/sound_manager.h"
 #include "rabbids/vfx/sfx_manager.h"

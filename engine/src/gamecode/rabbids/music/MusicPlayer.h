@@ -10,7 +10,7 @@
 // constructor 0x10250440, vtable 0x10345460; 153 in the data, the levels' SND_Music_* objects): a
 // music the level asks for. While it applies, its two start tests (combined by m_Operator: 0 both,
 // 1 either) start a wait of music_Delai, after which the music manager is asked for music_ID with
-// its priorities (rabbids/music/music_manager.h) and its execs run; with m_TestStop, its two stop
+// its priorities (rabbids/music/MusicManager.h) and its execs run; with m_TestStop, its two stop
 // tests (m_OperatorStop) then ask the manager to stop. A trigger without a method counts as passed
 // for the "both" operators only. docs/formats/sound.md, Music.
 namespace rabbids {
@@ -35,20 +35,20 @@ private:
     // without a method is `empty`
     static bool passed(const ai::Trigger& t, bool* empty);
 
-    ai::Trigger test1_;               // +0x30 m_Test1
-    i32 operator_ = 0;                // +0xB0 m_Operator
-    ai::Trigger test2_;               // +0xB8 m_Test2
-    i32 testStop_ = 0;                // +0x138 m_TestStop
-    ai::Trigger testStop1_;           // +0x140 m_TestStop1
-    i32 operatorStop_ = 0;            // +0x1C0 m_OperatorStop
-    ai::Trigger testStop2_;           // +0x1C8 m_TestStop2
-    i32 persistant_ = 0;              // +0x248 m_Persistant: the start tests run again after a play
-    i32 id_ = -1;                     // +0x24C music_ID: the entry's name in ZombiU_Musics.sld
-    i32 priority_ = 0;                // +0x250 music_Priority
-    i32 priorityPlaying_ = -1;        // +0x254 music_Priority_Playing (-1: music_Priority's)
-    f32 delay_ = 0;                   // +0x258 music_Delai
-    std::vector<ai::Trigger> execs_;  // +0x25C m_ExecutionTriggers
-    bool alreadyPlayed_ = false;      // +0x26C AlreadyPlayed (written, not read)
+    ai::Trigger m_Test1;               // +0x30 m_Test1
+    i32 m_Operator = 0;                // +0xB0 m_Operator
+    ai::Trigger m_Test2;               // +0xB8 m_Test2
+    i32 m_TestStop = 0;                // +0x138 m_TestStop
+    ai::Trigger m_TestStop1;           // +0x140 m_TestStop1
+    i32 m_OperatorStop = 0;            // +0x1C0 m_OperatorStop
+    ai::Trigger m_TestStop2;           // +0x1C8 m_TestStop2
+    i32 m_Persistant = 0;              // +0x248 m_Persistant: the start tests run again after a play
+    i32 music_ID = -1;                     // +0x24C music_ID: the entry's name in ZombiU_Musics.sld
+    i32 music_Priority = 0;                // +0x250 music_Priority
+    i32 music_Priority_Playing = -1;        // +0x254 music_Priority_Playing (-1: music_Priority's)
+    f32 music_Delai = 0;                   // +0x258 music_Delai
+    std::vector<ai::Trigger> m_ExecutionTriggers;  // +0x25C m_ExecutionTriggers
+    bool AlreadyPlayed = false;      // +0x26C AlreadyPlayed (written, not read)
     i32 state_ = 0;                   // +0x270
     f32 timer_ = 0;                   // +0x274
     bool pending_ = false;            // +0x278: the tests passed, the delay running
