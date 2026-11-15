@@ -16,32 +16,63 @@ const char* DRCApplication::iconGlyph(i32 action, bool keyboard) {
     // the movie draws (1 R 0x101, 2 T 0x106, 4 Q 0x119, 5 E 0x103, 12 C 0x11B, 13 V 0x11C, …; "10"
     // none); four pick another for a pad
     switch (action) {
-        case 1: return "4";
-        case 2: case 3: case 6: case 7: case 8: case 0x17: case 0x18: case 0x19: case 0x1B: return "5";
-        case 4: return "16";
-        case 5: case 0x10: case 0x1A: return "1";
-        case 9: case 10: return "2";
-        case 0xB: return "12";
-        case 0xC: return "13";
-        case 0xD: return "29";
-        case 0xE: return "30";
-        case 0xF: case 0x1C: return "40";
-        case 0x11: return "31";
-        case 0x12: return "32";
-        case 0x13: case 0x1D: return "41";
-        case 0x14: return keyboard ? "31" : "37";
-        case 0x15: return keyboard ? "32" : "38";
-        case 0x16: return keyboard ? "43" : "42";
-        case 0x1E: return keyboard ? "3" : "40";
-        default: return "10";
+        case 1:
+            return "4";
+        case 2:
+        case 3:
+        case 6:
+        case 7:
+        case 8:
+        case 0x17:
+        case 0x18:
+        case 0x19:
+        case 0x1B:
+            return "5";
+        case 4:
+            return "16";
+        case 5:
+        case 0x10:
+        case 0x1A:
+            return "1";
+        case 9:
+        case 10:
+            return "2";
+        case 0xB:
+            return "12";
+        case 0xC:
+            return "13";
+        case 0xD:
+            return "29";
+        case 0xE:
+            return "30";
+        case 0xF:
+        case 0x1C:
+            return "40";
+        case 0x11:
+            return "31";
+        case 0x12:
+            return "32";
+        case 0x13:
+        case 0x1D:
+            return "41";
+        case 0x14:
+            return keyboard ? "31" : "37";
+        case 0x15:
+            return keyboard ? "32" : "38";
+        case 0x16:
+            return keyboard ? "43" : "42";
+        case 0x1E:
+            return keyboard ? "3" : "40";
+        default:
+            return "10";
     }
 }
 
 std::string DRCApplication::iconLabel(i32 action) {
     // 0x101CEDD0 (a jump table over action − 1, 0x101CEF5C) -> 0x101CECC0: the players list's menu
     // bank (+0x1000), file 5, the entry by the action; "" for 11, 12 and the others
-    static constexpr i32 kEntries[30] = {0xDF, 0xE4, 0xE1, 0xE2, 0xE0, 0xE5, 0xE3, 0xE8, 0xE6, 0xE7,
-                                         -1,   -1,   0xF0, 0xF1, 0xEB, 0xED, 0xF2, 0xF3, 0xEC, 0x112,
+    static constexpr i32 kEntries[30] = {0xDF,  0xE4,  0xE1, 0xE2, 0xE0, 0xE5,  0xE3,  0xE8,  0xE6,  0xE7,
+                                         -1,    -1,    0xF0, 0xF1, 0xEB, 0xED,  0xF2,  0xF3,  0xEC,  0x112,
                                          0x111, 0x113, 0xEE, 0xEF, 0xEA, 0x10B, 0x10A, 0x129, 0x124, 0x110};
     if (action < 1 || action > 30 || kEntries[action - 1] == -1) return "";
     const PlayerManager* pm = PlayerManager::instance();

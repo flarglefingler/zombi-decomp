@@ -132,8 +132,10 @@ zd_OBJRef* CharacterVFX::curtainFxSpawn(u32 key, u32 bone, i32& link, bool rever
 void CharacterVFX::curtainSpawn() {
     // 0x1026A360
     if (shoulderCurtain_ && g_ai_EngineInterface->zd_ObjectGet(shoulderCurtain_)) {
-        if (curtainLinks_[0] == -1) curtainFx_[0] = curtainFxSpawn(shoulderCurtain_, 0xF60647E5u, curtainLinks_[0], true);
-        if (curtainLinks_[1] == -1) curtainFx_[1] = curtainFxSpawn(shoulderCurtain_, 0x2D4660A8u, curtainLinks_[1], false);
+        if (curtainLinks_[0] == -1)
+            curtainFx_[0] = curtainFxSpawn(shoulderCurtain_, 0xF60647E5u, curtainLinks_[0], true);
+        if (curtainLinks_[1] == -1)
+            curtainFx_[1] = curtainFxSpawn(shoulderCurtain_, 0x2D4660A8u, curtainLinks_[1], false);
     }
     if (headCurtain_ && g_ai_EngineInterface->zd_ObjectGet(headCurtain_) && curtainLinks_[2] == -1)
         curtainFx_[2] = curtainFxSpawn(headCurtain_, 0x07C159A2u, curtainLinks_[2], false);
@@ -337,12 +339,24 @@ bool CharacterVFX::projectileStick(zd_OBJRef* projectile, u32 bone, core::Vec3 h
         f32 projectedWeight = 0.55f, hitWeight = 0.45f, tip = 0.1f;
         // 0x1026946F / 0x10269533 / 0x102694D6: limb, shoulder and torso groups.
         switch (bone) {
-            case 0x060DF401u: case 0x863D09FCu:
-            case 0x89B93A80u: case 0x7257A1AAu:
-                projectedWeight = 0.85f; hitWeight = 0.15f; tip = 0.2f; break;
-            case 0x757F1291u: case 0x6BB3F727u: case 0x176183F0u: case 0xEB830ADAu:
-                projectedWeight = 0.7f; hitWeight = 0.3f; tip = 0.15f; break;
-            default: break;
+            case 0x060DF401u:
+            case 0x863D09FCu:
+            case 0x89B93A80u:
+            case 0x7257A1AAu:
+                projectedWeight = 0.85f;
+                hitWeight = 0.15f;
+                tip = 0.2f;
+                break;
+            case 0x757F1291u:
+            case 0x6BB3F727u:
+            case 0x176183F0u:
+            case 0xEB830ADAu:
+                projectedWeight = 0.7f;
+                hitWeight = 0.3f;
+                tip = 0.15f;
+                break;
+            default:
+                break;
         }
         pos = {tip * sight.x + projectedWeight * projected.x + hitWeight * plane.x,
                tip * sight.y + projectedWeight * projected.y + hitWeight * plane.y,
@@ -359,8 +373,7 @@ bool CharacterVFX::projectileStick(zd_OBJRef* projectile, u32 bone, core::Vec3 h
         core::Mat4 local;
         ai.SKL_LocalGet(skeleton_, i64(u64(bone)), &local);
         for (int row = 0; row < 3; ++row)
-            world.m[12 + row] -= 0.23f * (local.m[1] * boneMatrix.m[4 + row] +
-                                          local.m[0] * boneMatrix.m[row] +
+            world.m[12 + row] -= 0.23f * (local.m[1] * boneMatrix.m[4 + row] + local.m[0] * boneMatrix.m[row] +
                                           local.m[2] * boneMatrix.m[8 + row]);
     }
     const core::Mat4 offset = mulRows(world, inverseRows(boneMatrix));

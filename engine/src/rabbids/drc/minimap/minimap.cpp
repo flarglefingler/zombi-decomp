@@ -96,11 +96,12 @@ MiniMap::MiniMap(const reflx::View& values) : DRCApplication(values) {
     dbgSonarForceGreenCircleScale_ = t.f("m_DBG_SonarForceGreenCircleScale");
     for (size_t i = 0, n = values.arraySize("m_AreaTextNameToOasis"); i < n; i++) {
         const reflx::View e = values.element("m_AreaTextNameToOasis", i);
-        areaTextNameToOasis_.push_back({e.i32Field("m_nameEnumValue").value_or(0), e.i32Field("m_OasisId").value_or(0)});
+        areaTextNameToOasis_.push_back(
+            {e.i32Field("m_nameEnumValue").value_or(0), e.i32Field("m_OasisId").value_or(0)});
     }
-    static const char* kExits[8] = {"dps_minimap_sortie1", "dps_minimap_text_sortie1", "dps_minimap_sortie2",
-                                    "dps_minimap_text_sortie2", "dps_minimap_sortie3", "dps_minimap_text_sortie3",
-                                    "dps_minimap_sortie4", "dps_minimap_text_sortie4"};
+    static const char* kExits[8] = {"dps_minimap_sortie1",      "dps_minimap_text_sortie1", "dps_minimap_sortie2",
+                                    "dps_minimap_text_sortie2", "dps_minimap_sortie3",      "dps_minimap_text_sortie3",
+                                    "dps_minimap_sortie4",      "dps_minimap_text_sortie4"};
     for (size_t i = 0; i < 8; i++) exits_[i] = std::make_unique<zd_HudElement>(kExits[i], 7);  // 0x101252B0
     touchRectsReset();  // 0x101EB830 (+0x444 cleared before it)
 }

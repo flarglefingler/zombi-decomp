@@ -7,8 +7,12 @@
 #include "scr/program.h"
 #include "scr/runtime.h"
 
-namespace big { class Library; }
-namespace wor { class Objects; }
+namespace big {
+class Library;
+}
+namespace wor {
+class Objects;
+}
 
 namespace scr {
 

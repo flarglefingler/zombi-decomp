@@ -102,8 +102,8 @@ struct SceneMix {
         u32 curveKey = 0;  // +0x18
     };
     zd_ParamVolume paramVolume;
-    u32 autoDucking = 0;        // tag 20 m_autoExclusiveDucking.on (+0x6C): 0x5D68F0 caps the weights (mix_ducking.h)
-    bool complete = false;      // the walk reached the end tag (else a class-sized payload stopped it)
+    u32 autoDucking = 0;  // tag 20 m_autoExclusiveDucking.on (+0x6C): 0x5D68F0 caps the weights (mix_ducking.h)
+    bool complete = false;  // the walk reached the end tag (else a class-sized payload stopped it)
 
     // The sum of the levels from `group` up to the master (a bus's effective level).
     Millibel chainLevel(u32 group) const;

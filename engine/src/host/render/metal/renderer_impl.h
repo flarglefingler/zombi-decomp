@@ -48,31 +48,31 @@ struct FrameUniforms {
     f32 noiseTransform[4];  // noise UV scale xy, offset zw
     // f4_VignettingParams: x the blend factor between the two textures, y z the alpha window, w the strength (0 = off)
     f32 vignette[4];
-    f32 bloom[4];           // x: 1 = ENABLE_BLOOM, y: 1 = ENABLE_LENSFLARE, z: 1 = ENABLE_BLOOM_DEPTH_FOG
-    f32 chromatic[4];       // chromaticAberrationParams.f4_Param0: x green scale, y blue scale; w: 1 = on
-    f32 cameraForward[4];   // xyz: for view depth (GBufferZRead)
-    f32 fogCoef[4];         // bloomDepthFogParams.curveCoefDir
-    f32 fogOffset[4];       // bloomDepthFogParams.curveOffset
-    f32 fogParams[4];       // bloomDepthFogParams.params: saturation, bloom merge scale, density, strength
-    f32 zoomBlur[4];        // x: ENABLE_ZOOMBLUR
-    f32 dof[4];             // x: 1 = ENABLE_DOF
-    f32 fullscreen[4];      // f4_FullscreenColorParams: rgba / 255 (a = 0: off)
-    f32 aaWeights[4];       // ED_ps_Param: xyz normalised luminance weights, w threshold
-    f32 aaParams[4];        // ES_ps_Param: x direction step, y z weight, z: 1 = show edges
-    f32 worldFog[4];        // f4_FogColor: rgb (bytes / 255), w = log2(1 - density / 10000)
-    f32 worldFogRange[4];   // x: 1 - max fog, y: 1 = fog on
-    f32 remap[16][4];       // colour remap, 16 steps per channel (8-bit, like the original)
+    f32 bloom[4];  // x: 1 = ENABLE_BLOOM, y: 1 = ENABLE_LENSFLARE, z: 1 = ENABLE_BLOOM_DEPTH_FOG
+    f32 chromatic[4];  // chromaticAberrationParams.f4_Param0: x green scale, y blue scale; w: 1 = on
+    f32 cameraForward[4];  // xyz: for view depth (GBufferZRead)
+    f32 fogCoef[4];  // bloomDepthFogParams.curveCoefDir
+    f32 fogOffset[4];  // bloomDepthFogParams.curveOffset
+    f32 fogParams[4];  // bloomDepthFogParams.params: saturation, bloom merge scale, density, strength
+    f32 zoomBlur[4];  // x: ENABLE_ZOOMBLUR
+    f32 dof[4];  // x: 1 = ENABLE_DOF
+    f32 fullscreen[4];  // f4_FullscreenColorParams: rgba / 255 (a = 0: off)
+    f32 aaWeights[4];  // ED_ps_Param: xyz normalised luminance weights, w threshold
+    f32 aaParams[4];  // ES_ps_Param: x direction step, y z weight, z: 1 = show edges
+    f32 worldFog[4];  // f4_FogColor: rgb (bytes / 255), w = log2(1 - density / 10000)
+    f32 worldFogRange[4];  // x: 1 - max fog, y: 1 = fog on
+    f32 remap[16][4];  // colour remap, 16 steps per channel (8-bit, like the original)
     u32 counts[4];
-    f32 time[4];            // x: global time (Trans_VS_Global.f4_Ambient.w)
+    f32 time[4];  // x: global time (Trans_VS_Global.f4_Ambient.w)
     f32 smog[4];
     f32 smogNearPlane[4];
     f32 fillColor[4];
-    f32 refraction[4];      // x: 1 = ENABLE_REFRACTION, y: 1 = REFRACTION_MASK
-    f32 zBufferParam[4];    // ps_ZBufferParam.f4_NearFarParam: view depth = x / (depth - y)
-    f32 mask[4];            // the PostProcessMask's readers (0x4B9120): x COLOREMAP_USE_MASK (the remap and the desaturation read
-                            // r), y BOXBLUR_USE_MASK (g), z FULLSCREENCOLOR_USE_MASK (b), w: the fullscreen colour is left out
-    f32 postExtra[4];       // x: ENABLE_VIGNETTING_BLEND (the old texture is read as samp_VignettingPrevious),
-                            // y: ENABLE_REMANENCE (the accumulation buffer is read as samp_Remanence)
+    f32 refraction[4];  // x: 1 = ENABLE_REFRACTION, y: 1 = REFRACTION_MASK
+    f32 zBufferParam[4];  // ps_ZBufferParam.f4_NearFarParam: view depth = x / (depth - y)
+    f32 mask[4];  // the PostProcessMask's readers (0x4B9120): x COLOREMAP_USE_MASK (the remap and the desaturation read
+    // r), y BOXBLUR_USE_MASK (g), z FULLSCREENCOLOR_USE_MASK (b), w: the fullscreen colour is left out
+    f32 postExtra[4];  // x: ENABLE_VIGNETTING_BLEND (the old texture is read as samp_VignettingPrevious),
+    // y: ENABLE_REMANENCE (the accumulation buffer is read as samp_Remanence)
 };
 
 struct DrawUniforms {
@@ -121,7 +121,7 @@ struct Frustum {
             planes[1][k] = row(3, k) - row(0, k);  // right
             planes[2][k] = row(3, k) + row(1, k);  // bottom
             planes[3][k] = row(3, k) - row(1, k);  // top
-            planes[4][k] = row(2, k);              // near
+            planes[4][k] = row(2, k);  // near
             planes[5][k] = row(3, k) - row(2, k);  // far
         }
         for (auto& p : planes) {
@@ -154,9 +154,9 @@ struct Frustum {
 // of radius far·sin(a) − (far − far·cos(a)) / tan(a) at far, each disc spanning radius ×
 // |axis × e_i| along world axis i.
 struct LightBounds {
-    bool box = false;       // spot: the cone's world box; omni: a sphere
-    core::Vec3 min, max;    // sphere: min is the centre
-    f32 radius = 0;         // sphere
+    bool box = false;  // spot: the cone's world box; omni: a sphere
+    core::Vec3 min, max;  // sphere: min is the centre
+    f32 radius = 0;  // sphere
 };
 
 // zd/lighting/lightCulling.metal
@@ -174,8 +174,8 @@ constexpr MTLPixelFormat kPrecompFormat = MTLPixelFormatRGBA16Float;
 constexpr MTLPixelFormat kLightParamsFormat = MTLPixelFormatRGBA8Unorm;
 constexpr MTLPixelFormat kHdrFormat = MTLPixelFormatRGBA16Float;
 constexpr MTLPixelFormat kPackedFormat = MTLPixelFormatRGB10A2Unorm;  // A2R10G10B10, colour / 4
-constexpr MTLPixelFormat kLdrFormat = MTLPixelFormatRGBA8Unorm;       // A8R8G8B8 (bloom, DOF)
-constexpr f32 kMaxRgb10a2Range = 4.0f;                                // postprocess/hdr.fxh
+constexpr MTLPixelFormat kLdrFormat = MTLPixelFormatRGBA8Unorm;  // A8R8G8B8 (bloom, DOF)
+constexpr f32 kMaxRgb10a2Range = 4.0f;  // postprocess/hdr.fxh
 constexpr MTLPixelFormat kShadowFormat = MTLPixelFormatDepth32Float;
 // The G-buffer's stencil (the D3D depth buffer's D24S8 stencil), a target of its own beside the
 // depth: the G-buffer's draws mark it (DrawItem::stencil) and the texture projectors test it
@@ -195,11 +195,11 @@ struct RenderOptions {
     bool normalMaps = true;
     // enhancement, off: stretch the PC's faint lens dirt texture (ZD_RESTORE_LENS_DIRT=1)
     bool restoreLensDirt = false;
-    f32 lensDirtStrength = 1;      // multiplies the restored dirt (ZD_LENS_DIRT_STRENGTH)
+    f32 lensDirtStrength = 1;  // multiplies the restored dirt (ZD_LENS_DIRT_STRENGTH)
 };
 // shaders/postprocess/postprocess.h BloomPass
 struct BloomPassUniforms {
-    f32 params[4];     // f4_LogBlurParams
+    f32 params[4];  // f4_LogBlurParams
     f32 threshold[4];  // f4_Threshold
     f32 texel[4];
 };
@@ -216,17 +216,17 @@ struct FlareElementUniforms {
 
 // shaders/lighting/lensFlare.metal FlareQuery: one flare's occlusion cube (tech_LensFlare_OcclQuery).
 struct FlareQueryUniforms {
-    f32 box[8][4];   // the helper cube's corners, world space
+    f32 box[8][4];  // the helper cube's corners, world space
     u32 flare;
     u32 pad[3];
 };
 
 // shaders/zd/lighting/lensFlare.metal FlareVisibilityIn: one flare's visibility update (0xC13C60).
 struct FlareVisibilityUniforms {
-    f32 fade;        // distance fades (flare flags 2 and 4)
-    f32 smoothing;   // +0x3C
-    f32 intensity;   // +0x4C
-    u32 first;       // flag 0x40: take the new value at once
+    f32 fade;  // distance fades (flare flags 2 and 4)
+    f32 smoothing;  // +0x3C
+    f32 intensity;  // +0x4C
+    u32 first;  // flag 0x40: take the new value at once
     u32 flare;
     u32 pad[3];
 };
@@ -259,22 +259,22 @@ struct GpuLensFlare {
 constexpr f32 kLensDirtRestore = 255.0f / 20.0f;
 
 constexpr f32 kMiddleGray = 0.72f;  // postprocess/hdr.fxh MIDDLE_GRAY
-constexpr f32 kLumWhite = 1.5f;     // postprocess/hdr.fxh LUM_WHITE
+constexpr f32 kLumWhite = 1.5f;  // postprocess/hdr.fxh LUM_WHITE
 
 // Render settings resolved for the view: the effect parameters the renderer uses.
 struct ViewSettings {
     f32 ambient[3] = {};
-    f32 fillColor[3] = {};                 // +0x9C: what the background shows (FillHole, 0x4BCA80)
+    f32 fillColor[3] = {};  // +0x9C: what the background shows (FillHole, 0x4BCA80)
     f32 rimColor[3] = {1, 1, 1};
     f32 lightFactor = 1;
-    f32 precompGroups[4] = {1, 1, 1, 1};   // +0xB0..+0xBC: the precomputed light's factor per group
+    f32 precompGroups[4] = {1, 1, 1, 1};  // +0xB0..+0xBC: the precomputed light's factor per group
     f32 envIntensity = 1;
-    bool ao = false;                       // group 0x8, settings +0xC8
-    f32 aoContrast = 0.55f;                // settings +0xCC
+    bool ao = false;  // group 0x8, settings +0xC8
+    f32 aoContrast = 0.55f;  // settings +0xCC
     f32 exposure = kMiddleGray;
     f32 saturation = 1;
     f32 noise = 0;
-    bool remap = false;               // a curve is set (0x51FA10)
+    bool remap = false;  // a curve is set (0x51FA10)
     // The colour remap curves: red, green, blue, then a master curve. A settings block has its
     // own curves; the volumes' composite has 16-point linear curves (0x488B30).
     struct RemapCurves {
@@ -314,42 +314,42 @@ struct ViewSettings {
     f32 chromaticAberration = 0;  // +0x2F4
     // The rest of the bloom group: blur radius, feedback, depth fog (postprocess.md, Bloom).
     struct BloomExtra {
-        f32 radius = 6;                 // +0x90
-        bool feedback = false;          // +0x14
-        f32 feedbackFactor = 0.75f;     // +0x5C
-        bool depthFog = false;          // +0x24
+        f32 radius = 6;  // +0x90
+        bool feedback = false;  // +0x14
+        f32 feedbackFactor = 0.75f;  // +0x5C
+        bool depthFog = false;  // +0x24
         u32 fogBloomRange = 0xFFFFFFFF, fogColorLow = 0, fogColorHigh = 0xFFFFFFFF;
         f32 fogSaturation = 1, mergeScale = 1, fogDensity = 1, fogDepth[2] = {4, 50}, fogStrength = 1;
-        f32 fogFade = 0;                // +0xD8: 1 with depth fog on, faded by the cross-fade
+        f32 fogFade = 0;  // +0xD8: 1 with depth fog on, faded by the cross-fade
     } bloomExtra;
     struct Dof {
         f32 nearRamp[2] = {0.5f, 2}, farRamp[2] = {40, 50}, blurSpread = 2, border = 4;
     } dof;
     wor::RenderSettings::AntiAliasing aa;  // group 0x40
-    struct Fog {                           // group 0x4 (0x47A650)
+    struct Fog {  // group 0x4 (0x47A650)
         bool on = false;
         f32 color[3] = {0.5f, 0.5f, 0.5f};
         f32 density = 0, maxFog = 0;
-        bool smog = true;                  // flag 0x20 without the debug flag 0x40000000
+        bool smog = true;  // flag 0x20 without the debug flag 0x40000000
         f32 smogDensity = 10, smogPower = 1;  // +0x110, +0x114 (blended like the fog's values; not traced)
     } fog;
     // The effects' mask defaults, which the PostProcessMask texture is cleared to (post_process_mask.mm), and the
     // fullscreen colour's flags (bit 2: it ignores the mask)
-    f32 remapMaskDefault = 0;              // +0x128 (group 0x400; 0x487E20 lerps it); the block's default is zeroed [I]
-    f32 boxBlurMaskDefault = 1;            // +0x1E8 (the settings' default 1, 0x487390): the box blur isn't drawn
-    f32 fullscreenMaskDefault = 0;         // +0x2EC (group 0x8000000; 0x487FB0 lerps it)
-    u32 fullscreenFlags = 1;               // +0x2E4 (0x487FB0 ORs the two sides')
-    u32 fullscreenColor = 0;               // +0x2E8, bytes R, G, B, A (group 0x8000000)
-    f32 fullscreenRgba[4] = {};            // the same as floats, as the cross-fade blends it
+    f32 remapMaskDefault = 0;  // +0x128 (group 0x400; 0x487E20 lerps it); the block's default is zeroed [I]
+    f32 boxBlurMaskDefault = 1;  // +0x1E8 (the settings' default 1, 0x487390): the box blur isn't drawn
+    f32 fullscreenMaskDefault = 0;  // +0x2EC (group 0x8000000; 0x487FB0 lerps it)
+    u32 fullscreenFlags = 1;  // +0x2E4 (0x487FB0 ORs the two sides')
+    u32 fullscreenColor = 0;  // +0x2E8, bytes R, G, B, A (group 0x8000000)
+    f32 fullscreenRgba[4] = {};  // the same as floats, as the cross-fade blends it
     // The camera block (group 0x10, copied whole from the group's winner, 0x6A6940): the clip
     // planes, the view's object distance (+0x358) and the objects' distance scale (+0x2F0).
     wor::RenderSettings::Camera camera;
-    u32 refractionFlags = 0;               // +0x16C (group 0x200): 2 REFRACTION_MASK, 8 half size
+    u32 refractionFlags = 0;  // +0x16C (group 0x200): 2 REFRACTION_MASK, 8 half size
     // The border (group 0x20000000, settings +0x748..+0x750): the cinematics' bars, drawn over the
     // view's finished image (encodeBorder)
     struct Border {
-        u32 enabled = 0;   // +0x748: the two sides' OR'ed
-        f32 size = 0;      // +0x74C: per cent of the height, each bar
+        u32 enabled = 0;  // +0x748: the two sides' OR'ed
+        f32 size = 0;  // +0x74C: per cent of the height, each bar
         f32 rgba[4] = {};  // +0x750 as floats (0xB607D0), as the cross-fade blends it
     } border;
 };
@@ -358,38 +358,38 @@ struct ViewSettings {
 // (weighted by where the camera is in its boxes).
 struct SettingsSource {
     ViewSettings settings;
-    u32 key = 0;               // a world modifier's render-parameter file (k3d::RenderParamsManager::Block::key)
-    bool applied = true;       // applied at load (the header's flag 1)
+    u32 key = 0;  // a world modifier's render-parameter file (k3d::RenderParamsManager::Block::key)
+    bool applied = true;  // applied at load (the header's flag 1)
     u8 priority = 0;
-    u8 layer = 0;              // volumes stack by layer (+4)
-    u8 viewports = 0xFF;       // the views it shows in when its groups have bit 0 (+2)
-    u32 groups = 0;            // wor::RenderSettings::groups
+    u8 layer = 0;  // volumes stack by layer (+4)
+    u8 viewports = 0xFF;  // the views it shows in when its groups have bit 0 (+2)
+    u32 groups = 0;  // wor::RenderSettings::groups
     bool volume = false;
-    u32 objectKey = 0;         // volumes: the object whose render-parameter modifier it is (setObjectPlacements)
+    u32 objectKey = 0;  // volumes: the object whose render-parameter modifier it is (setObjectPlacements)
     // volumes: the place of its block in k3d::Scene::renderParams (k3d::RenderParamsManager::Volume)
     u32 sceneIndex = 0;
-    core::Mat4 worldToLocal;   // volumes: the object's inverse transform (the boxes are in its scaled space)
+    core::Mat4 worldToLocal;  // volumes: the object's inverse transform (the boxes are in its scaled space)
     f32 nearBox[3] = {}, farBox[3] = {};
 };
 
 // Parameter groups (wor::RenderSettings::groups) the engine resolves.
 namespace Group {
-constexpr u32 kColours = 0x2;         // ambient, light factor, environment intensity, rim colour
+constexpr u32 kColours = 0x2;  // ambient, light factor, environment intensity, rim colour
 constexpr u32 kFog = 0x4;
-constexpr u32 kAo = 0x8;             // separate from material RGBAO maps
-constexpr u32 kCamera = 0x10;          // clip planes and object distances (+0xD4..+0xF8)
-constexpr u32 kBloom = 0x80;           // also the depth fog, radius and feedback
+constexpr u32 kAo = 0x8;  // separate from material RGBAO maps
+constexpr u32 kCamera = 0x10;  // clip planes and object distances (+0xD4..+0xF8)
+constexpr u32 kBloom = 0x80;  // also the depth fog, radius and feedback
 constexpr u32 kDof = 0x100;
-constexpr u32 kRemanence = 0x1000;     // effect bit 0x40
+constexpr u32 kRemanence = 0x1000;  // effect bit 0x40
 constexpr u32 kZoomBlur = 0x4000;
-constexpr u32 kRefraction = 0x200;     // effect bit 0x8 and the flags +0x16C
-constexpr u32 kAntiAliasing = 0x40;     // enables slot 1 from settings +0x1DC, not the mask bit
+constexpr u32 kRefraction = 0x200;  // effect bit 0x8 and the flags +0x16C
+constexpr u32 kAntiAliasing = 0x40;  // enables slot 1 from settings +0x1DC, not the mask bit
 constexpr u32 kFullscreenColor = 0x8000000;
-constexpr u32 kGrade = 0x400;         // colour remap + saturation
+constexpr u32 kGrade = 0x400;  // colour remap + saturation
 constexpr u32 kNoise = 0x800;
 constexpr u32 kVignette = 0x4000000;
 constexpr u32 kChromatic = 0x10000000;
-constexpr u32 kBorder = 0x20000000;    // the cinematics' bars (settings +0x748)
+constexpr u32 kBorder = 0x20000000;  // the cinematics' bars (settings +0x748)
 }  // namespace Group
 
 struct GpuMesh {
@@ -443,11 +443,11 @@ struct SfxUniforms {
 // key builder 0x503250 derive from its class data, and the per-frame state of 0x503580.
 struct SfxMaterial {
     k3d::SplashParams p;
-    bool frozen = false;          // layer header bit 0: the clock doesn't run
-    u32 features = 0;             // Sfx:: bits (USE_FOG is added per frame when the view has fog)
-    bool refraction = false;      // +0x1C0: blend 1 or 3, intensity > 0, refraction layer 1 set
-    bool onlyRefract = false;     // tech_OnlyRefract
-    bool lit = false;             // flags 0x180
+    bool frozen = false;  // layer header bit 0: the clock doesn't run
+    u32 features = 0;  // Sfx:: bits (USE_FOG is added per frame when the view has fog)
+    bool refraction = false;  // +0x1C0: blend 1 or 3, intensity > 0, refraction layer 1 set
+    bool onlyRefract = false;  // tech_OnlyRefract
+    bool lit = false;  // flags 0x180
     id<MTLTexture> diffuse, normal, encoded, refract1, refract2;
     id<MTLSamplerState> diffuseSampler;  // the diffuse's own address modes, nil for the default (wrap)
     std::shared_ptr<const k3d::Curve> curves[4];  // threshold, opacity, U, V
@@ -455,9 +455,9 @@ struct SfxMaterial {
     f32 anim[4] = {}, noiseSpeed[4] = {}, noiseIntensity[4] = {}, noiseScale[4] = {}, animLines[4] = {}, fades[4] = {};
     f32 params[2][4] = {}, color[4] = {}, refractParam[4] = {};
     // per frame
-    f32 clock = 0;                // +0x50
-    f32 curvesNow[4] = {};        // f4_Curves
-    f32 uvMat[3][8] = {};         // mat_UV1..3 at the UV clock
+    f32 clock = 0;  // +0x50
+    f32 curvesNow[4] = {};  // f4_Curves
+    f32 uvMat[3][8] = {};  // mat_UV1..3 at the UV clock
 };
 
 // shaders/postprocess/refraction_3DPass.metal feature bits (the refraction_3DPass.fx defines).
@@ -469,10 +469,10 @@ constexpr u32 kUvTransform = 1, kAnimatedTexture = 2, kAnimatedBlend = 4, kAlpha
 // It draws only into the refraction effect's perturbation texture.
 struct RefractionMaterial {
     id<MTLTexture> bump, mask;  // samp_Bump, samp_Mask (Internal/White when off)
-    u32 features = 0;           // Refr:: bits
-    f32 intensity = 0.2f;       // f4_BumpParams.x (+0x114)
+    u32 features = 0;  // Refr:: bits
+    f32 intensity = 0.2f;  // f4_BumpParams.x (+0x114)
     f32 columns = 16, speed = 1;  // f4_AtlasParams (+0x128, +0x12C)
-    k3d::UvMapper uv[2];        // mat_UV1 (the distortion map), mat_UV2 (the mask)
+    k3d::UvMapper uv[2];  // mat_UV1 (the distortion map), mat_UV2 (the mask)
 };
 
 // A K3D_material_LDRBloom layer (postprocess/LDRBloom_3DPass.metal): what its draw setup (0x4F1460)
@@ -503,8 +503,8 @@ struct PostProcessMaskUniforms {
 struct LdrBloomUniforms {
     f32 model[16];
     f32 modelViewProj[16];
-    f32 color[4];      // PS_BloomColor
-    f32 bloomMul[4];   // VS_Global.f4_bloomMul (c6)
+    f32 color[4];  // PS_BloomColor
+    f32 bloomMul[4];  // VS_Global.f4_bloomMul (c6)
 };
 
 // shaders/postprocess/refraction_3DPass.metal RefractionUniforms
@@ -529,8 +529,8 @@ constexpr u32 kBc5 = 1u << 8, kUvTransform = 1u << 9;
 struct ProjectorMaterial {
     k3d::MaterialLayer::Projector p;
     id<MTLTexture> diffuse, normal;  // samplers 4 and 5 (Internal/White when off)
-    u32 features = 0;                // Proj:: bits
-    u32 blend = 1;                   // its blend state 0x25..0x28 as the forward blend modes 1..4
+    u32 features = 0;  // Proj:: bits
+    u32 blend = 1;  // its blend state 0x25..0x28 as the forward blend modes 1..4
     f32 diffuseColor[4] = {1, 1, 1, 1};  // f4_diffuseColor: slot 0's colour (+0x5C)
 };
 
@@ -566,24 +566,24 @@ struct GpuMaterial {
     id<MTLTexture> diffuse;
     id<MTLSamplerState> diffuseSampler;  // the diffuse's own address modes, nil for the default (wrap)
     id<MTLTexture> uv1Params;  // nil: no specular
-    id<MTLTexture> rgbao;      // nil: no AO / self-illumination
+    id<MTLTexture> rgbao;  // nil: no AO / self-illumination
     id<MTLTexture> normalMap;  // nil: vertex normal
     k3d::AlphaMode alpha = k3d::AlphaMode::Opaque;
-    u32 blendMode = 1;                   // forward BasicRabbids: +0x58, blend states 0x25..0x28
+    u32 blendMode = 1;  // forward BasicRabbids: +0x58, blend states 0x25..0x28
     // forward BasicRabbids: the +0x50 flags FW_ps_Main reads (DrawUniforms.forward.x)
     u32 forwardFlags = 0;
     f32 alphaThreshold = 0.5f;
     bool shadowMask = false;  // the spot shadow maps alpha-test it (flag 0x40 and a diffuse; 0x4FF6A0, 0x500D50)
     f32 diffuseMultiplier[4] = {1, 1, 1, 1};
     f32 rimParams[4] = {4, 1, 0.5f, 0};  // f4_RimParams
-    u32 features[4] = {};                // DrawUniforms.features
-    bool basicOpaque = false;            // material/basicOpaque.fx, tech_CreateGBufMono
-    bool basicXyzMapping = false;        // material +0x218, USE_XYZ_MAPPING (0x49AB40)
-    k3d::UvMapper basicUv;               // its diffuse mapper, including planar gizmos
-    bool vertexTransparency = false;     // material/vertexTransparency.fx, lit technique
+    u32 features[4] = {};  // DrawUniforms.features
+    bool basicOpaque = false;  // material/basicOpaque.fx, tech_CreateGBufMono
+    bool basicXyzMapping = false;  // material +0x218, USE_XYZ_MAPPING (0x49AB40)
+    k3d::UvMapper basicUv;  // its diffuse mapper, including planar gizmos
+    bool vertexTransparency = false;  // material/vertexTransparency.fx, lit technique
     bool vertexNoLighting = false;
     f32 vertexSelfIllum[3] = {0, 0, 0};
-    bool selfIllum = false;              // material/selfIllumOpaque.fx, tech_RenderSelfIllum
+    bool selfIllum = false;  // material/selfIllumOpaque.fx, tech_RenderSelfIllum
     f32 basicLightParams[4] = {12, 0, 1, 0};
     f32 selfIllumColor[4] = {1, 1, 1, 1};
     f32 selfIllumMaskColor[4] = {1, 1, 1, 1};
@@ -593,9 +593,9 @@ struct GpuMaterial {
     id<MTLTexture> selfIllumMaskTexture;
     // CrackDirt decals (uv1Params holds the specular map, normalMap the bump map)
     bool decal = false;
-    u32 decalBlend = 0;                  // 0 alpha blend, 1 additive, 2 multiply
-    u32 decalTargets = 0;                // 1 albedo, 2 light params, 4 normal
-    u32 features2[4] = {};               // DrawUniforms.features2 (x: instance colour bits; y, z, w)
+    u32 decalBlend = 0;  // 0 alpha blend, 1 additive, 2 multiply
+    u32 decalTargets = 0;  // 1 albedo, 2 light params, 4 normal
+    u32 features2[4] = {};  // DrawUniforms.features2 (x: instance colour bits; y, z, w)
     f32 uvScale[2] = {1, 1};
     f32 decalDiffuse[4] = {1, 1, 1, 1};
     f32 decalSpecular[4] = {};
@@ -604,7 +604,7 @@ struct GpuMaterial {
     // SkyMat (skyMat.fx): drawn unlit after the fog, with PS_ElemConst c0..c15 (0x4D6740)
     bool sky = false;
     f32 skyConst[16][4] = {};
-    u32 skyFlags = 0;                    // bits 0-3 USE_LAYER0..3, 4 USE_SKY_SUN, 5 USE_HALO, 6 USE_COLORBACK
+    u32 skyFlags = 0;  // bits 0-3 USE_LAYER0..3, 4 USE_SKY_SUN, 5 USE_HALO, 6 USE_COLORBACK
     id<MTLTexture> skyLayers[4];
     // SplashRabbids (rabbids/SfxMat.metal): blend 0 in the G-buffer, the rest in the forward pass
     std::shared_ptr<SfxMaterial> sfx;
@@ -620,7 +620,7 @@ struct GpuMaterial {
     // SmogRabbids (rabbids/smog.metal): drawn into the smog buffer
     bool smog = false;
     u32 smogMode = 0;
-    f32 smogNoise[3] = {};   // scale, speed, intensity (+0x80, +0x78, +0x7C)
+    f32 smogNoise[3] = {};  // scale, speed, intensity (+0x80, +0x78, +0x7C)
 };
 
 // shaders/material/skyMat.metal SkyUniforms
@@ -635,21 +635,21 @@ struct DrawItem {
     const GpuMaterial* material;
     id<MTLTexture> lightmap;  // nil: SH or ambient only; an RNM set's RNM1 (stage 9)
     DrawUniforms uniforms;
-    core::Vec3 center;        // for back-to-front sorting of blended draws
-    f32 radius = 0;           // bounding sphere around the world box, for frustum culling
+    core::Vec3 center;  // for back-to-front sorting of blended draws
+    f32 radius = 0;  // bounding sphere around the world box, for frustum culling
     u32 objectKey = 0, mtaKey = 0;  // where it comes from (ZD_PICK)
     int layer = 0;
-    u8 zList = 3;            // the .vii's u8_ZList: the transparent list sorts by it first
-    u8 cull = 0;             // 0 none, 1 back faces, 2 back faces of a mirrored instance (0x5A8540)
-    u8 mirrorAxes = 0;      // .vii bits 1, 2 and 4, reapplied when a scene item moves
-    u8 lightMask = 0xFF;     // the .vii's light mask, for picking forward lights
-    bool castsShadow = true; // the .vii's draw mask 0x400000
-    u8 spotShadow = 0;       // how it reaches the spot shadow maps: 0 not, 1 the mesh's depth batch, 2 its material
-    f32 bvRadius = 0;        // the geometry's bounding sphere (0xB66420: the farthest vertex from the box
-                             // centre), which the forward pick uses unscaled (0xB669F0); 0: use radius
-    i32 lodGroup = -1;       // a level of a LOD set's instance (Renderer lodGroups), drawn when it's the one picked
+    u8 zList = 3;  // the .vii's u8_ZList: the transparent list sorts by it first
+    u8 cull = 0;  // 0 none, 1 back faces, 2 back faces of a mirrored instance (0x5A8540)
+    u8 mirrorAxes = 0;  // .vii bits 1, 2 and 4, reapplied when a scene item moves
+    u8 lightMask = 0xFF;  // the .vii's light mask, for picking forward lights
+    bool castsShadow = true;  // the .vii's draw mask 0x400000
+    u8 spotShadow = 0;  // how it reaches the spot shadow maps: 0 not, 1 the mesh's depth batch, 2 its material
+    f32 bvRadius = 0;  // the geometry's bounding sphere (0xB66420: the farthest vertex from the box
+    // centre), which the forward pick uses unscaled (0xB669F0); 0: use radius
+    i32 lodGroup = -1;  // a level of a LOD set's instance (Renderer lodGroups), drawn when it's the one picked
     u8 lodLevel = 0;
-    u32 sectors = 0;         // its object's sectors: index into Impl::sectorLists (0: sector 0)
+    u32 sectors = 0;  // its object's sectors: index into Impl::sectorLists (0: sector 0)
     // The render instance (the exe's item) it belongs to: a view's list draws an item's draw records
     // together (0x480EF0) and sorts the item as one entry (0x4A9F40). The parts and layers of an
     // instance share an id; a mesh particle has none: it belongs to its emitter's mesh item (`system` and
@@ -670,7 +670,7 @@ struct DrawItem {
     // A run-time object's skinned draw (visual_items.mm): its palette (3 float4 per skin bone), nil
     // otherwise; and the viewport's MaxZ it takes (the render instance's +0xBC, draw mask 0x100)
     id<MTLBuffer> palette = nil;
-    u32 paletteBytes = 0;    // what of it the draw reads
+    u32 paletteBytes = 0;  // what of it the draw reads
     f32 maxZ = 1;
     // A run-time object's layer of a material animation instance (k3d/material_anim/material_anim.h): its
     // SplashRabbids values (f4_Curves at its own clock, f4_Color.w), which replace the material's
@@ -683,7 +683,7 @@ struct DrawItem {
     // no view, like an item of no reached sector)
     u32 viiKey = 0, meshKey = 0, instanceMeshKey = 0;
     bool dynamicSh = false;
-    u64 placedAt = 0;        // placementSeq when setObjectPlacements last moved it: the shadow maps that keep it redraw
+    u64 placedAt = 0;  // placementSeq when setObjectPlacements last moved it: the shadow maps that keep it redraw
     bool hidden = false;
     // Its render instance's viewport bits (+0x1C: the .vii's viewportVisibilityFlags, then its
     // object's OBJ_SetViewportVisibility, setObjectPlacements), which a view's collection tests
@@ -771,9 +771,9 @@ struct Renderer::Impl {
     id<MTLComputePipelineState> dirtRestorePass;  // cs_restore_lens_dirt
     std::unordered_map<u32, id<MTLTexture>> restoredDirts;  // deviations.md #3, by texture key
     id<MTLRenderPipelineState> flareQueryPass;
-    id<MTLBuffer> flareHits;        // per flare: 1 when a pixel of its box passed the depth test this frame
+    id<MTLBuffer> flareHits;  // per flare: 1 when a pixel of its box passed the depth test this frame
     id<MTLBuffer> flareVisibility;  // one float per flare, kept across frames (0xC13C60's +0x84)
-    std::vector<u8> flareSeen;      // per flare: collected by this view (encodeLensFlareQueries)
+    std::vector<u8> flareSeen;  // per flare: collected by this view (encodeLensFlareQueries)
     std::vector<GpuLensFlare> flares;
     std::unordered_map<u32, id<MTLTexture>> rawTextures;  // textures uploaded without the sRGB decode
     id<MTLRenderPipelineState> decalPipelines[3][8];  // [GpuMaterial::decalBlend][decalTargets]
@@ -785,28 +785,28 @@ struct Renderer::Impl {
     // cube captured at run time (0x4B13C0) from a pool of ten (0x4C4310), redrawn only when its
     // cube was taken by another light.
     struct EnvLight {
-        u32 light = 0;               // in lights
+        u32 light = 0;  // in lights
         std::shared_ptr<const k3d::Light> data;
-        std::string name;            // its object's
-        id<MTLTexture> baked;        // the light's cubemap; nil: captured at run time
+        std::string name;  // its object's
+        id<MTLTexture> baked;  // the light's cubemap; nil: captured at run time
         core::Vec3 capturePosition;  // the object's position + t_OffsetRendering (0x4B2C90)
-        f32 reach = 0;               // the visibility test's sphere (< 0: everywhere)
-        i32 pool = -1;               // its captured cube, valid while that entry's serial is still `serial`
+        f32 reach = 0;  // the visibility test's sphere (< 0: everywhere)
+        i32 pool = -1;  // its captured cube, valid while that entry's serial is still `serial`
         u32 serial = 0;
     };
     std::vector<EnvLight> envLights;
     struct EnvCube {
         id<MTLTexture> texture;  // RenderTargetID_EnvLightCubeTexture: A8R8G8B8, 128², 5 levels
-        u64 lastUsed = 0;        // the frame it was last listed (0x4C41B0)
-        u32 serial = 0;          // bumped each time it's handed to a light
+        u64 lastUsed = 0;  // the frame it was last listed (0x4C41B0)
+        u32 serial = 0;  // bumped each time it's handed to a light
     };
     static constexpr u32 kEnvPoolSize = 10;
     EnvCube envPool[kEnvPoolSize];
     id<MTLTexture> envCaptureLevels[5];  // RenderTargetID_EnvLight: A2R10G10B10 cubes of 128, 64, 32, 16 and 8
     id<MTLRenderPipelineState> envPackPass, envFilterPass, envCopyPass;
     u64 envFrame = 0;
-    bool envCapture = true;               // ZD_NO_ENV_CAPTURE=1: lights without a cubemap draw nothing
-    std::vector<id<MTLTexture>> envCubeOf;     // per light, this frame: its cubemap (baked or a valid capture), or nil
+    bool envCapture = true;  // ZD_NO_ENV_CAPTURE=1: lights without a cubemap draw nothing
+    std::vector<id<MTLTexture>> envCubeOf;  // per light, this frame: its cubemap (baked or a valid capture), or nil
     std::vector<id<MTLTexture>> frameEnvMaps;  // this frame's list of environment lights' cubemaps (misc.z - 1)
 
     std::unordered_map<u32, GpuMesh> meshes;
@@ -865,13 +865,13 @@ struct Renderer::Impl {
     // The refraction list (view80+0x1244, pass bit 0x10): the K3D_material_Refraction layers
     std::vector<DrawItem> refractionItems;
     id<MTLRenderPipelineState> refractionPass, refractionParticlePass;  // refraction_3DPass.fx tech_Refraction
-    id<MTLTexture> perturbationRT;   // RefractionPerturbationTex (A8R8G8B8, full size)
+    id<MTLTexture> perturbationRT;  // RefractionPerturbationTex (A8R8G8B8, full size)
     // The LDR bloom list (view80+0x12D0, pass bit 0x100000): the K3D_material_LDRBloom layers, drawn by the
     // bloom pass (0x4BAC30) into "po_TempBloomTex", the batch buffer (ldr_bloom.mm)
     std::vector<DrawItem> ldrBloomItems;
     // LDRBloom_3DPass.fx tech_RenderBloom3D; tech_Copy added
     id<MTLRenderPipelineState> ldrBloomDraw, ldrBloomComposite;
-    id<MTLTexture> ldrBloomRT;       // po_TempBloomTex as the batch buffer (A8R8G8B8, the view's size)
+    id<MTLTexture> ldrBloomRT;  // po_TempBloomTex as the batch buffer (A8R8G8B8, the view's size)
     // The post-process mask list (view80+0x12E8, pass bit 0x80000): the K3D_material_PostProcessMask layers (the scene's
     // here, a run-time item's in itemPostProcessMask), drawn by 0x4B8950 into "PostProcessMaskTex" (post_process_mask.mm).
     // One pipeline per colour-write mask (0x4F3E90's 16 states), and the blend state of the +0x17C = 4 layers; rigid, skinned
@@ -894,15 +894,15 @@ struct Renderer::Impl {
     // Particles: the same SplashRabbids pipelines with FW_vs_Main_Particle and the CPU-built quads.
     id<MTLRenderPipelineState> psfxForward[5], psfxOnlyRefract, psfxCopy, psfxGBuffer;
     const vfx::ParticleWorld* particleWorld = nullptr;
-    struct EmitterGpu {                // per emitter: its instance constants
+    struct EmitterGpu {  // per emitter: its instance constants
         DrawUniforms uniforms{};
-        f32 radius = 1;                // half the bounds' diagonal, for picking forward lights
+        f32 radius = 1;  // half the bounds' diagonal, for picking forward lights
         std::vector<const GpuMaterial*> layers;  // the SplashRabbids layers it draws with
         std::vector<const GpuMaterial*> refractionLayers;  // its K3D_material_Refraction layers
         // Mesh particles: per mesh, a draw per part and material layer, placed per particle
         std::vector<std::vector<DrawItem>> meshItems;
-        k3d::SectorList sectors;       // its system's object's sectors
-        u8 stencil = 0x01;             // its G-buffer draws' stencil, by the .par's draw mask (DrawItem::stencil)
+        k3d::SectorList sectors;  // its system's object's sectors
+        u8 stencil = 0x01;  // its G-buffer draws' stencil, by the .par's draw mask (DrawItem::stencil)
     };
     std::unordered_map<const vfx::Emitter*, EmitterGpu> emitterGpu;
     // The run-time objects' systems (setRuntimeParticles) and their emitters' constants, made again
@@ -936,15 +936,15 @@ struct Renderer::Impl {
         DrawUniforms uniforms{};
     };
     id<MTLBuffer> buildEffects(const Camera& cam, std::vector<vfx::ParticleVertex>& vertices,
-                              std::vector<EffectDraw>& draws);
+                               std::vector<EffectDraw>& draws);
     // The GPU sprite packs (render/metal/gpu_sprites.mm, shaders/material/GPUSprite.metal): the
     // world's manager (setSpritePacks), whose drawn packs' expired sprites the draw drops
     k3d::zd_SpritePackManager* spritePacks = nullptr;
     id<MTLRenderPipelineState> gpuSpritePass[5];  // by blend: 0 none, 1..4 the blend states 0x25..0x28
     struct GpuSpriteDraw {
         u32 first = 0, count = 0;  // sprites in the frame's buffer
-        u8 zList = 3;              // the pack's item's u8_ZList (+0x92 of 0x4D0790's 0x30001 at +0x90)
-        core::Vec3 center;         // its box's
+        u8 zList = 3;  // the pack's item's u8_ZList (+0x92 of 0x4D0790's 0x30001 at +0x90)
+        core::Vec3 center;  // its box's
         u32 blend = 1;
         id<MTLTexture> diffuse = nil;
         GpuSpriteUniforms uniforms{};
@@ -958,9 +958,9 @@ struct Renderer::Impl {
     // through its matrix against the volumes its sectors were reached through, 0xB70D30); its mesh items follow it
     bool particleItemSeen(const vfx::ParticleSystem& system, const k3d::SectorList& sectors) const;
     std::vector<k3d::SceneLight> probeClouds;  // active point clouds for the scene and run-time draws
-    id<MTLBuffer> quadIndices;       // 6 per quad: 0 1 2, 0 2 3
-    u32 quadIndexCapacity = 0;       // quads
-    u32 itemCounter = 0;             // the last DrawItem::item handed out
+    id<MTLBuffer> quadIndices;  // 6 per quad: 0 1 2, 0 2 3
+    u32 quadIndexCapacity = 0;  // quads
+    u32 itemCounter = 0;  // the last DrawItem::item handed out
     // One particle draw this frame: a batch of quads with one material layer.
     struct ParticleDraw {
         const vfx::ParticleBatch* batch;
@@ -974,14 +974,14 @@ struct Renderer::Impl {
     std::vector<std::shared_ptr<SfxMaterial>> sfxMaterials;
     std::vector<f32> lightRadius;  // per light: the far radius (omni, spot), for picking forward lights
     std::vector<u32> lightRenderMask;  // per light: mu32_EditableRenderMask (0x4000 deferred list, 0x8000 forward list)
-    std::vector<u8> lightMaskOf;       // per light: its light mask (LIG+0xAC), against the draws' .vii masks
+    std::vector<u8> lightMaskOf;  // per light: its light mask (LIG+0xAC), against the draws' .vii masks
     // This frame's forward light list (the per-view collection 0x4A93C0 fills view80+0x12AC): the
     // lights with render mask 0x8000 that reach the view, in collection order, as indices into
     // the frame's light buffer.
     struct ForwardCandidate {
         u32 index;
         LightBounds bounds;  // omni, spot (0x506800)
-        u8 mask;             // the light's light mask
+        u8 mask;  // the light's light mask
     };
     std::vector<LightBounds> lightBounds;  // per light (omni, spot): its bounding volume
     std::vector<ForwardCandidate> viewForward;
@@ -1001,36 +1001,36 @@ struct Renderer::Impl {
     // resolution and the fade (+0x98) follow the camera every frame (updateShadowLevels).
     struct ShadowJob {
         core::Mat4 viewProj;
-        core::Mat4 proj;         // the camera's projection (viewProj = proj x view)
+        core::Mat4 proj;  // the camera's projection (viewProj = proj x view)
         core::Vec3 position;
-        u32 light = 0;           // its GpuLight in lights
-        i32 shaft = -1;          // its ShaftJob, if it draws one
-        f32 lodDist = 0;         // mf_ShadowLodDist (+0xC4)
-        u8 maxLevel = 0;         // +0x92
-        f32 biasTexels = 0;      // bAD / 64 x tan(bigAlpha): / resolution = the bias +0xD4 (= +0xD8)
-        u32 resolution = 0;      // this frame's, 0 when the light has no shadow map (+0x93 < 0)
-        bool redraw = false;     // the resolution changed since the map was drawn
-        f32 fade = 1;            // +0x98
+        u32 light = 0;  // its GpuLight in lights
+        i32 shaft = -1;  // its ShaftJob, if it draws one
+        f32 lodDist = 0;  // mf_ShadowLodDist (+0xC4)
+        u8 maxLevel = 0;  // +0x92
+        f32 biasTexels = 0;  // bAD / 64 x tan(bigAlpha): / resolution = the bias +0xD4 (= +0xD8)
+        u32 resolution = 0;  // this frame's, 0 when the light has no shadow map (+0x93 < 0)
+        bool redraw = false;  // the resolution changed since the map was drawn
+        f32 fade = 1;  // +0x98
         f32 shaftColor[4] = {};  // the shaft's f4_Color before the fade
         f32 shaftPerMultiplier[4] = {};  // the same for a multiplier of 1 (a scene light's changes)
-        f32 zNear = 0, zFar = 0; // the camera's clip planes (far / 100, far)
+        f32 zNear = 0, zFar = 0;  // the camera's clip planes (far / 100, far)
         // The sectors the caster collection reaches (0x4B4150): traversed from this map's
         // light camera with its frustum, every frame (updateShadowCasters)
         k3d::SectorView sectors;
         u64 casterSignature = 0;  // which casters that keeps, and their LOD levels shown; a change redraws the map
-        u64 placementSeen = 0;    // placementSeq when it last looked at the kept casters' placements
+        u64 placementSeen = 0;  // placementSeq when it last looked at the kept casters' placements
         // What the run-time casters would draw into it this frame (updateShadowRedraws): its camera and the kept
         // casters' draws, hashed; and the same when it was last drawn
         u64 signature = 0, drawnSignature = 0;
-        bool drawn = false;       // drawnSignature is a drawn map's
+        bool drawn = false;  // drawnSignature is a drawn map's
     };
     std::vector<ShadowJob> shadowJobs;
     // Lights an event track turns (eve/track_list.h, the Ravens Flat disco lights): their axes at load
     // and how many loops of the track have been applied.
     struct SpinningLight {
-        u32 light = 0;          // in lights
-        i32 shadow = -1;        // its ShadowJob
-        core::Vec3 axes[3];     // the object's X, Y and Z axes at load
+        u32 light = 0;  // in lights
+        i32 shadow = -1;  // its ShadowJob
+        core::Vec3 axes[3];  // the object's X, Y and Z axes at load
         eve::EventSpin spin;
         f32 bigAlpha = 0, farRadius = 0;
         i64 loops = -1;
@@ -1080,8 +1080,9 @@ struct Renderer::Impl {
         return e;
     }
     id<MTLComputeCommandEncoder> beginCompute(id<MTLCommandBuffer> cb, const char* label) {
-        id<MTLComputeCommandEncoder> e =
-            profiler ? [cb computeCommandEncoderWithDescriptor:profiler->computePass(label)] : [cb computeCommandEncoder];
+        id<MTLComputeCommandEncoder> e = profiler
+                                             ? [cb computeCommandEncoderWithDescriptor:profiler->computePass(label)]
+                                             : [cb computeCommandEncoder];
         e.label = @(label);
         return e;
     }
@@ -1098,14 +1099,14 @@ struct Renderer::Impl {
     DebugSettings debug;
 
     id<MTLTexture> albedoRT, normalRT, precompRT, lightParamsRT, depthRT, hdrRT;
-    id<MTLTexture> stencilRT;        // the G-buffer's stencil (kStencilFormat)
+    id<MTLTexture> stencilRT;  // the G-buffer's stencil (kStencilFormat)
     // The G-buffer's draws: depthWrite, the stencil replaced by the draw's reference (DrawItem::stencil)
     id<MTLDepthStencilState> gbufferStencil;
     // The same without the depth test or depth writes, for a draw record whose mask lacks 0x4000 (the G-buffer
     // list's state 0: ALWAYS, no writes, 0x4BCD00, 0x5A6200)
     id<MTLDepthStencilState> gbufferStencilNoDepth;
-    id<MTLTexture> copyRT;           // RenderTargetID_CopyBackBuffer: the scene under refracting objects
-    id<MTLTexture> smogRT;           // smogBuffer (0x4BE2E0): per pixel the smog volumes' depth span and thickness
+    id<MTLTexture> copyRT;  // RenderTargetID_CopyBackBuffer: the scene under refracting objects
+    id<MTLTexture> smogRT;  // smogBuffer (0x4BE2E0): per pixel the smog volumes' depth span and thickness
     id<MTLTexture> aoPosRT, aoRT, aoTempRT, aoResultRT;  // quarter-size work, full-size result; lazy
     id<MTLRenderPipelineState> aoPositionPass, aoComputePass, aoComputeAddPass, aoBlurPass, aoEdgePass, aoResolvePass;
     // Volumetric shafts (lighting/lightShaft.metal): per spot with flags 0x240 and a shadow map
@@ -1117,7 +1118,7 @@ struct Renderer::Impl {
     };
     std::vector<ShaftJob> shaftJobs;
     std::vector<id<MTLTexture>> shaftShapes;  // per job, its light's shape texture (+0xD4) or nil
-    std::vector<id<MTLTexture>> shaftMods;    // per job, its light's modulation texture (+0xD8) or nil
+    std::vector<id<MTLTexture>> shaftMods;  // per job, its light's modulation texture (+0xD8) or nil
     // The shafts' modulation clock (DAT_00D944C8): on each frame that draws a shaft, before the
     // first one, it advances by a tenth of TIME's dt and wraps at 100 (0x4C8510). frameDt is the
     // last advance()'s dt.
@@ -1134,7 +1135,7 @@ struct Renderer::Impl {
     // The depth the post chain reads: the G-buffer's (GBufferZRead), without the forward pass's
     // writes (refraction copies write depth): sceneDepthRT when it was copied this frame
     id<MTLTexture> postDepth;
-    id<MTLTexture> sceneRT;          // tone-mapped scene, the post chain's source
+    id<MTLTexture> sceneRT;  // tone-mapped scene, the post chain's source
     // Slot 17's downscaled scene (0x51C090), packed like the RGB10A2 scene: half, then quarter
     // size (bloomRT[0]). The bloom and DOF targets are A8R8G8B8, as on PC.
     id<MTLTexture> halfRT;
@@ -1146,18 +1147,18 @@ struct Renderer::Impl {
     f32 remanenceTime = 0;
     bool remanenceKept = false;
     id<MTLRenderPipelineState> remanenceFirst, remanenceBlend;
-    id<MTLTexture> aaRT, postRT;     // the post chain's pass 0 (AA) and pass 1 outputs when more passes follow
-    id<MTLTexture> bloomRT[3];       // quarter size: downscaled scene, then the brightpass/blur ping-pong
-    id<MTLTexture> zoomBlurRT;   // quarter size, packed scene RGB and opacity
-    id<MTLTexture> dofRT, dofTempRT; // half size: DOF_result, DOF_temp
-    id<MTLTexture> lensRT;           // half size, A8R8G8B8: lens flares (0x4BAC30's po_TempBloomTex, format 0)
+    id<MTLTexture> aaRT, postRT;  // the post chain's pass 0 (AA) and pass 1 outputs when more passes follow
+    id<MTLTexture> bloomRT[3];  // quarter size: downscaled scene, then the brightpass/blur ping-pong
+    id<MTLTexture> zoomBlurRT;  // quarter size, packed scene RGB and opacity
+    id<MTLTexture> dofRT, dofTempRT;  // half size: DOF_result, DOF_temp
+    id<MTLTexture> lensRT;  // half size, A8R8G8B8: lens flares (0x4BAC30's po_TempBloomTex, format 0)
     u32 bloomWidth = 0, bloomHeight = 0;
-    int bloomResult = 0;             // which bloomRT holds the finished bloom
+    int bloomResult = 0;  // which bloomRT holds the finished bloom
     bool bloomFeedbackPrev = false;  // feedback was on last frame (0x4BAC30 kept its bloom)
     id<MTLSamplerState> linearWrapSampler;
     // ZD_SRGB_COLOR_MAPS=1 also decodes the colour maps (the Wii U / gamma-pipeline look)
     bool srgbAllGammaTextures = false;
-    bool firstLayerOnly = false;     // ZD_FIRST_LAYER=1 draws only the first active layer of each material (debug)
+    bool firstLayerOnly = false;  // ZD_FIRST_LAYER=1 draws only the first active layer of each material (debug)
     u32 targetWidth = 0, targetHeight = 0;
     // Sector visibility (k3d/visibility.h, the view traversal 0x47DDD0): each frame the sectors
     // the camera reaches and through which volumes; an item (draw, light, particle system, lens
@@ -1165,14 +1166,14 @@ struct Renderer::Impl {
     // (0x47D820). ZD_NO_SECTORS=1 turns it off (debug.sectors); ZD_LOG_SECTORS=1 logs the camera's
     // sectors and what it sees whenever they change (debug.logSectors).
     const k3d::SectorSystem* sectorSystem = nullptr;
-    k3d::SectorView sectorView;       // this frame's
+    k3d::SectorView sectorView;  // this frame's
     std::vector<k3d::SectorList> sectorLists{k3d::SectorList{}};  // DrawItem::sectors; 0 is sector 0 alone
-    std::unordered_map<u32, k3d::SectorList> objectSectors;       // by object key: particles and flares
+    std::unordered_map<u32, k3d::SectorList> objectSectors;  // by object key: particles and flares
     std::vector<k3d::SectorList> lightSectors;  // per light in `lights`
-    std::vector<u32> lightObjects;              // per light: its object (logs)
+    std::vector<u32> lightObjects;  // per light: its object (logs)
     std::string loggedHiddenLights;
-    std::vector<i32> lightPair;       // per light: the sector pair (traversal order) it joins the view's lists through
-    std::vector<u8> lightHidden;      // per light: not collected by the view this frame (its sectors, its viewports)
+    std::vector<i32> lightPair;  // per light: the sector pair (traversal order) it joins the view's lists through
+    std::vector<u8> lightHidden;  // per light: not collected by the view this frame (its sectors, its viewports)
     // Per light: its item's viewport bits (+0x1C, the .lig's m_viewportVisibilityInitValue at its
     // reset, 0x505910), which the view's collection tests like a draw's (0x47D820: viewSees). Every
     // shipped light has 0xFFFF, so the minimap's picture in picture (0x100000) collects none
@@ -1219,9 +1220,9 @@ struct Renderer::Impl {
     // scene draws, found on their first placement, and what was applied to them last.
     struct PlacedObject {
         std::vector<DrawItem*> items;
-        core::Mat4 transform;     // the matrix its draws have
+        core::Mat4 transform;  // the matrix its draws have
         k3d::SectorList sectors;  // the sectors its draws are in
-        u32 sectorList = 0;       // its own entry in sectorLists once its sectors changed (0: none yet)
+        u32 sectorList = 0;  // its own entry in sectorLists once its sectors changed (0: none yet)
         std::vector<u32> hidden;  // its hidden visuals
         std::vector<std::pair<u32, u32>> viewports;  // its visuals' viewport bits, as placed last
     };
@@ -1249,7 +1250,7 @@ struct Renderer::Impl {
     // run-time item drawing a level visual (a posed skin, a material animation) takes as the scene's
     // draw does (0x5297C0, visual_items.mm)
     struct LightmapKeys {
-        u32 key = 0;      // the lightmap (an RNM entry's slot 1)
+        u32 key = 0;  // the lightmap (an RNM entry's slot 1)
         u32 rnm[2] = {};  // an RNM entry's slots 2 and 3
     };
     std::unordered_map<u32, LightmapKeys> viiLightmaps;
@@ -1279,7 +1280,8 @@ struct Renderer::Impl {
                                             std::initializer_list<MTLPixelFormat> colors, MTLPixelFormat depth,
                                             MTLVertexDescriptor* vd, bool blend = false,
                                             MTLPixelFormat stencil = MTLPixelFormatInvalid);
-    id<MTLRenderPipelineState> makeDecalPipeline(id<MTLFunction> vs, MTLVertexDescriptor* vd, u32 blendMode, u32 targets);
+    id<MTLRenderPipelineState> makeDecalPipeline(id<MTLFunction> vs, MTLVertexDescriptor* vd, u32 blendMode,
+                                                 u32 targets);
     id<MTLRenderPipelineState> makeSfxPipeline(id<MTLFunction> vs, id<MTLFunction> fs, MTLPixelFormat color,
                                                u32 blendMode, MTLVertexDescriptor* vd);
     Impl(id<MTLDevice> dev, const std::string& shaderDir);
@@ -1329,7 +1331,7 @@ struct Renderer::Impl {
     } sceneLights;
     std::vector<k3d::LightItem> lightItems;
     k3d::Assets* assets = nullptr;  // setScene's, for the items' textures
-    u32 shadowSlices = 1;           // shadowMaps' slices
+    u32 shadowSlices = 1;  // shadowMaps' slices
     void recordLight(const k3d::SceneLight& sl, const k3d::Light& l);
     void addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3d::Assets& assets);
     void collectLightItems();
@@ -1344,21 +1346,21 @@ struct Renderer::Impl {
     std::unordered_map<u32, GpuMesh> skinnedMeshes;  // by visual key: the skinned meshes' GPU data with blend
     std::vector<DrawItem> itemOpaque, itemMask, itemShadowSolid, itemShadowMasked;
     std::vector<DrawItem> itemPostProcessMask;  // their active PostProcessMask layers (the post-process mask list)
-    std::vector<DrawItem> itemBlend;      // their forward SplashRabbids, forward BasicRabbids and Projector layers
+    std::vector<DrawItem> itemBlend;  // their forward SplashRabbids, forward BasicRabbids and Projector layers
     std::vector<DrawItem> itemSfxOpaque;  // their SplashRabbids layers of blend mode 0 (tech_GBuffer)
-    std::vector<DrawItem> itemDecals;     // their CrackDirt layers (tech_CrackDirt_GM), after the scene's
-    size_t sceneSectorLists = 1;   // sectorLists' size after setScene (the items' lists come after)
-    bool itemDepthRange = false;   // a drawn item has a depth range this frame
+    std::vector<DrawItem> itemDecals;  // their CrackDirt layers (tech_CrackDirt_GM), after the scene's
+    size_t sceneSectorLists = 1;  // sectorLists' size after setScene (the items' lists come after)
+    bool itemDepthRange = false;  // a drawn item has a depth range this frame
     id<MTLRenderPipelineState> gbufferOpaqueSkinned, gbufferMaskSkinned, shadowSkinned, shadowMaskSkinned;
     id<MTLRenderPipelineState> sfxForwardSkinned[5];  // SfxMat's FW_vs_Main_Skinning, by blend mode
-    id<MTLRenderPipelineState> sfxGBufferSkinned;     // FW_vs_Main_Skinning with GM_ps_Main
-    id<MTLRenderPipelineState> forwardBasicSkinned[5];       // basic.metal's FW_vs_Main_Skinning, by blend mode 1..4
+    id<MTLRenderPipelineState> sfxGBufferSkinned;  // FW_vs_Main_Skinning with GM_ps_Main
+    id<MTLRenderPipelineState> forwardBasicSkinned[5];  // basic.metal's FW_vs_Main_Skinning, by blend mode 1..4
     id<MTLRenderPipelineState> decalPipelinesSkinned[3][8];  // GM_vs_Main_Skinning's, as decalPipelines
     id<MTLRenderPipelineState> projForward[5], projForwardSkinned[5];  // ProjectorMaterial's, by blend mode
     // A Projector layer's draw in the forward pass (projector_material.mm)
     void drawProjector(id<MTLRenderCommandEncoder> enc, const DrawItem& d, const Camera& cam, FrameStats& stats);
     id<MTLRenderPipelineState> gbufferDepthPass;  // zd/core/gbufferDepth.metal
-    id<MTLDepthStencilState> depthAlwaysWrite;     // its depth: always written
+    id<MTLDepthStencilState> depthAlwaysWrite;  // its depth: always written
     MTLVertexDescriptor* skinnedVertexDescriptor;
     // The depth the G-buffer's readers take (GBufferZRead's): depthRT, or zFixRT when the frame
     // drew items with a depth range
@@ -1368,8 +1370,8 @@ struct Renderer::Impl {
     // A run-time item's draw: drawItem, with the blend stream and palette of a skinned one and its
     // depth range over the viewport `w` x `h`.
     // `y0`: the viewport's top (a sun cascade's place in its atlas)
-    void drawVisualItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats, bool bindTextures, u32 w, u32 h,
-                        u32 y0 = 0);
+    void drawVisualItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats, bool bindTextures, u32 w,
+                        u32 h, u32 y0 = 0);
     void encodeGBufferDepth(id<MTLCommandBuffer> cb);
 
     // The texture projectors (texture_projection.mm, the pass 0x4BD490; docs/gameplay/gore.md 6.3):
@@ -1387,7 +1389,8 @@ struct Renderer::Impl {
     id<MTLBuffer> boxMeshVertices, boxMeshIndices;  // the renderer's box mesh (+0x2F48, 0x4CE130(2.0))
     void setupTextureProjection();
     void setTextureProjectors(const std::vector<k3d::TextureProjector>& projectors);
-    void encodeTextureProjection(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const core::Mat4& vp, FrameStats& stats);
+    void encodeTextureProjection(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const core::Mat4& vp,
+                                 FrameStats& stats);
 
     void buildShaftMesh();
     void collectForwardLights(const std::vector<GpuLight>& frameList, const Frustum& frustum);
@@ -1444,11 +1447,11 @@ struct Renderer::Impl {
     struct CollisionMesh {
         id<MTLBuffer> vertices;  // three per triangle, mesh space, with the face's tint
         u32 count = 0;
-        f32 model[16];           // the COB object's matrix
-        size_t instanceIndex = 0; // current COB placement; no cached object pointer
+        f32 model[16];  // the COB object's matrix
+        size_t instanceIndex = 0;  // current COB placement; no cached object pointer
     };
     std::vector<CollisionMesh> collisionMeshes;
-    CollisionMesh dynamicCollisionMesh; // rebuilt from live shapes only while col_show is enabled
+    CollisionMesh dynamicCollisionMesh;  // rebuilt from live shapes only while col_show is enabled
     id<MTLRenderPipelineState> collisionPipeline;
     id<MTLDepthStencilState> collisionDepthTest, collisionDepthAlways;
     void setCollision(const cob::World* world);
@@ -1492,9 +1495,9 @@ struct Renderer::Impl {
 
     // A LOD set's instance: its box in the world, its levels, and the level shown (0x537810).
     struct LodGroup {
-        core::Vec3 center;       // the set's box centre, in the world
-        f32 halfDiagonal = 0;    // half the box's diagonal, in the world
-        f32 distances[6] = {};   // where level i takes over from level i - 1
+        core::Vec3 center;  // the set's box centre, in the world
+        f32 halfDiagonal = 0;  // half the box's diagonal, in the world
+        f32 distances[6] = {};  // where level i takes over from level i - 1
         bool levels[6] = {};
         u8 current = 0;
         bool castsShadow = false;
@@ -1568,26 +1571,29 @@ struct Renderer::Impl {
                        const std::vector<EffectDraw>& effectDraws, id<MTLBuffer> effectVertices,
                        const std::vector<GpuSpriteDraw>& spriteDraws, id<MTLBuffer> spriteVertices, FrameStats& stats);
     // The LDR bloom batch buffer (ldr_bloom.mm): drawn before the bloom's brightpass, added to its result
-    bool encodeLdrBloomBatch(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Frustum& frustum, const ViewSettings& vs);
+    bool encodeLdrBloomBatch(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Frustum& frustum,
+                             const ViewSettings& vs);
     void encodeLdrBloomComposite(id<MTLCommandBuffer> cb, id<MTLTexture> target);
     // The post chain's mask pass (post_process_mask.mm, 0x4B8950): draws the mask list into PostProcessMaskTex when the
     // colour remap, box blur or fullscreen colour run and a mask object is in view, and says which of them read it
     // (fu.mask) and which the mask leaves out. Returns whether the texture exists
-    bool encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniforms& fu, const Frustum& frustum, const ViewSettings& vs,
-                               u32 w, u32 h);
+    bool encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniforms& fu, const Frustum& frustum,
+                               const ViewSettings& vs, u32 w, u32 h);
     void setupPostProcessMask(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets);
     void setupLdrBloom(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets);
     bool encodeRefraction(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Frustum& frustum,
                           const std::vector<DrawItem>& meshItems, const std::vector<ParticleDraw>& particleDraws,
                           id<MTLBuffer> particleVertices, FrameStats& stats);
-    void drawParticles(id<MTLRenderCommandEncoder> enc, const ParticleDraw& p, id<MTLBuffer> vertices, FrameStats& stats);
+    void drawParticles(id<MTLRenderCommandEncoder> enc, const ParticleDraw& p, id<MTLBuffer> vertices,
+                       FrameStats& stats);
     id<MTLBuffer> buildParticles(const Camera& cam, std::vector<vfx::ParticleVertex>& vertices,
                                  std::vector<vfx::ParticleBatch>& batches, std::vector<ParticleDraw>& draws,
                                  std::vector<ParticleDraw>& refractionDraws);
     const GpuMesh& uploadMesh(u32 key, const k3d::Assets::Mesh& mesh);
     void setupMeshParticles(EmitterGpu& g, const vfx::Emitter& e, k3d::Assets& assets);
-    void buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::vector<DrawItem>& maskOut, std::vector<DrawItem>& blendOut,
-                            std::vector<DrawItem>& sfxOpaqueOut, std::vector<DrawItem>* refractionOut = nullptr);
+    void buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::vector<DrawItem>& maskOut,
+                            std::vector<DrawItem>& blendOut, std::vector<DrawItem>& sfxOpaqueOut,
+                            std::vector<DrawItem>* refractionOut = nullptr);
     void setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets);
     void setRuntimeParticles(const std::vector<vfx::ParticleItem>& items);
     void updateSpinningLights(f32 time);
@@ -1612,10 +1618,10 @@ struct Renderer::Impl {
     // the element's times the instance's) isn't traced; taken as 1.
     struct ShadowUniforms {
         f32 viewProj[16];
-        f32 light[4];    // xyz: the light's position, w: the relative push away from it
-        f32 ortho[4];    // the sun's cascades: xyz the light's direction, w 1 (sun.mm); 0 for spots
+        f32 light[4];  // xyz: the light's position, w: the relative push away from it
+        f32 ortho[4];  // the sun's cascades: xyz the light's direction, w 1 (sun.mm); 0 for spots
         f32 cameraZ[4];  // the player's camera view-depth row (the ortho bias's view distance)
-        f32 bias[4];     // c9 of the ortho bias: x the least push, w per metre of view depth
+        f32 bias[4];  // c9 of the ortho bias: x the least push, w per metre of view depth
     };
     // rabbids/SfxMat.metal SfxShadowUniforms: a SplashRabbids caster's constants
     struct SfxShadowUniforms {
@@ -1634,9 +1640,9 @@ struct Renderer::Impl {
     // light items' (a level light a script renders, SUN_Thunder).
     struct SunCandidate {
         k3d::SceneLight placed;
-        f32 multiplier = 0;     // LIG +0xB0 now
-        u32 flags = 0;          // LIG +0xA4 now
-        bool visible = true;    // its object shows its lights (a scene sun's, setObjectPlacements)
+        f32 multiplier = 0;  // LIG +0xB0 now
+        u32 flags = 0;  // LIG +0xA4 now
+        bool visible = true;  // its object shows its lights (a scene sun's, setObjectPlacements)
     };
     std::vector<SunCandidate> sceneSuns;  // setLights
     // sun.mm's SunLightConsts and SunShadowConsts (lighting/deferredLight.metal, include/Shadows.h)
@@ -1659,31 +1665,31 @@ struct Renderer::Impl {
     // A cascade of the sun's shadow buffer (its 0x140-byte record, +0x5C): its view, its ortho
     // box, its viewport and its caster bias
     struct SunCascade {
-        core::Mat4 view;            // +0x00: the light's view (rows X, Z, Y, 0x506E10)
+        core::Mat4 view;  // +0x00: the light's view (rows X, Z, Y, 0x506E10)
         f32 left = 0, right = 0, bottom = 0, top = 0, zNear = 0, zFar = 0;  // +0xF4.. +0x100, +0xEC, +0xF0
         f32 texScale[2] = {}, texOffset[2] = {};  // +0x80 / +0x94, +0xB0 / +0xB4: ortho NDC -> atlas
         f32 projScale[2] = {}, projOffset[2] = {};  // +0x10C / +0x110, +0x114 / +0x118
         f32 biasBase = 0, biasSlope = 0, biasDist = 0;  // +0xD4, +0xD8, +0xDC
-        f32 sizeThreshold = 0;      // +0x11C: the casters' least view distance (renderSunShadowMap)
-        u32 viewportY = 0;          // +0xC4 (x +0xC0 is 0; width and height +0xC8, +0xCC)
-        core::Mat4 viewProj;        // ortho x view, for the casters
-        k3d::SectorView sectors;    // its caster collection (0x4B4150)
+        f32 sizeThreshold = 0;  // +0x11C: the casters' least view distance (renderSunShadowMap)
+        u32 viewportY = 0;  // +0xC4 (x +0xC0 is 0; width and height +0xC8, +0xCC)
+        core::Mat4 viewProj;  // ortho x view, for the casters
+        k3d::SectorView sectors;  // its caster collection (0x4B4150)
     };
     struct SunState {
-        bool drawn = false;         // this frame has a view's sun in the deferred list
-        bool shadowed = false;      // ... with its shadow (flag 0x40, 0x4B4950 found a buffer)
+        bool drawn = false;  // this frame has a view's sun in the deferred list
+        bool shadowed = false;  // ... with its shadow (flag 0x40, 0x4B4950 found a buffer)
         SunCandidate light;
         SunLightConsts consts{};
         SunShadowConsts shadow{};
         SunCascade cascades[4];
         u32 cascadeCount = 0;
-        bool update[4] = {};        // +0x6C: the cascades redrawn this frame
-        u32 rotation = 0;           // +0x70: the round-robin of the cascades not redrawn every frame
-        id<MTLTexture> map;         // RenderTargetID_ShadowMap of the sun buffer: 512 x 2048 depth
-        id<MTLTexture> mask;        // RenderTargetID_DS2LightingShadow: the screen's shadow mask
+        bool update[4] = {};  // +0x6C: the cascades redrawn this frame
+        u32 rotation = 0;  // +0x70: the round-robin of the cascades not redrawn every frame
+        id<MTLTexture> map;  // RenderTargetID_ShadowMap of the sun buffer: 512 x 2048 depth
+        id<MTLTexture> mask;  // RenderTargetID_DS2LightingShadow: the screen's shadow mask
     } sun;
     static constexpr u32 kSunShadowWidth = 512, kSunShadowHeight = 2048;  // 0x49C210, type 3
-    id<MTLRenderPipelineState> sunMaskPass;   // lighting/shadowFiltering.metal
+    id<MTLRenderPipelineState> sunMaskPass;  // lighting/shadowFiltering.metal
     id<MTLRenderPipelineState> sunClearPass;  // a cascade viewport's depth clear (lighting/shadowMap.metal)
     void pickSun(const Camera& cam);  // the view's sun this frame (0x505A40)
     void setupSunShadow(const Camera& cam, f32 aspect);  // 0x49DA40, 0x4B3BF0
@@ -1713,10 +1719,12 @@ struct Renderer::Impl {
     // The scene's targets at another size, for the captures: swapped with the view's while a
     // capture draws (encodeScene only uses these).
     struct SceneTargets {
-        id<MTLTexture> albedo, normal, precomp, lightParams, depth, hdr, copy, smog, shaft, shaftTemp, sceneDepth, stencil;
+        id<MTLTexture> albedo, normal, precomp, lightParams, depth, hdr, copy, smog, shaft, shaftTemp, sceneDepth,
+            stencil;
     } captureTargets;
     void swapSceneTargets(SceneTargets& t);
-    void prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam, u32 w, u32 h, const ViewSettings& vs, FrameStats& stats);
+    void prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam, u32 w, u32 h, const ViewSettings& vs,
+                          FrameStats& stats);
     static void envFaceAxes(u32 face, core::Vec3& right, core::Vec3& up, core::Vec3& forward);
 
     // lighting/environmentLight.metal EnvFaceUniforms
@@ -1754,8 +1762,8 @@ struct Renderer::Impl {
     };
 
     FrameUniforms encodeScene(id<MTLCommandBuffer> cb, const Camera& cam, u32 w, u32 h, const ViewSettings& vs,
-                              const std::vector<GpuLight>& frameLightList, bool capture, FrameStats& stats, core::Mat4& vp,
-                              SceneRefraction* refraction = nullptr);
+                              const std::vector<GpuLight>& frameLightList, bool capture, FrameStats& stats,
+                              core::Mat4& vp, SceneRefraction* refraction = nullptr);
     void encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h,
                     const ViewSettings& vs, FrameUniforms& fu, const core::Mat4& vp, const SceneRefraction& refraction,
                     FrameStats& stats);

@@ -19,13 +19,32 @@ bool melee(i32 weaponType) { return weaponType == 6 || weaponType == 0x15 || wea
 // 0x10096850's switch of the weapon type (the sound's switch 0, its value)
 i32 weaponSwitch(i32 weaponType) {
     switch (weaponType) {
-        case 1: case 2: case 3: case 0xB: case 0xC: case 0xD: case 0xE: case 0xF:
-        case 0x10: case 0x11: case 0x12: case 0x13: case 0x14: return 0;
-        case 4: return 1;
-        case 6: case 0x15: case 0x16: return 2;
-        case 8: return 3;
-        case 9: return 4;
-        default: return -1;
+        case 1:
+        case 2:
+        case 3:
+        case 0xB:
+        case 0xC:
+        case 0xD:
+        case 0xE:
+        case 0xF:
+        case 0x10:
+        case 0x11:
+        case 0x12:
+        case 0x13:
+        case 0x14:
+            return 0;
+        case 4:
+            return 1;
+        case 6:
+        case 0x15:
+        case 0x16:
+            return 2;
+        case 8:
+            return 3;
+        case 9:
+            return 4;
+        default:
+            return -1;
     }
 }
 }  // namespace
@@ -157,13 +176,37 @@ void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
             auto* pa = a ? dynamic_cast<PlayableActor*>(a->zd_PlayableGet()) : nullptr;  // vt+0x12C
             if (pa && pa->weaponInUse()) {
                 switch (pa->weaponInUse()->weaponType()) {
-                    case 1: case 0xD: case 0xE: r.switchValue = 1; break;
-                    case 2: case 3: case 4: case 0xB: case 0xC: case 0xF: case 0x10: case 0x12: case 0x13:
-                    case 0x14: r.switchValue = 2; break;
-                    case 6: case 8: case 0x15: case 0x16: r.switchValue = 3; break;
-                    case 9: r.switchValue = 0; break;
-                    case 0x11: r.switchValue = 4; break;
-                    default: break;
+                    case 1:
+                    case 0xD:
+                    case 0xE:
+                        r.switchValue = 1;
+                        break;
+                    case 2:
+                    case 3:
+                    case 4:
+                    case 0xB:
+                    case 0xC:
+                    case 0xF:
+                    case 0x10:
+                    case 0x12:
+                    case 0x13:
+                    case 0x14:
+                        r.switchValue = 2;
+                        break;
+                    case 6:
+                    case 8:
+                    case 0x15:
+                    case 0x16:
+                        r.switchValue = 3;
+                        break;
+                    case 9:
+                        r.switchValue = 0;
+                        break;
+                    case 0x11:
+                        r.switchValue = 4;
+                        break;
+                    default:
+                        break;
                 }
             }
         }

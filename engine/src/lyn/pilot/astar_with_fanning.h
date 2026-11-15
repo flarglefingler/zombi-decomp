@@ -48,7 +48,8 @@ private:
     Vec4 sidePoint(const NavLink::Side& side, int index) const;
     static void setApex(AStarNode* n, const Vec4& pos, const Vec4& posWorld, bool apexFlag, u32 vertex, u32 pointTri,
                         u64 link);
-    bool canEnter(const AStarNode* node, const NavMesh& mesh, const Triangle& tri, u32 next, const PathRequest& req) const;
+    bool canEnter(const AStarNode* node, const NavMesh& mesh, const Triangle& tri, u32 next,
+                  const PathRequest& req) const;
     bool areaAllows(const Triangle& from, const Triangle& to, const PathRequest& req) const;
     bool pointIsEdgeVertex(const AStarNode* node, const NavMesh& mesh, const u32 edge[2]) const;
     AStarNode* nodeFor(AStarNode* existing, u32 tri);

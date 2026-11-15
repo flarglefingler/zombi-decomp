@@ -12,8 +12,12 @@
 #include "snd/snk/kit.h"
 #include "zde/zone.h"
 
-namespace obj { class GameObject; }
-namespace zde { class Modifier; }
+namespace obj {
+class GameObject;
+}
+namespace zde {
+class Modifier;
+}
 
 // A sound kit's player: the data at the kit component's +0x48 (created by the loader 0x80B8B0, reset by 0x813BE0)
 // that the per-frame update 0x6E0240 (the modifier's vt+0x38) steps. The scene's sound objects keep theirs in

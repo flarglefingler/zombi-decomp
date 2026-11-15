@@ -44,7 +44,8 @@ i32 indentOf(const TextLine& line, const TextLine* previous) {
 // the box's coordinates counted from its left, the pen having started at the line's indent and left
 // margin, a tab moving it to the next stop; `relative` takes that start away. The start is not
 // the range's own: a range from the middle of a line begins at the line's start, as in the exe
-i32 measure(const std::vector<TextLine>& lines, size_t index, const TextBox& box, size_t from, size_t to, bool relative) {
+i32 measure(const std::vector<TextLine>& lines, size_t index, const TextBox& box, size_t from, size_t to,
+            bool relative) {
     const TextLine& line = lines[index];
     const TextLine* previous = index ? &lines[index - 1] : nullptr;
     size_t n = line.chars.size();
@@ -71,7 +72,9 @@ i32 measure(const std::vector<TextLine>& lines, size_t index, const TextBox& box
 }
 
 // The characters of a line after `index`, 0 past the end
-char32_t after(const TextLine& line, size_t index) { return index + 1 < line.chars.size() ? line.chars[index + 1].code : 0; }
+char32_t after(const TextLine& line, size_t index) {
+    return index + 1 < line.chars.size() ? line.chars[index + 1].code : 0;
+}
 
 // 0xB16040: breaks the line `index` of a field that wraps, at the last place before the box's
 // right edge that the breaker (text_break.h) allows: from an estimate of where that is it looks for
@@ -274,7 +277,8 @@ LineMetrics lineMetrics(const TextLine& line, const LineMetrics& empty) {
 PlacedLine placeLine(const TextLine& line, const TextLine* previous, const TextBox& box) {
     PlacedLine out;
     const TextFormat& paragraph = *line.paragraph;
-    const i32 indent = indentOf(line, previous), leftMargin = twips(paragraph.leftMargin), rightMargin = twips(paragraph.rightMargin);
+    const i32 indent = indentOf(line, previous), leftMargin = twips(paragraph.leftMargin),
+              rightMargin = twips(paragraph.rightMargin);
 
     // the characters to the line's end less its trailing blanks and newlines, one at least
     size_t count = line.chars.size();

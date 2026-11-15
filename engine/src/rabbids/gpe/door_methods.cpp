@@ -64,8 +64,10 @@ i32 lock(ai::Model* instance, const reflx::zd_MethodParams* p) {
     auto* d = dynamic_cast<Door*>(instance);
     if (!d) return 0;
     const reflx::View* v = methodParams(p);
-    if (v) d->scriptLock(v->i32Field("m_LockMode").value_or(0));
-    else d->scriptLock(-1);  // (no parameters: the scanner's clear only)
+    if (v)
+        d->scriptLock(v->i32Field("m_LockMode").value_or(0));
+    else
+        d->scriptLock(-1);  // (no parameters: the scanner's clear only)
     return 1;
 }
 

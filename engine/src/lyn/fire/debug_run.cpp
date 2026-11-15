@@ -32,7 +32,8 @@ bool runDebugSteps(Player& player, const std::string& steps) {
         const std::string step = trim(raw);
         if (step.empty()) continue;
         const size_t space = step.find(' ');
-        const std::string verb = step.substr(0, space), rest = space == std::string::npos ? "" : trim(step.substr(space + 1));
+        const std::string verb = step.substr(0, space),
+                          rest = space == std::string::npos ? "" : trim(step.substr(space + 1));
         if (verb == "frames") {
             const u32 target = player.framesRun() + u32(std::max(0, std::atoi(rest.c_str())));
             while (player.framesRun() < target) player.advance(dt);
@@ -59,7 +60,8 @@ bool runDebugSteps(Player& player, const std::string& steps) {
                 if (part == "''") part.clear();
             std::string answer;
             const bool ok = player.callMethod(path, parts, answer);
-            LOG_INFO("fire: frame %u, call %s = %s", player.framesRun(), path.c_str(), ok ? answer.c_str() : "(no such instance)");
+            LOG_INFO("fire: frame %u, call %s = %s", player.framesRun(), path.c_str(),
+                     ok ? answer.c_str() : "(no such instance)");
         } else if (verb == "set") {
             applyElementSettings(player.root(), rest);
         } else {

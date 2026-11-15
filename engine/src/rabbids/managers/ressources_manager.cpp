@@ -92,8 +92,8 @@ RessourcesManager::RessourcesManager(const reflx::View& values) {
         }
     for (size_t i = 0, n = values.arraySize("m_weapon_by_map"); i < n; i++) {
         const reflx::View e = values.element("m_weapon_by_map", i);
-        weaponByMap_.push_back({e.structField("mapId").i32Field("m_value").value_or(0), e.i32Field("itemType").value_or(-1),
-                                e.i32Field("area").value_or(0)});
+        weaponByMap_.push_back({e.structField("mapId").i32Field("m_value").value_or(0),
+                                e.i32Field("itemType").value_or(-1), e.i32Field("area").value_or(0)});
     }
     for (size_t i = 0, n = values.arraySize("m_HUB_Maps_Binding"); i < n; i++) {
         const reflx::View e = values.element("m_HUB_Maps_Binding", i);
@@ -104,8 +104,8 @@ RessourcesManager::RessourcesManager(const reflx::View& values) {
     timeToDisplayCctvLog_ = values.f32Field("m_timeToDisplayCCTV_Log").value_or(0);
     for (size_t i = 0, n = values.arraySize("m_local_qty_range"); i < n; i++) {
         const reflx::View e = values.element("m_local_qty_range", i);
-        localQtyRange_.push_back({e.structField("mapId").i32Field("m_value").value_or(0), e.i32Field("qty_min").value_or(0),
-                                  e.i32Field("qty_max").value_or(0)});
+        localQtyRange_.push_back({e.structField("mapId").i32Field("m_value").value_or(0),
+                                  e.i32Field("qty_min").value_or(0), e.i32Field("qty_max").value_or(0)});
     }
     debugMode_ = values.boolField("m_debug_mode").value_or(false);
     debugLocalMap_ = values.structField("m_debug_localMap").i32Field("m_value").value_or(0);

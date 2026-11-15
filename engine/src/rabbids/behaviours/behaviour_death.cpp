@@ -77,8 +77,10 @@ i32 zd_BehaviourDeath::update(f32 dt, bool abort) {
                     jammer->jammerDeathHandledSet();
                 }
                 if (scan->scanning() || jammer->jammerSearched()) {
-                    if (!jammer->jammerNeedBooh()) finished = true;
-                    else jammerStart(*jammer);
+                    if (!jammer->jammerNeedBooh())
+                        finished = true;
+                    else
+                        jammerStart(*jammer);
                 }
             } else if (state_ == 2) {
                 finished = jammerUpdate(*jammer);
@@ -126,8 +128,7 @@ void zd_BehaviourDeath::jammerStart(BunnyActor& jammer) {
             if (ViewportManager* views = ViewportManager::instance()) views->layout();
         }
         if (Puppet* puppet = player->actor->puppet()) puppet->playAction(0x161, false, false, 0);
-        if (CAM_PlayableActorCamera* camera = player->actor->camera())
-            camera->object->zd_MatrixGetM44(&jammerCamera_);
+        if (CAM_PlayableActorCamera* camera = player->actor->camera()) camera->object->zd_MatrixGetM44(&jammerCamera_);
     }
     jammer.jammerDeathHandledSet();
     f0C_ = -1;

@@ -41,7 +41,9 @@ public:
     f32 penetratingCoef(u32 gameMaterial) const;
     // 0x102A9000: a game material's m_LookThrough (+0x34 + id × 8), false for an id past the list's 24
     // (the scanner's sight through a hit, 0x101D8B20)
-    bool lookThrough(u32 gameMaterial) const { return gameMaterial < lookThrough_.size() && lookThrough_[gameMaterial]; }
+    bool lookThrough(u32 gameMaterial) const {
+        return gameMaterial < lookThrough_.size() && lookThrough_[gameMaterial];
+    }
 
     // A damage record (m_Materials' element, 0x10 bytes): what a game material does to an actor
     // standing on, under or against it

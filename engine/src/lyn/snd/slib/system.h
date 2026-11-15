@@ -82,7 +82,7 @@ struct Config {
     // source keeps the area it was found in
     u32 occlusionInitFreq = 800;
     u32 occlusionInitUpdatePeriod = 20;
-    f32 filterResonanceFactor = 1.0f;            // SND_FilterResonanceFactor (hundredths), clamped to 0.7..10
+    f32 filterResonanceFactor = 1.0f;  // SND_FilterResonanceFactor (hundredths), clamped to 0.7..10
     // SND_AutoSwitchCurveKey: the curve of the output speakers 2..5 (0x5C4E60)
     u32 autoSwitchCurveKey = 0;
     // SND_FadeInCurve[Pauselevel<l>] / SND_FadeOutCurve[Pauselevel<l>] (0x5D0C70: the config's +0xC..
@@ -109,8 +109,8 @@ struct PlayParams {
     bool positioned = false;  // has a world position (3D sets attenuate and pan from it)
     core::Vec3 position;
     core::Vec3 axes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};  // emitter rotation rows, for box falloff
-    Millibel volume = 0;      // an extra volume (the instance's +0x24), e.g. SNF door weights
-    Owner owner = 0;          // switch owner (+0x14C)
+    Millibel volume = 0;  // an extra volume (the instance's +0x24), e.g. SNF door weights
+    Owner owner = 0;  // switch owner (+0x14C)
     // SLib's play flag 0x20 (0x5C3860): the start request (0x5D5560(1)) isn't run by the play
     // (0x5D5500) but by the next update's (0x5C24E0), once the instance's start delay is over
     // (startDelaySet). The music's instances (snd/snl/modifier.h, the SNL's flags 0x22)
@@ -205,12 +205,12 @@ public:
     // 0x6311A0, 0x6CDCF0): a set whose flags (+0xA) ask for it is stopped or held, resumed, when the object its instance
     // follows (`trackObject`: the instance's vt+0x2C) goes away or stops applying
     enum class ObjectEvent : u32 {
-        Destroyed = 0xE,        // the object is deleted (OBJ_DestroyRequest, the flush): flag 0x100 stops
-        Deactivated = 0xF,      // its apply (control 0x400) went off: flag 0x400 holds, else 0x200 stops
-        Activated = 0x10,       // ... and on: flag 0x400 resumes
+        Destroyed = 0xE,  // the object is deleted (OBJ_DestroyRequest, the flush): flag 0x100 stops
+        Deactivated = 0xF,  // its apply (control 0x400) went off: flag 0x400 holds, else 0x200 stops
+        Activated = 0x10,  // ... and on: flag 0x400 resumes
         // its sector stopped being active (0x630A10 with the flag): 0x1000 holds, else 0x800 stops
         SectorInactive = 0x11,
-        SectorActive = 0x12,    // ... and active again: 0x1000 resumes
+        SectorActive = 0x12,  // ... and active again: 0x1000 resumes
     };
     void trackObject(InstanceId id, const void* object);
     // slib::ai's InstanceOwnerSet and every kit's start (vt+0x2C, 0x5D01C0; the exe joins only an instance already started,
@@ -260,7 +260,7 @@ public:
     // The live instances that play the resource `key` (SLib's instance +8, its id +4: slib::ai vt+0x14
     // walks its four lists for them)
     std::vector<InstanceId> instances(u32 key) const;
-    Owner owner(InstanceId id) const;   // whose switch values it reads (+0x14C), 0 for none (tools)
+    Owner owner(InstanceId id) const;  // whose switch values it reads (+0x14C), 0 for none (tools)
     // The instance's vt+0x1C (slib::ai's InstancePosSet 0xC32C10, the kits' localizers 0x6E10C0 / 0x6E0D70 / 0x6E0240,
     // the music's 0x5D58A0): its position is set, which ends the instance's following of an object (0x5C8370 lets go of
     // the keyed probe it shares, 0x5D01C0(.., 0, 0), and 0x5D58A0 clears the position object +0x9C): the instance's own
@@ -294,7 +294,7 @@ public:
     static constexpr u32 kInstanceParamId = 0x6E, kGlobalParamId = 0x96;
     bool setParam(InstanceId id, u32 paramId, f32 value);
     void setInstanceParam(InstanceId id, u32 index, f32 value);  // index 0..15
-    f32 instanceParam(InstanceId id, u32 index) const;           // tools: 0 for none
+    f32 instanceParam(InstanceId id, u32 index) const;  // tools: 0 for none
     // SND_InstanceInsertActivate (1515; slib::ai +0x84 -> set instance +0x44 0x5C6E50 ->
     // 0x5CB690): the user insert of type 8 + index goes live (from off, moving or held), or
     // off with its stop bits (0x40000 holds curve(minX), 0x80000 parks it). User inserts
@@ -334,18 +334,18 @@ public:
     std::vector<InstanceId> liveInstances() const;  // tools: the instances alive, oldest first
     // What an instance plays, for tools: one entry per voice (and per snapshot, wave 0).
     struct VoiceInfo {
-        u32 setKey = 0;       // the set (or wave, or scene mix)
+        u32 setKey = 0;  // the set (or wave, or scene mix)
         u32 waveKey = 0;
         u32 bus = 0;
-        Millibel level = 0;   // the voice's total level last update (set, file, inserts, 3D, bus)
+        Millibel level = 0;  // the voice's total level last update (set, file, inserts, 3D, bus)
         Millibel userVolume = 0;  // of which the user inserts
         f32 pitch = 1;
         u32 lowpass = 20000, highpass = 0;  // the cutoffs last applied (Hz)
-        u32 userLowCut = 20000;             // of which the user inserts' low-pass
+        u32 userLowCut = 20000;  // of which the user inserts' low-pass
         bool snapshot = false;
-        f32 left = 0, right = 0;        // the first channel's gain to each speaker
+        f32 left = 0, right = 0;  // the first channel's gain to each speaker
         f32 wetSend = 0, echoSend = 0;  // the aux sends (linear gain of the set's and its bus's send)
-        f32 weight = 0;       // snapshot: its weight (1 while on)
+        f32 weight = 0;  // snapshot: its weight (1 while on)
         // The propagation probe (tools): its cutoff (+0x1D0, 0 until the first cycle's result), the mute the filter
         // insert holds (+0xC), whether the probe is the keyed probe of an object, and the last ray's ends and result
         bool probed = false, keyed = false, blocked = false;
@@ -405,8 +405,8 @@ private:
     };
     KeyedProbe* keyedFind(const void* object, u32 bone);
     bool keyedGraced(const void* object, u32 bone) const;
-    bool graceAdd(const void* object, u32 bone);         // 0x5CF550
-    void graceRemove(const void* object, u32 bone);      // 0x5CFF50
+    bool graceAdd(const void* object, u32 bone);  // 0x5CF550
+    void graceRemove(const void* object, u32 bone);  // 0x5CFF50
     bool keyedAcquire(const void* object, u32 bone, zd_OBJRef* ref);
     bool keyedMakeRoom();
     KeyedProbe& keyedMake(const void* object, u32 bone, zd_OBJRef* ref, i32 refs);
@@ -415,10 +415,10 @@ private:
     // 0x5D01C0: the set's probe follows the keyed probe of (object, bone), none: runs its own again
     void keyedFollow(SetPlay& sp, const void* object, u32 bone, zd_OBJRef* ref);
     void keyedDestroyObject(const void* object);  // 0x5D00C0
-    void probeRelease(SetPlay& sp);               // 0x5D0630: the set's probe goes (a keyed one let go of)
-    void propagationUpdate(f32 dt);               // 0x5CD310
-    void probeSources();                          // 0x5D0790
-    void probeFollowers();                        // 0x5CDCA0
+    void probeRelease(SetPlay& sp);  // 0x5D0630: the set's probe goes (a keyed one let go of)
+    void propagationUpdate(f32 dt);  // 0x5CD310
+    void probeSources();  // 0x5D0790
+    void probeFollowers();  // 0x5CDCA0
     void probeListRemove(Propagation::Probe* probe, std::vector<Propagation::Probe*>& list);
     // 0x5CFE20: a probe off the list of those that step, its followers freed
     void probeStepsOff(Propagation::Probe* probe);
@@ -429,7 +429,7 @@ private:
     void urgentStop(SetPlay& sp);
     // 0x5C8A20's end: the step added to the level, doubled; the set ends at -10000
     void urgentUpdate(SetPlay& sp);
-    void virtualise(SetPlay& sp);                // 0x5C8CC0: a quiet set is emulated, a loud one wakes up
+    void virtualise(SetPlay& sp);  // 0x5C8CC0: a quiet set is emulated, a loud one wakes up
     // 0x5D18B0 / 0x5E7AE0: the channels the platform voices hold (the budget SND_PolyphonyThreshold[PC] caps); a set that is
     // emulated, stolen or over holds none
     u32 voiceChannelsInUse() const;
@@ -439,22 +439,22 @@ private:
     i32 drawWeighted(const std::vector<f32>& weights, u32 from, u32 to);  // 0x5CA5E0
     void sequenceStart(SetPlay& sp);
     void sequenceFilePlay(SetPlay& sp, i32 slot);
-    void sequenceAdvance(SetPlay& sp);              // its file is over: the next one (0x5E3E60, 0x5E41F0)
-    bool sequenceStopNext(SetPlay& sp);             // stopped, nothing playing (0x5E3CB0, 0x5E40D0)
+    void sequenceAdvance(SetPlay& sp);  // its file is over: the next one (0x5E3E60, 0x5E41F0)
+    bool sequenceStopNext(SetPlay& sp);  // stopped, nothing playing (0x5E3CB0, 0x5E40D0)
     void sequenceStop(SetPlay& sp);
     void chainStart(SetPlay& sp);
     void chainPlanSorted(SetPlay& sp);
     void chainPlanRandom(SetPlay& sp);
     void chainSlotPush(SetPlay& sp, u32 slot);
-    void chainFeed(SetPlay& sp);                    // keeps its queue a few segments ahead
+    void chainFeed(SetPlay& sp);  // keeps its queue a few segments ahead
     void chainStop(SetPlay& sp);
-    bool modeStop(SetPlay& sp);                     // a set instance's stop by its play mode (0x5C85F0)
+    bool modeStop(SetPlay& sp);  // a set instance's stop by its play mode (0x5C85F0)
     Millibel fade(const Instance& inst, const SetPlay& sp) const;
     f32 userSource(const Instance& inst, const SetPlay& sp, const UserState& u) const;
     void userEvent(Instance& inst, SetPlay& sp, UserState& u, int event);
     void userApply(SetPlay& sp, const UserState& u);
     void applyDoppler(Instance& inst, SetPlay& sp, const Insert& in);  // 0x5F44E0: the Doppler insert's update
-    void applyCone(Instance& inst, SetPlay& sp, const Insert& in);     // 0x5F5AD0: the cone insert's update
+    void applyCone(Instance& inst, SetPlay& sp, const Insert& in);  // 0x5F5AD0: the cone insert's update
     void updateUsers(Instance& inst, SetPlay& sp, int event);
     // The signal inserts (type 29): event 4 raises their signals, event 5 (the set's end) lets them go
     void signalsStart(SetPlay& sp);
@@ -488,7 +488,7 @@ private:
     PanThresholds panThresholds_;
     MicroConfig microConfig_;  // _Mic_Config.mic (0x5EAC20)
     std::vector<std::unique_ptr<KeyedProbe>> keyed_;  // the keyed probes (+0xC0), in the order they were made
-    std::vector<GraceEntry> grace_;                    // +0x120
+    std::vector<GraceEntry> grace_;  // +0x120
     // The propagation object's lists: the probes that step themselves, instance probes and keyed ones in the order they
     // were put there (+0xDC); the instance probes that follow a keyed probe (+0xEC); the leaders (+0xFC). The followers'
     // timer (+0x118) is not initialised in the exe's object that has been read: [I] 0, so it draws at the first update
@@ -516,7 +516,7 @@ private:
     // level (+0x7C, an integer: round(curve(t) x 100), mB; 0x5D59A0 adds it to each instance's +0x24)
     static constexpr u32 kGroupStates = 64;
     std::array<u16, kGroupStates> groupCounts_{}, groupState_{};  // +0x2E94 this update's, +0x2F14 committed
-    std::unordered_map<u32, u32> customLimits_;                   // DAT_00DAD330
+    std::unordered_map<u32, u32> customLimits_;  // DAT_00DAD330
     u32 pausedLevels_ = 0;
     struct PauseLevel {
         int fade = 0;  // 1 fading out, 2 fading in
@@ -529,17 +529,17 @@ private:
     std::unordered_map<u32, i64> busOffsets_;  // group id -> mB from snapshots, this frame
     // group id -> mB from the snapshot that holds the excluded-file registry (+0x2014), kept apart
     std::unordered_map<u32, i64> exclusionOffsets_;
-    MixDucking mixDucking_;   // the exclusive-ducking sums (+0x70 of each flagged mix)
-    MixFiles mixFiles_;       // the per-file levels and the excluded files of this frame
+    MixDucking mixDucking_;  // the exclusive-ducking sums (+0x70 of each flagged mix)
+    MixFiles mixFiles_;  // the per-file levels and the excluded files of this frame
     GroupInserts groupInserts_;  // the pan bounds (type 0) and 3D volume scale (type 2) inserts of this frame
     AuxBus reverbBus_{0};  // aux slot 0: the room reverb
-    AuxBus echoBus_{1};    // aux slot 1: the echo
+    AuxBus echoBus_{1};  // aux slot 1: the echo
     struct ActiveBusLowpass {
         u32 priority = 0;
         u32 frequency = 20000;
         f32 weight = 0;
     };
-    std::unordered_map<u32, ActiveBusLowpass> busLowpasses_; // group insert type 1 (0x5F56BC)
+    std::unordered_map<u32, ActiveBusLowpass> busLowpasses_;  // group insert type 1 (0x5F56BC)
     std::unordered_map<u32, std::shared_ptr<const SoundSet>> sets_;
     std::unordered_map<u32, std::shared_ptr<const MultiPlayer>> multiPlayers_;
     std::unordered_map<u32, std::shared_ptr<const Bank>> banks_;

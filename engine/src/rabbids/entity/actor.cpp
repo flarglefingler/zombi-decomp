@@ -90,9 +90,7 @@ void Actor::deathCallbackAdd(ai::Model* owner, DeathCallback callback) {
 
 void Actor::deathCallbackRemove(ai::Model* owner, DeathCallback callback) {
     // 0x10255A60 removes the matching delegate.
-    std::erase_if(deathCallbacks_, [&](const DeathDelegate& d) {
-        return d.owner == owner && d.callback == callback;
-    });
+    std::erase_if(deathCallbacks_, [&](const DeathDelegate& d) { return d.owner == owner && d.callback == callback; });
 }
 
 void Actor::deathCallbacksRun() {

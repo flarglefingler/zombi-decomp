@@ -33,8 +33,10 @@ std::vector<u32> tableParts(const big::Library& library, const res::Resource& ta
         auto bytes = library.read(ref.key);
         if (!bytes || bytes->size() < 0x18) continue;
         const std::string tag(reinterpret_cast<const char*>(bytes->data() + 0x14), 4);
-        if (tag == "GRP_") group = tbl::parseGroup(res::Resource(std::move(*bytes)));
-        else if (tag == "SHP_") shapes = tbl::parseShapeTable(res::Resource(std::move(*bytes)));
+        if (tag == "GRP_")
+            group = tbl::parseGroup(res::Resource(std::move(*bytes)));
+        else if (tag == "SHP_")
+            shapes = tbl::parseShapeTable(res::Resource(std::move(*bytes)));
     }
     std::vector<u32> parts;
     if (!group) return parts;

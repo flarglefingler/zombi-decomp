@@ -83,7 +83,8 @@ bool APPQuestItems::add(i32 type, i32 count) {
             if (!universe || !universe->saves().lostItemsFound(u32(count))) return false;
             restore();  // 0x101BE550
             if (const DRCManager* drc = DRCManager::instance())
-                if (auto* map = dynamic_cast<APPMacroMap*>(drc->applicationAt(24))) map->lostItemsMark(false);  // 0x10215910
+                if (auto* map = dynamic_cast<APPMacroMap*>(drc->applicationAt(24)))
+                    map->lostItemsMark(false);  // 0x10215910
             if (MissionManager* m = MissionManager::instance()) m->genericObjectiveDone(1);  // 0x102E68E0
             return true;
         }
@@ -113,8 +114,22 @@ bool APPQuestItems::entryAdd(i32 type, i32 count) {
     // 0x102109A0
     i32 i = 0;
     switch (type) {
-        case 0x1F9: case 0x1FA: case 0x1FD: case 0x203: case 0x205: case 0x206: case 0x20A: case 0x20B:
-        case 0x20C: case 0x20D: case 0x20E: case 0x20F: case 0x210: case 0x211: case 0x212: case 0x213:
+        case 0x1F9:
+        case 0x1FA:
+        case 0x1FD:
+        case 0x203:
+        case 0x205:
+        case 0x206:
+        case 0x20A:
+        case 0x20B:
+        case 0x20C:
+        case 0x20D:
+        case 0x20E:
+        case 0x20F:
+        case 0x210:
+        case 0x211:
+        case 0x212:
+        case 0x213:
         case 0x217:
             if (2 < u32(documents_)) return false;
             i = documents_ + 0xF;
@@ -148,8 +163,22 @@ void APPQuestItems::savedAdd(i32 type, i32 count) {
     if (type == -1) return;
     i32 i = 0;
     switch (type) {
-        case 0x1F9: case 0x1FA: case 0x1FD: case 0x203: case 0x205: case 0x206: case 0x20A: case 0x20B:
-        case 0x20C: case 0x20D: case 0x20E: case 0x20F: case 0x210: case 0x211: case 0x212: case 0x213:
+        case 0x1F9:
+        case 0x1FA:
+        case 0x1FD:
+        case 0x203:
+        case 0x205:
+        case 0x206:
+        case 0x20A:
+        case 0x20B:
+        case 0x20C:
+        case 0x20D:
+        case 0x20E:
+        case 0x20F:
+        case 0x210:
+        case 0x211:
+        case 0x212:
+        case 0x213:
         case 0x217:
             if (2 < u32(documents_)) return;
             i = documents_ + 0xF;
@@ -236,13 +265,28 @@ void APPQuestItems::remove(i32 type) {
     i32* counter = &taken_;
     i32 base = 0;
     switch (type) {
-        case 0x1F9: case 0x1FA: case 0x1FD: case 0x203: case 0x205: case 0x206: case 0x20A: case 0x20B:
-        case 0x20C: case 0x20D: case 0x20E: case 0x20F: case 0x210: case 0x211: case 0x212: case 0x213:
+        case 0x1F9:
+        case 0x1FA:
+        case 0x1FD:
+        case 0x203:
+        case 0x205:
+        case 0x206:
+        case 0x20A:
+        case 0x20B:
+        case 0x20C:
+        case 0x20D:
+        case 0x20E:
+        case 0x20F:
+        case 0x210:
+        case 0x211:
+        case 0x212:
+        case 0x213:
         case 0x217:
             counter = &documents_;
             base = 0xF;  // (+0x174 → the entry 15)
             break;
-        default: break;
+        default:
+            break;
     }
     const u32 n = u32(*counter);
     for (u32 i = 0; i < n; i++) {

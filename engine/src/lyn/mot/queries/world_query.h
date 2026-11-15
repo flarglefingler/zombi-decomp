@@ -62,8 +62,7 @@ struct QueryResult {
 
 // A ray against the world's bodies: from `origin` along the unit `dir` over `length`, at most
 // `maxHits` hits (0: an any-hit test, no hit kept)
-QueryResult castRayWorld(const World& world, Vec3 origin, Vec3 dir, f32 length, u32 maxHits,
-                         const QueryFilter& filter);
+QueryResult castRayWorld(const World& world, Vec3 origin, Vec3 dir, f32 length, u32 maxHits, const QueryFilter& filter);
 // The same against the given candidates, in their order (0x8D2C50's loop of 0x8D41F0)
 QueryResult castRayBodies(const std::vector<Body*>& candidates, Vec3 origin, Vec3 dir, f32 length, u32 maxHits,
                           const QueryFilter& filter);
@@ -83,8 +82,7 @@ QueryResult castCapsuleBodies(const std::vector<Body*>& candidates, const Capsul
 
 // Stationary sphere overlap (0x881160 / 0x880EA0): one record per intersecting
 // shape in discovery order, no contact points (query flags 0).
-QueryResult overlapSphereWorld(const World& world, Vec3 centre, f32 radius, u32 maxHits,
-                               const QueryFilter& filter);
+QueryResult overlapSphereWorld(const World& world, Vec3 centre, f32 radius, u32 maxHits, const QueryFilter& filter);
 
 // Stationary box overlap (0x881160 -> 0x880AC0, physics::Interface vt+0xB4; and against a given
 // list of bodies, 0x8812B0, vt+0xB0): the box of `halfExtents` in `frame`, the same records as the

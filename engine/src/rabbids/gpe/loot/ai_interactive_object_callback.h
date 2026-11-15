@@ -99,7 +99,9 @@ public:
     // cleared. With a game player (`player` 0..3, not `noPlayer`), only the types that player may hold
     // (0x1019A210: [I] every type); with `weaponsCounted`, a weapon only with an ammunition type
     // (0x10053670) and a count
-    struct Saved { i32 type = -1, count = 0; };
+    struct Saved {
+        i32 type = -1, count = 0;
+    };
     void load(const std::vector<Saved>& items, i32 player, bool noPlayer, bool weaponsCounted);
 
     // --- The use (ai_interactive_object_callback_use.cpp) ---

@@ -32,7 +32,8 @@ zd_OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matr
     zd_OBJ* o = ai.OBJ_Duplicate(model);
     // An effect object's "can be destroyed" (0x1003E560: its SFX_ParticuleAutoDestroy; 0x1011FDF0
     // without the stop)
-    if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(o)) fx->canBeDestroyedSet(canBeDestroyed, false);
+    if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(o))
+        fx->canBeDestroyedSet(canBeDestroyed, false);
     // The place (local_88): the matrix, or the puppet's object's (vt+0x3C)
     core::Mat4 place;
     if (matrix) {

@@ -20,8 +20,10 @@ TickResult failure(std::string context, std::string reason) {
 void advanceWait(f32& wait, f32 dt) {
     // 0x638EC0's function tracks: a positive timer decreases, a negative one increases, then
     // either clamps at zero.
-    if (wait > 0) wait = std::max(0.0f, wait - dt);
-    else if (wait < 0) wait = std::min(0.0f, wait + dt);
+    if (wait > 0)
+        wait = std::max(0.0f, wait - dt);
+    else if (wait < 0)
+        wait = std::min(0.0f, wait + dt);
 }
 
 void advanceRuleWait(f32& wait, f32 dt) {
@@ -31,19 +33,17 @@ void advanceRuleWait(f32& wait, f32 dt) {
 
 }  // namespace
 
-Runtime::Runtime(const Program& program, Environment* environment, u32 baseObject,
-                 const Registry* natives)
+Runtime::Runtime(const Program& program, Environment* environment, u32 baseObject, const Registry* natives)
     : program_(program), environment_(environment), natives_(natives ? natives : &scr::natives()),
-      baseObject_(baseObject),
-      globals_(program.globals.initial), rules_(program) {
+      baseObject_(baseObject), globals_(program.globals.initial), rules_(program) {
     if (globals_.size() != program.globals.bufferSize)
         throw std::invalid_argument("SCR initial model buffer has the wrong size");
     reset();
 }
 
 std::unique_ptr<Evaluator> Runtime::evaluator(const Variables& variables) {
-    auto result = std::make_unique<Evaluator>(variables, &program_.globals, &program_, environment_,
-                                              baseObject_, &rules_, &globals_, this);
+    auto result = std::make_unique<Evaluator>(variables, &program_.globals, &program_, environment_, baseObject_,
+                                              &rules_, &globals_, this);
     result->setNatives(*natives_);
     return result;
 }
@@ -59,8 +59,7 @@ void Runtime::reset() {
     globals_ = program_.globals.initial;
     rules_.reset();
     ruleEvaluators_.clear();
-    for (const auto& state : rules_.entries())
-        ruleEvaluators_.push_back(evaluator(state.rule->variables));
+    for (const auto& state : rules_.entries()) ruleEvaluators_.push_back(evaluator(state.rule->variables));
     for (size_t i = 0; i < tracks_.size(); ++i) {
         Track& track = tracks_[i];
         track.key = i < program_.model.initFunctions.size() ? program_.model.initFunctions[i] : 0;
@@ -109,9 +108,7 @@ void Runtime::changeCurrentTrack(u32 functionKey) {
     tracks_[currentTrack_].resumeWord = 0;
 }
 
-bool Runtime::empty(std::span<const u32> code) {
-    return code.empty() || (code.size() == 1 && code[0] == 0);
-}
+bool Runtime::empty(std::span<const u32> code) { return code.empty() || (code.size() == 1 && code[0] == 0); }
 
 // [I] 0x638EC0 also finishes a track's replaced function (old slot +0x98, PC +0xC0, wait +0xD4,
 // the frame's mode +0x2C 2 for it, 1 or 4 for the new one) when that function has flag bit 4
@@ -152,12 +149,18 @@ TickResult Runtime::runTrack(size_t slot, f32 dt) {
         if (result.status == EvalResult::Aborted) return aborted();
         return success();
     }
-    if (!track.key) { track.evaluator.reset(); return success(); }
+    if (!track.key) {
+        track.evaluator.reset();
+        return success();
+    }
     return failure("track", "SCR function switches exceeded one frame's execution limit");
 }
 
 TickResult Runtime::gate(size_t index, std::span<const u32> code, const char* phase, bool& value) {
-    if (empty(code)) { value = true; return success(); }
+    if (empty(code)) {
+        value = true;
+        return success();
+    }
     Evaluator& evaluator = *ruleEvaluators_[index];
     evaluator.clearExpressionStack();
     EvalResult result = evaluator.run(code);
@@ -170,8 +173,9 @@ TickResult Runtime::gate(size_t index, std::span<const u32> code, const char* ph
     if (result.status != EvalResult::Returned)
         return {std::move(result), std::string("rule ") + rules_.entries()[index].rule->name + " " + phase};
     const auto scalar = evaluator.stackScalar();
-    if (!scalar) return failure(std::string("rule ") + rules_.entries()[index].rule->name + " " + phase,
-                                "SCR nonempty gate returned no scalar");
+    if (!scalar)
+        return failure(std::string("rule ") + rules_.entries()[index].rule->name + " " + phase,
+                       "SCR nonempty gate returned no scalar");
     value = *scalar != 0;
     evaluator.clearExpressionStack();
     return success();
@@ -185,11 +189,16 @@ TickResult Runtime::runRules(f32 dt) {
         RuleStates::State& state = states[i];
         state.flags &= ~4u;
         const Rule& rule = *state.rule;
-        if (state.flags & 2u) { rules_.restart(i); continue; }
+        if (state.flags & 2u) {
+            rules_.restart(i);
+            continue;
+        }
         if (rule.sectionApply != 0xFFFFu) {
-            if (!sectionInactive_)
-                return failure("rule " + rule.name, "SCR section apply state is unavailable");
-            if (sectionInactive_(rule.sectionApply)) { rules_.restart(i); continue; }
+            if (!sectionInactive_) return failure("rule " + rule.name, "SCR section apply state is unavailable");
+            if (sectionInactive_(rule.sectionApply)) {
+                rules_.restart(i);
+                continue;
+            }
         }
         if (!(state.flags & 1u)) {
             bool input = false;
@@ -228,13 +237,12 @@ TickResult Runtime::runRules(f32 dt) {
         const auto& traceRule = core::debugTraces().scrRule;
         const bool traced = traceRule && state.rule->name.find(*traceRule) != std::string::npos;
         if (traced)
-            LOG_INFO("SCR run %s flags %X wait %.3f pc %zu", state.rule->name.c_str(),
-                     state.flags, state.wait, state.resumeWord);
+            LOG_INFO("SCR run %s flags %X wait %.3f pc %zu", state.rule->name.c_str(), state.flags, state.wait,
+                     state.resumeWord);
         EvalResult result = evaluator.run(state.rule->execution, state.resumeWord);
         if (traced)
-            LOG_INFO("SCR result %s status %u next %zu wait %.3f opcode %08X flags %X",
-                     state.rule->name.c_str(), unsigned(result.status), result.nextWord,
-                     result.waitSeconds, result.opcode, state.flags);
+            LOG_INFO("SCR result %s status %u next %zu wait %.3f opcode %08X flags %X", state.rule->name.c_str(),
+                     unsigned(result.status), result.nextWord, result.waitSeconds, result.opcode, state.flags);
         if (result.status == EvalResult::Unsupported || result.status == EvalResult::Invalid)
             return {std::move(result), "rule " + state.rule->name + " execution"};
         if (result.status == EvalResult::Waiting) {

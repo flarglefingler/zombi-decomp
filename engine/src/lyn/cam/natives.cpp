@@ -38,8 +38,7 @@ void zd_ScrRegister(scr::Registry& r) {
         // bit 0 into the target view.
         View* target = index >= 0 ? viewMutable(size_t(index)) : nullptr;
         auto* camera = selected ? dynamic_cast<Modifier*>(env->modifier(*selected)) : nullptr;
-        if (!target || !camera || !camera->owner())
-            return NativeResult::stop("SCR camera modifier is unresolved");
+        if (!target || !camera || !camera->owner()) return NativeResult::stop("SCR camera modifier is unresolved");
         CAM_ViewMatrixSet(index, camera->owner());
         CAM_ViewFocalSet(index, camera->focal());
         target->cameraRatio = camera->ratio();
@@ -47,9 +46,9 @@ void zd_ScrRegister(scr::Registry& r) {
         return NativeResult{};
     });
     // CAM_ViewHorizonGet (0x64A280), CAM_ViewSightGet (0x64AA40), CAM_ViewPosGet (0x64A5A0)
-    for (const auto [word, get] : {std::pair{0x1C8D0000u, &CAM_ViewHorizonGet},
-                                   std::pair{0x1C8E0000u, &CAM_ViewSightGet},
-                                   std::pair{0x1C920000u, &CAM_ViewPosGet}}) {
+    for (const auto [word, get] :
+         {std::pair{0x1C8D0000u, &CAM_ViewHorizonGet}, std::pair{0x1C8E0000u, &CAM_ViewSightGet},
+          std::pair{0x1C920000u, &CAM_ViewPosGet}}) {
         r.add(word, [get](Evaluator& e) {
             if (!e.environment()) return NativeResult::stop("SCR camera has no world host");
             const i32 index = i32(e.popWord());

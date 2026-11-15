@@ -124,7 +124,7 @@ bool ObstacleLow::canInteract(zd_Player* player) {
 void ObstacleLow::promptShow(bool show) {
     // 0x1016AB40: the text by the animation
     if (!user()) return;
-    const StringStruct* s = animation_ == kJumpOver                                ? &jumpOverText_
+    const StringStruct* s = animation_ == kJumpOver                                   ? &jumpOverText_
                             : animation_ == kClimbOver || animation_ == kClimbOverZde ? &climbOverText_
                                                                                       : nullptr;
     if (!s) return;

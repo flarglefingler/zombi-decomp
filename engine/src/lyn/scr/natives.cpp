@@ -48,8 +48,8 @@ zd_OBJ* SCR_ObjRefResolve(zd_OBJRef* ref) { return obj::GameObject::resolve(ref)
 
 void mainActorsClear() { g_mainActors = {}; }
 
-i32 SCR_CallAINativeOperation(obj::GameObject& object, const ai::ClassRegistrator& classes,
-                              std::string_view name, std::span<u8> stock) {
+i32 SCR_CallAINativeOperation(obj::GameObject& object, const ai::ClassRegistrator& classes, std::string_view name,
+                              std::span<u8> stock) {
     if (stock.size() != 0x8c) return -1;
     const u32 operation = methodHash(name);
     for (const auto& item : object.modifiers()) {
@@ -83,8 +83,10 @@ void zd_ScrRegister(Registry& r) {
             const auto end = static_cast<const u8*>(std::memchr(ref.bytes, 0, 64));
             if (!end) throw std::runtime_error("SCR rule name is unterminated");
             const std::string_view name(reinterpret_cast<const char*>(ref.bytes), size_t(end - ref.bytes));
-            if (word == 0x1BDA0000u) e.ruleControl()->unpause(name);
-            else e.ruleControl()->pause(name);
+            if (word == 0x1BDA0000u)
+                e.ruleControl()->unpause(name);
+            else
+                e.ruleControl()->pause(name);
             return NativeResult{};
         });
     }
@@ -158,8 +160,7 @@ void zd_ScrRegister(Registry& r) {
             if (method == "Test_ActorPivotInBV") {
                 u32 zone = 0;
                 std::memcpy(&zone, bytes.data() + 0x28, 4);
-                LOG_INFO("SCR AI %08X %.*s zone %08X -> %d", selected, int(method.size()), method.data(), zone,
-                         result);
+                LOG_INFO("SCR AI %08X %.*s zone %08X -> %d", selected, int(method.size()), method.data(), zone, result);
             } else {
                 LOG_INFO("SCR AI %08X %.*s -> %d", selected, int(method.size()), method.data(), result);
             }

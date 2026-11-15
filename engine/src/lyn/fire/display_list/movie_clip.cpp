@@ -15,10 +15,14 @@ namespace fire {
 namespace {
 const char* kindName(DisplayObject::Kind k) {
     switch (k) {
-        case DisplayObject::Kind::Shape: return "shape";
-        case DisplayObject::Kind::MorphShape: return "morph shape";
-        case DisplayObject::Kind::MovieClip: return "clip";
-        case DisplayObject::Kind::TextField: return "text field";
+        case DisplayObject::Kind::Shape:
+            return "shape";
+        case DisplayObject::Kind::MorphShape:
+            return "morph shape";
+        case DisplayObject::Kind::MovieClip:
+            return "clip";
+        case DisplayObject::Kind::TextField:
+            return "text field";
     }
     return "?";
 }
@@ -112,13 +116,14 @@ void MovieClip::place(const PlaceObject& p) {
         // a move with a character: replaced by the exe when the kinds match, or neither is a
         // sprite or a button (0xADE520); only shapes are swapped here
         const Movie& m = movie();
-        const char* to = m.shape(*p.character)       ? "shape"
-                         : m.sprite(*p.character)    ? "clip"
-                         : m.editText(*p.character)  ? "text field"
+        const char* to = m.shape(*p.character)        ? "shape"
+                         : m.sprite(*p.character)     ? "clip"
+                         : m.editText(*p.character)   ? "text field"
                          : m.morphShape(*p.character) ? "morph shape"
                                                       : "?";
-        as::noteEvent(*p.character == target->characterId() ? std::string("place: replace ") + kindName(target->kind()) + " by itself"
-                                                           : std::string("place: replace ") + kindName(target->kind()) + " by " + to);
+        as::noteEvent(*p.character == target->characterId()
+                          ? std::string("place: replace ") + kindName(target->kind()) + " by itself"
+                          : std::string("place: replace ") + kindName(target->kind()) + " by " + to);
     }
     if (p.character && *p.character != target->characterId() && target->kind() == Kind::Shape) {
         std::unique_ptr<DisplayObject> obj = instantiate(*p.character);
@@ -243,7 +248,8 @@ void MovieClip::gotoFrame(u32 target) {
                     if (!g.place.ratio) g.place.ratio = u16(0);
                     if (!g.place.blendMode) g.place.blendMode = u8(0);
                 }
-                auto it = std::find_if(commands.begin(), commands.end(), [&](const GotoPlace& c) { return c.place.depth == p->depth; });
+                auto it = std::find_if(commands.begin(), commands.end(),
+                                       [&](const GotoPlace& c) { return c.place.depth == p->depth; });
                 if (it != commands.end())
                     merge(*it, g);
                 else
@@ -274,9 +280,10 @@ void MovieClip::gotoFrame(u32 target) {
             bool survives = ratioEq;
             if (child->kind() == Kind::TextField) survives = ratioEq && idEq && clipEq;
             if (child->kind() == Kind::Shape || child->kind() == Kind::MorphShape) {
-                const bool mEq = !np.matrix || (np.matrix->a == child->matrix().a && np.matrix->b == child->matrix().b &&
-                                                np.matrix->c == child->matrix().c && np.matrix->d == child->matrix().d &&
-                                                np.matrix->tx == child->matrix().tx && np.matrix->ty == child->matrix().ty);
+                const bool mEq =
+                    !np.matrix || (np.matrix->a == child->matrix().a && np.matrix->b == child->matrix().b &&
+                                   np.matrix->c == child->matrix().c && np.matrix->d == child->matrix().d &&
+                                   np.matrix->tx == child->matrix().tx && np.matrix->ty == child->matrix().ty);
                 bool cEq = true;
                 if (np.colorTransform)
                     for (int i = 0; i < 4; i++)
@@ -288,13 +295,17 @@ void MovieClip::gotoFrame(u32 target) {
         }
         for (i32 d : gone) {
             if (const DisplayObject* c = childAt(d))
-                if (as::coverageOn()) as::noteEvent(std::string("goto: a rewind removes a ") + kindName(c->kind()) + (c->placedByScript() ? " made by a script" : " of the timeline"));
+                if (as::coverageOn())
+                    as::noteEvent(std::string("goto: a rewind removes a ") + kindName(c->kind()) +
+                                  (c->placedByScript() ? " made by a script" : " of the timeline"));
             erase(d);
         }
         for (const auto& [depth, child] : children_)
-            if (depth < kScriptDepthOffset && as::coverageOn()) as::noteEvent(std::string("goto: a rewind keeps a ") + kindName(child->kind()));
+            if (depth < kScriptDepthOffset && as::coverageOn())
+                as::noteEvent(std::string("goto: a rewind keeps a ") + kindName(child->kind()));
     }
-    std::sort(commands.begin(), commands.end(), [](const GotoPlace& a, const GotoPlace& b) { return a.index < b.index; });
+    std::sort(commands.begin(), commands.end(),
+              [](const GotoPlace& a, const GotoPlace& b) { return a.index < b.index; });
     auto apply = [&](const GotoPlace& c) {
         DisplayObject* prev = childAt(c.place.depth);
         if (prev && (rewind || !c.place.character)) {

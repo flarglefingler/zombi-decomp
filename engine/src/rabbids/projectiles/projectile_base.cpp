@@ -39,7 +39,7 @@ Projectile_Base::Projectile_Base(const reflx::View& values, const char* classNam
     for (size_t i = 0; i < values.arraySize("m_ListStimulus_Impact"); i++) {
         Tuning s(values.element("m_ListStimulus_Impact", i), "rabbids::InterestPoint_Stimuli");
         impactStimuli_.push_back({s.i("m_Stimili_Type"), s.f("m_Stimuli_Timer"), s.f("m_Stimuli_Radius"),
-                                 s.i("m_Stimuli_Prio"), s.f("m_Stimuli_PathfindRadius")});
+                                  s.i("m_Stimuli_Prio"), s.f("m_Stimuli_PathfindRadius")});
     }
     // vt+0x54 (0x10044AD0): the machine. [I] Where the engine builds it isn't traced: here, at the
     // instance's creation (as the weapons'). The thunks 0x1003D5A3, 0x100C6A20 / 0x100447C3,

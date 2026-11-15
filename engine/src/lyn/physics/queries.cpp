@@ -69,7 +69,10 @@ struct Queries::Sweep final : zd_SphereSweep {
 };
 
 struct Queries::Sphere final : zd_Sphere {
-    void zd_Set(const core::Vec3* c, f32 r) override { centre = *c; radius = r; }
+    void zd_Set(const core::Vec3* c, f32 r) override {
+        centre = *c;
+        radius = r;
+    }
     void zd_Commit() override {}  // 0x7340A0: descriptor copies the same centre/radius
     core::Vec3 centre;
     f32 radius = 0;
@@ -424,7 +427,7 @@ zd_Sphere* Queries::zd_SphereNew() { return new Sphere; }
 void Queries::zd_SphereRelease(zd_Sphere* sphere) { delete static_cast<Sphere*>(sphere); }
 
 zd_Result* Queries::zd_OverlapSphereWorld(i32 context, zd_World* world, zd_Sphere* sphere, i32 maxHits,
-                                         zd_QueryParams* params) {
+                                          zd_QueryParams* params) {
     // 0x644430 -> 0x733C00 -> 0x881160 / 0x880EA0, run with its context.
     auto* result = new Result;
     const Sphere& s = *static_cast<Sphere*>(sphere);
@@ -441,8 +444,7 @@ zd_Result* Queries::zd_OverlapSphereWorld(i32 context, zd_World* world, zd_Spher
     return result;
 }
 
-zd_Result* Queries::zd_OverlapBoxWorld(i32 context, zd_World* world, zd_Box* box, i32 maxHits,
-                                       zd_QueryParams* params) {
+zd_Result* Queries::zd_OverlapBoxWorld(i32 context, zd_World* world, zd_Box* box, i32 maxHits, zd_QueryParams* params) {
     // vt+0xB4 (0x732F30) -> 0x881160 -> 0x880AC0, run with its context
     auto* result = new Result;
     const Box& b = *static_cast<Box*>(box);

@@ -7,7 +7,7 @@
 namespace net {
 namespace {
 Modifier* of(zd_MDF* m) { return obj::modifierOf<Modifier>(m, kComponent); }
-}
+}  // namespace
 
 i64 NET_GetNodeCount(zd_MDF* m) {
     const Modifier* n = of(m);

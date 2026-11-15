@@ -209,8 +209,15 @@ struct zd_PafInfo {
 // a character's part cut (rabbids::CharacterVFX's 0x102663C0: the part, the owner).
 struct zd_GoreEvent {
     enum Kind : i32 {
-        kSpawn = 0, kState = 1, kDestroy = 2, kProjector = 3, kProjectorAlpha = 4, kProjectorRelease = 5, kImpact = 6,
-        kRetire = 7, kCut = 8,
+        kSpawn = 0,
+        kState = 1,
+        kDestroy = 2,
+        kProjector = 3,
+        kProjectorAlpha = 4,
+        kProjectorRelease = 5,
+        kImpact = 6,
+        kRetire = 7,
+        kCut = 8,
         // The player's close headshot blood (rabbids::PlayableActor::headshotBlood, 0x100DC660):
         // object the camera blood's copy (null without), templateKey its template, count the arms'
         // blood channel's entries switched on (-1 without a Shape_Manager), material the weapon's
@@ -364,7 +371,7 @@ struct zd_ZombieState {
     f32 speed = 0;            // +0x264
     i32 family = 0, outfit = 0, shape = -1, variant = -1, head = 0, accessory = 0;  // Shape_Manager
     zd_OBJ* headObject = nullptr;
-    zd_OBJ* upperObject = nullptr, *lowerObject = nullptr; // rendered Shape_Manager body parts
+    zd_OBJ *upperObject = nullptr, *lowerObject = nullptr; // rendered Shape_Manager body parts
     // The rest of the Shape_Manager's picks (its m_SpawnData): the head's skin set and colour, the
     // bodies' materials and colours, the hat shown
     i32 skinSet = 0, skinColor = 0, upBodyMat = 0, upBodyColor = 0, lowBodyMat = 0, lowBodyColor = 0;
@@ -460,42 +467,42 @@ struct zd_FlowEvent {
         kEvent = 2,     // the flow's event a, dispatched now (b 1) or posted (b 0)
         kSequence = 3,  // object's rabbids::Sequencer_LD: sequence a complete (a -1: all of them, b 1 with m_Reinit)
         kMission = 4,   // mission a, objective b (0: the mission itself): c 1 activated, 2 validated, 3 validated in
-                        // silence, 4 reset, 5 completed (the update's: inactive, its validation's banner queued)
-        kBanner = 5,    // the HUD's recap event: mission index a, objective index b, c its state (1 on, 2 off, 3
-                        // validate, 4 offToutNu); text the event, the state and the line
-        kNote = 6,      // something worth a line (text)
-        kLoading = 7,   // the streaming: object's rabbids::DynLoading asked for state c (a 1) or dropped it (a 0);
-                        // the loading manager took state c as loaded (a 2, no object)
-        kDialog = 8,    // the dialogues (rabbids::DialogManager): a line plays (a 1: c its line's key, b its priority,
-                        // text its text), refused (a 2: c the rank asked for, b the priority), its voice over (a 0:
-                        // c the line), a subtitle shown (a 3, text) or hidden (a 4); a line's voice played
-                        // beside the manager's (a 5: c the line, text its text; Exec_DialDirectPlay); the rank to skip once (a 6, c the rank)
-        kHorde = 9,     // object's rabbids::AI_Horde: wave a runs (c 1), spawns (c 2: b the enemy, text where, or
-                        // empty when the spawner made none), is finished (c 3); all over (a -1): the object
-                        // switched off (c 4) or the waves started again (c 5, m_Horde_LoopAtEnd)
+        // silence, 4 reset, 5 completed (the update's: inactive, its validation's banner queued)
+        kBanner = 5,  // the HUD's recap event: mission index a, objective index b, c its state (1 on, 2 off, 3
+        // validate, 4 offToutNu); text the event, the state and the line
+        kNote = 6,  // something worth a line (text)
+        kLoading = 7,  // the streaming: object's rabbids::DynLoading asked for state c (a 1) or dropped it (a 0);
+        // the loading manager took state c as loaded (a 2, no object)
+        kDialog = 8,  // the dialogues (rabbids::DialogManager): a line plays (a 1: c its line's key, b its priority,
+        // text its text), refused (a 2: c the rank asked for, b the priority), its voice over (a 0:
+        // c the line), a subtitle shown (a 3, text) or hidden (a 4); a line's voice played
+        // beside the manager's (a 5: c the line, text its text; Exec_DialDirectPlay); the rank to skip once (a 6, c the rank)
+        kHorde = 9,  // object's rabbids::AI_Horde: wave a runs (c 1), spawns (c 2: b the enemy, text where, or
+        // empty when the spawner made none), is finished (c 3); all over (a -1): the object
+        // switched off (c 4) or the waves started again (c 5, m_Horde_LoopAtEnd)
         kScanner = 10,  // the scanner (docs/gameplay/scanner.md): opened (a 1), closed (a 2); object's
-                        // rabbids::ScannerPickable focused (a 3, b its type, c its state) or in state c (a 4, b
-                        // its type); object's door armed for the Prepper's hack (a 5) or hacked (a 6)
-        kMusic = 11,    // the music (rabbids::MusicManager): music a asked for with priority b (c 0 refused, 1
-                        // started), a stop (c 2 the silence started, 3 refused; a the music playing);
-                        // object's rabbids::MusicPlayer: its start tests passed (c 4, b its delay in ms), it
-                        // asks for music a with priority b (c 5), its stop tests passed (c 6)
-        kDrop = 12,     // the items' drop (rabbids::ItemsDropManager): object's zombie registered (a 1, b 1 a
-                        // special one); the need b decided for c zombies (a 2); object's zombie given c of type
-                        // b (a 3)
+        // rabbids::ScannerPickable focused (a 3, b its type, c its state) or in state c (a 4, b
+        // its type); object's door armed for the Prepper's hack (a 5) or hacked (a 6)
+        kMusic = 11,  // the music (rabbids::MusicManager): music a asked for with priority b (c 0 refused, 1
+        // started), a stop (c 2 the silence started, 3 refused; a the music playing);
+        // object's rabbids::MusicPlayer: its start tests passed (c 4, b its delay in ms), it
+        // asks for music a with priority b (c 5), its stop tests passed (c 6)
+        kDrop = 12,  // the items' drop (rabbids::ItemsDropManager): object's zombie registered (a 1, b 1 a
+        // special one); the need b decided for c zombies (a 2); object's zombie given c of type
+        // b (a 3)
         kMinimap = 13,  // the minimap (docs/gameplay/minimap.md): object's floor added (a 1, b its ID) or out (a 2);
-                        // the player's floor now object's (a 3, b its ID, c its index); object rendered (a 4, b 1)
-                        // or not (b 0); object on a list (a 5, b the list: 0 objectives, 1 dangers, 2 area
-                        // texts, 3 sonar, c 1 on, 0 off); object's marker of kind b on (a 6, c 1) or off (c 0);
-                        // the sonar's cycle b started (a 7, c 1) or ended (c 0); object's sonar dot of frame b
-                        // (a 8); the sonar's sound b (a 9); the floors' indicator sent with b IDs and the player's
-                        // rank c, or reset (c −1) (a 11); exit b at object (a 12); the minimap visible (a 13, b 1)
-                        // or hidden (b 0)
+        // the player's floor now object's (a 3, b its ID, c its index); object rendered (a 4, b 1)
+        // or not (b 0); object on a list (a 5, b the list: 0 objectives, 1 dangers, 2 area
+        // texts, 3 sonar, c 1 on, 0 off); object's marker of kind b on (a 6, c 1) or off (c 0);
+        // the sonar's cycle b started (a 7, c 1) or ended (c 0); object's sonar dot of frame b
+        // (a 8); the sonar's sound b (a 9); the floors' indicator sent with b IDs and the player's
+        // rank c, or reset (c −1) (a 11); exit b at object (a 12); the minimap visible (a 13, b 1)
+        // or hidden (b 0)
         kRessource = 14,  // the resources (rabbids::RessourcesManager, docs/gameplay/loot.md 8): dealt, b lost
-                          // weapons and c items (a 1), or without the chest (a 2, a death's or a reroll's
-                          // deal; the update's retries aren't recorded); one of type b (count c) taken off the
-                          // lists (a 3), area b scanned (a 4); object's spawner given a weapon of type b (a 5)
-                          // or c of type b (a 6)
+        // weapons and c items (a 1), or without the chest (a 2, a death's or a reroll's
+        // deal; the update's retries aren't recorded); one of type b (count c) taken off the
+        // lists (a 3), area b scanned (a 4); object's spawner given a weapon of type b (a 5)
+        // or c of type b (a 6)
     };
     i32 kind = 0;
     i32 a = 0, b = 0, c = 0;
@@ -654,13 +661,13 @@ struct zd_PlayerObjects {
 // Tools-only resolved identity across the player's two puppets and the last survivor's body.
 // A snap-vector case (tools/aim_snap_golden.py): the data rabbids::AimingHelper's snap (0x102B2750) reads
 struct zd_AimSnapCase {
-    i32 view = 0;                  // the engine view the CAM_* calls ask about
-    f32 point[2] = {0.5f, 0.5f};   // the crosshair on the screen
-    f32 offsets[2] = {0, 0};       // m_ShapeSnapBoneOffSet
-    u32 boneId[4] = {};            // m_ShapeSnapBoneId (0: none)
-    f32 boneFactor[4] = {};        // m_ShapeSnapBoneFactor
-    core::Vec3 bonePosition[4];    // the bones' positions in the object's frame
-    core::Mat4 frame;              // the object's matrix (vt+0x3C)
+    i32 view = 0;  // the engine view the CAM_* calls ask about
+    f32 point[2] = {0.5f, 0.5f};  // the crosshair on the screen
+    f32 offsets[2] = {0, 0};  // m_ShapeSnapBoneOffSet
+    u32 boneId[4] = {};  // m_ShapeSnapBoneId (0: none)
+    f32 boneFactor[4] = {};  // m_ShapeSnapBoneFactor
+    core::Vec3 bonePosition[4];  // the bones' positions in the object's frame
+    core::Mat4 frame;  // the object's matrix (vt+0x3C)
 };
 
 struct zd_SurvivorLook {
@@ -740,7 +747,8 @@ struct zd_MineState {
 struct zd_DestructibleState {
     f32 health = 0, totalHealth = 0;
     i32 state = 0;
-    bool paffed = false, depleted = false, destroyed = false, feedback = false, firstHit = false, removeAfterAction = false;
+    bool paffed = false, depleted = false, destroyed = false, feedback = false, firstHit = false,
+         removeAfterAction = false;
     f32 leakTimer = 0, hitTimer = -1, delay = 0;
     i32 copies = 0;
     i32 reactType = -1;
@@ -1002,8 +1010,8 @@ public:
     // Test_DRCApplicationActive's player and application type) and whose object word at +0x28 names
     // `stockObject` (null: none; Test_ObjectIsScannerFocused's m_ObjectToScan). The method's result; -2 without
     // the instance, -3 without the method.
-    virtual i32 zd_ScriptMethodCall(zd_OBJ* object, const char* className, i32 rank, const char* method,
-                                    u32 argument, u32 argument1, zd_OBJ* stockObject) = 0;
+    virtual i32 zd_ScriptMethodCall(zd_OBJ* object, const char* className, i32 rank, const char* method, u32 argument,
+                                    u32 argument1, zd_OBJ* stockObject) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

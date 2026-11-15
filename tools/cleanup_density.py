@@ -7,7 +7,8 @@ The facelift's wave 1b measure (docs/after-finishing/cleanup-plan.md, section 12
   lines        all lines of the .h/.cpp/.mm/.hpp/.inl files
   blank        blank lines as a share of all lines
   runs >= N    runs of N or more consecutive non-blank lines (default N = 40), the ones that read as a wall of text
-  multi        lines that hold two or more statements (`a = 1; b = 2;`; a `for (;;)` header does not count)
+  multi        lines that hold two or more statements (`a = 1; b = 2;`, `case 1: x = 1; break;`, `T f() { a; return b; }`;
+               a `for (;;)` header does not count: only a `;` outside parentheses does)
   one-line     an if/for/while with its one-statement body on the same line (`if (x) return;`)
                (both are the heuristic of tools/cleanup_measure.py, so the numbers compare with the audit's)
   over 120     lines longer than 120 characters
@@ -30,6 +31,25 @@ import cleanup_measure as cm  # noqa: E402
 
 SIDES = ("abi", "gear", "lyn", "rabbids", "host")
 RX_ONE_LINE = re.compile(r"^\s*(if|for|while)\s*\(.*\)\s*(return|break|continue|[A-Za-z_][\w.>\[\]-]*\s*=)[^;]*;\s*$")
+
+
+def statements_on(line):
+    """How many statements one (comment- and string-masked) line holds: its `;` outside parentheses, a for header
+    not counted."""
+    count = 0
+    depth = 0
+    i = 0
+    n = len(line)
+    while i < n:
+        c = line[i]
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            depth = max(depth - 1, 0)
+        elif c == ";" and depth == 0:
+            count += 1
+        i += 1
+    return count
 
 
 def source_files():
@@ -72,7 +92,7 @@ def measure(run_min):
         d["over120"] += sum(1 for l in lines if len(l) > 120)
         code, _ = cm.strip(text)
         for l in code.split("\n"):
-            if re.sub(r"for\s*\([^)]*\)", "", l).count(";") >= 2:
+            if statements_on(l) >= 2:
                 d["multi"] += 1
             elif RX_ONE_LINE.search(l):
                 d["oneline"] += 1
@@ -86,9 +106,12 @@ def measure(run_min):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run-min", type=int, default=40)
+    ap.add_argument("--src", help="measure this folder instead of engine/src (an older tree, unpacked)")
     ap.add_argument("--json")
     ap.add_argument("--list-runs", action="store_true")
     args = ap.parse_args()
+    if args.src:
+        cm.SRC = os.path.abspath(args.src)
     sides, total, long_runs = measure(args.run_min)
     if args.list_runs:
         for n, rel, a, b in long_runs:

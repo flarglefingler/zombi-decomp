@@ -35,7 +35,10 @@ struct MouseSample {
 class MouseDiag {
 public:
     static bool enabled() {
-        static const bool on = [] { const char* v = std::getenv("ZD_MOUSE_LOG"); return v && *v && *v != '0'; }();
+        static const bool on = [] {
+            const char* v = std::getenv("ZD_MOUSE_LOG");
+            return v && *v && *v != '0';
+        }();
         return on;
     }
 
@@ -47,9 +50,11 @@ public:
         if (buttonEvent) lastButtonEvent_ = s.seconds;
         if (!started_ || s.focus != last_.focus || s.captured != last_.captured || s.sdlRelative != last_.sdlRelative ||
             s.buttons != last_.buttons || s.wanted != last_.wanted) {
-            std::fprintf(stderr, "mouse-log %u %.3f focus %d captured %d wanted %d sdl-relative %d buttons %X pointer %.3f %.3f\n",
-                         n_, s.seconds, int(s.focus), int(s.captured), int(s.wanted), int(s.sdlRelative), s.buttons,
-                         s.pointerX, s.pointerY);
+            std::fprintf(
+                stderr,
+                "mouse-log %u %.3f focus %d captured %d wanted %d sdl-relative %d buttons %X pointer %.3f %.3f\n", n_,
+                s.seconds, int(s.focus), int(s.captured), int(s.wanted), int(s.sdlRelative), s.buttons, s.pointerX,
+                s.pointerY);
         }
         if (!started_) lastButtonEvent_ = s.seconds;
         started_ = true;
@@ -61,7 +66,8 @@ public:
             disagree_ = 0;
         }
         // 2) a free cursor whose pointer doesn't follow the mouse
-        const bool moved = std::fabs(s.pointerX - last_.pointerX) > 1e-6f || std::fabs(s.pointerY - last_.pointerY) > 1e-6f;
+        const bool moved =
+            std::fabs(s.pointerX - last_.pointerX) > 1e-6f || std::fabs(s.pointerY - last_.pointerY) > 1e-6f;
         if (!s.captured && s.focus && !moved && (s.rawX != 0 || s.rawY != 0)) {
             if (++frozen_ == 90) stuck(s, "the mouse moves but the pointer doesn't");
         } else if (moved || s.captured) {
@@ -76,7 +82,8 @@ public:
         }
         // 4) a button down in a window without focus
         if (s.buttons != 0 && !s.focus) {
-            if (!unfocusedDown_) stuck(s, "a button is down while the window has no focus (its release goes elsewhere)");
+            if (!unfocusedDown_)
+                stuck(s, "a button is down while the window has no focus (its release goes elsewhere)");
             unfocusedDown_ = true;
         } else {
             unfocusedDown_ = false;
@@ -86,8 +93,9 @@ public:
 
 private:
     void stuck(const MouseSample& s, const char* why) const {
-        std::fprintf(stderr, "mouse-log %u %.3f STUCK: %s (focus %d captured %d sdl-relative %d buttons %X pointer %.3f %.3f)\n",
-                     n_, s.seconds, why, int(s.focus), int(s.captured), int(s.sdlRelative), s.buttons, s.pointerX, s.pointerY);
+        std::fprintf(
+            stderr, "mouse-log %u %.3f STUCK: %s (focus %d captured %d sdl-relative %d buttons %X pointer %.3f %.3f)\n",
+            n_, s.seconds, why, int(s.focus), int(s.captured), int(s.sdlRelative), s.buttons, s.pointerX, s.pointerY);
     }
 
     MouseSample last_;

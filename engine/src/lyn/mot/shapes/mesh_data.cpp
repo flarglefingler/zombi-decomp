@@ -6,7 +6,8 @@
 namespace mot {
 
 MeshData::MeshData(std::vector<Vec3> points, const std::vector<u16>& indices) : points_(std::move(points)) {
-    for (size_t i = 0; i + 2 < indices.size(); i += 3) triangles_.push_back({indices[i], indices[i + 1], indices[i + 2]});
+    for (size_t i = 0; i + 2 < indices.size(); i += 3)
+        triangles_.push_back({indices[i], indices[i + 1], indices[i + 2]});
     dropDegenerates();
     buildPatches();
     // 0x889880: the tree (its bounds are the data's +0x44 size and +0x50 minimum, which the mesh shape's

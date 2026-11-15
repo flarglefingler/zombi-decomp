@@ -228,14 +228,22 @@ void APPMacroMap::input(f32 dt) {
                 stickDir_ = -1;
             } else if (20.0f < selectTimer_) {
                 i32& d = stickDir_;
-                if (0.7f < s.x && 0.7f < s.y && d != 1) d = 1;
-                else if (s.x < -0.7f && 0.7f < s.y && d != 7) d = 7;
-                else if (0.7f < s.x && s.y < -0.7f && d != 3) d = 3;
-                else if (s.x < -0.7f && s.y < -0.7f && d != 5) d = 5;
-                else if (0.7f < s.x && d != 2) d = 2;
-                else if (s.x < -0.7f && d != 6) d = 6;
-                else if (0.7f < s.y && d != 0) d = 0;
-                else if (s.y < -0.7f && d != 4) d = 4;
+                if (0.7f < s.x && 0.7f < s.y && d != 1)
+                    d = 1;
+                else if (s.x < -0.7f && 0.7f < s.y && d != 7)
+                    d = 7;
+                else if (0.7f < s.x && s.y < -0.7f && d != 3)
+                    d = 3;
+                else if (s.x < -0.7f && s.y < -0.7f && d != 5)
+                    d = 5;
+                else if (0.7f < s.x && d != 2)
+                    d = 2;
+                else if (s.x < -0.7f && d != 6)
+                    d = 6;
+                else if (0.7f < s.y && d != 0)
+                    d = 0;
+                else if (s.y < -0.7f && d != 4)
+                    d = 4;
                 if (d != -1 && 0 <= selection_ && selection_ < kLevels) {
                     for (i8 l : macro_map::kNavigation[size_t(selection_)][size_t(d)]) {
                         if (l == -1 || !levels_[size_t(l)].sewer) continue;
@@ -284,8 +292,10 @@ void APPMacroMap::input(f32 dt) {
     if (inputsAllowed() && in->menuStick(&s) && 0.8f < std::sqrt(s.y * s.y + s.x * s.x + s.z * s.z) &&
         20.0f < popupTimer_) {
         i32 c = popupChoice_;
-        if (0.7f < s.x) c = popupChoice_ + 1;
-        else if (s.x < -0.7f) c = popupChoice_ - 1;
+        if (0.7f < s.x)
+            c = popupChoice_ + 1;
+        else if (s.x < -0.7f)
+            c = popupChoice_ - 1;
         c = c < 0 ? 0 : (c > 1 ? 1 : c);
         if (c != popupChoice_) {
             popupTimer_ = 0;

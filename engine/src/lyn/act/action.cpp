@@ -21,7 +21,9 @@ TreeData readTree(res::Reader& r, u32 version) {
         n.parent = i32(r.readU32());
         if (version == 0x3A || version == 0x3B) r.skip(1);
         switch (n.type) {
-            case 4: n.trlKey = r.readU32(); break;  // 0x782400
+            case 4:
+                n.trlKey = r.readU32();
+                break;  // 0x782400
             case 5: {                               // 0x77FAC0
                 const u32 count = r.readU32();
                 for (u32 i = 0; i < count; i++) n.weights.push_back(r.readF32());

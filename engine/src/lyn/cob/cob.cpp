@@ -192,8 +192,7 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionO
             // 0x6B9D60 -> 0x63EBC0: the loader sets runtime bits 2/8,
             // then initialization derives them from the authored bits 1/4.
             // Static COBs use these instances without a live Modifier.
-            inst.cob.mdfFlags = (inst.cob.mdfFlags & ~10u) |
-                                ((inst.cob.mdfFlags & 5u) << 1);
+            inst.cob.mdfFlags = (inst.cob.mdfFlags & ~10u) | ((inst.cob.mdfFlags & 5u) << 1);
             inst.matrix = o.transform;
             inst.oldMatrix = o.transform;
             inst.controlFlags = o.controlFlags;
@@ -212,7 +211,8 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionO
                     if (visual.type != k3d::VisualType::Mesh) throw core::LoadError("not a mesh");
                     g = std::make_shared<Geometry>(buildGeometry(visual.mesh));
                 } catch (const std::exception& e) {
-                    LOG_WARN("collision mesh %08X (%s): %s", inst.cob.geoKey, lib.nameOf(inst.cob.geoKey).c_str(), e.what());
+                    LOG_WARN("collision mesh %08X (%s): %s", inst.cob.geoKey, lib.nameOf(inst.cob.geoKey).c_str(),
+                             e.what());
                 }
                 it = geometries.emplace(inst.cob.geoKey, g).first;
             }

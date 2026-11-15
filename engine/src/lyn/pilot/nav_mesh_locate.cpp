@@ -136,9 +136,8 @@ bool NavMesh::locateHint(const PathEndpoint& e, NavIndex* out, u32 tried[3]) con
             if (!n) continue;
             tried[edge] = kNoTriangle;
             const bool areaOk =
-                !(n->flags & 8) &&
-                (((tri->flags & 0x10) && u8((tri->areaType ^ e.patchType) & ~e.patchType)) || !(n->flags & 0x10) ||
-                 !u8((n->areaType ^ e.patchType) & ~e.patchType));
+                !(n->flags & 8) && (((tri->flags & 0x10) && u8((tri->areaType ^ e.patchType) & ~e.patchType)) ||
+                                    !(n->flags & 0x10) || !u8((n->areaType ^ e.patchType) & ~e.patchType));
             if (!areaOk || ((tri->mask & e.areaType) && !(n->mask & e.areaType))) continue;
             tried[edge] = (u32(index_) << 16) | u16(nb);
             if (rayVertical(*this, *n, e, &t) && (e.minHeight <= 0 || std::fabs(e.pos.z - n->centre.z) <= e.minHeight))

@@ -74,7 +74,8 @@ void BunnyPuppet::hatEject(core::Vec3 dir, core::Vec3 pos, bool sound) {
                         // The hat and the zombie's MOTION component 0 kept apart (world 0's vt+0xC)
                         physics::zd_Entity* own = g_physics_Interface->zd_EntityGet(ai.OBJ_MDFGet(object, 0x44, 0));
                         if (own)
-                            g_physics_Interface->zd_WorldCollisionsOff(g_physics_Interface->zd_WorldGet(0), e, own, false);
+                            g_physics_Interface->zd_WorldCollisionsOff(g_physics_Interface->zd_WorldGet(0), e, own,
+                                                                       false);
                     }
                 }
             }

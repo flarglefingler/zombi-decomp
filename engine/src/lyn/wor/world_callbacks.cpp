@@ -16,8 +16,9 @@ void WorldCallbacks::add(obj::Modifier* aiModifier, u32 list, u32 event, ai::Mod
 void WorldCallbacks::remove(const obj::Modifier* aiModifier) {
     // 0x6059A0
     for (std::vector<Callback>& list : lists_)
-        list.erase(std::remove_if(list.begin(), list.end(), [&](const Callback& c) { return c.aiModifier == aiModifier; }),
-                   list.end());
+        list.erase(
+            std::remove_if(list.begin(), list.end(), [&](const Callback& c) { return c.aiModifier == aiModifier; }),
+            list.end());
 }
 
 void WorldCallbacks::run(u32 event) const {
@@ -32,7 +33,8 @@ void WorldCallbacks::run(u32 event) const {
             if (event == 1 || event == 2 || event == 6) {
                 if (!c.aiModifier->applied()) continue;
                 const obj::GameObject* o = c.aiModifier->owner();
-                if (o && (!(o->control & obj::GameObject::kControlApplied) || (o->control & 0x20000000u) || o->destroyed))
+                if (o &&
+                    (!(o->control & obj::GameObject::kControlApplied) || (o->control & 0x20000000u) || o->destroyed))
                     continue;
             }
             if (ai::Model* m = c.aiModifier->model()) c.callback(m);

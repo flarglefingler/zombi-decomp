@@ -29,15 +29,24 @@ constexpr u32 kControlApplyAtLoad = 0x4;  // mu32_ControlFlags: Apply (0x8) set 
 
 const char* modeName(u8 mode) {
     switch (mode) {
-        case SoundKit::None: return "script";
-        case SoundKit::Zone: return "zone";
-        case SoundKit::Condition: return "condition";
-        case SoundKit::OnceAtStart: return "once";
-        case SoundKit::Always: return "always";
-        case SoundKit::ActivatedWithControl: return "activation(ctl)";
-        case SoundKit::Activated: return "activation";
-        case SoundKit::MixState: return "mix-state";
-        default: return "?";
+        case SoundKit::None:
+            return "script";
+        case SoundKit::Zone:
+            return "zone";
+        case SoundKit::Condition:
+            return "condition";
+        case SoundKit::OnceAtStart:
+            return "once";
+        case SoundKit::Always:
+            return "always";
+        case SoundKit::ActivatedWithControl:
+            return "activation(ctl)";
+        case SoundKit::Activated:
+            return "activation";
+        case SoundKit::MixState:
+            return "mix-state";
+        default:
+            return "?";
     }
 }
 
@@ -153,7 +162,8 @@ void SoundWorld::kitApplyChanged(KitModifier& modifier, bool applies, bool flag)
 }
 
 void SoundWorld::kitApplyChanged(Emitter& e, bool applies, bool flag) {
-    if (std::getenv("ZD_SND_LOG")) LOG_INFO("sound: %s %s (flag %d)", e.name.c_str(), applies ? "applies" : "unapplies", flag ? 1 : 0);
+    if (std::getenv("ZD_SND_LOG"))
+        LOG_INFO("sound: %s %s (flag %d)", e.name.c_str(), applies ? "applies" : "unapplies", flag ? 1 : 0);
     if (applies) {
         // 0x75EFC0: the control and ordinary activation bits of the kit player.
         if (flag) e.signals |= 1;
@@ -165,8 +175,7 @@ void SoundWorld::kitApplyChanged(Emitter& e, bool applies, bool flag) {
         // through the stop signal before the component stops updating.
         if (flag) e.signals = 2;
         e.signals = 8;
-        if (e.kit.stopModeByte() == SoundKit::ActivatedWithControl ||
-            e.kit.stopModeByte() == SoundKit::Activated) {
+        if (e.kit.stopModeByte() == SoundKit::ActivatedWithControl || e.kit.stopModeByte() == SoundKit::Activated) {
             for (int i = 0; i < 10; ++i) {
                 updateEmitter(e, 0);
                 if (e.state == 7 || e.state == 4 || e.state == 0 || e.state == 1) break;
@@ -212,7 +221,8 @@ void SoundWorld::kitApply(KitModifier& modifier, f32 dt) {
     if (sceneKit(object) && sceneKit(object->key(), modifier.fileKey())) return;
     if (!modifier.player()) {
         modifier.playerSet(kitPlayerMake(modifier));
-        if (std::getenv("ZD_SND_LOG")) LOG_INFO("sound: %s's kit steps (mode %u)", modifier.player()->name.c_str(), modifier.kit().mode());
+        if (std::getenv("ZD_SND_LOG"))
+            LOG_INFO("sound: %s's kit steps (mode %u)", modifier.player()->name.c_str(), modifier.kit().mode());
     }
     KitPlayer& e = *modifier.player();
     e.owner = object;
@@ -363,7 +373,9 @@ u32 SoundWorld::occlusionFrequency(core::Vec3 source) const {
     if (st.state == 0 || st.uid == area) return 0;
     if (st.state == 1) return closed;
     // states 2 and 3: the source's area is one of the bind's two sides, the cutoff rising with that side's share
-    const f32 open = st.slots[0].area == area ? 1.0f - st.frame[0].progression : st.slots[1].area == area ? st.frame[0].progression : 0.0f;
+    const f32 open = st.slots[0].area == area   ? 1.0f - st.frame[0].progression
+                     : st.slots[1].area == area ? st.frame[0].progression
+                                                : 0.0f;
     return u32(roundAway(f32(closed) + open * f32(20000 - closed)));
 }
 
@@ -429,10 +441,14 @@ bool SoundWorld::playCondition(Emitter& e) const {
     const SoundKit& k = e.kit;
     bool c = false;
     switch (k.mode()) {
-        case SoundKit::Always: return true;
-        case SoundKit::ActivatedWithControl: return (e.signals & 1) != 0;
-        case SoundKit::Activated: return (e.signals & 4) != 0;
-        case SoundKit::OnceAtStart: return e.playCount == 0;
+        case SoundKit::Always:
+            return true;
+        case SoundKit::ActivatedWithControl:
+            return (e.signals & 1) != 0;
+        case SoundKit::Activated:
+            return (e.signals & 4) != 0;
+        case SoundKit::OnceAtStart:
+            return e.playCount == 0;
         case SoundKit::Condition: {
             const i32 result = runTrigger(e, SoundKit::PlayTest);
             return result >= 0 && ((result != 0) != k.inverted());
@@ -450,7 +466,8 @@ bool SoundWorld::playCondition(Emitter& e) const {
             const bool active = system_.groupActive(k.playArg);
             return k.inverted() ? !active : active;
         }
-        default: return false;
+        default:
+            return false;
     }
 }
 
@@ -459,10 +476,14 @@ bool SoundWorld::stopCondition(Emitter& e) const {
     const SoundKit& k = e.kit;
     const bool inverted = (k.stopMode & 0xFF00) == 0x100;
     switch (k.stopModeByte()) {
-        case SoundKit::Always: return true;
-        case SoundKit::ActivatedWithControl: return (e.signals & 2) != 0;
-        case SoundKit::Activated: return (e.signals & 8) != 0;
-        case SoundKit::OnceAtStart: return e.stopCount == 0;
+        case SoundKit::Always:
+            return true;
+        case SoundKit::ActivatedWithControl:
+            return (e.signals & 2) != 0;
+        case SoundKit::Activated:
+            return (e.signals & 8) != 0;
+        case SoundKit::OnceAtStart:
+            return e.stopCount == 0;
         case SoundKit::Zone: {
             // 0x6E19C0 case 1, as the play condition's
             if (k.stopZone >= e.zones.size()) return false;
@@ -479,7 +500,8 @@ bool SoundWorld::stopCondition(Emitter& e) const {
             const bool active = system_.groupActive(k.stopArg);
             return inverted ? !active : active;
         }
-        default: return false;
+        default:
+            return false;
     }
 }
 
@@ -582,7 +604,8 @@ void SoundWorld::playKit(Emitter& e) {
             e.instances.push_back(id);
             if (std::getenv("ZD_SND_LOG")) LOG_INFO("sound: %s plays %s", e.name.c_str(), system_.describe(id).c_str());
         } else if (std::getenv("ZD_SND_LOG")) {
-            LOG_INFO("sound: %s plays nothing (%s, type %u)", e.name.c_str(), system_.library().nameOf(key).c_str(), type);
+            LOG_INFO("sound: %s plays nothing (%s, type %u)", e.name.c_str(), system_.library().nameOf(key).c_str(),
+                     type);
         }
     };
     if (!e.kit.useBank) {
@@ -923,8 +946,8 @@ std::string SoundWorld::status() const {
             if (st.state == 1) {
                 what = areaName(st.area);
             } else if (st.state == 2 || st.state == 3) {
-                what = core::format("%s %.0f%% %s", areaName(st.slots[0].area).c_str(), (1 - st.frame[0].progression) * 100,
-                                    areaName(st.slots[1].area).c_str());
+                what = core::format("%s %.0f%% %s", areaName(st.slots[0].area).c_str(),
+                                    (1 - st.frame[0].progression) * 100, areaName(st.slots[1].area).c_str());
             } else {
                 continue;
             }
@@ -941,7 +964,9 @@ std::vector<std::string> SoundWorld::candidates() const {
         GlobalSnf::Candidate c[2];
         fieldCandidates(*f, c);
         for (u32 l = 0; l < 2; l++)
-            if (c[l].kind) out.push_back(core::format("%s L%u %s %d z %.3f", f->name.c_str(), l, c[l].kind == 1 ? "area" : "bind", c[l].uid, c[l].z));
+            if (c[l].kind)
+                out.push_back(core::format("%s L%u %s %d z %.3f", f->name.c_str(), l, c[l].kind == 1 ? "area" : "bind",
+                                           c[l].uid, c[l].z));
     }
     return out;
 }
@@ -955,7 +980,8 @@ void SoundWorld::scanBinds() const {
                 const SoundField::Bind* s = f->field.shapeOf(l, b);
                 if (!s) continue;
                 constexpr f32 step = 0.1f;
-                const int nx = int((s->boxMax.x - s->boxMin.x) / step) + 1, ny = int((s->boxMax.y - s->boxMin.y) / step) + 1;
+                const int nx = int((s->boxMax.x - s->boxMin.x) / step) + 1,
+                          ny = int((s->boxMax.y - s->boxMin.y) / step) + 1;
                 if (nx <= 0 || ny <= 0 || nx > 4000 || ny > 4000) continue;
                 std::vector<f32> grid(size_t(nx) * size_t(ny), -1.0f);
                 f32 lo = 2, hi = -1;
@@ -964,7 +990,9 @@ void SoundWorld::scanBinds() const {
                 size_t below = 0, equal = 0, above = 0;  // and by the floor's height against the box's top
                 for (int y = 0; y < ny; y++)
                     for (int x = 0; x < nx; x++) {
-                        const core::Vec3 p{s->boxMin.x + f32(x) * step, s->boxMin.y + f32(y) * step, s->type == 5 ? std::max((s->vects[0].z + s->vects[1].z) * 0.5f, s->boxMin.z) : s->boxMin.z + 0.5f};
+                        const core::Vec3 p{s->boxMin.x + f32(x) * step, s->boxMin.y + f32(y) * step,
+                                           s->type == 5 ? std::max((s->vects[0].z + s->vects[1].z) * 0.5f, s->boxMin.z)
+                                                        : s->boxMin.z + 0.5f};
                         if (!bindShapeHolds(*s, p)) continue;
                         BindFrame frame;
                         bindShapeProgression(*s, 1.0f, p, {0, 1, 0}, [](u32, f32 v) { return v; }, frame);
@@ -976,7 +1004,10 @@ void SoundWorld::scanBinds() const {
                             const auto hit = castFromField(*f, p);
                             over[hit ? int(hit->area[l]) : -1]++;
                             // the floor against the box's top, as 0x737E90 asks (the floor below the top: the bind holds)
-                            if (hit) (hit->world.z < fieldToWorld(*f, s->boxMax).z ? below : hit->world.z == fieldToWorld(*f, s->boxMax).z ? equal : above)++;
+                            if (hit)
+                                (hit->world.z < fieldToWorld(*f, s->boxMax).z    ? below
+                                 : hit->world.z == fieldToWorld(*f, s->boxMax).z ? equal
+                                                                                 : above)++;
                         }
                     }
                 size_t jumps = 0;
@@ -1010,7 +1041,9 @@ void SoundWorld::scanBinds() const {
                     for (int dy = -1; dy <= 1; dy++) {
                         for (int dx = -1; dx <= 1; dx++) {
                             const int xx = jx + dx, yy = jy + dy;
-                            const f32 v = xx >= 0 && yy >= 0 && xx < nx && yy < ny ? grid[size_t(yy) * size_t(nx) + size_t(xx)] : -9;
+                            const f32 v = xx >= 0 && yy >= 0 && xx < nx && yy < ny
+                                              ? grid[size_t(yy) * size_t(nx) + size_t(xx)]
+                                              : -9;
                             std::printf(" %6.3f", v);
                         }
                         std::printf("\n");
@@ -1019,7 +1052,9 @@ void SoundWorld::scanBinds() const {
                 std::printf("bind %s L%u %-22s type %u held %6zu range %.3f..%.3f jumps %zu%s\n", f->name.c_str(), l,
                             b.name.c_str(), s->type, held, held ? lo : 0.0f, held ? hi : 0.0f, jumps,
                             jumps ? core::format(" (worst %.2f at %.2f,%.2f)", worst, s->boxMin.x + f32(jx) * step,
-                                                 s->boxMin.y + f32(jy) * step).c_str() : "");
+                                                 s->boxMin.y + f32(jy) * step)
+                                        .c_str()
+                                  : "");
                 if (s->type == 4) {
                     // A perimeter's two sides: the areas under the held samples, and under its side points (probed
                     // from the point itself, as the layer does, layer_update.cpp)
@@ -1035,11 +1070,13 @@ void SoundWorld::scanBinds() const {
                     line += "; sides:";
                     for (int k = 0; k < count; k++) {
                         const auto hit = castFromField(*f, points[k]);
-                        line += core::format(" %s (%.2f,%.2f)", areaName(hit ? int(hit->area[l]) : -1).c_str(), points[k].x, points[k].y);
+                        line += core::format(" %s (%.2f,%.2f)", areaName(hit ? int(hit->area[l]) : -1).c_str(),
+                                             points[k].x, points[k].y);
                     }
                     std::printf("%s\n", line.c_str());
-                    std::printf("    floor below the box top %zu, equal %zu, above %zu (the bind holds where it is below)\n", below, equal,
-                                above);
+                    std::printf(
+                        "    floor below the box top %zu, equal %zu, above %zu (the bind holds where it is below)\n",
+                        below, equal, above);
                 }
             }
         }
@@ -1050,18 +1087,21 @@ void SoundWorld::list() const {
     const big::Library& lib = system_.library();
     for (const auto& e : emitters_) {
         const SoundKit& k = e->kit;
-        const bool autoStart = e->applied && k.complete && k.mode() >= SoundKit::OnceAtStart && k.mode() <= SoundKit::Activated;
+        const bool autoStart =
+            e->applied && k.complete && k.mode() >= SoundKit::OnceAtStart && k.mode() <= SoundKit::Activated;
         std::string sound = k.useBank ? core::format("%zu bank(s)", k.banks.size()) : lib.nameOf(k.soundKey);
         // A zone-mode kit's activator (0x846F50): "micro 100" (the camera's) or "object 8B0114C0" (0: none)
         std::string activator;
         if (k.mode() == SoundKit::Zone)
-            activator = k.playActivatorIsMicro ? core::format(" zone %u activator micro %u", k.playZone, k.playActivator)
-                                               : core::format(" zone %u activator object %08X", k.playZone, k.playActivator);
-        std::printf("emitter %-44s %s %-15s play %08X stop %08X delay %.1f max %u loc %u/%u limits %u/%u%s %s @ %.1f,%.1f,%.1f: %s\n",
-                    e->name.c_str(), autoStart ? "AUTO" : (e->applied ? "on  " : "off "), modeName(k.mode()), k.playMode,
-                    k.stopMode, k.playDelay, k.maxInstance, unsigned(k.localizerMode), unsigned(k.localizerFlag),
-                    unsigned(k.playLimit), unsigned(k.stopLimit), activator.c_str(), k.complete ? "" : "(graph)", e->position.x,
-                    e->position.y, e->position.z, sound.c_str());
+            activator = k.playActivatorIsMicro
+                            ? core::format(" zone %u activator micro %u", k.playZone, k.playActivator)
+                            : core::format(" zone %u activator object %08X", k.playZone, k.playActivator);
+        std::printf(
+            "emitter %-44s %s %-15s play %08X stop %08X delay %.1f max %u loc %u/%u limits %u/%u%s %s @ %.1f,%.1f,%.1f: %s\n",
+            e->name.c_str(), autoStart ? "AUTO" : (e->applied ? "on  " : "off "), modeName(k.mode()), k.playMode,
+            k.stopMode, k.playDelay, k.maxInstance, unsigned(k.localizerMode), unsigned(k.localizerFlag),
+            unsigned(k.playLimit), unsigned(k.stopLimit), activator.c_str(), k.complete ? "" : "(graph)", e->position.x,
+            e->position.y, e->position.z, sound.c_str());
         if (!k.useBank && k.soundType == u32(SlibType::Set)) {
             if (auto s = system_.set(k.soundKey)) {
                 const Insert* v3 = s->insert(Insert::kVolume3d);
@@ -1076,10 +1116,11 @@ void SoundWorld::list() const {
         }
     }
     for (const auto& f : fields_) {
-        std::printf("field %s @ %.1f,%.1f,%.1f: mesh %s (%zu triangles), banks %s / %s, flags %X, ray %.1f, activator z %.2f\n",
-                    f->name.c_str(), f->matrix.t.x, f->matrix.t.y, f->matrix.t.z,
-                    lib.nameOf(f->field.meshKey).c_str(), f->mesh->triangleCount(), lib.nameOf(f->field.banks[0]).c_str(),
-                    lib.nameOf(f->field.banks[1]).c_str(), f->field.flags, f->field.rayDepth, f->field.activatorZ);
+        std::printf(
+            "field %s @ %.1f,%.1f,%.1f: mesh %s (%zu triangles), banks %s / %s, flags %X, ray %.1f, activator z %.2f\n",
+            f->name.c_str(), f->matrix.t.x, f->matrix.t.y, f->matrix.t.z, lib.nameOf(f->field.meshKey).c_str(),
+            f->mesh->triangleCount(), lib.nameOf(f->field.banks[0]).c_str(), lib.nameOf(f->field.banks[1]).c_str(),
+            f->field.flags, f->field.rayDepth, f->field.activatorZ);
         for (int l = 0; l < 2; l++) {
             const SoundField::Layer& layer = f->field.layers[l];
             for (const SoundField::Area& a : layer.areas) {

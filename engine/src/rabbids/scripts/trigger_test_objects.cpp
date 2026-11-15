@@ -83,8 +83,7 @@ i32 timer(ai::Model*, const reflx::zd_MethodParams* p) {
             result = true;
             s.reinit = true;
             s.loopCurrent++;
-            if (s.loop == 1)
-                s.loopCurrent = 0;
+            if (s.loop == 1) s.loopCurrent = 0;
             if (s.loop == 1 || s.loop == 2) s.current = 0.0f;
         }
         // (m_debug: the time on screen, DAT_10397C88 vt+0x18, not mirrored)
@@ -126,7 +125,8 @@ i32 snfActivatorInArea(ai::Model*, const reflx::zd_MethodParams* p) {
         if (area == -1) {
             i32 sides[4];
             if (g_snf_Interface->zd_BindCurrentGet(m, layer) == -1 ||
-                !g_snf_Interface->zd_BindAreasGet(m, layer, sides)) continue;
+                !g_snf_Interface->zd_BindAreasGet(m, layer, sides))
+                continue;
             area = sides[g_snf_Interface->zd_ProgressionGet(m, layer) > 0.5f];
         }
         if (std::find(areas.begin(), areas.end(), area) != areas.end()) return 1;
@@ -228,7 +228,8 @@ struct PivotInBV {
 bool inZone(zd_OBJ* bv, core::Vec3 at) {
     for (i64 i = 0; i < 5; i++) {
         zd_MDF* z = g_AIFunctionTable->OBJ_MDFGet(bv, 0x13, i);
-        if (z && g_AIFunctionTable->MDF_IsApply(z) != 0 && g_AIFunctionTable->ZDE_OverlapBvPos(z, &at) != 0) return true;
+        if (z && g_AIFunctionTable->MDF_IsApply(z) != 0 && g_AIFunctionTable->ZDE_OverlapBvPos(z, &at) != 0)
+            return true;
     }
     return false;
 }
@@ -372,13 +373,11 @@ i32 pivotInBV(ai::Model* instance, const reflx::zd_MethodParams* p) {
         if (s.keyObject == 0 || s.keyObject == 1) {
             if (PlayerManager* pm = PlayerManager::instance())
                 if (zd_Player* pl = pm->player(s.keyObject); pl && pl->actor)
-                    if (HumanPuppet* puppet = pl->actor->puppet())
-                        pivot = puppet->object;
+                    if (HumanPuppet* puppet = pl->actor->puppet()) pivot = puppet->object;
         } else if (s.pivot) {
             pivot = g_AIFunctionTable->OBJ_IsLoaded(s.pivot);
         }
-        if (pivot)
-            inside = bv && inZone(bv, pivot->zd_PosGet()) && instanceLifeOk(aiAt(pivot, 0), s.lifeType);
+        if (pivot) inside = bv && inZone(bv, pivot->zd_PosGet()) && instanceLifeOk(aiAt(pivot, 0), s.lifeType);
     } else if (s.mode == 1) {
         if (s.keyType == 0)
             pivot = g_ai_EngineInterface->zd_ObjectGet(0xA8D00496u);
@@ -399,11 +398,21 @@ i32 pivotInBV(ai::Model* instance, const reflx::zd_MethodParams* p) {
     }
     bool r = false;
     switch (s.state) {
-        case 0: r = s.isEnter; break;
-        case 1: r = s.isExit; break;
-        case 2: r = s.isInside; break;
-        case 3: r = s.isOutside; break;
-        default: r = inside; break;  // ([I] another state: the zone test's result, uVar4)
+        case 0:
+            r = s.isEnter;
+            break;
+        case 1:
+            r = s.isExit;
+            break;
+        case 2:
+            r = s.isInside;
+            break;
+        case 3:
+            r = s.isOutside;
+            break;
+        default:
+            r = inside;
+            break;  // ([I] another state: the zone test's result, uVar4)
     }
     if (s.invert) r = !r;
     return r ? 1 : 0;

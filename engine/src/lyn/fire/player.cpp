@@ -24,7 +24,9 @@ namespace fire {
 
 namespace {
 u64 wallClockUs() {
-    return u64(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+    return u64(
+        std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch())
+            .count());
 }
 }  // namespace
 
@@ -171,7 +173,8 @@ bool Player::pointerInto(const DisplayObject& d, i32& x, i32& y) const {
     if (!pointer_.valid) return false;
     Matrix chain = Matrix::identity();
     for (const DisplayObject* node = &d; node; node = node->parent()) chain = Matrix::concat(chain, node->matrix());
-    const Matrix stage = stageMatrix(movie_->stage(), displayWidth_, displayHeight_).scaled(0x10000 >> (1 << kSubPixelShift >> 1));
+    const Matrix stage =
+        stageMatrix(movie_->stage(), displayWidth_, displayHeight_).scaled(0x10000 >> (1 << kSubPixelShift >> 1));
     chain = Matrix::concat(chain, stage);
     chain.inverse().apply(pointer_.x, pointer_.y, x, y);
     return true;

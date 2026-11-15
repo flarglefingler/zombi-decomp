@@ -6,15 +6,24 @@ namespace k3d {
 
 f32 ratioAspect(u32 ratio) {
     switch (ratio) {  // 0x48D240
-    case 0: return 0.0f;
-    case 1: return 1.3333333f;
-    case 2: return 2.4f;
-    case 3: return 1.7777778f;
-    case 4: return 1.6f;
-    case 5: return 1.25f;
-    case 6: return 1.0f;
-    case 7: return 1.5f;
-    default: return -1.0f;
+        case 0:
+            return 0.0f;
+        case 1:
+            return 1.3333333f;
+        case 2:
+            return 2.4f;
+        case 3:
+            return 1.7777778f;
+        case 4:
+            return 1.6f;
+        case 5:
+            return 1.25f;
+        case 6:
+            return 1.0f;
+        case 7:
+            return 1.5f;
+        default:
+            return -1.0f;
     }
 }
 

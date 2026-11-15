@@ -134,8 +134,7 @@ void GPE_Destructible::damageEffect(Entity* attacker) {
 
 GPE_Destructible_Gen::GPE_Destructible_Gen(const reflx::View& v)
     : GPE_Destructible(v.base(GPE_Destructible::kClassName), kClassName),
-      force1_(v.structField("trig_forceDestruction1")),
-      force2_(v.structField("trig_forceDestruction2")) {
+      force1_(v.structField("trig_forceDestruction1")), force2_(v.structField("trig_forceDestruction2")) {
     // 0x101411A0, the fields 0x10143740 registers
     Tuning t(v, kClassName);
     totalHP_ = t.f("m_TotalHitPoints");
@@ -217,8 +216,10 @@ bool GPE_Destructible_Gen::accepts(const zd_Paf& p) const {
     bool ok = true;
     for (i32 e : excluded_) {
         if (!ok) break;
-        if (0 <= e && e < 6) ok = (p.type & kBits[e]) == 0;
-        else if (e == 6) ok = p.weaponType != 4;
+        if (0 <= e && e < 6)
+            ok = (p.type & kBits[e]) == 0;
+        else if (e == 6)
+            ok = p.weaponType != 4;
     }
     return ok;
 }
@@ -304,10 +305,14 @@ void GPE_Destructible_Gen::hitAnimation() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (!action_) return;
     i32 a;
-    if (!depleted_) a = animationPick(onPafAnimations_, 1);
-    else if (!destroyed_) a = animationPick(destructionAnimations_, 2);
-    else if (!ai.ACT_CurFinished(action_)) return;
-    else a = animationPick(afterAnimations_, 3);
+    if (!depleted_)
+        a = animationPick(onPafAnimations_, 1);
+    else if (!destroyed_)
+        a = animationPick(destructionAnimations_, 2);
+    else if (!ai.ACT_CurFinished(action_))
+        return;
+    else
+        a = animationPick(afterAnimations_, 3);
     if (a != -1) ai.ACT_CurSet(action_, a, 0);
 }
 
@@ -319,8 +324,10 @@ void GPE_Destructible_Gen::play(zd_SoundInstanceList& list, i32 item) {
 void GPE_Destructible_Gen::hitSound() {
     // 0x10142830: with its sound kit
     if (!soundKit_) return;
-    if (!destructionFeedback_) play(hitSounds_, pafSound_ == -1 ? 1 : pafSound_);
-    else play(hitSounds_, afterSound_ == -1 ? 3 : afterSound_);
+    if (!destructionFeedback_)
+        play(hitSounds_, pafSound_ == -1 ? 1 : pafSound_);
+    else
+        play(hitSounds_, afterSound_ == -1 ? 3 : afterSound_);
 }
 
 void GPE_Destructible_Gen::zd_Update1(f32 dt) {
@@ -338,7 +345,8 @@ void GPE_Destructible_Gen::zd_Update1(f32 dt) {
     }
     if (firstHit_ && autoDamage_ && !depleted_) {
         // The leak: one m_DamagePerSecond dose on the update after its timer reaches 1 s
-        if (leakTimer_ < 1.0f) leakTimer_ = dt + leakTimer_;
+        if (leakTimer_ < 1.0f)
+            leakTimer_ = dt + leakTimer_;
         else {
             leakTimer_ = 0.0f;
             hp_ = hp_ - damagePerSecond_;
@@ -356,9 +364,12 @@ void GPE_Destructible_Gen::zd_Update1(f32 dt) {
             if (danger) danger->goneSet();  // 0x101F0EC0
         }
     }
-    if (state_ == 1) forceTests(dt);
-    else if (state_ == 2) destructionDelay(dt);
-    else if (state_ == 3) cleanup();
+    if (state_ == 1)
+        forceTests(dt);
+    else if (state_ == 2)
+        destructionDelay(dt);
+    else if (state_ == 3)
+        cleanup();
 }
 
 void GPE_Destructible_Gen::forceTests(f32 dt) {
@@ -569,7 +580,7 @@ i32 testThreshold(ai::Model* m, const reflx::zd_MethodParams* p) {
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
     return static_cast<GPE_Destructible_Gen*>(m)->threshold(v->f32Field("m_Threshold").value_or(0.0f),
-                                                           v->boolField("m_InvertResult").value_or(false))
+                                                            v->boolField("m_InvertResult").value_or(false))
                ? 1
                : 0;
 }

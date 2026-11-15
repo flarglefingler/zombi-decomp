@@ -127,7 +127,7 @@ public:
     u32 zd_serial = 0;
     u32 zd_maker = 0;
     u32 customBitsInit = 0;  // +0x1C: mu32_CustomBitsInit, the file's
-    u32 customBits = 0;      // +0x20: the custom bits (OBJ_CustomBitsGet), +0x1C's at each init and reinit (0x632250)
+    u32 customBits = 0;  // +0x20: the custom bits (OBJ_CustomBitsGet), +0x1C's at each init and reinit (0x632250)
     u16 listFlagInit = 0;  // .obj +0x50: the initial membership in the world's object lists
     u8 dynamicState = 0;  // mu8_DynamicState (+0x4D): its visuals take SH from 3 on (0x63F550, flag 8)
 
@@ -189,9 +189,9 @@ public:
     // (OBJ_Duplicate, 0x633320) starts without it. A skinned visual of such an object takes its
     // volume in its bone's space (k3d/visual/visual_modifier.h, 0x63EDD0), which reads the owner.
     struct TableLink {
-        GameObject* owner = nullptr;     // +0x58[0]
-        Modifier* skeleton = nullptr;    // +0x58[1]: the table's skeleton modifier (its +0x3C)
-        Modifier* table = nullptr;       // +0x58[2]: the table, whose link the object's deletion undoes
+        GameObject* owner = nullptr;  // +0x58[0]
+        Modifier* skeleton = nullptr;  // +0x58[1]: the table's skeleton modifier (its +0x3C)
+        Modifier* table = nullptr;  // +0x58[2]: the table, whose link the object's deletion undoes
     };
     std::optional<TableLink> zd_tableLink;
     // Destroyed (0x632A60: +0x18 | 2), waiting for the world to drop it (wor::Objects::destroy).

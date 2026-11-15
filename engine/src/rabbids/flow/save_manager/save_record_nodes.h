@@ -7,7 +7,7 @@ namespace rabbids::save_detail {
 using reflx::Node;
 
 // 0x101BCC80 / 0x101C0E70: the first matching record, without creating a world or entry.
-template<class Key, class Value>
+template <class Key, class Value>
 const Value* recordFind(const std::vector<std::pair<Key, Value>>& records, Key key) {
     for (const auto& [owner, value] : records)
         if (owner == key) return &value;
@@ -15,7 +15,7 @@ const Value* recordFind(const std::vector<std::pair<Key, Value>>& records, Key k
 }
 
 // 0x101BCB90 / 0x101B73F0 / 0x101B7550: append on first write. Saves keep insertion order.
-template<class Key, class Value>
+template <class Key, class Value>
 Value& recordForWrite(std::vector<std::pair<Key, Value>>& records, Key key) {
     for (auto& [owner, value] : records)
         if (owner == key) return value;

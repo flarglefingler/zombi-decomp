@@ -214,7 +214,8 @@ Builder::Split Builder::sah(u32 start, u32 end) {
 // 0x902490 (with 0x902850 for each bound): the node's bytes from the two children's boxes and the
 // parent's: per axis, the lower bound of the child that starts higher (flag 4, 8, 0x10 when it is the first) and the upper bound of
 // the child that ends lower (0x20, 0x40, 0x80 when it is the first)
-void writeNode(MeshTreeNode& node, const Box6& a, const Box6& b, const Box6& parent, u8 leafFlags, u16 left, u16 right) {
+void writeNode(MeshTreeNode& node, const Box6& a, const Box6& b, const Box6& parent, u8 leafFlags, u16 left,
+               u16 right) {
     u8 flags = 0;
     for (int k = 0; k < 3; k++) {
         const f32 pmin = parent.lo[k], pmax = parent.hi[k];
@@ -337,8 +338,11 @@ void Builder::build(const f32 sizeIn[3], const f32 originIn[3], std::vector<Mesh
                 loaded = false;
                 leftNext = true;
             } else {
-                queue.push_back({start, split, {sizeOf(first, 0), sizeOf(first, 1), sizeOf(first, 2)},
-                                 {first.lo[0], first.lo[1], first.lo[2]}, leftIndex});
+                queue.push_back({start,
+                                 split,
+                                 {sizeOf(first, 0), sizeOf(first, 1), sizeOf(first, 2)},
+                                 {first.lo[0], first.lo[1], first.lo[2]},
+                                 leftIndex});
             }
         }
         // The right child likewise
@@ -346,8 +350,11 @@ void Builder::build(const f32 sizeIn[3], const f32 originIn[3], std::vector<Mesh
         if (rightCount == 1) {
             // a triangle: nothing to work
         } else if (i32(queue.size()) - 1 != pos) {
-            queue.push_back({split, end, {sizeOf(second, 0), sizeOf(second, 1), sizeOf(second, 2)},
-                             {second.lo[0], second.lo[1], second.lo[2]}, rightIndex});
+            queue.push_back({split,
+                             end,
+                             {sizeOf(second, 0), sizeOf(second, 1), sizeOf(second, 2)},
+                             {second.lo[0], second.lo[1], second.lo[2]},
+                             rightIndex});
         } else {
             pos = pos - 1;
             leftNext = false;

@@ -54,7 +54,8 @@ void Renderer::Impl::setupProjector(GpuMaterial& gm, const k3d::MaterialLayer& l
 
 // 0x4FE8D0's constants (VS c17..c32) and the draw setup's (PS c5..c10, the samplers), then the part
 // drawn as the forward pass's other run-time items (encodeForward: its depth range and skinning).
-void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawItem& d, const Camera& cam, FrameStats& stats) {
+void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawItem& d, const Camera& cam,
+                                   FrameStats& stats) {
     const ProjectorMaterial& m = *d.material->projector;
     const k3d::MatAnimProjectorDraw* pd = d.matAnim ? d.matAnim->projector.get() : nullptr;
     if (!pd || pd->count == 0) return;  // (FORCE_PROJECTION: the loader clears it)
@@ -64,7 +65,8 @@ void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawIt
     worldViewProj(d.uniforms.model, u.modelViewProj);
     for (u32 k = 0; k < count; k++) {
         const k3d::MatAnimProjectorDraw::Slot& s = pd->slots[k];
-        for (int j = 0; j < 3; j++) std::copy(s.worldToTexture[j], s.worldToTexture[j] + 4, u.worldToTexture[3 * k + j]);
+        for (int j = 0; j < 3; j++)
+            std::copy(s.worldToTexture[j], s.worldToTexture[j] + 4, u.worldToTexture[3 * k + j]);
         std::copy(s.direction, s.direction + 4, u.projDirection[k]);
     }
     f32 rows[8];
@@ -119,7 +121,8 @@ void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawIt
     }
     [enc setFragmentTexture:m.diffuse atIndex:4];
     [enc setFragmentTexture:m.normal atIndex:5];
-    if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(hdrRT.width), double(hdrRT.height), 0, double(d.maxZ)}];
+    if (d.maxZ < 1.0f)
+        [enc setViewport:(MTLViewport){0, 0, double(hdrRT.width), double(hdrRT.height), 0, double(d.maxZ)}];
     if (d.palette) {
         [enc setVertexBuffer:d.mesh->blend offset:0 atIndex:5];  // include/OpGeom.h kSkinBlendBuffer
         [enc setVertexBuffer:d.palette offset:0 atIndex:6];      // kSkinPaletteBuffer

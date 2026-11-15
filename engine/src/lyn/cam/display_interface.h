@@ -20,7 +20,10 @@ public:
     void zd_GammaSet(f32 gamma) override { gamma_ = gamma; }
     std::vector<std::pair<u32, u32>> zd_DisplayModesGet() const override { return modes_; }
     void zd_PresentationSet(u32 width, u32 height, bool fullscreen, bool vsync) override {
-        width_ = width; height_ = height; fullscreen_ = fullscreen; vsync_ = vsync;
+        width_ = width;
+        height_ = height;
+        fullscreen_ = fullscreen;
+        vsync_ = vsync;
         presentationDirty_ = true;
     }
     void zd_ModesSet(std::vector<std::pair<u32, u32>> modes) { modes_ = std::move(modes); }
@@ -28,10 +31,14 @@ public:
     bool presentationTake(u32& width, u32& height, bool& fullscreen, bool& vsync) {
         if (!presentationDirty_) return false;
         presentationDirty_ = false;
-        width = width_; height = height_; fullscreen = fullscreen_; vsync = vsync_;
+        width = width_;
+        height = height_;
+        fullscreen = fullscreen_;
+        vsync = vsync_;
         return true;
     }
     bool quitRequested() const { return quitRequested_; }
+
 private:
     bool quitRequested_ = false;
     f32 gamma_ = 1.4f;

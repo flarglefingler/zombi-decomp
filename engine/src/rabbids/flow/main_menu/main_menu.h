@@ -24,7 +24,9 @@ public:
         kRoot = 4,
         kStartScreen = 5,    // 0x101AEB30 / 0x101AF180 / 0x101AE920: "Press <8> to start"
         kAttract = 6,        // 0x101A7800 / 0x101A7890 / 0x101A7690: the 30 s idle movie
-        kDebug = 7, kDebugList = 8, kDebugPage = 9,  // the developer pages (0x101AB7B0...)
+        kDebug = 7,
+        kDebugList = 8,
+        kDebugPage = 9,  // the developer pages (0x101AB7B0...)
         kMapLauncher = 0xA,  // 0x101ACAA0 / 0x101AC930: the developer's level list
         kOptionsRoot = 0xB,  // 0x101AAA30 / 0x101AAA90: the options snapshot
         kOptions = 0xC,      // 0x101ACF10 / 0x101ACD40

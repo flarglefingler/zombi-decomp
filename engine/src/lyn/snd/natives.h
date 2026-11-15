@@ -6,7 +6,9 @@
 // reach SLib through slib::ai (DAT_00DF81FC) and the kits through snk::Interface (DAT_00DAC938):
 // the engine's (snd/slib/slib_ai.h, snd/snk/snk_interface.h), set when they're made. Without them the
 // natives do nothing (no instance, not playing).
-namespace scr { class Registry; }
+namespace scr {
+class Registry;
+}
 
 namespace snd {
 

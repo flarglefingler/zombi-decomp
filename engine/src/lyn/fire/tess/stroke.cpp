@@ -238,7 +238,9 @@ private:
         }
         Point2 from = a;
         for (i32 k = 0; k < steps; k++) {
-            Point2 to = k == steps - 1 ? b : Point2{(corners[k + 1].x + corners[k].x) >> 1, (corners[k + 1].y + corners[k].y) >> 1};
+            Point2 to = k == steps - 1
+                            ? b
+                            : Point2{(corners[k + 1].x + corners[k].x) >> 1, (corners[k + 1].y + corners[k].y) >> 1};
             sink_.add({from.x, from.y, corners[k].x, corners[k].y, to.x, to.y, false});
             from = to;
         }

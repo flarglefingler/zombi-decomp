@@ -33,7 +33,8 @@ void turnCommand(zd_EntityCommand& c, const core::Mat4& m, core::Vec3 look, f32 
     c.sight.direction(y);
     c.sight.exact = true;  // +0x80
     l = rotateCW(l, pitch * -1.0f, {1, 0, 0});
-    const core::Vec3 w{y.x * l.y + x.x * l.x + z.x * l.z, y.y * l.y + x.y * l.x + z.y * l.z, y.z * l.y + x.z * l.x + z.z * l.z};
+    const core::Vec3 w{y.x * l.y + x.x * l.x + z.x * l.z, y.y * l.y + x.y * l.x + z.y * l.z,
+                       y.z * l.y + x.z * l.x + z.z * l.z};
     const f32 n = 1.0f / std::sqrt((w.y * w.y + w.x * w.x) + w.z * w.z);
     c.look.direction({w.x * n, w.y * n, w.z * n});
     c.look.exact = true;  // +0xB4

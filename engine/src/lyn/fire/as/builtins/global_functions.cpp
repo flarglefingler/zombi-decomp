@@ -44,7 +44,8 @@ std::string unescape(const std::string& s) {
             hex.push_back(c);
             if (--remain == 0) {
                 u32 v = 0;
-                for (char h : hex) v = std::min<u32>(v * 16 + u32(std::isdigit(u8(h)) ? h - '0' : (h | 0x20) - 'a' + 10), 0x100);
+                for (char h : hex)
+                    v = std::min<u32>(v * 16 + u32(std::isdigit(u8(h)) ? h - '0' : (h | 0x20) - 'a' + 10), 0x100);
                 if (v < 0x100) out.push_back(char(v));
                 hex.clear();
             }
@@ -133,8 +134,10 @@ void installGlobalFunctions(Runtime& rt, Object* global) {
         }
         return Value();
     });
-    rt.defineMethod(global, "setInterval", [](Runtime& rt, const Value&, Args args) -> Value { return addTimer(rt, args, false); });
-    rt.defineMethod(global, "setTimeout", [](Runtime& rt, const Value&, Args args) -> Value { return addTimer(rt, args, true); });
+    rt.defineMethod(global, "setInterval",
+                    [](Runtime& rt, const Value&, Args args) -> Value { return addTimer(rt, args, false); });
+    rt.defineMethod(global, "setTimeout",
+                    [](Runtime& rt, const Value&, Args args) -> Value { return addTimer(rt, args, true); });
     auto clear = [](Runtime& rt, const Value&, Args args) -> Value {
         if (args.empty()) return Value();
         return Value(rt.intervals().remove(u32(rt.toInt32(args[0]))));

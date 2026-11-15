@@ -52,7 +52,8 @@ int strTimedCheck() {
     fonts[0]->width = fonts[0]->height = 16;
     fonts[0]->textureKey = 1;
     for (auto& uv : fonts[0]->uv) uv = {0.0f, 0.1f, 0.0f, 0.1f};
-    expect(str::layout(slot, fonts, 1280, 720).glyphs.size() == 2, "the entry in its last frame is laid out (HI: 2 glyphs)");
+    expect(str::layout(slot, fonts, 1280, 720).glyphs.size() == 2,
+           "the entry in its last frame is laid out (HI: 2 glyphs)");
     store.tick(1.0f / 60.0f);
     expect(!slot.displayed && !slot.expiring, "the next count clears it");
     expect(str::layout(slot, fonts, 1280, 720).glyphs.empty(), "and laid out no more");

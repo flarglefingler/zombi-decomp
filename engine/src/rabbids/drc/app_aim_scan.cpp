@@ -116,9 +116,19 @@ void APPAim::scanUpdate(f32 dt) {
                 bool detect = false;
                 if (!blockerType(type)) {
                     switch (type) {
-                        case ScannerPickable::kLoot: case 0x4B: case 0x4D: case 0x4E: detect = detectMessages_; break;
-                        case ScannerPickable::kCctvHub: case ScannerPickable::kCctvHubAnalysed: detect = detectCctv_; break;
-                        default: detect = detectPickUps_; break;
+                        case ScannerPickable::kLoot:
+                        case 0x4B:
+                        case 0x4D:
+                        case 0x4E:
+                            detect = detectMessages_;
+                            break;
+                        case ScannerPickable::kCctvHub:
+                        case ScannerPickable::kCctvHubAnalysed:
+                            detect = detectCctv_;
+                            break;
+                        default:
+                            detect = detectPickUps_;
+                            break;
                     }
                 } else {
                     detect = detectBlockers_;
@@ -126,7 +136,8 @@ void APPAim::scanUpdate(f32 dt) {
                 if (!detect) continue;
                 // A destructible's (0x50, 0x51) its own point (0x1004EA90, 0x10181990: [I] not mirrored, the
                 // zero vector); the others' their object's position
-                if (type != ScannerPickable::kDestructible && type != ScannerPickable::kDestructibleAlt) pos = o->zd_PosGet();
+                if (type != ScannerPickable::kDestructible && type != ScannerPickable::kDestructibleAlt)
+                    pos = o->zd_PosGet();
                 ref = ai.OBJ_ObjRefGet(o);
             }
             const core::Vec3 d{pos.x - player.x, pos.y - player.y, pos.z - player.z};
@@ -203,8 +214,10 @@ void APPAim::scanUpdate(f32 dt) {
                 scanningObj = nullptr;
                 decreasingObj = decreasing_.object();
             }
-            if (!scanningObj) tryStart();
-            else if (focusObj) notOver = !scanOver(focusP);
+            if (!scanningObj)
+                tryStart();
+            else if (focusObj)
+                notOver = !scanOver(focusP);
         }
         // The pickable shown: the scanned one, else the decreasing one, else the focus
         const Target* shown = scanningObj ? &scanning_ : decreasingObj ? &decreasing_ : focusObj ? &focus_ : nullptr;
@@ -285,8 +298,8 @@ void APPAim::scanUpdate(f32 dt) {
                     // none, 0, 0): the game manager's markers)
                     p->scanningSet(false);
                     const i32 state = !p->persistant() ? ScannerPickable::kAnalysedOnce
-                                      : analysing_    ? ScannerPickable::kAnalysed
-                                                      : ScannerPickable::kDetected;
+                                      : analysing_     ? ScannerPickable::kAnalysed
+                                                       : ScannerPickable::kDetected;
                     p->stateSet(state, true);
                     p->result(object);
                     if (p->persistant()) p->mark(object, contents, nullptr, 0, 0);

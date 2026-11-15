@@ -110,7 +110,7 @@ void AppMountedWeapon::cameraShake() {
     const f32 zMin = -shakeAmplitude_ * (1.0f / 3.0f);
     const f32 z = (shakeAmplitude_ - zMin) * g_zd_RandomTable.next() + zMin;
     const core::Vec3 displaced = position + core::Vec3{matrix.at(0, 0), matrix.at(1, 0), matrix.at(2, 0)} * x +
-                                core::Vec3{matrix.at(0, 2), matrix.at(1, 2), matrix.at(2, 2)} * z;
+                                 core::Vec3{matrix.at(0, 2), matrix.at(1, 2), matrix.at(2, 2)} * z;
     object->zd_PosSet(&displaced);
 }
 

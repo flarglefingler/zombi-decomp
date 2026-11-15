@@ -110,7 +110,8 @@ private:
 // A primitive boxed by new String / Number / Boolean or for a method call
 class PrimitiveObject : public Object {
 public:
-    PrimitiveObject(Class cls, Value value, Value proto) : Object(std::move(proto)), cls_(cls), value_(std::move(value)) {}
+    PrimitiveObject(Class cls, Value value, Value proto)
+        : Object(std::move(proto)), cls_(cls), value_(std::move(value)) {}
     Class cls() const override { return cls_; }
     const Value& value() const { return value_; }
     void setValue(Value v) { value_ = std::move(v); }

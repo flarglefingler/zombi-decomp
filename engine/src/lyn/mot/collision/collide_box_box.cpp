@@ -48,32 +48,42 @@ bool faceAxes(const Frame& a, V4 ha, const Frame& b, V4 hb, FaceAxis& out) {
     if (beats(sa.y, ha.y)) {
         best = sa.y;
         axis = 1;
-        if (0.0f < ta.y) n = a.r1, face = 2;
-        else n = -a.r1, face = 3;
+        if (0.0f < ta.y)
+            n = a.r1, face = 2;
+        else
+            n = -a.r1, face = 3;
     }
     if (beats(sa.z, ha.z)) {
         best = sa.z;
         axis = 2;
-        if (0.0f < ta.z) n = a.r2, face = 4;
-        else n = -a.r2, face = 5;
+        if (0.0f < ta.z)
+            n = a.r2, face = 4;
+        else
+            n = -a.r2, face = 5;
     }
     if (beats(sb.x, hb.x)) {
         best = sb.x;
         axis = 3;
-        if (0.0f < tb.x) n = -b.r0, face = 1;
-        else n = b.r0, face = 0;
+        if (0.0f < tb.x)
+            n = -b.r0, face = 1;
+        else
+            n = b.r0, face = 0;
     }
     if (beats(sb.y, hb.y)) {
         best = sb.y;
         axis = 4;
-        if (0.0f < tb.y) n = -b.r1, face = 3;
-        else n = b.r1, face = 2;
+        if (0.0f < tb.y)
+            n = -b.r1, face = 3;
+        else
+            n = b.r1, face = 2;
     }
     if (beats(sb.z, hb.z)) {
         best = sb.z;
         axis = 5;
-        if (0.0f < tb.z) n = -b.r2, face = 5;
-        else n = b.r2, face = 4;
+        if (0.0f < tb.z)
+            n = -b.r2, face = 5;
+        else
+            n = b.r2, face = 4;
     }
     out = {n, best, face, axis};
     return true;

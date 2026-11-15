@@ -223,8 +223,10 @@ RenderSettings readSettings(res::Reader& r) {
     // 0x48A040
     v = r.readU32();
     r.readU32();
-    if (v < 2) r.skip(8);
-    else r.readU32();
+    if (v < 2)
+        r.skip(8);
+    else
+        r.readU32();
     if (v > 2) r.skip(8);
 
     s.post = readPost(r);  // 0x4D4180

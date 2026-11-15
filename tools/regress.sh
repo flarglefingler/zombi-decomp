@@ -62,6 +62,16 @@ if [[ -n $BAD ]]; then
   exit 1
 fi
 echo "ok    include boundary"
+# The files changed since HEAD are clang-formatted (docs/conventions.md, 7); `tools/format.sh --check --all` checks the tree.
+if [[ -x tools/format.sh ]]; then
+  FORMAT=$(tools/format.sh --check 2>&1); FORMAT_RC=$?
+  if [[ $FORMAT_RC -eq 1 ]]; then
+    echo "FAIL  files not formatted (run tools/format.sh):"
+    echo $FORMAT
+    exit 1
+  fi
+  [[ $FORMAT_RC -eq 0 ]] && echo "ok    formatting (changed files)" || echo "skip  formatting (clang-format not installed)"
+fi
 # each case overwrites only its own files, so --update --only NAME refreshes one baseline
 
 # name | environment | ZOMBI arguments (--screenshot and --size are added)

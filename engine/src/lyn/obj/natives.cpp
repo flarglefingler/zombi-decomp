@@ -282,8 +282,10 @@ void OBJ_DestroyRequest(zd_OBJ* object) {
     o->zd_ControlRenderSet(false);
     for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackDestroyRequest);
     o->control |= GameObject::kControlDestroyRequested;
-    if (o->duplicated && !(o->flags & GameObject::kFlagTableShape)) o->world().destroy(*o);
-    else o->zd_destroyRequestedOff = true;
+    if (o->duplicated && !(o->flags & GameObject::kFlagTableShape))
+        o->world().destroy(*o);
+    else
+        o->zd_destroyRequestedOff = true;
 }
 
 i64 OBJ_RenderRankGet(zd_OBJ* object) { return object ? GameObject::from(object)->renderRank : 0; }
@@ -501,8 +503,7 @@ void MDF_Seti(zd_MDF* modifier, i64 param, i64 index, i64 value) {
 }
 
 void MDF_Setv(zd_MDF* modifier, i64 param, i64 index, const core::Vec3* value) {
-    if (Modifier* m = Modifier::from(modifier); m && value)
-        m->zd_Setv(parameterKey(param, index), *value);
+    if (Modifier* m = Modifier::from(modifier); m && value) m->zd_Setv(parameterKey(param, index), *value);
 }
 
 i64 MDF_Geti(zd_MDF* modifier, i64 param, i64 index) {
@@ -551,8 +552,10 @@ void zd_ScrRegister(scr::Registry& r) {
             const f32 angle = e.popFloat();
             GameObject* target = selectedObject(e, *env);
             if (!target) return NativeResult::stop("SCR rotated object is unresolved");
-            if (word == 0x1BC2FFFFu) OBJ_RotateLocal(target, angle, 0.0f, 0.0f);
-            else OBJ_RotateLocal(target, 0.0f, 0.0f, angle);
+            if (word == 0x1BC2FFFFu)
+                OBJ_RotateLocal(target, angle, 0.0f, 0.0f);
+            else
+                OBJ_RotateLocal(target, 0.0f, 0.0f, angle);
             return NativeResult{};
         });
     }
@@ -581,7 +584,8 @@ void zd_ScrRegister(scr::Registry& r) {
             GameObject* destination = selectedObject(e, *env);
             GameObject* source = env->object(target);
             if (!destination || !source) return NativeResult::stop("SCR object rejoin target is unresolved");
-            if (word == 0x1BC1FFFFu) destination->zd_MatrixSetM44(&source->matrix);
+            if (word == 0x1BC1FFFFu)
+                destination->zd_MatrixSetM44(&source->matrix);
             else {
                 const core::Vec3 position = source->zd_PosGet();
                 destination->zd_PosSet(&position);
@@ -659,11 +663,20 @@ void zd_ScrRegister(scr::Registry& r) {
             if (!target) return NativeResult::stop("SCR object vector source is unresolved");
             core::Vec3 value{};
             switch (word) {
-                case 0x189CFFFFu: OBJ_PosGet(target, &value); break;
-                case 0x189DFFFFu: OBJ_PosInitGet(target, &value); break;
-                case 0x18A3FFFFu: OBJ_SightGet(target, &value); break;
-                case 0x18A4FFFFu: value = target->zd_BankingGet(); break;
-                default: value = {target->matrix.at(0, 0), target->matrix.at(1, 0), target->matrix.at(2, 0)};
+                case 0x189CFFFFu:
+                    OBJ_PosGet(target, &value);
+                    break;
+                case 0x189DFFFFu:
+                    OBJ_PosInitGet(target, &value);
+                    break;
+                case 0x18A3FFFFu:
+                    OBJ_SightGet(target, &value);
+                    break;
+                case 0x18A4FFFFu:
+                    value = target->zd_BankingGet();
+                    break;
+                default:
+                    value = {target->matrix.at(0, 0), target->matrix.at(1, 0), target->matrix.at(2, 0)};
             }
             e.pushVector({value.x, value.y, value.z});
             return NativeResult{};
@@ -677,8 +690,10 @@ void zd_ScrRegister(scr::Registry& r) {
             const core::Vec3 position = vec3(e.popVector());
             GameObject* target = selectedObject(e, *env);
             if (!target) return NativeResult::stop("SCR positioned object is unresolved");
-            if (word == 0x18A0FFFFu) target->zd_PosSet(&position);
-            else OBJ_PosSetCut(target, &position);
+            if (word == 0x18A0FFFFu)
+                target->zd_PosSet(&position);
+            else
+                OBJ_PosSetCut(target, &position);
             return NativeResult{};
         });
     }
@@ -690,8 +705,10 @@ void zd_ScrRegister(scr::Registry& r) {
             const core::Vec3 second = vec3(e.popVector()), first = vec3(e.popVector());
             GameObject* target = selectedObject(e, *env);
             if (!target) return NativeResult::stop("SCR object axes target is unresolved");
-            if (word == 0x18A8FFFFu) target->zd_XAxisBankingSet(&first, &second);
-            else OBJ_BankingSet(target, &first, &second);
+            if (word == 0x18A8FFFFu)
+                target->zd_XAxisBankingSet(&first, &second);
+            else
+                OBJ_BankingSet(target, &first, &second);
             return NativeResult{};
         });
     }
@@ -735,8 +752,10 @@ void zd_ScrRegister(scr::Registry& r) {
             const bool on = e.popWord() != 0;
             GameObject* target = selectedObject(e, *env);
             if (!target) return NativeResult::stop("SCR object control is unresolved");
-            if (word == 0x1902FFFFu) OBJ_ControlApplySet(target, on);
-            else OBJ_ControlRenderSet(target, on);
+            if (word == 0x1902FFFFu)
+                OBJ_ControlApplySet(target, on);
+            else
+                OBJ_ControlRenderSet(target, on);
             return NativeResult{};
         });
     }
@@ -766,11 +785,12 @@ void zd_ScrRegister(scr::Registry& r) {
             if (!env) return NativeResult::stop("SCR MDF control has no world host");
             const bool on = e.popWord() != 0;
             Modifier* selected = nullptr;
-            if (!selectedModifier(e, *env, selected))
-                return NativeResult::stop("SCR MDF control handle is unresolved");
+            if (!selectedModifier(e, *env, selected)) return NativeResult::stop("SCR MDF control handle is unresolved");
             zd_MDF* handle = selected ? selected->handle() : nullptr;
-            if (word == 0x3A9AFFFFu) MDF_ControlApplySet(handle, on);
-            else MDF_ControlRenderSet(handle, on);
+            if (word == 0x3A9AFFFFu)
+                MDF_ControlApplySet(handle, on);
+            else
+                MDF_ControlRenderSet(handle, on);
             return NativeResult{};
         });
     }

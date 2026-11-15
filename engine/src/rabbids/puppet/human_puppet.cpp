@@ -21,12 +21,12 @@ void HumanPuppet::zd_InteractionFrameAdjust(core::Mat4& frame, i32 action, i32 l
     core::Vec3 offset{frame.m[4], frame.m[5], frame.m[6]};
     if (action == 0xE8) {
         offset = offset * 0.3333f;
-    } else if (action == 0x123 || action == 0x124 || action == 0x125 ||
-               action == lootAction || action == lootAction + 1) {
+    } else if (action == 0x123 || action == 0x124 || action == 0x125 || action == lootAction ||
+               action == lootAction + 1) {
         core::Mat4 sample;
         actionBone(0x9BD6CFAB, lootAction, 0, 0.0f, sample);
-        const f32 length = std::sqrt(sample.m[12] * sample.m[12] + sample.m[13] * sample.m[13] +
-                                    sample.m[14] * sample.m[14]);
+        const f32 length =
+            std::sqrt(sample.m[12] * sample.m[12] + sample.m[13] * sample.m[13] + sample.m[14] * sample.m[14]);
         const core::Vec3 from = position();
         core::Vec3 direction{frame.m[12] - from.x, frame.m[13] - from.y, 0.0f};
         if (std::fabs(direction.x) > 1e-07f || std::fabs(direction.y) > 1e-07f) {

@@ -116,13 +116,14 @@ std::vector<u8> Archive::read(const Entry& entry, u64 offset, u64 size) const {
         if (covered == end) break;
     }
     if (covered != end) {
-        throw core::LoadError(core::format("%s: %s not mapped by the chunk table", path_.filename().c_str(),
-                                           entry.name.c_str()));
+        throw core::LoadError(
+            core::format("%s: %s not mapped by the chunk table", path_.filename().c_str(), entry.name.c_str()));
     }
     // A file over several chunks has them decoded side by side on the cache's workers
     std::vector<std::shared_future<ChunkCache::Data>> pending;
     if (covering.size() > 1) {
-        for (const Chunk* c : covering) pending.push_back(ChunkCache::shared().request({id_, c->unpackedOffset}, chunkDecoder(*c)));
+        for (const Chunk* c : covering)
+            pending.push_back(ChunkCache::shared().request({id_, c->unpackedOffset}, chunkDecoder(*c)));
     }
     for (size_t i = 0; i < covering.size(); i++) {
         const Chunk& c = *covering[i];
@@ -151,7 +152,8 @@ Library::Library(const std::filesystem::path& dataDir) {
     for (const auto& a : archives_) {
         for (const Entry& e : a->entries()) {
             // The first archive wins; copies are identical, and the rest are kept as fallbacks.
-            if (!index_.emplace(e.key, Location{a.get(), &e}).second) otherCopies_.emplace(e.key, Location{a.get(), &e});
+            if (!index_.emplace(e.key, Location{a.get(), &e}).second)
+                otherCopies_.emplace(e.key, Location{a.get(), &e});
         }
     }
 }
@@ -172,8 +174,7 @@ std::optional<std::vector<u8>> Library::read(u32 key) const {
         for (auto it = begin; it != end; ++it) {
             try {
                 return it->second.archive->read(*it->second.entry);
-            } catch (const core::LoadError&) {
-            }
+            } catch (const core::LoadError&) {}
         }
         throw;
     }

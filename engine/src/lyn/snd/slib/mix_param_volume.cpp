@@ -80,7 +80,8 @@ Millibel stepParamVolume(ParamVolumeState& state, const SceneMix::zd_ParamVolume
             follow(state, config, sources, dt);
             evaluate(state, config, *curve);
             return apply(state, config);
-        case 1: return apply(state, config);
+        case 1:
+            return apply(state, config);
         case 2: {
             const f32 speed = state.smoothed;
             state.y = dt * speed + state.y;
@@ -90,7 +91,8 @@ Millibel stepParamVolume(ParamVolumeState& state, const SceneMix::zd_ParamVolume
             }
             return apply(state, config);
         }
-        default: return 0;
+        default:
+            return 0;
     }
 }
 

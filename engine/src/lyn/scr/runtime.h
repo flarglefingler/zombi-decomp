@@ -20,17 +20,14 @@ struct TickResult {
     EvalResult evaluation;
     std::string context;
     // Aborted (status 3) ends the tick early (0x638EC0 returns), not the modifier.
-    bool ok() const {
-        return evaluation.status == EvalResult::Returned || evaluation.status == EvalResult::Aborted;
-    }
+    bool ok() const { return evaluation.status == EvalResult::Returned || evaluation.status == EvalResult::Aborted; }
     bool aborted() const { return evaluation.status == EvalResult::Aborted; }
 };
 
 class Runtime final : public TrackControl {
 public:
     // natives: the engine's (scr::natives()) without a check's own
-    Runtime(const Program& program, Environment* environment, u32 baseObject = 0,
-            const Registry* natives = nullptr);
+    Runtime(const Program& program, Environment* environment, u32 baseObject = 0, const Registry* natives = nullptr);
     void reset();
     void reinitWorld();
     TickResult tick(f32 dt);

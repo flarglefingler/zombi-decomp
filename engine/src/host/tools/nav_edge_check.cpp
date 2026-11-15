@@ -90,8 +90,8 @@ int edgeGoldenCheck(const char* path) {
             got.push_back(count);
             put(&got, last);
         } else if (name == "ovl") {
-            got.push_back(pilot::segmentsOverlap(vec(w, 0), vec(w, 4), vec(w, 8), vec(w, 12), fromBits(w[16]),
-                                                 fromBits(w[17])));
+            got.push_back(
+                pilot::segmentsOverlap(vec(w, 0), vec(w, 4), vec(w, 8), vec(w, 12), fromBits(w[16]), fromBits(w[17])));
         } else if (name == "clip") {
             const Vec4 v[3] = {vec(w, 13), vec(w, 17), vec(w, 21)};
             u8 count = u8(w[25]);

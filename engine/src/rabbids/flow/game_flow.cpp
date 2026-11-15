@@ -39,9 +39,10 @@ zd_GameFlow::zd_GameFlow() {
     state(kRoot, -1, {}, {}, {});
     m.transitionAdd(kRoot, kDirectStart, 0x16);
     m.transitionAdd(kRoot, kStepOut, 0x17);
-    state(kOutgame, kRoot, [this](f32) { flags_ |= kFlagOutgame; },  // 0x1019E540
-          [this](f32) { flags_ &= ~kFlagOutgame; },                  // 0x1019E550
-          {});
+    state(
+        kOutgame, kRoot, [this](f32) { flags_ |= kFlagOutgame; },  // 0x1019E540
+        [this](f32) { flags_ &= ~kFlagOutgame; },                  // 0x1019E550
+        {});
     state(kBootScreens, kOutgame, {}, {}, {});
     state(kLogos, kBootScreens, {}, {}, [this](f32) {
         // 0x1019D290: the EXE's BootSequence has already finished by the time
@@ -50,38 +51,41 @@ zd_GameFlow::zd_GameFlow() {
         if (!(flags_ & 0x400u)) post(6);
     });
     m.transitionAdd(kLogos, kOutgameLoad, 6);
-    state(kOutgameLoad, kBootScreens,
-          [](f32) {
-              // 0x1019D6B0: clear the session-kit list, then request the
-              // universe's m_OutgameWog with mode 1 and WOR_Reinit on commit.
-              if (Universe* u = Universe::instance()) {
-                  u->loading().kitsSet({});
-                  u->loading().request(u->loading().outgameWog(), 1, false);
-              }
-          }, {},
-          [](f32) {
-              // 0x1019D6A0 -> 0x1019F950: only leave after the state is
-              // loaded and the save manager's request machine is idle.
-              if (Universe* u = Universe::instance())
-                  if (u->loading().isLoaded(u->loading().outgameWog()) && !u->saves().busy())
-                      u->gameFlow().post(7);
-          });
+    state(
+        kOutgameLoad, kBootScreens,
+        [](f32) {
+            // 0x1019D6B0: clear the session-kit list, then request the
+            // universe's m_OutgameWog with mode 1 and WOR_Reinit on commit.
+            if (Universe* u = Universe::instance()) {
+                u->loading().kitsSet({});
+                u->loading().request(u->loading().outgameWog(), 1, false);
+            }
+        },
+        {},
+        [](f32) {
+            // 0x1019D6A0 -> 0x1019F950: only leave after the state is
+            // loaded and the save manager's request machine is idle.
+            if (Universe* u = Universe::instance())
+                if (u->loading().isLoaded(u->loading().outgameWog()) && !u->saves().busy()) u->gameFlow().post(7);
+        });
     m.transitionAdd(kOutgameLoad, kUserWait, 7);
-    state(kUserWait, kBootScreens,
-          [this](f32) {
-              // 0x1019D2F0: all ten FIRe players off; SaveManager event 6
-              // (0x101BCAC0).
-              firePlayersOff();
-              if (Universe* u = Universe::instance()) u->saves().activate();
-          }, {},
-          [this](f32) {
-              // 0x1019D2B0: event 0x19 once the EXE's boot sequence is done (bootEnvironment vt+0x38,
-              // 0xB95950) and the save manager isn't busy (0x101BD0E0)
-              const bool ready = !g_bootEnvironment_Interface || g_bootEnvironment_Interface->zd_SequenceReady();
-              Universe* u = Universe::instance();
-              const bool busy = u && u->saves().busy();
-              if (ready && !busy) post(0x19);
-          });
+    state(
+        kUserWait, kBootScreens,
+        [this](f32) {
+            // 0x1019D2F0: all ten FIRe players off; SaveManager event 6
+            // (0x101BCAC0).
+            firePlayersOff();
+            if (Universe* u = Universe::instance()) u->saves().activate();
+        },
+        {},
+        [this](f32) {
+            // 0x1019D2B0: event 0x19 once the EXE's boot sequence is done (bootEnvironment vt+0x38,
+            // 0xB95950) and the save manager isn't busy (0x101BD0E0)
+            const bool ready = !g_bootEnvironment_Interface || g_bootEnvironment_Interface->zd_SequenceReady();
+            Universe* u = Universe::instance();
+            const bool busy = u && u->saves().busy();
+            if (ready && !busy) post(0x19);
+        });
     // 0x1019F660 -> 0x101BD090: to the main menu (whose start screen the menu shows, 0x101AEB30) while
     // the save manager's machine is in its state 6 (entered by this state's event 6, 0x101BCAC0;
     // docs/deviations.md T123), else to the game flow's own start screen
@@ -90,43 +94,50 @@ zd_GameFlow::zd_GameFlow() {
         return u && u->saves().active();
     });
     m.transitionAdd(kUserWait, kStartScreen, 0x19);
-    state(kStartScreen, kBootScreens, [this](f32) { startScreenEnter(); },
-          [this](f32) { startScreenExit(); }, [this](f32) { startScreenUpdate(); });
+    state(
+        kStartScreen, kBootScreens, [this](f32) { startScreenEnter(); }, [this](f32) { startScreenExit(); },
+        [this](f32) { startScreenUpdate(); });
     m.transitionAdd(kStartScreen, kMainMenu, 0x19);
-    state(kMainMenu, kOutgame,
-          [this](f32) {
-              // 0x1019E270: single player (+0x84 bit 6 cleared), +0x14 cleared, the menu reset and
-              // started (0x101AFF50(1))
-              flags_ &= ~kFlagMultiplayer;
-              lifeEnded_ = false;
-              mainMenu_.reset(true);
-          },
-          [this](f32) { mainMenu_.sessionExit(); },  // 0x1019E290 -> 0x101B0160
-          [this](f32 dt) { mainMenuUpdate(dt); });
+    state(
+        kMainMenu, kOutgame,
+        [this](f32) {
+            // 0x1019E270: single player (+0x84 bit 6 cleared), +0x14 cleared, the menu reset and
+            // started (0x101AFF50(1))
+            flags_ &= ~kFlagMultiplayer;
+            lifeEnded_ = false;
+            mainMenu_.reset(true);
+        },
+        [this](f32) { mainMenu_.sessionExit(); },  // 0x1019E290 -> 0x101B0160
+        [this](f32 dt) { mainMenuUpdate(dt); });
     // 0x1019B040: the single-player menu enters the loading child under its cinematic when
     // 0x1019D150 lets it, selecting the universe's intro or loading event first; else the
     // loading itself (0xB to 0xD on 9, no guard and no action)
-    m.transitionAdd(kMainMenu, kLoadingCine, 9, [this] { return frontEndCineGuard(); },
-                    [this](f32) { frontEndCineAction(); });
+    m.transitionAdd(
+        kMainMenu, kLoadingCine, 9, [this] { return frontEndCineGuard(); }, [this](f32) { frontEndCineAction(); });
     m.transitionAdd(kMainMenu, kLoading, 9);
     m.transitionAdd(kMainMenu, kOverlay, 0x12);
     state(kSessionSetUp, kRoot, [this](f32) { sessionSetUpEnter(); }, [this](f32) { sessionSetUpExit(); }, {});
     m.transitionAdd(kSessionSetUp, kOutgameLoad, 0x18);
-    state(kLoading, kSessionSetUp, [this](f32) { loadingEnter(); }, [this](f32) { loadingExit(); },
-          [this](f32) { loadingUpdate(); });
+    state(
+        kLoading, kSessionSetUp, [this](f32) { loadingEnter(); }, [this](f32) { loadingExit(); },
+        [this](f32) { loadingUpdate(); });
     m.transitionAdd(kLoading, kSetUp, 0xA);
-    state(kLoadingEnd, kLoading, [this](f32) { loadingEndEnter(); }, [this](f32) { loadingEndExit(); },
-          [this](f32) { loadingEndUpdate(); });
-    state(kLoadingCine, kLoading, [this](f32) { loadingCineEnter(); }, [this](f32) { loadingCineExit(); },
-          [this](f32) { loadingCineUpdate(); });
+    state(
+        kLoadingEnd, kLoading, [this](f32) { loadingEndEnter(); }, [this](f32) { loadingEndExit(); },
+        [this](f32) { loadingEndUpdate(); });
+    state(
+        kLoadingCine, kLoading, [this](f32) { loadingCineEnter(); }, [this](f32) { loadingCineExit(); },
+        [this](f32) { loadingCineUpdate(); });
     m.transitionAdd(kLoadingCine, kLoadingEnd, 0x19);
-    state(kSetUp, kSessionSetUp, [this](f32) { setUpEnter(); }, [this](f32) { setUpExit(); },
-          [this](f32 dt) { setUpUpdate(dt); });
+    state(
+        kSetUp, kSessionSetUp, [this](f32) { setUpEnter(); }, [this](f32) { setUpExit(); },
+        [this](f32 dt) { setUpUpdate(dt); });
     m.transitionAdd(kSetUp, kStart, 0xB);
     state(kDirectStart, kSessionSetUp, [this](f32) { directStartEnter(); }, {}, [this](f32) { directStartUpdate(); });
     m.transitionAdd(kDirectStart, kLoading, 9);
     state(kInSession, kRoot, [this](f32) { inSessionEnter(); }, [this](f32) { inSessionExit(); }, {});
-    m.transitionAdd(kInSession, kLoadingCine, 9, [this] { return loadingCineGuard(); }, [this](f32) { loadingCineAction(); });
+    m.transitionAdd(
+        kInSession, kLoadingCine, 9, [this] { return loadingCineGuard(); }, [this](f32) { loadingCineAction(); });
     m.transitionAdd(kInSession, kLoading, 9);
     m.transitionAdd(kInSession, kOutgameLoad, 0x18);  // [I] the action 0x1019F3C0
     m.transitionAdd(kInSession, kCredits, 0x1B);
@@ -139,14 +150,16 @@ zd_GameFlow::zd_GameFlow() {
     m.transitionAdd(kPlay, kInGameMenu, 0xF);
     m.transitionAdd(kPlay, kOverlay, 0x12);
     m.transitionAdd(kPlay, kFrontEndLoad, 0x14);  // [I] the action 0x1019F3C0
-    state(kPause, kInSession, [this](f32) { pauseEnter(); },
-          [this](f32) { pauseExit(); }, [this](f32 dt) { pauseUpdate(dt); });
+    state(
+        kPause, kInSession, [this](f32) { pauseEnter(); }, [this](f32) { pauseExit(); },
+        [this](f32 dt) { pauseUpdate(dt); });
     m.transitionAdd(kPause, kPlay, 0x13);
     m.transitionAdd(kPause, kFrontEndLoad, 0x14);
     m.transitionAdd(kPause, kBackpackPause, 0xE);
     m.transitionAdd(kPause, kOverlay, 0x12);
-    state(kBackpackPause, kInSession, [this](f32) { debugPauseEnter(); }, [this](f32) { debugPauseExit(); },
-          [this](f32) { debugPauseUpdate(); });  // 0x1019D010 / 0x1019D060 / 0x1019CFE0: the developer pause
+    state(
+        kBackpackPause, kInSession, [this](f32) { debugPauseEnter(); }, [this](f32) { debugPauseExit(); },
+        [this](f32) { debugPauseUpdate(); });  // 0x1019D010 / 0x1019D060 / 0x1019CFE0: the developer pause
     m.transitionAdd(kBackpackPause, kPlay, 0x13);
     m.transitionAdd(kBackpackPause, kFrontEndLoad, 0x14);
     state(kInGameMenu, kInSession, {}, {}, {});  // [I] 0x1019CFC0 / 0x1019CFD0 / 0x1019CFA0
@@ -162,14 +175,17 @@ zd_GameFlow::zd_GameFlow() {
     state(kLifeEnd, kInSession, [this](f32) { flags_ |= 8u; }, {}, {});  // 0x1019E860; exit 0x1019F8A0
     m.transitionAdd(kLifeEnd, kFrontEndLoad, 0x14);
     m.transitionAdd(kLifeEnd, kRoundEnd, 0x1A);
-    state(kDeathScreen, kLifeEnd, [this](f32) { deathEnter(); }, [this](f32) { deathExit(); },
-          [this](f32 dt) { deathUpdate(dt); });
-    state(kCredits, kLifeEnd, [this](f32) { creditsEnter(); }, [this](f32) { creditsExit(); },
-          [this](f32 dt) { creditsUpdate(dt); });
+    state(
+        kDeathScreen, kLifeEnd, [this](f32) { deathEnter(); }, [this](f32) { deathExit(); },
+        [this](f32 dt) { deathUpdate(dt); });
+    state(
+        kCredits, kLifeEnd, [this](f32) { creditsEnter(); }, [this](f32) { creditsExit(); },
+        [this](f32 dt) { creditsUpdate(dt); });
     state(kRoundEnd, kInSession, {}, {}, {});   // [I] 0x1019E500 / 0x1019E4B0
     m.transitionAdd(kRoundEnd, kFrontEndLoad, 0x14);
-    state(kFrontEndLoad, kRoot, [this](f32) { frontEndLoadEnter(); },
-          [this](f32) { frontEndLoadExit(); }, [this](f32) { frontEndLoadUpdate(); });
+    state(
+        kFrontEndLoad, kRoot, [this](f32) { frontEndLoadEnter(); }, [this](f32) { frontEndLoadExit(); },
+        [this](f32) { frontEndLoadUpdate(); });
     m.transitionAdd(kFrontEndLoad, kMainMenu, 7);
     state(kStepOut, kRoot, {}, {}, {});
     // The fields (+0x84 0, +0xD4 0, +0xD8 0; +0xCC the main menu, 0x101A16C0: [I] not made here;

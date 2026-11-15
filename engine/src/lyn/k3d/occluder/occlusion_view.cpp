@@ -215,8 +215,9 @@ OcclusionView makeOcclusionView(const DeviceCamera& dev, const f32 nearPlane[4],
     return v;
 }
 
-OcclusionView occlusionViewForCamera(const f32 eye[3], const f32 right[3], const f32 up[3], const f32 forward[3], f32 fovY,
-                                     f32 aspect, f32 zNear, f32 zFar, const f32 nearPlane[4], f32 farDistance) {
+OcclusionView occlusionViewForCamera(const f32 eye[3], const f32 right[3], const f32 up[3], const f32 forward[3],
+                                     f32 fovY, f32 aspect, f32 zNear, f32 zFar, const f32 nearPlane[4],
+                                     f32 farDistance) {
     DeviceCamera dev;
     f32* c = dev.cameraToWorld;
     for (int i = 0; i < 3; i++) {

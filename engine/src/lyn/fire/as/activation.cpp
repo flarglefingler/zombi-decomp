@@ -61,11 +61,16 @@ struct Reader {
 
 std::string describe(Runtime& rt, const Value& v) {
     switch (v.type()) {
-        case Value::Type::Undefined: return "undefined";
-        case Value::Type::Null: return "null";
-        case Value::Type::Boolean: return v.boolean() ? "true" : "false";
-        case Value::Type::Number: return numberToString(v.number());
-        case Value::Type::String: return "\"" + v.string() + "\"";
+        case Value::Type::Undefined:
+            return "undefined";
+        case Value::Type::Null:
+            return "null";
+        case Value::Type::Boolean:
+            return v.boolean() ? "true" : "false";
+        case Value::Type::Number:
+            return numberToString(v.number());
+        case Value::Type::String:
+            return "\"" + v.string() + "\"";
         case Value::Type::Object: {
             Object* o = v.object();
             if (o->cls() == Object::Class::Stage) {
@@ -82,15 +87,8 @@ std::string describe(Runtime& rt, const Value& v) {
 
 Activation::Activation(Runtime& rt, Scope* scope, Value thisVal, StageObject* baseClip, u8 swfVersion,
                        std::shared_ptr<const ConstantPool> pool, Value* registers, u32 registerCount)
-    : rt_(rt),
-      scope_(scope),
-      this_(std::move(thisVal)),
-      baseClip_(baseClip),
-      targetClip_(baseClip),
-      swfVersion_(swfVersion),
-      pool_(std::move(pool)),
-      registers_(registers),
-      registerCount_(registerCount) {}
+    : rt_(rt), scope_(scope), this_(std::move(thisVal)), baseClip_(baseClip), targetClip_(baseClip),
+      swfVersion_(swfVersion), pool_(std::move(pool)), registers_(registers), registerCount_(registerCount) {}
 
 void Activation::runClipCode(Runtime& rt, StageObject* clip, std::span<const u8> code, const char* what) {
     if (!clip || !clip->display()) return;
@@ -119,8 +117,9 @@ Value Activation::runFunction(Runtime& rt, ScriptFunction& fn, const Value& this
     StageObject* base = fn.baseClip();
     if (!base || !base->display()) {
         Object* t = thisVal.object();
-        base = t && t->cls() == Object::Class::Stage && static_cast<StageObject*>(t)->display() ? static_cast<StageObject*>(t)
-                                                                                                : rt.objectFor(rt.host().root());
+        base = t && t->cls() == Object::Class::Stage && static_cast<StageObject*>(t)->display()
+                   ? static_cast<StageObject*>(t)
+                   : rt.objectFor(rt.host().root());
     }
     Object* locals = rt.heap().make<Object>();
     Scope* scope = rt.heap().make<Scope>(fn.scope(), Scope::Kind::Local, locals);
@@ -130,8 +129,8 @@ Value Activation::runFunction(Runtime& rt, ScriptFunction& fn, const Value& this
     const u16 f = code.flags;
     const bool inherited = f & (FunctionCode::kPreloadThis | FunctionCode::kSuppressThis);
     const Value localThis = !inherited ? thisVal : rt.currentThis ? *rt.currentThis : Value(rt.global());
-    Activation a(rt, scope, localThis, base, fn.swfVersion(), fn.pool(), code.v2 ? registers.data() : rt.globalRegisters,
-                 code.v2 ? code.registerCount : 4);
+    Activation a(rt, scope, localThis, base, fn.swfVersion(), fn.pool(),
+                 code.v2 ? registers.data() : rt.globalRegisters, code.v2 ? code.registerCount : 4);
     u8 r = 1;
     auto preload = [&](const Value& v) {
         if (r < registers.size()) registers[r] = v;
@@ -141,7 +140,8 @@ Value Activation::runFunction(Runtime& rt, ScriptFunction& fn, const Value& this
     if (!(f & FunctionCode::kSuppressArguments) || (f & FunctionCode::kPreloadArguments)) {
         ArrayObject* arguments = rt.makeArray(args);
         arguments->define("callee", Value(static_cast<Object*>(&fn)), kDontEnum);
-        arguments->define("caller", rt.currentCallee ? Value(static_cast<Object*>(rt.currentCallee)) : Value::null(), kDontEnum);
+        arguments->define("caller", rt.currentCallee ? Value(static_cast<Object*>(rt.currentCallee)) : Value::null(),
+                          kDontEnum);
         if (f & FunctionCode::kPreloadArguments)
             preload(Value(static_cast<Object*>(arguments)));
         else
@@ -149,7 +149,8 @@ Value Activation::runFunction(Runtime& rt, ScriptFunction& fn, const Value& this
     }
     if ((f & FunctionCode::kPreloadSuper) || !(f & FunctionCode::kSuppressSuper)) {
         Object* thisObj = thisVal.object();
-        Object* zuper = thisObj && !(f & FunctionCode::kSuppressSuper) ? rt.heap().make<SuperObject>(rt, thisObj, depth) : nullptr;
+        Object* zuper =
+            thisObj && !(f & FunctionCode::kSuppressSuper) ? rt.heap().make<SuperObject>(rt, thisObj, depth) : nullptr;
         if (f & FunctionCode::kPreloadSuper)
             preload(zuper ? Value(zuper) : Value());
         else if (zuper)
@@ -170,7 +171,8 @@ Value Activation::runFunction(Runtime& rt, ScriptFunction& fn, const Value& this
             locals->define(p.name, v);
         }
     }
-    if (rt.traceLevel() >= 2) LOG_INFO("fire as: call %s(%zu args)", code.name.empty() ? "<anonymous>" : code.name.c_str(), args.size());
+    if (rt.traceLevel() >= 2)
+        LOG_INFO("fire as: call %s(%zu args)", code.name.empty() ? "<anonymous>" : code.name.c_str(), args.size());
     ScriptFunction* callerCallee = rt.currentCallee;
     const Value* callerThis = rt.currentThis;
     rt.currentCallee = &fn;
@@ -252,7 +254,8 @@ Object* Activation::resolveTargetPath(Object* start, std::string path, bool firs
         if (path.compare(0, 2, "..") == 0 && (path.size() == 2 || path[2] == '/' || path[2] == ':' || path[2] == '.')) {
             if (path.size() > 2 && path[2] == '/') slash = true;
             path = path.size() > 3 ? path.substr(3) : "";
-            DisplayObject* d = object->cls() == Object::Class::Stage ? static_cast<StageObject*>(object)->display() : nullptr;
+            DisplayObject* d =
+                object->cls() == Object::Class::Stage ? static_cast<StageObject*>(object)->display() : nullptr;
             if (!d || !d->parent()) return nullptr;
             val = objectOf(rt_, d->parent());
         } else {
@@ -275,7 +278,8 @@ Object* Activation::resolveTargetPath(Object* start, std::string path, bool firs
             } else if (firstElement && (name == "_level0" || name == "_flash0")) {
                 val = Value(rootObject());
             } else {
-                DisplayObject* d = object->cls() == Object::Class::Stage ? static_cast<StageObject*>(object)->display() : nullptr;
+                DisplayObject* d =
+                    object->cls() == Object::Class::Stage ? static_cast<StageObject*>(object)->display() : nullptr;
                 if (DisplayObject* child = d ? childNamed(d, name) : nullptr)
                     val = objectOf(rt_, child);
                 else
@@ -376,7 +380,8 @@ void Activation::setTarget(const std::string& target) {
 Value Activation::callValue(const Value& fn, const Value& thisVal, Args args, u8 depth, const std::string& name) {
     // `super(args)` called by name (CallFunction "super"): the constructor above (Ruffle's
     // SuperObject::call)
-    if (fn.object() && fn.object()->cls() == Object::Class::Super) return static_cast<SuperObject*>(fn.object())->construct(rt_, args);
+    if (fn.object() && fn.object()->cls() == Object::Class::Super)
+        return static_cast<SuperObject*>(fn.object())->construct(rt_, args);
     Function* f = fn.object() ? fn.object()->asFunction() : nullptr;
     if (!f) {
         if (rt_.traceLevel() >= 2) LOG_INFO("fire as: %s is not a function", name.c_str());
@@ -400,7 +405,8 @@ Value Activation::callMethodOn(const Value& objectVal, const std::string& name, 
     u8 depth = 0;
     const Value thisVal(object);
     if (!object->find(rt_, name, thisVal, fn, depth, true)) {
-        if (rt_.traceLevel() >= 2) LOG_INFO("fire as: no method %s on %s", name.c_str(), describe(rt_, objectVal).c_str());
+        if (rt_.traceLevel() >= 2)
+            LOG_INFO("fire as: no method %s on %s", name.c_str(), describe(rt_, objectVal).c_str());
         return Value();
     }
     return callValue(fn, thisVal, args, std::max<u8>(depth, 1), name);
@@ -428,7 +434,8 @@ Value Activation::defineFunction(std::span<const u8> payload, std::span<const u8
     }
     code->code = body;
     StageObject* base = baseClip_;
-    auto* fn = rt_.heap().make<ScriptFunction>(Value(rt_.classes().functionProto), code, scope_, pool_, base, swfVersion_);
+    auto* fn =
+        rt_.heap().make<ScriptFunction>(Value(rt_.classes().functionProto), code, scope_, pool_, base, swfVersion_);
     Object* prototype = rt_.makeObject();
     prototype->define("constructor", Value(static_cast<Object*>(fn)), kDontEnum);
     fn->define("prototype", Value(prototype), kDontEnum | kDontDelete);
@@ -546,7 +553,9 @@ Value Activation::run(std::span<const u8> code) {
                 while (r.p < payload.size() && r.ok) {
                     const u8 type = r.u8_();
                     switch (type) {
-                        case 0: push(Value(r.cstr())); break;
+                        case 0:
+                            push(Value(r.cstr()));
+                            break;
                         case 1: {
                             const u32 bits = r.u32_();
                             f32 f;
@@ -554,10 +563,18 @@ Value Activation::run(std::span<const u8> code) {
                             push(Value(f64(f)));
                             break;
                         }
-                        case 2: push(Value::null()); break;
-                        case 3: push(Value()); break;
-                        case 4: push(reg(r.u8_())); break;
-                        case 5: push(Value(r.u8_() != 0)); break;
+                        case 2:
+                            push(Value::null());
+                            break;
+                        case 3:
+                            push(Value());
+                            break;
+                        case 4:
+                            push(reg(r.u8_()));
+                            break;
+                        case 5:
+                            push(Value(r.u8_() != 0));
+                            break;
                         case 6: {  // the two 32-bit halves swapped
                             const u64 hi = r.u32_(), lo = r.u32_();
                             const u64 bits = hi << 32 | lo;
@@ -566,7 +583,9 @@ Value Activation::run(std::span<const u8> code) {
                             push(Value(d));
                             break;
                         }
-                        case 7: push(Value(f64(i32(r.u32_())))); break;
+                        case 7:
+                            push(Value(f64(i32(r.u32_()))));
+                            break;
                         case 8:
                         case 9: {
                             const u16 i = type == 8 ? r.u8_() : r.u16_();
@@ -857,7 +876,8 @@ Value Activation::run(std::span<const u8> code) {
                 bool done = false;
                 const size_t sep = name.find_last_of(":.");
                 if (sep != std::string::npos) {
-                    if (Object* o = getVariable(name.substr(0, sep)).object()) done = o->remove(rt_, name.substr(sep + 1));
+                    if (Object* o = getVariable(name.substr(0, sep)).object())
+                        done = o->remove(rt_, name.substr(sep + 1));
                 } else {
                     done = scope_->remove(rt_, name);
                 }
@@ -952,8 +972,15 @@ Value Activation::run(std::span<const u8> code) {
                 if (Object* o = v.object()) {
                     std::vector<std::string> keys = o->keys(rt_);
                     if (coverage().enabled) {  // what the scripts enumerate (docs/open-traces: OT-0246)
-                        static const char* kinds[] = {"an object", "a function", "an array", "a string object", "a number object",
-                                                      "a boolean object", "a clip or text field", "a super object", "a text format"};
+                        static const char* kinds[] = {"an object",
+                                                      "a function",
+                                                      "an array",
+                                                      "a string object",
+                                                      "a number object",
+                                                      "a boolean object",
+                                                      "a clip or text field",
+                                                      "a super object",
+                                                      "a text format"};
                         noteEvent(o == rt_.global() ? std::string("enumerate: _global")
                                                     : std::string("enumerate: ") + kinds[size_t(o->cls())]);
                     }
@@ -1062,7 +1089,8 @@ Value Activation::run(std::span<const u8> code) {
                 const i32 depth = rt_.toInt32(pop());
                 const std::string name = rt_.toString(pop());
                 const Value source = pop();
-                if (DisplayObject* d = targetDisplayObject(targetOrRoot(), source, true)) duplicateClip(rt_, *d, name, depth);
+                if (DisplayObject* d = targetDisplayObject(targetOrRoot(), source, true))
+                    duplicateClip(rt_, *d, name, depth);
                 break;
             }
             case 0x25: {  // RemoveSprite

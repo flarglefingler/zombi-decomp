@@ -13,24 +13,15 @@ zd_HudDrc::zd_HudDrc(u32 firePlayer) : firePlayer_(firePlayer) {
         const char* dpsId;
         u32 player;
     };
-    const Made made[] = {{6, "dps_button_sonar", 7},
-                         {7, "dps_button_sonar_jauge", 7},
-                         {16, "dps_minimap_popup", 7},
-                         {0, "dps_sonarWave", 7},
-                         {1, "dps_playerArrow", 7},
-                         {2, "dps_player", 7},
-                         {3, "dps_healthBar", 2},
-                         {4, "dps_missionRecap", 2},
-                         {5, "dps_totoLockpick", 2},
-                         {8, "dps_logInfoMessage_container", 0},
-                         {9, "dps_PowerUp_Activate", 0},
-                         {10, "dps_SelectionScreen", 0},
-                         {12, "dps_LevelUpButton", 0},
-                         {11, "dps_ConfirmButton", 0},
-                         {13, "dps_XPBar", 0},
-                         {14, "dps_levelNr_zombie", 0},
-                         {15, "dps_text_level", 0},
-                         {17, "dps_drc_speedUp", 0},
+    const Made made[] = {{6, "dps_button_sonar", 7},     {7, "dps_button_sonar_jauge", 7},
+                         {16, "dps_minimap_popup", 7},   {0, "dps_sonarWave", 7},
+                         {1, "dps_playerArrow", 7},      {2, "dps_player", 7},
+                         {3, "dps_healthBar", 2},        {4, "dps_missionRecap", 2},
+                         {5, "dps_totoLockpick", 2},     {8, "dps_logInfoMessage_container", 0},
+                         {9, "dps_PowerUp_Activate", 0}, {10, "dps_SelectionScreen", 0},
+                         {12, "dps_LevelUpButton", 0},   {11, "dps_ConfirmButton", 0},
+                         {13, "dps_XPBar", 0},           {14, "dps_levelNr_zombie", 0},
+                         {15, "dps_text_level", 0},      {17, "dps_drc_speedUp", 0},
                          {18, "dps_ordering", 0}};
     for (const Made& m : made) elements_[m.slot] = std::make_unique<zd_HudElement>(m.dpsId, m.player);
 }

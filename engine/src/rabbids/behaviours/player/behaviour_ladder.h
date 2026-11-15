@@ -19,7 +19,8 @@ class InteractiveCallback;
 
 class zd_BehaviourLadder final : public zd_Behaviour {
 public:
-    zd_BehaviourLadder(Ladder* ladder = nullptr, InteractiveCallback* callback = nullptr) : ladder_(ladder), callback_(callback) {}
+    zd_BehaviourLadder(Ladder* ladder = nullptr, InteractiveCallback* callback = nullptr)
+        : ladder_(ladder), callback_(callback) {}
     i32 id() const override { return 0x44; }
     void grabHandOff() { raiseAtStop_ = restoreAtStop_ = false; }  // 0x100F6500
     void enter(bool resumed) override;        // 0x100F6D30

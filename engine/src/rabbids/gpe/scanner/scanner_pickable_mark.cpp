@@ -62,13 +62,25 @@ void ScannerPickable::mark(zd_OBJ* marked, i32 contents, zd_OBJ* target, i32 flo
                     kind = actor && actor->playerZombie() ? 6 : (contents < 1 ? 7 : 5);
                     break;
                 }
-                case kLoot: kind = 0xE; break;
-                case kCctvHub: kind = 8; break;
-                case kCctvHubAnalysed: kind = 0xA; break;
+                case kLoot:
+                    kind = 0xE;
+                    break;
+                case kCctvHub:
+                    kind = 8;
+                    break;
+                case kCctvHubAnalysed:
+                    kind = 0xA;
+                    break;
                 case 0x4B:
-                case 0x4D: kind = 0x12; break;
-                case 0x4C: kind = 0x13; break;
-                case 0x4E: kind = 0x18; break;
+                case 0x4D:
+                    kind = 0x12;
+                    break;
+                case 0x4C:
+                    kind = 0x13;
+                    break;
+                case 0x4E:
+                    kind = 0x18;
+                    break;
                 default:
                     kind = APPAim::containerType(t) ? 4                         // 0x101DA4B0
                            : APPAim::itemType(t)    ? 0xC                       // 0x101DA530

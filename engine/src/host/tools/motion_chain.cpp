@@ -34,7 +34,9 @@ struct R3 {
 
 core::Vec3 add(core::Vec3 a, core::Vec3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
 core::Vec3 sub(core::Vec3 a, core::Vec3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
-core::Vec3 crossV(core::Vec3 a, core::Vec3 b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
+core::Vec3 crossV(core::Vec3 a, core::Vec3 b) {
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+}
 core::Vec3 unit(core::Vec3 v) {
     const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
     return {v.x / l, v.y / l, v.z / l};
@@ -68,7 +70,9 @@ struct Diagnosis {
 };
 
 mot::V4 world(const mot::Body& b, mot::V4 local) { return mot::Frame::from(b.transform()).apply(local); }
-mot::V4 direction(const mot::Body& b, mot::V4 local) { return mot::mulRows(mot::Frame::from(b.transform()).rotation(), local); }
+mot::V4 direction(const mot::Body& b, mot::V4 local) {
+    return mot::mulRows(mot::Frame::from(b.transform()).rotation(), local);
+}
 
 // Each joint's anchor gap and limits, measured as its setup does (the swing's ellipse error, the
 // twist about A's axis, the hinge's angle)
@@ -85,11 +89,14 @@ Diagnosis diagnose(motion::Modifier& m, bool print) {
             const mot::V4 g = world(a, h.desc.anchorA) - world(b, h.desc.anchorB);
             d.gap = std::max(d.gap, std::sqrt(mot::dot3(g, g)));
             const f32 angle = mot::angleAbout(direction(b, h.desc.axisB), direction(a, h.desc.secondaryA),
-                                              direction(b, h.desc.secondaryB)).x;
+                                              direction(b, h.desc.secondaryB))
+                                  .x;
             const f32 over = std::max(angle - h.desc.maxLimit, h.desc.minLimit - angle);
             d.overrun = std::max(d.overrun, over);
-            if (print) std::printf("  hinge %u -> %u: gap %.5f angle %.4f in [%.3f, %.3f]\n", m.file().constraints[i].baseBodyIndex,
-                                   m.file().constraints[i].attachedBodyIndex, std::sqrt(mot::dot3(g, g)), angle, h.desc.minLimit, h.desc.maxLimit);
+            if (print)
+                std::printf("  hinge %u -> %u: gap %.5f angle %.4f in [%.3f, %.3f]\n",
+                            m.file().constraints[i].baseBodyIndex, m.file().constraints[i].attachedBodyIndex,
+                            std::sqrt(mot::dot3(g, g)), angle, h.desc.minLimit, h.desc.maxLimit);
         } else if (c.type() == mot::Constraint::Spherical) {
             const auto& s = static_cast<const mot::Spherical&>(c);
             const mot::V4 g = world(a, s.desc.anchorA) - world(b, s.desc.anchorB);
@@ -101,15 +108,18 @@ Diagnosis diagnose(motion::Modifier& m, bool print) {
             n = n * mot::V4::splat(1.0f / std::sqrt(mot::dot3(n, n)));
             const mot::V4 swing = mot::angleAbout(n, axisA, axisB);
             const mot::V4 phi = mot::angleAbout(axisB, secB, n);
-            const mot::ConeLimit cone = mot::coneLimit(-swing, phi, mot::V4::splat(s.desc.cone1), mot::V4::splat(s.desc.cone2), n, axisA);
+            const mot::ConeLimit cone =
+                mot::coneLimit(-swing, phi, mot::V4::splat(s.desc.cone1), mot::V4::splat(s.desc.cone2), n, axisA);
             const mot::Matrix3 undo = mot::axisAngle(n.xyz(), swing.x);
             const mot::M34 rows{mot::V4::from(undo.row[0]), mot::V4::from(undo.row[1]), mot::V4::from(undo.row[2])};
             const f32 twist = mot::angleAbout(axisA, secA, mot::mulRows(rows, secB)).x;
             d.overrun = std::max({d.overrun, -cone.error.x, std::fabs(twist) - s.desc.twistLimit});
             if (print)
-                std::printf("  spherical %u -> %u: gap %.5f swing %.4f cone error %.4f (cones %.2f / %.2f) twist %.4f (limit %.3f)\n",
-                            m.file().constraints[i].baseBodyIndex, m.file().constraints[i].attachedBodyIndex,
-                            std::sqrt(mot::dot3(g, g)), -swing.x, cone.error.x, s.desc.cone1, s.desc.cone2, twist, s.desc.twistLimit);
+                std::printf(
+                    "  spherical %u -> %u: gap %.5f swing %.4f cone error %.4f (cones %.2f / %.2f) twist %.4f (limit %.3f)\n",
+                    m.file().constraints[i].baseBodyIndex, m.file().constraints[i].attachedBodyIndex,
+                    std::sqrt(mot::dot3(g, g)), -swing.x, cone.error.x, s.desc.cone1, s.desc.cone2, twist,
+                    s.desc.twistLimit);
         }
     }
     return d;
@@ -163,8 +173,10 @@ void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObje
             const mot::Constraint& c = j->library();
             if (c.type() == mot::Constraint::Hinge) {
                 const auto& h = static_cast<const mot::Hinge&>(c);
-                j->setHingeTarget(mot::angleAbout(direction(*c.bodyB, h.desc.axisB), direction(*c.bodyA, h.desc.secondaryA),
-                                                  direction(*c.bodyB, h.desc.secondaryB)).x);
+                j->setHingeTarget(mot::angleAbout(direction(*c.bodyB, h.desc.axisB),
+                                                  direction(*c.bodyA, h.desc.secondaryA),
+                                                  direction(*c.bodyB, h.desc.secondaryB))
+                                      .x);
             } else if (c.type() == mot::Constraint::Spherical) {
                 const mot::M34 ra = mot::Frame::from(c.bodyA->transform()).rotation();
                 const mot::M34 rb = mot::Frame::from(c.bodyB->transform()).rotation();
@@ -177,9 +189,10 @@ void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObje
         }
     }
     mot::World& world = physics.world(0).library();
-    std::printf("%zu MOTION components; the ragdoll's %zu bodies and %zu joints, %s, its lowest body 1 m above (%.3f, %.3f, %.3f)\n",
-                modifiers.size(), n, ragdoll->constraintCount(), powered ? "powered (the hips held, the limbs' motors on)" : "limp",
-                drop.x, drop.y, drop.z);
+    std::printf(
+        "%zu MOTION components; the ragdoll's %zu bodies and %zu joints, %s, its lowest body 1 m above (%.3f, %.3f, %.3f)\n",
+        modifiers.size(), n, ragdoll->constraintCount(),
+        powered ? "powered (the hips held, the limbs' motors on)" : "limp", drop.x, drop.y, drop.z);
     std::printf("steps of %g s\n", dt * 0.5f);
     int quiet = -1;
     for (int f = 0; f < frames; f++) {
@@ -190,11 +203,13 @@ void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObje
             if (entity.body(i).library().sleepState() == 2) asleep++;
         const Diagnosis d = diagnose(*ragdoll, false);
         const mot::Transform& hips = entity.body(0).library().transform();
-        std::printf("frame %d | hips z %.6f | asleep %u | gap %.6f | overrun %.6f\n", f, hips.t.z, asleep, d.gap, d.overrun);
+        std::printf("frame %d | hips z %.6f | asleep %u | gap %.6f | overrun %.6f\n", f, hips.t.z, asleep, d.gap,
+                    d.overrun);
         if (f % 20 == 0)
             for (size_t i = 0; i < n; i++) {
                 const mot::Transform& t = entity.body(i).library().transform();
-                std::printf("  body %zu at (%.5f, %.5f, %.5f) state %u\n", i, t.t.x, t.t.y, t.t.z, entity.body(i).library().sleepState());
+                std::printf("  body %zu at (%.5f, %.5f, %.5f) state %u\n", i, t.t.x, t.t.y, t.t.z,
+                            entity.body(i).library().sleepState());
             }
         if (quiet < 0 && asleep == n) quiet = 2;
         if (quiet >= 0 && quiet-- == 0) break;

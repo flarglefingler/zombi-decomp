@@ -6,7 +6,8 @@
 
 namespace render {
 
-void Renderer::Impl::drawParticles(id<MTLRenderCommandEncoder> enc, const ParticleDraw& p, id<MTLBuffer> vertices, FrameStats& stats) {
+void Renderer::Impl::drawParticles(id<MTLRenderCommandEncoder> enc, const ParticleDraw& p, id<MTLBuffer> vertices,
+                                   FrameStats& stats) {
     EncoderState& state = EncoderState::of(enc);
     state.cullMode(MTLCullModeNone);
     state.vertexBuffer(vertices, 0, 0);
@@ -61,7 +62,9 @@ id<MTLBuffer> Renderer::Impl::buildParticles(const Camera& cam, std::vector<vfx:
             const u32 base[6] = {0, 1, 2, 0, 2, 3};
             for (int k = 0; k < 6; k++) idx[q * 6 + k] = q * 4 + base[k];
         }
-        quadIndices = [device newBufferWithBytes:idx.data() length:idx.size() * sizeof(u32) options:MTLResourceStorageModeShared];
+        quadIndices = [device newBufferWithBytes:idx.data()
+                                          length:idx.size() * sizeof(u32)
+                                         options:MTLResourceStorageModeShared];
     }
     return frameBuffers.take(device, shFrameStamp, vertices.data(), vertices.size() * sizeof(vfx::ParticleVertex));
 }
@@ -82,7 +85,8 @@ void Renderer::Impl::setupMeshParticles(EmitterGpu& g, const vfx::Emitter& e, k3
         for (size_t p = 0; p < gm.parts.size(); p++) {
             // 0x4EAAA0: past the list's end its last entry (0xFFFF, the default material: [I] not drawn)
             const u32 id = gm.parts[p].materialId;
-            const u32 mta = (list && !list->empty() && id != 0xFFFF) ? (*list)[std::min<size_t>(id, list->size() - 1)] : 0;
+            const u32 mta =
+                (list && !list->empty() && id != 0xFFFF) ? (*list)[std::min<size_t>(id, list->size() - 1)] : 0;
             for (int layer : drawnLayers(mta, assets)) {
                 const GpuMaterial* mat = gpuMaterial(mta, layer, assets);
                 if (mat->decal || mat->sky) continue;
@@ -95,8 +99,9 @@ void Renderer::Impl::setupMeshParticles(EmitterGpu& g, const vfx::Emitter& e, k3
 }
 
 // This frame's mesh particles as draws, sorted into the passes like scene draws.
-void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::vector<DrawItem>& maskOut, std::vector<DrawItem>& blendOut,
-                                        std::vector<DrawItem>& sfxOpaqueOut, std::vector<DrawItem>* refractionOut) {
+void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::vector<DrawItem>& maskOut,
+                                        std::vector<DrawItem>& blendOut, std::vector<DrawItem>& sfxOpaqueOut,
+                                        std::vector<DrawItem>* refractionOut) {
     if ((!particleWorld && runtimeParticles.empty()) || debug.noParticles) return;
     std::vector<vfx::MeshParticle> list;
     if (particleWorld) particleWorld->buildMeshes(list);
@@ -123,7 +128,8 @@ void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::v
             // The mesh items are children of the system's item, which the lists add with it (0x4A93C0): they are
             // collected when the system's item is, whatever their particles' own bounds
             auto seen = itemSeen.find(m.system);
-            if (seen == itemSeen.end()) seen = itemSeen.emplace(m.system, particleItemSeen(*m.system, gpu->sectors)).first;
+            if (seen == itemSeen.end())
+                seen = itemSeen.emplace(m.system, particleItemSeen(*m.system, gpu->sectors)).first;
             if (!seen->second) continue;
             if (d.material->refraction) {
                 if (refractionOut) refractionOut->push_back(d);
@@ -134,9 +140,15 @@ void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::v
                 continue;
             }
             switch (d.material->alpha) {
-                case k3d::AlphaMode::Opaque: opaqueOut.push_back(d); break;
-                case k3d::AlphaMode::Mask: maskOut.push_back(d); break;
-                case k3d::AlphaMode::Blend: blendOut.push_back(d); break;  // forward lights: encodeForward
+                case k3d::AlphaMode::Opaque:
+                    opaqueOut.push_back(d);
+                    break;
+                case k3d::AlphaMode::Mask:
+                    maskOut.push_back(d);
+                    break;
+                case k3d::AlphaMode::Blend:
+                    blendOut.push_back(d);
+                    break;  // forward lights: encodeForward
             }
         }
     }

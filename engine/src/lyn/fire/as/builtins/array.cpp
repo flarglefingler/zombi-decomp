@@ -118,7 +118,8 @@ void installArrayClass(Runtime& rt, Object* global) {
         const std::string sep = args.empty() || args[0].isUndefined() ? "," : rt.toString(args[0]);
         return join(rt, o, sep);
     });
-    rt.defineMethod(proto, "toString", [](Runtime& rt, const Value& thisVal, Args) -> Value { return join(rt, self(rt, thisVal), ","); });
+    rt.defineMethod(proto, "toString",
+                    [](Runtime& rt, const Value& thisVal, Args) -> Value { return join(rt, self(rt, thisVal), ","); });
     rt.defineMethod(proto, "slice", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* o = self(rt, thisVal);
         const i32 n = arrayLength(rt, o);
@@ -179,7 +180,9 @@ void installArrayClass(Runtime& rt, Object* global) {
         const i32 n = arrayLength(rt, o);
         std::vector<Value> items;
         for (i32 i = 0; i < n; i++) items.push_back(arrayElement(rt, o, i));
-        auto key = [&](const Value& v) { return field.empty() ? v : (v.object() ? v.object()->get(rt, field) : Value()); };
+        auto key = [&](const Value& v) {
+            return field.empty() ? v : (v.object() ? v.object()->get(rt, field) : Value());
+        };
         auto less = [&](const Value& a0, const Value& b0) {
             const Value a = key(a0), b = key(b0);
             bool r;
@@ -198,7 +201,9 @@ void installArrayClass(Runtime& rt, Object* global) {
             }
             return r;
         };
-        std::stable_sort(items.begin(), items.end(), [&](const Value& a, const Value& b) { return (options & kDescending) ? less(b, a) : less(a, b); });
+        std::stable_sort(items.begin(), items.end(), [&](const Value& a, const Value& b) {
+            return (options & kDescending) ? less(b, a) : less(a, b);
+        });
         for (i32 i = 0; i < n; i++) setArrayElement(rt, o, i, items[i]);
         return Value(o);
     };

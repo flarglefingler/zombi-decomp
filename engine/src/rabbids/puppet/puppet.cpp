@@ -68,12 +68,11 @@ void Puppet::puppetReset() {
         bool random;
     };
     const E entries[] = {
-        {8, 6, true},   {9, 6, true},   {14, 6, true},  {15, 6, true},  {16, 6, false}, {41, 6, false},
-        {43, 6, false}, {17, 6, false}, {10, 0, true},  {11, 0, true},  {12, 0, true},  {13, 0, false},
-        {24, 0, true},  {25, 0, true},  {26, 0, true},  {34, 0, false}, {35, 0, false}, {27, 0, false},
-        {38, 27, true}, {39, 27, true}, {40, 27, true}, {18, 2, true},  {19, 2, true},  {20, 2, true},
-        {21, 2, true},  {22, 2, false}, {42, 2, false}, {44, 2, false}, {23, 2, false}, {29, 2, false},
-        {30, 2, false}, {31, 2, false}, {32, 2, false}, {28, 7, false},
+        {8, 6, true},   {9, 6, true},   {14, 6, true},  {15, 6, true},  {16, 6, false}, {41, 6, false}, {43, 6, false},
+        {17, 6, false}, {10, 0, true},  {11, 0, true},  {12, 0, true},  {13, 0, false}, {24, 0, true},  {25, 0, true},
+        {26, 0, true},  {34, 0, false}, {35, 0, false}, {27, 0, false}, {38, 27, true}, {39, 27, true}, {40, 27, true},
+        {18, 2, true},  {19, 2, true},  {20, 2, true},  {21, 2, true},  {22, 2, false}, {42, 2, false}, {44, 2, false},
+        {23, 2, false}, {29, 2, false}, {30, 2, false}, {31, 2, false}, {32, 2, false}, {28, 7, false},
     };
     for (const E& e : entries) {
         categoryParents_[size_t(e.index)] = e.parent;
@@ -86,7 +85,8 @@ void Puppet::puppetReset() {
     // The object's own visuals' draw mask bit 0x1000000 cleared
     const i64 n = ai.OBJ_MdfCountGet(object);
     for (i64 r = 0; r < n; r++)
-        if (zd_MDF* m = ai.OBJ_MdfByRankGet(object, r); m && ai.MDF_GetType(m) == 3) ai.VIS_DrawMaskSet(m, 0, 0x1000000);
+        if (zd_MDF* m = ai.OBJ_MdfByRankGet(object, r); m && ai.MDF_GetType(m) == 3)
+            ai.VIS_DrawMaskSet(m, 0, 0x1000000);
     keptSight_ = {};      // +0xD4
     groundTimer_ = 0.1f;  // +0x234
     speed_ = yawSpeed_ = pitchSpeed_ = 0;  // +0x264, +0x268, +0x26C
@@ -226,7 +226,8 @@ void Puppet::placeObject(const SteeringTarget& cmd) {
     const i64 motions = ai.OBJ_MdfCountGetByType(object, kMotion);
     for (i64 i = 0; i < motions; i++)
         if (zd_MDF* motion = ai.OBJ_MDFGet(object, kMotion, i))
-            if (physics::zd_Entity* entity = g_physics_Interface->zd_EntityGet(motion)) entity->zd_ResetBodiesToTargets();
+            if (physics::zd_Entity* entity = g_physics_Interface->zd_EntityGet(motion))
+                entity->zd_ResetBodiesToTargets();
     target_ = cmd;  // +0x68
 }
 
@@ -395,7 +396,8 @@ void Puppet::afterPhysics(f32) {
 
 void Puppet::actionBone(u32 hash, i32 action, i32 item, f32 time, core::Mat4& out) const {
     // 0x10273050
-    if (zd_MDF* kit = actions_.kit()) g_AIFunctionTable->ACT_ActionItemBonePosGet(kit, action, item, time, i64(hash), &out);
+    if (zd_MDF* kit = actions_.kit())
+        g_AIFunctionTable->ACT_ActionItemBonePosGet(kit, action, item, time, i64(hash), &out);
 }
 
 f32 Puppet::actionDuration(i32 action) const {

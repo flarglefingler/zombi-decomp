@@ -18,8 +18,11 @@ bool readAuxPreset(res::Reader& r, u32 type, SceneMix::ReverbPreset* reverb) {
         const u32 version = r.readU32();
         if (type == 1) {
             switch (tag) {
-                case 0xEA52: break;  // 0x5F7790: version only in the shipped presets
-                case 0xEA54: r.skip(size_t(10 + (version != 0)) * 4); break;  // 0x5F8B30
+                case 0xEA52:
+                    break;  // 0x5F7790: version only in the shipped presets
+                case 0xEA54:
+                    r.skip(size_t(10 + (version != 0)) * 4);
+                    break;  // 0x5F8B30
                 case 0xEA55:  // 0x5F8C30, version 3 reads the native parameter block
                     if (version != 3) return false;
                     for (u32& word : reverb->words) word = r.readU32();
@@ -33,7 +36,8 @@ bool readAuxPreset(res::Reader& r, u32 type, SceneMix::ReverbPreset* reverb) {
                 case 0xEA57:  // 0x5F9490 -> 0x5ED230: i_Vol replaces parameter word 0
                     reverb->words[0] = version;
                     break;
-                default: return false;
+                default:
+                    return false;
             }
         } else if (type == 0) {
             // The echo (class 0x5EC5B0). The factory's vt+0x20 (0x5EC750) gave it level 0, a delay of
@@ -48,9 +52,14 @@ bool readAuxPreset(res::Reader& r, u32 type, SceneMix::ReverbPreset* reverb) {
                 reverb->words[2] = std::bit_cast<u32>(0.5f);
             }
             switch (tag) {
-                case 0xEA52: break;
-                case 0xEA54: r.skip(size_t(4 + (version != 0)) * 4); break;  // 0x5F8370
-                case 0xEA55: reverb->words[0] = version; break;              // the word after the tag is the level
+                case 0xEA52:
+                    break;
+                case 0xEA54:
+                    r.skip(size_t(4 + (version != 0)) * 4);
+                    break;  // 0x5F8370
+                case 0xEA55:
+                    reverb->words[0] = version;
+                    break;              // the word after the tag is the level
                 case 0xEA56:  // 0x5F8260: version 0's fixed effect data
                     if (version != 0) return false;
                     r.skip(39 * 4);
@@ -58,7 +67,8 @@ bool readAuxPreset(res::Reader& r, u32 type, SceneMix::ReverbPreset* reverb) {
                 case 0xEA57:  // 0x5F8410
                     for (size_t i = 0; i < 3; i++) reverb->words[i] = r.readU32();
                     break;
-                default: return false;
+                default:
+                    return false;
             }
         } else {
             return false;
@@ -82,7 +92,8 @@ void readNames(std::span<const u8> data, size_t from, SceneMix& mix) {
         if (core::readU32(&data[p]) != 10) continue;
         const u32 count = core::readU32(&data[p + 4]);
         const u32 size = core::readU32(&data[p + 8]);
-        if (count == 0 || count > 256 || size == 0 || size > 0x400 || p + 12 + size_t(count) * size > data.size()) continue;
+        if (count == 0 || count > 256 || size == 0 || size > 0x400 || p + 12 + size_t(count) * size > data.size())
+            continue;
         for (u32 i = 0; i < count; i++) {
             const char* s = reinterpret_cast<const char*>(&data[p + 12 + size_t(i) * size]);
             setName(mix, i, std::string(s, strnlen(s, size)));
@@ -208,7 +219,8 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                     send.present = true;
                     send.flags = r.readU32();
                     send.level = Millibel(r.readU32());
-                } else send = readAuxSend(r, resource);
+                } else
+                    send = readAuxSend(r, resource);
                 if (slot < 4) group(index).auxSends[slot] = send;
                 break;
             }
@@ -220,12 +232,18 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                 mix.fadeOutCurve = key();
                 if (mix.version > 0x1001) mix.outTime = r.readF32();
                 break;
-            case 6: mix.priority = r.readU32(); break;
-            case 7: mix.blendCurve = key(); break;
+            case 6:
+                mix.priority = r.readU32();
+                break;
+            case 7:
+                mix.blendCurve = key();
+                break;
             case 8:  // group definition
                 if (!readGroup(r, resource, group(r.readU32()))) walking = false;
                 break;
-            case 9: mix.time = r.readF32(); break;
+            case 9:
+                mix.time = r.readF32();
+                break;
             case 10: {  // group names
                 const u32 n = r.readU32();
                 const u32 size = r.readU32();
@@ -235,8 +253,12 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                 }
                 break;
             }
-            case 11: r.skip(size_t(r.readU32()) * 4); break;
-            case 12: mix.flags = r.readU16() & 0x3F9C; break;
+            case 11:
+                r.skip(size_t(r.readU32()) * 4);
+                break;
+            case 12:
+                mix.flags = r.readU16() & 0x3F9C;
+                break;
             case 13:
                 mix.nearFar = true;
                 mix.near = r.readF32();
@@ -247,7 +269,9 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                 for (u32 i = 0; i < mix.excludedFiles; i++) mix.excludedKeys.push_back(key());
                 break;
             case 15:
-            case 16: r.skip(4); break;  // i32_Trash, b_Trash
+            case 16:
+                r.skip(4);
+                break;  // i32_Trash, b_Trash
             case 17: {  // mu_MixFileCount: all the keys, then all the levels (0x5EA460 loads both arrays in step)
                 mix.mixFiles = r.readU32();
                 for (u32 i = 0; i < mix.mixFiles; i++) {
@@ -258,7 +282,9 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                 }
                 break;
             }
-            case 18: mix.overriding = r.readU32(); break;
+            case 18:
+                mix.overriding = r.readU32();
+                break;
             case 19: {  // 0x5EABC0 makes the object, 0x5F7250 loads it: a version (anything but 0 reads no more)
                 mix.paramVolume.present = true;
                 if (r.readU32() != 0) break;
@@ -272,7 +298,9 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                 pv.curveKey = key();
                 break;
             }
-            case 20: mix.autoDucking = r.readU32(); break;
+            case 20:
+                mix.autoDucking = r.readU32();
+                break;
             case 0xFFFFFFFF:
                 mix.complete = true;
                 // 0x5EA460's end: older versions are exempt from the world's pause, and before 0x100B a flag

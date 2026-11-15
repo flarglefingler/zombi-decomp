@@ -16,7 +16,10 @@ public:
     u64 revision() const { return revision_; }
 
 private:
-    struct Actor { const void* owner; core::Mat4 frame; };
+    struct Actor {
+        const void* owner;
+        core::Mat4 frame;
+    };
     std::unordered_map<u16, Actor> actors_;
     u64 revision_ = 0;
 };

@@ -198,7 +198,8 @@ void APPNotebook::activeSet(bool on) {
     // Each section from the book's next page: its acquired pages (a letter of Dee by the pad's level,
     // the game player's +0x45C: "dee_<n>" below 4, else "dee_<n>b", each with its illustration
     // "dee_<n>illu"), a blank page to make the count even; −1 without any
-    static constexpr const char* kNames[kLists] = {"dee_%d", "news_%d", "queen_%d", "prophecy_%d", "survivor_%d", "various_%d"};
+    static constexpr const char* kNames[kLists] = {"dee_%d",      "news_%d",     "queen_%d",
+                                                   "prophecy_%d", "survivor_%d", "various_%d"};
     for (size_t l = 0; l < kLists; l++) {
         entries_[l].firstPage = pageCount_;
         i32 count = 0;

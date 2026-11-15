@@ -62,8 +62,8 @@ bool SaveManager::zd_TestProfileSelect(bool rebirth) {
         // Retail 0x101BB790 follows the state replacement with 0x102D8FB0, which fills in
         // the next survivor's DNA. Keep the current first survivor for the fixture so the
         // otherwise blank template cannot select mismatched arms, body, head and voice.
-        const Node* dna = viewOf(profile_).structField("player").structField("state")
-                              .structField("character").rawNode();
+        const Node* dna =
+            viewOf(profile_).structField("player").structField("state").structField("character").rawNode();
         if (!dna || !dna->hash) return false;
         const Node currentDna = *dna;
         Node& player = objectField(profile_, "player", "rabbids_save::Player");
@@ -139,8 +139,8 @@ void SaveManager::profileRead(const std::vector<u8>& payload) {
 void SaveManager::profileReadFailure() {
     // 0x101BDCA0: the default profile, then 0x101BDDF0's torch refill.
     profile_ = defaultProfile_;
-    Node& state = objectField(objectField(profile_, "player", "rabbids_save::Player"),
-                              "state", "rabbids_save::PlayerState");
+    Node& state =
+        objectField(objectField(profile_, "player", "rabbids_save::Player"), "state", "rabbids_save::PlayerState");
     zd_RebirthTorchesFill(state);
     hasProfile_ = true;
     treeRead();

@@ -115,10 +115,22 @@ Matrix jointMatrix(const JointPose& p, bool weighedBetween = false) {
     const f32 x = unit(q.x), y = unit(q.y), z = unit(q.z), w = unit(q.w);
     const f32 x2 = x + x, y2 = y + y, z2 = z + z;
     const f32 sx = p.scale[0], sy = p.scale[1], sz = p.scale[2];
-    return {sx * ((1.0f - z2 * z) - y2 * y), sx * (x * y2 + z2 * w), sx * (z * x2 - y2 * w), sx * 0.0f,
-            sy * (x * y2 - z2 * w), sy * ((1.0f - x2 * x) - z2 * z), sy * (y * z2 + x2 * w), sy * 0.0f,
-            sz * (z * x2 + y2 * w), sz * (y * z2 - x2 * w), sz * ((1.0f - y2 * y) - x2 * x), sz * 0.0f,
-            p.translation[0], p.translation[1], p.translation[2], 1.0f};
+    return {sx * ((1.0f - z2 * z) - y2 * y),
+            sx * (x * y2 + z2 * w),
+            sx * (z * x2 - y2 * w),
+            sx * 0.0f,
+            sy * (x * y2 - z2 * w),
+            sy * ((1.0f - x2 * x) - z2 * z),
+            sy * (y * z2 + x2 * w),
+            sy * 0.0f,
+            sz * (z * x2 + y2 * w),
+            sz * (y * z2 - x2 * w),
+            sz * ((1.0f - y2 * y) - x2 * x),
+            sz * 0.0f,
+            p.translation[0],
+            p.translation[1],
+            p.translation[2],
+            1.0f};
 }
 
 // 0xC2E3A0, a joint with weight w strictly between 0 and 0xFF: the pose's joint towards the

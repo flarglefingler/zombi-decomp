@@ -106,8 +106,9 @@ void CcdPass::run() {
                     const Vec3 v = rb.linearVelocity;
                     std::fprintf(stderr, "ccd %s x %s: depth %.4f n (%.3f %.3f %.3f) v %.2f at (%.3f %.3f %.3f)\n",
                                  body->entity()->name().c_str(), hit.body->entity()->name().c_str(), hit.depth,
-                                 hit.normal.x, hit.normal.y, hit.normal.z, std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z),
-                                 rb.transform().t.x, rb.transform().t.y, rb.transform().t.z);
+                                 hit.normal.x, hit.normal.y, hit.normal.z,
+                                 std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z), rb.transform().t.x, rb.transform().t.y,
+                                 rb.transform().t.z);
                 }
             }
         }

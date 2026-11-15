@@ -65,7 +65,8 @@ void Shape_Manager::drawMasksApply() {
         for (zd_OBJ* o : objects) {
             const i64 count = ai.OBJ_MdfCountGet(o);
             for (i64 r = 0; r < count; r++)
-                if (zd_MDF* m = ai.OBJ_MdfByRankGet(o, r); m && ai.MDF_GetType(m) == kVisual) ai.VIS_DrawMaskSet(m, set, clear);
+                if (zd_MDF* m = ai.OBJ_MdfByRankGet(o, r); m && ai.MDF_GetType(m) == kVisual)
+                    ai.VIS_DrawMaskSet(m, set, clear);
         }
     }
     for (const zd_OBJRef* ref : {head_, accessory_})
@@ -132,7 +133,8 @@ void Shape_Manager::channelFloatSet(i32 channel, i32 param, f32 value) {
     auto it = channels_.find(channel);
     if (it == channels_.end()) return;
     for (const ChannelEntry& e : it->second.entries)
-        if (entryObject(e.object) && e.visual && e.inst) g_AIFunctionTable->MATANIM_SetFloat(e.inst, e.level, param, value);
+        if (entryObject(e.object) && e.visual && e.inst)
+            g_AIFunctionTable->MATANIM_SetFloat(e.inst, e.level, param, value);
 }
 
 f32 Shape_Manager::channelFloatGet(i32 channel, i32 param) const {

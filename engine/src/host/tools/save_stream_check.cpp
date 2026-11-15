@@ -44,14 +44,17 @@ int saveStreamCheck() {
         // Synthetic records isolate the EXE's compatibility rules without game data.
         // The descriptors are the same scalar/fixed/vector/string kinds as the saves.
         ai::ClassRegistrator classes;
-        classes.zd_RecordRegister({"element", 2, {{"number", 21, 0x00200406, 0, 0}},
-                                  [](Node& node) { set(field(node, 21), 0xFFFFFFFF); }});
-        classes.zd_RecordRegister({"record", 1, {
-            {"scalar", 10, 0x00200406, 0, 0},
-            {"fixed", 11, 0x00201006, 0, 3},
-            {"vector", 12, 0x00201420, 2, 0},
-            {"text", 13, 0x00200434, 0, 0},
-        }, nullptr});
+        classes.zd_RecordRegister(
+            {"element", 2, {{"number", 21, 0x00200406, 0, 0}}, [](Node& node) { set(field(node, 21), 0xFFFFFFFF); }});
+        classes.zd_RecordRegister({"record",
+                                   1,
+                                   {
+                                       {"scalar", 10, 0x00200406, 0, 0},
+                                       {"fixed", 11, 0x00201006, 0, 3},
+                                       {"vector", 12, 0x00201420, 2, 0},
+                                       {"text", 13, 0x00200434, 0, 0},
+                                   },
+                                   nullptr});
         reflx::IdentifiableServices service(classes);
         Node value = service.zd_Construct(1);
         set(field(value, 10), 42);
@@ -77,11 +80,11 @@ int saveStreamCheck() {
         partial.children = {field(stream, 11)};
         array(partial.children[0], {7});
         service.zd_Read(reflx::zd_StreamWrite(partial), restored, 0xFF);
-        require(field(restored, 11).value == std::vector<u8>({7,0,0,0,2,0,0,0,3,0,0,0}),
+        require(field(restored, 11).value == std::vector<u8>({7, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0}),
                 "short fixed array must retain its tail");
         array(partial.children[0], {8, 9, 10, 11});
         service.zd_Read(reflx::zd_StreamWrite(partial), restored, 0xFF);
-        require(field(restored, 11).value == std::vector<u8>({8,0,0,0,9,0,0,0,10,0,0,0}),
+        require(field(restored, 11).value == std::vector<u8>({8, 0, 0, 0, 9, 0, 0, 0, 10, 0, 0, 0}),
                 "long fixed array must ignore surplus values");
         require(core::readU32(field(restored, 10).value.data()) == 42, "absent field must survive");
 
@@ -101,10 +104,14 @@ int saveStreamCheck() {
         auto truncated = bytes;
         truncated.pop_back();
         bool rejected = false;
-        try { service.zd_Read(truncated, restored, 0xFF); }
-        catch (const std::exception&) { rejected = true; }
+        try {
+            service.zd_Read(truncated, restored, 0xFF);
+        } catch (const std::exception&) {
+            rejected = true;
+        }
         require(rejected, "truncated stream must be rejected");
-        std::puts("save stream: descriptors, order, UTF-16, fixed tails, vector constructors, absent fields, truncation pass");
+        std::puts(
+            "save stream: descriptors, order, UTF-16, fixed tails, vector constructors, absent fields, truncation pass");
         return 0;
     } catch (const std::exception& error) {
         std::fprintf(stderr, "save stream: %s\n", error.what());

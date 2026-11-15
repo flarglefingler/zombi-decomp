@@ -10,7 +10,7 @@
 namespace act {
 class CurSignals;
 struct zd_CurSignal;
-}
+}  // namespace act
 
 // The anim node (type 4, 0x130 bytes, vtable 0xCA7348, constructor 0x7815F0): one track list
 // played by an anim::Player from the start of its range to its end. It never loops by itself;

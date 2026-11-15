@@ -25,7 +25,8 @@ System::KeyedProbe* System::keyedFind(const void* object, u32 bone) {
 size_t System::keyedGraceCount() const { return grace_.size(); }
 
 bool System::keyedGraced(const void* object, u32 bone) const {
-    return std::any_of(grace_.begin(), grace_.end(), [&](const GraceEntry& g) { return g.object == object && g.bone == bone; });
+    return std::any_of(grace_.begin(), grace_.end(),
+                       [&](const GraceEntry& g) { return g.object == object && g.bone == bone; });
 }
 
 bool System::probeFollowsKeyed(InstanceId id) const {
@@ -43,7 +44,8 @@ bool System::graceAdd(const void* object, u32 bone) {
 
 // 0x5CFF50
 void System::graceRemove(const void* object, u32 bone) {
-    const auto it = std::find_if(grace_.begin(), grace_.end(), [&](const GraceEntry& g) { return g.object == object && g.bone == bone; });
+    const auto it = std::find_if(grace_.begin(), grace_.end(),
+                                 [&](const GraceEntry& g) { return g.object == object && g.bone == bone; });
     if (it != grace_.end()) grace_.erase(it);
 }
 
@@ -54,7 +56,10 @@ bool System::keyedMakeRoom() {
     const GraceEntry* least = nullptr;
     f32 time = 1e+07f;
     for (const GraceEntry& g : grace_)
-        if (g.time < time) { least = &g; time = g.time; }
+        if (g.time < time) {
+            least = &g;
+            time = g.time;
+        }
     if (!least) return false;
     const GraceEntry entry = *least;
     keyedFree(entry.object, entry.bone);
@@ -104,7 +109,8 @@ void System::keyedWarm(const void* object, u32 bone, zd_OBJRef* ref) {
 // 0x5CEE90: the probe freed. The sets that followed it step again, in the order they were on the followers' list, and
 // its grace entry, its place on the list of the probes that step and its query holder go.
 void System::keyedFree(const void* object, u32 bone) {
-    const auto it = std::find_if(keyed_.begin(), keyed_.end(), [&](const auto& k) { return k->object == object && k->bone == bone; });
+    const auto it = std::find_if(keyed_.begin(), keyed_.end(),
+                                 [&](const auto& k) { return k->object == object && k->bone == bone; });
     if (it == keyed_.end()) return;
     for (auto f = followers_.begin(); f != followers_.end();) {
         if ((*f)->keyObject == object && (*f)->keyBone == bone) {

@@ -32,8 +32,18 @@ PlayableActor* playerActor() {
 // 0x101FFDE0: the gear's types, whose add gives the score's event 6
 bool gearType(i32 type) {
     switch (type) {
-        case 0x1F8: case 0x1FB: case 0x1FF: case 0x200: case 0x208: case 0x209: case 0x20A: case 0x20B:
-        case 0x214: case 0x215: case 0x216: case 0x218:
+        case 0x1F8:
+        case 0x1FB:
+        case 0x1FF:
+        case 0x200:
+        case 0x208:
+        case 0x209:
+        case 0x20A:
+        case 0x20B:
+        case 0x214:
+        case 0x215:
+        case 0x216:
+        case 0x218:
             return true;
         default:
             return false;
@@ -129,7 +139,8 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
             // the game player (+0x98's +0x1C, 0x10024280 -> 0x102A80E0). (On (+0xA4): FIRe vt+0x84(2,
             // +0x938, 1, 1), the screen's)
             if (added && gearType(type))
-                if (ScoreManager* s = ScoreManager::instance(); s && player_) s->award(player_->index, ScoreManager::kGear);
+                if (ScoreManager* s = ScoreManager::instance(); s && player_)
+                    s->award(player_->index, ScoreManager::kGear);
         }
     }
     // A backpack, not naked: the players list's 0x102DCA50(0) ([I] its stats, not mirrored) and

@@ -13,13 +13,10 @@
 
 namespace tbl {
 
-Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Group> group, std::shared_ptr<const ShapeTable> shapes,
-                   u32 defaultShape, u32 defaultSkeleton)
-    : obj::Modifier(kComponent, fileKey, objectKey),
-      group_(std::move(group)),
-      shapes_(std::move(shapes)),
-      defaultShape_(defaultShape),
-      defaultSkeleton_(defaultSkeleton) {}
+Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Group> group,
+                   std::shared_ptr<const ShapeTable> shapes, u32 defaultShape, u32 defaultSkeleton)
+    : obj::Modifier(kComponent, fileKey, objectKey), group_(std::move(group)), shapes_(std::move(shapes)),
+      defaultShape_(defaultShape), defaultSkeleton_(defaultSkeleton) {}
 
 std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 tblKey, u32 objectKey) {
     auto read = [&](u32 key) {
@@ -40,7 +37,8 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 tblKey
     const u32 defaultSkeleton = r.readU32();
     auto group = groupKey ? std::make_shared<const Group>(parseGroup(read(groupKey))) : nullptr;
     auto shapes = shapeKey ? std::make_shared<const ShapeTable>(parseShapeTable(read(shapeKey))) : nullptr;
-    return std::make_unique<Modifier>(tblKey, objectKey, std::move(group), std::move(shapes), defaultShape, defaultSkeleton);
+    return std::make_unique<Modifier>(tblKey, objectKey, std::move(group), std::move(shapes), defaultShape,
+                                      defaultSkeleton);
 }
 
 u32 Modifier::groupKey(const res::Resource& tbl) {

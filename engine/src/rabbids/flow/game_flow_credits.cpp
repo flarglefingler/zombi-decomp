@@ -57,9 +57,10 @@ void zd_GameFlow::creditsUpdate(f32 dt) {
     if (g_io_Interface)
         for (i32 pad = 0; pad < 4; ++pad)
             confirm = confirm || (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) &&
-                                   g_io_Interface->zd_PadJustPressed(pad, 1));
+                                  g_io_Interface->zd_PadJustPressed(pad, 1));
     if (done || confirm) {
-        if (!(flags_ & 0x8000)) quitToMenu();
+        if (!(flags_ & 0x8000))
+            quitToMenu();
         else {
             flags_ &= ~0x8000u;
             Universe::instance()->saves().snapshot();

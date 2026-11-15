@@ -154,7 +154,6 @@ private:
     f32 scroll_ = 0;                          // +0x1F4: 0..161
     i32 side_ = 0;                            // +0x1F8: the selected page, 0 left, 1 right
     i32 sideSent_ = 0;                        // +0x1FC
-
 };
 
 }  // namespace rabbids

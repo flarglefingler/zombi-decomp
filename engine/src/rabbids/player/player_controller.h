@@ -120,33 +120,33 @@ private:
     f32 yawRate_ = 0;               // +0xB8
     f32 pitchTarget_ = 0;           // +0xBC: what the springs below ease the rates toward
     f32 yawTarget_ = 0;             // +0xC0
-    f32 timeAlongX_ = 0;            // +0xD8: how long the stick has been pushed along X (|x| from 0.9), along Y (+0xE0)
-    bool alongYDone_ = false;       // +0xDC: the Y timer reached TimeSameDirectionFor (the X's clears it)
-    f32 timeAlongY_ = 0;            // +0xE0
-    bool alongXDone_ = false;       // +0xE4: the X timer reached it
+    f32 timeAlongX_ = 0;  // +0xD8: how long the stick has been pushed along X (|x| from 0.9), along Y (+0xE0)
+    bool alongYDone_ = false;  // +0xDC: the Y timer reached TimeSameDirectionFor (the X's clears it)
+    f32 timeAlongY_ = 0;  // +0xE0
+    bool alongXDone_ = false;  // +0xE4: the X timer reached it
     // The damped springs (0x100EFA70: 1 / (1 + f + 0.48 f² + 0.235 f³), f = 10 dt): a position and a velocity
-    f32 springTurn_ = 1, springTurnVelocity_ = 0;    // +0xF4 / +0xF8: the change of direction / of aim
-    f32 springYaw_ = 1, springYawVelocity_ = 0;      // +0xFC / +0x100
+    f32 springTurn_ = 1, springTurnVelocity_ = 0;  // +0xF4 / +0xF8: the change of direction / of aim
+    f32 springYaw_ = 1, springYawVelocity_ = 0;  // +0xFC / +0x100
     f32 springPitch_ = 1, springPitchVelocity_ = 0;  // +0x104 / +0x108
-    f32 rampYaw_ = 0, rampPitch_ = 0;               // +0x10C / +0x110: the acceleration timers (s)
-    f32 stickLengthPrevious_ = 0;   // +0x114: the last frame's stick length
-    bool aimingPrevious_ = false;   // +0x118
-    f32 uturnMask_ = 1;             // +0x168: 0 while a U-turn's latch holds the pad's yaw out of the turn
-    f32 uturnMaskYaw_ = 0;          // +0x16C: what that yaw is then (0)
-    core::Vec3 rawLook_;            // +0x180
+    f32 rampYaw_ = 0, rampPitch_ = 0;  // +0x10C / +0x110: the acceleration timers (s)
+    f32 stickLengthPrevious_ = 0;  // +0x114: the last frame's stick length
+    bool aimingPrevious_ = false;  // +0x118
+    f32 uturnMask_ = 1;  // +0x168: 0 while a U-turn's latch holds the pad's yaw out of the turn
+    f32 uturnMaskYaw_ = 0;  // +0x16C: what that yaw is then (0)
+    core::Vec3 rawLook_;  // +0x180
     // +0x1A0: the flags 0x100EFA70 tests (1 no 90-degree timers, 2 / 4 / 8 / 0x20 the ramp's and the
     // spring's variants, 0x10 the remaps instead of the speed curves): the Wii U pad's. The PC controller
     // never sets any (0x100EE8B0 and 0x100F4AD4's copy write 0; no other store in the DLL)
     u32 flags_ = 0;
-    bool runLatch_ = false;         // +0x1F0: the run action changed since the run last started
+    bool runLatch_ = false;  // +0x1F0: the run action changed since the run last started
     // The weapon part's (the constructor 0x100EB9C0: 0, 0, −1, −1)
-    f32 attackTime_ = 0;            // +0x58: how long the attack has been held (−1 not held)
-    f32 pushTime_ = 0;              // +0x5C: the push's held time, from −1.35 after an attack (its lock-out)
-    zd_BehaviourHandle swing_;      // +0x88: the swing's behaviour (0x3F)
-    f32 attackPress_ = -1.0f;       // +0x8C: TIME_Get at the attack's press, −1 none
-    zd_BehaviourHandle push_;       // +0x94: the push's behaviour (0x2B)
-    f32 pushPress_ = -1.0f;         // +0x98: TIME_Get at the push's press, −1 none
-    i32 ammunitionAtShot_ = 0;      // +0x1F4: the weapon in use's ammunition when its shot started (0x100F2757)
+    f32 attackTime_ = 0;  // +0x58: how long the attack has been held (−1 not held)
+    f32 pushTime_ = 0;  // +0x5C: the push's held time, from −1.35 after an attack (its lock-out)
+    zd_BehaviourHandle swing_;  // +0x88: the swing's behaviour (0x3F)
+    f32 attackPress_ = -1.0f;  // +0x8C: TIME_Get at the attack's press, −1 none
+    zd_BehaviourHandle push_;  // +0x94: the push's behaviour (0x2B)
+    f32 pushPress_ = -1.0f;  // +0x98: TIME_Get at the push's press, −1 none
+    i32 ammunitionAtShot_ = 0;  // +0x1F4: the weapon in use's ammunition when its shot started (0x100F2757)
     const ControlInput* in_ = nullptr;  // this frame's input
 };
 

@@ -68,12 +68,15 @@ std::vector<std::string> StatusOverlay::lines() {
         const core::Mat4& m = player->puppetMatrix();
         const zd_PlayerState s = player->state();
         out.push_back(format("feet: %.3f %.3f %.3f", m.at(0, 3), m.at(1, 3), m.at(2, 3)));
-        out.push_back(format("yaw: %.1f  pitch: %.1f", std::atan2(m.at(1, 1), m.at(0, 1)) * kRadToDeg, s.pitch * kRadToDeg));
+        out.push_back(
+            format("yaw: %.1f  pitch: %.1f", std::atan2(m.at(1, 1), m.at(0, 1)) * kRadToDeg, s.pitch * kRadToDeg));
         std::string behaviour = format("behaviour: 0x%X", s.behaviour);
         if (s.behaviours[0]) behaviour += std::string(" [") + s.behaviours + "]";
         out.push_back(behaviour);
-        out.push_back(format("health: %.0f/%.0f%s  stamina: %.0f%%", s.health, s.maxHealth, s.dead ? " dead" : "", s.stamina * 100.0f));
-        std::string weapon = "weapon: " + (source_.library ? objectName(*source_.library, s.weaponObject) : std::string("?"));
+        out.push_back(format("health: %.0f/%.0f%s  stamina: %.0f%%", s.health, s.maxHealth, s.dead ? " dead" : "",
+                             s.stamina * 100.0f));
+        std::string weapon =
+            "weapon: " + (source_.library ? objectName(*source_.library, s.weaponObject) : std::string("?"));
         if (s.weaponObject && s.weaponFireArm)
             weapon += format("  clip: %d/%d  reserve: %d", s.weaponClip, s.weaponClipCapacity, s.weaponReserve);
         out.push_back(weapon);
@@ -87,8 +90,10 @@ std::vector<std::string> StatusOverlay::lines() {
         if (const char* s = source_.status ? source_.status() : nullptr) {
             std::string text;
             for (const unsigned char* b = reinterpret_cast<const unsigned char*>(s); *b; b++) {
-                if (b[0] == 0xC2 && b[1] == 0xB7) text += '\n', b++;  // " · "
-                else text += *b < 0x80 ? char(*b) : '?';
+                if (b[0] == 0xC2 && b[1] == 0xB7)
+                    text += '\n', b++;  // " · "
+                else
+                    text += *b < 0x80 ? char(*b) : '?';
             }
             bool first = true;
             for (size_t at = 0; at <= text.size();) {
@@ -105,7 +110,10 @@ std::vector<std::string> StatusOverlay::lines() {
                     else {
                         for (const char* key : {"camera", "speed", "sector", "sees", "mix"}) {
                             const std::string prefix = std::string(key) + " ";
-                            if (part.rfind(prefix, 0) == 0) { part.insert(prefix.size() - 1, ":"); break; }
+                            if (part.rfind(prefix, 0) == 0) {
+                                part.insert(prefix.size() - 1, ":");
+                                break;
+                            }
                         }
                     }
                     out.push_back(part);
@@ -133,7 +141,8 @@ void StatusOverlay::refreshZombies() {
         if (z.status == 1) dead++;
         if (z.actor) awake = z.ragdollsAwake, cap = z.ragdollMax;
     }
-    zombieLine_ = format("zombies: %u alive, %u dead  spawners: %zu  ragdolls: %u/%u", alive, dead, zombies.size(), awake, cap);
+    zombieLine_ =
+        format("zombies: %u alive, %u dead  spawners: %zu  ragdolls: %u/%u", alive, dead, zombies.size(), awake, cap);
 }
 
 }  // namespace overlay

@@ -11,7 +11,8 @@ void DisplayInterface::zd_ViewDisplaySet(u32 view, u32 value, u32 mask) {
 
 void DisplayInterface::zd_ViewDisplay2Set(u32 view, u32 value, u32 mask) {
     // 0x6D9030
-    if (View* v = view < kViewCount ? viewMutable(view) : nullptr) v->displayFlags2 = (v->displayFlags2 & ~mask) | value;
+    if (View* v = view < kViewCount ? viewMutable(view) : nullptr)
+        v->displayFlags2 = (v->displayFlags2 & ~mask) | value;
 }
 
 void DisplayInterface::zd_ViewDisplayOnSet(u32 view, bool on) {

@@ -18,12 +18,24 @@ const Node* field(const Node& value, u32 hash) {
 
 u32 scalarSize(u32 type) {
     switch (type) {
-    case 0: case 1: case 2: return 1;
-    case 3: case 4: return 2;
-    case 5: case 6: case 0x10: case 0x27: return 4;
-    case 0x30: return 12;
-    case 0x35: return 16;
-    default: throw core::LoadError(core::format("reflection: unregistered scalar type %X", type));
+        case 0:
+        case 1:
+        case 2:
+            return 1;
+        case 3:
+        case 4:
+            return 2;
+        case 5:
+        case 6:
+        case 0x10:
+        case 0x27:
+            return 4;
+        case 0x30:
+            return 12;
+        case 0x35:
+            return 16;
+        default:
+            throw core::LoadError(core::format("reflection: unregistered scalar type %X", type));
     }
 }
 
@@ -122,13 +134,13 @@ Node IdentifiableServices::writeClass(const Node& value, u32 classHash, u32 kind
             if (outputField.isArray()) {
                 const size_t count = descriptor.fixedCount ? descriptor.fixedCount : source->children.size();
                 for (size_t i = 0; i < count; ++i) {
-                    const Node element = i < source->children.size() ? source->children[i]
-                                                                    : zd_Construct(descriptor.classHash);
+                    const Node element =
+                        i < source->children.size() ? source->children[i] : zd_Construct(descriptor.classHash);
                     outputField.children.push_back(writeClass(element, descriptor.classHash, 1, mask));
                 }
             } else {
-                const Node element = source->children.empty() ? zd_Construct(descriptor.classHash)
-                                                              : source->children.front();
+                const Node element =
+                    source->children.empty() ? zd_Construct(descriptor.classHash) : source->children.front();
                 outputField.children.push_back(writeClass(element, descriptor.classHash, 1, mask));
             }
             outputField.value.clear();
@@ -139,8 +151,8 @@ Node IdentifiableServices::writeClass(const Node& value, u32 classHash, u32 kind
         } else if (outputField.type == 0x33 || outputField.type == 0x34) {
             outputField.value = stringBytes(outputField);
         } else if (outputField.value.size() != scalarSize(outputField.type)) {
-            throw core::LoadError(core::format("reflection: invalid scalar size for %s.%s",
-                                               record->name.c_str(), descriptor.name.c_str()));
+            throw core::LoadError(core::format("reflection: invalid scalar size for %s.%s", record->name.c_str(),
+                                               descriptor.name.c_str()));
         }
         output.children.push_back(std::move(outputField));
     }
@@ -158,14 +170,12 @@ void IdentifiableServices::readClass(const Node& source, Node& target, u8 mask) 
     for (const Node& input : source.children) {
         const u32 descriptor = u32(input.type) | (u32(input.flags) << 8) | (u32(input.attributes) << 16);
         if (!included(descriptor, mask)) continue;
-        const auto found = std::find_if(record->fields.begin(), record->fields.end(), [&](const auto& f) {
-            return f.hash == input.hash;
-        });
+        const auto found = std::find_if(record->fields.begin(), record->fields.end(),
+                                        [&](const auto& f) { return f.hash == input.hash; });
         if (found == record->fields.end()) continue;
         const auto& definition = *found;
-        auto output = std::find_if(target.children.begin(), target.children.end(), [&](const Node& n) {
-            return n.hash == input.hash;
-        });
+        auto output = std::find_if(target.children.begin(), target.children.end(),
+                                   [&](const Node& n) { return n.hash == input.hash; });
         if (output == target.children.end()) throw core::LoadError("reflection: unconstructed record");
         const u32 kind = (descriptor >> 10) & 0x3FF;
         if (kind != ((definition.type >> 10) & 0x3FF)) continue;
@@ -197,8 +207,7 @@ void IdentifiableServices::readClass(const Node& source, Node& target, u8 mask) 
             if (input.value.size() != input.elements.size() * stride)
                 throw core::LoadError("reflection: scalar array size mismatch");
             resizeArray(*output, count, stride);
-            std::copy_n(input.value.begin(), std::min(count, input.elements.size()) * stride,
-                        output->value.begin());
+            std::copy_n(input.value.begin(), std::min(count, input.elements.size()) * stride, output->value.begin());
         } else if (type == 0x33 || type == 0x34) {
             output->value = stringBytes(input);
         } else {

@@ -15,15 +15,13 @@ namespace rabbids {
 namespace {
 std::vector<ai::Trigger> triggersRead(const reflx::View& values, const char* field) {
     std::vector<ai::Trigger> result;
-    for (size_t i = 0, n = values.arraySize(field); i < n; i++)
-        result.emplace_back(values.element(field, i));
+    for (size_t i = 0, n = values.arraySize(field); i < n; i++) result.emplace_back(values.element(field, i));
     return result;
 }
 }  // namespace
 
 ActivatorEvent::ActivatorEvent(const reflx::View& values)
-    : startTests_(triggersRead(values, "m_Start_TriggerTest")),
-      startExec_(triggersRead(values, "m_Start_TriggerExec")),
+    : startTests_(triggersRead(values, "m_Start_TriggerTest")), startExec_(triggersRead(values, "m_Start_TriggerExec")),
       stopExec_(triggersRead(values, "m_Stop_TriggerExec")) {
     startFade_ = FadeParams::read(values.structField("m_Start_Fade"));
     stopFade_ = FadeParams::read(values.structField("m_Stop_Fade"));
@@ -108,8 +106,8 @@ void ActivatorEvent::zd_Reset() {
         lockInputs_ = lockPlayers_ = hidePlayers_ = lockNPCs_ = false;
         hideNPCs_ = hideHUD_ = hideCrosshair_ = displayCinematicInterface_ = false;
     } else if (kind_ == 2) {
-        lockInputs_ = lockPlayers_ = hidePlayers_ = lockNPCs_ = hideNPCs_ = hideHUD_ =
-            hideCrosshair_ = displayCinematicInterface_ = true;
+        lockInputs_ = lockPlayers_ = hidePlayers_ = lockNPCs_ = hideNPCs_ = hideHUD_ = hideCrosshair_ =
+            displayCinematicInterface_ = true;
     }
 }
 
@@ -142,8 +140,10 @@ void ActivatorEvent::zd_Init() {
 void ActivatorEvent::zd_Start() {
     // 0x1014E4A0: the normal path starts the state machine; a finished or
     // eventless object has its apply control switched off.
-    if (event_ && !over_) machine_.start();
-    else if (object) g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
+    if (event_ && !over_)
+        machine_.start();
+    else if (object)
+        g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
 }
 
 void ActivatorEvent::zd_Update(f32 dt) {
@@ -214,15 +214,13 @@ void ActivatorEvent::sessionEnter() {
         }
     }
     if (displayCinematicInterface_)
-        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5))
-            g_AIFunctionTable->MDF_ControlApplySet(m, 1);
+        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5)) g_AIFunctionTable->MDF_ControlApplySet(m, 1);
 }
 
 void ActivatorEvent::sessionExit() {
     // 0x1014DAD0
     if (displayCinematicInterface_)
-        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5))
-            g_AIFunctionTable->MDF_ControlApplySet(m, 0);
+        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5)) g_AIFunctionTable->MDF_ControlApplySet(m, 0);
     const zd_GameFlow* flow = zd_GameFlow::instance();
     if (PlayerManager* pm = PlayerManager::instance()) {
         if (kind_ == 0) {

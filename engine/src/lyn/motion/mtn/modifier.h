@@ -43,7 +43,8 @@ public:
     // scene's objects, k3d::Scene::motionObjects; docs/deviations.md T22): no object, `world` its
     // object's world matrix. Its physics side is made at once and put in the world (as the level's
     // load and init would).
-    static std::unique_ptr<Modifier> level(const big::Library& library, u32 mtnKey, u32 objectKey, const core::Mat4& world);
+    static std::unique_ptr<Modifier> level(const big::Library& library, u32 mtnKey, u32 objectKey,
+                                           const core::Mat4& world);
     std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 
     const File& file() const { return *file_; }

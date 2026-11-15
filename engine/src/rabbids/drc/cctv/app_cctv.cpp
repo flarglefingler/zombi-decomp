@@ -31,7 +31,7 @@ constexpr i32 kWardIds[] = {5, 2, 9, 7, 10, 4, 3, 6};
 constexpr i32 kAreaLevels[] = {1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18};
 constexpr i32 kAreaPictures[] = {13, 12, 2, 4, 5, 16, 17, 10, 2, 3, 0, 15, 11, 8, 9, 18};
 
-template<size_t N>
+template <size_t N>
 void event(const char* name, const std::array<std::string, N>& args) {
     auto* fire = g_FIRe_FIRe_Interface;
     if (!fire) return;
@@ -63,14 +63,13 @@ reflx::zd_Method g_methods[] = {
 
 APP_CCTV::APP_CCTV(const reflx::View& values)
     : DRCApplication(values),
-      clips_{{{"dps_cctv_popup", 1}, {"dps_cctv_picto_all", 1}, {"dps_cctv_picto_ammo", 1},
-              {"dps_cctv_picto_omega", 1}, {"dps_cctv_picto_various", 1}, {"dps_cctv_picto_weapon", 1},
-              {"dps_cctv_arrow_right", 1}, {"dps_cctv_arrow_left", 1}, {"dps_back_workbench", 1},
-              {"dps_cctv_ward_1", 1}, {"dps_cctv_pin_1", 1}, {"dps_cctv_ward_2", 1}, {"dps_cctv_pin_2", 1},
-              {"dps_cctv_ward_3", 1}, {"dps_cctv_pin_3", 1},
-              {"dps_cctv_popup_back", 1}, {"dps_cctv_popup_pin", 1},
-              {"dps_cctv_popup_list_1", 1}, {"dps_cctv_popup_list_2", 1},
-              {"dps_cctv_popup_list_3", 1}, {"dps_cctv_popup_list_4", 1}}} {
+      clips_{{{"dps_cctv_popup", 1},        {"dps_cctv_picto_all", 1},     {"dps_cctv_picto_ammo", 1},
+              {"dps_cctv_picto_omega", 1},  {"dps_cctv_picto_various", 1}, {"dps_cctv_picto_weapon", 1},
+              {"dps_cctv_arrow_right", 1},  {"dps_cctv_arrow_left", 1},    {"dps_back_workbench", 1},
+              {"dps_cctv_ward_1", 1},       {"dps_cctv_pin_1", 1},         {"dps_cctv_ward_2", 1},
+              {"dps_cctv_pin_2", 1},        {"dps_cctv_ward_3", 1},        {"dps_cctv_pin_3", 1},
+              {"dps_cctv_popup_back", 1},   {"dps_cctv_popup_pin", 1},     {"dps_cctv_popup_list_1", 1},
+              {"dps_cctv_popup_list_2", 1}, {"dps_cctv_popup_list_3", 1},  {"dps_cctv_popup_list_4", 1}}} {
     // 0x102230E0: FIRe elements of the app.
     zones_.fill(kNoZone);
     for (size_t i = 0; i < values.arraySize("m_deeLetters"); ++i) {
@@ -161,8 +160,9 @@ void APP_CCTV::wardsRead() {
     const auto* map = manager_ ? manager_->macroMap() : nullptr;
     if (resources && map) {
         for (i32 id : kWardIds) {
-            if (std::any_of(resources->bindings().begin(), resources->bindings().end(),
-                            [id, map](const auto& binding) { return binding.mapId == id && map->visited(binding.area); }))
+            if (std::any_of(resources->bindings().begin(), resources->bindings().end(), [id, map](const auto& binding) {
+                    return binding.mapId == id && map->visited(binding.area);
+                }))
                 wards_.push_back(id);
         }
     }
@@ -209,10 +209,15 @@ void APP_CCTV::screenRefresh() {
     const auto areaName = [this](i32 level) {
         const auto* end = std::end(kAreaLevels);
         const auto* found = std::find(std::begin(kAreaLevels), end, level);
-        return found == end ? std::string("NoName") : StringStruct::textOf(object, 0, 11 + i32(found - kAreaLevels), -1);
+        return found == end ? std::string("NoName")
+                            : StringStruct::textOf(object, 0, 11 + i32(found - kAreaLevels), -1);
     };
-    const std::string wardName = wards_.empty() ? "No HUB" :
-        StringStruct::textOf(object, 0, 1 + i32(std::find(std::begin(kWardIds), std::end(kWardIds), wards_[ward_]) - kWardIds), -1);
+    const std::string wardName =
+        wards_.empty()
+            ? "No HUB"
+            : StringStruct::textOf(
+                  object, 0, 1 + i32(std::find(std::begin(kWardIds), std::end(kWardIds), wards_[ward_]) - kWardIds),
+                  -1);
     const auto scanned = std::count_if(areas_.begin(), areas_.end(), [](const Area& area) { return area.scanned; });
     event<2>("setCurrentWardEvent", {wardName, std::to_string(scanned) + "/" + std::to_string(areas_.size())});
 
@@ -233,8 +238,9 @@ void APP_CCTV::screenRefresh() {
             // 0x10225F80: entries (rather than units of ammo) count toward each category.
             for (const auto& item : resources->items()) {
                 if (item.area != level) continue;
-                const size_t kind = 101 <= item.type && item.type < 111 ? 1 :
-                                    201 <= item.type && item.type < 215 ? 2 : 3;
+                const size_t kind = 101 <= item.type && item.type < 111   ? 1
+                                    : 201 <= item.type && item.type < 215 ? 2
+                                                                          : 3;
                 loot[kind].emplace_back(item.type, item.qty);
             }
             for (const auto& weapon : resources->weapons()) {
@@ -256,7 +262,8 @@ void APP_CCTV::screenRefresh() {
                     APPNotebook::pageOfItem(letter.item, &pageId, &pageKey);
                     if (std::none_of(pages.begin(), pages.end(), [&](const auto& page) {
                             return page.pageId == pageId && page.pageKey == pageKey && page.acquired;
-                        })) ++letters;
+                        }))
+                        ++letters;
                 }
             }
         }
@@ -321,8 +328,7 @@ void APP_CCTV::screenRefresh() {
     clips_[Popup].visibleSet(popup_ >= 0);
     clips_[PopupPin].visibleSet(popup_ >= 0);
     if (popup_ >= 0) clips_[PopupPin].framePlaySet(areas_[size_t(popup_)].level == pin ? 1 : 2, false);
-    for (size_t kind = 0; kind < 4; ++kind)
-        clips_[PopupGuns + kind].visibleSet(popup_ >= 0);
+    for (size_t kind = 0; kind < 4; ++kind) clips_[PopupGuns + kind].visibleSet(popup_ >= 0);
     for (auto& clip : clips_) clip.update(0);
 }
 
@@ -389,22 +395,22 @@ void APP_CCTV::pinToggle(i32 level) {
     screenRefresh();
 }
 
-bool APP_CCTV::pressed(Clip clip) const {
-    return zones_[clip] < kNoZone && controller_->zonePressed(zones_[clip]);
-}
+bool APP_CCTV::pressed(Clip clip) const { return zones_[clip] < kNoZone && controller_->zonePressed(zones_[clip]); }
 
 void APP_CCTV::zd_Update(f32 dt) {
     // 0x10225110, with the close request from 0x10225B80.
     DRCApplication::zd_Update(dt);
     if (!on() || !controller_ || closeAsked_) return;
     iconsUpdate();
-    const bool back = controller_->menuPressed(0x119) ||
-                      g_AIFunctionTable->IO_KeyboardKeyJustPressed(0x1B) != 0 ||
+    const bool back = controller_->menuPressed(0x119) || g_AIFunctionTable->IO_KeyboardKeyJustPressed(0x1B) != 0 ||
                       (manager_ && manager_->buttonReleased(0, 2));
     if (popup_ >= 0) {
-        if (back || pressed(PopupBack)) popupSet(-1);
-        else if (pressed(PopupPin) || controller_->menuPressed(0x101)) pinToggle(areas_[size_t(popup_)].level);
-        else popupListsAnimate();  // 0x10225B6E
+        if (back || pressed(PopupBack))
+            popupSet(-1);
+        else if (pressed(PopupPin) || controller_->menuPressed(0x101))
+            pinToggle(areas_[size_t(popup_)].level);
+        else
+            popupListsAnimate();  // 0x10225B6E
         return;
     }
     if (back) {
@@ -412,8 +418,10 @@ void APP_CCTV::zd_Update(f32 dt) {
         closeAsked_ = true;
         return;
     }
-    if (pressed(Left)) wardMove(-1);
-    else if (pressed(Right)) wardMove(1);
+    if (pressed(Left))
+        wardMove(-1);
+    else if (pressed(Right))
+        wardMove(1);
     // 0x10224550: W/S and A/D enter through the menu stick (0x110) on PC.
     const auto& ai = *g_AIFunctionTable;
     rowMoveTimer_ = ai.MTH_FloatBlend(rowMoveTimer_, 50.0f, dt * 3.0f);

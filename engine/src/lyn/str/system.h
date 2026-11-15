@@ -33,8 +33,7 @@ class System {
 public:
     // 0x517C30 (STR_Display_W, STR_DisplayViewport_W): a numbered entry with `option` as its time (a
     // float's bits); its number, or -1 when the store is full
-    i32 display(std::u16string_view text, std::array<f32, 3> position,
-                u32 viewport, u32 option);
+    i32 display(std::u16string_view text, std::array<f32, 3> position, u32 viewport, u32 option);
     // 0x4AAF70, once a frame before the render (0x63BC00): every entry's expiry flag cleared, and each
     // one in use whose time isn't negative counted down by `dt`, released (and drawn once more) when
     // it goes below 0. Nothing for a `dt` that isn't positive

@@ -161,7 +161,8 @@ bool overlapShapes(const CollisionPair& p) {
         return sphereBox(static_cast<const ShapeSphere&>(*p.shapeB), p.frameB, static_cast<const ShapeBox&>(*p.shapeA),
                          p.frameA);
     if (ta == 3 && tb == 3)  // 0x92A050
-        return boxBox(static_cast<const ShapeBox&>(*p.shapeA), p.frameA, static_cast<const ShapeBox&>(*p.shapeB), p.frameB);
+        return boxBox(static_cast<const ShapeBox&>(*p.shapeA), p.frameA, static_cast<const ShapeBox&>(*p.shapeB),
+                      p.frameB);
     // MPR (0x91ACF0): the box–capsule pair and every pair with a hull, written for the lower type
     // first; the other order swaps the pair into it (0x906B80 for capsule–box, the hull rows'
     // likewise)

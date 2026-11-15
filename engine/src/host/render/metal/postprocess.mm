@@ -20,7 +20,9 @@ void Renderer::Impl::makeNoiseTexture() {
         p = (a << 24) | ((d & a) << 16) | ((a & c) << 8) | (a & b);
     }
     MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
-                                                                                 width:32 height:32 mipmapped:NO];
+                                                                                 width:32
+                                                                                height:32
+                                                                             mipmapped:NO];
     noiseTexture = [device newTextureWithDescriptor:d];
     [noiseTexture replaceRegion:MTLRegionMake2D(0, 0, 32, 32) mipmapLevel:0 withBytes:px.data() bytesPerRow:32 * 4];
 }
@@ -45,7 +47,8 @@ void Renderer::Impl::encodeDownscale(QuadPass& quadPass, id<MTLTexture> source) 
 // as 0x4AC880 does (x 255.5 + 0.5, the low byte: a factor of 1 or more wraps to 0). The inputs are this frame's half-size
 // scene and the last frame's (the downscaler's other buffer: kept only when the last run had the effect, 0x51C460, 0x51C510),
 // this frame's again when there is none.
-void Renderer::Impl::encodeRemanence(id<MTLCommandBuffer> cb, FrameUniforms& fu, const ViewSettings& vs, bool prevKept) {
+void Renderer::Impl::encodeRemanence(id<MTLCommandBuffer> cb, FrameUniforms& fu, const ViewSettings& vs,
+                                     bool prevKept) {
     const u32 view = std::min(viewIndex, 3u);
     __strong id<MTLTexture>& accum = remanenceAccum[view];
     bool created = false;
@@ -149,9 +152,9 @@ void Renderer::Impl::encodeBloom(QuadPass& quadPass, const ViewSettings& vs, Aft
 }
 
 // The post chain, from the lit scene (hdrRT) to the output.
-void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h,
-                                const ViewSettings& vs, FrameUniforms& fu, const core::Mat4& vp, const SceneRefraction& refraction,
-                                FrameStats& stats) {
+void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w,
+                                u32 h, const ViewSettings& vs, FrameUniforms& fu, const core::Mat4& vp,
+                                const SceneRefraction& refraction, FrameStats& stats) {
     // Tone mapping into the post chain's source
     auto quadPass = [&](id<MTLTexture> target, id<MTLRenderPipelineState> pipe, id<MTLTexture> source,
                         const BloomPassUniforms* pass, id<MTLTexture> source2, const char* label) {
@@ -228,14 +231,15 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     // Refraction (slot 3, pass 1: 0x51F0A0): the perturbation texture, when the settings switch
     // the effect on and a refraction draw is in view
     if ((vs.effects & 0x8) && !debug.noRefraction &&
-        encodeRefraction(cb, fu, Frustum(vp), refraction.meshes, refraction.particles, refraction.particleVertices, stats)) {
+        encodeRefraction(cb, fu, Frustum(vp), refraction.meshes, refraction.particles, refraction.particleVertices,
+                         stats)) {
         fu.refraction[0] = 1;
         fu.refraction[1] = (vs.refractionFlags & 2) ? 1.0f : 0.0f;  // REFRACTION_MASK
     }
     // Chromatic aberration is its own last pass (0x522120) unless nothing else runs.
-    const bool mainEffects = fu.zoomBlur[0] > 0 || fu.bloom[0] > 0 || fu.dof[0] > 0 || fu.post[3] > 0 || fu.post[0] != 1.0f ||
-                             fu.post[1] != 0.0f || fu.vignette[3] > 0 || fu.fullscreen[3] > 0 || fu.refraction[0] > 0 ||
-                             fu.postExtra[1] > 0;
+    const bool mainEffects = fu.zoomBlur[0] > 0 || fu.bloom[0] > 0 || fu.dof[0] > 0 || fu.post[3] > 0 ||
+                             fu.post[0] != 1.0f || fu.post[1] != 0.0f || fu.vignette[3] > 0 || fu.fullscreen[3] > 0 ||
+                             fu.refraction[0] > 0 || fu.postExtra[1] > 0;
     const bool chromaticPassOn = fu.chromatic[3] > 0 && mainEffects;
     if (chromaticPassOn) fu.chromatic[2] = 1.0f;
 

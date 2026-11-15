@@ -15,22 +15,45 @@ namespace rabbids {
 i32 Inventory::ammunitionTypeOf(i32 weaponType) {
     // 0x10053670
     switch (weaponType) {
-        case 1: case 0xE: return 0x65;
-        case 2: case 0xF: case 0x10: return 0x66;
-        case 3: case 0x54: return 0x67;
-        case 4: return 0x68;
-        case 10: return 0x6E;
-        case 0xB: case 0xC: return 0x6A;
-        case 0xD: return 0x6C;
-        case 0x11: case 0x12: return 0x6D;
-        case 0x13: case 0x14: return 0x6B;
-        case 0x51: return 0x51;
-        case 0x52: return 0x52;
-        case 0x53: return 0x53;
-        case 0x55: return 0x55;
-        case 0x12E: return 0x12E;
-        case 0x12F: return 0x12F;
-        default: return -1;
+        case 1:
+        case 0xE:
+            return 0x65;
+        case 2:
+        case 0xF:
+        case 0x10:
+            return 0x66;
+        case 3:
+        case 0x54:
+            return 0x67;
+        case 4:
+            return 0x68;
+        case 10:
+            return 0x6E;
+        case 0xB:
+        case 0xC:
+            return 0x6A;
+        case 0xD:
+            return 0x6C;
+        case 0x11:
+        case 0x12:
+            return 0x6D;
+        case 0x13:
+        case 0x14:
+            return 0x6B;
+        case 0x51:
+            return 0x51;
+        case 0x52:
+            return 0x52;
+        case 0x53:
+            return 0x53;
+        case 0x55:
+            return 0x55;
+        case 0x12E:
+            return 0x12E;
+        case 0x12F:
+            return 0x12F;
+        default:
+            return -1;
     }
 }
 
@@ -53,9 +76,9 @@ zd_PickableValues pickableValues(zd_OBJ* model) {
         if (!m) break;
         const char* c = g_ai_EngineInterface->zd_ModelClassNameGet(m);
         // 0x100D9000 accepts PickableObject subclasses (the mine is AI_Trap's subclass).
-        if (!c || (std::string_view(c) != PickableObject::kClassName &&
-                   std::string_view(c) != "rabbids::AI_Trap" &&
-                   std::string_view(c) != "rabbids::AI_MineTrap")) continue;
+        if (!c || (std::string_view(c) != PickableObject::kClassName && std::string_view(c) != "rabbids::AI_Trap" &&
+                   std::string_view(c) != "rabbids::AI_MineTrap"))
+            continue;
         g_ai_EngineInterface->zd_ModelValuesRead(
             m,
             [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
@@ -90,7 +113,8 @@ bool weaponCapacity(u32 weaponKey, const zd_Player* gp, i32* out) {
         if (!c) continue;
         const std::string_view name(c);
         if (name != "rabbids::Weapon_Entity" && name != "rabbids::Weapon_Entity_HandToHand" &&
-            name != "rabbids::Weapon_Entity_Disposable") continue;
+            name != "rabbids::Weapon_Entity_Disposable")
+            continue;
         zd_WeaponStats s;
         if (!g_ai_EngineInterface->zd_ModelValuesRead(
                 m,

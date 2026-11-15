@@ -57,7 +57,8 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
     if (items.empty()) return false;
 
     for (const DrawItem* d : items)
-        postProcessMaskBits = k3d::MaterialLayer::maskViewBits(d->material->postProcessMask->classData, postProcessMaskBits, true);
+        postProcessMaskBits =
+            k3d::MaterialLayer::maskViewBits(d->material->postProcessMask->classData, postProcessMaskBits, true);
     const u32 bits = postProcessMaskBits;  // (| post+0x3D0, which the chain clears after each run)
 
     u32 use = 0, left = 0;
@@ -83,10 +84,11 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
         }
     }
     if (std::getenv("ZD_LOG_VIEW"))
-        LOG_INFO("post-process mask: %zu items, view bits %02X, defaults remap %.2f box blur %.2f fullscreen %.2f (flags %u), "
-                 "effects read it %04X, left out %04X",
-                 items.size(), bits, vs.remapMaskDefault, vs.boxBlurMaskDefault, vs.fullscreenMaskDefault, vs.fullscreenFlags,
-                 use, left);
+        LOG_INFO(
+            "post-process mask: %zu items, view bits %02X, defaults remap %.2f box blur %.2f fullscreen %.2f (flags %u), "
+            "effects read it %04X, left out %04X",
+            items.size(), bits, vs.remapMaskDefault, vs.boxBlurMaskDefault, vs.fullscreenMaskDefault,
+            vs.fullscreenFlags, use, left);
     if (use == 0) return false;
 
     const u32 mw = u32(depthRT.width), mh = u32(depthRT.height);
@@ -104,8 +106,8 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
     MTLRenderPassDescriptor* rp = [MTLRenderPassDescriptor renderPassDescriptor];
     rp.colorAttachments[0].texture = postProcessMaskRT;
     rp.colorAttachments[0].loadAction = MTLLoadActionClear;
-    rp.colorAttachments[0].clearColor =
-        MTLClearColorMake(channel(vs.remapMaskDefault), channel(vs.boxBlurMaskDefault), channel(vs.fullscreenMaskDefault), 0);
+    rp.colorAttachments[0].clearColor = MTLClearColorMake(channel(vs.remapMaskDefault), channel(vs.boxBlurMaskDefault),
+                                                          channel(vs.fullscreenMaskDefault), 0);
     rp.colorAttachments[0].storeAction = MTLStoreActionStore;
     rp.depthAttachment.texture = depthRT;
     rp.depthAttachment.loadAction = MTLLoadActionLoad;
@@ -121,7 +123,8 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
         std::copy(std::begin(d->uniforms.model), std::end(d->uniforms.model), u.model);
         worldViewProj(d->uniforms.model, u.modelViewProj);
         std::copy(std::begin(m.draw.params), std::end(m.draw.params), u.params);
-        [enc setRenderPipelineState:postProcessMaskDraw[d->palette ? 1 : 0][m.draw.destColorBlend ? 16 : m.draw.writeBits]];
+        [enc setRenderPipelineState:postProcessMaskDraw[d->palette ? 1 : 0]
+                                                       [m.draw.destColorBlend ? 16 : m.draw.writeBits]];
         [enc setVertexBytes:&u length:sizeof(u) atIndex:2];
         [enc setFragmentTexture:m.texture atIndex:0];
         if (d->palette) {

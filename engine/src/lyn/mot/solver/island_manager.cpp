@@ -16,7 +16,8 @@ namespace {
 int compareRows(const void* x, const void* y) {
     const Island* a = *static_cast<Island* const*>(x);
     const Island* b = *static_cast<Island* const*>(y);
-    return int(((u32(b->constraints.size()) - u32(a->constraints.size())) - u32(a->pairs.size())) + u32(b->pairs.size()));
+    return int(((u32(b->constraints.size()) - u32(a->constraints.size())) - u32(a->pairs.size())) +
+               u32(b->pairs.size()));
 }
 
 }  // namespace
@@ -346,8 +347,10 @@ void IslandManager::solve(f32 h) {
             solveIsland(*island, h, desc_);
             continue;
         }
-        if (island->bodies.size() != 1 || !island->bodies[0]->keyframed()) island->integrateVelocities(h, desc_.gravity);
-        island->finish(h, desc_.deactivation, desc_.sleepDuration, desc_.sleepLinearVelocity, desc_.sleepAngularVelocity);
+        if (island->bodies.size() != 1 || !island->bodies[0]->keyframed())
+            island->integrateVelocities(h, desc_.gravity);
+        island->finish(h, desc_.deactivation, desc_.sleepDuration, desc_.sleepLinearVelocity,
+                       desc_.sleepAngularVelocity);
     }
     collectSleeping();
 }

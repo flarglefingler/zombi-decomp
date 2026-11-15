@@ -294,9 +294,7 @@ void DRCManager::carouselSwitch() {
     slide_ = ai.MTH_FloatMax(slide_, 0.0f);
     if (slide_ <= 1.0f) {
         i32 frame = 0;
-        const auto title = [&](i32 type) {
-            carouselIconsSend(neighbours_, carouselTitle(type));
-        };
+        const auto title = [&](i32 type) { carouselIconsSend(neighbours_, carouselTitle(type)); };
         switch (switching_) {
             case 1:
                 frame = truncated(slide_ * 50.0f + 1.0f);
@@ -336,7 +334,8 @@ void DRCManager::carouselSwitch() {
                     titleNext_ = false;
                 }
                 break;
-            default: break;
+            default:
+                break;
         }
         if (fire) fire->movieElementGotoFrame(kPlayer, carouselEl_, frame, false);
         return;
@@ -344,11 +343,20 @@ void DRCManager::carouselSwitch() {
     // Past 1: the asked (and current) one moved, the switch over, the strip's middle next
     slide_ = ai.MTH_FloatMin(slide_, 1.0f);
     switch (switching_) {
-        case 1: carouselLeft(1); break;
-        case 2: carouselLeft(2); break;
-        case -2: carouselRight(2); break;
-        case -1: carouselRight(1); break;
-        default: break;
+        case 1:
+            carouselLeft(1);
+            break;
+        case 2:
+            carouselLeft(2);
+            break;
+        case -2:
+            carouselRight(2);
+            break;
+        case -1:
+            carouselRight(1);
+            break;
+        default:
+            break;
     }
     const i32 asked = asked_;
     switching_ = 0;

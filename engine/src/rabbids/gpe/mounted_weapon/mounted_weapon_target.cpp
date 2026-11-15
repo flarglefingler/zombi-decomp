@@ -28,8 +28,10 @@ bool MountedWeapon::targetHit() const {
     if (target) {
         zd_OBJ* hit = result->zd_HitGet(0)->zd_ObjectGet();
         if (BunnyPuppet* puppet = instanceOf<BunnyPuppet>(hit)) {
-            if (puppet->category(6)) target = false;
-            else if (Actor* actor = dynamic_cast<Actor*>(puppet->entity())) target = actor->health() > 0;
+            if (puppet->category(6))
+                target = false;
+            else if (Actor* actor = dynamic_cast<Actor*>(puppet->entity()))
+                target = actor->health() > 0;
         }
         if (target)
             if (GPE_Raven* raven = instanceOf<GPE_Raven>(hit)) target = !raven->dead();

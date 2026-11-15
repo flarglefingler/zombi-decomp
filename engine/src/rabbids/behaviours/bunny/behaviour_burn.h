@@ -21,7 +21,10 @@ private:
 class zd_BehaviourBurnDeath final : public zd_BehaviourHit {
 public:
     i32 id() const override { return 0xB; }
-    void initBurn(const zd_Paf& paf) { paf_ = paf; kill_ = true; }
+    void initBurn(const zd_Paf& paf) {
+        paf_ = paf;
+        kill_ = true;
+    }
     void enter(bool resumed) override;
     void exit(bool aborted) override;
 };

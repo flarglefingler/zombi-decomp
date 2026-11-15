@@ -116,7 +116,8 @@ int motionMeshCheck(const char* path) {
                 return 2;
             }
             if (m.data->triangles().size() != kept && ++keptDiffer <= 10)
-                std::fprintf(stderr, "mesh %u: the exe kept %u triangles, the engine %zu\n", id, kept, m.data->triangles().size());
+                std::fprintf(stderr, "mesh %u: the exe kept %u triangles, the engine %zu\n", id, kept,
+                             m.data->triangles().size());
             meshes[id] = std::move(m);
             ++meshesRead;
         } else if (kind == "S" || kind == "B") {
@@ -137,7 +138,8 @@ int motionMeshCheck(const char* path) {
             if (sphereLine)
                 shape = std::make_unique<mot::ShapeSphere>(asFloat(g[2][0]));
             else
-                shape = std::make_unique<mot::ShapeBox>(core::Vec3{asFloat(g[2][0]), asFloat(g[2][1]), asFloat(g[2][2])});
+                shape =
+                    std::make_unique<mot::ShapeBox>(core::Vec3{asFloat(g[2][0]), asFloat(g[2][1]), asFloat(g[2][2])});
             shape->material = &material;
             mot::CollisionPair pair;
             pair.frameA = readFrame(g[0], 2);
@@ -156,8 +158,9 @@ int motionMeshCheck(const char* path) {
                 boxHits += expectedQuery;
             }
             if ((query != expectedQuery || zone != expectedZone) && ++failures <= 10)
-                std::fprintf(stderr, "mesh %s, line %d: exe vt+8 %d vt+4 %d, engine %d %d\n", sphereLine ? "sphere" : "box",
-                             lineNo, int(expectedQuery), int(expectedZone), int(query), int(zone));
+                std::fprintf(stderr, "mesh %s, line %d: exe vt+8 %d vt+4 %d, engine %d %d\n",
+                             sphereLine ? "sphere" : "box", lineNo, int(expectedQuery), int(expectedZone), int(query),
+                             int(zone));
         } else if (kind == "R") {
             // R <id> <size 3> <minimum 3> <nodes> | <the nodes' bytes 0..6 and 8..11, 22 hex digits each>
             auto it = meshes.find(u32(std::stoul(g[0][1])));
@@ -177,19 +180,21 @@ int motionMeshCheck(const char* path) {
                 for (size_t i = 0; ok && i < g[1].size(); i++) {
                     const mot::MeshTreeNode& n = tree->nodes()[i];
                     char hex[24];
-                    std::snprintf(hex, sizeof hex, "%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X", n.low[0], n.low[1], n.low[2],
-                                  n.flags, n.high[0], n.high[1], n.high[2], n.child[0] & 0xFF, n.child[0] >> 8, n.child[1] & 0xFF,
-                                  n.child[1] >> 8);
+                    std::snprintf(hex, sizeof hex, "%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X", n.low[0], n.low[1],
+                                  n.low[2], n.flags, n.high[0], n.high[1], n.high[2], n.child[0] & 0xFF,
+                                  n.child[0] >> 8, n.child[1] & 0xFF, n.child[1] >> 8);
                     if (g[1][i] != hex) {
                         ok = false;
                         if (++failures <= 10)
-                            std::fprintf(stderr, "tree line %d: node %zu, exe %s engine %s\n", lineNo, i, g[1][i].c_str(), hex);
+                            std::fprintf(stderr, "tree line %d: node %zu, exe %s engine %s\n", lineNo, i,
+                                         g[1][i].c_str(), hex);
                     }
                 }
             }
             if (!ok) {
                 ++treesDiffer;
-                if (++failures <= 10) std::fprintf(stderr, "tree line %d: the tree (its bounds, its nodes) differs\n", lineNo);
+                if (++failures <= 10)
+                    std::fprintf(stderr, "tree line %d: the tree (its bounds, its nodes) differs\n", lineNo);
             }
         } else if (kind == "Q") {
             // Q <id> <box 6 words> <limit> | <count> <triangle indices>
@@ -210,7 +215,8 @@ int motionMeshCheck(const char* path) {
             if (!ok) {
                 ++queriesDiffer;
                 if (++failures <= 10)
-                    std::fprintf(stderr, "tree query, line %d: exe %s triangles, engine %zu\n", lineNo, g[1][0].c_str(), got.size());
+                    std::fprintf(stderr, "tree query, line %d: exe %s triangles, engine %zu\n", lineNo, g[1][0].c_str(),
+                                 got.size());
             }
         } else if (kind == "W") {
             // W <id> <origin 3> <direction 3> <length> <extents 3> <scale 3> <limit> | <count> <triangle indices>
@@ -220,7 +226,9 @@ int motionMeshCheck(const char* path) {
                 return 2;
             }
             const mot::MeshTree* tree = it->second.data->tree();
-            auto v3 = [&](size_t i) { return core::Vec3{asFloat(g[0][i]), asFloat(g[0][i + 1]), asFloat(g[0][i + 2])}; };
+            auto v3 = [&](size_t i) {
+                return core::Vec3{asFloat(g[0][i]), asFloat(g[0][i + 1]), asFloat(g[0][i + 2])};
+            };
             const u32 limit = u32(std::stoul(g[0][15]));
             std::vector<u16> got(limit + 1);
             got.resize(tree ? tree->querySegment(v3(2), v3(5), asFloat(g[0][8]), v3(9), v3(12), limit, got.data()) : 0);
@@ -230,7 +238,8 @@ int motionMeshCheck(const char* path) {
             if (!ok) {
                 ++segmentsDiffer;
                 if (++failures <= 10)
-                    std::fprintf(stderr, "segment query, line %d: exe %s triangles, engine %zu\n", lineNo, g[1][0].c_str(), got.size());
+                    std::fprintf(stderr, "segment query, line %d: exe %s triangles, engine %zu\n", lineNo,
+                                 g[1][0].c_str(), got.size());
             }
         } else {
             std::fprintf(stderr, "motion mesh: unknown line %d\n", lineNo);
@@ -240,8 +249,8 @@ int motionMeshCheck(const char* path) {
     failures += keptDiffer;
     std::printf("mesh: %d meshes (%d differ in the triangles kept), %d trees (%d differ), %d box queries (%d differ), "
                 "%d segment queries (%d differ), %d sphere and %d box cases (%d and %d overlapping), %d differ%s\n",
-                meshesRead, keptDiffer, trees, treesDiffer, queries, queriesDiffer, segments, segmentsDiffer, spheres, boxes,
-                sphereHits, boxHits, failures, failures ? " FAIL" : " ok");
+                meshesRead, keptDiffer, trees, treesDiffer, queries, queriesDiffer, segments, segmentsDiffer, spheres,
+                boxes, sphereHits, boxHits, failures, failures ? " FAIL" : " ok");
     return failures ? 1 : 0;
 }
 

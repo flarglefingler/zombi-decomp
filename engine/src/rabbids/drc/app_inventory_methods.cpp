@@ -74,10 +74,8 @@ i32 inventorySetNaked(ai::Model* instance, const reflx::zd_MethodParams* p) {
 }
 
 reflx::zd_Method g_methods[] = {
-    {"Exec_InventorySetNaked", 0, 0, &inventorySetNaked},
-    {"Test_IsItemInInventory", 0, 0, &isItemInInventory},
-    {"Test_LetterOfDee_JustPicked", 0, 0, &letterOfDeeJustPicked},
-    {"Test_HasWeaponInHand", 0, 0, &hasWeaponInHand},
+    {"Exec_InventorySetNaked", 0, 0, &inventorySetNaked},          {"Test_IsItemInInventory", 0, 0, &isItemInInventory},
+    {"Test_LetterOfDee_JustPicked", 0, 0, &letterOfDeeJustPicked}, {"Test_HasWeaponInHand", 0, 0, &hasWeaponInHand},
     {"Test_HasObjectInHolsters", 0, 0, &hasObjectInHolsters},
 };
 

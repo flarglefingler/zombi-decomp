@@ -156,9 +156,9 @@ int motionPairsCheck(const char* file) {
         const u32 n = mot::collideShapes(pair, got.data(), mot::kMaxContacts);
         bool ok = n == expected;
         for (u32 c = 0; ok && c < n; c++) {
-            const u32 want[12] = {asBits(t[i + 12 * c + 0]), asBits(t[i + 12 * c + 1]), asBits(t[i + 12 * c + 2]),
-                                  asBits(t[i + 12 * c + 3]), asBits(t[i + 12 * c + 4]), asBits(t[i + 12 * c + 5]),
-                                  asBits(t[i + 12 * c + 6]), asBits(t[i + 12 * c + 7]), asBits(t[i + 12 * c + 8]),
+            const u32 want[12] = {asBits(t[i + 12 * c + 0]), asBits(t[i + 12 * c + 1]),  asBits(t[i + 12 * c + 2]),
+                                  asBits(t[i + 12 * c + 3]), asBits(t[i + 12 * c + 4]),  asBits(t[i + 12 * c + 5]),
+                                  asBits(t[i + 12 * c + 6]), asBits(t[i + 12 * c + 7]),  asBits(t[i + 12 * c + 8]),
                                   asBits(t[i + 12 * c + 9]), asBits(t[i + 12 * c + 10]), asBits(t[i + 12 * c + 11])};
             const mot::Contact& k = got[c];
             const u32 have[12] = {bitsOf(k.normal.x), bitsOf(k.normal.y), bitsOf(k.normal.z), bitsOf(k.separation),
@@ -169,8 +169,8 @@ int motionPairsCheck(const char* file) {
                 // normal that is not a number as it computes it, so compare bits throughout
                 if (want[f] != have[f]) {
                     ok = false;
-                    std::printf("  %s case %zu contact %u field %d: exe %08X engine %08X\n", name.c_str(), cases, c, f, want[f],
-                                have[f]);
+                    std::printf("  %s case %zu contact %u field %d: exe %08X engine %08X\n", name.c_str(), cases, c, f,
+                                want[f], have[f]);
                     break;
                 }
             }
@@ -181,8 +181,9 @@ int motionPairsCheck(const char* file) {
         const size_t kind = name == "ss" ? 0 : name == "sc" ? 1 : 2;
         perRoutine[kind]++;
     }
-    std::printf("motion pairs: %zu cases (sphere-sphere %zu, sphere-capsule %zu, capsule-capsule %zu), %zu contacts, %zu failures\n",
-                cases, perRoutine[0], perRoutine[1], perRoutine[2], contactCount, failures);
+    std::printf(
+        "motion pairs: %zu cases (sphere-sphere %zu, sphere-capsule %zu, capsule-capsule %zu), %zu contacts, %zu failures\n",
+        cases, perRoutine[0], perRoutine[1], perRoutine[2], contactCount, failures);
     return failures ? 1 : 0;
 }
 

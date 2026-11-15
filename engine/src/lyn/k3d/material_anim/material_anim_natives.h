@@ -7,7 +7,9 @@
 // gamecode holds (its address; 0 none). The sets go through the render list (k3d/material_anim/material_anim_commands.h),
 // the gets read at once. Argument types are the DLL's pushes (docs/formats/material.md, Material
 // animation instances).
-namespace scr { class Registry; }
+namespace scr {
+class Registry;
+}
 
 namespace k3d {
 

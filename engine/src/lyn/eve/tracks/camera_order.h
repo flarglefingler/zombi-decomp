@@ -4,8 +4,12 @@
 
 #include "eve/tracks/track.h"
 
-namespace obj { class GameObject; }
-namespace res { class Resource; }
+namespace obj {
+class GameObject;
+}
+namespace res {
+class Resource;
+}
 
 // Type 12, a camera order (0x8458A0 selects 0x845900 for the shipped type-1 orders): the bound
 // camera's transform and focal. A nested CINA's camera tracks use the same serializer (cina.h).

@@ -11,8 +11,8 @@ void navigationListing(navigation::Implementation& navigation, u32 frame, f32 dt
         if (mesh->actorId() == -1 || mesh->triangleCount() == 0) continue;
         const core::Mat4 transform = mesh->frame();
         const pilot::Triangle& triangle = *mesh->triangle(0);
-        const pilot::Vec4 centre = (mesh->vertex(triangle.v[0]) + mesh->vertex(triangle.v[1]) +
-                                    mesh->vertex(triangle.v[2])) * (1.0f / 3.0f);
+        const pilot::Vec4 centre =
+            (mesh->vertex(triangle.v[0]) + mesh->vertex(triangle.v[1]) + mesh->vertex(triangle.v[2])) * (1.0f / 3.0f);
         pilot::PathEndpoint endpoint;
         endpoint.pos = mesh->toWorld(centre);
         endpoint.dir = mesh->directionToWorld({0, 0, -1, 0});
@@ -21,9 +21,9 @@ void navigationListing(navigation::Implementation& navigation, u32 frame, f32 dt
         const bool hit = mesh->locate(endpoint, &projected, false);
         const core::Vec3 p = projected.pos.xyz();
         std::printf("%6u %7.3f nav actor %d mesh %016llX layer %u kind %d frame %.4f,%.4f,%.4f "
-                    "project %d at %.4f,%.4f,%.4f\n", frame, frame * dt, mesh->actorId(),
-                    (unsigned long long)mesh->id(), mesh->layer(), mesh->kind(), transform.at(0, 3),
-                    transform.at(1, 3), transform.at(2, 3), int(hit), p.x, p.y, p.z);
+                    "project %d at %.4f,%.4f,%.4f\n",
+                    frame, frame * dt, mesh->actorId(), (unsigned long long)mesh->id(), mesh->layer(), mesh->kind(),
+                    transform.at(0, 3), transform.at(1, 3), transform.at(2, 3), int(hit), p.x, p.y, p.z);
         if (!hit) continue;
         // A short path entirely on this triangle exercises the live ABI point conversion too.
         const core::Vec3 from = mesh->toWorld(centre).xyz();
@@ -39,9 +39,9 @@ void navigationListing(navigation::Implementation& navigation, u32 frame, f32 dt
         if (path->zd_PointFirst(&point)) {
             do {
                 std::printf("%6u %7.3f nav actor path %d result %d point %u at %.4f,%.4f,%.4f "
-                            "up %.4f,%.4f,%.4f noactor %d\n", frame, frame * dt, mesh->actorId(), result,
-                            count++, point.pos.x, point.pos.y, point.pos.z, point.up.x, point.up.y, point.up.z,
-                            point.noActor);
+                            "up %.4f,%.4f,%.4f noactor %d\n",
+                            frame, frame * dt, mesh->actorId(), result, count++, point.pos.x, point.pos.y, point.pos.z,
+                            point.up.x, point.up.y, point.up.z, point.noActor);
             } while (path->zd_PointNext(&point));
         }
         path->zd_Release();

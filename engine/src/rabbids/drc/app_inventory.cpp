@@ -190,8 +190,10 @@ void AppInventory::activeSet(bool on) {
         // 0x101FA320(0) does with the application on (docs/gameplay/loot.md 10)
         if (looting_ && lootRef_) {
             loot_trace::line("inventory goes off while looting: %s",
-                             lootStallGuard() ? "ZD_LOOT_STALL_GUARD closes the container" : "the container stays "
-                             "open, the player's use waits for a close nobody makes (known bug 257)");
+                             lootStallGuard()
+                                 ? "ZD_LOOT_STALL_GUARD closes the container"
+                                 : "the container stays "
+                                   "open, the player's use waits for a close nobody makes (known bug 257)");
             if (lootStallGuard()) lootEndAs(true);
         }
         looting_ = false;
@@ -203,9 +205,12 @@ void AppInventory::activeSet(bool on) {
 
 void AppInventory::slotsInUseSet(i32 type) {
     // 0x101F9E80
-    if (type == 0x214) nbSlot_ = nbSlotBackpack_[0];
-    else if (type == 0x215) nbSlot_ = nbSlotBackpack_[1];
-    else if (type == 0x216) nbSlot_ = nbSlotBackpack_[2];
+    if (type == 0x214)
+        nbSlot_ = nbSlotBackpack_[0];
+    else if (type == 0x215)
+        nbSlot_ = nbSlotBackpack_[1];
+    else if (type == 0x216)
+        nbSlot_ = nbSlotBackpack_[2];
 }
 
 bool AppInventory::backpack() {
@@ -289,17 +294,47 @@ i32 AppInventory::countOf(i32 type) const {
         return notebook && notebook->letterAcquired(type) ? 1 : 0;
     }
     switch (type) {
-        case 0x1C3: case 0x1C4: case 0x1C5: case 0x1C6: case 0x1C7: case 0x1C8: case 0x1F8: case 0x1F9:
-        case 0x1FA: case 0x1FB: case 0x1FD: case 0x1FF: case 0x200: case 0x203: case 0x204: case 0x205:
-        case 0x206: case 0x208: case 0x209: case 0x20A: case 0x20B: case 0x20C: case 0x20D: case 0x20E:
-        case 0x20F: case 0x210: case 0x211: case 0x212: case 0x213: case 0x214: case 0x215: case 0x216:
-        case 0x217: case 0x218: {
+        case 0x1C3:
+        case 0x1C4:
+        case 0x1C5:
+        case 0x1C6:
+        case 0x1C7:
+        case 0x1C8:
+        case 0x1F8:
+        case 0x1F9:
+        case 0x1FA:
+        case 0x1FB:
+        case 0x1FD:
+        case 0x1FF:
+        case 0x200:
+        case 0x203:
+        case 0x204:
+        case 0x205:
+        case 0x206:
+        case 0x208:
+        case 0x209:
+        case 0x20A:
+        case 0x20B:
+        case 0x20C:
+        case 0x20D:
+        case 0x20E:
+        case 0x20F:
+        case 0x210:
+        case 0x211:
+        case 0x212:
+        case 0x213:
+        case 0x214:
+        case 0x215:
+        case 0x216:
+        case 0x217:
+        case 0x218: {
             if (naked_) return 0;
             const DRCManager* drc = DRCManager::instance();
             const APPQuestItems* q = drc ? drc->questItems() : nullptr;
             return q ? q->count(type) : 0;
         }
-        default: break;
+        default:
+            break;
     }
     if (type == -1) return 0;
     i32 n = 0;
@@ -312,7 +347,8 @@ i32 AppInventory::countOf(i32 type) const {
 
 i32 AppInventory::currentCount() {
     // 0x101F7030
-    if (currentSlot_ != -1 && slots_[size_t(currentSlot_)].type == currentType_) return slots_[size_t(currentSlot_)].count;
+    if (currentSlot_ != -1 && slots_[size_t(currentSlot_)].type == currentType_)
+        return slots_[size_t(currentSlot_)].count;
     if (currentType_ != -1) {
         const i32 s = findSlot(currentType_, forward_);
         if (s != -1) {
@@ -405,11 +441,20 @@ std::vector<i32> AppInventory::skipped() const {
     for (i32 i = 0; i < nbSlot_ + nbHolster_; i++) {
         bool* seen = nullptr;
         switch (slots_[size_t(i)].type) {
-            case 0x12F: seen = &seen12F; break;
-            case 0x51: seen = &seen51; break;
-            case 0x52: seen = &seen52; break;
-            case 0x55: seen = &seen55; break;
-            default: break;
+            case 0x12F:
+                seen = &seen12F;
+                break;
+            case 0x51:
+                seen = &seen51;
+                break;
+            case 0x52:
+                seen = &seen52;
+                break;
+            case 0x55:
+                seen = &seen55;
+                break;
+            default:
+                break;
         }
         if (!seen) continue;
         if (*seen)
@@ -515,12 +560,43 @@ i32 AppInventory::firstWeaponSlot() const {
 bool AppInventory::questItem(i32 t) {
     // 0x101F8530
     switch (t) {
-        case 0x1C3: case 0x1C4: case 0x1C5: case 0x1C6: case 0x1C7: case 0x1C8: case 0x1F8: case 0x1F9:
-        case 0x1FA: case 0x1FB: case 0x1FD: case 0x1FF: case 0x200: case 0x203: case 0x204: case 0x205:
-        case 0x206: case 0x208: case 0x209: case 0x20A: case 0x20B: case 0x20C: case 0x20D: case 0x20E:
-        case 0x20F: case 0x210: case 0x211: case 0x212: case 0x213: case 0x214: case 0x215: case 0x216:
-        case 0x217: case 0x218: return true;
-        default: return false;
+        case 0x1C3:
+        case 0x1C4:
+        case 0x1C5:
+        case 0x1C6:
+        case 0x1C7:
+        case 0x1C8:
+        case 0x1F8:
+        case 0x1F9:
+        case 0x1FA:
+        case 0x1FB:
+        case 0x1FD:
+        case 0x1FF:
+        case 0x200:
+        case 0x203:
+        case 0x204:
+        case 0x205:
+        case 0x206:
+        case 0x208:
+        case 0x209:
+        case 0x20A:
+        case 0x20B:
+        case 0x20C:
+        case 0x20D:
+        case 0x20E:
+        case 0x20F:
+        case 0x210:
+        case 0x211:
+        case 0x212:
+        case 0x213:
+        case 0x214:
+        case 0x215:
+        case 0x216:
+        case 0x217:
+        case 0x218:
+            return true;
+        default:
+            return false;
     }
 }
 

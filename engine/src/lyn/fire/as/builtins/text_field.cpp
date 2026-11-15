@@ -64,9 +64,9 @@ TextField* fieldOf(const Value& thisVal) {
 }  // namespace
 
 bool isTextFieldProperty(const std::string& n) {
-    static const char* kNames[] = {"text",   "htmlText", "html",       "autoSize",  "wordWrap",   "multiline", "textWidth",
-                                   "textHeight", "textColor", "length", "scroll",   "maxscroll", "bottomScroll", "hscroll",
-                                   "maxhscroll", "embedFonts", "type", "styleSheet"};
+    static const char* kNames[] = {"text",         "htmlText",   "html",       "autoSize",   "wordWrap", "multiline",
+                                   "textWidth",    "textHeight", "textColor",  "length",     "scroll",   "maxscroll",
+                                   "bottomScroll", "hscroll",    "maxhscroll", "embedFonts", "type",     "styleSheet"};
     for (const char* k : kNames)
         if (n == k) return true;
     return false;
@@ -126,7 +126,10 @@ bool setTextFieldProperty(Runtime& rt, TextField& f, const std::string& n, const
         } else {
             std::string s = rt.toString(v);
             for (char& c : s) c = char(std::tolower(u8(c)));
-            a = s == "left" ? TextField::kLeft : s == "center" ? TextField::kCenter : s == "right" ? TextField::kRight : TextField::kNone;
+            a = s == "left"     ? TextField::kLeft
+                : s == "center" ? TextField::kCenter
+                : s == "right"  ? TextField::kRight
+                                : TextField::kNone;
         }
         f.setAutoSize(a);
     } else if (n == "wordWrap") {
@@ -219,7 +222,8 @@ void installTextFieldClass(Runtime& rt, Object* global) {
         if (f && fmt) f->setNewFormat(formatOf(rt, fmt));
         return Value();
     });
-    for (const char* name : {"replaceText", "getLineMetrics", "getCharIndex", "getCharPos", "deleteText", "insertText", "getCharLine"}) {
+    for (const char* name :
+         {"replaceText", "getLineMetrics", "getCharIndex", "getCharPos", "deleteText", "insertText", "getCharLine"}) {
         const std::string n = name;
         rt.defineMethod(proto, name, [n](Runtime& rt, const Value&, Args) -> Value {
             rt.error("TextField.%s isn't implemented", n.c_str());
@@ -228,7 +232,8 @@ void installTextFieldClass(Runtime& rt, Object* global) {
     }
     // TextField.StyleSheet: the credits supply their CSS through setStyle; 0xB1B230 consumes it.
     Object* sheetProto = rt.makeObject();
-    NativeFunction* sheet = rt.makeNative(nullptr, [](Runtime& rt, const Value& thisVal, Args) -> Value { return thisVal; }, sheetProto);
+    NativeFunction* sheet =
+        rt.makeNative(nullptr, [](Runtime& rt, const Value& thisVal, Args) -> Value { return thisVal; }, sheetProto);
     ctor->define("StyleSheet", Value(static_cast<Object*>(sheet)), kDontEnum);
     rt.defineMethod(sheetProto, "setStyle", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         if (Object* o = thisVal.object()) o->set(rt, "__zd_style_" + rt.toString(arg(args, 0)), arg(args, 1));

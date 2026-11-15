@@ -105,7 +105,8 @@ void PhysicsBody::updateRepulsiveZone() {
         const Vec3 u = {vr.x * ke, vr.y * ke, vr.z * ke};
         // ... when the body is slower along it: the difference, × the movement influence
         if (lr > (vb.x * u.x + vb.y * u.y) + vb.z * u.z)
-            m = {(vr.x - vb.x) * repulsive.movement, (vr.y - vb.y) * repulsive.movement, (vr.z - vb.z) * repulsive.movement};
+            m = {(vr.x - vb.x) * repulsive.movement, (vr.y - vb.y) * repulsive.movement,
+                 (vr.z - vb.z) * repulsive.movement};
         const Vec3 imp = {cvec.x + m.x, cvec.y + m.y, cvec.z + m.z};
         // The impulse: × the body's mass (vt+0x44), × the strength, × the body's sensibility (+0x90)
         const f32 mass = other.mass();

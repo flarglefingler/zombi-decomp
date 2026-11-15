@@ -232,7 +232,8 @@ void InteractiveTemplate::input(f32 dt) {
             if (inUse_) return;
             if (ctrl.released(u32(a))) startUseFor(user_);
             return;
-        default: return;
+        default:
+            return;
     }
 }
 

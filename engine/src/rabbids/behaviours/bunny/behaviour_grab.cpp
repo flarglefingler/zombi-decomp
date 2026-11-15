@@ -67,7 +67,8 @@ void zd_BehaviourGrab::pair(Actor& on, bool zombie, Actor& partner, i32 generic,
         else
             b = std::make_unique<zd_BehaviourPairedPlayer>();
     }
-    if (auto* p = dynamic_cast<zd_BehaviourPairedAction*>(b.get())) p->configure(generic, &partner, update, 0, align, done);
+    if (auto* p = dynamic_cast<zd_BehaviourPairedAction*>(b.get()))
+        p->configure(generic, &partner, update, 0, align, done);
     zd_BehaviourHandle h;
     on.startDirect(keep ? *keep : h, std::move(b));  // 0x10253F60 (0x100942F0 into +0x10)
 }
@@ -300,7 +301,8 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
         case 6:
             if (!paired_.ended()) return 0;
             return paired_.succeeded() ? 1 : 2;
-        default: return 0;
+        default:
+            return 0;
     }
 }
 

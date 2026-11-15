@@ -94,8 +94,8 @@ void zd_MenuGammaShow(bool on);
 // buttons, the selected button (+0x226), "0", a flag, "0" and "". The flag (the seventh string) is
 // "1" in the pause list's popup and in the top menu's, the pause list's and the save slots' hides,
 // "0" elsewhere (0x101ADD70, 0x101AD0E0, 0x101A79A0, 0x101A9BF0, 0x101AB1D0, 0x101AE920, 0x101ACFF0)
-void zd_MenuPopupShow(const std::string& title, const std::string& first, const std::string& second,
-                      i32 choice, bool flag);
+void zd_MenuPopupShow(const std::string& title, const std::string& first, const std::string& second, i32 choice,
+                      bool flag);
 void zd_MenuPopupHide(bool flag);
 
 }  // namespace rabbids

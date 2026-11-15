@@ -13,9 +13,12 @@ thread_local Precision gPrecision = kAmbientPrecision;
 
 int mantissaBits(Precision p) {
     switch (p) {
-        case Precision::Single: return 24;
-        case Precision::Double: return 53;
-        case Precision::Extended: return 64;
+        case Precision::Single:
+            return 24;
+        case Precision::Double:
+            return 53;
+        case Precision::Extended:
+            return 64;
     }
     return 64;
 }
@@ -93,9 +96,15 @@ f64 Extended::toDouble() const {
     u64 bits = 0;
     const u64 sign = neg_ ? 1ull << 63 : 0;
     switch (kind_) {
-        case Kind::Zero: bits = sign; break;
-        case Kind::Infinity: bits = sign | 0x7FF0000000000000ull; break;
-        case Kind::NaN: bits = 0xFFF8000000000000ull; break;
+        case Kind::Zero:
+            bits = sign;
+            break;
+        case Kind::Infinity:
+            bits = sign | 0x7FF0000000000000ull;
+            break;
+        case Kind::NaN:
+            bits = 0xFFF8000000000000ull;
+            break;
         case Kind::Finite: {
             if (exp_ > 1023) {
                 bits = sign | 0x7FF0000000000000ull;
@@ -137,7 +146,8 @@ void Extended::toBytes(u8 out[10]) const {
     u64 mant = 0;
     u16 se = neg_ ? 0x8000 : 0;
     switch (kind_) {
-        case Kind::Zero: break;
+        case Kind::Zero:
+            break;
         case Kind::Infinity:
             mant = 0x8000000000000000ull;
             se |= 0x7FFF;

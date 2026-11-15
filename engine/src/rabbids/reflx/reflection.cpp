@@ -43,7 +43,8 @@ std::optional<std::string> stringValue(const std::vector<u8>& bytes, u8 type, si
                 ++j;
             }
         }
-        if (cp < 0x80) out.push_back(char(cp));
+        if (cp < 0x80)
+            out.push_back(char(cp));
         else if (cp < 0x800) {
             out.push_back(char(0xC0 | (cp >> 6)));
             out.push_back(char(0x80 | (cp & 0x3F)));
@@ -183,8 +184,7 @@ Node resolvedCopy(const Node& source, const File* file) {
             for (u32 b = 0; b < 4; ++b) result.value[p + b] = u8(value >> (8 * b));
         }
     }
-    for (size_t i = 0; i < source.children.size(); ++i)
-        result.children[i] = resolvedCopy(source.children[i], file);
+    for (size_t i = 0; i < source.children.size(); ++i) result.children[i] = resolvedCopy(source.children[i], file);
     return result;
 }
 
@@ -193,8 +193,7 @@ void applyValues(Node& target, const Node& source) {
     // struct vectors read into their existing elements; scalar arrays replace their bytes.
     if (source.isArray()) {
         if (!source.children.empty() && source.children.size() == target.children.size()) {
-            for (size_t i = 0; i < source.children.size(); ++i)
-                applyValues(target.children[i], source.children[i]);
+            for (size_t i = 0; i < source.children.size(); ++i) applyValues(target.children[i], source.children[i]);
             target.arrayHeader = source.arrayHeader;
         } else {
             target = source;
@@ -210,8 +209,10 @@ void applyValues(Node& target, const Node& source) {
         const auto found = std::find_if(target.children.begin(), target.children.end(), [&](const Node& old) {
             return old.hash == child.hash && old.isBaseClass() == child.isBaseClass();
         });
-        if (found == target.children.end()) target.children.push_back(child);
-        else applyValues(*found, child);
+        if (found == target.children.end())
+            target.children.push_back(child);
+        else
+            applyValues(*found, child);
     }
 }
 }  // namespace

@@ -93,7 +93,8 @@ core::Vec3 Zone::randomPoint(const mth::TrMatrix& t, core::Vec3 draw) const {
             b = {b.x + t.t.x, b.y + t.t.y, b.z + t.t.z};
             return between(draw, a, b);
         }
-        default: return {};  // the exe's switch has no other case
+        default:
+            return {};  // the exe's switch has no other case
     }
 }
 

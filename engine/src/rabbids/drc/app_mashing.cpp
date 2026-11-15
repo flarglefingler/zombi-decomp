@@ -188,7 +188,8 @@ void APPMashing::zd_Update(f32 dt) {
                 } else {
                     // The top: the icons hidden, the gauge 50, the area at frame 0xD, the message at
                     // frame 1 and hidden, the wait started (mode 1: the manager's sound 0x28, 0x102ABF90)
-                    if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(kPlayer, "hideMashIconsEvent", 0, nullptr);
+                    if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface)
+                        fire->zd_EventCall(kPlayer, "hideMashIconsEvent", 0, nullptr);
                     gauge_ = 50.0f;
                     if (area_) frameSet(*area_, 0xD, true);
                     frameSet(*message_, 1, false);

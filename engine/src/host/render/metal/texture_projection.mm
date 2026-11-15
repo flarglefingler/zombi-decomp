@@ -32,7 +32,9 @@ void screenRect(const k3d::TextureProjector& p, const core::Mat4& vp, f32 rect[4
                   lz = (i & 1) ? p.farPlane : p.nearPlane;
         const core::Vec3 w{x.x * lx + y.x * ly + z.x * lz + t.x, x.y * lx + y.y * ly + z.y * lz + t.y,
                            x.z * lx + y.z * ly + z.z * lz + t.z};
-        const auto clip = [&](int r) { return vp.at(r, 0) * w.x + vp.at(r, 1) * w.y + vp.at(r, 2) * w.z + vp.at(r, 3); };
+        const auto clip = [&](int r) {
+            return vp.at(r, 0) * w.x + vp.at(r, 1) * w.y + vp.at(r, 2) * w.z + vp.at(r, 3);
+        };
         if (clip(2) < 0.0f) {
             rect[0] = 0, rect[1] = 0, rect[2] = 1, rect[3] = 1;
             return;
@@ -77,7 +79,8 @@ constexpr u16 kBoxTriangles[36] = {0, 2, 3, 3, 1, 0, 4, 5, 7, 7, 6, 4, 0, 1, 5, 
 // A depth-stencil state of 0x4ABA00's table, as 0x5BD6D0 turns it into D3D's: the depth test
 // (no writes in these), the stencil the same on both faces (TWOSIDEDSTENCIL off)
 id<MTLDepthStencilState> stencilState(id<MTLDevice> device, MTLCompareFunction depth, MTLCompareFunction func,
-                                      MTLStencilOperation pass, MTLStencilOperation depthFail, u8 readMask, u8 writeMask) {
+                                      MTLStencilOperation pass, MTLStencilOperation depthFail, u8 readMask,
+                                      u8 writeMask) {
     MTLDepthStencilDescriptor* d = [MTLDepthStencilDescriptor new];
     d.depthCompareFunction = depth;
     d.depthWriteEnabled = NO;
@@ -129,7 +132,8 @@ void Renderer::Impl::setupTextureProjection() {
         sd.depthAttachmentPixelFormat = kDepthFormatMtl();
         sd.stencilAttachmentPixelFormat = kStencilFormat;
         id<MTLRenderPipelineState> ps = [device newRenderPipelineStateWithDescriptor:sd error:&error];
-        if (!ps) throw core::LoadError(std::string("stencil volume pipeline: ") + error.localizedDescription.UTF8String);
+        if (!ps)
+            throw core::LoadError(std::string("stencil volume pipeline: ") + error.localizedDescription.UTF8String);
         (k == 0 ? quadStencilPass : geomStencilPass) = ps;
     }
     // Depth-stencil state (0, 6) (0x518E00): depth ALWAYS; stencil ALWAYS, REPLACE with 0 into bit
@@ -143,8 +147,12 @@ void Renderer::Impl::setupTextureProjection() {
                                  MTLStencilOperationInvert, 0x01, 0x02);
     stencilProjection = stencilState(device, MTLCompareFunctionAlways, MTLCompareFunctionEqual, MTLStencilOperationZero,
                                      MTLStencilOperationKeep, 0x82, 0x00);
-    boxMeshVertices = [device newBufferWithBytes:kBoxCorners length:sizeof(kBoxCorners) options:MTLResourceStorageModeShared];
-    boxMeshIndices = [device newBufferWithBytes:kBoxTriangles length:sizeof(kBoxTriangles) options:MTLResourceStorageModeShared];
+    boxMeshVertices = [device newBufferWithBytes:kBoxCorners
+                                          length:sizeof(kBoxCorners)
+                                         options:MTLResourceStorageModeShared];
+    boxMeshIndices = [device newBufferWithBytes:kBoxTriangles
+                                         length:sizeof(kBoxTriangles)
+                                        options:MTLResourceStorageModeShared];
     // Sampler state 8: bilinear, address 4 (D3DTADDRESS_BORDER). [I] Its border colour (taken as the
     // default 0, transparent black) and its mip filter (none: the base level)
     MTLSamplerDescriptor* sd = [MTLSamplerDescriptor new];

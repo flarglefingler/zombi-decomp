@@ -93,7 +93,8 @@ bool PlayerSession::levelPrepReady(u32 state) {
             ++i;
     }
     if (!preparedLevel_) {
-        if (!levelPrep_.valid() || levelPrep_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return false;
+        if (!levelPrep_.valid() || levelPrep_.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+            return false;
         try {
             preparedLevel_ = levelPrep_.get();
         } catch (const std::exception& e) {
@@ -194,8 +195,10 @@ bool PlayerSession::levelSwap(u32 state) {
     // sectors, 0x60E420): the scene, the collision, the sectors; the kept objects linked and placed again
     const bool prebuilt = preparedLevel_ && preparedLevel_->state == state && preparedLevel_->worlds == worlds &&
                           preparedLevel_->scene && preparedLevel_->collision;
-    auto scene = prebuilt ? std::move(preparedLevel_->scene)
-                          : std::make_unique<k3d::Scene>(k3d::buildScene(objects_.assets(), worlds, k3d::BuildActivity::AsLoaded));
+    auto scene =
+        prebuilt
+            ? std::move(preparedLevel_->scene)
+            : std::make_unique<k3d::Scene>(k3d::buildScene(objects_.assets(), worlds, k3d::BuildActivity::AsLoaded));
     if (!prebuilt) scene->kitVisuals = k3d::stateVisuals(library, state);
     const double sceneMs = mark();
     auto collision = prebuilt ? std::move(preparedLevel_->collision)
@@ -294,18 +297,16 @@ bool PlayerSession::levelSwap(u32 state) {
     keepNewest(levelCollisions_);
     if (std::getenv("ZD_LOAD_PROFILE"))
         LOG_INFO("ZD_LOAD_PROFILE %s: total %.1f ms; drop %.1f, scene %.1f, collision %.1f, nav %.1f, "
-                 "motion %.1f, objects %.1f, modifiers+callback %.1f", library.nameOf(state).c_str(), mark(),
-                 dropMs, sceneMs - dropMs, collisionMs - sceneMs, navMs - collisionMs,
-                 objectMs - navMs, motionMs - objectMs, mark() - motionMs);
+                 "motion %.1f, objects %.1f, modifiers+callback %.1f",
+                 library.nameOf(state).c_str(), mark(), dropMs, sceneMs - dropMs, collisionMs - sceneMs,
+                 navMs - collisionMs, objectMs - navMs, motionMs - objectMs, mark() - motionMs);
     return true;
 }
 
-std::vector<PlayerSession::LevelTake> PlayerSession::levelTakes(const std::vector<k3d::SceneAiObject>& placed,
-                                                                 const std::vector<k3d::SceneAiObject>* ai,
-                                                                 const std::vector<k3d::SceneAiObject>* zones,
-                                                                 const std::vector<k3d::SceneAiObject>* events,
-                                                                 const std::vector<k3d::SceneAiObject>& props,
-                                                                 const std::unordered_set<u32>* added) {
+std::vector<PlayerSession::LevelTake>
+PlayerSession::levelTakes(const std::vector<k3d::SceneAiObject>& placed, const std::vector<k3d::SceneAiObject>* ai,
+                          const std::vector<k3d::SceneAiObject>* zones, const std::vector<k3d::SceneAiObject>* events,
+                          const std::vector<k3d::SceneAiObject>& props, const std::unordered_set<u32>* added) {
     // The exe's add walk (0x60D560: the loaded worlds in order, each one's objects) takes each object
     // once, whatever it carries: an object with a gamecode instance and a MOTION body that moves (an
     // explosive barrel: GPE_Destructible_Gen and MiniMap_Danger) is one object, its instance and its
@@ -342,10 +343,18 @@ std::vector<PlayerSession::LevelTake> PlayerSession::levelTakes(const std::vecto
 size_t PlayerSession::levelTake(const LevelTake& t, size_t counts[4]) {
     size_t n = 0;
     switch (t.kind) {
-        case LevelTake::Gamecode: n = objects_.loadLevel({t.object}); break;
-        case LevelTake::Zone: n = objects_.loadLevelZones({t.object}); break;
-        case LevelTake::Components: n = objects_.loadLevelComponents({t.object}); break;
-        case LevelTake::Prop: n = objects_.loadLevelBodies({t.object}); break;
+        case LevelTake::Gamecode:
+            n = objects_.loadLevel({t.object});
+            break;
+        case LevelTake::Zone:
+            n = objects_.loadLevelZones({t.object});
+            break;
+        case LevelTake::Components:
+            n = objects_.loadLevelComponents({t.object});
+            break;
+        case LevelTake::Prop:
+            n = objects_.loadLevelBodies({t.object});
+            break;
     }
     counts[t.kind] += n;
     return n;
@@ -361,7 +370,8 @@ bool PlayerSession::levelSwapStep() {
         return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count() < 5.0;
     };
     do {
-        const auto operationStart = profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+        const auto operationStart =
+            profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
         const char* operation = nullptr;
         u32 key = 0;
         if (p.motionAt < p.motion.size()) {
@@ -369,7 +379,8 @@ bool PlayerSession::levelSwapStep() {
             key = p.motion[p.motionAt].objectKey;
             setLevelMotion(library, {p.motion[p.motionAt++]}, &p.motionRun);
         } else if (!p.takesListed) {
-            const std::vector<k3d::SceneAiObject> props(levelBodies_.begin() + std::ptrdiff_t(p.propsFrom), levelBodies_.end());
+            const std::vector<k3d::SceneAiObject> props(levelBodies_.begin() + std::ptrdiff_t(p.propsFrom),
+                                                        levelBodies_.end());
             p.takes = levelTakes(p.scene->placedObjects, &p.scene->aiObjects, &p.scene->zoneObjects,
                                  &p.scene->autoEventObjects, props, &p.added);
             p.takesListed = true;
@@ -397,8 +408,8 @@ bool PlayerSession::levelSwapStep() {
             objects_.assets().dropUnused();
             const auto callbackStart = std::chrono::steady_clock::now();
             if (levelChanged_) levelChanged_(*levelScenes_.back(), *levelCollisions_.back());
-            const double callbackMs = std::chrono::duration<double, std::milli>(
-                std::chrono::steady_clock::now() - callbackStart).count();
+            const double callbackMs =
+                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - callbackStart).count();
             keepNewest(levelScenes_);
             keepNewest(levelCollisions_);
             if (std::getenv("ZD_LOAD_PROFILE"))
@@ -408,13 +419,14 @@ bool PlayerSession::levelSwapStep() {
             return true;
         }
         if (operation && profile) {
-            const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - operationStart).count();
+            const double ms =
+                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - operationStart).count();
             if (ms >= 5.0) LOG_INFO("ZD_LOAD_PROFILE slow %s %08X: %.1f ms", operation, key, ms);
         }
     } while (withinBudget());
     p.steps++;
     p.maxStepMs = std::max(p.maxStepMs,
-        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count());
+                           std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count());
     return false;
 }
 

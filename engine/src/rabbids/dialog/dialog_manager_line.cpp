@@ -14,9 +14,9 @@ namespace {
 // 0x10298660: the speaker's type by the line's output (0x10301720's comparisons, in its order); one it
 // doesn't name gets 2, CB-DRC's
 i32 speakerType(const char* output) {
-    static const char* const kNames[] = {"AnsweringMachine", "AudioLog", "CB-DRC", "HP-SAFEHOUSE", "Megaphone",
-                                         "Megaphone_Multi", "Narrator", "Other", "PA System", "PlaySchool",
-                                         "Radio", "TubeSpkr", "Voice"};
+    static const char* const kNames[] = {
+        "AnsweringMachine", "AudioLog",   "CB-DRC", "HP-SAFEHOUSE", "Megaphone", "Megaphone_Multi", "Narrator", "Other",
+        "PA System",        "PlaySchool", "Radio",  "TubeSpkr",     "Voice"};
     for (i32 i = 0; i < i32(std::size(kNames)); i++)
         if (std::strcmp(output, kNames[i]) == 0) return i;
     return 2;

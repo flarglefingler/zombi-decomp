@@ -326,7 +326,8 @@ void PlayableActor::setGait(int gait) {
             zoomRate_ = 1;
         }
         if (zoomCurve_)
-            zoomT_ = g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_) * std::fmin(1.0f, std::fmax(0.0f, 1.0f - done));  // FUN_100DCD30
+            zoomT_ = g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_) *
+                     std::fmin(1.0f, std::fmax(0.0f, 1.0f - done));  // FUN_100DCD30
     }
     puppet.setGait(gait);
 }

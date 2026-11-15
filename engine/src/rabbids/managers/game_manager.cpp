@@ -32,7 +32,8 @@ void GameManager::zd_Init() {
     // 0x1028A130: m_IngameMenuSoundBank resolves to the kit-bearing object;
     // its sound helper at +0x470 is reinitialised on every world reset.
     zd_OBJ* bank = ingameMenuSoundBank_ && g_ai_EngineInterface
-        ? g_ai_EngineInterface->zd_ObjectGet(ingameMenuSoundBank_) : nullptr;
+                       ? g_ai_EngineInterface->zd_ObjectGet(ingameMenuSoundBank_)
+                       : nullptr;
     ingameMenuSounds_.init(bank);
 }
 
@@ -82,7 +83,8 @@ zd_Hud* zd_GameHud() {
 void zd_PromptToHud(const InteractiveTemplate& t, bool show, const std::string& text) {
     zd_Hud* hud = zd_GameHud();
     i32 icon = -1;
-    if (hud && t.user() && t.user()->controller) icon = zd_Hud::icon(t.user()->controller->inputType(), t.primaryAction(), 0);
+    if (hud && t.user() && t.user()->controller)
+        icon = zd_Hud::icon(t.user()->controller->inputType(), t.primaryAction(), 0);
     if (hud) hud->activeTextSet(show, text, icon);
 }
 

@@ -34,10 +34,17 @@ i32 gaoControlFlagSet(ai::Model*, const reflx::zd_MethodParams* p) {
     const i32 mode = v->i32Field("m_mode").value_or(0);
     bool apply = false, render = false;
     switch (mode) {
-        case 1: apply = render = true; break;
-        case 2: apply = true; break;
-        case 3: render = true; break;
-        default: break;
+        case 1:
+            apply = render = true;
+            break;
+        case 2:
+            apply = true;
+            break;
+        case 3:
+            render = true;
+            break;
+        default:
+            break;
     }
     for (zd_OBJ* o : paramObjects(*v, "m_objects")) {
         if (!o) continue;
@@ -205,9 +212,8 @@ i32 playSnd(ai::Model* instance, const reflx::zd_MethodParams* p) {
         self->sounds().init(source);
         self->soundList() = zd_SoundInstanceList{{-1}, -1};
         zd_OBJ* position = stockObject(stock, 0x2c);
-        self->sounds().play(self->soundList(), i32(stockWord(stock, 0)),
-                            position ? position : source, i32(stockWord(stock, 4)),
-                            false, 0xFFFFFFFF, -1, -1, 0);
+        self->sounds().play(self->soundList(), i32(stockWord(stock, 0)), position ? position : source,
+                            i32(stockWord(stock, 4)), false, 0xFFFFFFFF, -1, -1, 0);
         return 0;
     }
     // 0x10021870 {m_objSnd, m_objPositionSnd, m_indice, m_sndbnk_id}: the instance's sound helper (+0x70)
@@ -223,8 +229,8 @@ i32 playSnd(ai::Model* instance, const reflx::zd_MethodParams* p) {
     self->soundList() = zd_SoundInstanceList{{-1}, -1};
     zd_OBJ* owner = paramObject(*v, "m_objPositionSnd");
     if (!owner) owner = snd;
-    self->sounds().play(self->soundList(), v->i32Field("m_indice").value_or(0), owner, v->i32Field("m_sndbnk_id").value_or(0),
-                        false, 0xFFFFFFFF, -1, -1, 0);
+    self->sounds().play(self->soundList(), v->i32Field("m_indice").value_or(0), owner,
+                        v->i32Field("m_sndbnk_id").value_or(0), false, 0xFFFFFFFF, -1, -1, 0);
     return 0;
 }
 
@@ -244,7 +250,8 @@ i32 startFade(ai::Model*, const reflx::zd_MethodParams* p) {
         return 0;
     }
     zd_FlowEvent e{zd_FlowEvent::kNote};
-    std::snprintf(e.text, sizeof(e.text), "fade way %d duration %.2f colour %d sound %d", f.way, f.duration, f.color, f.smx);
+    std::snprintf(e.text, sizeof(e.text), "fade way %d duration %.2f colour %d sound %d", f.way, f.duration, f.color,
+                  f.smx);
     zd_FlowLogAdd(e);
     if (SFXManager* sfx = SFXManager::instance()) sfx->fade(f);
     return 1;

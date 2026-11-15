@@ -73,8 +73,8 @@ void Renderer::Impl::encodeAmbientOcclusion(id<MTLCommandBuffer> cb, const Camer
     // AOResult target has the full view dimensions.
     const u32 qw = std::max(16u, (u32(std::lround(f32(w) * 0.25f)) + 15u) & ~15u);
     const u32 qh = std::max(16u, (u32(std::lround(f32(h) * 0.25f)) + 15u) & ~15u);
-    if (!aoPosRT || aoPosRT.width != qw || aoPosRT.height != qh ||
-        !aoResultRT || aoResultRT.width != w || aoResultRT.height != h) {
+    if (!aoPosRT || aoPosRT.width != qw || aoPosRT.height != qh || !aoResultRT || aoResultRT.width != w ||
+        aoResultRT.height != h) {
         // These targets are lazy: only the diagnostic computes the AO.
         aoPosRT = makeTarget(MTLPixelFormatRGBA16Float, qw, qh);
         aoRT = makeTarget(MTLPixelFormatR8Unorm, qw, qh);
@@ -104,7 +104,8 @@ void Renderer::Impl::encodeAmbientOcclusion(id<MTLCommandBuffer> cb, const Camer
     ao.blur[3] = 1.5f / f32(qh);
     static const auto offsets = samplePattern();
     auto setOffsets = [&](int first) {  // c4..c19: the half the draw takes (memcpy from 0xD94E48 / 0xD94F48)
-        for (int i = 0; i < 16; i++) ao.sampleOffset[i][0] = offsets[first + i][0], ao.sampleOffset[i][1] = offsets[first + i][1];
+        for (int i = 0; i < 16; i++)
+            ao.sampleOffset[i][0] = offsets[first + i][0], ao.sampleOffset[i][1] = offsets[first + i][1];
     };
 
     auto drawTo = [&](id<MTLTexture> target, id<MTLRenderPipelineState> pipeline, const char* label,

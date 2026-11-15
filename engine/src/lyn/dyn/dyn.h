@@ -10,7 +10,7 @@ namespace cob {
 class World;  // the collision objects (cob/), which the DYN sweeps its shapes against
 struct Instance;
 struct GameMaterial;
-}
+}  // namespace cob
 
 // DYN: the character controller (Jade's DYN, JD4 DYN_*.cpp). A few spheres, boxes or ellipsoids
 // ("ZDM") swept every frame against the COB meshes. The gamecode drives it through the DYN_*
@@ -112,12 +112,16 @@ public:
     void zdmSizeSet(size_t i, core::Vec3 size) {
         Zdm& z = zdms_[i];
         switch (z.type) {
-            case Zdm::Sphere: z.radius = size.x; break;
+            case Zdm::Sphere:
+                z.radius = size.x;
+                break;
             case Zdm::Box:
                 z.min = z.center - size * 0.5f;
                 z.max = z.center + size * 0.5f;
                 break;
-            case Zdm::Ellipsoid: z.radii = size; break;
+            case Zdm::Ellipsoid:
+                z.radii = size;
+                break;
         }
     }
     // The objects it doesn't collide with (the modifier's list, +0x2AC / count +0x2B0; DYN_UnColAdd
@@ -189,8 +193,8 @@ private:
     void collideOctreeLeaf(u32 zdm, u16 node, u32& colFlags);
     void testAndCollideTriangle(u32 zdm, u32 element, u32 triangle, core::Vec3 lo, core::Vec3 hi, u32& colFlags);
     void collideSphereTriangle(u32 zdm, u32 element, u32 triangle, core::Vec3 faceNormal, u32& colFlags);
-    bool buildReport(Report& rep, u32 zdm, core::Vec3 contact, core::Vec3& newCenter, core::Vec3 faceNormal, u32 triangle,
-                     u32 element, f32 distance, u32& localFlags);
+    bool buildReport(Report& rep, u32 zdm, core::Vec3 contact, core::Vec3& newCenter, core::Vec3 faceNormal,
+                     u32 triangle, u32 element, f32 distance, u32& localFlags);
     void pushReport(const Report& rep);
     void updateLinearSpeedAfterCollision(const Report& rep);
     void initReportList();

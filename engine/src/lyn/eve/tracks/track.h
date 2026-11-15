@@ -4,7 +4,9 @@
 
 #include "gear/types.h"
 
-namespace bink { struct Frame; }
+namespace bink {
+struct Frame;
+}
 
 // An event's tracks: one object per track of its list, of the class its type names (the factory
 // 0x791590), each applying the cue the transport reaches (vt+0x38) and cleaning up when the track
@@ -23,7 +25,10 @@ public:
     virtual ~EventTrack() = default;
     // vt+0x38: the cue `cue` of track `track` reached `fraction` of its duration
     virtual void apply(EventModifier& event, size_t track, size_t cue, f32 fraction) {
-        (void)event; (void)track; (void)cue; (void)fraction;
+        (void)event;
+        (void)track;
+        (void)cue;
+        (void)fraction;
     }
     // vt+0x54: the track stopped (the transport's 0x83C8E0)
     virtual void stop(EventModifier& event) { (void)event; }

@@ -241,7 +241,8 @@ void AI_Mover::updateTranslation(MovingObject& item, zd_OBJ& target, f32 dt) {
     const core::Vec3 position = target.zd_PosGet();
     core::Vec3 next{item.direction.x * speed * dt + position.x, position.y + speed * item.direction.y * dt,
                     position.z + speed * item.direction.z * dt};
-    const f32 length = (next.y - item.start.y) * (next.y - item.start.y) + (next.x - item.start.x) * (next.x - item.start.x) +
+    const f32 length = (next.y - item.start.y) * (next.y - item.start.y) +
+                       (next.x - item.start.x) * (next.x - item.start.x) +
                        (next.z - item.start.z) * (next.z - item.start.z);
     if (distanceSquared_ <= length && length != distanceSquared_) {
         item.reached = true;
@@ -290,7 +291,8 @@ void AI_Mover::updateRotation(MovingObject& item, zd_OBJ& target, f32 dt) {
         }
     }
     const f32 target_ = item.angleMax;
-    if ((0.0f < target_ && target_ < item.angle) || (target_ < 0.0f && item.angle <= target_ && item.angle != target_)) {
+    if ((0.0f < target_ && target_ < item.angle) ||
+        (target_ < 0.0f && item.angle <= target_ && item.angle != target_)) {
         item.reached = true;
         --item.rotationLegs;
         item.angle = 0.0f;
@@ -323,8 +325,7 @@ void AI_Mover::updateReach(MovingObject& item, zd_OBJ& target, f32 dt) {
         return;
     }
     matrix = matrixSlerp(item.from, item.to, 1.0f);
-    for (int axis = 12; axis < 15; ++axis)
-        matrix.m[axis] = (item.to.m[axis] - item.from.m[axis]) + item.from.m[axis];
+    for (int axis = 12; axis < 15; ++axis) matrix.m[axis] = (item.to.m[axis] - item.from.m[axis]) + item.from.m[axis];
     // 0x101482F0: the leg ends. The flag, the counter (a cycle count only), the clock back to 0, and the leg's
     // ends swap, so that the next leg goes back
     item.reached = true;

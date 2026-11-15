@@ -29,7 +29,7 @@ f32 randomFloat(f32 a, f32 b) { return f32(i32(g_zd_Random.step())) * (b - a) * 
 u32 zd_PafBone(const std::vector<zd_PafBodyPart>& parts) {
     // 0x102668E0: the table of 11, the counts by bone (zero), the most counted of the records of
     // kind 1 (flags & 6 == 2) whose part is in the table, the first to reach a count winning
-    static const u32 kBones[11] = {kSpine, kRightLeg, kLeftLeg, kLeftLeg, kRightLeg, kSpine,
+    static const u32 kBones[11] = {kSpine, kRightLeg,    kLeftLeg,     kLeftLeg,      kRightLeg,    kSpine,
                                    kHead,  kLeftForeArm, kLeftForeArm, kRightForeArm, kRightForeArm};
     std::map<u32, u32> counts;
     u32 best = 0, bone = kSpine;
@@ -159,8 +159,9 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
         if (paf_.f50 && paf_.weaponType == 4) {
             zd_OBJ* boltObj = g_AIFunctionTable->SCR_ObjRefResolve(paf_.f50);
             if (auto* bolt = boltObj ? instanceOf<Projectile_Arrow>(boltObj) : nullptr) {
-                if (!bolt->breakAtZombie() && enemy->effects().projectileStick(paf_.f50,
-                    zd_PafBone(paf_.parts), paf_.pos, cut)) zombie->boltLootAdd();
+                if (!bolt->breakAtZombie() &&
+                    enemy->effects().projectileStick(paf_.f50, zd_PafBone(paf_.parts), paf_.pos, cut))
+                    zombie->boltLootAdd();
             }
         }
         if (cut && !armourHit_) {
@@ -267,11 +268,11 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     if (enemy) {
         if (decap) {
             enemy->effects().splash(paf_.pos, paf_.dir, true);  // 0x102657C0, tilted
-            enemy->soundsAlwaysSet(false);                      // 0x10274FB0(0)
+            enemy->soundsAlwaysSet(false);  // 0x10274FB0(0)
         } else if (paf_.weaponType != 9) {
             if (melee(paf_.weaponType) && !zombie->jammer()) {
                 const i32 c = zombie->meleeComboCategory();  // 0x10096E90
-                if (c != -1) enemy->categorySet(c);          // vt+0x120
+                if (c != -1) enemy->categorySet(c);  // vt+0x120
                 // The third combo action (0x70) of a medium generic: sometimes the other one
                 if (first && first->actions().genericMap() && first->genericLookup(generic) == 0x70) {
                     if (first->zd_InDeepWater() || zd_RandomRange(0, 5) == 0) generic = 0x80044;
@@ -296,7 +297,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
             playGeneric(generic, false, b2);  // 0x1000EC20
             if (ragdoll) {
                 enemy->ragdollFlagsSet(true, true);  // +0x283 = +0x284 = 1
-                enemy->ragdollCommand(0x32, 0.0f);   // 0x10276080
+                enemy->ragdollCommand(0x32, 0.0f);  // 0x10276080
                 enemy->ragdollCommand(0x33, enemy->genericDuration(generic) * 0.9f);  // 0x10273300
                 enemy->categorySet(2);
             } else if (down) {

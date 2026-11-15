@@ -23,7 +23,8 @@ struct MtnConstraint;
 
 class Joint final : public physics::zd_Joint {
 public:
-    Joint(mot::Constraint& library, PhysicsBody& base, PhysicsBody& attached) : library_(&library), base_(&base), attached_(&attached) {}
+    Joint(mot::Constraint& library, PhysicsBody& base, PhysicsBody& attached)
+        : library_(&library), base_(&base), attached_(&attached) {}
     // 0x72AC10: nothing of the library's joint released
     ~Joint() = default;
 

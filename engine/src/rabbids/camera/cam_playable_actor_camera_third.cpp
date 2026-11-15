@@ -109,7 +109,8 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
             customTime_ = customTime_ + dt;
             break;
         }
-        default: break;
+        default:
+            break;
     }
 }
 

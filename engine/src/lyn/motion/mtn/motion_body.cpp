@@ -52,7 +52,8 @@ void MotionBody::create(PhysicsEntity& entity) {
             w.flags |= 0x40 | 0x8000;
             w.setKeyframed(true);
             break;
-        default: break;
+        default:
+            break;
     }
     // 0x741160: bound both ways
     wrapper_ = &w;
@@ -140,8 +141,12 @@ void MotionBody::createShapes() {
             s.type == Shape::Sphere || s.type == Shape::Box || s.type == Shape::Capsule || s.type == Shape::Hull;
         if (volumetric && !w.isStatic()) density = w.density();
         switch (s.type) {
-            case Shape::Sphere: shape = std::make_unique<mot::ShapeSphere>(s.radius); break;      // 0x735850
-            case Shape::Box: shape = std::make_unique<mot::ShapeBox>(s.halfExtents); break;       // 0x736270
+            case Shape::Sphere:
+                shape = std::make_unique<mot::ShapeSphere>(s.radius);
+                break;      // 0x735850
+            case Shape::Box:
+                shape = std::make_unique<mot::ShapeBox>(s.halfExtents);
+                break;       // 0x736270
             case Shape::Capsule:                                                                   // 0x735E90
                 shape = std::make_unique<mot::ShapeCapsule>(s.halfLength, s.radius);
                 break;
@@ -167,7 +172,8 @@ void MotionBody::createShapes() {
                 if (!shape) continue;
                 break;
             }
-            default: continue;
+            default:
+                continue;
         }
         const u32 entry = w.library().addShape(std::move(shape), local);
         if (density != 0.0f)
@@ -362,8 +368,11 @@ void MotionBody::prePhysics(f32 dt) {
             // The inverse of the animation's local matrix (inlined; mth::rigidInverse)
             wrapper_->driveParentMotor(mth::rigidInverse(animLocal()));  // 0x7264D0
             break;
-        case 3: wrapper_->teleport(target()); break;
-        default: break;
+        case 3:
+            wrapper_->teleport(target());
+            break;
+        default:
+            break;
     }
 }
 
@@ -398,9 +407,7 @@ void MotionBody::writeBack() {
         if (!o) return;
         // 0x740540 calls the rotation setter, not the full matrix setter.
         // 0x62FA40 -> 0x4B5EF0 keeps the authored scale (the USB is 0.01).
-        const core::Vec3 axes[3] = {{w.m[0], w.m[1], w.m[2]},
-                                     {w.m[4], w.m[5], w.m[6]},
-                                     {w.m[8], w.m[9], w.m[10]}};
+        const core::Vec3 axes[3] = {{w.m[0], w.m[1], w.m[2]}, {w.m[4], w.m[5], w.m[6]}, {w.m[8], w.m[9], w.m[10]}};
         o->zd_RotationSet(axes);
         const core::Vec3 t{w.m[12], w.m[13], w.m[14]};
         o->zd_PosSet(&t);  // 0x62FBE0(W.T, 1, 1)
@@ -413,8 +420,9 @@ void MotionBody::writeBack() {
         const int father = s.parents()[size_t(bone)];
         // The father's world matrix (0x637A70: its matrix in the object through the object's), or
         // the object's for the skeleton's root
-        const core::Mat4 p = father < 0 ? owner_.objectMatrix()
-                                        : mth::mulAffine(skeleton->bone(s.bones()[size_t(father)].hash), owner_.objectMatrix());
+        const core::Mat4 p =
+            father < 0 ? owner_.objectMatrix()
+                       : mth::mulAffine(skeleton->bone(s.bones()[size_t(father)].hash), owner_.objectMatrix());
         skeleton->localSet(data_.boneChannel, mth::mulRigidInverse(w, p));  // 0x73C930
         // [I] A level object's skinned visual follows its skeleton once posed (wor::Objects::
         // renderUpdate, docs/deviations.md T22 (1)): its bodies pose it as the gamecode's natives do

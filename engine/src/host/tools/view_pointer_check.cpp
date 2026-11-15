@@ -15,7 +15,7 @@ int viewPointerCheck() {
         i32 w, h;
     };
     // 16:9 (identity), taller (letterboxed), wider (pillarboxed), and the shapes between
-    const Size sizes[] = {{1280, 720}, {1440, 900}, {2560, 1080}, {1920, 1200}, {3440, 1440},
+    const Size sizes[] = {{1280, 720},  {1440, 900}, {2560, 1080}, {1920, 1200}, {3440, 1440},
                           {1000, 1000}, {1366, 768}, {800, 600},   {2880, 1800}, {1728, 1117}};
     const f32 fractions[] = {0.05f, 0.1f, 0.25f, 0.4f, 0.5f, 0.6f, 0.75f, 0.9f, 0.95f};
     int bad = 0;
@@ -42,13 +42,15 @@ int viewPointerCheck() {
         // sizes that aren't multiples of 16 and 9 differ by up to that many pixels, plus the origin's pixel
         const i32 rectW = std::min((s.h / 9) * 16, s.w), rectH = std::min((s.w >> 4) * 9, s.h);
         const f32 bound = f32(std::max(std::abs(i32(vp.width) - rectW), std::abs(i32(vp.height) - rectH))) + 1.0f;
-        std::printf("view pointer %dx%d: viewport %u,%u %ux%u, pointer rectangle %dx%d: a cursor on its rows and columns "
-                    "reads within %.2f px (the exe's own roundings allow %.0f)%s\n",
-                    s.w, s.h, vp.x, vp.y, vp.width, vp.height, rectW, rectH, worst, bound,
-                    barOut ? "" : " (the corner isn't read as in a bar)");
+        std::printf(
+            "view pointer %dx%d: viewport %u,%u %ux%u, pointer rectangle %dx%d: a cursor on its rows and columns "
+            "reads within %.2f px (the exe's own roundings allow %.0f)%s\n",
+            s.w, s.h, vp.x, vp.y, vp.width, vp.height, rectW, rectH, worst, bound,
+            barOut ? "" : " (the corner isn't read as in a bar)");
         if (worst > bound + 0.01f || !barOut) bad++;
     }
-    std::printf("view pointer: %d of %zu window sizes beyond what the exe's roundings allow\n", bad, sizeof(sizes) / sizeof(sizes[0]));
+    std::printf("view pointer: %d of %zu window sizes beyond what the exe's roundings allow\n", bad,
+                sizeof(sizes) / sizeof(sizes[0]));
     return bad == 0 ? 0 : 1;
 }
 

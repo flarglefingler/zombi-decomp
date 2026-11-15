@@ -73,7 +73,8 @@ zd_MDF* WOR_MDFGetByID(i64 type, i64 id) {
 i64 WOR_CountGet() { return g_world ? i64(g_world->worldCount()) : 0; }
 
 zd_MDF* WOR_MDFGetByIndex(i64 world, i64 type, i64 index) {
-    obj::Modifier* m = g_world && world >= 0 ? g_world->worldModifierAt(size_t(world), u32(u16(type)), i32(index)) : nullptr;
+    obj::Modifier* m =
+        g_world && world >= 0 ? g_world->worldModifierAt(size_t(world), u32(u16(type)), i32(index)) : nullptr;
     return m ? m->handle() : nullptr;
 }
 

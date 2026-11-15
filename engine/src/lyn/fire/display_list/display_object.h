@@ -156,7 +156,8 @@ private:
 // A shape (DefineShape 1-4) on a display list.
 class ShapeObject : public DisplayObject {
 public:
-    ShapeObject(const Movie& movie, u16 id, const Shape& shape) : DisplayObject(Kind::Shape, movie, id), shape_(shape) {}
+    ShapeObject(const Movie& movie, u16 id, const Shape& shape)
+        : DisplayObject(Kind::Shape, movie, id), shape_(shape) {}
     const Shape& shape() const { return shape_; }
 
 private:

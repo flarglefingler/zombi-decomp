@@ -240,8 +240,8 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
 
     // The strafe tracking: without a target or a move it fades out; with both it takes the bearing change the
     // player's own move makes to the target, times the manager's shape, speed and distance factors
-    const bool moved = !(std::fabs(moveStick.x) <= 1e-07f && std::fabs(moveStick.y) <= 1e-07f &&
-                         std::fabs(moveStick.z) <= 1e-07f);
+    const bool moved =
+        !(std::fabs(moveStick.x) <= 1e-07f && std::fabs(moveStick.y) <= 1e-07f && std::fabs(moveStick.z) <= 1e-07f);
     if (!canMove || !moved || target == nullptr) {
         if (!ai.MTH_FloatNullEpsilon(strafe_)) {
             const f32 magnitude = ai.MTH_FloatAbs(strafe_);
@@ -320,8 +320,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
                 }
             }
         }
-        if ((flags_ & 2) != 0 || tweak.changeDirection90 < length ||
-            0.5f < std::fabs(length - stickLengthPrevious_)) {
+        if ((flags_ & 2) != 0 || tweak.changeDirection90 < length || 0.5f < std::fabs(length - stickLengthPrevious_)) {
             if ((flags_ & 4) != 0) {
                 rampYaw_ = 1.0f;
                 rampPitch_ = 1.0f;

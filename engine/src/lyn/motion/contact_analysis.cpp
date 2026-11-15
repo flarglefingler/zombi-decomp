@@ -44,7 +44,8 @@ void ContactAnalysis::analyze(PhysicsEntity& entity, f32 dt) {
         current = {current.x / count, current.y / count, current.z / count};
     }
     bool impact = false;
-    if (contact) impact = norm3({current.x - previous.x, current.y - previous.y, current.z - previous.z}) > impactThreshold;
+    if (contact)
+        impact = norm3({current.x - previous.x, current.y - previous.y, current.z - previous.z}) > impactThreshold;
     // Moving: above the threshold less the hysteresis to stay, plus it to start
     const f32 limit = moving ? movementThreshold - hysteresis : movementThreshold + hysteresis;
     moving = norm3(current) > limit;
@@ -79,7 +80,9 @@ void ContactAnalysis::playSounds(PhysicsEntity& entity) {
     if (!m) return;
     Physics* physics = Physics::instance();
     snd::SlibAi* slib = physics ? physics->sound : nullptr;
-    auto active = [&](int i) { return slib && slib->system() && slib->system()->playing(snd::System::InstanceId(sound[i])); };  // 0x72DFC0
+    auto active = [&](int i) {
+        return slib && slib->system() && slib->system()->playing(snd::System::InstanceId(sound[i]));
+    };  // 0x72DFC0
     const bool inContact = (state & 0xC) != 0;
     const bool isMoving = (state & 0xC0) != 0;
     const bool contactMoving = inContact && isMoving;

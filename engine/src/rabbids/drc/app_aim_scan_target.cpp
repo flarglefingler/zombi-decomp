@@ -50,10 +50,15 @@ i32 tagFrame(const MiniMap* minimap, zd_OBJ* object, const ScannerPickable* p) {
                 if (!a || !a->loot() || a->loot()->entryCount() < 1) return 4;
                 return 6;
             }
-            case ScannerPickable::kLoot: return 0xB;  // ([I] the loot's 0x1017F750: 0xD)
-            case ScannerPickable::kCctvHub: return 8;
-            case ScannerPickable::kCctvHubAnalysed: return 9;
-            case 0x4B: case 0x4D: return 0xF;
+            case ScannerPickable::kLoot:
+                return 0xB;  // ([I] the loot's 0x1017F750: 0xD)
+            case ScannerPickable::kCctvHub:
+                return 8;
+            case ScannerPickable::kCctvHubAnalysed:
+                return 9;
+            case 0x4B:
+            case 0x4D:
+                return 0xF;
             case 0x4C: {
                 // 0x101DB2B0: the DRC manager's application 24 (0x102AABF0(0x18)), the macro map's
                 // current place's sewer flag (0x102141B0): 0x10 with it, else 0x11
@@ -61,9 +66,12 @@ i32 tagFrame(const MiniMap* minimap, zd_OBJ* object, const ScannerPickable* p) {
                 const APPMacroMap* map = drc ? drc->macroMap() : nullptr;
                 return map && map->currentPlaceSewer() ? 0x10 : 0x11;
             }
-            case 0x4E: return 0x13;
-            case ScannerPickable::kDestructible: return 0x14;
-            default: return 2;
+            case 0x4E:
+                return 0x13;
+            case ScannerPickable::kDestructible:
+                return 0x14;
+            default:
+                return 2;
         }
     }
     if (t == 0x4B || t == ScannerPickable::kLoot || t == 0x4D) frame = 0xE;
@@ -111,7 +119,8 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
         pos = p ? p->point(false, player) : obj->zd_PosGet();
         if (const auto* animal = instanceOf<GPE_Raven>(obj)) pos = animal->scanPoint();
         if (p && p->overrideMinDistance()) range2 = p->minDistance() * p->minDistance();
-        if (const AI_InteractiveObjectCallback* l = instanceOf<AI_InteractiveObjectCallback>(obj)) l->partObjectsGet(lootParts);
+        if (const AI_InteractiveObjectCallback* l = instanceOf<AI_InteractiveObjectCallback>(obj))
+            l->partObjectsGet(lootParts);
     } else {
         core::Mat4 m;
         zombiePuppet->boneMatrixGet(kSpine1, &m);

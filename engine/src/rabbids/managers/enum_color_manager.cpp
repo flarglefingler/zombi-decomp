@@ -7,8 +7,8 @@ namespace rabbids {
 EnumColorManager::EnumColorManager(const reflx::View& values) {
     for (size_t i = 0, n = values.arraySize("m_ColorsList"); i < n; ++i) {
         const reflx::View e = values.element("m_ColorsList", i);
-        colors_.push_back({e.structField("m_Id").i32Field("m_value").value_or(0),
-                           e.u32Field("m_Color").value_or(0x7F000000)});
+        colors_.push_back(
+            {e.structField("m_Id").i32Field("m_value").value_or(0), e.u32Field("m_Color").value_or(0x7F000000)});
     }
 }
 

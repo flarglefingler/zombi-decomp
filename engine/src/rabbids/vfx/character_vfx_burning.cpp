@@ -48,9 +48,9 @@ void CharacterVFX::burnArms() {
     constexpr u32 bones[] = {0x89B93A80u, 0x7257A1AAu};
     for (int i = 0; i < 2; ++i) {
         if (burning_ && !boneCut(bones[i])) {
-            if (!burnArmFx_[i] && puppet_)
-                burnArmFx_[i] = puppet_->effectSpawn(burnArm_, bones[i], nullptr, false);
-        } else if (burnArmFx_[i]) Puppet::effectDestroy(burnArmFx_[i]);
+            if (!burnArmFx_[i] && puppet_) burnArmFx_[i] = puppet_->effectSpawn(burnArm_, bones[i], nullptr, false);
+        } else if (burnArmFx_[i])
+            Puppet::effectDestroy(burnArmFx_[i]);
     }
 }
 

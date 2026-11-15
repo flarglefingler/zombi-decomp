@@ -320,7 +320,8 @@ public:
     zd_SoundInstanceList& ownSoundList() { return ownSounds_; }
     // 0x10274E90 (what the actor's vt+0x94 reaches): 0x10274DE0's play on another object, with the
     // follow (0x10039CE0) on the list, without the recorded item
-    void playSoundAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 switchVariable, i32 switchValue, i32 kitRank);
+    void playSoundAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 switchVariable, i32 switchValue,
+                     i32 kitRank);
     // 0x10274F20 (what the actor's vt+0x90 reaches): with the own list on (+0x1C8), bank item `item`
     // of the kit of rank `kitRank` played into the sound helper's own untracked list (0x1003A180)
     // at the kit's object; the recorded item's instance kept; then instance parameter 10 (+0x270)
@@ -505,42 +506,42 @@ protected:
     f32 yawSpeed_ = 0;      // +0x268
     f32 pitchSpeed_ = 0;    // +0x26C
     bool commanded_ = false;  // +0x1F0: what 0x10272BF0 returns without a playable actor. [I] Its writer isn't traced
-    u32 pafFlags_ = 0;        // +0x260 (0x102713F0)
+    u32 pafFlags_ = 0;  // +0x260 (0x102713F0)
     // The water (the constructor 0x102708B0 at 0x10270D5D, the init 0x10275DC0 at 0x10275EE2)
-    void waterUpdate();       // 0x102754D0 after the ray
-    bool inWater_ = false;    // +0x28C
+    void waterUpdate();  // 0x102754D0 after the ray
+    bool inWater_ = false;  // +0x28C
     bool deepWater_ = false;  // +0x28D: behaviour 0x58 runs (0x102722B0 / 0x102722C0)
-    bool handInWater_[2] = {};       // +0x28E, +0x28F: a zombie's hands dipped
-    bool deepEnterPlayed_ = false;   // +0x290: the deep entry's sound played
-    bool deepExitPlayed_ = true;     // +0x291: the deep exit's sound played
-    f32 waterDepth_ = 0;             // +0x294
-    f32 waterLevel_ = 0;             // +0x298
-    i32 waterMaterial_ = -1;         // +0x29C
-    zd_OBJRef* ripple_ = nullptr;      // +0x2A0: the living puppet's ripple
+    bool handInWater_[2] = {};  // +0x28E, +0x28F: a zombie's hands dipped
+    bool deepEnterPlayed_ = false;  // +0x290: the deep entry's sound played
+    bool deepExitPlayed_ = true;  // +0x291: the deep exit's sound played
+    f32 waterDepth_ = 0;  // +0x294
+    f32 waterLevel_ = 0;  // +0x298
+    i32 waterMaterial_ = -1;  // +0x29C
+    zd_OBJRef* ripple_ = nullptr;  // +0x2A0: the living puppet's ripple
     zd_OBJRef* deadRipple_ = nullptr;  // +0x2A4: the dead body's (the blood under water)
-    int kind_ = 0;          // +0x288: the puppet's kind (1 first person, 2 third person)
+    int kind_ = 0;  // +0x288: the puppet's kind (1 first person, 2 third person)
     u32 viewportMask_ = 0xFFFF;  // +0x230
 
     // The weapon (the registration 0x10276CF0's fields, read by the kinds that hold weapons)
     void weaponFieldsRead(const reflx::View& puppetBase);
     u32 attachBones_[3] = {u32(-1), u32(-1), u32(-1)};  // +0x30 m_Weapon_AttachmentBoneIndexes
-    f32 debugScale_ = 1, debugWeaponScale_ = 1;           // +0x3C m_Debug_Scale, +0x40 m_Debug_WeaponScale
+    f32 debugScale_ = 1, debugWeaponScale_ = 1;  // +0x3C m_Debug_Scale, +0x40 m_Debug_WeaponScale
     Weapon_Entity* weapon_ = nullptr;  // +0x27C
-    i64 weaponLink_ = -1;              // +0x278: the weapon's table link
-    bool kitMergeRequested_ = false;   // +0x2A8
-    bool hitSignal_ = false;           // +0x144
-    bool signal1008_ = false;          // +0x145
+    i64 weaponLink_ = -1;  // +0x278: the weapon's table link
+    bool kitMergeRequested_ = false;  // +0x2A8
+    bool hitSignal_ = false;  // +0x144
+    bool signal1008_ = false;  // +0x145
     // The ragdoll (puppet_ragdoll.cpp)
     void ragdollFieldRead(const reflx::View& puppetBase);
-    bool authorizeRagdoll_ = false;    // +0x44 m_bAuthorizeRagdoll
-    bool authorizeForcefield_ = false; // +0x45 m_bAuthorizeForcefield
-    bool ragdollSome_ = false;         // +0x280: some ragdoll body limp or powered (0x10275F30)
-    bool ragdollIdle_ = true;          // +0x281: those bodies asleep or disabled (0x10275F30; the
-                                       // constructor 0x102708B0's 1)
-    bool ragdollFull_ = false;         // +0x282: all of them (0x10275F30); list 1007 ignored
-    bool ragdoll283_ = false;          // +0x283
-    bool ragdollUsed_ = false;         // +0x284
-    bool ragdollLimp_ = false;         // +0x285: list 1007 ignored too
+    bool authorizeRagdoll_ = false;  // +0x44 m_bAuthorizeRagdoll
+    bool authorizeForcefield_ = false;  // +0x45 m_bAuthorizeForcefield
+    bool ragdollSome_ = false;  // +0x280: some ragdoll body limp or powered (0x10275F30)
+    bool ragdollIdle_ = true;  // +0x281: those bodies asleep or disabled (0x10275F30; the
+    // constructor 0x102708B0's 1)
+    bool ragdollFull_ = false;  // +0x282: all of them (0x10275F30); list 1007 ignored
+    bool ragdoll283_ = false;  // +0x283
+    bool ragdollUsed_ = false;  // +0x284
+    bool ragdollLimp_ = false;  // +0x285: list 1007 ignored too
     std::vector<std::pair<i32, f32>> zd_ragdollCommands_;  // (tools)
 };
 

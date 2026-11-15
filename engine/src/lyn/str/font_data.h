@@ -23,7 +23,6 @@ struct GlyphSource {
 GlyphSource parseFontData(const res::Resource& resource);
 
 // 0x517890 -> 0x518C40: one font source or null per .mat submaterial.
-std::vector<std::optional<GlyphSource>> materialSources(const big::Library& library,
-                                                        std::span<const u32> submaterials);
+std::vector<std::optional<GlyphSource>> materialSources(const big::Library& library, std::span<const u32> submaterials);
 
 }  // namespace str

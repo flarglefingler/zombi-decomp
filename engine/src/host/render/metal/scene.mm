@@ -30,8 +30,8 @@ void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, f32 
             const core::Vec3 up = core::cross(rt, fw);  // the view's up (lookAt's)
             const f32 e[3] = {cam.position.x, cam.position.y, cam.position.z}, r[3] = {rt.x, rt.y, rt.z},
                       u[3] = {up.x, up.y, up.z}, f[3] = {fw.x, fw.y, fw.z};
-            occlusion = k3d::occlusionViewForCamera(e, r, u, f, cam.fovY, aspect, clipNear, clipFar, sc.frustum.planes[0].data(),
-                                                    sc.farDistance);
+            occlusion = k3d::occlusionViewForCamera(e, r, u, f, cam.fovY, aspect, clipNear, clipFar,
+                                                    sc.frustum.planes[0].data(), sc.farDistance);
             sc.occlusion = &occlusion;
         }
         sectorSystem->traverse(sc, sectorView);
@@ -120,7 +120,8 @@ bool Renderer::Impl::updateLods(core::Vec3 camera, f32 fovY) {
 // The lightmap a render instance takes (0x5297C0): its plain lightmap (stage 9), or its RNM set, taken only when all three
 // textures (slots 1 to 3) are there (stages 9, 10, 11); the first's colour scale and offset are the shader's PS_LMScale
 // and PS_LMOffset either way. lmScale.w says which: 1 plain (USE_LIGHTMAP), 2 RNM (USE_RNM).
-Renderer::Impl::LightmapSet Renderer::Impl::lightmapSet(const LightmapKeys& keys, k3d::Assets& assets, DrawUniforms& du) {
+Renderer::Impl::LightmapSet Renderer::Impl::lightmapSet(const LightmapKeys& keys, k3d::Assets& assets,
+                                                        DrawUniforms& du) {
     LightmapSet set;
     if (!keys.key) return set;
     auto t = assets.texture(keys.key);
@@ -143,7 +144,8 @@ Renderer::Impl::LightmapSet Renderer::Impl::lightmapSet(const LightmapKeys& keys
 
 // One instance's draws: a mesh (a LOD set's level when lodGroup >= 0) with its parts' materials.
 void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, const std::vector<u32>& partMaterials,
-                                 const std::vector<u8>& partNoMaterial, i32 lodGroup, u8 lodLevel, k3d::Assets& assets) {
+                                 const std::vector<u8>& partNoMaterial, i32 lodGroup, u8 lodLevel,
+                                 k3d::Assets& assets) {
     {
         auto mesh = assets.mesh(meshKey);
         if (!mesh || mesh->render.vertices.empty()) return;
@@ -155,7 +157,8 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
         du.features2[0] = mesh->render.hasColor ? 1 : 0;  // USE_RLI1
         std::copy(inst.instanceColor, inst.instanceColor + 4, du.instanceColor);
         std::copy(inst.extraParam, inst.extraParam + 3, du.extraParam);
-        const LightmapSet lms = lightmapSet({inst.lightmapKey, {inst.lightmapRnmKeys[0], inst.lightmapRnmKeys[1]}}, assets, du);
+        const LightmapSet lms =
+            lightmapSet({inst.lightmapKey, {inst.lightmapRnmKeys[0], inst.lightmapRnmKeys[1]}}, assets, du);
         const id<MTLTexture> lightmap = lms.lightmap;
         if (inst.hasSh) {
             std::copy(inst.sh, inst.sh + 16, du.sh);
@@ -165,8 +168,9 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
         // The render instance's view distance (+0x64, 0x4D1D70): its volume is the visual's (a LOD set's
         // is its first level's, 0x4D1D50), through its matrix
         const auto firstLevel = inst.meshKey == meshKey ? mesh : assets.mesh(inst.meshKey);
-        const f32 viewDistance = firstLevel ? k3d::cullDistance(&firstLevel->render.volume, inst.transform, inst.farCullFactor)
-                                            : k3d::cullDistance(nullptr, inst.transform, inst.farCullFactor);
+        const f32 viewDistance = firstLevel
+                                     ? k3d::cullDistance(&firstLevel->render.volume, inst.transform, inst.farCullFactor)
+                                     : k3d::cullDistance(nullptr, inst.transform, inst.farCullFactor);
 
         core::Vec3 localCenter = (mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f;
         core::Vec3 center = inst.transform.transformPoint(localCenter);
@@ -200,7 +204,9 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
             bool batchQueued = false;
             for (int layer : drawnLayers(mtaKey, assets)) {
                 const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);
-                DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center, radius, inst.objectKey, mtaKey, layer};
+                DrawItem item{&gm,    &gm.parts[p], mat,    lightmap ? lightmap : white,
+                              du,     center,       radius, inst.objectKey,
+                              mtaKey, layer};
                 std::copy(lms.rnm, lms.rnm + 2, item.lightmapRnm);
                 item.precompGroup = inst.precompGroup;
                 item.viiKey = inst.viiKey;
@@ -276,9 +282,15 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                     continue;
                 }
                 switch (mat->alpha) {
-                    case k3d::AlphaMode::Opaque: opaque.push_back(item); break;
-                    case k3d::AlphaMode::Mask: mask.push_back(item); break;
-                    case k3d::AlphaMode::Blend: blend.push_back(item); break;
+                    case k3d::AlphaMode::Opaque:
+                        opaque.push_back(item);
+                        break;
+                    case k3d::AlphaMode::Mask:
+                        mask.push_back(item);
+                        break;
+                    case k3d::AlphaMode::Blend:
+                        blend.push_back(item);
+                        break;
                 }
             }
             // The part's K3D_material_Refraction layers: the refraction list (pass bit 0x10)
@@ -342,7 +354,9 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
             if (inst.drawMask & 0x400000) {
                 for (int layer : castShadowOnlyLayers(mtaKey, assets)) {
                     const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);
-                    DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center, radius, inst.objectKey, mtaKey, layer};
+                    DrawItem item{&gm,    &gm.parts[p], mat,    lightmap ? lightmap : white,
+                                  du,     center,       radius, inst.objectKey,
+                                  mtaKey, layer};
                     std::copy(lms.rnm, lms.rnm + 2, item.lightmapRnm);
                     item.viiKey = inst.viiKey;
                     item.mirrorAxes = u8(inst.instanceFlags & 7u);
@@ -357,7 +371,8 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                     item.lodLevel = lodLevel;
                     item.sectors = sectors;
                     item.boxVolume = !mesh->render.volume.sphere;
-                    if (item.boxVolume) volumeWorldBox(inst.transform, mesh->render.volume, item.boundsMin, item.boundsMax);
+                    if (item.boxVolume)
+                        volumeWorldBox(inst.transform, mesh->render.volume, item.boundsMin, item.boundsMax);
                     item.viewDistance = viewDistance;
                     item.farCullFactor = inst.farCullFactor;
                     if (!(mta && mta->doubleSided())) item.cull = maskCull;
@@ -431,7 +446,8 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                 for (const vfx::ParticleSystem& sys : particleWorld->systems())
                     if (sys.objectKey == p.objectKey)
                         for (const vfx::Emitter& e : sys.emitters)
-                            if (auto gpu = emitterGpu.find(&e); gpu != emitterGpu.end()) gpu->second.sectors = p.sectors;
+                            if (auto gpu = emitterGpu.find(&e); gpu != emitterGpu.end())
+                                gpu->second.sectors = p.sectors;
         }
         auto [it, fresh] = placedObjects.try_emplace(p.objectKey);
         PlacedObject& po = it->second;
@@ -455,7 +471,8 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                         if (lig == lightSources[index].ligKey) {
                             staticLightMultiplierSet(index, multiplier);
                             const core::Vec3 c = lightSources[index].rgb;
-                            bright = (0.299f * c.x + 0.587f * c.y + 0.114f * c.z) * std::fabs(multiplier) >= 1.0f / 255.0f;
+                            bright =
+                                (0.299f * c.x + 0.587f * c.y + 0.114f * c.z) * std::fabs(multiplier) >= 1.0f / 255.0f;
                             break;
                         }
                 const u32 mask = p.lightsVisible && bright ? sceneLightMasks[index] : 0;
@@ -498,13 +515,14 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                 for (DrawItem& d : list)
                     if (d.objectKey == p.objectKey) po.items.push_back(&d);
             };
-            for (auto* list : {&opaque, &mask, &decals, &blend, &skies, &sfxOpaque, &refractionItems, &ldrBloomItems, &postProcessMaskItems, &shadowSolid, &shadowMasked,
-                               &smogItems})
+            for (auto* list : {&opaque, &mask, &decals, &blend, &skies, &sfxOpaque, &refractionItems, &ldrBloomItems,
+                               &postProcessMaskItems, &shadowSolid, &shadowMasked, &smogItems})
                 collect(*list);
             for (SfxCaster& c : shadowSfx)
                 if (c.item.objectKey == p.objectKey) po.items.push_back(&c.item);
             if (!po.items.empty()) {
-                std::copy(std::begin(po.items[0]->uniforms.model), std::end(po.items[0]->uniforms.model), po.transform.m);
+                std::copy(std::begin(po.items[0]->uniforms.model), std::end(po.items[0]->uniforms.model),
+                          po.transform.m);
                 po.sectors = sectorLists[po.items[0]->sectors];
                 po.hidden = {~0u};  // (the first placement sets every draw's: those not rendered from load are hidden)
             }
@@ -570,8 +588,8 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
             // event shows them: tools/check_nursery_plaster.py)
             static const char* logHidden = std::getenv("ZD_LOG_HIDDEN");
             if (logHidden && library && library->nameOf(p.objectKey).find(logHidden) != std::string::npos)
-                LOG_INFO("hidden visuals: %s shows %zu of its %zu scene draws", library->nameOf(p.objectKey).c_str(), shown,
-                         po.items.size());
+                LOG_INFO("hidden visuals: %s shows %zu of its %zu scene draws", library->nameOf(p.objectKey).c_str(),
+                         shown, po.items.size());
         }
     }
 }
@@ -633,7 +651,8 @@ bool Renderer::Impl::itemBeyondView(const DrawItem& d) const {
     if (d.boxVolume) {
         const core::Vec3 h = (d.boundsMax - d.boundsMin) * 0.5f;
         center = (d.boundsMax + d.boundsMin) * 0.5f;
-        reach = std::fabs(depthCull.axis.x) * h.x + std::fabs(depthCull.axis.y) * h.y + std::fabs(depthCull.axis.z) * h.z;
+        reach =
+            std::fabs(depthCull.axis.x) * h.x + std::fabs(depthCull.axis.y) * h.y + std::fabs(depthCull.axis.z) * h.z;
     }
     const f32 depth = core::dot(center - depthCull.origin, depthCull.axis) - clipNear;
     return depth - reach > far;
@@ -646,7 +665,8 @@ bool Renderer::Impl::visible(const Frustum& frustum, const DrawItem& d) const {
     if (!lodShown(d)) return false;
     if (!viewShown(d)) return false;  // the view's masks (0x47D820)
     if (!sectorVisible(d)) return false;  // every item, SplashRabbids included, goes through its sectors
-    if (depthCull.distance > 0 && core::dot(d.center - depthCull.origin, depthCull.axis) - d.radius > depthCull.distance)
+    if (depthCull.distance > 0 &&
+        core::dot(d.center - depthCull.origin, depthCull.axis) - d.radius > depthCull.distance)
         return false;
     if (itemBeyondView(d)) return false;  // its own view distance (0x47D820)
     if (!debug.frustumCulling || d.material->sfx) return true;

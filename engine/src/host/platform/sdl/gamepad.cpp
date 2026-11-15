@@ -10,9 +10,20 @@ namespace {
 
 // XINPUT_GAMEPAD's wButtons (XInput.h)
 enum : u16 {
-    kDpadUp = 0x0001, kDpadDown = 0x0002, kDpadLeft = 0x0004, kDpadRight = 0x0008, kStart = 0x0010, kBack = 0x0020,
-    kLeftThumb = 0x0040, kRightThumb = 0x0080, kLeftShoulder = 0x0100, kRightShoulder = 0x0200,
-    kA = 0x1000, kB = 0x2000, kX = 0x4000, kY = 0x8000
+    kDpadUp = 0x0001,
+    kDpadDown = 0x0002,
+    kDpadLeft = 0x0004,
+    kDpadRight = 0x0008,
+    kStart = 0x0010,
+    kBack = 0x0020,
+    kLeftThumb = 0x0040,
+    kRightThumb = 0x0080,
+    kLeftShoulder = 0x0100,
+    kRightShoulder = 0x0200,
+    kA = 0x1000,
+    kB = 0x2000,
+    kX = 0x4000,
+    kY = 0x8000
 };
 
 // SDL's buttons by position (south is the Xbox pad's A) to XInput's
@@ -21,13 +32,20 @@ struct ButtonBit {
     u16 bit;
 };
 constexpr ButtonBit kButtons[] = {
-    {SDL_GAMEPAD_BUTTON_DPAD_UP, kDpadUp},       {SDL_GAMEPAD_BUTTON_DPAD_DOWN, kDpadDown},
-    {SDL_GAMEPAD_BUTTON_DPAD_LEFT, kDpadLeft},   {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, kDpadRight},
-    {SDL_GAMEPAD_BUTTON_START, kStart},          {SDL_GAMEPAD_BUTTON_BACK, kBack},
-    {SDL_GAMEPAD_BUTTON_LEFT_STICK, kLeftThumb}, {SDL_GAMEPAD_BUTTON_RIGHT_STICK, kRightThumb},
-    {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, kLeftShoulder}, {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, kRightShoulder},
-    {SDL_GAMEPAD_BUTTON_SOUTH, kA},              {SDL_GAMEPAD_BUTTON_EAST, kB},
-    {SDL_GAMEPAD_BUTTON_WEST, kX},               {SDL_GAMEPAD_BUTTON_NORTH, kY},
+    {SDL_GAMEPAD_BUTTON_DPAD_UP, kDpadUp},
+    {SDL_GAMEPAD_BUTTON_DPAD_DOWN, kDpadDown},
+    {SDL_GAMEPAD_BUTTON_DPAD_LEFT, kDpadLeft},
+    {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, kDpadRight},
+    {SDL_GAMEPAD_BUTTON_START, kStart},
+    {SDL_GAMEPAD_BUTTON_BACK, kBack},
+    {SDL_GAMEPAD_BUTTON_LEFT_STICK, kLeftThumb},
+    {SDL_GAMEPAD_BUTTON_RIGHT_STICK, kRightThumb},
+    {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, kLeftShoulder},
+    {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, kRightShoulder},
+    {SDL_GAMEPAD_BUTTON_SOUTH, kA},
+    {SDL_GAMEPAD_BUTTON_EAST, kB},
+    {SDL_GAMEPAD_BUTTON_WEST, kX},
+    {SDL_GAMEPAD_BUTTON_NORTH, kY},
 };
 
 // [I] SDL's values back to XInput's ranges (docs/deviations.md T63). A trigger: SDL's XInput driver
@@ -105,8 +123,8 @@ void Gamepads::read(XInputPad (&pads)[4]) {
         p.packet = same(p, last_[i]) ? last_[i].packet : last_[i].packet + 1;
         if (log_ && p.packet != last_[i].packet)
             LOG_INFO("pad %d: %s packet %u buttons %04X triggers %u %u left %d,%d right %d,%d", i,
-                     p.connected ? "on" : "off", p.packet, p.buttons, p.leftTrigger, p.rightTrigger, p.thumbLX, p.thumbLY,
-                     p.thumbRX, p.thumbRY);
+                     p.connected ? "on" : "off", p.packet, p.buttons, p.leftTrigger, p.rightTrigger, p.thumbLX,
+                     p.thumbLY, p.thumbRX, p.thumbRY);
         last_[i] = p;
         pads[i] = p;
     }

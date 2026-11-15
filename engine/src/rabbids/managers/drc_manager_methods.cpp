@@ -18,14 +18,17 @@ void DRCManager::tutorialsUpdate() {
             case 3:
                 if (currentType == kAim) s = 2;
                 break;
-            case 4: s = 1; break;
+            case 4:
+                s = 1;
+                break;
             case 5:
                 // 0x102AAF90: the slot's tutorial (10 + slot, enum 6E000E50), shown on the TV with no
                 // time (−1)
                 if (TutorialManager* t = TutorialManager::instance()) t->display(true, 10 + i32(slot), -1.0f);
                 s = 6;
                 break;
-            default: break;
+            default:
+                break;
         }
     }
 }

@@ -230,8 +230,7 @@ i32 xAtEnd(EdgeNode* edge, i32 y0, i32 y1) {
     i32 x = 0, y = 0, frac = 0;
     edge->rec->at(y0, y1, x, y, frac);
     i32 sx = 0, sy = 0;
-    while (edge->rec->next(y1, x, y, sx, sy)) {
-    }
+    while (edge->rec->next(y1, x, y, sx, sy)) {}
     return x;
 }
 

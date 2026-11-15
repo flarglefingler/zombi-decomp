@@ -38,8 +38,7 @@ Vector projectOnAxis(const Vector& source, const Vector& axis, bool offAxis) {
     }
     const f32 projection = (source[0] * unit[0] + source[1] * unit[1]) + source[2] * unit[2];
     Vector result{};
-    for (size_t i = 0; i < 3; ++i)
-        result[i] = offAxis ? source[i] - unit[i] * projection : unit[i] * projection;
+    for (size_t i = 0; i < 3; ++i) result[i] = offAxis ? source[i] - unit[i] * projection : unit[i] * projection;
     return result;
 }
 
@@ -76,8 +75,7 @@ void zd_ScrRegister(scr::Registry& r) {
     });
     r.add(0x1FEC0000, [](Evaluator& e) {  // 0x653870 -> 0x498CB0: every component within epsilon
         const Vector value = e.popVector();
-        e.pushWord(std::fabs(value[0]) <= 0.0001f && std::fabs(value[1]) <= 0.0001f &&
-                   std::fabs(value[2]) <= 0.0001f);
+        e.pushWord(std::fabs(value[0]) <= 0.0001f && std::fabs(value[1]) <= 0.0001f && std::fabs(value[2]) <= 0.0001f);
         return NativeResult{};
     });
     r.add(0x1FDF0000, [](Evaluator& e) {  // 0x652E10 -> 0x4A0830: clamped linear vector blend
@@ -92,15 +90,13 @@ void zd_ScrRegister(scr::Registry& r) {
     r.add(0x1FE00000, [](Evaluator& e) {  // 0x652DE0 -> 0xB6C220: clamped angular vector blend
         const f32 ratio = e.popFloat();
         const Vector to = e.popVector(), from = e.popVector();
-        const core::Vec3 result = vecBlendRotate({from[0], from[1], from[2]}, {to[0], to[1], to[2]},
-                                                 ratio, true);
+        const core::Vec3 result = vecBlendRotate({from[0], from[1], from[2]}, {to[0], to[1], to[2]}, ratio, true);
         e.pushVector({result.x, result.y, result.z});
         return NativeResult{};
     });
     r.add(0x1FE40000, [](Evaluator& e) {  // 0x652C00 -> 0xB6BCD0: signed angle about an axis
         const Vector axis = e.popVector(), to = e.popVector(), from = e.popVector();
-        e.pushFloat(vecSignedAngle({from[0], from[1], from[2]}, {to[0], to[1], to[2]},
-                                   {axis[0], axis[1], axis[2]}));
+        e.pushFloat(vecSignedAngle({from[0], from[1], from[2]}, {to[0], to[1], to[2]}, {axis[0], axis[1], axis[2]}));
         return NativeResult{};
     });
     r.add(0x1FEA0000, [](Evaluator& e) {  // 0x653A80 -> 0xB6C7B0: MTH_VecProjSegmentOnPlan
@@ -118,8 +114,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const f32 angle = e.popFloat();
         const Vector source = e.popVector();
         Vector result{};
-        if (std::fabs(source[0]) > 1.0e-7f || std::fabs(source[1]) > 1.0e-7f ||
-            std::fabs(source[2]) > 1.0e-7f) {
+        if (std::fabs(source[0]) > 1.0e-7f || std::fabs(source[1]) > 1.0e-7f || std::fabs(source[2]) > 1.0e-7f) {
             const f32 length = std::sqrt((axis[0] * axis[0] + axis[1] * axis[1]) + axis[2] * axis[2]);
             Vector unit{};
             if (length != 0.0f) {
@@ -127,8 +122,7 @@ void zd_ScrRegister(scr::Registry& r) {
                 for (size_t i = 0; i < 3; ++i) unit[i] = axis[i] * inverse;
             }
             const f32 dot = (source[0] * unit[0] + source[1] * unit[1]) + source[2] * unit[2];
-            const Vector cross = {source[1] * unit[2] - source[2] * unit[1],
-                                  source[2] * unit[0] - source[0] * unit[2],
+            const Vector cross = {source[1] * unit[2] - source[2] * unit[1], source[2] * unit[0] - source[0] * unit[2],
                                   source[0] * unit[1] - source[1] * unit[0]};
             const f32 cosine = std::cos(angle), sine = std::sin(angle);
             for (size_t i = 0; i < 3; ++i)
@@ -222,14 +216,17 @@ void zd_ScrRegister(scr::Registry& r) {
             const auto loaded = curve(*env, e.popWord());
             if (!loaded) return NativeResult::stop("SCR curve reference is unresolved");
             const k3d::Curve* c = *loaded;
-            e.pushFloat(!c ? 0.0f : word == 0x20270000u ? c->minX : word == 0x20280000u ? c->minY
-                                  : word == 0x20290000u ? c->maxX : c->maxY);
+            e.pushFloat(!c                    ? 0.0f
+                        : word == 0x20270000u ? c->minX
+                        : word == 0x20280000u ? c->minY
+                        : word == 0x20290000u ? c->maxX
+                                              : c->maxY);
             return NativeResult{};
         });
     }
     // COLOR_GetRed / Green / Blue (0x64B110 / 0x64B050 / 0x64AF90): a packed colour's byte
-    for (const auto [word, shift] : {std::pair{0x1C210000u, 0u}, std::pair{0x1C220000u, 8u},
-                                     std::pair{0x1C230000u, 16u}}) {
+    for (const auto [word, shift] :
+         {std::pair{0x1C210000u, 0u}, std::pair{0x1C220000u, 8u}, std::pair{0x1C230000u, 16u}}) {
         r.add(word, [shift](Evaluator& e) {
             e.pushWord((e.popWord() >> shift) & 0xFFu);
             return NativeResult{};

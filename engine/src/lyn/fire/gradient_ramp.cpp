@@ -21,9 +21,12 @@ u32 powerOfTwoAtLeast(u32 v) {
 u32 pack(const u8* t, u32 format) {  // t: R, G, B, A (0xB48650's three layouts)
     const u32 r = t[0], g = t[1], b = t[2], a = t[3];
     switch (format) {
-        case 0: return (r << 24) | (g << 16) | (b << 8) | a;
-        case 1: return (a << 24) | (r << 16) | (g << 8) | b;
-        default: return (a << 24) | (b << 16) | (g << 8) | r;
+        case 0:
+            return (r << 24) | (g << 16) | (b << 8) | a;
+        case 1:
+            return (a << 24) | (r << 16) | (g << 8) | b;
+        default:
+            return (a << 24) | (b << 16) | (g << 8) | r;
     }
 }
 

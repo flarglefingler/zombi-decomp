@@ -99,8 +99,15 @@ public:
     // that macro map level (m_MacroMapSector), but mission 0x12's of a type other than 0
     bool macroMapObjective(i32 level) const;
 
-    struct SaveObjective { i32 id = 0; bool active = false, validated = false; };
-    struct SaveMission { i32 id = 0; bool active = false, validated = false; std::vector<SaveObjective> objectives; };
+    struct SaveObjective {
+        i32 id = 0;
+        bool active = false, validated = false;
+    };
+    struct SaveMission {
+        i32 id = 0;
+        bool active = false, validated = false;
+        std::vector<SaveObjective> objectives;
+    };
     std::vector<SaveMission> saveCapture() const;       // 0x102E7850
     // 0x102E7850 does nothing while a restore runs (+0xC9): the activations the restore makes
     // capture the progress meanwhile (0x101BFC40), which would overwrite the record being read

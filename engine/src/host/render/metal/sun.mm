@@ -69,7 +69,8 @@ void Renderer::Impl::pickSun(const Camera& cam) {
     const core::Vec3 rgb = l.rgb();
     const f32 intensity = std::fabs(sun.light.multiplier);
     sun.consts.dir[0] = dir.x, sun.consts.dir[1] = dir.y, sun.consts.dir[2] = dir.z, sun.consts.dir[3] = 1.0f;
-    sun.consts.color[0] = rgb.x * intensity, sun.consts.color[1] = rgb.y * intensity, sun.consts.color[2] = rgb.z * intensity;
+    sun.consts.color[0] = rgb.x * intensity, sun.consts.color[1] = rgb.y * intensity,
+    sun.consts.color[2] = rgb.z * intensity;
     sun.consts.color[3] = 1.0f;
     sun.consts.flags[0] = sun.light.flags;
     // 0x4B0710: with no +0x3E0 (only constructors write it, to 0) and the view-space z below
@@ -122,7 +123,8 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
     // The splits: 1 at the far end, each earlier one f_CascadeFactor x f_CascadeVP x the next, 0 at the near plane
     f32 split[5] = {};
     split[n] = 1.0f;
-    for (i32 i = i32(n) - 1, k = 0; i > 0; i--, k++) split[i] = l.sunCascadeFactor * l.sunCascadeSplit[k] * split[i + 1];
+    for (i32 i = i32(n) - 1, k = 0; i > 0; i--, k++)
+        split[i] = l.sunCascadeFactor * l.sunCascadeSplit[k] * split[i + 1];
     split[0] = 0.0f;
 
     // Which cascades are redrawn (+0x6C): the first min(+1, n) - 1 every frame, then one of the

@@ -5,7 +5,7 @@
 namespace render {
 
 id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<TrailVertex>& vertices,
-                                           std::vector<TrailDraw>& draws) {
+                                          std::vector<TrailDraw>& draws) {
     if (!assets || debug.noSfx || std::getenv("ZD_NO_TRAILS")) return nil;
     for (const k3d::TrailItem& item : runtimeTrails) {
         if (!item.trail) continue;
@@ -22,7 +22,10 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
         if (!material) continue;
         const k3d::MaterialLayer* layer = nullptr;
         for (const auto& l : material->layers)
-            if (!l.inactive && l.isClass("VertexLitTransparency")) { layer = &l; break; }
+            if (!l.inactive && l.isClass("VertexLitTransparency")) {
+                layer = &l;
+                break;
+            }
         if (!layer) continue;
         const std::vector<k3d::TrailEdge> edges = item.trail->smoothedEdges();
 
@@ -41,8 +44,8 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
         const u8 rgb[3] = {u8(def.color), u8(def.color >> 8), u8(def.color >> 16)};
         f32 distance = 0;
         auto makeVertex = [&](core::Vec3 p, f32 u, f32 v, f32 life) {
-            TrailVertex out{{p.x, p.y, p.z}, {u, v},
-                            {rgb[0], rgb[1], rgb[2], u8(std::clamp(life * 255.0f + 0.5f, 0.0f, 255.0f))}};
+            TrailVertex out{
+                {p.x, p.y, p.z}, {u, v}, {rgb[0], rgb[1], rgb[2], u8(std::clamp(life * 255.0f + 0.5f, 0.0f, 255.0f))}};
             vertices.push_back(out);
         };
         for (size_t i = 0; i + 1 < points.size(); i++) {
@@ -56,9 +59,12 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
                 const f32 a0 = alpha[j / 4], a1 = alpha[(j + 1) / 4];
                 const auto& e0 = edges[j];
                 const auto& e1 = edges[j + 1];
-                makeVertex(e0.first, u0, 0, a0); makeVertex(e0.second, u0, 1, a0);
-                makeVertex(e1.first, u1, 0, a1); makeVertex(e1.first, u1, 0, a1);
-                makeVertex(e0.second, u0, 1, a0); makeVertex(e1.second, u1, 1, a1);
+                makeVertex(e0.first, u0, 0, a0);
+                makeVertex(e0.second, u0, 1, a0);
+                makeVertex(e1.first, u1, 0, a1);
+                makeVertex(e1.first, u1, 0, a1);
+                makeVertex(e0.second, u0, 1, a0);
+                makeVertex(e1.second, u1, 1, a1);
             }
             distance += segment;
         }
@@ -66,7 +72,8 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
         if (d.count) draws.push_back(d);
     }
     if (std::getenv("ZD_LOG_TRAILS") && !runtimeTrails.empty())
-        LOG_INFO("trails: %zu registered, %zu draws, %zu vertices", runtimeTrails.size(), draws.size(), vertices.size());
+        LOG_INFO("trails: %zu registered, %zu draws, %zu vertices", runtimeTrails.size(), draws.size(),
+                 vertices.size());
     if (vertices.empty()) return nil;
     return frameBuffers.take(device, shFrameStamp, vertices.data(), vertices.size() * sizeof(TrailVertex));
 }
@@ -95,8 +102,10 @@ id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<vfx::P
         // 0x4DAEA0: two triangles, indices 0,1,2,2,3,0.
         for (u32 corner : {0u, 1u, 2u, 2u, 3u, 0u}) {
             const core::Vec3 p = corners[corner];
-            vertices.push_back({{p.x, p.y, p.z}, {uv[corner][0], uv[corner][1]},
-                                {line.vectors[2].x, line.vectors[2].y, line.vectors[2].z}, 0,
+            vertices.push_back({{p.x, p.y, p.z},
+                                {uv[corner][0], uv[corner][1]},
+                                {line.vectors[2].x, line.vectors[2].y, line.vectors[2].z},
+                                0,
                                 {rgba[0], rgba[1], rgba[2], rgba[3]}});
         }
         DrawUniforms uniforms{};

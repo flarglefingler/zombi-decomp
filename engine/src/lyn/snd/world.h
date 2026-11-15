@@ -27,10 +27,16 @@
 //    ambience bank item of the area under the listener, and blends two areas' beds by the
 //    listener's position inside a door (bind), steepened by the bind's open level, which the
 //    gamecode's doors set through snf::Interface (snd/snf/snf_interface.h).
-namespace wor { class Objects; }
+namespace wor {
+class Objects;
+}
 
-namespace obj { class GameObject; }
-namespace snd { class KitModifier; }
+namespace obj {
+class GameObject;
+}
+namespace snd {
+class KitModifier;
+}
 
 namespace snd {
 

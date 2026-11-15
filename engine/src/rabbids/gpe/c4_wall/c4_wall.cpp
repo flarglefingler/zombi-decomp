@@ -24,8 +24,7 @@ void layerSet(zd_OBJ* object, i32 layer, bool on) {
     if (!visual) return;
     if (ai.MAT_SubCountGet(ai.VIS_MaterialGet(visual)) <= 0) return;
     const i64 instance = ai.MATANIM_CreateInstanceAnim(visual, 0);
-    if (layer < ai.MATANIM_GetInt(instance, 0, 0x10000002))
-        ai.MATANIM_SetInt(instance, layer, 0x10000001, on);
+    if (layer < ai.MATANIM_GetInt(instance, 0, 0x10000002)) ai.MATANIM_SetInt(instance, layer, 0x10000001, on);
 }
 
 void visualSet(zd_OBJ* object, i32 rank, bool on) {
@@ -35,8 +34,7 @@ void visualSet(zd_OBJ* object, i32 rank, bool on) {
 
 }  // namespace
 
-C4_Wall::C4_Wall(const reflx::View& values)
-    : callback_(values.structField("m_interactiveCallback")) {
+C4_Wall::C4_Wall(const reflx::View& values) : callback_(values.structField("m_interactiveCallback")) {
     // 0x10183AC0 / 0x10184830
     const Tuning tuning(values, kClassName);
     timeBeforeExplosion_ = tuning.f("m_TimeBeforeExplosion");
@@ -44,9 +42,7 @@ C4_Wall::C4_Wall(const reflx::View& values)
     chargeTemplate_ = tuning.key("m_C4Obj_Template");
 }
 
-zd_OBJ* C4_Wall::charge() const {
-    return charge_ ? g_AIFunctionTable->SCR_ObjRefResolve(charge_) : nullptr;
-}
+zd_OBJ* C4_Wall::charge() const { return charge_ ? g_AIFunctionTable->SCR_ObjRefResolve(charge_) : nullptr; }
 
 void C4_Wall::zd_Init() {
     // 0x10184350: restore before configuring the interaction.
@@ -113,8 +109,7 @@ void C4_Wall::stateApply(bool exploded) {
     if (zd_MDF* m = ai.OBJ_MDFGet(object, 0x51, 0)) ai.MDF_ControlApplySet(m, !exploded);
     for (i32 type : {0x14, 0x44}) {
         const i64 count = ai.OBJ_MdfCountGetByType(object, type);
-        for (i64 rank = 0; rank < count; ++rank)
-            ai.MDF_ControlApplySet(ai.OBJ_MDFGet(object, type, rank), !exploded);
+        for (i64 rank = 0; rank < count; ++rank) ai.MDF_ControlApplySet(ai.OBJ_MDFGet(object, type, rank), !exploded);
     }
     if (MiniMap_Danger* danger = instanceOf<MiniMap_Danger>(object)) {
         ai.MDF_ControlApplySet(danger->modifier, false);
@@ -157,8 +152,8 @@ void C4_Wall::chargeLight(bool on) {
 
 void C4_Wall::zd_Update(f32 dt) {
     // 0x10184500: the callback runs even while its enable bit is clear.
-    callback_.enable(available_ && ((inventory_ && inventory_->countOf(0x200) > 0) ||
-                                   (scanner_ && scanner_->scanDone())));
+    callback_.enable(available_ &&
+                     ((inventory_ && inventory_->countOf(0x200) > 0) || (scanner_ && scanner_->scanDone())));
     callback_.update(dt);
     if (countdown_ <= 0) return;
     countdown_ -= dt;
@@ -174,8 +169,7 @@ void C4_Wall::zd_Update(f32 dt) {
                 effect->start();
             }
         }
-        if (Universe* universe = Universe::instance())
-            universe->saves().c4Write(object->zd_SaveKeyGet(), true);
+        if (Universe* universe = Universe::instance()) universe->saves().c4Write(object->zd_SaveKeyGet(), true);
         stateApply(true);
     } else if (countdown_ <= 1.0f) {
         if (finalBeep_) return;
@@ -207,7 +201,8 @@ void C4_Wall::methodsRegister() {
              beforeDestroy(model);  // 0x1017E870
              return 1;
          }},
-        {"Test_IsC4Explosed", 0, 0, [](ai::Model* model, const reflx::zd_MethodParams*) -> i32 {
+        {"Test_IsC4Explosed", 0, 0,
+         [](ai::Model* model, const reflx::zd_MethodParams*) -> i32 {
              // 0x101839D0 -> 0x10184340
              return static_cast<C4_Wall*>(model)->exploded();
          }},

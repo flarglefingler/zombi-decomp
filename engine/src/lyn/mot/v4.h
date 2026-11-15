@@ -40,8 +40,12 @@ struct V4 {
 
 inline V4 sqrt4(V4 a) { return {std::sqrt(a.x), std::sqrt(a.y), std::sqrt(a.z), std::sqrt(a.w)}; }  // SQRTPS
 // MINPS / MAXPS: the second operand when the comparison fails (a NaN included)
-inline V4 min4(V4 a, V4 b) { return {a.x < b.x ? a.x : b.x, a.y < b.y ? a.y : b.y, a.z < b.z ? a.z : b.z, a.w < b.w ? a.w : b.w}; }
-inline V4 max4(V4 a, V4 b) { return {a.x > b.x ? a.x : b.x, a.y > b.y ? a.y : b.y, a.z > b.z ? a.z : b.z, a.w > b.w ? a.w : b.w}; }
+inline V4 min4(V4 a, V4 b) {
+    return {a.x < b.x ? a.x : b.x, a.y < b.y ? a.y : b.y, a.z < b.z ? a.z : b.z, a.w < b.w ? a.w : b.w};
+}
+inline V4 max4(V4 a, V4 b) {
+    return {a.x > b.x ? a.x : b.x, a.y > b.y ? a.y : b.y, a.z > b.z ? a.z : b.z, a.w > b.w ? a.w : b.w};
+}
 inline V4 abs4(V4 a) { return {std::fabs(a.x), std::fabs(a.y), std::fabs(a.z), std::fabs(a.w)}; }  // ANDPS 0x7FFFFFFF
 // a × b as the library forms it: a.yzx · b.zxy − a.zxy · b.yzx (lane x: a.y·b.z − a.z·b.y). Every
 // cross product the library computes is this one for some order of its operands (the products'
@@ -81,9 +85,7 @@ inline M34 transpose(const M34& m) {
     return {{m.r0.x, m.r1.x, m.r2.x, 0}, {m.r0.y, m.r1.y, m.r2.y, 0}, {m.r0.z, m.r1.z, m.r2.z, 0}};
 }
 // Each row's products with v summed (y + x) + z, as one vector (the transposed sums of 0x953830)
-inline V4 rowDots(const M34& m, V4 v) {
-    return {(m.r0 * v).hsumYXZ(), (m.r1 * v).hsumYXZ(), (m.r2 * v).hsumYXZ(), 0};
-}
+inline V4 rowDots(const M34& m, V4 v) { return {(m.r0 * v).hsumYXZ(), (m.r1 * v).hsumYXZ(), (m.r2 * v).hsumYXZ(), 0}; }
 
 // 0x8E1E30: the inverse of a 3x3 by cofactors: c0 = r1 × r2, c1 = r2 × r0, c2 = r0 × r1, the
 // determinant (r0·c0) summed (y + x) + z, each row scaled by its inverse (w masked), the result
@@ -98,9 +100,7 @@ inline M34 inverse3(const M34& m) {
 struct Frame {
     V4 r0{1, 0, 0, 0}, r1{0, 1, 0, 0}, r2{0, 0, 1, 0}, t;
 
-    static Frame from(const Transform& f) {
-        return {V4::from(f.x), V4::from(f.y), V4::from(f.z), V4::from(f.t)};
-    }
+    static Frame from(const Transform& f) { return {V4::from(f.x), V4::from(f.y), V4::from(f.z), V4::from(f.t)}; }
     Transform toTransform() const { return {r0.xyz(), r1.xyz(), r2.xyz(), t.xyz()}; }
     M34 rotation() const { return {r0, r1, r2}; }
     // A point through it: ((r0·p.x + t) + r1·p.y) + r2·p.z (the order of 0x88C690's translation)

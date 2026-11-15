@@ -54,7 +54,8 @@ u32 FontDef::keyFor(const std::string& language) const {
 std::optional<u32> SpriteDef::labelFrame(const std::string& name) const {
     auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? char(c + 32) : c; };
     for (const auto& [label, frame] : labels)
-        if (label.size() == name.size() && std::equal(label.begin(), label.end(), name.begin(), [&](char a, char b) { return lower(a) == lower(b); }))
+        if (label.size() == name.size() &&
+            std::equal(label.begin(), label.end(), name.begin(), [&](char a, char b) { return lower(a) == lower(b); }))
             return frame;
     return std::nullopt;
 }
@@ -230,11 +231,11 @@ std::optional<CharacterType> Movie::typeOf(u16 id) const {
     return it->second.type;
 }
 
-#define FIRE_CHARACTER(Fn, Type, Vec, Ret)                                       \
-    const Ret* Movie::Fn(u16 id) const {                                         \
-        auto it = characters_.find(id);                                          \
-        if (it == characters_.end() || it->second.type != CharacterType::Type) return nullptr; \
-        return &Vec[it->second.index];                                           \
+#define FIRE_CHARACTER(Fn, Type, Vec, Ret)                                                                             \
+    const Ret* Movie::Fn(u16 id) const {                                                                               \
+        auto it = characters_.find(id);                                                                                \
+        if (it == characters_.end() || it->second.type != CharacterType::Type) return nullptr;                         \
+        return &Vec[it->second.index];                                                                                 \
     }
 FIRE_CHARACTER(shape, Shape, shapes_, Shape)
 FIRE_CHARACTER(morphShape, MorphShape, morphShapes_, MorphShape)

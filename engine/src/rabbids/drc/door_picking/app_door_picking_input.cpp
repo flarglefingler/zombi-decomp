@@ -20,7 +20,7 @@ f32 angleFrom(const core::Vec3& v) {
     const f32 a = std::acos(std::clamp(length > 0 ? v.y / length : 0.0f, -1.0f, 1.0f));
     return v.x > 0 ? -a : a;
 }
-}
+}  // namespace
 
 void AppDoorPicking::inputUpdate(f32 dt) {
     if (!player_ || !controller_) return;
@@ -41,8 +41,8 @@ void AppDoorPicking::inputUpdate(f32 dt) {
     }
     if (moving != moving_) sound(1);
     moving_ = moving;
-    angle_ = std::clamp((pointerAngle_ - stickAngle_) * pointerBlend_ * pointerBlend_ + stickAngle_,
-                        -1.5707964f, 1.5707964f);
+    angle_ = std::clamp((pointerAngle_ - stickAngle_) * pointerBlend_ * pointerBlend_ + stickAngle_, -1.5707964f,
+                        1.5707964f);
     if (controller_->menuPressed(0x119) || g_AIFunctionTable->IO_KeyboardKeyJustPressed(0x1B)) closingStart(0);
 }
 
@@ -58,7 +58,8 @@ void AppDoorPicking::feedback(f32 amount) {
         soundListParamSet(feedbackSound_, 0x6F, amount);
     }
     if (strength > 0 && (s.feedback == 0 || s.feedback == 2)) {
-        if (auto* io = g_io_Interface; io && !(Universe::instance() && Universe::instance()->saves().optionBool("noVibration", false))) {
+        if (auto* io = g_io_Interface;
+            io && !(Universe::instance() && Universe::instance()->saves().optionBool("noVibration", false))) {
             i32 pad = io->zd_DrcPadIndex();
             if (pad == -1) pad = io->zd_XboxPadIndex();
             io->zd_PadVibrate(pad, 0, std::max(0.1f, strength), 0.1f);

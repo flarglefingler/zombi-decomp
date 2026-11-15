@@ -44,8 +44,8 @@ void AchievementManager::structSet(const reflx::View& values) {
         entry.kills = value.i32Field("m_KillsToGet").value_or(0);
         for (size_t j = 0; j < value.arraySize("m_DestructibleToDestroy"); ++j) {
             const auto object = value.element("m_DestructibleToDestroy", j);
-            entry.objects.push_back({object.boolField("m_IsActivate").value_or(false),
-                                     object.keyField("m_AchievementObj").value_or(0)});
+            entry.objects.push_back(
+                {object.boolField("m_IsActivate").value_or(false), object.keyField("m_AchievementObj").value_or(0)});
         }
         entries_.push_back(std::move(entry));
     }
@@ -83,16 +83,22 @@ void AchievementManager::award(u32 index) {
 void AchievementManager::killsCheck(u32 kills) {
     // 0x102B13D0: at most one new threshold per call, in this order.
     if (kills < 50) return;
-    if (!(earned_ & 1)) award(0);
-    else if (kills >= 100 && !(earned_ & 2)) award(1);
-    else if (kills >= 200 && !(earned_ & 4)) award(2);
+    if (!(earned_ & 1))
+        award(0);
+    else if (kills >= 100 && !(earned_ & 2))
+        award(1);
+    else if (kills >= 200 && !(earned_ & 4))
+        award(2);
 }
 
 void AchievementManager::itemCheck(i32 type) {
     // 0x102B1310; the companion 0x1019F8A0 calls are empty in the PC DLL.
-    if (type == 0x214) award(7);
-    else if (type == 0x215) award(13);
-    else if (type == 0x216) award(14);
+    if (type == 0x214)
+        award(7);
+    else if (type == 0x215)
+        award(13);
+    else if (type == 0x216)
+        award(14);
 }
 
 void AchievementManager::restore(u32 saved) {

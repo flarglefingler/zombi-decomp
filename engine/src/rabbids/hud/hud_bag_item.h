@@ -19,8 +19,8 @@ public:
     // 0x101259B0: the main element's dps id and the parts' (content, count, max, selection); the
     // flags 0xAF to send (visibility, frame, scale, size, position, alpha), nothing shown yet, the
     // counts 0 with the colour modes 3 (empty), the content's frame 1
-    zd_HudBagItem(const std::string& dpsId, const std::string& content, const std::string& count, const std::string& max,
-                  const std::string& selection, u32 player);
+    zd_HudBagItem(const std::string& dpsId, const std::string& content, const std::string& count,
+                  const std::string& max, const std::string& selection, u32 player);
     // 0x10125C00 → 0x10125AC0: the parts' movie elements removed (vt+0x5C) while the player is
     // active (vt+0x24), then the base's
     ~zd_HudBagItem() override;

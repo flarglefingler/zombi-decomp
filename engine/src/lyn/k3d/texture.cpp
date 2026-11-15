@@ -17,16 +17,18 @@ bool isBlockCompressed(PixelFormat f) {
     }
 }
 
-u32 blockBytes(PixelFormat f) {
-    return (f == PixelFormat::DXT1 || f == PixelFormat::BC4) ? 8 : 16;
-}
+u32 blockBytes(PixelFormat f) { return (f == PixelFormat::DXT1 || f == PixelFormat::BC4) ? 8 : 16; }
 
 u32 bytesPerPixel(PixelFormat f) {
     switch (f) {
-        case PixelFormat::A8R8G8B8: return 4;
-        case PixelFormat::A8L8: return 2;
-        case PixelFormat::L8: return 1;
-        default: return 0;
+        case PixelFormat::A8R8G8B8:
+            return 4;
+        case PixelFormat::A8L8:
+            return 2;
+        case PixelFormat::L8:
+            return 1;
+        default:
+            return 0;
     }
 }
 
@@ -37,7 +39,14 @@ size_t levelSize(PixelFormat f, u32 w, u32 h) {
 
 static bool knownFormat(u8 code) {
     switch (code) {
-        case 0: case 9: case 10: case 11: case 18: case 19: case 31: case 32:
+        case 0:
+        case 9:
+        case 10:
+        case 11:
+        case 18:
+        case 19:
+        case 31:
+        case 32:
             return true;
         default:
             return false;

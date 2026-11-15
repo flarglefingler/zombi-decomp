@@ -16,8 +16,7 @@ int nmobCheck() {
     state.reset(frame);
     auto expect = [&](f32 time, bool wanted) {
         const bool actual = state.take(frame, time, tuning);
-        if (actual != wanted)
-            std::fprintf(stderr, "NMOB at %.3f: placement %d, expected %d\n", time, actual, wanted);
+        if (actual != wanted) std::fprintf(stderr, "NMOB at %.3f: placement %d, expected %d\n", time, actual, wanted);
         return actual == wanted;
     };
     frame.at(0, 3) = 1;

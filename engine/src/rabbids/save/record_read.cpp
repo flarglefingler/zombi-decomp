@@ -52,8 +52,10 @@ void migrateNativeRecord(reflx::Node& value) {
     // registered by 0x101C7450. Its currentScore is the value 0x101BF100 writes.
     if (value.hash == reflx::hashName("rabbids_save::ProfileInfo")) {
         if (auto* score = field(value, "score"); score && score->isStruct() && !score->children.empty()) {
-            if (auto* number = field(score->children.front(), "currentScore")) score->value = number->value;
-            else score->value.assign(4, 0);
+            if (auto* number = field(score->children.front(), "currentScore"))
+                score->value = number->value;
+            else
+                score->value.assign(4, 0);
             score->type = 6;
             score->children.clear();
         }

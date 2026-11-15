@@ -24,60 +24,128 @@ i32 itemType(i32 item) {
     if (item < 0x12F) {
         if (item == 0x12E) return 0x33;
         switch (item) {
-            case 1: case 0xE: return 0x22;
-            case 2: case 0xF: case 0x10: return 0x24;
-            case 4: return 0x26;
-            case 0xB: case 0xC: return 0x27;
-            case 0xD: return 0x23;
-            case 0x11: case 0x12: return 0x25;
-            case 0x13: case 0x14: return 0x28;
-            case 0x51: return 0x30;
-            case 0x52: return 0x31;
-            case 0x55: return 0x32;
-            case 0x65: return 0x29;
-            case 0x66: return 0x2B;
-            case 0x68: return 0x2D;
-            case 0x6A: return 0x2E;
-            case 0x6B: case 0x6E: return 0x2F;
-            case 0x6C: return 0x2A;
-            case 0x6D: return 0x2C;
-            case 0xC9: case 0xCA: case 0xCB: return 0x20;
-            case 0xCC: case 0xCD: case 0xCE: case 0xCF: case 0xD0: return 0x1F;
-            case 0xD3: case 0xD4: case 0xD5: return ScannerPickable::kDestructible;
-            default: return 0;
+            case 1:
+            case 0xE:
+                return 0x22;
+            case 2:
+            case 0xF:
+            case 0x10:
+                return 0x24;
+            case 4:
+                return 0x26;
+            case 0xB:
+            case 0xC:
+                return 0x27;
+            case 0xD:
+                return 0x23;
+            case 0x11:
+            case 0x12:
+                return 0x25;
+            case 0x13:
+            case 0x14:
+                return 0x28;
+            case 0x51:
+                return 0x30;
+            case 0x52:
+                return 0x31;
+            case 0x55:
+                return 0x32;
+            case 0x65:
+                return 0x29;
+            case 0x66:
+                return 0x2B;
+            case 0x68:
+                return 0x2D;
+            case 0x6A:
+                return 0x2E;
+            case 0x6B:
+            case 0x6E:
+                return 0x2F;
+            case 0x6C:
+                return 0x2A;
+            case 0x6D:
+                return 0x2C;
+            case 0xC9:
+            case 0xCA:
+            case 0xCB:
+                return 0x20;
+            case 0xCC:
+            case 0xCD:
+            case 0xCE:
+            case 0xCF:
+            case 0xD0:
+                return 0x1F;
+            case 0xD3:
+            case 0xD4:
+            case 0xD5:
+                return ScannerPickable::kDestructible;
+            default:
+                return 0;
         }
     }
     if (item < 0x25A) {
         if (item == 0x259) return 0x54;
         switch (item) {
-            case 0x12F: return 0x34;
+            case 0x12F:
+                return 0x34;
             // (2 written, then the 0x65 case's 0x29)
-            case 0x1C3: case 0x1C4: case 0x1C5: case 0x1C6: case 0x1C7: case 0x1C8: return 0x29;
-            case 0x1F8: return 0x19;
-            case 0x1FA: return 0x17;
-            case 0x200: return 0xF;
-            case 0x201: return 0x11;
-            case 0x202: return 0x13;
-            case 0x203: return 0x15;
-            case 0x204: return 0x21;
-            case 0x208: return 0x38;
-            case 0x209: return 0x3A;
-            case 0x20A: return 0x3B;
-            case 0x20B: return 0x3C;
-            case 0x20C: return 0x3D;
-            case 0x20D: return 0x3E;
-            case 0x20E: return 0x3F;
-            case 0x20F: return 0x40;
-            case 0x210: return 0x41;
-            case 0x211: return 0x42;
-            case 0x212: return 0x43;
-            case 0x213: return 0x48;
-            case 0x214: return 0x45;
-            case 0x215: return 0x46;
-            case 0x216: return 0x47;
-            case 0x217: return 0x44;
-            case 0x218: return 0x4A;
-            default: return 0;
+            case 0x1C3:
+            case 0x1C4:
+            case 0x1C5:
+            case 0x1C6:
+            case 0x1C7:
+            case 0x1C8:
+                return 0x29;
+            case 0x1F8:
+                return 0x19;
+            case 0x1FA:
+                return 0x17;
+            case 0x200:
+                return 0xF;
+            case 0x201:
+                return 0x11;
+            case 0x202:
+                return 0x13;
+            case 0x203:
+                return 0x15;
+            case 0x204:
+                return 0x21;
+            case 0x208:
+                return 0x38;
+            case 0x209:
+                return 0x3A;
+            case 0x20A:
+                return 0x3B;
+            case 0x20B:
+                return 0x3C;
+            case 0x20C:
+                return 0x3D;
+            case 0x20D:
+                return 0x3E;
+            case 0x20E:
+                return 0x3F;
+            case 0x20F:
+                return 0x40;
+            case 0x210:
+                return 0x41;
+            case 0x211:
+                return 0x42;
+            case 0x212:
+                return 0x43;
+            case 0x213:
+                return 0x48;
+            case 0x214:
+                return 0x45;
+            case 0x215:
+                return 0x46;
+            case 0x216:
+                return 0x47;
+            case 0x217:
+                return 0x44;
+            case 0x218:
+                return 0x4A;
+            default:
+                return 0;
         }
     }
     return 0;
@@ -88,27 +156,48 @@ i32 itemType(i32 item) {
 i32 ScannerPickable::lootScannerType(i32 lootType) {
     // 0x101D5B10
     switch (lootType) {
-        case 1: return 0x1C;
-        case 2: case 9: return kZombie;
-        case 3: return 8;
-        case 4: return 6;
-        case 5: return 5;
-        case 6: return 0x1D;
-        case 7: return 7;
-        case 8: return 0x1B;
-        case 10: return 0x21;
-        case 11: return 0x39;
-        case 12: return 0x55;
-        case 13: return 9;
-        default: return 0;
+        case 1:
+            return 0x1C;
+        case 2:
+        case 9:
+            return kZombie;
+        case 3:
+            return 8;
+        case 4:
+            return 6;
+        case 5:
+            return 5;
+        case 6:
+            return 0x1D;
+        case 7:
+            return 7;
+        case 8:
+            return 0x1B;
+        case 10:
+            return 0x21;
+        case 11:
+            return 0x39;
+        case 12:
+            return 0x55;
+        case 13:
+            return 9;
+        default:
+            return 0;
     }
 }
 
 bool ScannerPickable::cardCode(i32 item) {
     // 0x101E0520
     switch (item) {
-        case 0x1FA: case 0x205: case 0x20B: case 0x20C: case 0x20D: case 0x20E: return true;
-        default: return false;
+        case 0x1FA:
+        case 0x205:
+        case 0x20B:
+        case 0x20C:
+        case 0x20D:
+        case 0x20E:
+            return true;
+        default:
+            return false;
     }
 }
 
@@ -135,10 +224,18 @@ void ScannerPickable::classify() {
         for (const DoorBlocker& l : door_->locks()) {
             if (!l.active() || !l.on()) continue;  // 0x1016CFE0, +0x34
             switch (l.type()) {
-                case 3: type_ = 0x18; break;
-                case 4: type_ = 0x37; break;
-                case 5: type_ = 0x35; break;
-                case 6: type_ = 0x36; break;
+                case 3:
+                    type_ = 0x18;
+                    break;
+                case 4:
+                    type_ = 0x37;
+                    break;
+                case 5:
+                    type_ = 0x35;
+                    break;
+                case 6:
+                    type_ = 0x36;
+                    break;
                 case 7:
                     if (l.inventoryItem() == 0x203) {
                         type_ = 0x14;
@@ -166,7 +263,8 @@ void ScannerPickable::classify() {
                     horizontalOffset_ = bits(0x3F8F5C29);  // 1.12
                     verticalOffset_ = bits(0x3FF33333);    // 1.9
                     break;
-                default: break;
+                default:
+                    break;
             }
         }
     } else if (const AI_InteractiveObjectCallback* l = instanceOf<AI_InteractiveObjectCallback>(object)) {
@@ -192,7 +290,8 @@ void ScannerPickable::classify() {
     if (type_ == kCctvHub && cctvCameraHub_) {
         // A CCTV camera adds itself to its hub's m_CCTVHubRelatedCameras (0x101E02C0)
         if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(cctvCameraHub_))
-            if (ScannerPickable* hub = instanceOf<ScannerPickable>(o)) hub->cctvHubRelatedCameras_.push_back(object->zd_SaveKeyGet());
+            if (ScannerPickable* hub = instanceOf<ScannerPickable>(o))
+                hub->cctvHubRelatedCameras_.push_back(object->zd_SaveKeyGet());
     }
     classified_ = true;
 }

@@ -317,8 +317,7 @@ void zd_BehaviourPathMove::command() {
             // link; the other steps back along the incoming waypoint segment.
             core::Vec3 final{};
             if (BaseEnemy_Puppet* p = puppet()) {
-                if (zd_MDF* kit = p->actions().kit())
-                    g_AIFunctionTable->ACT_MBFinalPosGet(kit, netAction_, 0, &final);
+                if (zd_MDF* kit = p->actions().kit()) g_AIFunctionTable->ACT_MBFinalPosGet(kit, netAction_, 0, &final);
             }
             if (linkStep_ == 1 || linkStep_ == 2) {
                 const core::Vec3 dir = linkDir();  // 0x100A75A0

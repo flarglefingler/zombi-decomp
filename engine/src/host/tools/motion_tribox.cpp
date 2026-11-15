@@ -41,7 +41,8 @@ int motionTriboxCheck(const char* path) {
         const bool got = mot::overlapTriangleBox(v(0), v(3), v(6), v(9));
         overlapping += expected;
         if (got != expected && ++failures <= 10)
-            std::fprintf(stderr, "tribox case %d: exe %d engine %d | %s\n", cases + 1, int(expected), int(got), line.c_str());
+            std::fprintf(stderr, "tribox case %d: exe %d engine %d | %s\n", cases + 1, int(expected), int(got),
+                         line.c_str());
         ++cases;
     }
     std::printf("tribox: %d cases (%d overlapping), %d differ%s\n", cases, overlapping, failures,

@@ -111,10 +111,14 @@ f32 libm_sse2_sinf(f32 x) {
     int q = 0;
     const f64 r = reduce(f64(x), q);
     switch (q) {
-        case 0: return f32(sinKernel(r));
-        case 1: return f32(cosKernel(r));
-        case 2: return f32(-sinKernel(r));
-        default: return f32(-cosKernel(r));
+        case 0:
+            return f32(sinKernel(r));
+        case 1:
+            return f32(cosKernel(r));
+        case 2:
+            return f32(-sinKernel(r));
+        default:
+            return f32(-cosKernel(r));
     }
 }
 
@@ -123,10 +127,14 @@ f32 libm_sse2_cosf(f32 x) {
     int q = 0;
     const f64 r = reduce(f64(x), q);
     switch (q) {
-        case 0: return f32(cosKernel(r));
-        case 1: return f32(-sinKernel(r));
-        case 2: return f32(-cosKernel(r));
-        default: return f32(sinKernel(r));
+        case 0:
+            return f32(cosKernel(r));
+        case 1:
+            return f32(-sinKernel(r));
+        case 2:
+            return f32(-cosKernel(r));
+        default:
+            return f32(sinKernel(r));
     }
 }
 

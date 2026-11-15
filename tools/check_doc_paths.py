@@ -100,7 +100,7 @@ class Tree:
 
 def clean_token(tok):
     tok = tok.strip().strip(".,;:)(\"'")
-    tok = re.sub(r"[:#]L?\d+(?:[-,]\d+)*$", "", tok)  # file.cpp:123, file.cpp#L12
+    tok = re.sub(r"[:#]L?\d+(?:[-,]\d+)*$", "", tok)  # a name.cpp:123 or name.cpp#L12 citation
     tok = re.sub(r":\d+(?:-\d+)?$", "", tok)
     return tok
 

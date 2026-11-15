@@ -52,8 +52,10 @@ MicAngleResult micAngle(core::Vec3 source, std::span<const MicAngleMicro> micros
         f32 weight = 1.0e-7f < std::fabs(distance) ? 1.0f / distance : 100000.0f;
         // 0x5E0830: the micro's level scales the weight
         weight = mbToLinear(m.level) * weight;
-        if (weight < 1.0e-7f) weight = 0.0f;
-        else if (1.0e6f < weight) weight = 1.0e6f;
+        if (weight < 1.0e-7f)
+            weight = 0.0f;
+        else if (1.0e6f < weight)
+            weight = 1.0e6f;
         // The angle against the micro's forward axis, in degrees
         const f32 forwardSq = (m.forward.y * m.forward.y + m.forward.x * m.forward.x) + m.forward.z * m.forward.z;
         const f32 dot = (m.forward.y * y + m.forward.x * x) + m.forward.z * z;
@@ -61,8 +63,10 @@ MicAngleResult micAngle(core::Vec3 source, std::span<const MicAngleMicro> micros
         f32 radians;
         if (-product < 0.0f) {
             const f32 cosine = dot / std::sqrt(product);
-            if (cosine < 1.0f) radians = -1.0f < cosine ? std::acos(cosine) : kPi;
-            else radians = 0.0f;
+            if (cosine < 1.0f)
+                radians = -1.0f < cosine ? std::acos(cosine) : kPi;
+            else
+                radians = 0.0f;
         } else {
             radians = std::acos(0.0f);  // (a source on the micro, or an axis of no length: acosf(0), 90 degrees)
         }

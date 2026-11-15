@@ -19,7 +19,9 @@ void installBooleanClass(Runtime& rt, Object* global) {
     c.booleanProto = proto;
     NativeFunction* ctor = rt.makeNative(
         [](Runtime& rt, const Value&, Args args) -> Value { return Value(!args.empty() && rt.toBoolean(args[0])); },
-        [](Runtime& rt, const Value&, Args args) -> Value { return Value(rt.toObject(Value(!args.empty() && rt.toBoolean(args[0])))); },
+        [](Runtime& rt, const Value&, Args args) -> Value {
+            return Value(rt.toObject(Value(!args.empty() && rt.toBoolean(args[0]))));
+        },
         proto);
     c.boolean = ctor;
     global->define("Boolean", Value(static_cast<Object*>(ctor)), kDontEnum);

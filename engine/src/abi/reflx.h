@@ -74,8 +74,8 @@ using zd_TriggerStockFn = std::unique_ptr<zd_TriggerStock> (*)(const zd_Resource
 
 // EVE type 21 calls its bound method with the engine's 0x8C-byte cue stock
 // (0x841960), rather than with the reflected trigger itself.
-using zd_EventDialogueFn = i32 (*)(const u8* triggerStock, u64 triggerSize,
-                                    zd_OBJ* eventOwner, u32 lineKey, f32 cueDuration);
+using zd_EventDialogueFn = i32 (*)(const u8* triggerStock, u64 triggerSize, zd_OBJ* eventOwner, u32 lineKey,
+                                   f32 cueDuration);
 // A method's record (the DLL's static {name, hash(name), 0, function}, 16 bytes), which the class
 // registrator keeps
 struct zd_Method {

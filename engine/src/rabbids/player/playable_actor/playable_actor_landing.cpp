@@ -37,8 +37,8 @@ void PlayableActor::landing(f32 dt) {
     // 0x100DB340: before the ground transition, the actor's current position updates the
     // engine's applied-sector list (ABI 1788, 0x6C9820 -> 0x602340).
     const core::Vec3 actorPos = object->zd_PosGet();
-    applySectorCount_ = u32(g_AIFunctionTable->ViD_SectoUpdateApply(
-        &actorPos, 8, 0, applySectors_.data(), applySectorCount_));
+    applySectorCount_ =
+        u32(g_AIFunctionTable->ViD_SectoUpdateApply(&actorPos, 8, 0, applySectors_.data(), applySectorCount_));
     if (onGround == inAir_) {
         if (!onGround) {
             inAir_ = true;

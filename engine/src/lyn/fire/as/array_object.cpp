@@ -8,7 +8,9 @@
 
 namespace fire::as {
 
-ArrayObject::ArrayObject(Value proto) : Object(std::move(proto)) { define("length", Value(0), kDontEnum | kDontDelete); }
+ArrayObject::ArrayObject(Value proto) : Object(std::move(proto)) {
+    define("length", Value(0), kDontEnum | kDontDelete);
+}
 
 i32 arrayIndex(const std::string& name) {
     if (name.empty() || name.size() > 10) return -1;
@@ -50,7 +52,9 @@ void setArrayLength(Runtime& rt, Object* o, i32 length) { o->set(rt, "length", V
 
 Value arrayElement(Runtime& rt, Object* o, i32 index) { return o->get(rt, std::to_string(index)); }
 
-void setArrayElement(Runtime& rt, Object* o, i32 index, const Value& value) { o->set(rt, std::to_string(index), value); }
+void setArrayElement(Runtime& rt, Object* o, i32 index, const Value& value) {
+    o->set(rt, std::to_string(index), value);
+}
 
 void deleteArrayElement(Runtime& rt, Object* o, i32 index) { o->remove(rt, std::to_string(index)); }
 

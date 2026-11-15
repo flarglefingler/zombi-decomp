@@ -169,141 +169,141 @@ void MainMenu::slotsUpdate() {
         slotsListShown_ = true;
     };
     switch (code) {
-    case kMenuConfirm:
-    case kMenuStart: {
-        stateToLoad_ = kNightmare;  // 0x101AFEE0(M00_Nightmare, map 0x68, single player)
-        mapToLoad_ = 0x68;
-        if (popup_) {
-            // The delete popup: Yes erases the slot (0x101BCAD0) and waits for it (event 9)
-            zd_MenuSound(2);
-            const i32 row = popupRow_;
-            popupClose();
-            if (!popupChoice_) {
-                s->eraseRequest(u32(row));
-                machine_.post(9);
-            }
-            popup_ = false;
-            return;
-        }
-        if (difficultyPopup_) {
-            // Chicken (the first button) or Standard
-            const i32 row = popupRow_;
-            zd_MenuPopupHide(true);
-            popupShown_ = false;
-            selection_ = row;
-            popupRow_ = -1;
-            difficultyPopup_ = false;
-            slotChosen(row, true, !popupChoice_);
-            return;
-        }
-        if (finishedPopup_) {
-            zd_MenuSound(2);
-            if (popupChoice_) {
+        case kMenuConfirm:
+        case kMenuStart: {
+            stateToLoad_ = kNightmare;  // 0x101AFEE0(M00_Nightmare, map 0x68, single player)
+            mapToLoad_ = 0x68;
+            if (popup_) {
+                // The delete popup: Yes erases the slot (0x101BCAD0) and waits for it (event 9)
+                zd_MenuSound(2);
+                const i32 row = popupRow_;
                 popupClose();
+                if (!popupChoice_) {
+                    s->eraseRequest(u32(row));
+                    machine_.post(9);
+                }
+                popup_ = false;
+                return;
+            }
+            if (difficultyPopup_) {
+                // Chicken (the first button) or Standard
+                const i32 row = popupRow_;
+                zd_MenuPopupHide(true);
+                popupShown_ = false;
+                selection_ = row;
+                popupRow_ = -1;
+                difficultyPopup_ = false;
+                slotChosen(row, true, !popupChoice_);
+                return;
+            }
+            if (finishedPopup_) {
+                zd_MenuSound(2);
+                if (popupChoice_) {
+                    popupClose();
+                    finishedPopup_ = false;
+                    return;
+                }
+                // Yes: the finished game erased, then a new one on the slot
+                s->eraseRequest(u32(popupRow_));
+                erasing_ = true;
                 finishedPopup_ = false;
                 return;
             }
-            // Yes: the finished game erased, then a new one on the slot
-            s->eraseRequest(u32(popupRow_));
-            erasing_ = true;
-            finishedPopup_ = false;
-            return;
-        }
-        const i32 slot = selection_;
-        const SaveManager::SlotInfo info = s->slotInfo(u32(slot));
-        if (info.present) {
-            if (info.gameover) {
-                // "This game has been completed" (0x103) or "This game is over" (0x106, a dead
-                // survivor's): erase it for a new one?
+            const i32 slot = selection_;
+            const SaveManager::SlotInfo info = s->slotInfo(u32(slot));
+            if (info.present) {
+                if (info.gameover) {
+                    // "This game has been completed" (0x103) or "This game is over" (0x106, a dead
+                    // survivor's): erase it for a new one?
+                    zd_MenuSound(2);
+                    slotsListShown_ = false;
+                    popupRow_ = slot;
+                    popupChoice_ = true;
+                    finishedTitle_ = info.dead ? 0x106 : 0x103;
+                    zd_MenuPopupShow(zd_MenuText(finishedTitle_), zd_MenuText(0x53), zd_MenuText(0x54), 1, false);
+                    finishedPopup_ = true;
+                    popupShown_ = true;
+                    return;
+                }
+                slotChosen(slot, false, false);
+                return;
+            }
+            if (slot == 0) {
+                // The normal slot's difficulty: Chicken / Standard, on Standard
                 zd_MenuSound(2);
                 slotsListShown_ = false;
-                popupRow_ = slot;
+                popupRow_ = 0;
                 popupChoice_ = true;
-                finishedTitle_ = info.dead ? 0x106 : 0x103;
-                zd_MenuPopupShow(zd_MenuText(finishedTitle_), zd_MenuText(0x53), zd_MenuText(0x54), 1, false);
-                finishedPopup_ = true;
+                zd_MenuPopupShow(zd_MenuText(0xAE), zd_MenuText(0xAB), zd_MenuText(0xAC), 1, false);
+                difficultyPopup_ = true;
                 popupShown_ = true;
                 return;
             }
-            slotChosen(slot, false, false);
+            slotChosen(slot, true, false);
             return;
         }
-        if (slot == 0) {
-            // The normal slot's difficulty: Chicken / Standard, on Standard
-            zd_MenuSound(2);
-            slotsListShown_ = false;
-            popupRow_ = 0;
-            popupChoice_ = true;
-            zd_MenuPopupShow(zd_MenuText(0xAE), zd_MenuText(0xAB), zd_MenuText(0xAC), 1, false);
-            difficultyPopup_ = true;
-            popupShown_ = true;
+        case kMenuBack:
+            zd_MenuSound(3);
+            if (difficultyPopup_ || popup_ || finishedPopup_) {
+                popupClose();
+                difficultyPopup_ = popup_ = finishedPopup_ = false;
+                return;
+            }
+            // Back to the top menu: the outgame camera's transition 4 and cue 6
+            if (OutgameManager* out = OutgameManager::instance())
+                if (out->transition(4)) zd_MenuSound(6);
+            zd_MenuEvent(8, "resetSoloMultiEvent", {});
+            zd_MenuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
+            zd_MenuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
+            transitionQueue(7, kSlotTransition, -1);
             return;
-        }
-        slotChosen(slot, true, false);
-        return;
-    }
-    case kMenuBack:
-        zd_MenuSound(3);
-        if (difficultyPopup_ || popup_ || finishedPopup_) {
-            popupClose();
-            difficultyPopup_ = popup_ = finishedPopup_ = false;
+        case kMenuDown:
+        case kMenuUp:
+        case kMenuStickDown:
+        case kMenuStickUp:
+            if (finishedPopup_ || popup_) {
+                selection_ = before;
+                return;
+            }
+            if (!difficultyPopup_) {
+                zd_MenuSound(0);
+                slotsListShown_ = true;
+            }
             return;
-        }
-        // Back to the top menu: the outgame camera's transition 4 and cue 6
-        if (OutgameManager* out = OutgameManager::instance())
-            if (out->transition(4)) zd_MenuSound(6);
-        zd_MenuEvent(8, "resetSoloMultiEvent", {});
-        zd_MenuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
-        zd_MenuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
-        transitionQueue(7, kSlotTransition, -1);
-        return;
-    case kMenuDown:
-    case kMenuUp:
-    case kMenuStickDown:
-    case kMenuStickUp:
-        if (finishedPopup_ || popup_) {
-            selection_ = before;
-            return;
-        }
-        if (!difficultyPopup_) {
+        case kMenuRight:
+        case kMenuLeft:
+        case kMenuStickRight:
+        case kMenuStickLeft:
+            if (!popup_ && !difficultyPopup_ && !finishedPopup_) return;
+            popupChoice_ = !popupChoice_;
             zd_MenuSound(0);
-            slotsListShown_ = true;
-        }
-        return;
-    case kMenuRight:
-    case kMenuLeft:
-    case kMenuStickRight:
-    case kMenuStickLeft:
-        if (!popup_ && !difficultyPopup_ && !finishedPopup_) return;
-        popupChoice_ = !popupChoice_;
-        zd_MenuSound(0);
-        if (popup_) {
-            zd_MenuPopupShow(zd_MenuText(0x1A), zd_MenuText(0x53), zd_MenuText(0x54), popupChoice_ ? 1 : 0, false);
-        } else if (difficultyPopup_) {
-            // The popup's text describes the difficulty chosen: 0x122 Chicken's ("Chicken: for newbie
-            // survivors."), 0xAE Standard's ("Standard: survival as it should be.")
-            zd_MenuPopupShow(zd_MenuText(popupChoice_ ? 0xAE : 0x122), zd_MenuText(0xAB), zd_MenuText(0xAC),
-                             popupChoice_ ? 1 : 0, false);
-        } else {
-            zd_MenuPopupShow(zd_MenuText(finishedTitle_), zd_MenuText(0x53), zd_MenuText(0x54), popupChoice_ ? 1 : 0,
-                             false);
-        }
-        popupShown_ = true;
-        return;
-    case kMenuDelete:
-        // DELETE on a saved slot: "ARE YOU SURE?" (0x1A), on "No"
-        if (s->slotInfo(u32(selection_)).present && !difficultyPopup_ && !popup_) {
-            zd_MenuSound(2);
-            slotsListShown_ = false;
-            popupRow_ = selection_;
-            popupChoice_ = true;
-            zd_MenuPopupShow(zd_MenuText(0x1A), zd_MenuText(0x53), zd_MenuText(0x54), 1, false);
-            popup_ = true;
+            if (popup_) {
+                zd_MenuPopupShow(zd_MenuText(0x1A), zd_MenuText(0x53), zd_MenuText(0x54), popupChoice_ ? 1 : 0, false);
+            } else if (difficultyPopup_) {
+                // The popup's text describes the difficulty chosen: 0x122 Chicken's ("Chicken: for newbie
+                // survivors."), 0xAE Standard's ("Standard: survival as it should be.")
+                zd_MenuPopupShow(zd_MenuText(popupChoice_ ? 0xAE : 0x122), zd_MenuText(0xAB), zd_MenuText(0xAC),
+                                 popupChoice_ ? 1 : 0, false);
+            } else {
+                zd_MenuPopupShow(zd_MenuText(finishedTitle_), zd_MenuText(0x53), zd_MenuText(0x54),
+                                 popupChoice_ ? 1 : 0, false);
+            }
             popupShown_ = true;
-        }
-        return;
-    default:
-        return;
+            return;
+        case kMenuDelete:
+            // DELETE on a saved slot: "ARE YOU SURE?" (0x1A), on "No"
+            if (s->slotInfo(u32(selection_)).present && !difficultyPopup_ && !popup_) {
+                zd_MenuSound(2);
+                slotsListShown_ = false;
+                popupRow_ = selection_;
+                popupChoice_ = true;
+                zd_MenuPopupShow(zd_MenuText(0x1A), zd_MenuText(0x53), zd_MenuText(0x54), 1, false);
+                popup_ = true;
+                popupShown_ = true;
+            }
+            return;
+        default:
+            return;
     }
 }
 

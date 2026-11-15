@@ -8,8 +8,12 @@
 #include "eve/transport.h"
 #include "obj/modifier.h"
 
-namespace bink { struct Frame; }
-namespace obj { class GameObject; }
+namespace bink {
+struct Frame;
+}
+namespace obj {
+class GameObject;
+}
 
 // The PC's class-13 Events component (0x6C9C50). Every shipped .eve has its
 // TRE_ reference at data offset 0x12; the referenced list is loaded by 0x70C570.
@@ -24,7 +28,9 @@ struct EventComponent {
     std::vector<EventSoundTrack> sounds;
     std::vector<EventVideoTrack> videos;
     std::vector<EventScriptTrack> scripts;
-    struct Binding { u32 id = 0, type = 0, key = 0; };
+    struct Binding {
+        u32 id = 0, type = 0, key = 0;
+    };
     std::vector<Binding> bindings;
     u32 modifierFlags = 5;
 };
@@ -60,7 +66,10 @@ public:
     void playAll() { transport_.playAll(); }
     void playTrack(size_t track) { transport_.playTrack(track); }
     void stopAll() { transport_.stopAll(stopTrack_); }
-    void reinitAll() { stopAll(); transport_.reset(); }
+    void reinitAll() {
+        stopAll();
+        transport_.reset();
+    }
     bool isTrackRunning(size_t track) const { return transport_.running(track); }
     u32 currentFrameNumber() const;
     EventTransport& transport() { return transport_; }

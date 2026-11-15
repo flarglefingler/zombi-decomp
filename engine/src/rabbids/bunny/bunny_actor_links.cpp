@@ -72,7 +72,8 @@ i32 BunnyActor::linkAction(i32 type, i32 sub) {
             if (sub == 2) return kRecept;
             return -1;
         }
-        default: return -1;
+        default:
+            return -1;
     }
 }
 

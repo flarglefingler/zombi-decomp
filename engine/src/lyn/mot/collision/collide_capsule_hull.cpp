@@ -46,9 +46,12 @@ std::vector<ClipPlane> hullFaceSidePlanes(const ShapeConvex& hull, u32 face, con
         const PolytopeEdge& e = poly.edges[i];
         const V4 p0 = V4::from(hull.points[e.v0]);
         V4 dir;
-        if (e.f0 == face) dir = V4::from(hull.points[e.v1]) - p0;
-        else if (e.f1 == face) dir = p0 - V4::from(hull.points[e.v1]);
-        else continue;
+        if (e.f0 == face)
+            dir = V4::from(hull.points[e.v1]) - p0;
+        else if (e.f1 == face)
+            dir = p0 - V4::from(hull.points[e.v1]);
+        else
+            continue;
         const V4 c = cross4(dir, m);
         const V4 n = (kOne / sqrt4(dot4(c, c))) * c;
         const f32 local = dot3(n, p0);

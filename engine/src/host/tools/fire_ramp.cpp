@@ -75,21 +75,24 @@ int fireRampCheck(const char* file) {
             fire::GradientRamp ramp = fire::makeGradientRamp(key);
             const u64 expected = std::strtoull(hash.c_str(), nullptr, 16);
             const bool sizeOk = ramp.width == w && ramp.height == h;
-            const bool texelsOk = status == -99 || (ramp.refused == (status != 0) && hashTexels(ramp.pixels) == expected);
-            if (key.mode) radial++;
-            else linear++;
+            const bool texelsOk =
+                status == -99 || (ramp.refused == (status != 0) && hashTexels(ramp.pixels) == expected);
+            if (key.mode)
+                radial++;
+            else
+                linear++;
             if (ramp.refused) refused++;
             if (!sizeOk || !texelsOk) {
                 failures++;
                 if (failures <= 20)
-                    std::printf("FAIL case %d (mode %u, %u stops): size %ux%u vs %ux%u, texels %s\n", cases, key.mode, key.count,
-                                ramp.width, ramp.height, w, h, texelsOk ? "match" : "differ");
+                    std::printf("FAIL case %d (mode %u, %u stops): size %ux%u vs %ux%u, texels %s\n", cases, key.mode,
+                                key.count, ramp.width, ramp.height, w, h, texelsOk ? "match" : "differ");
             }
             haveKey = false;
         }
     }
-    std::printf("%d ramps (%d linear, %d radial, %d refused) against the exe's code, %d differ\n", cases, linear, radial,
-                refused, failures);
+    std::printf("%d ramps (%d linear, %d radial, %d refused) against the exe's code, %d differ\n", cases, linear,
+                radial, refused, failures);
     return failures ? 1 : 0;
 }
 
@@ -101,7 +104,8 @@ int fireRampPrint(int argc, char** argv) {
     if (!parseKey(u32(std::atoi(argv[0])), argv[1], colors, key)) return 2;
     const fire::GradientRamp r = fire::makeGradientRamp(key);
     std::printf("%ux%u%s\n", r.width, r.height, r.refused ? " refused" : "");
-    for (size_t i = 0; i < r.pixels.size() && i < 4096; i++) std::printf("%08x%c", r.pixels[i], (i % 8 == 7) ? '\n' : ' ');
+    for (size_t i = 0; i < r.pixels.size() && i < 4096; i++)
+        std::printf("%08x%c", r.pixels[i], (i % 8 == 7) ? '\n' : ' ');
     std::printf("\n");
     return 0;
 }

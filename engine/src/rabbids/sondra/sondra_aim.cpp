@@ -13,17 +13,12 @@ constexpr u32 kAimPivot = 0xA2F1B7B2;
 constexpr u32 kProps[] = {0x9820BF06, 0xFA3E2E67};  // RightProp1, LeftProp1
 enum Joint { Spine, RightShoulder = 3, RightArm = 5, LeftArm = 8, Neck = 11, Head };
 constexpr std::array<u32, 13> kBones{
-    0x530EC1CB, 0x8F39FA4E, 0x1630ABF4,
-    0xF60647E5, 0x2D4660A8,
-    0x6BB3F727, 0x7257A1AA, 0x75F94D30,
-    0xEB830ADA, 0x89B93A80, 0xB675F36C,
-    0x8023796D, 0x07C159A2,
+    0x530EC1CB, 0x8F39FA4E, 0x1630ABF4, 0xF60647E5, 0x2D4660A8, 0x6BB3F727, 0x7257A1AA,
+    0x75F94D30, 0xEB830ADA, 0x89B93A80, 0xB675F36C, 0x8023796D, 0x07C159A2,
 };
 constexpr core::Vec3 kX{1, 0, 0}, kY{0, 1, 0}, kZ{0, 0, 1};
 
-core::Vec3 translation(const core::Mat4& matrix) {
-    return {matrix.m[12], matrix.m[13], matrix.m[14]};
-}
+core::Vec3 translation(const core::Mat4& matrix) { return {matrix.m[12], matrix.m[13], matrix.m[14]}; }
 
 void turnAtJoint(core::Mat4& joint, const core::Mat4& rotation) {
     const core::Vec3 position = translation(joint);
@@ -68,8 +63,7 @@ void Sondra::aimPoseUpdate(f32 dt) {
         return matrix;
     };
     std::array<core::Mat4, kBones.size()> animated;
-    for (size_t i = 0; i < kBones.size(); ++i)
-        ai.SKL_LocalGet(skeleton_, kBones[i], &animated[i]);
+    for (size_t i = 0; i < kBones.size(); ++i) ai.SKL_LocalGet(skeleton_, kBones[i], &animated[i]);
 
     if (solve) {
         core::Vec3 sight = object->zd_SightGet();

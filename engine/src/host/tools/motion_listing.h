@@ -41,8 +41,8 @@ void motionListLevel(const big::Library& library, const std::vector<k3d::SceneMo
 // shape's group, its position, and for a bone-linked body the largest difference between its
 // matrix and its bone's world matrix (skeleton[bone] × object, SKL_GlobalGet); its move mode (m),
 // "asleep", its contact reports this frame (c); `only`: just those objects
-void motionRows(const big::Library& library, const wor::Objects& objects, u32 frame, f32 time, const std::string& filter,
-                const std::vector<const obj::GameObject*>* only = nullptr);
+void motionRows(const big::Library& library, const wor::Objects& objects, u32 frame, f32 time,
+                const std::string& filter, const std::vector<const obj::GameObject*>* only = nullptr);
 
 // ZOMBI --headless --motion-support: each dynamic MOTION body of the world's run-time objects (rigid,
 // not keyframed, not a zone; `filter` as --motion's), one line each: its object, index, whether

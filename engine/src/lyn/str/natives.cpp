@@ -17,8 +17,7 @@
 
 namespace str {
 
-i64 STR_DisplayViewport_W(const char16_t* text, const core::Vec3* position,
-                          i64 option, i64 viewport) {
+i64 STR_DisplayViewport_W(const char16_t* text, const core::Vec3* position, i64 option, i64 viewport) {
     // 0x6758F0 -> 0x517C30(-1, text, position, -1, option, 0, -1, viewport): a numbered entry, its time
     // the option's float; −1 without a text
     if (!text || !position) return -1;
@@ -66,12 +65,15 @@ void zd_ScrRegister(scr::Registry& r) {
         r.add(word, [word](scr::Evaluator& e) {
             if (!e.environment()) return scr::NativeResult::stop("SCR STR has no world host");
             std::u16string value;
-            if (word == 0x17CF0000u) value = e.popWideString();
+            if (word == 0x17CF0000u)
+                value = e.popWideString();
             else {
                 const i32 number = i32(e.popWord());
                 char buffer[256] = {};
-                if (word == 0x17BA0000u) std::snprintf(buffer, sizeof(buffer), "%d", number);
-                else if (word == 0x17BB0000u) std::snprintf(buffer, sizeof(buffer), "%X", u32(number));
+                if (word == 0x17BA0000u)
+                    std::snprintf(buffer, sizeof(buffer), "%d", number);
+                else if (word == 0x17BB0000u)
+                    std::snprintf(buffer, sizeof(buffer), "%X", u32(number));
                 else {
                     // 0x675D70: "%f" for precision -1 (0x675C60 sign-extends it to 64 bits), else
                     // "%.<precision>f" (0x45DC80's L"%%.%df"), formatted into 64 wide characters

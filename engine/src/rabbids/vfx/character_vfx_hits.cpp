@@ -42,8 +42,8 @@ core::Mat4 placed(const core::Vec3 rows[3], core::Vec3 pos) {
 }
 }  // namespace
 
-void CharacterVFX::hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 type, i32 weaponType, i32 level,
-                             u32 bone, bool armour) {
+void CharacterVFX::hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 type, i32 weaponType, i32 level, u32 bone,
+                             bool armour) {
     // 0x10267A00
 #pragma clang fp contract(off)
     (void)damage;  // (the hole's, 0x10267F70)

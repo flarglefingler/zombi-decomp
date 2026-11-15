@@ -8,7 +8,7 @@ namespace render {
 
 namespace {
 
-constexpr size_t kMinCapacity = 256;               // the smallest buffer (and Metal's constant-buffer offset alignment)
+constexpr size_t kMinCapacity = 256;  // the smallest buffer (and Metal's constant-buffer offset alignment)
 // what the free list holds at most; a returned buffer past it is let go
 constexpr size_t kMaxPooledBytes = 96u << 20;
 
@@ -48,8 +48,8 @@ struct FrameBuffers::Frame {
     std::shared_ptr<Shared> shared;
     std::vector<id<MTLBuffer>> used;  // the buffers taken: the main thread's while the frame is open
     std::vector<id<MTLCommandBuffer>> attached;
-    int pending = 0;                  // the attached command buffers not yet completed
-    bool closed = false;              // a later frame has begun: no more buffers are taken
+    int pending = 0;  // the attached command buffers not yet completed
+    bool closed = false;  // a later frame has begun: no more buffers are taken
 };
 
 FrameBuffers::FrameBuffers() : shared_(std::make_shared<Shared>()) {}
@@ -106,9 +106,9 @@ void FrameBuffers::attach(u64 frame, id<MTLCommandBuffer> commandBuffer) {
         f->pending++;
     }
     [commandBuffer addCompletedHandler:^(id<MTLCommandBuffer>) {
-        std::lock_guard<std::mutex> lock(f->shared->mutex);
-        f->pending--;
-        f->returnIfDone();
+      std::lock_guard<std::mutex> lock(f->shared->mutex);
+      f->pending--;
+      f->returnIfDone();
     }];
 }
 

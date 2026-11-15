@@ -46,7 +46,8 @@ int main(int argc, char** argv) {
     // ZD_AS_LOADED=1: the worlds as a play session's asynchronous load places them (k3d::BuildActivity::AsLoaded), where an
     // object's particle system has its box at the first placement only when the object is active then
     const bool asLoaded = std::getenv("ZD_AS_LOADED") != nullptr;
-    k3d::Scene scene = k3d::buildScene(assets, worlds, asLoaded ? k3d::BuildActivity::AsLoaded : k3d::BuildActivity::Everywhere);
+    k3d::Scene scene =
+        k3d::buildScene(assets, worlds, asLoaded ? k3d::BuildActivity::AsLoaded : k3d::BuildActivity::Everywhere);
     // ZD_PARTICLE_VOLUMES=1 (and nothing else is done): every object with a sector mask and a particle system (component
     // class 10) the worlds place, with its .par's header flags, its item's box (vfx/particle_volume.h), how the scene placed
     // it and what each volume would place it by: its position (the volume object as made, a point), and the item's box.
@@ -68,12 +69,14 @@ int main(int argc, char** argv) {
                 auto data = assets.particleVolume(par->key);
                 if (!data) continue;
                 const bool prepared = isApplied && (data->modifierFlags & 1);
-                const k3d::ObjectVolume asMade = k3d::objectVolume(assets, o, false), asBox = k3d::objectVolume(assets, o, true);
+                const k3d::ObjectVolume asMade = k3d::objectVolume(assets, o, false),
+                                        asBox = k3d::objectVolume(assets, o, true);
                 auto list = [&](const k3d::ObjectVolume& v) {
                     const k3d::SectorPlacement p = k3d::placeObject(scene.sectors, v, po.controlFlags, po.sectoMask,
                                                                     po.sectoExceptions, po.transform);
                     std::string s;
-                    for (u8 i = 0; i < p.sectors.count; i++) s += core::format("%s%u", i ? "," : "", p.sectors.sector[i]);
+                    for (u8 i = 0; i < p.sectors.count; i++)
+                        s += core::format("%s%u", i ? "," : "", p.sectors.sector[i]);
                     return std::make_pair(s.empty() ? std::string("0") : s, p.outside);
                 };
                 const auto [byMade, outMade] = list(asMade);
@@ -85,12 +88,14 @@ int main(int argc, char** argv) {
                 differ += byBox != byPosition;
                 positionDiffer += byMade != byPosition;
                 outside += outPosition;
-                std::printf("particles %-44s par %-36s flags %02X ctrl %08X applied %d slots %zu emitters %zu box %.3f %.3f %.3f .. %.3f %.3f %.3f "
-                            "sectors by position [%s]%s as made [%s] by box [%s] scene [%s]%s\n",
-                            lib.nameOf(po.objectKey).c_str(), lib.nameOf(par->key).c_str(), data->modifierFlags, po.controlFlags,
-                            int(prepared), data->slots, data->emitters, data->box.lo.x, data->box.lo.y, data->box.lo.z,
-                            data->box.hi.x, data->box.hi.y, data->box.hi.z, byPosition.c_str(), outPosition ? " (outside)" : "",
-                            byMade.c_str(), byBox.c_str(), byScene.c_str(), byBox != byPosition ? " DIFFERS-BY-BOX" : "");
+                std::printf(
+                    "particles %-44s par %-36s flags %02X ctrl %08X applied %d slots %zu emitters %zu box %.3f %.3f %.3f .. %.3f %.3f %.3f "
+                    "sectors by position [%s]%s as made [%s] by box [%s] scene [%s]%s\n",
+                    lib.nameOf(po.objectKey).c_str(), lib.nameOf(par->key).c_str(), data->modifierFlags,
+                    po.controlFlags, int(prepared), data->slots, data->emitters, data->box.lo.x, data->box.lo.y,
+                    data->box.lo.z, data->box.hi.x, data->box.hi.y, data->box.hi.z, byPosition.c_str(),
+                    outPosition ? " (outside)" : "", byMade.c_str(), byBox.c_str(), byScene.c_str(),
+                    byBox != byPosition ? " DIFFERS-BY-BOX" : "");
             }
         }
         size_t boxAtLoad = 0, particleObjects = 0;
@@ -98,11 +103,12 @@ int main(int argc, char** argv) {
             particleObjects++;
             boxAtLoad += sp.boxAtLoad;
         }
-        std::printf("scene particle objects (any mask): %zu, with the item's box at the first placement (%s): %zu\n", particleObjects,
-                    asLoaded ? "as loaded" : "everywhere", boxAtLoad);
-        std::printf("particle objects with a mask: %zu, prepared (applied, the .par applies): %zu, box differs from position: %zu, "
-                    "as made differs from position: %zu, outside every sector by position: %zu\n",
-                    total, applied, differ, positionDiffer, outside);
+        std::printf("scene particle objects (any mask): %zu, with the item's box at the first placement (%s): %zu\n",
+                    particleObjects, asLoaded ? "as loaded" : "everywhere", boxAtLoad);
+        std::printf(
+            "particle objects with a mask: %zu, prepared (applied, the .par applies): %zu, box differs from position: %zu, "
+            "as made differs from position: %zu, outside every sector by position: %zu\n",
+            total, applied, differ, positionDiffer, outside);
         return 0;
     }
     // ZD_RNM_CENSUS=1 (and nothing else is done): the instances that take an RNM lightmap set (a type 3 .lml entry,
@@ -120,9 +126,10 @@ int main(int argc, char** argv) {
             if (!inst.lightmapRnmKeys[0]) return;
             instances++;
             const core::Vec3 at = inst.transform.transformPoint({});
-            std::printf("rnm %-6s %-44s vii %-32s at %.1f %.1f %.1f  RNM %s %s %s\n", where, lib.nameOf(inst.objectKey).c_str(),
-                        lib.nameOf(inst.viiKey).c_str(), at.x, at.y, at.z, lib.nameOf(inst.lightmapKey).c_str(),
-                        lib.nameOf(inst.lightmapRnmKeys[0]).c_str(), lib.nameOf(inst.lightmapRnmKeys[1]).c_str());
+            std::printf("rnm %-6s %-44s vii %-32s at %.1f %.1f %.1f  RNM %s %s %s\n", where,
+                        lib.nameOf(inst.objectKey).c_str(), lib.nameOf(inst.viiKey).c_str(), at.x, at.y, at.z,
+                        lib.nameOf(inst.lightmapKey).c_str(), lib.nameOf(inst.lightmapRnmKeys[0]).c_str(),
+                        lib.nameOf(inst.lightmapRnmKeys[1]).c_str());
             if (auto t = assets.texture(inst.lightmapKey)) {  // PS_LMScale / PS_LMOffset: the first map's
                 const auto& d = t->desc;
                 std::printf("      lmScale %.3f %.3f %.3f lmOffset %.3f %.3f %.3f\n", d.colorScale[0], d.colorScale[1],
@@ -139,8 +146,8 @@ int main(int argc, char** argv) {
                     classes[layer.className]++;
                     if (!layer.isClass("BasicRabbids")) {
                         otherLayers++;
-                        std::printf("      part %zu %s layer %zu class %s\n", p, lib.nameOf(inst.partMaterials[p]).c_str(), l,
-                                    layer.className.c_str());
+                        std::printf("      part %zu %s layer %zu class %s\n", p,
+                                    lib.nameOf(inst.partMaterials[p]).c_str(), l, layer.className.c_str());
                         continue;
                     }
                     basicLayers++;
@@ -187,8 +194,10 @@ int main(int argc, char** argv) {
         };
         for (const auto& inst : scene.instances) census(inst, "scene");
         for (const auto& inst : scene.hiddenInstances) census(inst, "hidden");
-        std::printf("RNM instances %zu, their parts %zu, BasicRabbids layers %zu (%zu with a cached USE_RNM variant, %zu without), "
-                    "other active layers %zu\n", instances, parts, basicLayers, withVariant, withoutVariant, otherLayers);
+        std::printf(
+            "RNM instances %zu, their parts %zu, BasicRabbids layers %zu (%zu with a cached USE_RNM variant, %zu without), "
+            "other active layers %zu\n",
+            instances, parts, basicLayers, withVariant, withoutVariant, otherLayers);
         for (const auto& [name, n] : classes) std::printf("  class %-24s %zu\n", name.c_str(), n);
         return 0;
     }
@@ -198,7 +207,8 @@ int main(int argc, char** argv) {
         for (const auto& archive : lib.archives()) {
             for (const auto& entry : archive->entries()) {
                 if (entry.name.size() < 4 || entry.name.substr(entry.name.size() - 4) != ".mta" ||
-                    !checked.insert(entry.key).second) continue;
+                    !checked.insert(entry.key).second)
+                    continue;
                 auto material = assets.material(entry.key);
                 if (!material) continue;
                 bool found = false;
@@ -216,7 +226,8 @@ int main(int argc, char** argv) {
                     for (u32 slot : layer.textureSlots) found |= slot == key;
                 if (!found) continue;
                 auto mesh = assets.mesh(inst.meshKey);
-                const auto center = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
+                const auto center =
+                    inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
                 std::printf("diffuse %-32s %-32s at %.3f %.3f %.3f\n", lib.nameOf(inst.objectKey).c_str(),
                             lib.nameOf(materialKey).c_str(), center.x, center.y, center.z);
             }
@@ -270,30 +281,32 @@ int main(int argc, char** argv) {
             auto c = L.rgb();
             std::string sectors;
             for (u8 i = 0; i < l.sectors.count; i++) sectors += core::format("%s%u", i ? "," : "", l.sectors.sector[i]);
-            std::printf("  %-28s type %2u flags %08X pos %7.2f %7.2f %6.2f dir %5.2f %5.2f %5.2f rgb %.2f %.2f %.2f x%.2f "
-                        "near %.2f far %.2f cone %.2f-%.2f nAtt %.2f shadow lod %.2f shaft %.2f %.2f %.2f sectors %s "
-                        "render mask %08X viewports %08X light mask %02X\n",
-                        assets.library().nameOf(l.objectKey).c_str(), unsigned(L.type), L.flags, l.position.x,
-                        l.position.y, l.position.z, l.direction.x, l.direction.y, l.direction.z, c.x, c.y, c.z,
-                        L.multiplier, L.nearRadius, L.farRadius, L.littleAlpha, L.bigAlpha, L.normalAttFactor,
-                        L.shadowLodDist, L.shaft[0], L.shaft[1], L.shaft[2], sectors.c_str(), L.editableRenderMask,
-                        L.viewportVisibility, unsigned(L.lightMask));
+            std::printf(
+                "  %-28s type %2u flags %08X pos %7.2f %7.2f %6.2f dir %5.2f %5.2f %5.2f rgb %.2f %.2f %.2f x%.2f "
+                "near %.2f far %.2f cone %.2f-%.2f nAtt %.2f shadow lod %.2f shaft %.2f %.2f %.2f sectors %s "
+                "render mask %08X viewports %08X light mask %02X\n",
+                assets.library().nameOf(l.objectKey).c_str(), unsigned(L.type), L.flags, l.position.x, l.position.y,
+                l.position.z, l.direction.x, l.direction.y, l.direction.z, c.x, c.y, c.z, L.multiplier, L.nearRadius,
+                L.farRadius, L.littleAlpha, L.bigAlpha, L.normalAttFactor, L.shadowLodDist, L.shaft[0], L.shaft[1],
+                L.shaft[2], sectors.c_str(), L.editableRenderMask, L.viewportVisibility, unsigned(L.lightMask));
             if (L.type >= k3d::LightType::BoxEnv && L.type <= k3d::LightType::InfiniteEnv) {
                 const k3d::EnvData& e = L.env;
-                std::printf("      environment: cubemap %08X (%s), twist %.2f, capture offset %.2f %.2f %.2f distance %.1f "
-                            "background %08X, filter %.3f contrast %.3f pivot %.3f saturation %.3f, render mask %04X\n",
-                            e.cubemap, e.cubemap ? assets.library().nameOf(e.cubemap).c_str() : "captured at run time", e.twist,
-                            e.offset.x, e.offset.y, e.offset.z, e.cullDistance, e.background, e.filter, e.contrast,
-                            e.contrastPivot, e.saturation, L.editableRenderMask);
+                std::printf(
+                    "      environment: cubemap %08X (%s), twist %.2f, capture offset %.2f %.2f %.2f distance %.1f "
+                    "background %08X, filter %.3f contrast %.3f pivot %.3f saturation %.3f, render mask %04X\n",
+                    e.cubemap, e.cubemap ? assets.library().nameOf(e.cubemap).c_str() : "captured at run time", e.twist,
+                    e.offset.x, e.offset.y, e.offset.z, e.cullDistance, e.background, e.filter, e.contrast,
+                    e.contrastPivot, e.saturation, L.editableRenderMask);
             }
         }
     }
     if (scene.settings) {
         const auto& st = *scene.settings;
-        std::printf("render settings v%u: priority %u, groups %08X, effects %05X, ambient %06X, light factor %.2f, HDR v%u "
-                    "luminance control %.2f %.2f\n",
-                    st.version, st.priority, st.groups, st.post.effects, st.ambient & 0xFFFFFF, st.lightFactor,
-                    st.hdr.version, st.hdr.luminanceControl[0], st.hdr.luminanceControl[1]);
+        std::printf(
+            "render settings v%u: priority %u, groups %08X, effects %05X, ambient %06X, light factor %.2f, HDR v%u "
+            "luminance control %.2f %.2f\n",
+            st.version, st.priority, st.groups, st.post.effects, st.ambient & 0xFFFFFF, st.lightFactor, st.hdr.version,
+            st.hdr.luminanceControl[0], st.hdr.luminanceControl[1]);
     }
     for (const auto& wm : scene.worldModifiers) {
         const auto& st = wm.params.settings;
@@ -302,8 +315,8 @@ int main(int argc, char** argv) {
                     "width %.2f)\n",
                     assets.library().nameOf(wm.objectKey).c_str(), wm.params.applied ? "applied" : "script-driven",
                     st.priority, st.layer, st.viewports, st.fadeIn, st.fadeOut, st.groups, st.post.effects,
-                    st.ambient & 0xFFFFFF, st.post.saturation,
-                    st.post.noise, assets.library().nameOf(st.post.vignetteTexture).c_str(), st.post.vignetteStrength,
+                    st.ambient & 0xFFFFFF, st.post.saturation, st.post.noise,
+                    assets.library().nameOf(st.post.vignetteTexture).c_str(), st.post.vignetteStrength,
                     st.post.vignetteCenter, st.post.vignetteWidth);
     }
     for (const auto& rp : scene.renderParams) {
@@ -312,14 +325,14 @@ int main(int argc, char** argv) {
                     "remap %s (%s), saturation %.2f, noise %.2f, box near %.1f %.1f %.1f far %.1f %.1f %.1f\n",
                     assets.library().nameOf(rp.objectKey).c_str(), rp.params.applied ? "applied" : "script-driven",
                     rp.params.settings.priority, rp.params.settings.layer, rp.params.settings.groups,
-                    rp.params.settings.ambient & 0xFFFFFF,
-                    rp.params.settings.lightFactor, post.remapEnabled ? "on" : "off",
-                    assets.library().nameOf(post.remapCurves[3]).c_str(), post.saturation, post.noise,
-                    rp.params.boxNear[0], rp.params.boxNear[1], rp.params.boxNear[2], rp.params.boxFar[0],
-                    rp.params.boxFar[1], rp.params.boxFar[2]);
+                    rp.params.settings.ambient & 0xFFFFFF, rp.params.settings.lightFactor,
+                    post.remapEnabled ? "on" : "off", assets.library().nameOf(post.remapCurves[3]).c_str(),
+                    post.saturation, post.noise, rp.params.boxNear[0], rp.params.boxNear[1], rp.params.boxNear[2],
+                    rp.params.boxFar[0], rp.params.boxFar[1], rp.params.boxFar[2]);
         const core::Mat4& t = rp.transform;
-        std::printf("  transform: x axis %.2f %.2f %.2f, y axis %.2f %.2f %.2f, z axis %.2f %.2f %.2f, origin %.2f %.2f %.2f\n",
-                    t.m[0], t.m[1], t.m[2], t.m[4], t.m[5], t.m[6], t.m[8], t.m[9], t.m[10], t.m[12], t.m[13], t.m[14]);
+        std::printf(
+            "  transform: x axis %.2f %.2f %.2f, y axis %.2f %.2f %.2f, z axis %.2f %.2f %.2f, origin %.2f %.2f %.2f\n",
+            t.m[0], t.m[1], t.m[2], t.m[4], t.m[5], t.m[6], t.m[8], t.m[9], t.m[10], t.m[12], t.m[13], t.m[14]);
     }
     // ZD_PROBE="x,y,z": the instances whose world bounds contain the point, with their materials.
     if (const char* probe = std::getenv("ZD_PROBE")) {
@@ -338,15 +351,17 @@ int main(int argc, char** argv) {
                 hi = {std::max(hi.x, w.x), std::max(hi.y, w.y), std::max(hi.z, w.z)};
             }
             const f32 e = 0.05f;  // flat meshes
-            if (p.x < lo.x - e || p.y < lo.y - e || p.z < lo.z - e || p.x > hi.x + e || p.y > hi.y + e || p.z > hi.z + e) continue;
+            if (p.x < lo.x - e || p.y < lo.y - e || p.z < lo.z - e || p.x > hi.x + e || p.y > hi.y + e ||
+                p.z > hi.z + e)
+                continue;
             std::printf("%s (%s), lightmap %s, dynamic state %u, bounds %.1f %.1f %.1f .. %.1f %.1f %.1f\n",
                         lib.nameOf(inst.objectKey).c_str(), lib.nameOf(inst.meshKey).c_str(),
                         lib.nameOf(inst.lightmapKey).c_str(), inst.dynamicState, lo.x, lo.y, lo.z, hi.x, hi.y, hi.z);
             if (inst.lightmapKey) {
                 if (auto t = assets.texture(inst.lightmapKey)) {
                     const auto& d = t->desc;
-                    std::printf("  lightmap scale %.3f %.3f %.3f, offset %.3f %.3f %.3f\n", d.colorScale[0], d.colorScale[1],
-                                d.colorScale[2], d.colorOffset[0], d.colorOffset[1], d.colorOffset[2]);
+                    std::printf("  lightmap scale %.3f %.3f %.3f, offset %.3f %.3f %.3f\n", d.colorScale[0],
+                                d.colorScale[1], d.colorScale[2], d.colorOffset[0], d.colorOffset[1], d.colorOffset[2]);
                 }
             }
             if (mesh->render.hasColor) {
@@ -358,9 +373,10 @@ int main(int argc, char** argv) {
                         avg[c] += v.color[c] / f32(mesh->render.vertices.size());
                     }
                 }
-                std::printf("  colour 0 over %zu vertices: min %.2f %.2f %.2f %.2f, max %.2f %.2f %.2f %.2f, mean %.2f %.2f %.2f %.2f\n",
-                            mesh->render.vertices.size(), mn[0], mn[1], mn[2], mn[3], mx[0], mx[1], mx[2], mx[3], avg[0],
-                            avg[1], avg[2], avg[3]);
+                std::printf(
+                    "  colour 0 over %zu vertices: min %.2f %.2f %.2f %.2f, max %.2f %.2f %.2f %.2f, mean %.2f %.2f %.2f %.2f\n",
+                    mesh->render.vertices.size(), mn[0], mn[1], mn[2], mn[3], mx[0], mx[1], mx[2], mx[3], avg[0],
+                    avg[1], avg[2], avg[3]);
             }
             for (u32 mta : inst.partMaterials) {
                 auto m = mta ? assets.material(mta) : nullptr;
@@ -369,8 +385,8 @@ int main(int argc, char** argv) {
                 for (const auto& layer : m->layers) {
                     f32 mul[4];
                     layer.diffuseMultiplier(mul);
-                    std::printf("    %s v%u flags %08X mul %.2f %.2f %.2f:", layer.className.c_str(), layer.classVersion,
-                                layer.classFlags, mul[0], mul[1], mul[2]);
+                    std::printf("    %s v%u flags %08X mul %.2f %.2f %.2f:", layer.className.c_str(),
+                                layer.classVersion, layer.classFlags, mul[0], mul[1], mul[2]);
                     for (size_t s = 0; s < layer.textureSlots.size(); s++) {
                         bool on = s >= layer.slotParams.size() || layer.slotParams[s].enabled;
                         if (layer.textureSlots[s])
@@ -379,9 +395,10 @@ int main(int argc, char** argv) {
                     std::printf("\n");
                     if (layer.className == "CrackDirt") {
                         const auto& cd = layer.crackDirt;
-                        std::printf("    alpha %.2f, blend %u, fade %.0f-%.0f, hardness %.2f +/- %.2f, uv scale %.2f %.2f\n",
-                                    cd.alpha, cd.blendMode, cd.fadeNear, cd.fadeFar, cd.hardnessCenter, cd.hardnessWidth,
-                                    cd.uvScale[0], cd.uvScale[1]);
+                        std::printf(
+                            "    alpha %.2f, blend %u, fade %.0f-%.0f, hardness %.2f +/- %.2f, uv scale %.2f %.2f\n",
+                            cd.alpha, cd.blendMode, cd.fadeNear, cd.fadeFar, cd.hardnessCenter, cd.hardnessWidth,
+                            cd.uvScale[0], cd.uvScale[1]);
                     }
                 }
             }
@@ -395,9 +412,13 @@ int main(int argc, char** argv) {
                         f.flare->boxMax[0], f.flare->boxMax[1], f.flare->boxMax[2]);
             {
                 const core::Mat4& t = f.transform;
-                auto len = [&](int c) { return std::sqrt(t.m[c * 4] * t.m[c * 4] + t.m[c * 4 + 1] * t.m[c * 4 + 1] + t.m[c * 4 + 2] * t.m[c * 4 + 2]); };
-                std::printf("  object scale %.3f %.3f %.3f: box size in the world %.2f x %.2f x %.2f m\n", len(0), len(1), len(2),
-                            (f.flare->boxMax[0] - f.flare->boxMin[0]) * len(0), (f.flare->boxMax[1] - f.flare->boxMin[1]) * len(1),
+                auto len = [&](int c) {
+                    return std::sqrt(t.m[c * 4] * t.m[c * 4] + t.m[c * 4 + 1] * t.m[c * 4 + 1] +
+                                     t.m[c * 4 + 2] * t.m[c * 4 + 2]);
+                };
+                std::printf("  object scale %.3f %.3f %.3f: box size in the world %.2f x %.2f x %.2f m\n", len(0),
+                            len(1), len(2), (f.flare->boxMax[0] - f.flare->boxMin[0]) * len(0),
+                            (f.flare->boxMax[1] - f.flare->boxMin[1]) * len(1),
                             (f.flare->boxMax[2] - f.flare->boxMin[2]) * len(2));
             }
             std::printf("  flags %X, intensity %.2f, fade in %.1f..%.1f, out %.1f..%.1f\n", f.flare->flags,
@@ -406,9 +427,10 @@ int main(int argc, char** argv) {
             for (const auto& e : f.flare->elements) {
                 std::printf("  %-20s dirt %-18s flags %2X blend %2u size %5.2f %5.2f pos %5.2f edge %4.1f "
                             "intensity %5.2f colour %06X alpha %4.2f %4.2f aspect %5.2f %5.2f rot %.0f\n",
-                            assets.library().nameOf(e.texture).c_str(), e.dirt ? assets.library().nameOf(e.dirt).c_str() : "-",
-                            e.flags, e.blend, e.size[0], e.size[1], e.position, e.edgeFade, e.intensity,
-                            e.color & 0xFFFFFF, e.alpha[0], e.alpha[1], e.aspect[0], e.aspect[1], e.rotation);
+                            assets.library().nameOf(e.texture).c_str(),
+                            e.dirt ? assets.library().nameOf(e.dirt).c_str() : "-", e.flags, e.blend, e.size[0],
+                            e.size[1], e.position, e.edgeFade, e.intensity, e.color & 0xFFFFFF, e.alpha[0], e.alpha[1],
+                            e.aspect[0], e.aspect[1], e.rotation);
             }
         }
     }
@@ -431,22 +453,25 @@ int main(int argc, char** argv) {
                 std::printf("%-40s %-36s at %7.1f %7.1f %6.1f%s%s\n", obj.c_str(), mat.c_str(), c.x, c.y, c.z,
                             mesh->render.hasColor ? "" : " (no vertex colours)", inst.lightmapKey ? " (lightmap)" : "");
                 for (const auto& l : m->layers) {
-                    std::printf("    %-13s %-30s%s group %u", l.className.c_str(), l.name.c_str(), l.inactive ? " INACTIVE" : "",
-                                l.groupId);
+                    std::printf("    %-13s %-30s%s group %u", l.className.c_str(), l.name.c_str(),
+                                l.inactive ? " INACTIVE" : "", l.groupId);
                     if (l.isClass("BasicRabbids")) {
-                        std::printf(" v%u flags %06X blend %u colour %.2f %.2f %.2f %.2f x %.2f rim %.2f %.2f %.2f cube %.2f rgbao %u",
-                                    l.classVersion, l.classFlags, l.blendMode, l.slotParams[0].color[0], l.slotParams[0].color[1],
-                                    l.slotParams[0].color[2], l.slotParams[0].color[3], l.slotParams[0].intensity, l.rim[0],
-                                    l.rim[1], l.rim[2], l.rim[3], l.rgbaoMode);
+                        std::printf(
+                            " v%u flags %06X blend %u colour %.2f %.2f %.2f %.2f x %.2f rim %.2f %.2f %.2f cube %.2f rgbao %u",
+                            l.classVersion, l.classFlags, l.blendMode, l.slotParams[0].color[0],
+                            l.slotParams[0].color[1], l.slotParams[0].color[2], l.slotParams[0].color[3],
+                            l.slotParams[0].intensity, l.rim[0], l.rim[1], l.rim[2], l.rim[3], l.rgbaoMode);
                     }
                     if (l.isClass("SplashRabbids")) {
                         const auto& s = l.splash;
-                        std::printf(" blend %u flags %06X colour %.2f %.2f %.2f %.2f self-illum %.2f depth %.2f spec %.2f/%.0f "
-                                    "cube %.2f/%.2f anim %.0fx%.0f @%.2f near %.2f ang %.2f refract %.3f%s",
-                                    s.blendMode, s.flags, l.slotParams[0].color[0], l.slotParams[0].color[1],
-                                    l.slotParams[0].color[2], l.slotParams[0].color[3], s.selfIllum, s.depthFactor,
-                                    s.specIntensity, s.specPower, s.cubeIntensity, s.cubeBlur, s.animColumns, s.animLines,
-                                    s.animSpeed, s.nearFade, s.angularFade, s.refractionIntensity, s.onlyRefract ? " only" : "");
+                        std::printf(
+                            " blend %u flags %06X colour %.2f %.2f %.2f %.2f self-illum %.2f depth %.2f spec %.2f/%.0f "
+                            "cube %.2f/%.2f anim %.0fx%.0f @%.2f near %.2f ang %.2f refract %.3f%s",
+                            s.blendMode, s.flags, l.slotParams[0].color[0], l.slotParams[0].color[1],
+                            l.slotParams[0].color[2], l.slotParams[0].color[3], s.selfIllum, s.depthFactor,
+                            s.specIntensity, s.specPower, s.cubeIntensity, s.cubeBlur, s.animColumns, s.animLines,
+                            s.animSpeed, s.nearFade, s.angularFade, s.refractionIntensity,
+                            s.onlyRefract ? " only" : "");
                         for (int k = 0; k < 4; k++)
                             if (s.curves[k].key) std::printf(" curve%d %s", k, lib.nameOf(s.curves[k].key).c_str());
                         std::printf(" U %.3f V %.3f", s.curves[2].value, s.curves[3].value);
@@ -464,7 +489,8 @@ int main(int argc, char** argv) {
                     }
                     for (size_t s = 0; s < l.textureSlots.size(); s++) {
                         bool on = s >= l.slotParams.size() || l.slotParams[s].enabled;
-                        if (l.textureSlots[s]) std::printf(" [%zu]%s%s", s, lib.nameOf(l.textureSlots[s]).c_str(), on ? "" : " (off)");
+                        if (l.textureSlots[s])
+                            std::printf(" [%zu]%s%s", s, lib.nameOf(l.textureSlots[s]).c_str(), on ? "" : " (off)");
                     }
                     std::printf("\n");
                 }
@@ -484,10 +510,12 @@ int main(int argc, char** argv) {
             const f32 sy = std::sqrt(t.m[4] * t.m[4] + t.m[5] * t.m[5] + t.m[6] * t.m[6]);
             const f32 sz = std::sqrt(t.m[8] * t.m[8] + t.m[9] * t.m[9] + t.m[10] * t.m[10]);
             std::string sectors;
-            for (u8 i = 0; i < inst.sectors.count; i++) sectors += core::format("%s%u", i ? "," : "", inst.sectors.sector[i]);
-            std::printf("found %-44s %-40s at %7.1f %7.1f %6.1f scale %.2f %.2f %.2f draw mask %08X flags %X zList %u viewports %08X sectors %s\n",
-                        obj.c_str(), mesh.c_str(), c.x, c.y, c.z, sx, sy, sz, inst.drawMask, inst.instanceFlags, inst.zList,
-                        inst.viewportVisibility, sectors.c_str());
+            for (u8 i = 0; i < inst.sectors.count; i++)
+                sectors += core::format("%s%u", i ? "," : "", inst.sectors.sector[i]);
+            std::printf(
+                "found %-44s %-40s at %7.1f %7.1f %6.1f scale %.2f %.2f %.2f draw mask %08X flags %X zList %u viewports %08X sectors %s\n",
+                obj.c_str(), mesh.c_str(), c.x, c.y, c.z, sx, sy, sz, inst.drawMask, inst.instanceFlags, inst.zList,
+                inst.viewportVisibility, sectors.c_str());
         }
     }
     // ZD_SECTORS=1: the loaded sectors, their boxes, visible lists and portals, and how many
@@ -509,8 +537,8 @@ int main(int argc, char** argv) {
             if (o.sectors.count == 1 && o.sectors.sector[0] == 0) continue;
             std::string names;
             for (u8 i = 0; i < o.sectors.count; i++) names += (i ? ", " : "") + scene.sectors.name(o.sectors.sector[i]);
-            std::printf("  %-48s at %8.1f %8.1f %7.1f only in %s\n", assets.library().nameOf(o.objectKey).c_str(), o.point.x,
-                        o.point.y, o.point.z, names.c_str());
+            std::printf("  %-48s at %8.1f %8.1f %7.1f only in %s\n", assets.library().nameOf(o.objectKey).c_str(),
+                        o.point.x, o.point.y, o.point.z, names.c_str());
         }
     }
     // ZD_OCCLUDERS=1: the occluders the worlds place (component class 35): polygon in the world, sectors, whether
@@ -521,8 +549,8 @@ int main(int argc, char** argv) {
             registered += o.registered;
             std::string names;
             for (u8 i = 0; i < o.sectors.count; i++) names += (i ? ", " : "") + scene.sectors.name(o.sectors.sector[i]);
-            std::printf("occluder %-44s %zu points%s in %s\n", assets.library().nameOf(o.objectKey).c_str(), o.polygon.size(),
-                        o.registered ? ", registered" : ", not registered", names.c_str());
+            std::printf("occluder %-44s %zu points%s in %s\n", assets.library().nameOf(o.objectKey).c_str(),
+                        o.polygon.size(), o.registered ? ", registered" : ", not registered", names.c_str());
             for (const auto& p : o.polygon) std::printf("    %9.2f %9.2f %9.2f\n", p.x, p.y, p.z);
         }
         std::printf("occluders: %zu placed, %zu registered\n", scene.occluders.size(), registered);
@@ -532,23 +560,26 @@ int main(int argc, char** argv) {
         std::sscanf(sc, "%f,%f,%f,%f,%f,%f,%f", &x, &y, &z, &yaw, &pitch, &fov, &aspect);
         const f32 k = 3.14159265f / 180.0f;
         const core::Vec3 eye{x, y, z};
-        const core::Vec3 fwd{std::cos(pitch * k) * std::cos(yaw * k), std::cos(pitch * k) * std::sin(yaw * k), std::sin(pitch * k)};
-        const core::Mat4 vp = core::Mat4::perspective(fov * k, aspect, 0.05f, 3000.0f) * core::Mat4::lookAt(eye, eye + fwd, {0, 0, 1});
+        const core::Vec3 fwd{std::cos(pitch * k) * std::cos(yaw * k), std::cos(pitch * k) * std::sin(yaw * k),
+                             std::sin(pitch * k)};
+        const core::Mat4 vp =
+            core::Mat4::perspective(fov * k, aspect, 0.05f, 3000.0f) * core::Mat4::lookAt(eye, eye + fwd, {0, 0, 1});
         k3d::SectorView view;
         k3d::SectorCamera cam = k3d::SectorCamera::fromViewProj(vp, eye, 0.05f, 3000.0f);
         k3d::OcclusionView occlusion;
         if (scene.sectors.occluderCount() > 0 && !std::getenv("ZD_NO_OCCLUDERS")) {
             const core::Vec3 rt = core::normalize(core::cross(fwd, {0, 0, 1})), up = core::cross(rt, fwd);
-            const f32 e[3] = {eye.x, eye.y, eye.z}, r[3] = {rt.x, rt.y, rt.z}, u[3] = {up.x, up.y, up.z}, f[3] = {fwd.x, fwd.y, fwd.z};
-            occlusion = k3d::occlusionViewForCamera(e, r, u, f, fov * k, aspect, 0.05f, 3000.0f, cam.frustum.planes[0].data(),
-                                                    cam.farDistance);
+            const f32 e[3] = {eye.x, eye.y, eye.z}, r[3] = {rt.x, rt.y, rt.z}, u[3] = {up.x, up.y, up.z},
+                      f[3] = {fwd.x, fwd.y, fwd.z};
+            occlusion = k3d::occlusionViewForCamera(e, r, u, f, fov * k, aspect, 0.05f, 3000.0f,
+                                                    cam.frustum.planes[0].data(), cam.farDistance);
             cam.occlusion = &occlusion;
         }
         scene.sectors.traverse(cam, view);
         size_t withGroups = 0;
         for (const auto& pr : view.pairs) withGroups += !pr.groups.empty();
-        std::printf("sector view: %s; %zu pairs (%zu with occluder groups), %zu volumes\n", scene.sectors.describe(view).c_str(),
-                    view.pairs.size(), withGroups, view.volumes.size());
+        std::printf("sector view: %s; %zu pairs (%zu with occluder groups), %zu volumes\n",
+                    scene.sectors.describe(view).c_str(), view.pairs.size(), withGroups, view.volumes.size());
         for (size_t s = 0; s < view.first.size(); s++) {
             if (view.first[s] < 0) continue;
             size_t pairs = 0;
@@ -561,7 +592,8 @@ int main(int argc, char** argv) {
                 const core::Vec3 c = inst.transform.transformPoint((m->render.boundsMin + m->render.boundsMax) * 0.5f);
                 f32 r2 = 0;
                 for (const auto& v : m->render.vertices) {
-                    const core::Vec3 d = core::Vec3{v.position[0], v.position[1], v.position[2]} - (m->render.boundsMin + m->render.boundsMax) * 0.5f;
+                    const core::Vec3 d = core::Vec3{v.position[0], v.position[1], v.position[2]} -
+                                         (m->render.boundsMin + m->render.boundsMax) * 0.5f;
                     r2 = std::max(r2, core::dot(d, d));
                 }
                 k3d::SectorList only;
@@ -589,8 +621,8 @@ int main(int argc, char** argv) {
             std::string sectors;
             for (u8 i = 0; i < l.sectors.count; i++) sectors += core::format("%s%u", i ? "," : "", l.sectors.sector[i]);
             std::printf("  light left out: %-36s type %2u at %7.2f %7.2f %6.2f far %.2f, sectors %s\n",
-                        assets.library().nameOf(l.objectKey).c_str(), unsigned(l.light->type), l.position.x, l.position.y,
-                        l.position.z, l.light->farRadius, sectors.c_str());
+                        assets.library().nameOf(l.objectKey).c_str(), unsigned(l.light->type), l.position.x,
+                        l.position.y, l.position.z, l.light->farRadius, sectors.c_str());
         }
     }
     // ZD_DUMP_VERTS=text: the world-space triangles of the instances whose object name contains
@@ -633,8 +665,8 @@ int main(int argc, char** argv) {
                 }
                 core::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
                 std::printf("decal %-40s %-36s at %7.1f %7.1f %6.1f, vertex alpha %.2f-%.2f%s\n",
-                            lib.nameOf(inst.objectKey).c_str(), lib.nameOf(inst.partMaterials[p]).c_str(), c.x, c.y, c.z,
-                            lo, hi, mesh->render.hasColor ? "" : " (no colours)");
+                            lib.nameOf(inst.objectKey).c_str(), lib.nameOf(inst.partMaterials[p]).c_str(), c.x, c.y,
+                            c.z, lo, hi, mesh->render.hasColor ? "" : " (no colours)");
             }
         }
     }

@@ -271,31 +271,31 @@ private:
     u32 trustZones_[2] = {0x80, 0x80};                      // +0x358, +0x35C
     std::vector<std::unique_ptr<zd_HudElement>> markerIcons_;     // +0x364 (miniMap_%d)
     u32 markerIconsUsed_ = 0;                               // +0x370
-    u32 field374_ = 0;                                      // +0x374: the doors counted (0x101E91D0; nothing reads it)
-    u32 markersCount_ = 0;                                  // +0x378: the markers drawn as icons
-    core::Vec3 cameraBanking_{};                            // +0x37C
+    u32 field374_ = 0;  // +0x374: the doors counted (0x101E91D0; nothing reads it)
+    u32 markersCount_ = 0;  // +0x378: the markers drawn as icons
+    core::Vec3 cameraBanking_{};  // +0x37C
     std::vector<std::unique_ptr<zd_HudElement>> objectiveIcons_;  // +0x38C (miniMapObj_%d)
     std::vector<bool> lostHiddenLogged_;  // tools only: the icons the lost items hide, to log the changes
-    std::vector<std::unique_ptr<zd_HudElement>> arrowIcons_;      // +0x39C (miniMapObjArrow_%d)
-    u32 arrowsUsed_ = 0;                                    // +0x3A8
-    std::vector<std::unique_ptr<zd_HudElement>> dangerIcons_;     // +0x3B0 (miniMapDanger_%d)
-    u32 zone2_ = 0x80;                                      // +0x3BC: a touch zone (0x80 none)
-    f32 recalTime_ = 0;                                     // +0x3C0
-    core::Vec3 recalFrom_{}, recalFromSight_{};             // +0x3C4, +0x3D0
-    u32 floorIndex_ = 0x29A;                                // +0x3DC
-    u32 hubFloorIndex_ = 0x29A;                             // +0x3E0
-    i32 floorId_ = -1;                                      // +0x3E4
-    std::array<i32, 6> floorObjectives_{};                  // +0x3E8..+0x3FC
-    bool floorsDirty_ = false;                              // +0x400
-    core::Vec3 touchPos_{};                                 // +0x404
-    bool touched_ = false;                                  // +0x410
-    zd_OBJRef* selected_ = nullptr;                         // +0x418
-    core::Vec3 selectedPos_{};                              // +0x41C
-    zd_OBJRef* popupObject_ = nullptr;                      // +0x428
-    bool popupShown_ = false;                               // +0x430
-    bool visible_ = false;                                  // +0x43C
-    bool shown_ = false;                                    // +0xC4: shown (its on's zones and elements)
-    f32 sonarUsedTime_ = 0;                                 // +0x440
+    std::vector<std::unique_ptr<zd_HudElement>> arrowIcons_;  // +0x39C (miniMapObjArrow_%d)
+    u32 arrowsUsed_ = 0;  // +0x3A8
+    std::vector<std::unique_ptr<zd_HudElement>> dangerIcons_;  // +0x3B0 (miniMapDanger_%d)
+    u32 zone2_ = 0x80;  // +0x3BC: a touch zone (0x80 none)
+    f32 recalTime_ = 0;  // +0x3C0
+    core::Vec3 recalFrom_{}, recalFromSight_{};  // +0x3C4, +0x3D0
+    u32 floorIndex_ = 0x29A;  // +0x3DC
+    u32 hubFloorIndex_ = 0x29A;  // +0x3E0
+    i32 floorId_ = -1;  // +0x3E4
+    std::array<i32, 6> floorObjectives_{};  // +0x3E8..+0x3FC
+    bool floorsDirty_ = false;  // +0x400
+    core::Vec3 touchPos_{};  // +0x404
+    bool touched_ = false;  // +0x410
+    zd_OBJRef* selected_ = nullptr;  // +0x418
+    core::Vec3 selectedPos_{};  // +0x41C
+    zd_OBJRef* popupObject_ = nullptr;  // +0x428
+    bool popupShown_ = false;  // +0x430
+    bool visible_ = false;  // +0x43C
+    bool shown_ = false;  // +0xC4: shown (its on's zones and elements)
+    f32 sonarUsedTime_ = 0;  // +0x440
     // +0x444: 1 close, 2 zooming, 4 on, 8 the camera placed, 0x10 / 0x20 the dots shown fell / rose,
     // 0x3C0 the save's floors' reveal (4 bits), 0x800 a sonar running, 0x10000 the camera's recal,
     // 0x20000 (the init clears it), 0x40000 the icons drawn (the minimap current or the inventory

@@ -236,8 +236,10 @@ void Pathfinder::linkPoints(std::vector<Portal>* portals, std::vector<PathPoint>
         const f32 num = dot(from - p.a, side), den = dot(p.b - p.a, side);
         if (!nearlyEqual(Vec4{den, den, den, den}, Vec4{}, kEpsLink)) {
             t = num / den;
-            if (std::fabs(t) <= 0.0001f) t = 0.0f;
-            else if (std::fabs(t - 1.0f) <= 0.0001f) t = 1.0f;
+            if (std::fabs(t) <= 0.0001f)
+                t = 0.0f;
+            else if (std::fabs(t - 1.0f) <= 0.0001f)
+                t = 1.0f;
         }
         if (t > 1.0f) t = 1.0f;
         if (t < 0.0f) t = 0.0f;

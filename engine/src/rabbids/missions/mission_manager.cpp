@@ -52,7 +52,8 @@ MissionManager::MissionManager(const reflx::View& values) {
     g_instance = this;
     showMissions_ = true;
     recapReset();
-    for (size_t i = 0, n = values.arraySize("m_missions"); i < n; i++) missions_.emplace_back(values.element("m_missions", i));
+    for (size_t i = 0, n = values.arraySize("m_missions"); i < n; i++)
+        missions_.emplace_back(values.element("m_missions", i));
     const reflx::View reminder = values.structField("m_ReminderDialogs");
     for (size_t i = 0, n = reminder.arraySize("m_Dialogs"); i < n; i++) {
         const reflx::View e = reminder.element("m_Dialogs", i);
@@ -265,8 +266,9 @@ void MissionManager::markerApply(const s_objective& o, bool apply) const {
     // m_MiniMapObjective), its object's first AI modifier whose instance is a
     // rabbids::MiniMap_Objective (0x1001AFB0: OBJ_MDFGet 0x45 and the class registrator's test with
     // hash 0x299AA557), MDF_ControlApplySet on it. [I] The class test by the AI modifier's class name
-    zd_OBJ* obj = o.marker ? g_AIFunctionTable->SCR_ObjRefResolve(o.marker)
-                           : o.miniMapObjective ? g_AIFunctionTable->OBJ_IsLoaded(o.miniMapObjective) : nullptr;
+    zd_OBJ* obj = o.marker             ? g_AIFunctionTable->SCR_ObjRefResolve(o.marker)
+                  : o.miniMapObjective ? g_AIFunctionTable->OBJ_IsLoaded(o.miniMapObjective)
+                                       : nullptr;
     if (!obj) return;
     for (i64 i = 0;; i++) {
         zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(obj, 0x45, i);
@@ -382,9 +384,7 @@ void MissionManager::recapChanged() {
         if (MissionRecap* recap = recapApplication()) recap->objectivesChanged();
 }
 
-void MissionManager::zd_TestPlayerTake() {
-    player_ = true;
-}
+void MissionManager::zd_TestPlayerTake() { player_ = true; }
 
 bool MissionManager::validate(i32 missionID, i32 objectiveID) {
     // 0x102E71B0
@@ -533,11 +533,16 @@ void MissionManager::objectiveComplete(s_objective& o) {
     missionLog(missions_[size_t(o.missionIndex)].enumID, o.enumID, 5);
     // 0x102E83F0 compares the list indices (+0x48/+0x4C), not the enum IDs.
     if (AchievementManager* achievements = AchievementManager::instance()) {
-        if (o.missionIndex == 5 && o.index == 6) achievements->award(8);
-        else if (o.missionIndex == 7 && o.index == 6) achievements->award(9);
-        else if (o.missionIndex == 13 && o.index == 1) achievements->award(10);
-        else if (o.missionIndex == 15 && o.index == 1) achievements->award(11);
-        else if (o.missionIndex == 17 && o.index == 1) achievements->award(12);
+        if (o.missionIndex == 5 && o.index == 6)
+            achievements->award(8);
+        else if (o.missionIndex == 7 && o.index == 6)
+            achievements->award(9);
+        else if (o.missionIndex == 13 && o.index == 1)
+            achievements->award(10);
+        else if (o.missionIndex == 15 && o.index == 1)
+            achievements->award(11);
+        else if (o.missionIndex == 17 && o.index == 1)
+            achievements->award(12);
         else if (o.missionIndex == 19 && o.index == 1) {
             const Universe* universe = Universe::instance();
             const SaveManager* saves = universe ? &universe->saves() : nullptr;
@@ -573,7 +578,8 @@ bool MissionManager::missionStep(s_mission& m) {
         objectiveComplete(o);
         if (o.nextObjectiveEnumID != 0)
             if (s_objective* next = m.objective(o.nextObjectiveEnumID))
-                objectiveStart(*next, o.nextActivationDelay < 0.0f ? nextObjectiveActivationDelay_ : o.nextActivationDelay);
+                objectiveStart(*next,
+                               o.nextActivationDelay < 0.0f ? nextObjectiveActivationDelay_ : o.nextActivationDelay);
         if (m.enumID == 0x12 && itemCount(0x218) == 7)
             if (s_objective* letters = m.objective(9))
                 if (!letters->active && !letters->validated) objectiveStart(*letters, 0.0f);
@@ -649,7 +655,8 @@ void MissionManager::reminderPlay() {
     // 0x102E72C0 ("mission reminder list")
     const i32 i = reminderPick(true);
     if (i == -1 || reminders_[size_t(i)].txdRank == -1) return;
-    if (DialogManager* dm = DialogManager::instance()) dm->ownerPlay(object, 0, false, reminders_[size_t(i)].txdRank, 0, 2);
+    if (DialogManager* dm = DialogManager::instance())
+        dm->ownerPlay(object, 0, false, reminders_[size_t(i)].txdRank, 0, 2);
 }
 
 }  // namespace rabbids

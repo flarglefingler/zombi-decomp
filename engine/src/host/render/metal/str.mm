@@ -18,8 +18,8 @@ struct StrGlyphUniform {
 
 }  // namespace
 
-void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h,
-                               u32 viewport, const f32 rect[4]) {
+void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h, u32 viewport,
+                               const f32 rect[4]) {
     // 0x4AA9A0 selects a viewport and sorts its entries by +0x16 order.
     // The main renderer is viewport zero; a later display entry draws its own (the controller's
     // pointer, 0x10198190, is viewport 3's) in its view's rectangle (Renderer::setDisplays).
@@ -32,9 +32,8 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor*
     for (const auto& e : entries)
         if ((e.displayed || e.expiring) && e.viewport == viewport && !e.threeD) selected.push_back(&e);
     if (selected.empty()) return;
-    std::stable_sort(selected.begin(), selected.end(), [](const auto* a, const auto* b) {
-        return a->order < b->order;
-    });
+    std::stable_sort(selected.begin(), selected.end(),
+                     [](const auto* a, const auto* b) { return a->order < b->order; });
     if (!strPipeline)
         strPipeline = makePipeline(fn("material/str_text", "VS_STR"), fn("material/str_text", "PS_STR"),
                                    {MTLPixelFormat(kColorFormat)}, MTLPixelFormatInvalid, nil, true);
@@ -67,13 +66,11 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor*
             // (/C's 0x0000FF, the controller's pressed "/CFF0000FF/+", draws red as in retail)
             const f32 alpha = f32((q.color >> 24) & 0xff) / 255.0f;
             StrGlyphUniform g = {
-                {f32(left) + q.x * sx, f32(top) + q.y * sy, q.width * sx, q.height * sy}, {q.u0, q.v0, q.u1, q.v1},
-                {f32(q.color & 0xff) / 255.0f * q.colorMul[0],
-                 f32((q.color >> 8) & 0xff) / 255.0f * q.colorMul[1],
-                 f32((q.color >> 16) & 0xff) / 255.0f * q.colorMul[2],
-                 std::min(alpha * q.colorMul[3], 1.0f)},
-                {f32(w), f32(h)}
-            };
+                {f32(left) + q.x * sx, f32(top) + q.y * sy, q.width * sx, q.height * sy},
+                {q.u0, q.v0, q.u1, q.v1},
+                {f32(q.color & 0xff) / 255.0f * q.colorMul[0], f32((q.color >> 8) & 0xff) / 255.0f * q.colorMul[1],
+                 f32((q.color >> 16) & 0xff) / 255.0f * q.colorMul[2], std::min(alpha * q.colorMul[3], 1.0f)},
+                {f32(w), f32(h)}};
             [enc setVertexBytes:&g length:sizeof(g) atIndex:0];
             [enc setFragmentTexture:tex atIndex:0];
             [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];

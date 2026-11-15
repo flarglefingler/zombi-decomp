@@ -174,7 +174,8 @@ void AI_Spawner_Template::ready(Entity* entity) {
         if (voiceKit) {
             const zd_SNK_Bank* own = g_snk_Interface->zd_KitBankGet(ownKit, 0);
             const zd_SNK_Bank* voice = g_snk_Interface->zd_KitBankGet(voiceKit, 0);
-            if (const zd_SNK_Bank* merged = g_slib_ai->zd_BankMerge(voice, own, 1)) g_snk_Interface->zd_KitBankSet(voiceKit, 0, merged);
+            if (const zd_SNK_Bank* merged = g_slib_ai->zd_BankMerge(voice, own, 1))
+                g_snk_Interface->zd_KitBankSet(voiceKit, 0, merged);
         }
     }
     // The perception change a script asked for before the zombie was there (+0x178:

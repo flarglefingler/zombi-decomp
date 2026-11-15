@@ -96,8 +96,7 @@ void PlayableActor::weatherWeaponApply(bool exposed) {
                 for (i64 level = 0; level < levels; ++level) {
                     const i64 group = ai.MATANIM_CustomBitsGet(visual, sub, level);
                     if (group == 1 || group == 2)
-                        ai.MATANIM_SetInt(inst, i32(level), 0x10000001,
-                                          exposed && weatherState == group ? 1 : 0);
+                        ai.MATANIM_SetInt(inst, i32(level), 0x10000001, exposed && weatherState == group ? 1 : 0);
                 }
             }
         }
@@ -107,8 +106,7 @@ void PlayableActor::weatherWeaponApply(bool exposed) {
         for (i64 i = 0; i < count; ++i) {
             const i64 sub = ai.MDF_Geti(par, 0x33, i);
             const i64 id = ai.PAR_SubFX_Geti(sub, 0x3F, 0);
-            if (id == 1 || id == 2)
-                ai.PAR_SubFX_Seti(sub, 0x3A, 0, exposed && weatherState == id ? 1 : 0);
+            if (id == 1 || id == 2) ai.PAR_SubFX_Seti(sub, 0x3A, 0, exposed && weatherState == id ? 1 : 0);
         }
     }
 }
@@ -131,9 +129,21 @@ void takeOutCallback(void* context, i32 action, i32) {
 // 0x100DF230: the puppet plays a swing or an aim action (40..43, 48, 55..60, 66)
 bool swingOrAimAction(i32 a) {
     switch (a) {
-        case 0x28: case 0x29: case 0x2A: case 0x2B: case 0x30: case 0x37: case 0x38: case 0x39: case 0x3A:
-        case 0x3B: case 0x3C: case 0x42: return true;
-        default: return false;
+        case 0x28:
+        case 0x29:
+        case 0x2A:
+        case 0x2B:
+        case 0x30:
+        case 0x37:
+        case 0x38:
+        case 0x39:
+        case 0x3A:
+        case 0x3B:
+        case 0x3C:
+        case 0x42:
+            return true;
+        default:
+            return false;
     }
 }
 }  // namespace
@@ -166,7 +176,8 @@ Weapon_Entity* PlayableActor::weaponInHand() const {
 void PlayableActor::switchWeapon() {
     // 0x100E6890: the weapon in use lowered (49, or 54 from the aim or a swing's action), then the
     // take-out on the lowering's end; at once without a weapon in use or after throwing it.
-    const i32 a = (aiming_ || swingOrAimAction(puppet() ? puppet()->actions().action() : -1)) ? kTakeInFromAim : kTakeIn;
+    const i32 a =
+        (aiming_ || swingOrAimAction(puppet() ? puppet()->actions().action() : -1)) ? kTakeInFromAim : kTakeIn;
     if (!weaponInUse_) {
         takeOut(a, 0);
         return;
@@ -233,8 +244,8 @@ void PlayableActor::takeOut(i32 action, i32 how) {
 void PlayableActor::throwableFinished(i32 type, i32 count, bool forced) {
     // 0x100E5060: no switch until the current item is spent. With nothing to take out (no other
     // stack, holster, bat or Browning) the spent item stays in use: docs/known-bugs.md #201.
-    if (count != 0 || !(type == 0x51 || type == 0x52 || type == 0x53 || type == 0x55 ||
-                        type == 0x12E || type == 0x12F)) return;
+    if (count != 0 || !(type == 0x51 || type == 0x52 || type == 0x53 || type == 0x55 || type == 0x12E || type == 0x12F))
+        return;
     const DRCManager* drc = DRCManager::instance();
     if (AppInventory* inv = drc ? drc->inventory() : nullptr)
         throwableReplacing_ = inv->replaceSpentThrowable(type, forced);

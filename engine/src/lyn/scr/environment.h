@@ -7,10 +7,19 @@
 
 #include "gear/types.h"
 
-namespace k3d { class MatAnimInstance; }
-namespace obj { class GameObject; class Modifier; }
-namespace wor { class Objects; }
-namespace vfx { struct Emitter; }
+namespace k3d {
+class MatAnimInstance;
+}
+namespace obj {
+class GameObject;
+class Modifier;
+}  // namespace obj
+namespace wor {
+class Objects;
+}
+namespace vfx {
+struct Emitter;
+}
 
 // The world an SCR evaluation's natives act on: the running SCR modifier the frame's "me" slot
 // holds (+0x24014, 0x639550; none for an event's script, 0x839450), and the 32-bit words that
@@ -49,14 +58,20 @@ public:
     std::shared_ptr<k3d::MatAnimInstance> anim(u32 handle) const;
     // MDF_Geti's PAR sub-effects (0x7ECAB0's pointers), for PAR_SubFX_Seti
     u32 subFxToken(u32 modifierHandle, vfx::Emitter* emitter);
-    struct SubFx { u32 modifier = 0; vfx::Emitter* emitter = nullptr; };
+    struct SubFx {
+        u32 modifier = 0;
+        vfx::Emitter* emitter = nullptr;
+    };
     std::optional<SubFx> subFx(u32 token) const;
     // VIS_MaterialGet's .mat pointers, for STR_MaterialSet: the visual modifier's handle
     u32 materialToken(u32 visualHandle);
     std::optional<u32> materialVisual(u32 token) const;
 
 private:
-    struct Handle { u32 ownerSerial = 0; obj::Modifier* pointer = nullptr; };
+    struct Handle {
+        u32 ownerSerial = 0;
+        obj::Modifier* pointer = nullptr;
+    };
     u32 nextToken();
 
     wor::Objects& world_;

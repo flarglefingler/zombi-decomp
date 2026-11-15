@@ -49,8 +49,7 @@ bool equalPreset(const Preset& a, const Preset& b) {
     for (size_t word = 0; word < 5; ++word)
         if (a.words[word] != b.words[word]) return false;
     for (size_t word = 5; word < a.words.size(); ++word)
-        if (std::fabs(std::bit_cast<f32>(a.words[word]) - std::bit_cast<f32>(b.words[word])) > 1e-7f)
-            return false;
+        if (std::fabs(std::bit_cast<f32>(a.words[word]) - std::bit_cast<f32>(b.words[word])) > 1e-7f) return false;
     return true;
 }
 
@@ -95,8 +94,7 @@ void AuxBus::begin(const SceneMix& base) {
     sends_.clear();
     // The working group tree starts as the project mix (0x5DFA50 / 0x5DED60).
     for (const auto& group : base.groups) {
-        if (group.defined && group.auxSends[slot_].present)
-            sends_[group.id].value = group.auxSends[slot_];
+        if (group.defined && group.auxSends[slot_].present) sends_[group.id].value = group.auxSends[slot_];
     }
 }
 
@@ -176,8 +174,7 @@ SceneMix::Group::AuxSend AuxBus::groupSend(const SceneMix& base, u32 group) cons
 ReverbSettings AuxBus::update(f32 dt, const SceneMix& base, const CurveGet& curveGet) {
     // 0x5DDF90: use the project's preset if no snapshot supplied one; if neither
     // supplies a preset, retain the current effect and continue its transition.
-    if (candidate_ && count_ > 1)
-        candidate_ = blendPreset(*candidate_, 0, *candidate_, 1.0f / weight_);
+    if (candidate_ && count_ > 1) candidate_ = blendPreset(*candidate_, 0, *candidate_, 1.0f / weight_);
     const Preset* chosen = candidate_ ? &*candidate_ : base.reverb[slot_].defined ? &base.reverb[slot_] : nullptr;
     if (chosen && (!current_ || (!equalPreset(*current_, *chosen) && (!next_ || !equalPreset(*next_, *chosen))))) {
         if (current_) {

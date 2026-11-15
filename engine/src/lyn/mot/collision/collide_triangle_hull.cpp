@@ -66,8 +66,8 @@ SatResult querySatS(const Frame& fa, const Polytope& a, const Frame& fb, const P
 }
 
 // 0x922270: A's face `ref` against B (as 0x894190, scalar)
-u32 faceContactsS(Contact* out, u32 max, const Frame& fa, const Polytope& a, const Frame& fb, const Polytope& b, u32 ref,
-                  bool reduce, bool swapped) {
+u32 faceContactsS(Contact* out, u32 max, const Frame& fa, const Polytope& a, const Frame& fb, const Polytope& b,
+                  u32 ref, bool reduce, bool swapped) {
     const PolytopeFace& face = a.faces[ref];
     const Vec3 m = face.normal;
     const Vec3 nw = rotateS(fa, m);
@@ -91,7 +91,8 @@ u32 faceContactsS(Contact* out, u32 max, const Frame& fa, const Polytope& a, con
         for (u32 k = 0; k < f.count; k++) {
             const Vec3 p = applyS(fb, b.points[b.indices[f.first + k]]);
             poly[n++] = {p.x, p.y, p.z,
-                         ((((k & 0x3F) | (((swapped ? 4u : 0u) + 2u) << 6)) << 12 | (inc & 0xFFF)) << 12) | (ref & 0xFFF)};
+                         ((((k & 0x3F) | (((swapped ? 4u : 0u) + 2u) << 6)) << 12 | (inc & 0xFFF)) << 12) |
+                             (ref & 0xFFF)};
         }
     }
     // 0x9215A0: the side planes of A's face
@@ -154,9 +155,12 @@ u32 collideTriangleHull(const Polytope& hull, const Frame& frame, Vec3 a, Vec3 b
     const SatResult axis = querySatS(frame, hull, identity, tri);
     // 0x921940
     switch (axis.type) {
-        case 0: return faceContactsS(out, max, frame, hull, identity, tri, u32(axis.a), reduce, false);
-        case 1: return faceContactsS(out, max, identity, tri, frame, hull, u32(axis.b), reduce, true);
-        default: return 0;
+        case 0:
+            return faceContactsS(out, max, frame, hull, identity, tri, u32(axis.a), reduce, false);
+        case 1:
+            return faceContactsS(out, max, identity, tri, frame, hull, u32(axis.b), reduce, true);
+        default:
+            return 0;
     }
 }
 

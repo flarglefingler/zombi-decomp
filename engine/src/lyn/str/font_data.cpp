@@ -7,8 +7,7 @@ namespace str {
 GlyphSource parseFontData(const res::Resource& resource) {
     resource.expectTag("FOD_");
     res::Reader r(resource.data());
-    if (r.readU16() != 0xC0DE || r.readU16() != 1)
-        throw core::LoadError("FOD: unsupported marker or version");
+    if (r.readU16() != 0xC0DE || r.readU16() != 1) throw core::LoadError("FOD: unsupported marker or version");
     GlyphSource result;
     result.scaleX = r.readF32();
     result.scaleY = r.readF32();

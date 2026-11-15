@@ -27,7 +27,8 @@ Skeleton Skeleton::load(const res::Resource& resource) {
         const u32 nameSize = r.readU32();
         if (nameLength > nameSize) throw core::LoadError(".skn: bad bone name");
         b.name = r.readFixedString(nameSize);
-        if (b.parent >= i32(i)) throw core::LoadError(core::format(".skn: bone %u's parent %d comes after it", i, b.parent));
+        if (b.parent >= i32(i))
+            throw core::LoadError(core::format(".skn: bone %u's parent %d comes after it", i, b.parent));
         s.parents_.push_back(b.parent);
         s.bones_.push_back(std::move(b));
     }

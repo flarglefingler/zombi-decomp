@@ -85,7 +85,8 @@ bool sweepMesh(const ShapeMesh& m, Vec3 dir, f32 length, Vec3 c, Vec3 e, const B
             // 0x8C581E: the triangle's own material against the record's materials' masks
             const Material* tm = m.materialOf(k);
             if (!tm) tm = &Material::defaultMaterial();
-            if ((q.materialAny & tm->queriesFlags) == 0 || (q.materialAll & tm->queriesFlags) != q.materialAll) continue;
+            if ((q.materialAny & tm->queriesFlags) == 0 || (q.materialAll & tm->queriesFlags) != q.materialAll)
+                continue;
         }
         const auto& t = data.triangles()[k];
         const Vec3 a = data.points()[t[0]], bb = data.points()[t[1]], cc = data.points()[t[2]];

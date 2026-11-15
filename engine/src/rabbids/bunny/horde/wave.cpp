@@ -2,8 +2,7 @@
 
 namespace rabbids {
 
-Wave::Wave(const reflx::View& v)
-    : test(v.structField("m_Wave_TrigTest")), exec(v.structField("m_Wave_TrigExec")) {
+Wave::Wave(const reflx::View& v) : test(v.structField("m_Wave_TrigTest")), exec(v.structField("m_Wave_TrigExec")) {
     canBeRun = v.boolField("m_Wave_CanBeRun").value_or(false);
     finished = v.boolField("m_Wave_IsFinished").value_or(false);
     spawnedCount = v.u32Field("m_Wave_Spawn_CurrentCountSpawned").value_or(0);
@@ -33,10 +32,17 @@ void Wave::reset(const std::vector<u32>& points, zd_OBJ* hordeObject, bool run) 
     zd_started = zd_finished = false;
     for (EnemyInWave& e : enemies) {
         switch (filter_) {
-            case 0: maxCount += e.reset(points, hordeObject); break;                     // 0x101710C0
-            case 1: maxCount += e.resetFiltered(points, hordeObject, indices_); break;
-            case 2: maxCount += e.resetScripted(points, hordeObject, radiusMin_, radiusMax_); break;  // 0x10171280
-            default: break;
+            case 0:
+                maxCount += e.reset(points, hordeObject);
+                break;                     // 0x101710C0
+            case 1:
+                maxCount += e.resetFiltered(points, hordeObject, indices_);
+                break;
+            case 2:
+                maxCount += e.resetScripted(points, hordeObject, radiusMin_, radiusMax_);
+                break;  // 0x10171280
+            default:
+                break;
         }
         e.counters();
     }

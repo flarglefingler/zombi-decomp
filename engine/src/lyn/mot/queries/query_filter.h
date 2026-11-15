@@ -12,9 +12,7 @@ namespace mot {
 
 // 0x8DF570: an entry answers when its query flags share a bit with the any-mask and hold all of
 // the all-mask
-inline bool queryFlagsPass(const QueryRecord& q, u64 flags) {
-    return (q.any & flags) != 0 && (q.all & flags) == q.all;
-}
+inline bool queryFlagsPass(const QueryRecord& q, u64 flags) { return (q.any & flags) != 0 && (q.all & flags) == q.all; }
 
 // 0x889050: a material answers when its queriesFlags share a bit with the materials' any-mask and
 // hold all of their all-mask

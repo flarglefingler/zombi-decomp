@@ -45,7 +45,7 @@ constexpr u32 kLensFlare = 1u << 6;     // k3d::LensFlareModifier
 constexpr u32 kRenderParams = 1u << 7;  // rdp::Modifier
 constexpr u32 kSkeleton = 1u << 8;      // skl::Modifier
 constexpr u32 kRenderUpdate = 1u << 9;  // overrides obj::Modifier::zd_RenderUpdate: visual, particles, trail, sprites
-constexpr u32 kKnown = 1u << 31;        // the other bits are worked out
+constexpr u32 kKnown = 1u << 31;  // the other bits are worked out
 }  // namespace ModifierKind
 
 // The world's per-kind lists of its objects' modifiers (the exe keeps its K3D items in lists too, 0x538420; the
@@ -75,7 +75,7 @@ public:
     struct LevelEntry {
         obj::GameObject* object;
         rdp::Modifier* renderParams;  // its last render-parameter modifier, null for none
-        skl::Modifier* skeleton;      // its last skeleton, null for none
+        skl::Modifier* skeleton;  // its last skeleton, null for none
         u32 lights[2], flares[2], visuals[2];
     };
 
@@ -86,7 +86,8 @@ public:
     bool valid() const { return valid_; }
     // Brings the lists up to date (a no-op while nothing changed): `objects` the world's, in order, `level` the
     // level objects loadLevel and levelObject took in
-    void update(const std::vector<std::unique_ptr<obj::GameObject>>& objects, const std::vector<obj::GameObject*>& level);
+    void update(const std::vector<std::unique_ptr<obj::GameObject>>& objects,
+                const std::vector<obj::GameObject*>& level);
 
     const std::vector<Entry<k3d::VisualModifier>>& visuals() const { return visuals_; }
     const std::vector<Entry<vfx::Modifier>>& particles() const { return particles_; }

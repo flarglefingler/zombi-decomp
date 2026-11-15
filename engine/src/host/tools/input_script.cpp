@@ -19,10 +19,10 @@ int virtualKey(const std::string& n) {
     static const struct {
         const char* name;
         int vk;
-    } kNames[] = {{"lshift", 0xA0}, {"rshift", 0xA1}, {"shift", 0xA0}, {"lctrl", 0xA2}, {"rctrl", 0xA3},
-                  {"lalt", 0xA4},   {"ralt", 0xA5},   {"space", 0x20}, {"tab", 0x09},   {"enter", 0x0D},
-                  {"esc", 0x1B},    {"up", 0x26},     {"down", 0x28},  {"left", 0x25},  {"right", 0x27},
-                  {"delete", 0x2E}, {"backspace", 0x08}, {"f9", 0x78}, {"f10", 0x79}};
+    } kNames[] = {{"lshift", 0xA0}, {"rshift", 0xA1},    {"shift", 0xA0}, {"lctrl", 0xA2}, {"rctrl", 0xA3},
+                  {"lalt", 0xA4},   {"ralt", 0xA5},      {"space", 0x20}, {"tab", 0x09},   {"enter", 0x0D},
+                  {"esc", 0x1B},    {"up", 0x26},        {"down", 0x28},  {"left", 0x25},  {"right", 0x27},
+                  {"delete", 0x2E}, {"backspace", 0x08}, {"f9", 0x78},    {"f10", 0x79}};
     for (const auto& k : kNames)
         if (name == k.name) return k.vk;
     return 0;
@@ -35,17 +35,22 @@ void padToken(io::XInputPad& pad, const std::string& token, int lineNo) {
     std::string name = token;
     for (char& c : name) c = char(std::tolower(u8(c)));
     if (name == "on") return;
-    static const struct { const char* name; u16 bit; } kButtons[] = {
-        {"a", 0x1000}, {"b", 0x2000}, {"x", 0x4000}, {"y", 0x8000},
-        {"back", 0x20}, {"start", 0x10}, {"lb", 0x100}, {"rb", 0x200},
-        {"ls", 0x40}, {"rs", 0x80}, {"up", 0x1}, {"right", 0x8},
-        {"down", 0x2}, {"left", 0x4},
+    static const struct {
+        const char* name;
+        u16 bit;
+    } kButtons[] = {
+        {"a", 0x1000}, {"b", 0x2000}, {"x", 0x4000}, {"y", 0x8000}, {"back", 0x20}, {"start", 0x10}, {"lb", 0x100},
+        {"rb", 0x200}, {"ls", 0x40},  {"rs", 0x80},  {"up", 0x1},   {"right", 0x8}, {"down", 0x2},   {"left", 0x4},
     };
     for (const auto& b : kButtons) {
-        if (name == b.name) { pad.buttons |= b.bit; return; }
+        if (name == b.name) {
+            pad.buttons |= b.bit;
+            return;
+        }
     }
     const size_t eq = name.find('=');
-    if (eq == std::string::npos) throw core::LoadError(core::format("input script line %d: unknown pad control '%s'", lineNo, token.c_str()));
+    if (eq == std::string::npos)
+        throw core::LoadError(core::format("input script line %d: unknown pad control '%s'", lineNo, token.c_str()));
     const std::string axis = name.substr(0, eq);
     const char* value = name.c_str() + eq + 1;
     char* end = nullptr;
@@ -54,11 +59,16 @@ void padToken(io::XInputPad& pad, const std::string& token, int lineNo) {
         throw core::LoadError(core::format("input script line %d: bad pad axis '%s'", lineNo, token.c_str()));
     if ((axis == "lt" || axis == "rt") && n >= 0 && n <= 255) {
         (axis == "lt" ? pad.leftTrigger : pad.rightTrigger) = u8(n);
-    } else if (axis == "lx") pad.thumbLX = i16(n);
-    else if (axis == "ly") pad.thumbLY = i16(n);
-    else if (axis == "rx") pad.thumbRX = i16(n);
-    else if (axis == "ry") pad.thumbRY = i16(n);
-    else throw core::LoadError(core::format("input script line %d: bad pad axis '%s'", lineNo, token.c_str()));
+    } else if (axis == "lx")
+        pad.thumbLX = i16(n);
+    else if (axis == "ly")
+        pad.thumbLY = i16(n);
+    else if (axis == "rx")
+        pad.thumbRX = i16(n);
+    else if (axis == "ry")
+        pad.thumbRY = i16(n);
+    else
+        throw core::LoadError(core::format("input script line %d: bad pad axis '%s'", lineNo, token.c_str()));
 }
 
 }  // namespace
@@ -81,7 +91,9 @@ std::vector<InputStep> parseInputScript(const std::string& text) {
             InputStep step;
             char* end = nullptr;
             step.frames = u32(std::strtoul(word.c_str(), &end, 10));
-            if (*end) throw core::LoadError(core::format("input script line %d: '%s' isn't a frame count", lineNo, word.c_str()));
+            if (*end)
+                throw core::LoadError(
+                    core::format("input script line %d: '%s' isn't a frame count", lineNo, word.c_str()));
             while (words >> word) {
                 if (word == ".") continue;
                 if (word == "unfocused") {  // the game's window not the active one
@@ -90,9 +102,10 @@ std::vector<InputStep> parseInputScript(const std::string& text) {
                 }
                 if (word.rfind("pointer=", 0) == 0) {
                     if (std::sscanf(word.c_str() + 8, "%f,%f", &step.input.pointerX, &step.input.pointerY) != 2 ||
-                        !(step.input.pointerX >= 0 && step.input.pointerX <= 1 &&
-                          step.input.pointerY >= 0 && step.input.pointerY <= 1))
-                        throw core::LoadError(core::format("input script line %d: bad pointer '%s'", lineNo, word.c_str()));
+                        !(step.input.pointerX >= 0 && step.input.pointerX <= 1 && step.input.pointerY >= 0 &&
+                          step.input.pointerY <= 1))
+                        throw core::LoadError(
+                            core::format("input script line %d: bad pointer '%s'", lineNo, word.c_str()));
                     continue;
                 }
                 if (word.rfind("pad:", 0) == 0) {
@@ -101,7 +114,8 @@ std::vector<InputStep> parseInputScript(const std::string& text) {
                 }
                 if (word.find(',') != std::string::npos) {
                     if (std::sscanf(word.c_str(), "%f,%f", &step.input.mouseX, &step.input.mouseY) != 2)
-                        throw core::LoadError(core::format("input script line %d: bad mouse '%s'", lineNo, word.c_str()));
+                        throw core::LoadError(
+                            core::format("input script line %d: bad mouse '%s'", lineNo, word.c_str()));
                     continue;
                 }
                 std::istringstream keys(word);
@@ -109,13 +123,21 @@ std::vector<InputStep> parseInputScript(const std::string& text) {
                 while (std::getline(keys, key, '+')) {
                     std::string k;
                     for (char c : key) k += char(std::tolower(u8(c)));
-                    if (k == "lmb") step.input.mouseButtons |= 1;
-                    else if (k == "rmb") step.input.mouseButtons |= 2;
-                    else if (k == "mmb") step.input.mouseButtons |= 4;
-                    else if (k == "wheelup") step.input.wheel = 120;     // a notch up each frame
-                    else if (k == "wheeldown") step.input.wheel = -120;  // (DirectInput's lZ)
-                    else if (const int vk = virtualKey(key)) step.input.vk[size_t(vk)] = true;
-                    else throw core::LoadError(core::format("input script line %d: unknown key '%s'", lineNo, key.c_str()));
+                    if (k == "lmb")
+                        step.input.mouseButtons |= 1;
+                    else if (k == "rmb")
+                        step.input.mouseButtons |= 2;
+                    else if (k == "mmb")
+                        step.input.mouseButtons |= 4;
+                    else if (k == "wheelup")
+                        step.input.wheel = 120;     // a notch up each frame
+                    else if (k == "wheeldown")
+                        step.input.wheel = -120;  // (DirectInput's lZ)
+                    else if (const int vk = virtualKey(key))
+                        step.input.vk[size_t(vk)] = true;
+                    else
+                        throw core::LoadError(
+                            core::format("input script line %d: unknown key '%s'", lineNo, key.c_str()));
                 }
             }
             steps.push_back(step);

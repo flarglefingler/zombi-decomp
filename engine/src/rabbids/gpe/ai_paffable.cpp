@@ -12,8 +12,7 @@
 
 namespace rabbids {
 
-AI_Paffable::AI_Paffable(const reflx::View& values, const char* className)
-    : Entity(values, className) {
+AI_Paffable::AI_Paffable(const reflx::View& values, const char* className) : Entity(values, className) {
     const reflx::View base = values.base(kClassName);
     const Tuning t(base, className);
     playerOnly_ = t.b("m_paffableOnlyByPJ");
@@ -56,9 +55,7 @@ void AI_Paffable::zd_Init() {
     for (auto& trigger : extraTriggers_) trigger.bind(modifier);
 }
 
-void AI_Paffable::onPaf(ai::Model* instance, const zd_Paf& paf) {
-    static_cast<AI_Paffable*>(instance)->receive(paf);
-}
+void AI_Paffable::onPaf(ai::Model* instance, const zd_Paf& paf) { static_cast<AI_Paffable*>(instance)->receive(paf); }
 
 void AI_Paffable::receive(const zd_Paf& paf) {
     // 0x10134580
@@ -117,9 +114,10 @@ void AI_Paffable::zd_Update1(f32 dt) {
 
 void AI_Paffable::methodsRegister() {
     static reflx::zd_Method methods[] = {
-        {"Test_PaffableOnPaf", 0, 0, [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
-            return static_cast<AI_Paffable*>(m)->paffed_;  // 0x10134190 -> 0x10134900
-        }},
+        {"Test_PaffableOnPaf", 0, 0,
+         [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
+             return static_cast<AI_Paffable*>(m)->paffed_;  // 0x10134190 -> 0x10134900
+         }},
     };
     rabbids::methodsRegister(kClassName, methods);
 }

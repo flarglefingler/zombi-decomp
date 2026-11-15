@@ -51,9 +51,7 @@ Plane4 planeAt(const Vec3& p, const Vec3& n) {
 }
 
 // 0x49CF00: the plane's value at a point, the products summed y, x, z, then w
-f32 planeValue(const Plane4& pl, const Vec3& p) {
-    return pl.n.y * p.y + pl.n.x * p.x + pl.n.z * p.z + pl.w;
-}
+f32 planeValue(const Plane4& pl, const Vec3& p) { return pl.n.y * p.y + pl.n.x * p.x + pl.n.z * p.z + pl.w; }
 
 struct SortKey {
     Vec3 p;
@@ -109,8 +107,10 @@ std::vector<Vec3> convexHull(const std::vector<Vec3>& input, f32 weld) {
     Vec3 n{0, 0, 0};
     for (u16 i = 0; i < c; i++) {
         const PlaneEq e = planeThrough3(centre, p[i], p[(i + 1u) % c]);
-        if (n.x * e.n[0] + n.y * e.n[1] + n.z * e.n[2] < 0.0f) n = {n.x - e.n[0], n.y - e.n[1], n.z - e.n[2]};
-        else n = {n.x + e.n[0], n.y + e.n[1], n.z + e.n[2]};
+        if (n.x * e.n[0] + n.y * e.n[1] + n.z * e.n[2] < 0.0f)
+            n = {n.x - e.n[0], n.y - e.n[1], n.z - e.n[2]};
+        else
+            n = {n.x + e.n[0], n.y + e.n[1], n.z + e.n[2]};
     }
     normalize3(n);
     const Plane4 plane = planeAt(centre, n);
@@ -131,8 +131,10 @@ std::vector<Vec3> convexHull(const std::vector<Vec3>& input, f32 weld) {
         keys[i].p = p[i];
         Vec3 w{p[i].x - centre.x, p[i].y - centre.y, p[i].z - centre.z};
         normalize3(w);
-        if (w.x * v.x + w.y * v.y + w.z * v.z < 0.0f) keys[i].key = w.x * u.x + w.y * u.y + w.z * u.z + 1.0f;
-        else keys[i].key = -1.0f - (w.x * u.x + w.y * u.y + w.z * u.z);
+        if (w.x * v.x + w.y * v.y + w.z * v.z < 0.0f)
+            keys[i].key = w.x * u.x + w.y * u.y + w.z * u.z + 1.0f;
+        else
+            keys[i].key = -1.0f - (w.x * u.x + w.y * u.y + w.z * u.z);
     }
     crt::qsort(keys.data(), c, sizeof(SortKey), compareKeys);
     for (u16 i = 0; i < c; i++) p[i] = keys[i].p;

@@ -70,8 +70,7 @@ void GPE_Raven::afterPhysics(ai::Model* model) {
     auto* raven = static_cast<GPE_Raven*>(model);
     if (!raven->sonar_.registered) return;
     raven->scanPoint_ = raven->object->zd_PosGet();
-    if (raven->skeleton_)
-        g_AIFunctionTable->SKL_GlobalTranslationGet(raven->skeleton_, 0x530EC1CB, &raven->scanPoint_);
+    if (raven->skeleton_) g_AIFunctionTable->SKL_GlobalTranslationGet(raven->skeleton_, 0x530EC1CB, &raven->scanPoint_);
     raven->sonar_.position = raven->scanPoint_;
     raven->sonar_.detectable = true;
 }
@@ -91,11 +90,13 @@ void GPE_Raven::beforeDestroy(ai::Model* model) {
 void GPE_Raven::methodsRegister() {
     static reflx::zd_Method methods[] = {
         {"ApplyOn_CB", 0, 0, [](ai::Model*, const reflx::zd_MethodParams*) -> i32 { return 1; }},
-        {"ApplyOff_CB", 0, 0, [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
+        {"ApplyOff_CB", 0, 0,
+         [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
              applyOff(m);
              return 1;
          }},
-        {"BeforeDestroy_CB", 0, 0, [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
+        {"BeforeDestroy_CB", 0, 0,
+         [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
              applyOff(m);
              return 1;
          }},
@@ -104,7 +105,8 @@ void GPE_Raven::methodsRegister() {
              beforeDestroy(m);
              return 0;
          }},
-        {"AfterPhysics_CB", 0, 0, [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
+        {"AfterPhysics_CB", 0, 0,
+         [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
              afterPhysics(m);
              return 0;
          }},

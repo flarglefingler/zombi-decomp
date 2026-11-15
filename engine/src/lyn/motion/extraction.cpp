@@ -126,7 +126,8 @@ void PhysicsEntity::extractFrom(u32 index, bool clear, core::Vec3 ref, f32 facto
                 if (0.0f < factor) {
                     // The child's half diagonal (0x72DEE0) along the offset, from its centre
                     const mot::Aabb& box = ch.library().proxy.aabb;
-                    const f32 half = norm3({box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z}) * 0.5f;
+                    const f32 half =
+                        norm3({box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z}) * 0.5f;
                     const f32 k = half / dist;
                     const core::Vec3 dir{off.x * k, off.y * k, off.z * k};
                     core::Vec3 hit;

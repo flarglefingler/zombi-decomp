@@ -51,8 +51,7 @@ i32 addNewNotebookPage(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // a trigger its NewNotebookPageParam's _PageId (0x10218FB0); 0 without either
     auto* app = dynamic_cast<APPNotebook*>(instance);
     if (!app) return 0;
-    if (const auto stock = methodStock(p); !stock.empty())
-        return app->pageAcquire(i32(stockWord(stock, 0)), 0) ? 1 : 0;
+    if (const auto stock = methodStock(p); !stock.empty()) return app->pageAcquire(i32(stockWord(stock, 0)), 0) ? 1 : 0;
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
     const reflx::View id = v->structField("_PageId");
@@ -63,8 +62,9 @@ reflx::zd_Method g_methods[] = {
     {"Exec_AddNewNotebookPage", 0, 0, &addNewNotebookPage},
 };
 
-constexpr const char* kListNames[APPNotebook::kLists] = {"m_letterDeeList",     "m_newspapersList",    "m_queenLettersList",
-                                                     "m_prophecyNotesList", "m_survivorNotesList", "m_variousItemsList"};
+constexpr const char* kListNames[APPNotebook::kLists] = {"m_letterDeeList",     "m_newspapersList",
+                                                         "m_queenLettersList",  "m_prophecyNotesList",
+                                                         "m_survivorNotesList", "m_variousItemsList"};
 
 }  // namespace
 

@@ -5,8 +5,8 @@
 
 namespace rabbids {
 
-void zd_BehaviourGenericAction::configure(i32 generic, i32 soundItem, const zd_EntityCommand& command, bool b1,
-                                          bool b2, f32 duration) {
+void zd_BehaviourGenericAction::configure(i32 generic, i32 soundItem, const zd_EntityCommand& command, bool b1, bool b2,
+                                          f32 duration) {
     // 0x10263860
     generic_ = generic;
     soundItem_ = soundItem;

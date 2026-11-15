@@ -50,8 +50,10 @@ void normalSnapping() {
     const auto& stored = g.elements[0].normals;
     expect(stored[0].x == 3e-6f && stored[0].z == -2e-7f, "face normals: the file's value until the first test");
     const core::Vec3 snapped = g.normalSnapped(0, 0);
-    expect(snapped.x == 0.0f && snapped.y == 0.5f && snapped.z == 0.0f, "face normals: the first test snaps below 1e-5 to 0");
-    expect(stored[0].x == 0.0f && stored[1].x == 2e-5f, "face normals: snapped in place, the other triangle's untouched");
+    expect(snapped.x == 0.0f && snapped.y == 0.5f && snapped.z == 0.0f,
+           "face normals: the first test snaps below 1e-5 to 0");
+    expect(stored[0].x == 0.0f && stored[1].x == 2e-5f,
+           "face normals: snapped in place, the other triangle's untouched");
     expect(g.normalSnapped(0, 1).x == 2e-5f, "face normals: a component of 1e-5 or more stays");
 }
 

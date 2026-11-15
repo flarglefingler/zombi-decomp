@@ -115,10 +115,9 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
     }
     for (size_t i = 0, n = mng.arraySize("m_NameDatabase"); i < n; i++) {
         const reflx::View entry = mng.element("m_NameDatabase", i);
-        nameDatabase_.push_back({entry.structField("m_SpawnData"),
-                                 entry.boolField("m_CanBeReUsed").value_or(false),
-                                 entry.boolField("m_HasBeenUsed").value_or(false),
-                                 false, entry.stringField("m_cJob").value_or("")});
+        nameDatabase_.push_back({entry.structField("m_SpawnData"), entry.boolField("m_CanBeReUsed").value_or(false),
+                                 entry.boolField("m_HasBeenUsed").value_or(false), false,
+                                 entry.stringField("m_cJob").value_or("")});
         // The shipped first three alternate M/F/M; later entries' gender is selected by the
         // data's template table (1 or 3 male, 2 or 4 female) in survivorNext.
     }
@@ -234,8 +233,10 @@ void PlayerManager::zd_Start() {
 
 PlayerManager::Identity PlayerManager::survivorIdentityDraw(u32 index, i32 templateId, Identity identity) const {
     // 0x102DA4C0
-    if (templateId == 1 || templateId == 3) identity.woman = false;
-    else if (templateId == 2 || templateId == 4) identity.woman = true;
+    if (templateId == 1 || templateId == 3)
+        identity.woman = false;
+    else if (templateId == 2 || templateId == 4)
+        identity.woman = true;
     // (a table's size 0 would divide by zero in the DLL; the shipped tables hold 100 names each)
     auto draw = [](size_t size) -> i32 {
         const u32 r = g_zd_Random.step();
@@ -317,9 +318,9 @@ void PlayerManager::cinePreview(zd_OBJ* cinePlayer, SaveManager& saves) {
         // 0x16FFFF (0x1000B280): the head and accessory follow the object's apply and render
         if (shapes->modifier) {
             g_ai_EngineInterface->zd_CallbackAdd(shapes->modifier, ai::kCallbackRenderOff, shapes->modifier,
-                                                &Shape_Manager::renderControlChanged);
+                                                 &Shape_Manager::renderControlChanged);
             g_ai_EngineInterface->zd_CallbackAdd(shapes->modifier, ai::kCallbackRenderOn, shapes->modifier,
-                                                &Shape_Manager::renderControlChanged);
+                                                 &Shape_Manager::renderControlChanged);
         }
         // 0x1026E7C0 / 0x1027B0D0(data, 1): the DNA's spawn data and its picks; 0x10278FD0(0,
         // object, 2, newCharacter); 0x1027B930 copies the resolved fields back
@@ -404,9 +405,9 @@ PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>
     // 0x1026E3A0: for each nonempty table, a single choice consumes no random number;
     // multiple choices consume one DAT_1035C010 step. Empty tables keep the zero default,
     // except shape, whose default is -1. One final step chooses the voice modulo three.
-    const char* tables[] = {"m_FamilyTab", "m_TemplateTab", "m_ShapeIdxTab", "m_HeadIdTab", "m_SkinSetTab",
-                            "m_SkinColorTab", "m_UpBodyMatTab", "m_UpBodyColorTab", "m_LowBodyMatTab",
-                            "m_LowBodyColorTab"};
+    const char* tables[] = {"m_FamilyTab",     "m_TemplateTab",    "m_ShapeIdxTab",  "m_HeadIdTab",
+                            "m_SkinSetTab",    "m_SkinColorTab",   "m_UpBodyMatTab", "m_UpBodyColorTab",
+                            "m_LowBodyMatTab", "m_LowBodyColorTab"};
     result.spawn[2] = -1;
     for (size_t fieldIndex = 0; fieldIndex < std::size(tables); fieldIndex++) {
         const size_t count = data.arraySize(tables[fieldIndex]);
@@ -414,7 +415,7 @@ PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>
         const size_t choice = count == 1 ? 0 : size_t(g_zd_Random.step()) % count;
         const reflx::View element = data.element(tables[fieldIndex], choice);
         result.spawn[fieldIndex] = element.valid() ? element.i32Field("m_value").value_or(0)
-                                                    : i32(data.keyElement(tables[fieldIndex], choice).value_or(0));
+                                                   : i32(data.keyElement(tables[fieldIndex], choice).value_or(0));
     }
     result.spawn[10] = i32(g_zd_Random.step() % 3);
     result.woman = result.spawn[1] == 2 || result.spawn[1] == 4;
@@ -494,7 +495,8 @@ zd_Player* PlayerManager::nearestPlayer(core::Vec3 pos, f32* distance) {
         zd_Player* p = slot(i);
         if (!p || !p->actor || !p->actor->object) continue;
         const core::Vec3 at = p->actor->object->zd_PosGet();
-        const f32 d2 = (pos.x - at.x) * (pos.x - at.x) + (pos.y - at.y) * (pos.y - at.y) + (pos.z - at.z) * (pos.z - at.z);
+        const f32 d2 =
+            (pos.x - at.x) * (pos.x - at.x) + (pos.y - at.y) * (pos.y - at.y) + (pos.z - at.z) * (pos.z - at.z);
         if (d2 < bestD2) {
             bestD2 = d2;
             best = p;
@@ -752,10 +754,13 @@ void PlayerManager::readActions() {
     const bool shift = ai.IO_KeyboardKeyPressed(160) != 0 || ai.IO_KeyboardKeyPressed(161) != 0;
     for (size_t s = 0; s < bindings_.size() && s < 128; s++) {
         const i32 key = kSlotKeys[s];
-        const bool down = key > 0 ? ai.IO_KeyboardKeyPressed(key) != 0 : key < 0 ? ai.IO_MouseButtonPressed(-key) != 0 : false;
+        const bool down = key > 0   ? ai.IO_KeyboardKeyPressed(key) != 0
+                          : key < 0 ? ai.IO_MouseButtonPressed(-key) != 0
+                                    : false;
         bool changed = false;
         if (key > 0)
-            changed = (ai.IO_KeyboardKeyJustPressed(key) != 0 || ai.IO_KeyboardKeyJustReleased(key) != 0) && !(key == 9 && shift);
+            changed = (ai.IO_KeyboardKeyJustPressed(key) != 0 || ai.IO_KeyboardKeyJustReleased(key) != 0) &&
+                      !(key == 9 && shift);
         else if (key < 0)
             changed = ai.IO_MouseButtonJustPressed(-key) != 0 || ai.IO_MouseButtonJustReleased(-key) != 0;
         for (u32 a : bindings_[s]) {
@@ -865,15 +870,13 @@ ControlInput PlayerManager::controlInput() {
     // Reading the device unconditionally also rotated the actor while that same
     // stick scrolled MissionRecap. The rotation controller still applies its curves.
     const DRCManager* drc = DRCManager::instance();
-    const bool padLookAllowed = actionSet_ == 0 ||
-        (actionSet_ == 1 && drc && drc->current() == DRCManager::kSniper);
+    const bool padLookAllowed = actionSet_ == 0 || (actionSet_ == 1 && drc && drc->current() == DRCManager::kSniper);
     // The look reads the mouse the same way (0x100F17F9..0x100F1802: 0x10196E70(out, 1, action) with
     // action 0x11, or 0x107 under the same sniper condition): with the game's window the active one
     // (0x10001BB0) and the action allowed in the current set (0x1000A7B0)
     if (!(g_io_Interface && g_io_Interface->zd_WindowActive() && padLookAllowed)) c.mouse = {};
     core::Vec3 look;
-    if (g_io_Interface && padLookAllowed)
-        g_io_Interface->zd_PadStick(&look, player_.pad, options.leftHanded ? 0 : 1);
+    if (g_io_Interface && padLookAllowed) g_io_Interface->zd_PadStick(&look, player_.pad, options.leftHanded ? 0 : 1);
     if (options.invertY) look.y = -look.y;  // 0x100050A0, after 0x10004860
     c.padLook = {look.x, look.y};
     // 0x100EEBC0 / 0x100EFA70 only call their move/look input callbacks when
@@ -905,7 +908,8 @@ void zd_Player::weaponXpAdd(u32 category, i32 n) {
     weaponXp[category] += n;
     const i32 after = g ? i32(g->weaponLevel(category, weaponXp[category])) : 0;
     for (i32 i = before; i < after; i++)
-        if (ScoreManager* s = ScoreManager::instance()) s->award(index, ScoreManager::kSkillLevel);  // 0x102A80E0(+0x1C, 8)
+        if (ScoreManager* s = ScoreManager::instance())
+            s->award(index, ScoreManager::kSkillLevel);  // 0x102A80E0(+0x1C, 8)
 }
 
 i32 zd_Player::weaponProgress(u32 category) const {

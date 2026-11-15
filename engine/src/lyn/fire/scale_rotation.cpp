@@ -26,13 +26,15 @@ f64 hypotLength(i32 x, i32 y) {
 // ftol(value x 65536) with the multiplication in the registers
 i32 fixedOf(f64 value) {
     const as::x87::Precision p = as::x87::precision();
-    return as::x87::ftol(as::x87::Extended::mul(as::x87::Extended::fromDouble(value), as::x87::Extended::fromDouble(65536.0), p));
+    return as::x87::ftol(
+        as::x87::Extended::mul(as::x87::Extended::fromDouble(value), as::x87::Extended::fromDouble(65536.0), p));
 }
 
 // ftol(percent / 100 x 65536)
 i32 fixedOfPercent(f64 percent) {
     const as::x87::Precision p = as::x87::precision();
-    const as::x87::Extended scale = as::x87::Extended::div(as::x87::Extended::fromDouble(percent), as::x87::Extended::fromDouble(100.0), p);
+    const as::x87::Extended scale =
+        as::x87::Extended::div(as::x87::Extended::fromDouble(percent), as::x87::Extended::fromDouble(100.0), p);
     return as::x87::ftol(as::x87::Extended::mul(scale, as::x87::Extended::fromDouble(65536.0), p));
 }
 

@@ -40,8 +40,8 @@ int renderSortCheck(const char* path) {
             if (bad++ < 5) std::printf("render sort: case %d (%zu entries) differs from the exe's order\n", cases, n);
         }
     }
-    std::printf("render sort: %d cases (%d exchange sorts, %d radix sorts), %d differ from the exe's\n", cases, exchange,
-                radix, bad);
+    std::printf("render sort: %d cases (%d exchange sorts, %d radix sorts), %d differ from the exe's\n", cases,
+                exchange, radix, bad);
     return bad == 0 && cases > 0 ? 0 : 1;
 }
 

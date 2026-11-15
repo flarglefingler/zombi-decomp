@@ -1,3 +1,5 @@
 #pragma once
 
-namespace tools { int nmobCheck(); }
+namespace tools {
+int nmobCheck();
+}

@@ -21,10 +21,14 @@ zd_OBJ* EnemyInWave::pick() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const u32 n = u32(pointCount());
     switch (typePoint_) {
-        case 0: return hordePoint_;
-        case 1: return indexPoint_ < n ? point(indexPoint_) : hordePoint_;
-        case 2: break;
-        default: return nullptr;
+        case 0:
+            return hordePoint_;
+        case 1:
+            return indexPoint_ < n ? point(indexPoint_) : hordePoint_;
+        case 2:
+            break;
+        default:
+            return nullptr;
     }
     if (n == 0) return hordePoint_;
     // (with m_EnemyInWave_Spawn_DEBUG_DisplayPoint each point's custom bits read and its position
@@ -60,7 +64,8 @@ zd_OBJ* EnemyInWave::pick() {
             filterRebuild();
             if (filter_.empty()) return nullptr;
             return point(filtered());
-        default: return nullptr;
+        default:
+            return nullptr;
     }
 }
 

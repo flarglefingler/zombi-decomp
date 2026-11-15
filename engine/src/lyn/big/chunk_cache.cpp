@@ -64,8 +64,8 @@ ChunkCache& ChunkCache::shared() {
     return *cache;
 }
 
-std::pair<std::shared_future<ChunkCache::Data>, std::shared_ptr<std::promise<ChunkCache::Data>>> ChunkCache::lookup(
-    const ChunkKey& key) {
+std::pair<std::shared_future<ChunkCache::Data>, std::shared_ptr<std::promise<ChunkCache::Data>>>
+ChunkCache::lookup(const ChunkKey& key) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (auto it = entries_.find(key); it != entries_.end()) {
         if (it->second.ready) recent_.splice(recent_.begin(), recent_, it->second.recent);

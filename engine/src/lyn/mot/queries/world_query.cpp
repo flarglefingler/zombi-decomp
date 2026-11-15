@@ -62,7 +62,8 @@ bool beyondFarthest(QueryRecord& q, const Body& b, const QueryHits& hits, bool h
     if (!hit || q.maxHits == 0 || hits.count() != q.maxHits) return false;
     const Aabb& box = b.proxy.aabb;
     const Vec3 o = q.ray.origin;
-    const f32 cx = (box.max.x + box.min.x) * 0.5f, cy = (box.max.y + box.min.y) * 0.5f, cz = (box.max.z + box.min.z) * 0.5f;
+    const f32 cx = (box.max.x + box.min.x) * 0.5f, cy = (box.max.y + box.min.y) * 0.5f,
+              cz = (box.max.z + box.min.z) * 0.5f;
     f32 dx = std::fabs(o.x - cx) - (cx - box.min.x);
     f32 dy = std::fabs(o.y - cy) - (cy - box.min.y);
     f32 dz = std::fabs(o.z - cz) - (cz - box.min.z);
@@ -130,7 +131,8 @@ QueryRecord rayRecord(Vec3 origin, Vec3 dir, f32 length, u32 maxHits, const Quer
 
 }  // namespace
 
-QueryResult castRayWorld(const World& world, Vec3 origin, Vec3 dir, f32 length, u32 maxHits, const QueryFilter& filter) {
+QueryResult castRayWorld(const World& world, Vec3 origin, Vec3 dir, f32 length, u32 maxHits,
+                         const QueryFilter& filter) {
     // 0x8D60E0: the candidates (0x8DAA20), then 0x8D7AD0 -> 0x8D2C50
     QueryRecord q = rayRecord(origin, dir, length, maxHits, filter);
     const Vec3 end{origin.x + dir.x * length, origin.y + dir.y * length, origin.z + dir.z * length};

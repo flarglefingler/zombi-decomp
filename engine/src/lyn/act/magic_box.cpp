@@ -19,10 +19,22 @@ core::Mat4 magicBoxSample(const edge::Animation& animation, const edge::Skeleton
     const f32 x2 = x + x, y2 = y + y, z2 = z + z;
     const f32 sx = p.scale[0], sy = p.scale[1], sz = p.scale[2];
     core::Mat4 m;
-    const f32 v[16] = {((1.0f - z * z2) - y * y2) * sx, (x * y2 + z2 * w) * sx, (z * x2 - y2 * w) * sx, 0.0f * sx,
-                       (x * y2 - z2 * w) * sy, ((1.0f - x * x2) - z * z2) * sy, (y * z2 + x2 * w) * sy, 0.0f * sy,
-                       (z * x2 + y2 * w) * sz, (y * z2 - x2 * w) * sz, ((1.0f - y * y2) - x * x2) * sz, 0.0f * sz,
-                       p.translation[0], p.translation[1], p.translation[2], 1.0f};
+    const f32 v[16] = {((1.0f - z * z2) - y * y2) * sx,
+                       (x * y2 + z2 * w) * sx,
+                       (z * x2 - y2 * w) * sx,
+                       0.0f * sx,
+                       (x * y2 - z2 * w) * sy,
+                       ((1.0f - x * x2) - z * z2) * sy,
+                       (y * z2 + x2 * w) * sy,
+                       0.0f * sy,
+                       (z * x2 + y2 * w) * sz,
+                       (y * z2 - x2 * w) * sz,
+                       ((1.0f - y * y2) - x * x2) * sz,
+                       0.0f * sz,
+                       p.translation[0],
+                       p.translation[1],
+                       p.translation[2],
+                       1.0f};
     for (int i = 0; i < 16; i++) m.m[i] = v[i];
     return m;
 }

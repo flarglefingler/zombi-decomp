@@ -2,8 +2,7 @@
 #include "rabbids/tuning.h"
 
 namespace rabbids {
-AI_Trap::AI_Trap(const reflx::View& v, const char* name)
-    : PickableObject(v.base(PickableObject::kClassName), name) {
+AI_Trap::AI_Trap(const reflx::View& v, const char* name) : PickableObject(v.base(PickableObject::kClassName), name) {
     activeAtInit_ = Tuning(v, kClassName).b("m_Trap_IsActifAtInit"); // 0x101642F0
 }
 void AI_Trap::zd_Init() {

@@ -42,7 +42,8 @@ void Actor::activated() {
 void Actor::deactivated() {
     // vt+0xBC (0x10255420): its record taken out (0x10010840)
     if (!puppet_) return;
-    if (zd_MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerRemove(m, this, &callbackPaf);
+    if (zd_MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0))
+        zd_PafListenerRemove(m, this, &callbackPaf);
 }
 
 void Actor::puppetChanged(Puppet* old) {
@@ -220,8 +221,10 @@ void Actor::pafDispatch(const zd_Paf& paf) {
                 gp->kills++;
                 if (AchievementManager* manager = AchievementManager::instance()) {
                     manager->killsCheck(gp->kills);  // 0x102B13D0
-                    if (paf.weaponType == 4) manager->award(5);
-                    else if (paf.weaponType == 0x52) manager->award(4);
+                    if (paf.weaponType == 4)
+                        manager->award(5);
+                    else if (paf.weaponType == 0x52)
+                        manager->award(4);
                 }
             }
         }

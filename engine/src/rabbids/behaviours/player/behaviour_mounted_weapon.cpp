@@ -18,16 +18,15 @@ void zd_BehaviourMountedWeapon::enter(bool) {
     if (!actor_ || !template_ || !weapon_) return;
     actor_->lowerWeapon(1.0f);
     if (zd_OBJ* waypoint = template_->reachWaypoint()) {
-        actor_->placeAt(waypoint->zd_PosGet(), waypoint->zd_SightGet(), waypoint->zd_BankingGet(),
-                        false, false, true, true);
+        actor_->placeAt(waypoint->zd_PosGet(), waypoint->zd_SightGet(), waypoint->zd_BankingGet(), false, false, true,
+                        true);
     } else {
         const core::Vec3 position = weapon_->object->zd_PosGet() - weapon_->object->zd_SightGet() * 0.2f;
-        actor_->placeAt(position, actor_->object->zd_SightGet(), actor_->object->zd_BankingGet(),
-                        false, false, true, true);
+        actor_->placeAt(position, actor_->object->zd_SightGet(), actor_->object->zd_BankingGet(), false, false, true,
+                        true);
     }
     if (HumanPuppet* puppet = actor_->puppet())
-        if (template_->genericAction() != -1)
-            puppet->playGenericAction(template_->genericAction(), false, false, 0);
+        if (template_->genericAction() != -1) puppet->playGenericAction(template_->genericAction(), false, false, 0);
     if (DRCManager* manager = DRCManager::instance()) {
         weapon_->activate();
         manager->mountedWeaponOpen();
@@ -94,7 +93,8 @@ i32 zd_BehaviourMountedWeapon::update(f32, bool abort) {
             } else if (puppet && puppet->actions().action() == 0x17A) {
                 if (puppet->actions().zd_NotPlaying(0x17A)) {
                     if (Inventory* inventory = actor_->inventory())
-                        weapon_->ammunition_ = inventory->mountedWeaponReload(weapon_->ammunition_, weapon_->magazineSize_);
+                        weapon_->ammunition_ =
+                            inventory->mountedWeaponReload(weapon_->ammunition_, weapon_->magazineSize_);
                     weapon_->reloadReset(true);
                     state_ = 1;
                 }

@@ -259,13 +259,35 @@ void PlayableActor::ammoDisplay() {
         const bool fireArm = u32(t - 1) < 0x16u && t != 6 && t != 0x15 && t != 0x16;
         shown = fireArm && !weaponInUse_->clipEndless() && gamePlayerAlive();
         switch (t) {
-            case 1: case 0xD: case 0xE: icon = 3; break;
-            case 2: case 0xF: case 0x10: icon = 4; break;
-            case 3: case 0x11: case 0x12: icon = 1; break;
-            case 4: icon = 2; break;
-            case 0xB: case 0xC: icon = 5; break;
-            case 0x13: case 0x14: icon = 0; break;
-            default: icon = 6; break;
+            case 1:
+            case 0xD:
+            case 0xE:
+                icon = 3;
+                break;
+            case 2:
+            case 0xF:
+            case 0x10:
+                icon = 4;
+                break;
+            case 3:
+            case 0x11:
+            case 0x12:
+                icon = 1;
+                break;
+            case 4:
+                icon = 2;
+                break;
+            case 0xB:
+            case 0xC:
+                icon = 5;
+                break;
+            case 0x13:
+            case 0x14:
+                icon = 0;
+                break;
+            default:
+                icon = 6;
+                break;
         }
     }
     event("displayAmmoEvent", {zd_FormatW(8, 7, shown ? "1" : "0"), zd_FormatW(8, 7, "%d", icon)});

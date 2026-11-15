@@ -56,10 +56,16 @@ struct Stream::Impl {
         if (whence == AVSEEK_SIZE) return int64_t(self.encoded.size());
         int64_t base = 0;
         switch (whence & ~AVSEEK_FORCE) {
-            case SEEK_SET: break;
-            case SEEK_CUR: base = int64_t(self.cursor); break;
-            case SEEK_END: base = int64_t(self.encoded.size()); break;
-            default: return AVERROR(EINVAL);
+            case SEEK_SET:
+                break;
+            case SEEK_CUR:
+                base = int64_t(self.cursor);
+                break;
+            case SEEK_END:
+                base = int64_t(self.encoded.size());
+                break;
+            default:
+                return AVERROR(EINVAL);
         }
         if (offset < -base || offset > int64_t(self.encoded.size()) - base) return AVERROR(EINVAL);
         self.cursor = size_t(base + offset);
@@ -72,7 +78,10 @@ struct Stream::Impl {
         u8* buffer = static_cast<u8*>(av_malloc(32768));
         if (!buffer) throw std::bad_alloc();
         io = avio_alloc_context(buffer, 32768, 0, this, &read, nullptr, &seek);
-        if (!io) { av_free(buffer); throw std::bad_alloc(); }
+        if (!io) {
+            av_free(buffer);
+            throw std::bad_alloc();
+        }
         format = avformat_alloc_context();
         if (!format) throw std::bad_alloc();
         format->pb = io;
@@ -120,11 +129,16 @@ struct Stream::Impl {
                     const int offset = planar ? i : i * channels + c;
                     i16 value = 0;
                     switch (fmt) {
-                        case AV_SAMPLE_FMT_FLT: case AV_SAMPLE_FMT_FLTP:
-                            value = toS16(reinterpret_cast<const float*>(base)[offset]); break;
-                        case AV_SAMPLE_FMT_S16: case AV_SAMPLE_FMT_S16P:
-                            value = reinterpret_cast<const i16*>(base)[offset]; break;
-                        default: throw std::runtime_error("Bink audio: unsupported PCM format");
+                        case AV_SAMPLE_FMT_FLT:
+                        case AV_SAMPLE_FMT_FLTP:
+                            value = toS16(reinterpret_cast<const float*>(base)[offset]);
+                            break;
+                        case AV_SAMPLE_FMT_S16:
+                        case AV_SAMPLE_FMT_S16P:
+                            value = reinterpret_cast<const i16*>(base)[offset];
+                            break;
+                        default:
+                            throw std::runtime_error("Bink audio: unsupported PCM format");
                     }
                     chunk.samples[size_t(i) * channels + c] = value;
                 }
@@ -160,7 +174,10 @@ struct Stream::Impl {
             if (result < 0) {
                 if (!flushed) {
                     avcodec_send_packet(video, nullptr);
-                    if (audio) { avcodec_send_packet(audio, nullptr); collectAudio(); }
+                    if (audio) {
+                        avcodec_send_packet(audio, nullptr);
+                        collectAudio();
+                    }
                     flushed = true;
                     return collectVideo(out);
                 }
@@ -215,9 +232,7 @@ bool Stream::seek(double seconds) {
 double Stream::duration() const { return impl_->format->duration / double(AV_TIME_BASE); }
 u32 Stream::width() const { return impl_->video->width; }
 u32 Stream::height() const { return impl_->video->height; }
-double Stream::frameRate() const {
-    return av_q2d(impl_->format->streams[impl_->videoIndex]->avg_frame_rate);
-}
+double Stream::frameRate() const { return av_q2d(impl_->format->streams[impl_->videoIndex]->avg_frame_rate); }
 u32 Stream::audioSampleRate() const { return impl_->audio ? u32(impl_->audio->sample_rate) : 0; }
 u32 Stream::audioChannels() const { return impl_->audio ? u32(impl_->audio->ch_layout.nb_channels) : 0; }
 u32 Stream::audioTrackCount() const {

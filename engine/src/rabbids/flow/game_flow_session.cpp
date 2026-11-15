@@ -160,8 +160,8 @@ void zd_GameFlow::loadingUpdate() {
             // survivor's kit need not contain that outfit's templates.
             if (const auto* record = sm ? sm->lastZombieForMap(mapId_) : nullptr) {
                 const reflx::View dna({}, &record->dna, {}, nullptr);
-                const i32 family = dna.structField("m_SpawnData").structField("m_Family")
-                                       .i32Field("m_value").value_or(0);
+                const i32 family =
+                    dna.structField("m_SpawnData").structField("m_Family").i32Field("m_value").value_or(0);
                 u32 oldCharacter = pm ? pm->wogOf(family) : 0;
                 if (!oldCharacter) {
                     sm->lastZombieFamilySet(0xC, 0x38D018F8);  // 0x101BE8A0
@@ -173,14 +173,16 @@ void zd_GameFlow::loadingUpdate() {
             // single-player host (T88).
             {
                 zd_FlowEvent e{zd_FlowEvent::kNote};
-                std::snprintf(e.text, sizeof(e.text), "loading: the session's kits %08X %08X (the voice kit's index %d)",
-                              kits[0], kits[1], voiceIndex);
+                std::snprintf(e.text, sizeof(e.text),
+                              "loading: the session's kits %08X %08X (the voice kit's index %d)", kits[0], kits[1],
+                              voiceIndex);
                 zd_FlowLogAdd(e);
             }
             lm->kitsSet(kits);                     // 0x101B24A0
             lm->request(stateToLoad_, 3, true);    // 0x101B2310(state, 3, 1)
             loadRequested_ = true;
-        } else if (!lm->isWantedPreload(stateToLoad_) && !lm->isWantedLoad(stateToLoad_) && !lm->isLoaded(stateToLoad_)) {
+        } else if (!lm->isWantedPreload(stateToLoad_) && !lm->isWantedLoad(stateToLoad_) &&
+                   !lm->isLoaded(stateToLoad_)) {
             lm->preload(stateToLoad_, 3);  // 0x101B23C0
         }
         return;
@@ -349,7 +351,9 @@ void zd_GameFlow::playUpdate(f32 dt) {
         if (zd_Player* p = pm->player(0); p && p->controller) {
             core::Vec3 at{};
             g_io_Interface->zd_MousePosition(&at);
-            const i32 event = g_io_Interface->zd_MouseJustPressed(1) ? 0 : g_io_Interface->zd_MouseJustReleased(1) ? 1 : 8;
+            const i32 event = g_io_Interface->zd_MouseJustPressed(1)    ? 0
+                              : g_io_Interface->zd_MouseJustReleased(1) ? 1
+                                                                        : 8;
             p->controller->zd_TouchMouse(at.x, at.y, event);
         }
     if (flags_ & kFlagMultiplayer) return;
@@ -378,8 +382,7 @@ void zd_GameFlow::pauseEnter() {
         // no other tracked sound from this bank is still playing.
         zd_SoundKitPlayer& sounds = game->ingameMenuSounds();
         sounds.playItem(5, false, nullptr, 0, false, i64(0xFFFFFFFFu));
-        if (!soundListPlaying(sounds.tracked()))
-            sounds.playItem(10, true, nullptr, 0, false, i64(0xFFFFFFFFu));
+        if (!soundListPlaying(sounds.tracked())) sounds.playItem(10, true, nullptr, 0, false, i64(0xFFFFFFFFu));
     }
     // 0x101A0290: the pause flag (+0x84 bit 4: DialogManager's update stops, 0x102992D0), the
     // display texts' dirty flag (+0x1F), +0x11E cleared (+0x8C, +0xF5: not mirrored), the world paused

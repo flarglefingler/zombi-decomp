@@ -26,12 +26,14 @@ void MountedWeapon::heatUpdate(f32 dt) {
     if (!canFire_) smokeUpdate();
 
     const bool heating = firing_ && canFire_;
-    heatTime_ = std::clamp(heatTime_ + (heating ? dt : -dt), 0.0f,
-                           ai.MTH_FloatCurveMaxXGet(overheatingCurve_));
+    heatTime_ = std::clamp(heatTime_ + (heating ? dt : -dt), 0.0f, ai.MTH_FloatCurveMaxXGet(overheatingCurve_));
     const f32 amount = std::clamp(evalCurve(overheatingCurve_, heatTime_, 0), 0.0f, 1.0f);
-    if (heating) heat_ += amount * dt;
-    else if (heat_ <= 0) heat_ = 0;
-    else heat_ -= amount * dt;
+    if (heating)
+        heat_ += amount * dt;
+    else if (heat_ <= 0)
+        heat_ = 0;
+    else
+        heat_ -= amount * dt;
 
     const f32 color = evalCurve(canFire_ ? hotColorCurve_ : coldColorCurve_, heat_, 0);
     barrelColor_ = ai.MTH_FloatBlend(barrelColor_, color, dt * 5.0f);

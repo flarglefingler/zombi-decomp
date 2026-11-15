@@ -51,7 +51,8 @@ void Door::zombieHit(f32 amount, bool hit) {
     } else if (!hitLatch_) {
         hitLatch_ = true;
         // Boom through its first part (with the locks' strength), Crac past it
-        sounds_.playItem(damage_ <= damageExtra_ + breaking1_ ? kItemBoom : kItemCrac, false, nullptr, 0, false, kNoFlags);
+        sounds_.playItem(damage_ <= damageExtra_ + breaking1_ ? kItemBoom : kItemCrac, false, nullptr, 0, false,
+                         kNoFlags);
     }
     flags_ &= ~kFlagLate;
     damage_ = amount + damage_;
@@ -124,7 +125,8 @@ void Door::shake(f32 dt) {
         // Along its sight, away from the hitter, from its initial position
         const core::Vec3 s = object->zd_SightGet();
         const core::Vec3 p = object->zd_PosGet();
-        if ((p.y - storedOpener_.y) * s.y + (p.x - storedOpener_.x) * s.x + (p.z - storedOpener_.z) * s.z < 0.0f) side = -1.0f;
+        if ((p.y - storedOpener_.y) * s.y + (p.x - storedOpener_.x) * s.x + (p.z - storedOpener_.z) * s.z < 0.0f)
+            side = -1.0f;
         const core::Vec3 s2 = object->zd_SightGet();
         const core::Vec3 to{s2.x * offset * side + initPosition_.x, initPosition_.y + s2.y * offset * side,
                             initPosition_.z + s2.z * offset * side};

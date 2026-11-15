@@ -8,7 +8,8 @@
 
 namespace nav {
 
-std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 key, navigation::EditorImplementation& editor) {
+std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 key,
+                                         navigation::EditorImplementation& editor) {
     auto bytes = library.read(key);
     if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
     const res::Resource resource(std::move(*bytes));

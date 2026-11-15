@@ -20,7 +20,7 @@ void SoundTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
     // stops it when the track ends.
     const EventComponent& file = event.component();
     const auto it = std::find_if(file.sounds.begin(), file.sounds.end(),
-        [track](const EventSoundTrack& t) { return t.trackIndex == track; });
+                                 [track](const EventSoundTrack& t) { return t.trackIndex == track; });
     if (it == file.sounds.end() || cue >= it->cues.size()) return;
     snd::System* sound = event.owner()->world().eventSound();
     if (!sound) return;
@@ -53,7 +53,8 @@ void SoundTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
         slotCue_ = mark;
         // (Tools: with ZD_SND_LOG, as the level's emitters', snd/world.cpp)
         if (instance_ && std::getenv("ZD_SND_LOG"))
-            LOG_INFO("sound: event %08X track %zu plays %s", event.owner()->key(), track, sound->describe(instance_).c_str());
+            LOG_INFO("sound: event %08X track %zu plays %s", event.owner()->key(), track,
+                     sound->describe(instance_).c_str());
     }
     // A sound that has ended is let go (its state is 1: gone) while time is passing
     const bool timePasses = event.frameDt() != 0.0f;  // DAT_00D93A64

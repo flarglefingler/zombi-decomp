@@ -97,11 +97,12 @@ bool Occluder::touches(const OcclusionView& v, const f32* planes, u8 planeCount,
     f32 f = v.farDistance;
     if (reach - v.farDistance < 0.0f) f = reach;
     f = f + center[0] * v.nearPlane[0] + center[1] * v.nearPlane[1] + center[2] * v.nearPlane[2] + v.nearPlane[3];
-    if (0.0f <= f ||
-        -(std::fabs(half[1] * v.nearPlane[1]) + std::fabs(half[0] * v.nearPlane[0]) + std::fabs(half[2] * v.nearPlane[2])) <= f) {
+    if (0.0f <= f || -(std::fabs(half[1] * v.nearPlane[1]) + std::fabs(half[0] * v.nearPlane[0]) +
+                       std::fabs(half[2] * v.nearPlane[2])) <= f) {
         for (const f32* p = planes + skip * 4; p < planes + planeCount * 4; p += 4) {
             const f32 d = p[0] * center[0] + p[1] * center[1] + p[2] * center[2] + p[3];
-            if (0.0f < d && std::fabs(half[1] * p[1]) + std::fabs(p[0] * half[0]) + std::fabs(half[2] * p[2]) < d) return false;
+            if (0.0f < d && std::fabs(half[1] * p[1]) + std::fabs(p[0] * half[0]) + std::fabs(half[2] * p[2]) < d)
+                return false;
         }
         return true;
     }
@@ -306,7 +307,8 @@ bool Occluder::buildPlanes(const OcclusionView& v) {
     }
     plane[0][3] = -(plane[0][1] * left[1] + plane[0][0] * left[0]);
     // +0x54: the plane through the left point, the eye (or the shifted point) and the right point (0xB72850)
-    const PlaneEq pe = planeThrough3({left[0], left[1], left[2]}, {pos[0], pos[1], pos[2]}, {right[0], right[1], right[2]});
+    const PlaneEq pe =
+        planeThrough3({left[0], left[1], left[2]}, {pos[0], pos[1], pos[2]}, {right[0], right[1], right[2]});
     plane[3][0] = pe.n[0];
     plane[3][1] = pe.n[1];
     plane[3][2] = pe.n[2];
@@ -418,7 +420,8 @@ bool Occluder::computeArea(const OcclusionView& v) {
                 if (outside(next[ax])) {
                     if (inside(prev[ax])) {
                         const f32 curOt = ((cur[ot] - prev[ot]) * (edge - prev[ax])) / (cur[ax] - prev[ax]) + prev[ot];
-                        const f32 nextOt = ((next[ot] - prev[ot]) * (edge - prev[ax])) / (next[ax] - prev[ax]) + prev[ot];
+                        const f32 nextOt =
+                            ((next[ot] - prev[ot]) * (edge - prev[ax])) / (next[ax] - prev[ax]) + prev[ot];
                         cur[ax] = edge;
                         cur[ot] = curOt;
                         next[ax] = edge;

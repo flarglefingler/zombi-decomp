@@ -97,37 +97,71 @@ void Puppet::footstepPlay(i32 type) {
     if (actorType == 0x15) {
         pos = object->zd_PosGet();  // vt+0x18
         switch (type) {
-            case 0: item = 0; break;        // Walk_L_SWITCH
+            case 0:
+                item = 0;
+                break;        // Walk_L_SWITCH
             case 4:
-            case 5: item = 4; break;        // Scuff_SWITCH
-            case 6: item = 70; break;       // PC_Fol_Walk_L
-            case 7: item = 71; break;       // PC_Fol_Walk_R
-            case 8: item = 2; break;        // Run_L
-            case 9: item = 3; break;        // Run_R
-            case 10: item = 72; break;      // PC_Fol_Run_L
-            case 11: item = 73; break;      // PC_Fol_Run_R
-            default: item = 1; break;       // Walk_R_SWITCH (1 and the others)
+            case 5:
+                item = 4;
+                break;        // Scuff_SWITCH
+            case 6:
+                item = 70;
+                break;       // PC_Fol_Walk_L
+            case 7:
+                item = 71;
+                break;       // PC_Fol_Walk_R
+            case 8:
+                item = 2;
+                break;        // Run_L
+            case 9:
+                item = 3;
+                break;        // Run_R
+            case 10:
+                item = 72;
+                break;      // PC_Fol_Run_L
+            case 11:
+                item = 73;
+                break;      // PC_Fol_Run_R
+            default:
+                item = 1;
+                break;       // Walk_R_SWITCH (1 and the others)
         }
     } else {
         u32 bone = 0xFFFFFFFFu;
         switch (type) {
             case 0:
-            case 4: bone = 0x58988870u; break;
+            case 4:
+                bone = 0x58988870u;
+                break;
             case 1:
-            case 5: bone = 0x9B14362Cu; break;
-            case 2: bone = 0xB675F36Cu; break;
-            case 3: bone = 0x75F94D30u; break;
-            default: break;
+            case 5:
+                bone = 0x9B14362Cu;
+                break;
+            case 2:
+                bone = 0xB675F36Cu;
+                break;
+            case 3:
+                bone = 0x75F94D30u;
+                break;
+            default:
+                break;
         }
         g_AIFunctionTable->SKL_GlobalTranslationGet(skeleton_, i64(i32(bone)), &pos);
         switch (type) {
             case 0:
-            case 1: item = 5; break;     // Zmb_Bsc_Sfx_Fs_Wlk_SWITCH
+            case 1:
+                item = 5;
+                break;     // Zmb_Bsc_Sfx_Fs_Wlk_SWITCH
             case 2:
-            case 3: item = 0x13; break;  // Zmb_Bsc_Sfx_Fs_Prn_SWITCH
+            case 3:
+                item = 0x13;
+                break;  // Zmb_Bsc_Sfx_Fs_Prn_SWITCH
             case 4:
-            case 5: item = 4; break;     // Zmb_Bsc_Sfx_Fs_Scf_Concrete
-            default: break;
+            case 5:
+                item = 4;
+                break;     // Zmb_Bsc_Sfx_Fs_Scf_Concrete
+            default:
+                break;
         }
     }
     surfaceSoundPlay(item, pos, 0);
@@ -170,7 +204,8 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
         if (actor && actor->type() == 0x15 && weather && weather->state() > 0) {
             sounds_.play(wetSounds_, 0xE, object, kitRank, false, i64(0xFFFFFFFFu), -1, -1, 0);
             if (followMode_ != 0)
-                for (i32 instance : wetSounds_.instances) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
+                for (i32 instance : wetSounds_.instances)
+                    g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
         }
     }
     // The footstep's visual effect: the normal template (+0x48) on a surface below 0x12 or above

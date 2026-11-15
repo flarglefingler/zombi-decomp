@@ -40,8 +40,8 @@ void AppMountedWeapon::inputUpdate() {
     }
 
     const Inventory* inventory = player_->actor ? player_->actor->inventory() : nullptr;
-    if (controller_->held(20) && !reloading_ && weapon_->ammunition_ < weapon_->magazineSize_ &&
-        inventory && inventory->has(110)) {
+    if (controller_->held(20) && !reloading_ && weapon_->ammunition_ < weapon_->magazineSize_ && inventory &&
+        inventory->has(110)) {
         firing_ = idle_ = false;
         reload_ = true;
     }

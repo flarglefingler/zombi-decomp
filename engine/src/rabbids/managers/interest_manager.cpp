@@ -76,7 +76,8 @@ void InterestManager::pointAdd(zd_OBJ* object, core::Vec3 position, i32 tickets,
     points_.push_back(std::move(s));
 }
 
-InterestPoint* InterestManager::pointNearest(const core::Vec3& at, core::Vec3* position, const zd_OBJRef* exclude) const {
+InterestPoint* InterestManager::pointNearest(const core::Vec3& at, core::Vec3* position,
+                                             const zd_OBJRef* exclude) const {
     // 0x10295C80
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     InterestPoint* best = nullptr;
@@ -110,15 +111,16 @@ void InterestManager::emit(core::Vec3 position, f32 life, f32 radius, f32 pathRa
         if (exists(emitter, type)) return;  // 0x10296000
     } else {
         for (const auto& [k, s] : stimuli_)  // 0x10295F40
-            if (s.type == type && s.position.x == position.x && s.position.y == position.y && s.position.z == position.z)
+            if (s.type == type && s.position.x == position.x && s.position.y == position.y &&
+                s.position.z == position.z)
                 return;
     }
     static const bool trace = std::getenv("ZD_INTEREST_TRACE") != nullptr;  // tools: each stimulus added
     if (trace)
         std::fprintf(stderr,
                      "interest type 0x%X at %.3f,%.3f,%.3f life %.2f radius %.2f path %.2f priority %d follow %d\n",
-                     type, f64(position.x), f64(position.y), f64(position.z), f64(life), f64(radius),
-                     f64(pathRadius), priority, follow ? 1 : 0);
+                     type, f64(position.x), f64(position.y), f64(position.z), f64(life), f64(radius), f64(pathRadius),
+                     priority, follow ? 1 : 0);
     Stimulus s;  // 0x10295060 (tickets −1)
     s.position = position;
     s.life = life;
@@ -251,7 +253,8 @@ void InterestManager::select(u32 capacity, zd_OBJRef* zombie, ActorDetector& det
         const bool always = (s.type & 0x2000) != 0;
         if (!(inSight || inPath || always) || !(d / w <= bestD)) continue;
         bool ok = false;
-        auto c = std::find_if(s.cache.begin(), s.cache.end(), [&](const Stimulus::Cache& e) { return e.zombie == zombie; });
+        auto c =
+            std::find_if(s.cache.begin(), s.cache.end(), [&](const Stimulus::Cache& e) { return e.zombie == zombie; });
         if (c == s.cache.end()) {
             f32 k = 0.5f;
             if (always) {
@@ -263,7 +266,8 @@ void InterestManager::select(u32 capacity, zd_OBJRef* zombie, ActorDetector& det
                     physics::Interface& phys = *g_physics_Interface;
                     physics::zd_QueryParams* q = phys.zd_QueryParamsNew();
                     physics::zd_Ray* r = phys.zd_RayNew();
-                    const core::Vec3 delta{s.position.x - zpos.x, s.position.y - zpos.y, (s.position.z - zpos.z) + 0.1f};
+                    const core::Vec3 delta{s.position.x - zpos.x, s.position.y - zpos.y,
+                                           (s.position.z - zpos.z) + 0.1f};
                     r->zd_Set(&zpos, &delta);
                     q->zd_QueryMaskSet(0x801, 0);
                     if (zd_OBJ* e = ai.SCR_ObjRefResolve(s.emitter)) q->zd_IgnoreObject(e);

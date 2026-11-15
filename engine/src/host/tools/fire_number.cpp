@@ -19,9 +19,12 @@ using fire::as::x87::Precision;
 
 Precision precisionOf(int pc) {
     switch (pc) {
-        case 24: return Precision::Single;
-        case 53: return Precision::Double;
-        default: return Precision::Extended;
+        case 24:
+            return Precision::Single;
+        case 53:
+            return Precision::Double;
+        default:
+            return Precision::Extended;
     }
 }
 
@@ -102,10 +105,14 @@ int fireNumberCheck(const char* file) {
             const Extended x = Extended::fromDouble(doubleOf(a)), y = Extended::fromDouble(doubleOf(b));
             const Precision p = precisionOf(pc);
             Extended r;
-            if (name == "add") r = Extended::add(x, y, p);
-            else if (name == "sub") r = Extended::sub(x, y, p);
-            else if (name == "mul") r = Extended::mul(x, y, p);
-            else r = Extended::div(x, y, p);
+            if (name == "add")
+                r = Extended::add(x, y, p);
+            else if (name == "sub")
+                r = Extended::sub(x, y, p);
+            else if (name == "mul")
+                r = Extended::mul(x, y, p);
+            else
+                r = Extended::div(x, y, p);
             u8 ext[10];
             r.toBytes(ext);
             char buf[32];
@@ -136,11 +143,13 @@ int fireNumberCheck(const char* file) {
         cases++;
         if (!ok) {
             failures++;
-            if (failures <= 25) std::printf("FAIL %s: got '%s', exe '%s'\n", request.c_str(), got.c_str(), want.c_str());
+            if (failures <= 25)
+                std::printf("FAIL %s: got '%s', exe '%s'\n", request.c_str(), got.c_str(), want.c_str());
         }
     }
-    std::printf("%d cases against the exe's code (%d formats, %d parses, %d operations, %d scalings, %d truncations), %d differ\n",
-                cases, counts[0], counts[1], counts[2], counts[3], counts[4], failures);
+    std::printf(
+        "%d cases against the exe's code (%d formats, %d parses, %d operations, %d scalings, %d truncations), %d differ\n",
+        cases, counts[0], counts[1], counts[2], counts[3], counts[4], failures);
     return failures ? 1 : 0;
 }
 

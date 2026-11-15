@@ -69,10 +69,11 @@ ItemsDropManager::NeedData ItemsDropManager::needRead(const reflx::View& v) {
         d.probas.push_back(std::bit_cast<f32>(nb.keyElement("m_Probas", i).value_or(0)));
     const reflx::View cat = v.structField("m_CategoryProba");
     d.categories = {cat.f32Field("m_Medipack_Food_Prob").value_or(0), cat.f32Field("m_Ammo_Prob").value_or(0),
-                    cat.f32Field("m_ShootingWeapon_Prob").value_or(0), cat.f32Field("m_ThrowingWeapon_Prob").value_or(0),
-                    cat.f32Field("m_Trap_Prob").value_or(0)};
-    static constexpr const char* kLists[5] = {"m_Medipack_Food_TypeProba", "m_Ammo_TypeProba", "m_Shooting_Weapon_TypeProba",
-                                              "m_Throwing_Weapon_TypeProba", "m_Trap_TypeProba"};
+                    cat.f32Field("m_ShootingWeapon_Prob").value_or(0),
+                    cat.f32Field("m_ThrowingWeapon_Prob").value_or(0), cat.f32Field("m_Trap_Prob").value_or(0)};
+    static constexpr const char* kLists[5] = {"m_Medipack_Food_TypeProba", "m_Ammo_TypeProba",
+                                              "m_Shooting_Weapon_TypeProba", "m_Throwing_Weapon_TypeProba",
+                                              "m_Trap_TypeProba"};
     for (size_t c = 0; c < 5; c++)
         for (size_t i = 0, n = v.arraySize(kLists[c]); i < n; i++) {
             const reflx::View e = v.element(kLists[c], i);
@@ -81,8 +82,8 @@ ItemsDropManager::NeedData ItemsDropManager::needRead(const reflx::View& v) {
         }
     const reflx::View max = v.structField("m_NbMaxItemsBySpawn");
     d.maxBySpawn = {max.i32Field("m_Nb_Max_Medipack_Food").value_or(-1), max.i32Field("m_Nb_Max_Ammo").value_or(-1),
-                    max.i32Field("m_Nb_Max_ShootingWeapon").value_or(-1), max.i32Field("m_Nb_Max_ThrowingWeapon").value_or(-1),
-                    max.i32Field("m_Nb_Max_Trap").value_or(-1)};
+                    max.i32Field("m_Nb_Max_ShootingWeapon").value_or(-1),
+                    max.i32Field("m_Nb_Max_ThrowingWeapon").value_or(-1), max.i32Field("m_Nb_Max_Trap").value_or(-1)};
     return d;
 }
 
@@ -378,7 +379,8 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
                     if (u32(type - 0x65) < 10 && ammoQuantityCurve_) {
                         const u32 second = g_zd_RandomTable.cursor;
                         g_zd_RandomTable.cursor = first + 2;
-                        const f32 v = g_AIFunctionTable->MTH_FloatCurve(ammoQuantityCurve_, g_zd_RandomTable.values[second & 0x7FF]);
+                        const f32 v = g_AIFunctionTable->MTH_FloatCurve(ammoQuantityCurve_,
+                                                                        g_zd_RandomTable.values[second & 0x7FF]);
                         const i32 cap = capacityMax(type);  // 0x102CB3E0
                         quantity = i32(f32(u32(cap)) * v * 0.01f) & 0xFF;
                         if (quantity == 0) quantity = 1;

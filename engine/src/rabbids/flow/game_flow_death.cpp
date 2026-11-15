@@ -40,7 +40,8 @@ bool confirmPressed() {
     if (g_io_Interface) {
         for (i32 pad = 0; pad < 4; pad++)
             if (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) &&
-                g_io_Interface->zd_PadJustPressed(pad, 1)) return true;
+                g_io_Interface->zd_PadJustPressed(pad, 1))
+                return true;
     }
     return zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
 }
@@ -171,11 +172,15 @@ void zd_GameFlow::deathScreen(bool continueShown) {
     const u32 seconds = u32(slot->playTime);
     char clock[24];
     std::snprintf(clock, sizeof(clock), "%02u:%02u:%02u", seconds / 3600, (seconds / 60) % 60, seconds % 60);
-    std::array<std::string, 9> args{
-        "1", title, subtitle, numbered(label(0x90), slot->kills),
-        colored(label(0x8F)) + "   <FONT COLOR=\"#FFFFFF\" >" + clock + "</FONT>",
-        numbered(label(0x91), score), numbered(label(0x92), best),
-        record ? label(0x94) : std::string{}, continueShown ? label(0x95) : std::string{}};
+    std::array<std::string, 9> args{"1",
+                                    title,
+                                    subtitle,
+                                    numbered(label(0x90), slot->kills),
+                                    colored(label(0x8F)) + "   <FONT COLOR=\"#FFFFFF\" >" + clock + "</FONT>",
+                                    numbered(label(0x91), score),
+                                    numbered(label(0x92), best),
+                                    record ? label(0x94) : std::string{},
+                                    continueShown ? label(0x95) : std::string{}};
     std::array<const char*, 9> argv{};
     for (size_t i = 0; i < argv.size(); ++i) argv[i] = args[i].c_str();
     g_FIRe_FIRe_Interface->zd_EventCall(8, "displayDeadCampaignScreenEvent", u16(argv.size()), argv.data());

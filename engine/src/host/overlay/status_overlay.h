@@ -13,7 +13,7 @@ class Library;
 namespace render {
 class Renderer;
 struct Camera;
-}
+}  // namespace render
 namespace tools {
 class PlayerSession;
 }

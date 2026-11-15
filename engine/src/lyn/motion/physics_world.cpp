@@ -100,7 +100,8 @@ void PhysicsWorld::step(f32 dt) {
             }
             break;
         }
-        default: break;
+        default:
+            break;
     }
 }
 
@@ -174,7 +175,8 @@ bool PhysicsWorld::unlistPair(PhysicsBody& a, PhysicsBody& b) {
 }
 
 void PhysicsWorld::forgetPairsOf(const PhysicsEntity& entity) {
-    std::erase_if(disabledPairs_, [&](const DisabledPair& p) { return &p.a->entity() == &entity || &p.b->entity() == &entity; });
+    std::erase_if(disabledPairs_,
+                  [&](const DisabledPair& p) { return &p.a->entity() == &entity || &p.b->entity() == &entity; });
 }
 
 void PhysicsWorld::disablePairs(PhysicsBody& a, PhysicsEntity& b, bool flag) {

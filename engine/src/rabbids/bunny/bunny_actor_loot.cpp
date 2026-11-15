@@ -45,8 +45,8 @@ bool BunnyActor::lootRefresh(const core::Vec3& finishPoint, bool& finishOn) {
     BaseEnemy_Puppet* p = body();
     const bool down = p && (p->category(2) || p->category(1));
     // The serum callback's timed message (vt+0xE0) takes precedence.
-    const bool lootable = !alive() && !decaying_ && (!jammer_ || jammerDeathHandled_) &&
-                          down && serum_->busyValue() < 0.0f;
+    const bool lootable =
+        !alive() && !decaying_ && (!jammer_ || jammerDeathHandled_) && down && serum_->busyValue() < 0.0f;
     if (loot_trace::on()) {
         // ZD_LOOT_TRACE: a body's lootable state and what it's made of, when it changes
         const u32 key = (alive() ? 1u : 0u) | (decaying_ ? 2u : 0u) | (down ? 4u : 0u) | (lootable ? 8u : 0u) |

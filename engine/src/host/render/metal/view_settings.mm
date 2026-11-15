@@ -103,7 +103,8 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
                 at->second = full && isBlank(full->data);
                 if (at->second)
                     LOG_INFO("renderer: vignette %s is blank; using %s instead (deviation, see docs/deviations.md)",
-                             assets.library().nameOf(key).c_str(), assets.library().nameOf(kWiiUVignetteStandIn).c_str());
+                             assets.library().nameOf(key).c_str(),
+                             assets.library().nameOf(kWiiUVignetteStandIn).c_str());
             }
             useStandIn = at->second;
         }
@@ -215,188 +216,188 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
     };
     const f32 bs = std::clamp(b, 0.0f, 1.0f);
     switch (group) {
-    case Group::kAo:  // 0x6A6940, case 8: +0xC8..+0xD0 copied from the target at once, no fade
-        out.ao = to.ao;
-        out.aoContrast = to.aoContrast;
-        break;
-    case Group::kColours:  // 0x6AA330
-        for (int i = 0; i < 3; i++) {
-            out.ambient[i] = lerp(from.ambient[i], to.ambient[i], b);
-            out.fillColor[i] = lerp(from.fillColor[i], to.fillColor[i], b);
-            out.rimColor[i] = lerp(from.rimColor[i], to.rimColor[i], b);
-        }
-        out.lightFactor = lerp(from.lightFactor, to.lightFactor, b);
-        out.envIntensity = lerp(from.envIntensity, to.envIntensity, b);
-        for (int i = 0; i < 4; i++) out.precompGroups[i] = lerp(from.precompGroups[i], to.precompGroups[i], b);
-        break;
-    case Group::kFog: {  // 0x6AB320: the switch OR'ed until done; values fade from 0 on the side that's off
-        out.fog.on = b >= 1.0f ? to.fog.on : (from.fog.on || to.fog.on);
-        for (int k = 0; k < 3; k++) out.fog.color[k] = lerp(from.fog.color[k], to.fog.color[k], b);
-        out.fog.density = lerp(from.fog.on ? from.fog.density : 0.0f, to.fog.on ? to.fog.density : 0.0f, b);
-        out.fog.maxFog = lerp(from.fog.on ? from.fog.maxFog : 0.0f, to.fog.on ? to.fog.maxFog : 0.0f, b);
-        out.fog.smog = b >= 1.0f ? to.fog.smog : (from.fog.smog || to.fog.smog);
-        out.fog.smogDensity = lerp(from.fog.smogDensity, to.fog.smogDensity, b);
-        out.fog.smogPower = lerp(from.fog.smogPower, to.fog.smogPower, b);
-        break;
-    }
-    case Group::kBloom: {  // 0x487A60: switches OR'ed, values lerped
-        const ViewSettings &f = side(from, 0x1), &t = side(to, 0x1);
-        for (int i = 0; i < 4; i++) out.bloomThreshold[i] = lerp(f.bloomThreshold[i], t.bloomThreshold[i], b);
-        out.bloomWeight = lerp(f.bloomWeight, t.bloomWeight, b);
-        out.bloomAlphaWeight = lerp(f.bloomAlphaWeight, t.bloomAlphaWeight, b);
-        out.bloomAspect = lerp(f.bloomAspect, t.bloomAspect, b);
-        const ViewSettings::BloomExtra &fe = f.bloomExtra, &te = t.bloomExtra;
-        ViewSettings::BloomExtra& oe = out.bloomExtra;
-        oe.radius = lerp(fe.radius, te.radius, b);
-        oe.feedback = b >= 1.0f ? te.feedback : (fe.feedback || te.feedback);
-        oe.feedbackFactor = lerp(fe.feedbackFactor, te.feedbackFactor, b);
-        oe.depthFog = b >= 1.0f ? te.depthFog : (fe.depthFog || te.depthFog);
-        oe.fogBloomRange = lerpBytes(fe.fogBloomRange, te.fogBloomRange, b);
-        oe.fogColorLow = lerpBytes(fe.fogColorLow, te.fogColorLow, b);
-        oe.fogColorHigh = lerpBytes(fe.fogColorHigh, te.fogColorHigh, b);
-        oe.fogSaturation = lerp(fe.fogSaturation, te.fogSaturation, b);
-        oe.mergeScale = lerp(fe.mergeScale, te.mergeScale, b);
-        oe.fogDensity = lerp(fe.fogDensity, te.fogDensity, b);
-        oe.fogDepth[0] = lerp(fe.fogDepth[0], te.fogDepth[0], b);
-        oe.fogDepth[1] = lerp(fe.fogDepth[1], te.fogDepth[1], b);
-        oe.fogStrength = lerp(fe.fogStrength, te.fogStrength, b);
-        oe.fogFade = lerp(fe.fogFade, te.fogFade, b);
-        effect(0x1);
-        break;
-    }
-    case Group::kDof: {  // 0x6A8D70
-        const ViewSettings &f = side(from, 0x4), &t = side(to, 0x4);
-        for (int i = 0; i < 2; i++) {
-            out.dof.nearRamp[i] = lerp(f.dof.nearRamp[i], t.dof.nearRamp[i], b);
-            out.dof.farRamp[i] = lerp(f.dof.farRamp[i], t.dof.farRamp[i], b);
-        }
-        out.dof.blurSpread = lerp(f.dof.blurSpread, t.dof.blurSpread, b);
-        out.dof.border = lerp(f.dof.border, t.dof.border, b);
-        effect(0x4);
-        break;
-    }
-    case Group::kZoomBlur: {  // 0x6A5160 -> 0x6A96E0
-        const ViewSettings &f = side(from, 0x100), &t = side(to, 0x100);
-        for (int i = 0; i < 4; ++i) out.zoomBlur[i] = lerp(f.zoomBlur[i], t.zoomBlur[i], b);
-        effect(0x100);
-        break;
-    }
-    case Group::kGrade: {  // 0x487E20 + the LUT builder 0x51F140
-        const ViewSettings &f = side(from, 0x10), &t = side(to, 0x10);
-        out.saturation = lerp(f.saturation, t.saturation, b);
-        out.remapMaskDefault = lerp(f.remapMaskDefault, t.remapMaskDefault, b);  // 0x487E20: +0x128
-        out.remap = b >= 1.0f ? t.remap : (f.remap || t.remap);
-        out.remapCurves = t.remapCurves;
-        // 16 samples per channel: y = lerp(from_c(x), to_c(x), b), then the masters the
-        // same way, stored as 8-bit texels.
-        for (int c = 0; c < 3; c++) {
-            for (int i = 0; i < 16; i++) {
-                const f32 x = f32(i) * 0.06666667f;
-                const f32 y = lerp(f.remapCurves.eval(c, x), t.remapCurves.eval(c, x), b);
-                f32 m = std::fabs(lerp(f.remapCurves.eval(3, y), t.remapCurves.eval(3, y), b));
-                m = std::clamp(m, 0.0f, 1.0f);
-                out.remapLut[i][c] = f32(int(m * 255.0f + 0.5f)) / 255.0f;
+        case Group::kAo:  // 0x6A6940, case 8: +0xC8..+0xD0 copied from the target at once, no fade
+            out.ao = to.ao;
+            out.aoContrast = to.aoContrast;
+            break;
+        case Group::kColours:  // 0x6AA330
+            for (int i = 0; i < 3; i++) {
+                out.ambient[i] = lerp(from.ambient[i], to.ambient[i], b);
+                out.fillColor[i] = lerp(from.fillColor[i], to.fillColor[i], b);
+                out.rimColor[i] = lerp(from.rimColor[i], to.rimColor[i], b);
             }
+            out.lightFactor = lerp(from.lightFactor, to.lightFactor, b);
+            out.envIntensity = lerp(from.envIntensity, to.envIntensity, b);
+            for (int i = 0; i < 4; i++) out.precompGroups[i] = lerp(from.precompGroups[i], to.precompGroups[i], b);
+            break;
+        case Group::kFog: {  // 0x6AB320: the switch OR'ed until done; values fade from 0 on the side that's off
+            out.fog.on = b >= 1.0f ? to.fog.on : (from.fog.on || to.fog.on);
+            for (int k = 0; k < 3; k++) out.fog.color[k] = lerp(from.fog.color[k], to.fog.color[k], b);
+            out.fog.density = lerp(from.fog.on ? from.fog.density : 0.0f, to.fog.on ? to.fog.density : 0.0f, b);
+            out.fog.maxFog = lerp(from.fog.on ? from.fog.maxFog : 0.0f, to.fog.on ? to.fog.maxFog : 0.0f, b);
+            out.fog.smog = b >= 1.0f ? to.fog.smog : (from.fog.smog || to.fog.smog);
+            out.fog.smogDensity = lerp(from.fog.smogDensity, to.fog.smogDensity, b);
+            out.fog.smogPower = lerp(from.fog.smogPower, to.fog.smogPower, b);
+            break;
         }
-        effect(0x10);
-        break;
-    }
-    case Group::kNoise: {  // 0x6A9110
-        const ViewSettings &f = side(from, 0x20), &t = side(to, 0x20);
-        out.noise = lerp(f.noise, t.noise, bs);
-        effect(0x20);
-        break;
-    }
-    case Group::kAntiAliasing:  // instant
-        out.aa = to.aa;
-        out.effects = to.aa.enabled ? (out.effects | 0x2) : (out.effects & ~0x2u);
-        break;
-    case Group::kCamera:  // instant: the ten fields +0xD4..+0xF8 copied
-        out.camera = to.camera;
-        break;
-    // 0x6A5010: the effect off on both sides, nothing runs (the output keeps its old texture); else 0x6A94F0
-    case Group::kVignette: {
-        const ViewSettings &f = side(from, 0x4000), &t = side(to, 0x4000);
-        const bool blends = ((from.effects | to.effects) & 0x4000) != 0;
-        if (blends) {
-            // 0x6A94F0: the new texture is the target's, the old one the outgoing side's while the two differ (else the
-            // output's own, kept from the last blend: `from` here is that output, copied at the switch), and the factor
-            // is the group's, unclamped; the strength, centre and width go by the clamped one
-            if (f.vignetteKey != t.vignetteKey) {
-                out.vignetteOld = f.vignette;
-                out.vignetteOldKey = f.vignetteKey;
+        case Group::kBloom: {  // 0x487A60: switches OR'ed, values lerped
+            const ViewSettings &f = side(from, 0x1), &t = side(to, 0x1);
+            for (int i = 0; i < 4; i++) out.bloomThreshold[i] = lerp(f.bloomThreshold[i], t.bloomThreshold[i], b);
+            out.bloomWeight = lerp(f.bloomWeight, t.bloomWeight, b);
+            out.bloomAlphaWeight = lerp(f.bloomAlphaWeight, t.bloomAlphaWeight, b);
+            out.bloomAspect = lerp(f.bloomAspect, t.bloomAspect, b);
+            const ViewSettings::BloomExtra &fe = f.bloomExtra, &te = t.bloomExtra;
+            ViewSettings::BloomExtra& oe = out.bloomExtra;
+            oe.radius = lerp(fe.radius, te.radius, b);
+            oe.feedback = b >= 1.0f ? te.feedback : (fe.feedback || te.feedback);
+            oe.feedbackFactor = lerp(fe.feedbackFactor, te.feedbackFactor, b);
+            oe.depthFog = b >= 1.0f ? te.depthFog : (fe.depthFog || te.depthFog);
+            oe.fogBloomRange = lerpBytes(fe.fogBloomRange, te.fogBloomRange, b);
+            oe.fogColorLow = lerpBytes(fe.fogColorLow, te.fogColorLow, b);
+            oe.fogColorHigh = lerpBytes(fe.fogColorHigh, te.fogColorHigh, b);
+            oe.fogSaturation = lerp(fe.fogSaturation, te.fogSaturation, b);
+            oe.mergeScale = lerp(fe.mergeScale, te.mergeScale, b);
+            oe.fogDensity = lerp(fe.fogDensity, te.fogDensity, b);
+            oe.fogDepth[0] = lerp(fe.fogDepth[0], te.fogDepth[0], b);
+            oe.fogDepth[1] = lerp(fe.fogDepth[1], te.fogDepth[1], b);
+            oe.fogStrength = lerp(fe.fogStrength, te.fogStrength, b);
+            oe.fogFade = lerp(fe.fogFade, te.fogFade, b);
+            effect(0x1);
+            break;
+        }
+        case Group::kDof: {  // 0x6A8D70
+            const ViewSettings &f = side(from, 0x4), &t = side(to, 0x4);
+            for (int i = 0; i < 2; i++) {
+                out.dof.nearRamp[i] = lerp(f.dof.nearRamp[i], t.dof.nearRamp[i], b);
+                out.dof.farRamp[i] = lerp(f.dof.farRamp[i], t.dof.farRamp[i], b);
+            }
+            out.dof.blurSpread = lerp(f.dof.blurSpread, t.dof.blurSpread, b);
+            out.dof.border = lerp(f.dof.border, t.dof.border, b);
+            effect(0x4);
+            break;
+        }
+        case Group::kZoomBlur: {  // 0x6A5160 -> 0x6A96E0
+            const ViewSettings &f = side(from, 0x100), &t = side(to, 0x100);
+            for (int i = 0; i < 4; ++i) out.zoomBlur[i] = lerp(f.zoomBlur[i], t.zoomBlur[i], b);
+            effect(0x100);
+            break;
+        }
+        case Group::kGrade: {  // 0x487E20 + the LUT builder 0x51F140
+            const ViewSettings &f = side(from, 0x10), &t = side(to, 0x10);
+            out.saturation = lerp(f.saturation, t.saturation, b);
+            out.remapMaskDefault = lerp(f.remapMaskDefault, t.remapMaskDefault, b);  // 0x487E20: +0x128
+            out.remap = b >= 1.0f ? t.remap : (f.remap || t.remap);
+            out.remapCurves = t.remapCurves;
+            // 16 samples per channel: y = lerp(from_c(x), to_c(x), b), then the masters the
+            // same way, stored as 8-bit texels.
+            for (int c = 0; c < 3; c++) {
+                for (int i = 0; i < 16; i++) {
+                    const f32 x = f32(i) * 0.06666667f;
+                    const f32 y = lerp(f.remapCurves.eval(c, x), t.remapCurves.eval(c, x), b);
+                    f32 m = std::fabs(lerp(f.remapCurves.eval(3, y), t.remapCurves.eval(3, y), b));
+                    m = std::clamp(m, 0.0f, 1.0f);
+                    out.remapLut[i][c] = f32(int(m * 255.0f + 0.5f)) / 255.0f;
+                }
+            }
+            effect(0x10);
+            break;
+        }
+        case Group::kNoise: {  // 0x6A9110
+            const ViewSettings &f = side(from, 0x20), &t = side(to, 0x20);
+            out.noise = lerp(f.noise, t.noise, bs);
+            effect(0x20);
+            break;
+        }
+        case Group::kAntiAliasing:  // instant
+            out.aa = to.aa;
+            out.effects = to.aa.enabled ? (out.effects | 0x2) : (out.effects & ~0x2u);
+            break;
+        case Group::kCamera:  // instant: the ten fields +0xD4..+0xF8 copied
+            out.camera = to.camera;
+            break;
+        // 0x6A5010: the effect off on both sides, nothing runs (the output keeps its old texture); else 0x6A94F0
+        case Group::kVignette: {
+            const ViewSettings &f = side(from, 0x4000), &t = side(to, 0x4000);
+            const bool blends = ((from.effects | to.effects) & 0x4000) != 0;
+            if (blends) {
+                // 0x6A94F0: the new texture is the target's, the old one the outgoing side's while the two differ (else the
+                // output's own, kept from the last blend: `from` here is that output, copied at the switch), and the factor
+                // is the group's, unclamped; the strength, centre and width go by the clamped one
+                if (f.vignetteKey != t.vignetteKey) {
+                    out.vignetteOld = f.vignette;
+                    out.vignetteOldKey = f.vignetteKey;
+                } else {
+                    out.vignetteOld = from.vignetteOld;
+                    out.vignetteOldKey = from.vignetteOldKey;
+                }
+                out.vignette = t.vignette;
+                out.vignetteKey = t.vignetteKey;
+                out.vignetteBlend = b;
+                out.vignetteStrength = lerp(f.vignetteStrength, t.vignetteStrength, bs);
+                out.vignetteCenter = lerp(f.vignetteCenter, t.vignetteCenter, bs);
+                out.vignetteWidth = lerp(f.vignetteWidth, t.vignetteWidth, bs);
+                if (b >= 1.0f) {  // the blend is done (0x6A5010 calls 0x6A8950): the target's, the old texture let go
+                    out.vignetteOld = nil;
+                    out.vignetteOldKey = 0;
+                    out.vignetteBlend = 1.0f;
+                    out.vignetteStrength = t.vignetteStrength;
+                    out.vignetteCenter = t.vignetteCenter;
+                    out.vignetteWidth = t.vignetteWidth;
+                }
             } else {
+                out.vignette = nil;
+                out.vignetteKey = 0;
                 out.vignetteOld = from.vignetteOld;
                 out.vignetteOldKey = from.vignetteOldKey;
             }
-            out.vignette = t.vignette;
-            out.vignetteKey = t.vignetteKey;
-            out.vignetteBlend = b;
-            out.vignetteStrength = lerp(f.vignetteStrength, t.vignetteStrength, bs);
-            out.vignetteCenter = lerp(f.vignetteCenter, t.vignetteCenter, bs);
-            out.vignetteWidth = lerp(f.vignetteWidth, t.vignetteWidth, bs);
-            if (b >= 1.0f) {  // the blend is done (0x6A5010 calls 0x6A8950): the target's, the old texture let go
-                out.vignetteOld = nil;
-                out.vignetteOldKey = 0;
-                out.vignetteBlend = 1.0f;
-                out.vignetteStrength = t.vignetteStrength;
-                out.vignetteCenter = t.vignetteCenter;
-                out.vignetteWidth = t.vignetteWidth;
+            effect(0x4000);
+            break;
+        }
+        case Group::kRemanence: {  // 0x6A4C50 -> 0x6A9260: weight, cap and scale lerped (the factor unclamped)
+            const ViewSettings &f = side(from, 0x40), &t = side(to, 0x40);
+            out.remanenceWeight = lerp(f.remanenceWeight, t.remanenceWeight, b);
+            out.remanenceCap = lerp(f.remanenceCap, t.remanenceCap, b);
+            out.remanenceScale = lerp(f.remanenceScale, t.remanenceScale, b);
+            effect(0x40);
+            break;
+        }
+        case Group::kFullscreenColor: {  // 0x487FB0: a side without it has the other's colour, alpha 0
+            f32 fc[4], tc[4];
+            std::copy(from.fullscreenRgba, from.fullscreenRgba + 4, fc);
+            std::copy(to.fullscreenRgba, to.fullscreenRgba + 4, tc);
+            if (!(from.effects & 0x8000)) std::copy(tc, tc + 3, fc), fc[3] = 0;
+            if (!(to.effects & 0x8000)) std::copy(fc, fc + 3, tc), tc[3] = 0;
+            // 0x487FB0: the flags OR'ed, the mask default (+0x2EC) lerped; the colour's side-without rule is above
+            out.fullscreenFlags = from.fullscreenFlags | to.fullscreenFlags;
+            out.fullscreenMaskDefault = lerp(from.fullscreenMaskDefault, to.fullscreenMaskDefault, b);
+            // ... packed back into +0x2E8 (0xB60370: each channel x 255 rounded, 1 and over 255, 0 and under 0)
+            out.fullscreenColor = 0;
+            for (int k = 0; k < 4; k++) {
+                out.fullscreenRgba[k] = lerp(fc[k], tc[k], b);
+                const f32 c = out.fullscreenRgba[k];
+                const u32 byte = c >= 1.0f ? 0xFFu : c > 0.0f ? u32(c * 255.0f + 0.5f) & 0xFFu : 0u;
+                out.fullscreenColor |= byte << (8 * k);
             }
-        } else {
-            out.vignette = nil;
-            out.vignetteKey = 0;
-            out.vignetteOld = from.vignetteOld;
-            out.vignetteOldKey = from.vignetteOldKey;
+            effect(0x8000);
+            break;
         }
-        effect(0x4000);
-        break;
-    }
-    case Group::kRemanence: {  // 0x6A4C50 -> 0x6A9260: weight, cap and scale lerped (the factor unclamped)
-        const ViewSettings &f = side(from, 0x40), &t = side(to, 0x40);
-        out.remanenceWeight = lerp(f.remanenceWeight, t.remanenceWeight, b);
-        out.remanenceCap = lerp(f.remanenceCap, t.remanenceCap, b);
-        out.remanenceScale = lerp(f.remanenceScale, t.remanenceScale, b);
-        effect(0x40);
-        break;
-    }
-    case Group::kFullscreenColor: {  // 0x487FB0: a side without it has the other's colour, alpha 0
-        f32 fc[4], tc[4];
-        std::copy(from.fullscreenRgba, from.fullscreenRgba + 4, fc);
-        std::copy(to.fullscreenRgba, to.fullscreenRgba + 4, tc);
-        if (!(from.effects & 0x8000)) std::copy(tc, tc + 3, fc), fc[3] = 0;
-        if (!(to.effects & 0x8000)) std::copy(fc, fc + 3, tc), tc[3] = 0;
-        // 0x487FB0: the flags OR'ed, the mask default (+0x2EC) lerped; the colour's side-without rule is above
-        out.fullscreenFlags = from.fullscreenFlags | to.fullscreenFlags;
-        out.fullscreenMaskDefault = lerp(from.fullscreenMaskDefault, to.fullscreenMaskDefault, b);
-        // ... packed back into +0x2E8 (0xB60370: each channel x 255 rounded, 1 and over 255, 0 and under 0)
-        out.fullscreenColor = 0;
-        for (int k = 0; k < 4; k++) {
-            out.fullscreenRgba[k] = lerp(fc[k], tc[k], b);
-            const f32 c = out.fullscreenRgba[k];
-            const u32 byte = c >= 1.0f ? 0xFFu : c > 0.0f ? u32(c * 255.0f + 0.5f) & 0xFFu : 0u;
-            out.fullscreenColor |= byte << (8 * k);
+        case Group::kChromatic: {  // 0x487DF0
+            const ViewSettings &f = side(from, 0x10000), &t = side(to, 0x10000);
+            out.chromaticAberration = lerp(f.chromaticAberration, t.chromaticAberration, b);
+            effect(0x10000);
+            break;
         }
-        effect(0x8000);
-        break;
-    }
-    case Group::kChromatic: {  // 0x487DF0
-        const ViewSettings &f = side(from, 0x10000), &t = side(to, 0x10000);
-        out.chromaticAberration = lerp(f.chromaticAberration, t.chromaticAberration, b);
-        effect(0x10000);
-        break;
-    }
-    case Group::kBorder:  // 0x489070: the switches OR'ed, the size and the colour lerped
-        out.border.enabled = from.border.enabled | to.border.enabled;
-        out.border.size = lerp(from.border.size, to.border.size, b);
-        for (int k = 0; k < 4; k++) out.border.rgba[k] = lerp(from.border.rgba[k], to.border.rgba[k], b);
-        break;
-    case Group::kRefraction:  // 0x6A4B10: the flags switch to the incoming side's at once
-        out.refractionFlags = side(to, 0x8).refractionFlags;
-        effect(0x8);
-        break;
-    default:
-        break;
+        case Group::kBorder:  // 0x489070: the switches OR'ed, the size and the colour lerped
+            out.border.enabled = from.border.enabled | to.border.enabled;
+            out.border.size = lerp(from.border.size, to.border.size, b);
+            for (int k = 0; k < 4; k++) out.border.rgba[k] = lerp(from.border.rgba[k], to.border.rgba[k], b);
+            break;
+        case Group::kRefraction:  // 0x6A4B10: the flags switch to the incoming side's at once
+            out.refractionFlags = side(to, 0x8).refractionFlags;
+            effect(0x8);
+            break;
+        default:
+            break;
     }
 }
 
@@ -405,137 +406,140 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
 // any other group a volume claims comes out neutral and off.
 void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols, ViewSettings& c) {
     switch (group) {
-    case Group::kColours:
-        std::fill(c.ambient, c.ambient + 3, 0.0f);
-        std::fill(c.rimColor, c.rimColor + 3, 0.0f);
-        std::fill(c.fillColor, c.fillColor + 3, 0.0f);
-        c.lightFactor = c.envIntensity = 0;
-        std::fill(c.precompGroups, c.precompGroups + 4, 0.0f);
-        for (const Weighted& v : vols) {
-            const ViewSettings& s = v.src->settings;
-            for (int i = 0; i < 3; i++) {
-                c.ambient[i] += v.w * s.ambient[i];
-                c.fillColor[i] += v.w * s.fillColor[i];
-                c.rimColor[i] += v.w * s.rimColor[i];
+        case Group::kColours:
+            std::fill(c.ambient, c.ambient + 3, 0.0f);
+            std::fill(c.rimColor, c.rimColor + 3, 0.0f);
+            std::fill(c.fillColor, c.fillColor + 3, 0.0f);
+            c.lightFactor = c.envIntensity = 0;
+            std::fill(c.precompGroups, c.precompGroups + 4, 0.0f);
+            for (const Weighted& v : vols) {
+                const ViewSettings& s = v.src->settings;
+                for (int i = 0; i < 3; i++) {
+                    c.ambient[i] += v.w * s.ambient[i];
+                    c.fillColor[i] += v.w * s.fillColor[i];
+                    c.rimColor[i] += v.w * s.rimColor[i];
+                }
+                c.lightFactor += v.w * s.lightFactor;
+                c.envIntensity += v.w * s.envIntensity;
+                for (int i = 0; i < 4; i++) c.precompGroups[i] += v.w * s.precompGroups[i];  // 0x6A98B0
             }
-            c.lightFactor += v.w * s.lightFactor;
-            c.envIntensity += v.w * s.envIntensity;
-            for (int i = 0; i < 4; i++) c.precompGroups[i] += v.w * s.precompGroups[i];  // 0x6A98B0
-        }
-        break;
-    case Group::kFog:  // 0x6AADC0
-        c.fog = {};
-        std::fill(c.fog.color, c.fog.color + 3, 0.0f);
-        c.fog.smog = false;
-        c.fog.smogDensity = c.fog.smogPower = 0;
-        for (const Weighted& v : vols) {
-            const ViewSettings::Fog& f = v.src->settings.fog;
-            c.fog.on |= f.on;
-            c.fog.smog |= f.smog;
-            c.fog.smogDensity += v.w * f.smogDensity;
-            c.fog.smogPower += v.w * f.smogPower;
-            for (int k = 0; k < 3; k++) c.fog.color[k] += v.w * f.color[k];
-            if (f.on) {
-                c.fog.density += v.w * f.density;
-                c.fog.maxFog += v.w * f.maxFog;
+            break;
+        case Group::kFog:  // 0x6AADC0
+            c.fog = {};
+            std::fill(c.fog.color, c.fog.color + 3, 0.0f);
+            c.fog.smog = false;
+            c.fog.smogDensity = c.fog.smogPower = 0;
+            for (const Weighted& v : vols) {
+                const ViewSettings::Fog& f = v.src->settings.fog;
+                c.fog.on |= f.on;
+                c.fog.smog |= f.smog;
+                c.fog.smogDensity += v.w * f.smogDensity;
+                c.fog.smogPower += v.w * f.smogPower;
+                for (int k = 0; k < 3; k++) c.fog.color[k] += v.w * f.color[k];
+                if (f.on) {
+                    c.fog.density += v.w * f.density;
+                    c.fog.maxFog += v.w * f.maxFog;
+                }
             }
-        }
-        break;
-    case Group::kBloom: {
-        ViewSettings z;  // the composite starts from zeros (0x48A7A0)
-        std::fill(z.bloomThreshold, z.bloomThreshold + 4, 0.0f);
-        z.bloomWeight = z.bloomAlphaWeight = z.bloomAspect = 0;
-        z.bloomExtra = {};
-        z.bloomExtra.radius = z.bloomExtra.feedbackFactor = 0;
-        z.bloomExtra.fogSaturation = z.bloomExtra.mergeScale = z.bloomExtra.fogDensity = z.bloomExtra.fogStrength = 0;
-        z.bloomExtra.fogDepth[0] = z.bloomExtra.fogDepth[1] = 0;
-        f32 range[3] = {}, low[3] = {}, high[3] = {};
-        for (const Weighted& v : vols) {
-            const ViewSettings& s = v.src->settings;
-            if (!(s.effects & 0x1)) continue;
-            z.effects |= 0x1;
-            for (int i = 0; i < 4; i++) z.bloomThreshold[i] += v.w * s.bloomThreshold[i];
-            z.bloomWeight += v.w * s.bloomWeight;
-            z.bloomAlphaWeight += v.w * s.bloomAlphaWeight;
-            z.bloomAspect += v.w * s.bloomAspect;
-            const ViewSettings::BloomExtra& e = s.bloomExtra;
-            ViewSettings::BloomExtra& o = z.bloomExtra;
-            o.radius += v.w * e.radius;
-            o.feedback |= e.feedback;
-            o.feedbackFactor += v.w * e.feedbackFactor;
-            o.depthFog |= e.depthFog;
-            for (int k = 0; k < 3; k++) {
-                range[k] += v.w * f32((e.fogBloomRange >> (8 * k)) & 0xFF);
-                low[k] += v.w * f32((e.fogColorLow >> (8 * k)) & 0xFF);
-                high[k] += v.w * f32((e.fogColorHigh >> (8 * k)) & 0xFF);
+            break;
+        case Group::kBloom: {
+            ViewSettings z;  // the composite starts from zeros (0x48A7A0)
+            std::fill(z.bloomThreshold, z.bloomThreshold + 4, 0.0f);
+            z.bloomWeight = z.bloomAlphaWeight = z.bloomAspect = 0;
+            z.bloomExtra = {};
+            z.bloomExtra.radius = z.bloomExtra.feedbackFactor = 0;
+            z.bloomExtra.fogSaturation = z.bloomExtra.mergeScale = z.bloomExtra.fogDensity = z.bloomExtra.fogStrength =
+                0;
+            z.bloomExtra.fogDepth[0] = z.bloomExtra.fogDepth[1] = 0;
+            f32 range[3] = {}, low[3] = {}, high[3] = {};
+            for (const Weighted& v : vols) {
+                const ViewSettings& s = v.src->settings;
+                if (!(s.effects & 0x1)) continue;
+                z.effects |= 0x1;
+                for (int i = 0; i < 4; i++) z.bloomThreshold[i] += v.w * s.bloomThreshold[i];
+                z.bloomWeight += v.w * s.bloomWeight;
+                z.bloomAlphaWeight += v.w * s.bloomAlphaWeight;
+                z.bloomAspect += v.w * s.bloomAspect;
+                const ViewSettings::BloomExtra& e = s.bloomExtra;
+                ViewSettings::BloomExtra& o = z.bloomExtra;
+                o.radius += v.w * e.radius;
+                o.feedback |= e.feedback;
+                o.feedbackFactor += v.w * e.feedbackFactor;
+                o.depthFog |= e.depthFog;
+                for (int k = 0; k < 3; k++) {
+                    range[k] += v.w * f32((e.fogBloomRange >> (8 * k)) & 0xFF);
+                    low[k] += v.w * f32((e.fogColorLow >> (8 * k)) & 0xFF);
+                    high[k] += v.w * f32((e.fogColorHigh >> (8 * k)) & 0xFF);
+                }
+                o.fogSaturation += v.w * e.fogSaturation;
+                o.mergeScale += v.w * e.mergeScale;
+                o.fogDensity += v.w * e.fogDensity;
+                o.fogDepth[0] += v.w * e.fogDepth[0];
+                o.fogDepth[1] += v.w * e.fogDepth[1];
+                o.fogStrength += v.w * e.fogStrength;
+                o.fogFade += v.w * e.fogFade;
             }
-            o.fogSaturation += v.w * e.fogSaturation;
-            o.mergeScale += v.w * e.mergeScale;
-            o.fogDensity += v.w * e.fogDensity;
-            o.fogDepth[0] += v.w * e.fogDepth[0];
-            o.fogDepth[1] += v.w * e.fogDepth[1];
-            o.fogStrength += v.w * e.fogStrength;
-            o.fogFade += v.w * e.fogFade;
+            auto pack = [](const f32 v[3]) {
+                u32 out = 0;
+                for (int k = 0; k < 3; k++) out |= u32(std::clamp(int(v[k] + 0.5f), 0, 255)) << (8 * k);
+                return out;
+            };
+            z.bloomExtra.fogBloomRange = pack(range);
+            z.bloomExtra.fogColorLow = pack(low);
+            z.bloomExtra.fogColorHigh = pack(high);
+            std::copy(z.bloomThreshold, z.bloomThreshold + 4, c.bloomThreshold);
+            c.bloomWeight = z.bloomWeight;
+            c.bloomAlphaWeight = z.bloomAlphaWeight;
+            c.bloomAspect = z.bloomAspect;
+            c.bloomExtra = z.bloomExtra;
+            c.effects = (c.effects & ~0x1u) | (z.effects & 0x1);
+            break;
         }
-        auto pack = [](const f32 v[3]) {
-            u32 out = 0;
-            for (int k = 0; k < 3; k++) out |= u32(std::clamp(int(v[k] + 0.5f), 0, 255)) << (8 * k);
-            return out;
-        };
-        z.bloomExtra.fogBloomRange = pack(range);
-        z.bloomExtra.fogColorLow = pack(low);
-        z.bloomExtra.fogColorHigh = pack(high);
-        std::copy(z.bloomThreshold, z.bloomThreshold + 4, c.bloomThreshold);
-        c.bloomWeight = z.bloomWeight;
-        c.bloomAlphaWeight = z.bloomAlphaWeight;
-        c.bloomAspect = z.bloomAspect;
-        c.bloomExtra = z.bloomExtra;
-        c.effects = (c.effects & ~0x1u) | (z.effects & 0x1);
-        break;
-    }
-    case Group::kGrade: {
-        ViewSettings::RemapCurves r;
-        r.sampled = true;
-        f32 sat = 0;
-        bool any = false;
-        for (const Weighted& v : vols) {
-            const ViewSettings& s = v.src->settings;
-            if (!(s.effects & 0x10)) continue;
-            any = true;
-            sat += v.w * s.saturation;
-            for (int k = 0; k < 4; k++)
-                for (int i = 0; i < 16; i++) r.samples[k][i] += v.w * s.remapCurves.eval(k, f32(i) / 15.0f);
+        case Group::kGrade: {
+            ViewSettings::RemapCurves r;
+            r.sampled = true;
+            f32 sat = 0;
+            bool any = false;
+            for (const Weighted& v : vols) {
+                const ViewSettings& s = v.src->settings;
+                if (!(s.effects & 0x10)) continue;
+                any = true;
+                sat += v.w * s.saturation;
+                for (int k = 0; k < 4; k++)
+                    for (int i = 0; i < 16; i++) r.samples[k][i] += v.w * s.remapCurves.eval(k, f32(i) / 15.0f);
+            }
+            c.remapCurves = r;
+            c.saturation = sat;
+            c.remap = any;
+            c.effects = any ? (c.effects | 0x10) : (c.effects & ~0x10u);
+            break;
         }
-        c.remapCurves = r;
-        c.saturation = sat;
-        c.remap = any;
-        c.effects = any ? (c.effects | 0x10) : (c.effects & ~0x10u);
-        break;
-    }
-    default: {  // claimed with the neutral values, effect off
-        static const u32 effectOf[][2] = {{Group::kZoomBlur, 0x100}, {Group::kDof, 0x4},        {Group::kNoise, 0x20}, {Group::kRemanence, 0x40},
-                                          {Group::kVignette, 0x4000}, {Group::kFullscreenColor, 0x8000},
-                                          {Group::kChromatic, 0x10000}, {Group::kRefraction, 0x8}};
-        const ViewSettings n = neutralSettings();
-        blendGroup(group, n, n, 1.0f, c, n);
-        for (const auto& e : effectOf)
-            if (e[0] == group) c.effects &= ~e[1];
-        if (group == Group::kAntiAliasing) c.aa.enabled = false, c.effects &= ~0x2u;
-        break;
-    }
+        default: {  // claimed with the neutral values, effect off
+            static const u32 effectOf[][2] = {{Group::kZoomBlur, 0x100},    {Group::kDof, 0x4},
+                                              {Group::kNoise, 0x20},        {Group::kRemanence, 0x40},
+                                              {Group::kVignette, 0x4000},   {Group::kFullscreenColor, 0x8000},
+                                              {Group::kChromatic, 0x10000}, {Group::kRefraction, 0x8}};
+            const ViewSettings n = neutralSettings();
+            blendGroup(group, n, n, 1.0f, c, n);
+            for (const auto& e : effectOf)
+                if (e[0] == group) c.effects &= ~e[1];
+            if (group == Group::kAntiAliasing) c.aa.enabled = false, c.effects &= ~0x2u;
+            break;
+        }
     }
 }
 
 // The groups the engine resolves, in the order 0x6A6940's blend loop walks them (bit 0 to 29)
-static const u32 kResolvedGroups[] = {Group::kColours,  Group::kFog,     Group::kAo,           Group::kCamera, Group::kBloom,
-                                      Group::kDof,      Group::kRemanence, Group::kZoomBlur, Group::kGrade,   Group::kNoise,        Group::kAntiAliasing,
-                                      Group::kVignette, Group::kFullscreenColor, Group::kChromatic, Group::kRefraction,
-                                      Group::kBorder};
+static const u32 kResolvedGroups[] = {
+    Group::kColours,         Group::kFog,       Group::kAo,           Group::kCamera,
+    Group::kBloom,           Group::kDof,       Group::kRemanence,    Group::kZoomBlur,
+    Group::kGrade,           Group::kNoise,     Group::kAntiAliasing, Group::kVignette,
+    Group::kFullscreenColor, Group::kChromatic, Group::kRefraction,   Group::kBorder};
 
 // A group's values for a block, as a blend's side: a world modifier's settings (the neutral values when it doesn't
 // have the group), the volumes' composite built from the shares it had (0x6AC490), or the defaults
-ViewSettings Renderer::Impl::blockSettings(u32 key, const std::vector<k3d::RenderParamsManager::Share>& shares, u32 group,
-                                           const ViewSettings& base, const ViewSettings& neutral) {
+ViewSettings Renderer::Impl::blockSettings(u32 key, const std::vector<k3d::RenderParamsManager::Share>& shares,
+                                           u32 group, const ViewSettings& base, const ViewSettings& neutral) {
     if (key == k3d::RenderParamsManager::kCompositeKey) {
         const int g = std::countr_zero(group);
         std::vector<Weighted> vols;
@@ -708,28 +712,31 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) {
         }
         auto info = [&](u32 group) {
             const int g = std::countr_zero(group);
-            return core::format("%d%s", winnerPriority[g], coverage[g] > 0 ? core::format(" (volumes %.2f)", coverage[g]).c_str() : "");
+            return core::format("%d%s", winnerPriority[g],
+                                coverage[g] > 0 ? core::format(" (volumes %.2f)", coverage[g]).c_str() : "");
         };
-        LOG_INFO("view settings: effects %05X; priorities colours %s, bloom %s, grade %s, noise %s, vignette %s, "
-                 "chromatic %s, AA %s, refraction %s (flags %X); bloom threshold %.2f %.2f %.2f %.2f weight %.2f radius %.1f, depth fog %s "
-                 "(bloom x%.2f); saturation %.2f; chromatic %.2f; light factor %.2f, precomputed %.2f %.2f %.2f %.2f; fog %s (density %.0f, max %.2f), colour %.2f %.2f %.2f; smog %s (density %.1f, power %.2f); "
-                 "camera %s: clip %.3f..%.0f, object distance %.0f, distance scale %.0f%%",
-                 s.effects, info(Group::kColours).c_str(), info(Group::kBloom).c_str(), info(Group::kGrade).c_str(),
-                 info(Group::kNoise).c_str(), info(Group::kVignette).c_str(), info(Group::kChromatic).c_str(),
-                 info(Group::kAntiAliasing).c_str(), info(Group::kRefraction).c_str(), s.refractionFlags, s.bloomThreshold[0], s.bloomThreshold[1], s.bloomThreshold[2],
-                 s.bloomThreshold[3], s.bloomWeight, s.bloomExtra.radius, s.bloomExtra.depthFog ? "on" : "off",
-                 s.bloomExtra.mergeScale, s.saturation, s.chromaticAberration, s.lightFactor, s.precompGroups[0],
-                 s.precompGroups[1], s.precompGroups[2], s.precompGroups[3], s.fog.on ? "on" : "off",
-                 s.fog.density, s.fog.maxFog, s.fog.color[0], s.fog.color[1], s.fog.color[2], s.fog.smog ? "on" : "off",
-                 s.fog.smogDensity, s.fog.smogPower, info(Group::kCamera).c_str(), s.camera.near, s.camera.far,
-                 s.camera.objectDistance, s.camera.distanceScale);
+        LOG_INFO(
+            "view settings: effects %05X; priorities colours %s, bloom %s, grade %s, noise %s, vignette %s, "
+            "chromatic %s, AA %s, refraction %s (flags %X); bloom threshold %.2f %.2f %.2f %.2f weight %.2f radius %.1f, depth fog %s "
+            "(bloom x%.2f); saturation %.2f; chromatic %.2f; light factor %.2f, precomputed %.2f %.2f %.2f %.2f; fog %s (density %.0f, max %.2f), colour %.2f %.2f %.2f; smog %s (density %.1f, power %.2f); "
+            "camera %s: clip %.3f..%.0f, object distance %.0f, distance scale %.0f%%",
+            s.effects, info(Group::kColours).c_str(), info(Group::kBloom).c_str(), info(Group::kGrade).c_str(),
+            info(Group::kNoise).c_str(), info(Group::kVignette).c_str(), info(Group::kChromatic).c_str(),
+            info(Group::kAntiAliasing).c_str(), info(Group::kRefraction).c_str(), s.refractionFlags,
+            s.bloomThreshold[0], s.bloomThreshold[1], s.bloomThreshold[2], s.bloomThreshold[3], s.bloomWeight,
+            s.bloomExtra.radius, s.bloomExtra.depthFog ? "on" : "off", s.bloomExtra.mergeScale, s.saturation,
+            s.chromaticAberration, s.lightFactor, s.precompGroups[0], s.precompGroups[1], s.precompGroups[2],
+            s.precompGroups[3], s.fog.on ? "on" : "off", s.fog.density, s.fog.maxFog, s.fog.color[0], s.fog.color[1],
+            s.fog.color[2], s.fog.smog ? "on" : "off", s.fog.smogDensity, s.fog.smogPower, info(Group::kCamera).c_str(),
+            s.camera.near, s.camera.far, s.camera.objectDistance, s.camera.distanceScale);
         LOG_INFO("view AO: %s, contrast %.3f, group 0x8 priority %s", s.ao ? "on" : "off", s.aoContrast,
                  info(Group::kAo).c_str());
         auto textureName = [&](u32 key) { return key && assets ? assets->library().nameOf(key) : std::string("-"); };
-        LOG_INFO("view vignette: %s (strength %.3f, centre %.3f, width %.3f) old %s blend %.3f; remanence %s weight %.3f cap %.3f scale %.3f",
-                 (s.effects & 0x4000) ? textureName(s.vignetteKey).c_str() : "off", s.vignetteStrength, s.vignetteCenter,
-                 s.vignetteWidth, textureName(s.vignetteOldKey).c_str(), s.vignetteBlend, (s.effects & 0x40) ? "on" : "off",
-                 s.remanenceWeight, s.remanenceCap, s.remanenceScale);
+        LOG_INFO(
+            "view vignette: %s (strength %.3f, centre %.3f, width %.3f) old %s blend %.3f; remanence %s weight %.3f cap %.3f scale %.3f",
+            (s.effects & 0x4000) ? textureName(s.vignetteKey).c_str() : "off", s.vignetteStrength, s.vignetteCenter,
+            s.vignetteWidth, textureName(s.vignetteOldKey).c_str(), s.vignetteBlend, (s.effects & 0x40) ? "on" : "off",
+            s.remanenceWeight, s.remanenceCap, s.remanenceScale);
     }
     return s;
 }

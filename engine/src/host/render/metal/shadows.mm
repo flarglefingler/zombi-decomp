@@ -71,7 +71,8 @@ void Renderer::Impl::updateSpinningLights(f32 time) {
                 const f32 length = sp.farRadius * 1.05f, width = std::tan(sp.bigAlpha * 1.05f) * length;
                 const core::Vec3 scaled[3] = {axes[0] * width, axes[1] * length, axes[2] * width};
                 for (int r = 0; r < 3; r++)
-                    shaft.world[r * 4] = scaled[r].x, shaft.world[r * 4 + 1] = scaled[r].y, shaft.world[r * 4 + 2] = scaled[r].z;
+                    shaft.world[r * 4] = scaled[r].x, shaft.world[r * 4 + 1] = scaled[r].y,
+                                    shaft.world[r * 4 + 2] = scaled[r].z;
                 copyMatrix(job.viewProj, shaft.lightProj);
             }
         }
@@ -138,7 +139,8 @@ void Renderer::Impl::updateShadowCasters() {
     for (ShadowJob& s : shadowJobs) {
         if (!s.resolution || !shadowLightCollected(s)) continue;
         k3d::SectorView view;
-        if (sectors) sectorSystem->traverse(k3d::SectorCamera::fromViewProj(s.viewProj, s.position, s.zNear, s.zFar), view);
+        if (sectors)
+            sectorSystem->traverse(k3d::SectorCamera::fromViewProj(s.viewProj, s.position, s.zNear, s.zFar), view);
         // FNV-1a over the kept casters' positions in their lists, and their LOD levels shown
         u64 h = 0xcbf29ce484222325ull;
         auto add = [&](u64 v) { h = (h ^ v) * 0x100000001b3ull; };
@@ -344,8 +346,8 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
             if (debug.logItems.empty() || !logItem(d.objectKey)) return;
             LOG_INFO("shadow map of %s (%u texels): item %s part %td (%s) %s",
                      library && s.light < lightObjects.size() ? library->nameOf(lightObjects[s.light]).c_str() : "?",
-                     s.resolution, library ? library->nameOf(d.objectKey).c_str() : "?", d.part - d.mesh->parts.data(), how,
-                     kept ? "drawn" : "culled");
+                     s.resolution, library ? library->nameOf(d.objectKey).c_str() : "?", d.part - d.mesh->parts.data(),
+                     how, kept ? "drawn" : "culled");
         };
         for (const DrawItem& d : itemShadowSolid) {
             const bool kept = sectorVisible(d, casters);

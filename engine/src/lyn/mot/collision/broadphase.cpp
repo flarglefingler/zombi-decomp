@@ -96,7 +96,8 @@ void BroadPhase::update() {
             current_.push_back(entry(p, q));
         }
     }
-    std::sort(current_.begin(), current_.end(), [](const PairEntry& x, const PairEntry& y) { return sortKey(x) < sortKey(y); });
+    std::sort(current_.begin(), current_.end(),
+              [](const PairEntry& x, const PairEntry& y) { return sortKey(x) < sortKey(y); });
     if (!excluded_.empty()) {
         current_.erase(std::remove_if(current_.begin(), current_.end(),
                                       [&](const PairEntry& e) {

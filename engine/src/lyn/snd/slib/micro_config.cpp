@@ -49,16 +49,23 @@ MicroConfig parseMicroConfig(const res::Resource& resource) {
                 }
                 break;
             }
-            case 0x10004: r.skip(4); break;
+            case 0x10004:
+                r.skip(4);
+                break;
             case 0x10006: {
                 const u32 count = r.readU32();
                 const u32 size = r.readU32();
                 r.skip(size_t(count) * size);
                 break;
             }
-            case 0x10007: r.skip(size_t(r.readU32()) * 4); break;
-            case 0x10008: r.skip(2); break;
-            default: throw core::LoadError(core::format(".mic: tag %#x", tag));
+            case 0x10007:
+                r.skip(size_t(r.readU32()) * 4);
+                break;
+            case 0x10008:
+                r.skip(2);
+                break;
+            default:
+                throw core::LoadError(core::format(".mic: tag %#x", tag));
         }
     }
     return config;

@@ -21,8 +21,8 @@ LensFlareModifier::LensFlareModifier(u32 fileKey, u32 objectKey, std::shared_ptr
 std::unique_ptr<LensFlareModifier> LensFlareModifier::load(const big::Library& library, u32 lnsKey, u32 objectKey) {
     auto bytes = library.read(lnsKey);
     if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", lnsKey));
-    return std::make_unique<LensFlareModifier>(lnsKey, objectKey,
-                                               std::make_shared<const LensFlare>(parseLensFlare(res::Resource(std::move(*bytes)))));
+    return std::make_unique<LensFlareModifier>(
+        lnsKey, objectKey, std::make_shared<const LensFlare>(parseLensFlare(res::Resource(std::move(*bytes)))));
 }
 
 std::unique_ptr<obj::Modifier> LensFlareModifier::copy() const {

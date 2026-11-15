@@ -124,7 +124,8 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
             // The scanner's sight (0x101D7F00: its view's +0x1FC) kept (+0x14)
             if (APPAim* s = scanner(); s && s->object) aim_ = s->object->zd_SightGet();
             Puppet* first = puppet ? puppet->puppetOfKind(0) : nullptr;  // (+0xBC vt+0x94(0))
-            const core::Vec3 sight = first && first->object ? first->object->zd_SightGet() : owner_->object->zd_SightGet();
+            const core::Vec3 sight =
+                first && first->object ? first->object->zd_SightGet() : owner_->object->zd_SightGet();
             if ((!a.scannerRaised() || !keyHeld(a)) && camSettled) {
                 // Released: state 2
                 timer_ = 0.0f;
@@ -167,13 +168,18 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
                         break;
                     case kScary:
                         break;
-                    case kTurnLeft: case kTurnRight: case kTurnLeft2: case kTurnRight2:
+                    case kTurnLeft:
+                    case kTurnRight:
+                    case kTurnLeft2:
+                    case kTurnRight2:
                         if (puppet->actions().zd_NotPlaying(cur)) {  // 0x1025BE80
                             puppet->playAction(kLoop, false, false, 0);
                         } else if (Puppet* f = puppet->puppetOfKind(0); f && 0.95f < f->actions().nodeRatio(cur)) {
                             const f32 again = signedAngle({sight.x, sight.y, 0.0f}, {aim_.x, aim_.y, 0.0f}, kUp);
-                            if (1.0f < again) puppet->playAction(kTurnLeft2, false, true, 0);
-                            else if (again < -1.0f) puppet->playAction(kTurnRight2, false, true, 0);
+                            if (1.0f < again)
+                                puppet->playAction(kTurnLeft2, false, true, 0);
+                            else if (again < -1.0f)
+                                puppet->playAction(kTurnRight2, false, true, 0);
                         }
                         break;
                     default:
@@ -229,7 +235,8 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
             result = kDone;
             break;
         }
-        default: break;
+        default:
+            break;
     }
     // Aborted, or the pad jammed (the DRC manager's +0x660): 3
     if (abort || (drc && drc->jammed())) result = kAborted;

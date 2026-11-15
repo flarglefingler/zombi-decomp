@@ -132,7 +132,8 @@ void MtnConstraint::createJoint() {
             joint = Joint::pointToPoint(*base, *attached, info.anchorOnBase, info.anchorOnAttached);  // 0x72B1E0
             break;
         }
-        default: return;
+        default:
+            return;
     }
     joint->link = this;
     base->entity().updateLists();  // 0x72F9A0

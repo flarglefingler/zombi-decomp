@@ -76,7 +76,8 @@ bool Occluder::narrowBy(const Occluder& other) {
                 fVar19 = OL[0] - OR[0];
                 fVar13 = (OL[2] - OR[2]) * fVar14 - (fVar17 - fVar15) * fVar19;
                 if (fVar13 == 0.0f) goto right_half;
-                fVar13 = ((fVar15 * fVar8 - fVar10 * fVar17) * fVar19 - (OL[0] * OR[2] - OL[2] * OR[0]) * fVar14) / fVar13;
+                fVar13 =
+                    ((fVar15 * fVar8 - fVar10 * fVar17) * fVar19 - (OL[0] * OR[2] - OL[2] * OR[0]) * fVar14) / fVar13;
                 fVar4 = fVar10;
                 if (0.0f <= fVar10 - fVar8) fVar4 = fVar8;
                 if (fVar13 < fVar4) goto right_half;
@@ -124,7 +125,8 @@ bool Occluder::narrowBy(const Occluder& other) {
                     fVar13 = OL[0] - OR[0];
                     fVar14 = (OL[1] - OR[1]) * fVar11 - (local_c - R[1]) * fVar13;
                     if (fVar14 == 0.0f) goto right_half;
-                    fVar14 = ((R[1] * fVar8 - fVar10 * local_c) * fVar13 - (OL[0] * OR[1] - OL[1] * OR[0]) * fVar11) / fVar14;
+                    fVar14 = ((R[1] * fVar8 - fVar10 * local_c) * fVar13 - (OL[0] * OR[1] - OL[1] * OR[0]) * fVar11) /
+                             fVar14;
                     fVar19 = fVar10;
                     if (0.0f <= fVar10 - fVar8) fVar19 = fVar8;
                     if (fVar14 < fVar19) goto right_half;
@@ -259,7 +261,8 @@ right_half:
                     fVar9 = L[0] - fVar11;
                     fVar13 = (OL[1] - OR[1]) * fVar9 - (L[1] - fVar15) * fVar8;
                     if (fVar13 == 0.0f) return local_40;
-                    fVar13 = ((L[0] * fVar15 - L[1] * fVar11) * fVar8 - (OL[0] * OR[1] - OL[1] * fVar16) * fVar9) / fVar13;
+                    fVar13 =
+                        ((L[0] * fVar15 - L[1] * fVar11) * fVar8 - (OL[0] * OR[1] - OL[1] * fVar16) * fVar9) / fVar13;
                     param_2 = fVar11;
                     if (0.0f <= fVar11 - L[0]) param_2 = L[0];
                     if (fVar13 < param_2) return local_40;

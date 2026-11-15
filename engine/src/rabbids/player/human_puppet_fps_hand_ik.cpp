@@ -34,7 +34,15 @@ void HumanPuppetFPS::handIk() {
     PlayableActor* owner = actor();
     if (!owner || !(0.0f < owner->healthOf(false)) || !weapon()) return;
     switch (weapon()->weaponType()) {
-        case 0x12E: case 0x12F: case 0x53: case 0x52: case 0x55: case 0x51: case 6: case 0x15: case 0x16:
+        case 0x12E:
+        case 0x12F:
+        case 0x53:
+        case 0x52:
+        case 0x55:
+        case 0x51:
+        case 6:
+        case 0x15:
+        case 0x16:
             return;
         default:
             break;

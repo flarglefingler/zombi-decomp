@@ -56,7 +56,8 @@ APPWorkbench::APPWorkbench(const reflx::View& values) : DRCApplication(values) {
     static const char* const kButtons[5] = {"dps_workbench_frame", "dps_workbench_remove_button_1",
                                             "dps_workbench_remove_button_2", "dps_workbench_remove_button_3",
                                             "dps_workbench_remove_button_4"};
-    for (size_t i = 0; i < buttons_.size(); i++) buttons_[i].element = std::make_unique<zd_HudElement>(kButtons[i], kPlayer);
+    for (size_t i = 0; i < buttons_.size(); i++)
+        buttons_[i].element = std::make_unique<zd_HudElement>(kButtons[i], kPlayer);
 }
 
 APPWorkbench::~APPWorkbench() = default;
@@ -157,7 +158,9 @@ void APPWorkbench::buttonZone(Button& b, bool small) {
     e.placeKnow();
     const f32 ox = (1280.0f - (small ? 854.0f : 684.0f)) * 0.5f, oy = (720.0f - (small ? 480.0f : 384.0f)) * 0.5f;
     const f32 bottom = e.height() + e.y(), right = e.width() + e.x();
-    if (in) b.zone = in->zoneAdd((e.x() + ox) / 1280.0f, (e.y() + oy) / 720.0f, (right + ox) / 1280.0f, (bottom + oy) / 720.0f);
+    if (in)
+        b.zone =
+            in->zoneAdd((e.x() + ox) / 1280.0f, (e.y() + oy) / 720.0f, (right + ox) / 1280.0f, (bottom + oy) / 720.0f);
 }
 
 void APPWorkbench::activeSet(bool on) {
@@ -209,8 +212,10 @@ void APPWorkbench::activeSet(bool on) {
         for (i32 perk : {0, 1, 3, 2}) {
             i32& s = *stateOf(w, perk);
             s = player_ && player_->perkIs(w.type, u32(perk)) ? 3 : w.weapon.canHave(u32(perk)) ? 1 : 2;
-            if (s == 3) w.weapon.perkSet(u32(perk), true);
-            else if (s == 1) w.weapon.perkSet(u32(perk), false);
+            if (s == 3)
+                w.weapon.perkSet(u32(perk), true);
+            else if (s == 1)
+                w.weapon.perkSet(u32(perk), false);
         }
         weapons_.push_back(w);
     }
@@ -295,24 +300,36 @@ void APPWorkbench::iconsUpdate() {
 i32 APPWorkbench::perkOfKit(i32 type) {
     // 0x1021E6E0
     switch (type) {
-        case 0x1C3: return 0;
-        case 0x1C4: return 1;
-        case 0x1C5: return 4;
-        case 0x1C6: return 5;
-        case 0x1C7: return 2;
-        case 0x1C8: return 3;
-        default: return -1;
+        case 0x1C3:
+            return 0;
+        case 0x1C4:
+            return 1;
+        case 0x1C5:
+            return 4;
+        case 0x1C6:
+            return 5;
+        case 0x1C7:
+            return 2;
+        case 0x1C8:
+            return 3;
+        default:
+            return -1;
     }
 }
 
 i32* APPWorkbench::stateOf(Weapon& w, i32 perk) {
     // 0x102201B0's offsets: 0 +8, 1 +0xC, 2 +0x14, 3 +0x10; any other none
     switch (perk) {
-        case 0: return &w.states[0];
-        case 1: return &w.states[1];
-        case 2: return &w.states[3];
-        case 3: return &w.states[2];
-        default: return nullptr;
+        case 0:
+            return &w.states[0];
+        case 1:
+            return &w.states[1];
+        case 2:
+            return &w.states[3];
+        case 3:
+            return &w.states[2];
+        default:
+            return nullptr;
     }
 }
 

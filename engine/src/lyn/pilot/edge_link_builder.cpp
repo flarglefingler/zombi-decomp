@@ -130,8 +130,10 @@ void dropCovered(std::vector<Segment>* list) {
             const f32 lq = std::sqrt(dot(dq, dq)), lr = std::sqrt(dot(dr, dr));
             u8 count = 0;
             Vec4 last{};
-            if (segmentCovers(q.p0, q.p1, r.p0, &count, &last, lq) || segmentCovers(q.p0, q.p1, r.p1, &count, &last, lq) ||
-                segmentCovers(r.p0, r.p1, q.p0, &count, &last, lr) || segmentCovers(r.p0, r.p1, q.p1, &count, &last, lr)) {
+            if (segmentCovers(q.p0, q.p1, r.p0, &count, &last, lq) ||
+                segmentCovers(q.p0, q.p1, r.p1, &count, &last, lq) ||
+                segmentCovers(r.p0, r.p1, q.p0, &count, &last, lr) ||
+                segmentCovers(r.p0, r.p1, q.p1, &count, &last, lr)) {
                 covered = true;
                 break;
             }

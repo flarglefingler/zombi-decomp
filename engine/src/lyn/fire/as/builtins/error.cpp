@@ -9,13 +9,14 @@ namespace fire::as {
 void installErrorClasses(Runtime& rt, Object* global) {
     auto make = [&](const std::string& name, Object* parentProto) {
         Object* proto = rt.heap().make<Object>(Value(parentProto));
-        NativeFunction* ctor = rt.makeNative(nullptr,
-                                             [](Runtime& rt, const Value& thisVal, Args args) -> Value {
-                                                 if (Object* o = thisVal.object(); o && !args.empty() && !args[0].isUndefined())
-                                                     o->set(rt, "message", args[0]);
-                                                 return thisVal;
-                                             },
-                                             proto);
+        NativeFunction* ctor = rt.makeNative(
+            nullptr,
+            [](Runtime& rt, const Value& thisVal, Args args) -> Value {
+                if (Object* o = thisVal.object(); o && !args.empty() && !args[0].isUndefined())
+                    o->set(rt, "message", args[0]);
+                return thisVal;
+            },
+            proto);
         proto->define("name", Value(name));
         proto->define("message", Value(name));
         global->define(name, Value(static_cast<Object*>(ctor)), kDontEnum);

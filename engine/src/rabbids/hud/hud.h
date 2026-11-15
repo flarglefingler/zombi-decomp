@@ -72,7 +72,9 @@ public:
     zd_HudElement* element(size_t i) const { return elements_[i].get(); }
     // The current crosshair (+0x30 + +0xC × 4), which the weapons and the player's aim drive, and
     // the index the weapons write (+0xC: m_Crosshair_Id when aiming, 0 otherwise); null before init
-    zd_Crosshair* crosshair() const { return crosshair_ < crosshairs_.size() ? crosshairs_[crosshair_].get() : nullptr; }
+    zd_Crosshair* crosshair() const {
+        return crosshair_ < crosshairs_.size() ? crosshairs_[crosshair_].get() : nullptr;
+    }
     u32 crosshairIndex() const { return crosshair_; }
     void crosshairIndexSet(u32 index) { crosshair_ = index; }
     // 0x1012FCB0 / 0x1012FCD0: the hit screen's alpha and visibility, with one (0x1012C690,

@@ -89,7 +89,8 @@ void NarrowPhase::run(const std::vector<PairEntry>& pairs) {
         collide(p);
     }
     // 0x88CDB0: the new records sorted, linked into their bodies' lists and filed
-    if (newRecords_.size() > 1) crt::qsort(newRecords_.data(), newRecords_.size(), sizeof(ContactRecord*), compareRecords);
+    if (newRecords_.size() > 1)
+        crt::qsort(newRecords_.data(), newRecords_.size(), sizeof(ContactRecord*), compareRecords);
     for (ContactRecord* r : newRecords_) {
         r->bodyA->records.push_back(r);
         r->bodyB->records.push_back(r);
@@ -150,7 +151,8 @@ void NarrowPhase::collide(const PairEntry& pair) {
                     if (m->count == 0)
                         record->remove(sa, sb, 0);
                     else
-                        m->flags = u8((m->flags & ~Manifold::Active) | (record->shapesRespond(sa, sb) ? Manifold::Active : 0));
+                        m->flags =
+                            u8((m->flags & ~Manifold::Active) | (record->shapesRespond(sa, sb) ? Manifold::Active : 0));
                 }
                 continue;
             }

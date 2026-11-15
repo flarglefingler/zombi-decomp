@@ -48,8 +48,7 @@ core::Mat4 TrMatrix::toMat4() const {
 
 Vec3 mulVector(const TrMatrix& a, Vec3 v) {
     const f32* m = a.m;
-    return {(m[0] * v.x + m[4] * v.y) + m[8] * v.z,
-            (m[1] * v.x + m[5] * v.y) + m[9] * v.z,
+    return {(m[0] * v.x + m[4] * v.y) + m[8] * v.z, (m[1] * v.x + m[5] * v.y) + m[9] * v.z,
             (m[2] * v.x + m[6] * v.y) + m[10] * v.z};
 }
 

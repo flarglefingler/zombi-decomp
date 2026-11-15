@@ -13,8 +13,8 @@
 
 namespace rabbids {
 
-void zd_BehaviourHit::init(f32 damage, f32 impulse, u32 type, bool kill, bool animate, core::Vec3 pos,
-                           core::Vec3 dir, i32 weaponType, zd_EntityHandle sender) {
+void zd_BehaviourHit::init(f32 damage, f32 impulse, u32 type, bool kill, bool animate, core::Vec3 pos, core::Vec3 dir,
+                           i32 weaponType, zd_EntityHandle sender) {
     // 0x10262550
     paf_.type = type;
     paf_.damage = damage;
@@ -81,7 +81,8 @@ void zd_BehaviourHit::apply() {
     // The score's event: 7 a former survivor's zombie (+0xE7A), else 2 a special one (0x10054120),
     // else 1 (0x10024280 -> 0x102A80E0 with the game player's +0x1C)
     const i32 event = zombie->playerZombie() ? ScoreManager::kFormerSurvivor
-                                             : zombie->special() ? ScoreManager::kSpecial : ScoreManager::kInfected;
+                      : zombie->special()    ? ScoreManager::kSpecial
+                                             : ScoreManager::kInfected;
     if (ScoreManager* s = ScoreManager::instance()) s->award(gp->index, event);
     // The weapon's handling category (0x10009250 -> 0x10059710 with the paf's weapon type, +0x48): a
     // kill more (0x1019AB40)
@@ -92,8 +93,10 @@ void zd_BehaviourHit::apply() {
     gp->kills++;  // +0x450
     if (AchievementManager* manager = AchievementManager::instance()) {
         manager->killsCheck(gp->kills);  // 0x102B13D0
-        if (paf_.weaponType == 4) manager->award(5);
-        else if (paf_.weaponType == 0x52) manager->award(4);
+        if (paf_.weaponType == 4)
+            manager->award(5);
+        else if (paf_.weaponType == 0x52)
+            manager->award(4);
     }
     // (rabbids::TrackingGlobalManager's counters (DAT_10395FF4: 0x102E1280 with
     // the zombie's kind 0xB..0x12 or 0x20, and 0x23 with the weapon's 0x102E1170) the rendezvous

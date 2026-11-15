@@ -37,7 +37,9 @@ public:
     // The constructor run on an existing object (a registered class on a clip)
     void constructOn(Runtime& rt, Object* object, Args args, u8 depth = 1);
     // As a constructor (`super()`): the native constructor if there's one, else the function
-    virtual Value callConstructor(Runtime& rt, const Value& thisVal, Args args, u8 depth) { return call(rt, thisVal, args, depth); }
+    virtual Value callConstructor(Runtime& rt, const Value& thisVal, Args args, u8 depth) {
+        return call(rt, thisVal, args, depth);
+    }
 
 protected:
     virtual bool nativeConstructor() const { return false; }
@@ -95,14 +97,10 @@ struct FunctionCode {
 
 class ScriptFunction : public Function {
 public:
-    ScriptFunction(Value proto, std::shared_ptr<const FunctionCode> code, Scope* scope, std::shared_ptr<const ConstantPool> pool,
-                   StageObject* baseClip, u8 swfVersion)
-        : Function(std::move(proto)),
-          code_(std::move(code)),
-          scope_(scope),
-          pool_(std::move(pool)),
-          baseClip_(baseClip),
-          swfVersion_(swfVersion) {}
+    ScriptFunction(Value proto, std::shared_ptr<const FunctionCode> code, Scope* scope,
+                   std::shared_ptr<const ConstantPool> pool, StageObject* baseClip, u8 swfVersion)
+        : Function(std::move(proto)), code_(std::move(code)), scope_(scope), pool_(std::move(pool)),
+          baseClip_(baseClip), swfVersion_(swfVersion) {}
 
     Value call(Runtime& rt, const Value& thisVal, Args args, u8 depth = 0) override;
     void trace(Tracer& t) override;

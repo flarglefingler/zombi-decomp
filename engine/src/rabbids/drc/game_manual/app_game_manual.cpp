@@ -27,8 +27,7 @@ i32 addNewGameManualPage(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // without either
     auto* app = dynamic_cast<APPGameManual*>(instance);
     if (!app) return 0;
-    if (const auto stock = methodStock(p); !stock.empty())
-        return app->pageAcquire(i32(stockWord(stock, 0)), 0) ? 1 : 0;
+    if (const auto stock = methodStock(p); !stock.empty()) return app->pageAcquire(i32(stockWord(stock, 0)), 0) ? 1 : 0;
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
     const reflx::View id = v->structField("_PageId");

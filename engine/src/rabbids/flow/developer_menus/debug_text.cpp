@@ -9,7 +9,8 @@ std::vector<DebugTextLine> g_current, g_last;
 }
 
 bool DebugText::available() {
-    static const bool on = core::debugFeature(core::DebugFeature::Menu) || core::debugFeature(core::DebugFeature::Displays);
+    static const bool on =
+        core::debugFeature(core::DebugFeature::Menu) || core::debugFeature(core::DebugFeature::Displays);
     return on;
 }
 

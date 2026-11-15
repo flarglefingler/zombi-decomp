@@ -92,14 +92,33 @@ i32 zd_BehaviourPrepareAttack::update(f32 dt, bool) {
         bool avoided = false;
         bool close = false;  // the dodge's window closed (0x100DF170) unless crawling
         switch (avoidType_) {
-            case 1: avoided = beyond; break;
-            case 2: avoided = !inAngle(zp, tp); break;
-            case 3: avoided = beyond || !inAngle(zp, tp); break;
-            case 4: avoided = pa->avoidTake(); close = true; break;  // 0x100AAF50
-            case 5: avoided = pa->avoidTake() || !inAngle(zp, tp); close = true; break;
-            case 6: avoided = pa->avoidTake() || beyond; close = true; break;
-            case 7: avoided = pa->avoidTake() || !inAngle(zp, tp) || beyond; close = true; break;
-            default: break;
+            case 1:
+                avoided = beyond;
+                break;
+            case 2:
+                avoided = !inAngle(zp, tp);
+                break;
+            case 3:
+                avoided = beyond || !inAngle(zp, tp);
+                break;
+            case 4:
+                avoided = pa->avoidTake();
+                close = true;
+                break;  // 0x100AAF50
+            case 5:
+                avoided = pa->avoidTake() || !inAngle(zp, tp);
+                close = true;
+                break;
+            case 6:
+                avoided = pa->avoidTake() || beyond;
+                close = true;
+                break;
+            case 7:
+                avoided = pa->avoidTake() || !inAngle(zp, tp) || beyond;
+                close = true;
+                break;
+            default:
+                break;
         }
         if (close && !crawling) pa->avoidWindowClose();  // 0x100DF170
         // (0x1006E130: the actor's AI model fetched, nothing done)

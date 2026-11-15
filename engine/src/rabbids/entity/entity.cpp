@@ -24,7 +24,8 @@ Entity::~Entity() {
 void Entity::zd_Reset() {
     // 0x1025CE00: BeforeDestroy_CB hooked on the AI modifier with 0xEFFFF (0x1000B280), then
     // ApplyOff_CB with 0x15FFFF
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroyRequested, modifier, &callbackBeforeDestroy);
+    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroyRequested, modifier,
+                                         &callbackBeforeDestroy);
     g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
     if (active_) {
         active_ = false;
@@ -139,8 +140,7 @@ void Entity::entityUpdate(f32) {
 
     if (puppet_ && followMode_ == 0) {
         const core::Vec3 delta = object->zd_PosGet() - puppet_->object->zd_PosGet();
-        if (core::dot(delta, delta) > 0.25f)
-            puppetPlace(true, false, true);
+        if (core::dot(delta, delta) > 0.25f) puppetPlace(true, false, true);
     }
 }
 
@@ -240,7 +240,8 @@ void Entity::afterPhysics(f32 dt) {
     if (followMode_ == 0 && puppet_) {
         const core::Vec3 p = puppet_->position();
         const core::Vec3 c = puppet_->steeringCorrection();
-        const core::Vec3 d{(p.x - lastPuppetPos_.x) - c.x, (p.y - lastPuppetPos_.y) - c.y, (p.z - lastPuppetPos_.z) - c.z};
+        const core::Vec3 d{(p.x - lastPuppetPos_.x) - c.x, (p.y - lastPuppetPos_.y) - c.y,
+                           (p.z - lastPuppetPos_.z) - c.z};
         const core::Vec3 a = object->zd_PosGet();
         const core::Vec3 to{a.x + d.x, a.y + d.y, a.z + d.z};
         object->zd_PosSet(&to);  // vt+0x1C

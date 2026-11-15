@@ -63,12 +63,14 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
     NavMesh& m = *mesh;
     m.version_ = r.readU32();  // +0x20C
     if (m.version_ < 0x82)
-        throw core::LoadError("Attempting to load navmesh version that is no longer supported, navmesh needs rebuilding.");
+        throw core::LoadError(
+            "Attempting to load navmesh version that is no longer supported, navmesh needs rebuilding.");
     m.id_ = readU64(r);  // +0xB8
     if (manager.mesh(m.id_))
-        throw core::LoadError(core::format("Try to load a NavMesh with an already registered MeshID. You have to destroy "
-                                           "the NavMesh 0x%016llX before loading a new one with the same MeshID",
-                                           (unsigned long long)m.id_));
+        throw core::LoadError(
+            core::format("Try to load a NavMesh with an already registered MeshID. You have to destroy "
+                         "the NavMesh 0x%016llX before loading a new one with the same MeshID",
+                         (unsigned long long)m.id_));
     if (r.readU32() != 1) throw core::LoadError("Attempting to load navmesh saved with a different areatype size.");
     const u16 index = manager.indexFor(m.id_);  // +0xB0 = vt+0x30(id)
     m.index_ = index;
@@ -116,8 +118,10 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
     if (m.version_ < 0x84) throw core::LoadError(".nav: a Pilot navmesh below 0x84 (0x430F90) isn't read");
     for (u32 n = r.readU32(); n; n--) r.skip(2);  // +0xF0 (0x430F30) [empty]
     for (u32 n = r.readU32(); n; n--) {             // edge records (+0x54, 0x404780) [none]
-        if (m.version_ >= 0x85) r.skip(10 + 1 + 4 + 4);
-        else r.skip(4 + 4 + 12 + 12 + 10 + 1);
+        if (m.version_ >= 0x85)
+            r.skip(10 + 1 + 4 + 4);
+        else
+            r.skip(4 + 4 + 12 + 12 + 10 + 1);
         r.skip(10 + 10 + 4 + 4 + 8 + 4);
     }
     m.agentRadius_ = r.readF32();  // +0x1E8

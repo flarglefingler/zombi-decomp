@@ -80,9 +80,12 @@ bool Files::zd_LoadStart(const char* name) {
         std::error_code error;
         const auto size = std::filesystem::file_size(file, error);
         // 0xBC3B50: a zero length or missing file gives 3; malformed data gives 2.
-        if (error || size == 0) result.code = 3;
-        else if (!std::ifstream(file, std::ios::binary)) result.code = 11;
-        else if (!zd_Read(name.c_str(), result.buffer, versionOf(name))) result.code = 2;
+        if (error || size == 0)
+            result.code = 3;
+        else if (!std::ifstream(file, std::ios::binary))
+            result.code = 11;
+        else if (!zd_Read(name.c_str(), result.buffer, versionOf(name)))
+            result.code = 2;
         return result;
     });
 }
@@ -99,7 +102,8 @@ bool Files::zd_Enumerate() {
         result.output = Result::Output::List;
         std::error_code error;
         const bool exists = std::filesystem::exists(directory_, error);
-        if (error) result.code = 11;
+        if (error)
+            result.code = 11;
         else if (exists) {
             for (const auto& entry : std::filesystem::directory_iterator(directory_)) {
                 if (entry.is_regular_file() && entry.path().extension() != ".tmp")

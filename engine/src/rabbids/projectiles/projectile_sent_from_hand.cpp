@@ -40,7 +40,8 @@ Projectile_SentFromHand::Projectile_SentFromHand(const reflx::View& values)
 Projectile_SentFromHand::~Projectile_SentFromHand() {
     // [I] The listener's record dropped with the instance (its destructor, 0x10049880, isn't traced)
     if (listening_)
-        if (zd_MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0)) zd_PafListenerRemove(m, this, &projectileIsPaffed);
+        if (zd_MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0))
+            zd_PafListenerRemove(m, this, &projectileIsPaffed);
 }
 
 void Projectile_SentFromHand::zd_Reset() {
@@ -63,7 +64,7 @@ void Projectile_SentFromHand::zd_Init() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     touchedObject_ = nullptr;  // +0x344
     if (zd_OBJ* e = effectKey_ ? g_ai_EngineInterface->zd_ObjectGet(effectKey_) : nullptr) effect_ = e;  // 0x1002F9A0
-    motion_ = ai.OBJ_MDFGet(object, 0x44, 0);                       // +0x334
+    motion_ = ai.OBJ_MDFGet(object, 0x44, 0);  // +0x334
     if (motion_) entity_ = g_physics_Interface->zd_EntityGet(motion_);  // +0x340
     // (+0x33C: the interest manager, InterestManager::instance())
     soundTimer_ = 0.0f;  // +0x2F8
@@ -90,12 +91,12 @@ void Projectile_SentFromHand::flightEnter() {
     // 0x1004A1B0
 #pragma clang fp contract(off)
     Projectile_Base::flightEnter();  // 0x10044970
-    impactPlayed_ = false;   // +0x2FC
-    stimuli_ = false;        // +0x324
-    touched_ = false;        // +0x325
-    rolling_ = false;        // +0x2F4
-    rollPlaying_ = false;    // +0x2F5
-    damped_ = false;         // +0x338
+    impactPlayed_ = false;  // +0x2FC
+    stimuli_ = false;  // +0x324
+    touched_ = false;  // +0x325
+    rolling_ = false;  // +0x2F4
+    rollPlaying_ = false;  // +0x2F5
+    damped_ = false;  // +0x338
     physics::zd_Body* b = entity_ ? entity_->zd_BodyGet(0) : nullptr;
     if (!b) return;
     b->zd_LinearVelocitySet(&velocity_, true);  // vt+0x20(+0x138, 1)
@@ -162,15 +163,15 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
     if (touched_) {
         if (!damped_) {
             b->zd_AngularDampingSet(angularDamping_);  // vt+0x70
-            b->zd_LinearDampingSet(linearDamping_);    // vt+0x68
+            b->zd_LinearDampingSet(linearDamping_);  // vt+0x68
             damped_ = true;
         }
         if (!stimuli_)
             if (InterestManager* interest = InterestManager::instance()) {
                 // 0x100498B0: once after first contact, following this projectile.
                 for (const zd_ImpactStimulus& s : impactStimuli_)
-                    interest->emit(object->zd_PosGet(), s.timer, s.radius, s.pathRadius, s.priority,
-                                   true, object, u32(s.type), nullptr);
+                    interest->emit(object->zd_PosGet(), s.timer, s.radius, s.pathRadius, s.priority, true, object,
+                                   u32(s.type), nullptr);
                 stimuli_ = true;
             }
         core::Vec3 v;
@@ -245,8 +246,8 @@ void Projectile_SentFromHand::impactEnter() {
         // A human puppet touched (0x10049530): the paf in its face
         if (instanceOf<HumanPuppet>(touchedObject_)) {
             if (zd_MDF* m = ai.OBJ_MdfByRankGet(touchedObject_, 0))
-                zd_PafSend(m, 0x10001, object->zd_SightGet(), spitter->spitDamage(), 0.0f, owner_, object->zd_PosGet(), -1, 0,
-                           0, zd_PafBodyPart{}, nullptr);  // 0x10010780 (the part 0x1001D380(0))
+                zd_PafSend(m, 0x10001, object->zd_SightGet(), spitter->spitDamage(), 0.0f, owner_, object->zd_PosGet(),
+                           -1, 0, 0, zd_PafBodyPart{}, nullptr);  // 0x10010780 (the part 0x1001D380(0))
         }
     }
     soundListStop(roll_);  // 0x1003A440 on +0x270

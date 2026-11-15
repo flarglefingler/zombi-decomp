@@ -45,12 +45,18 @@ int Pathfinder::compute(const PathRequest& req, PathResult* result) {
     filter_.setGoal(end.tri);
     const int r = astar_.run(filter_, req, start, end, result);  // 0x418FB0
     switch (r) {  // the table at 0x4168AC
-    case 0: return 2;
-    case 1: return 0;
-    case 2: return 1;
-    case 3: return 7;
-    case 4: return 8;
-    default: return 1;
+        case 0:
+            return 2;
+        case 1:
+            return 0;
+        case 2:
+            return 1;
+        case 3:
+            return 7;
+        case 4:
+            return 8;
+        default:
+            return 1;
     }
 }
 

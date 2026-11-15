@@ -183,8 +183,8 @@ std::vector<zd_OBJ*> Crossable_Gen::nodePath(core::Vec3 start, core::Vec3 destin
     if (sideStart == sideEnd) return {};
     i32 ranks[100]{};
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const i64 n = ai.NET_ShortPathDijkstra(net_, ranks, 100, 0, netEndRanks_[sideStart].front(),
-                                             netEndRanks_[sideEnd].front());
+    const i64 n =
+        ai.NET_ShortPathDijkstra(net_, ranks, 100, 0, netEndRanks_[sideStart].front(), netEndRanks_[sideEnd].front());
     if (n <= 0 || n > 100) return {};
     std::vector<zd_OBJ*> objects;
     objects.reserve(size_t(n));

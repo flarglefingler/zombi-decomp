@@ -221,7 +221,9 @@ void ActorDetector::perceptionUpdate(f32 dt) {
             bool seen = false;
             if (bits & 0x100) {
                 switch (detectorType_) {
-                    case 0: seen = d < D && dz < H; break;
+                    case 0:
+                        seen = d < D && dz < H;
+                        break;
                     case 1: {
                         const core::Vec3 look = puppet_ ? puppet_->look() : object->zd_SightGet();  // 0x10024220
                         core::Vec3 dir = look;
@@ -229,14 +231,22 @@ void ActorDetector::perceptionUpdate(f32 dt) {
                             const f32 k = 1.0f / d;
                             dir = {dx * k, dy * k, k * 0.0f};
                         }
-                        const f32 c = evalCurve(distanceByDotCurve_, dir.y * look.y + dir.x * look.x + dir.z * look.z, 0.0f);
+                        const f32 c =
+                            evalCurve(distanceByDotCurve_, dir.y * look.y + dir.x * look.x + dir.z * look.z, 0.0f);
                         seen = d < c * D;
                         break;
                     }
-                    case 2: seen = true; break;
-                    case 3: seen = d < D && dz < H && lineOfSight(*pa, sightAngle_ * 0.017453292f); break;
-                    case 4: seen = lineOfSight(*pa, sightAngle_ * 0.017453292f); break;
-                    default: break;
+                    case 2:
+                        seen = true;
+                        break;
+                    case 3:
+                        seen = d < D && dz < H && lineOfSight(*pa, sightAngle_ * 0.017453292f);
+                        break;
+                    case 4:
+                        seen = lineOfSight(*pa, sightAngle_ * 0.017453292f);
+                        break;
+                    default:
+                        break;
                 }
             }
             if (seen) {

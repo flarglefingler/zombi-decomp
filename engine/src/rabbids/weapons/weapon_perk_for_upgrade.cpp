@@ -9,7 +9,7 @@ namespace {
 
 // Each perk's field names' middle part, in the perks' order
 constexpr const char* kNames[WeaponPerkForUpdagrade::kPerks] = {"FirePower", "FiringSpeed", "ClipCapacity",
-                                                                 "Precision", "Scope",     "Silencer"};
+                                                                "Precision", "Scope",       "Silencer"};
 
 }  // namespace
 

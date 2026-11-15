@@ -35,7 +35,7 @@ rabbids::ActivatorEvent* eventParam(const reflx::zd_MethodParams* params) {
     zd_OBJ* object = view ? rabbids::paramObject(*view, "m_ActivatorEvent") : nullptr;
     return object ? rabbids::instanceOf<rabbids::ActivatorEvent>(object) : nullptr;
 }
-}
+}  // namespace
 
 i32 activatorEventLockInputs(ai::Model*, const reflx::zd_MethodParams* params) {
     // 0x1001B3A0 -> 0x1001ED60, m_LockPlayerInputs -> event +0x28.
@@ -50,8 +50,7 @@ i32 activatorEventLockPlayer(ai::Model*, const reflx::zd_MethodParams* params) {
     // 0x1001B3D0 -> 0x1001EE00, m_LockPlayer -> event +0x29.
     const reflx::View* view = rabbids::methodParams(params);
     if (!view) return 0;
-    if (auto* event = eventParam(params))
-        event->zd_LockPlayersSet(view->boolField("m_LockPlayer").value_or(false));
+    if (auto* event = eventParam(params)) event->zd_LockPlayersSet(view->boolField("m_LockPlayer").value_or(false));
     return 0;
 }
 
@@ -88,8 +87,7 @@ i32 activatorEventHideHUD(ai::Model*, const reflx::zd_MethodParams* params) {
     // and a refresh of the cinematic player mask.
     const reflx::View* view = rabbids::methodParams(params);
     if (!view) return 0;
-    if (auto* event = eventParam(params))
-        event->zd_HideHUDSet(view->boolField("m_HideHUD").value_or(false));
+    if (auto* event = eventParam(params)) event->zd_HideHUDSet(view->boolField("m_HideHUD").value_or(false));
     return 0;
 }
 
@@ -152,8 +150,7 @@ i32 renderParamActivate(ai::Model*, const reflx::zd_MethodParams* params) {
     if (!view) return 0;
     const i64 id = view->i32Field("m_RdpId").value_or(-1);
     if (zd_MDF* modifier = rabbids::g_AIFunctionTable->WOR_MDFGetByID(0x28, id))
-        rabbids::g_AIFunctionTable->MDF_ControlApplySet(
-            modifier, view->boolField("m_Active").value_or(false) ? 1 : 0);
+        rabbids::g_AIFunctionTable->MDF_ControlApplySet(modifier, view->boolField("m_Active").value_or(false) ? 1 : 0);
     return 0;
 }
 
@@ -213,8 +210,7 @@ i32 stopCinematicCamera(ai::Model*, const reflx::zd_MethodParams* params) {
         flow->flagsSet(rabbids::zd_GameFlow::kFlagCinematicCamera, false);
         cameraBitNote(*flow);
     }
-    return camera && views->cinematicCameraStop(
-                         camera, view->f32Field("m_BlendDuration").value_or(0)) ? 1 : 0;
+    return camera && views->cinematicCameraStop(camera, view->f32Field("m_BlendDuration").value_or(0)) ? 1 : 0;
 }
 
 }  // namespace sharedLib::exec

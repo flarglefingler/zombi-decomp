@@ -40,7 +40,8 @@ void APPMacroMap::stateRestore(const MacromapState& in) {
         for (size_t i = 0; i < size_t(kLevels); i++) levels_[i].sewer = flag(in.visibleSewer, i);
     // The links and the names: as many as the array has, ten at most
     for (size_t i = 0; i < in.visibleLinks.size() && i < size_t(kLinks); i++) links_[i].open = in.visibleLinks[i] != 0;
-    for (size_t i = 0; i < in.visibleNames.size() && i < size_t(kRegions); i++) regions_[i].on = in.visibleNames[i] != 0;
+    for (size_t i = 0; i < in.visibleNames.size() && i < size_t(kRegions); i++)
+        regions_[i].on = in.visibleNames[i] != 0;
     if (!in.visiblePins.empty()) {
         // With the pins only: the places (the current one none, no level current; the record's
         // currentLevel isn't read)

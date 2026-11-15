@@ -78,7 +78,6 @@ private:
 // Registered with the engine's class registrator at DLL start.
 std::unique_ptr<reflx::zd_TriggerStock> zd_TriggerStockCreate(const reflx::zd_Resource& resource);
 i32 zd_EventTriggerRun(const u8* stock, u64 size, zd_OBJ* eventOwner);
-i32 zd_EventDialogueRun(const u8* stock, u64 size, zd_OBJ* eventOwner,
-                        u32 lineKey, f32 cueDuration);
+i32 zd_EventDialogueRun(const u8* stock, u64 size, zd_OBJ* eventOwner, u32 lineKey, f32 cueDuration);
 
 }  // namespace ai

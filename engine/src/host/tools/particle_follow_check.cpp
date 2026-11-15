@@ -34,7 +34,9 @@ int particleFollowCheck() {
         transform.m[0] = transform.m[5] = 0;
         transform.m[1] = 1;
         transform.m[4] = -1;
-        transform.m[12] = 10; transform.m[13] = 20; transform.m[14] = 30;
+        transform.m[12] = 10;
+        transform.m[13] = 20;
+        transform.m[14] = 30;
         vfx::systemPlace(moved, transform);
         vfx::systemStep(stationary, 1.0f / 60.0f);
         vfx::systemStep(moved, 1.0f / 60.0f);
@@ -43,7 +45,8 @@ int particleFollowCheck() {
         const core::Vec3 delta = b.pos - a.pos;
         const core::Vec3 expected = flags ? core::Vec3{10, 20, 30} : core::Vec3{};
         if (core::length(delta - expected) > 1e-5f || core::length(b.vel - a.vel) > 1e-6f) {
-            std::fprintf(stderr, "FAIL particle follow %X: displacement %.6f %.6f %.6f\n", flags, delta.x, delta.y, delta.z);
+            std::fprintf(stderr, "FAIL particle follow %X: displacement %.6f %.6f %.6f\n", flags, delta.x, delta.y,
+                         delta.z);
             return 1;
         }
     }

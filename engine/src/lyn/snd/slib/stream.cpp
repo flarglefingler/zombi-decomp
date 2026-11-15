@@ -167,8 +167,8 @@ std::shared_ptr<Source> Streamer::open(u32 waveKey, const WaveFormat& format, bo
     if (!format.playable()) return nullptr;
     auto loc = lib_.find(waveKey);
     if (!loc) return nullptr;
-    const bool stream = loc->archive->path().filename().string().rfind("SndStream_", 0) == 0 ||
-                        format.dataSize > kStreamAboveBytes;
+    const bool stream =
+        loc->archive->path().filename().string().rfind("SndStream_", 0) == 0 || format.dataSize > kStreamAboveBytes;
     std::unique_lock<std::mutex> lock(mutex_);
     if (stream) {
         streams_.erase(std::remove_if(streams_.begin(), streams_.end(), [](const auto& w) { return w.expired(); }),
@@ -247,8 +247,7 @@ bool Streamer::work() {
 }
 
 void Streamer::flush() {
-    for (int i = 0; i < 100000 && work(); i++) {
-    }
+    for (int i = 0; i < 100000 && work(); i++) {}
 }
 
 void Streamer::run() {
@@ -284,10 +283,11 @@ void Streamer::sleep() {
     }
     // Nothing to read or fill: until a voice's stream opens or makes room (or the waves of an older level
     // state are due to go)
-    if (trimPending) (void)wake_->try_acquire_until(trimAt);  // (a timeout and a release both lead to a look for work)
-    else wake_->acquire();
-    while (wake_->try_acquire()) {
-    }
+    if (trimPending)
+        (void)wake_->try_acquire_until(trimAt);  // (a timeout and a release both lead to a look for work)
+    else
+        wake_->acquire();
+    while (wake_->try_acquire()) {}
 }
 
 }  // namespace snd

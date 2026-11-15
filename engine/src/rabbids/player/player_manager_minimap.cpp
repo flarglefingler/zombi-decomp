@@ -92,9 +92,7 @@ bool PlayerManager::sonarActorAdd(zd_SonarActor* actor) {
     return true;
 }
 
-void PlayerManager::zd_SonarActorForget(const zd_SonarActor* actor) {
-    std::erase(sonarActors_, actor);
-}
+void PlayerManager::zd_SonarActorForget(const zd_SonarActor* actor) { std::erase(sonarActors_, actor); }
 
 void PlayerManager::sonarActorRemove(const zd_SonarActor* actor) {
     // 0x101F1150: the first entry whose object resolves and is the entry's
@@ -343,7 +341,8 @@ void PlayerManager::minimapUpdate(f32 dt) {
     const i32 on = i32(std::lrint(ai.MTH_FloatCurve(curve, revealTime_)));  // (the x87's rounding, to nearest)
     for (zd_OBJRef* r : shownGhosts_)
         if (zd_OBJ* o = resolve(r))
-            if (const NavGeometryGhost* g = instanceOf<NavGeometryGhost>(o); g && g->visible()) o->zd_ControlRenderSet(on != 0);
+            if (const NavGeometryGhost* g = instanceOf<NavGeometryGhost>(o); g && g->visible())
+                o->zd_ControlRenderSet(on != 0);
     revealTime_ += dt;
     if (ai.MTH_FloatCurveMaxXGet(curve) <= revealTime_) revealBlinking_ = false;
 }

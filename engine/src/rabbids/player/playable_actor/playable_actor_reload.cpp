@@ -80,11 +80,20 @@ void PlayableActor::reloadStart(f32 length, f32 speed) {
                     : (current == kAimToNeutre ? kReloadFromAim : kReload);
     if (expertReload(i32(level))) {
         switch (a) {
-            case kReload: a = kReloadExpert; break;
-            case kReloadFromAim: a = kReloadFromAimExpert; break;
-            case kReloadShotgun: a = kReloadShotgunExpert; break;
-            case kReloadShotgunFromAim: a = kReloadShotgunFromAimExpert; break;
-            default: break;
+            case kReload:
+                a = kReloadExpert;
+                break;
+            case kReloadFromAim:
+                a = kReloadFromAimExpert;
+                break;
+            case kReloadShotgun:
+                a = kReloadShotgunExpert;
+                break;
+            case kReloadShotgunFromAim:
+                a = kReloadShotgunFromAimExpert;
+                break;
+            default:
+                break;
         }
     }
     p->playAction(a, true, false, 0);
@@ -161,14 +170,34 @@ bool PlayableActor::reloadDone() const {
     const HumanPuppet* p = puppet();
     const i32 a = p ? p->actions().action() : -1;
     switch (a) {
-        case kReload: case kReloadFromAim: case kReloadExpert: case kReloadFromAimExpert:
+        case kReload:
+        case kReloadFromAim:
+        case kReloadExpert:
+        case kReloadFromAimExpert:
             if (w->reloadOneByOne()) return false;
             if (p->actions().zd_NotPlaying(a)) return true;
             return aimWanted() && 0.9f < p->actions().nodeRatio(a);  // 0x1025BDC0
-        case 0x23: case 0x48: case 0x49: case 0x4A: case 0x4C: case 0x4D: case 0x4E: case 0x53:
-        case 0x55: case 0x56: case 0x57: case 0x59: case 0x5A: case 0x5B:
+        case 0x23:
+        case 0x48:
+        case 0x49:
+        case 0x4A:
+        case 0x4C:
+        case 0x4D:
+        case 0x4E:
+        case 0x53:
+        case 0x55:
+        case 0x56:
+        case 0x57:
+        case 0x59:
+        case 0x5A:
+        case 0x5B:
             return false;
-        case 0x24: case 0x4B: case 0x4F: case 0x54: case 0x58: case 0x5C:
+        case 0x24:
+        case 0x4B:
+        case 0x4F:
+        case 0x54:
+        case 0x58:
+        case 0x5C:
             return aimWanted() || p->actions().zd_NotPlaying(a);
         default:
             return true;
@@ -184,7 +213,8 @@ void PlayableActor::reloadCancel() {
     Weapon_Entity* w = weaponInHand();
     if (!w) return;
     const u32 level = player_ ? player_->weaponLevel(u32(w->handlingCategory())) : 0;
-    if (HumanPuppet* p = puppet()) p->playAction(expertReload(i32(level)) ? kReloadCancelExpert : kReloadCancel, true, false, 0);
+    if (HumanPuppet* p = puppet())
+        p->playAction(expertReload(i32(level)) ? kReloadCancelExpert : kReloadCancel, true, false, 0);
     if (weaponInUse_) weaponInUse_->readyAgain();
 }
 

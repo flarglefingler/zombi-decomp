@@ -129,7 +129,8 @@ void Puppet::signalsPlay() {
     // List 4000: a signal beginning (flag 1) hands its id to vt+0x58 (the zombie's effects)
     const i64 n4 = ai.ACT_CurNumSignalsGet(kit, 4000);
     for (i64 i = 0; i < n4; i++)
-        if (u32(ai.ACT_CurSignalFlagsGet(kit, 4000, i)) & 1) effectSpawnSignal(i32(ai.ACT_CurSignalIdIdGet(kit, 4000, i)));
+        if (u32(ai.ACT_CurSignalFlagsGet(kit, 4000, i)) & 1)
+            effectSpawnSignal(i32(ai.ACT_CurSignalIdIdGet(kit, 4000, i)));
     // List 5000: a signal beginning (flag 1) hands its id to vt+0x5C (the zombie's head blow)
     const i64 n5 = ai.ACT_CurNumSignalsGet(kit, 5000);
     for (i64 i = 0; i < n5; i++)
@@ -137,7 +138,8 @@ void Puppet::signalsPlay() {
     // List 7000: a signal beginning (flag 1) hands its id to vt+0x60 (the first-person puppet's pad rumble)
     const i64 n7000 = ai.ACT_CurNumSignalsGet(kit, kRumble);
     for (i64 i = 0; i < n7000; i++)
-        if (u32(ai.ACT_CurSignalFlagsGet(kit, kRumble, i)) & 1) rumbleSignal(i32(ai.ACT_CurSignalIdIdGet(kit, kRumble, i)));
+        if (u32(ai.ACT_CurSignalFlagsGet(kit, kRumble, i)) & 1)
+            rumbleSignal(i32(ai.ACT_CurSignalIdIdGet(kit, kRumble, i)));
     // (0x10071D10's lists, 0x10074860's 6000 and the others are the survivors' puppets': human_puppet.cpp)
 }
 

@@ -101,14 +101,17 @@ void GPE_TorchLight::beforeDestroy(ai::Model* model) {
 
 void GPE_TorchLight::methodsRegister() {
     static reflx::zd_Method methods[] = {
-        {"ApplyOff_CB", 0, 0, [](ai::Model* model, const reflx::zd_MethodParams*) -> i32 {
+        {"ApplyOff_CB", 0, 0,
+         [](ai::Model* model, const reflx::zd_MethodParams*) -> i32 {
              applyOff(model);
              return 0;
          }},
-        {"RenderOff_CB", 0, 0, [](ai::Model*, const reflx::zd_MethodParams*) -> i32 {
+        {"RenderOff_CB", 0, 0,
+         [](ai::Model*, const reflx::zd_MethodParams*) -> i32 {
              return 0;  // 0x10212D40 -> 0x1005D250
          }},
-        {"BeforeDestroy_CB", 0, 0, [](ai::Model* model, const reflx::zd_MethodParams*) -> i32 {
+        {"BeforeDestroy_CB", 0, 0,
+         [](ai::Model* model, const reflx::zd_MethodParams*) -> i32 {
              beforeDestroy(model);
              return 0;
          }},

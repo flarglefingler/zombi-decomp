@@ -7,7 +7,9 @@
 // The WOR_* natives of the AI function table (abi/ai_function_table.h) the game flow calls: the
 // world's pause and its reinit. Like the exe's, they act on the world (PTR_DAT_00D32724): the
 // engine's (wor/objects.h), set when it's made; without one they do nothing.
-namespace scr { class Registry; }
+namespace scr {
+class Registry;
+}
 
 namespace wor {
 

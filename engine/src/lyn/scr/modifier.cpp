@@ -7,14 +7,14 @@
 
 namespace scr {
 
-Modifier::Modifier(const big::Library& library, wor::Objects& world,
-                   u32 instanceKey, u32 worldKey)
-    : obj::Modifier(0, instanceKey, worldKey),
-      program_(Program::load(library, instanceKey)), env_(world, this) {}
+Modifier::Modifier(const big::Library& library, wor::Objects& world, u32 instanceKey, u32 worldKey)
+    : obj::Modifier(0, instanceKey, worldKey), program_(Program::load(library, instanceKey)), env_(world, this) {}
 
 void Modifier::init() {
-    if (!runtime_) runtime_ = std::make_unique<Runtime>(program_, &env_);
-    else runtime_->reset();
+    if (!runtime_)
+        runtime_ = std::make_unique<Runtime>(program_, &env_);
+    else
+        runtime_->reset();
     runtime_->setSectionInactive([this](u16 sector) { return env_.sectionInactive(sector); });
     started_ = false;
     stopped_ = false;
@@ -32,14 +32,13 @@ void Modifier::apply(f32 dt) {
         const auto& states = runtime_->rules().entries();
         for (size_t index = 0; index < states.size(); ++index)
             if ((previous[index] ^ states[index].flags) & 3u)
-                LOG_INFO("SCR %08X rule %s flags %X -> %X", fileKey(),
-                         states[index].rule->name.c_str(), previous[index], states[index].flags);
+                LOG_INFO("SCR %08X rule %s flags %X -> %X", fileKey(), states[index].rule->name.c_str(),
+                         previous[index], states[index].flags);
     }
     if (!lastResult_.ok()) {
         stopped_ = true;
-        LOG_WARN("SCR %08X (%s) stopped at word %zu, opcode %08X: %s", fileKey(),
-                 lastResult_.context.c_str(), lastResult_.evaluation.nextWord,
-                 lastResult_.evaluation.opcode, lastResult_.evaluation.reason.c_str());
+        LOG_WARN("SCR %08X (%s) stopped at word %zu, opcode %08X: %s", fileKey(), lastResult_.context.c_str(),
+                 lastResult_.evaluation.nextWord, lastResult_.evaluation.opcode, lastResult_.evaluation.reason.c_str());
     }
 }
 

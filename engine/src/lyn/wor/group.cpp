@@ -194,7 +194,8 @@ std::unordered_set<u32> loadedObjects(const big::Library& lib, u32 groupKey, boo
 std::vector<u32> kitWorlds(const big::Library& lib) {
     for (const auto& archive : lib.archives()) {
         for (const big::Entry& e : archive->entries()) {
-            if (e.name.size() == 11 && strncasecmp(e.name.c_str(), "MAP_kit.wog", 11) == 0) return flatten(lib, e.key, false);
+            if (e.name.size() == 11 && strncasecmp(e.name.c_str(), "MAP_kit.wog", 11) == 0)
+                return flatten(lib, e.key, false);
         }
     }
     return {};

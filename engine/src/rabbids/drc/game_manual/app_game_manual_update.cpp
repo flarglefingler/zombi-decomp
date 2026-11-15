@@ -41,7 +41,8 @@ void APPGameManual::zd_Update(f32 dt) {
     PlayerManager* c = controller_;
     if (on_ || (manager_ && manager_->askedIs(type_))) {  // 0x102ABF60
         // The carousel's slide (0x102AAF80: 1): dps_notebook_application (the manager's +0x6B0) at 0
-        if (fire && manager_) fire->movieElementSetPosXY(kPlayer, manager_->notebookElement(), 0.0f, (1.0f - 1.0f) * 384.0f);
+        if (fire && manager_)
+            fire->movieElementSetPosXY(kPlayer, manager_->notebookElement(), 0.0f, (1.0f - 1.0f) * 384.0f);
         if (command("NotebookPage") == 0 && command("NotebookIsFlipping") == 0 && gotoPage_ == -1) {
             // On the summary: the entries of the sections with pages shown with their touch zones
             summary_->visibleSet(true);
@@ -108,7 +109,8 @@ void APPGameManual::input() {
                         const i32 before = summarySelection_;
                         if (-0.5f < stick.y) {
                             if (0.5f <= stick.y && lastStick_.y < 0.5f && before != 0) summarySelection_ = before - 1;
-                        } else if (-0.5f < lastStick_.y && u32(before) < 4 && entries_[size_t(before) + 1].firstPage != -1) {
+                        } else if (-0.5f < lastStick_.y && u32(before) < 4 &&
+                                   entries_[size_t(before) + 1].firstPage != -1) {
                             summarySelection_ = before + 1;
                         }
                         if (before != summarySelection_) {

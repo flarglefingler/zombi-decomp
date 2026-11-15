@@ -6,7 +6,9 @@
 // The OBJ_* and MDF_* natives of the AI function table (abi/ai_function_table.h), on game
 // objects (obj/game_object.h) and their modifiers (obj/modifier.h). A null object or modifier
 // does nothing (reads give 0 or null).
-namespace scr { class Registry; }
+namespace scr {
+class Registry;
+}
 
 namespace obj {
 

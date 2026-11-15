@@ -73,8 +73,10 @@ void AppInventory::iconsUpdate() {
             const PlayableActor* a = player_ ? player_->actor : nullptr;
             const f32 health = a ? a->healthOf(false) : 0.0f;  // 0x10255200(0)
             const f32 max = a ? a->maxHealth() : 0.0f;         // 0x10255240(0)
-            if (heals && health != max) first = 6;
-            else if (weapon) first = 8;
+            if (heals && health != max)
+                first = 6;
+            else if (weapon)
+                first = 8;
         } else {
             // Looting a chest (0x101F89A0) from the slots' side: E puts the held item in (7) when the
             // chest has room (its entries below its slots, +0x134 / +0x130) or a stack of the type

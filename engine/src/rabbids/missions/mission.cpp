@@ -31,7 +31,8 @@ s_mission::s_mission(const reflx::View& v) {
     active = v.boolField("m_active").value_or(false);
     validated = v.boolField("m_validated").value_or(false);
     hasGenericObjective = v.boolField("m_HasGenericObjective_GetBackLostMissionItems").value_or(false);
-    for (size_t i = 0, n = v.arraySize("m_objectives"); i < n; i++) objectives.emplace_back(v.element("m_objectives", i));
+    for (size_t i = 0, n = v.arraySize("m_objectives"); i < n; i++)
+        objectives.emplace_back(v.element("m_objectives", i));
 }
 
 s_objective* s_mission::objective(i32 id) {

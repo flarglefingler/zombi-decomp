@@ -117,10 +117,14 @@ std::string zd_WeaponStats::capacityText() const {
 std::string zd_WeaponStats::statText(u32 perk) const {
     // 0x10054AC0's jump table (0x10054C98)
     switch (perk) {
-        case P::kFirePower: return firePowerText();
-        case P::kFiringSpeed: return firingSpeedText();
-        case P::kClipCapacity: return capacityText();
-        case P::kPrecision: return precisionText();
+        case P::kFirePower:
+            return firePowerText();
+        case P::kFiringSpeed:
+            return firingSpeedText();
+        case P::kClipCapacity:
+            return capacityText();
+        case P::kPrecision:
+            return precisionText();
         case P::kScope:
         case P::kSilencer: {
             // A StringStruct {the players list's menu bank (DAT_103952F4 +0x1000's first), file 7,
@@ -134,7 +138,8 @@ std::string zd_WeaponStats::statText(u32 perk) const {
             s.subRank = 0;
             return s.text();
         }
-        default: return "";  // (DAT_103191A0)
+        default:
+            return "";  // (DAT_103191A0)
     }
 }
 
@@ -152,9 +157,12 @@ std::string zd_WeaponStats::perkText(u32 perk) const {
             if (v < 0.0f) v = shootAnimTimerBeforeSkip < 0.0f ? firingAnimationSpeed - 0.06f : 0.0f;
             return printed("%.2f", double(v));  // (DAT_1031FA34: "%.2f")
         }
-        case P::kClipCapacity: return printedU(clipCapacityPerk);
-        case P::kPrecision: return printed("%.2f", double(openingAngleMovePerk + openingAngleIdlePerk));
-        default: return "x2/x4";  // (DAT_1031FA40)
+        case P::kClipCapacity:
+            return printedU(clipCapacityPerk);
+        case P::kPrecision:
+            return printed("%.2f", double(openingAngleMovePerk + openingAngleIdlePerk));
+        default:
+            return "x2/x4";  // (DAT_1031FA40)
     }
 }
 

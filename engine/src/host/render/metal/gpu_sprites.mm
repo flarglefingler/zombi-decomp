@@ -22,9 +22,7 @@ constexpr u32 kGsFog = 1u << 6;
 constexpr u32 kGsFogToBlack = 1u << 7;
 constexpr u32 kGsSmog = 1u << 8;
 
-void set4(f32 out[4], f32 x, f32 y, f32 z, f32 w) {
-    out[0] = x, out[1] = y, out[2] = z, out[3] = w;
-}
+void set4(f32 out[4], f32 x, f32 y, f32 z, f32 w) { out[0] = x, out[1] = y, out[2] = z, out[3] = w; }
 
 // The constants 0x4FB890 sets for a GPUSprite layer (VS_MatConst c17 from +0xD0, PS_MatConst c5)
 // and its defines, with 0x4FC9B0's extrusion axes from the device's inverse view (+0x120: its first
@@ -40,44 +38,68 @@ bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, core::Vec3 right
     set4(u.extCoefOp, 1.0f, 1.0f, 0.0f, 0.0f);  // +0x120
     u32 bits = 1;
     switch (g.extrusion) {
-        case 1: bits = 2; break;                                       // PLANAR_Z
-        case 2: bits = 3; break;                                       // PLANAR
-        case 3: case 5: set4(u.extCoefOp, 1.0f, 1.0f, 0.0f, 1.0f); break;   // standing
-        case 4: case 6: set4(u.extCoefOp, 1.0f, 1.0f, 0.0f, -1.0f); break;  // hanging
-        case 7: bits = 0; break;                                       // none: the mesh path
-        default: break;                                                // 0 and above 7: CONST_AXIS
+        case 1:
+            bits = 2;
+            break;                                       // PLANAR_Z
+        case 2:
+            bits = 3;
+            break;                                       // PLANAR
+        case 3:
+        case 5:
+            set4(u.extCoefOp, 1.0f, 1.0f, 0.0f, 1.0f);
+            break;   // standing
+        case 4:
+        case 6:
+            set4(u.extCoefOp, 1.0f, 1.0f, 0.0f, -1.0f);
+            break;  // hanging
+        case 7:
+            bits = 0;
+            break;                                       // none: the mesh path
+        default:
+            break;                                                // 0 and above 7: CONST_AXIS
     }
     if (bits == 0) return false;  // [the no-extrusion path isn't ported: no shipped pack layer uses it]
     u.features[1] = bits;
     // 0x4FC9B0: the axes by the mode (others keep the zeros)
     core::Vec3 axis1{}, axis2{};
     switch (g.extrusion) {
-        case 0: axis1 = right, axis2 = up; break;
-        case 3: case 4: axis1 = right, axis2 = {0, 0, 1}; break;
-        case 5: case 6: {
+        case 0:
+            axis1 = right, axis2 = up;
+            break;
+        case 3:
+        case 4:
+            axis1 = right, axis2 = {0, 0, 1};
+            break;
+        case 5:
+        case 6: {
             axis1 = right;
             const core::Vec3 v{up.x, up.y, up.z + 1.0f};
             const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);  // 0x498C00: zero stays zero
             axis2 = l != 0.0f ? v * (1.0f / l) : core::Vec3{};
             break;
         }
-        default: break;
+        default:
+            break;
     }
     set4(u.extrusionDir1Anim, axis1.x, axis1.y, axis1.z, 0.0f);
     set4(u.extrusionDir2, axis2.x, axis2.y, axis2.z, 0.0f);
     set4(u.subSprScale, 0.0f, 0.0f, g.spriteScale[0], g.spriteScale[1]);  // +0x110
     set4(u.scaleSpeed, g.scaleSpeed[0], g.scaleSpeed[1], 0.0f, 0.0f);     // +0x170
     // The cosine and sine series of 2 pi a, a in [-0.5, 0.5] (+0x140, +0x150)
-    set4(u.cosSeries, std::bit_cast<f32>(0x3F800000u), std::bit_cast<f32>(0xC19AB6AFu),
-         std::bit_cast<f32>(0x4283E0F9u), std::bit_cast<f32>(0xC2A4A9E2u));
-    set4(u.sinSeries, std::bit_cast<f32>(0x40CBF12Cu), std::bit_cast<f32>(0xC2255DE7u),
-         std::bit_cast<f32>(0x42A52625u), std::bit_cast<f32>(0xC299696Cu));
+    set4(u.cosSeries, std::bit_cast<f32>(0x3F800000u), std::bit_cast<f32>(0xC19AB6AFu), std::bit_cast<f32>(0x4283E0F9u),
+         std::bit_cast<f32>(0xC2A4A9E2u));
+    set4(u.sinSeries, std::bit_cast<f32>(0x40CBF12Cu), std::bit_cast<f32>(0xC2255DE7u), std::bit_cast<f32>(0x42A52625u),
+         std::bit_cast<f32>(0xC299696Cu));
     set4(u.accelPosRot, g.acceleration[0], g.acceleration[1], g.acceleration[2], g.rotationSpeed);  // +0x100
     // f4_FadeInOut (+0x180): in over fadeIn, out over fadeOut, of the normalised time; none when 0
-    if (g.fadeIn == 0.0f) u.fadeInOut[0] = 0.0f, u.fadeInOut[2] = 1.0f;
-    else u.fadeInOut[0] = 1.0f / g.fadeIn, u.fadeInOut[2] = 0.0f;
-    if (g.fadeOut == 0.0f) u.fadeInOut[1] = 0.0f, u.fadeInOut[3] = 1.0f;
-    else u.fadeInOut[1] = -1.0f / g.fadeOut, u.fadeInOut[3] = -u.fadeInOut[1];
+    if (g.fadeIn == 0.0f)
+        u.fadeInOut[0] = 0.0f, u.fadeInOut[2] = 1.0f;
+    else
+        u.fadeInOut[0] = 1.0f / g.fadeIn, u.fadeInOut[2] = 0.0f;
+    if (g.fadeOut == 0.0f)
+        u.fadeInOut[1] = 0.0f, u.fadeInOut[3] = 1.0f;
+    else
+        u.fadeInOut[1] = -1.0f / g.fadeOut, u.fadeInOut[3] = -u.fadeInOut[1];
     u32 f = 0;
     if (g.flags & F::kTexAnim) {
         const u32 cols = g.animTiles[0], rows = g.animTiles[1];

@@ -18,7 +18,8 @@ constexpr f32 kEpsilon = std::bit_cast<f32>(0x38800000u);  // 0xCB3790: 2^−14 
 
 // Every lane's magnitude at most the epsilon (ANDPS 0x7FFFFFFF, CMPLEPS, MOVMSKPS = 0xF)
 bool small(V4 v) {
-    return std::fabs(v.x) <= kEpsilon && std::fabs(v.y) <= kEpsilon && std::fabs(v.z) <= kEpsilon && std::fabs(v.w) <= kEpsilon;
+    return std::fabs(v.x) <= kEpsilon && std::fabs(v.y) <= kEpsilon && std::fabs(v.z) <= kEpsilon &&
+           std::fabs(v.w) <= kEpsilon;
 }
 
 // [I] Our safety net, deviation 15 (docs/deviations.md). The exe's two loops end only on the portal tests and the
@@ -46,8 +47,7 @@ struct Stats {
     }
     static void raise(std::atomic<u32>& most, u32 steps) {
         u32 old = most.load();
-        while (steps > old && !most.compare_exchange_weak(old, steps)) {
-        }
+        while (steps > old && !most.compare_exchange_weak(old, steps)) {}
     }
 };
 Stats stats;

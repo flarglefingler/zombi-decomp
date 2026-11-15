@@ -21,10 +21,10 @@ struct Occluder {
     f32 half[3] = {};          // +0x18
     // +0x24, +0x34, +0x44, +0x54: through the extremes; the camera and the left one; the camera and the right one; the polygon
     f32 plane[4][4] = {};
-    u8 planeCount = 0;         // +0x64
-    f32 key = 0;               // +0x68: the largest -z of the projected points (the nearest), the gather's order
-    f32 area = 0;              // +0x6C: the polygon's visible screen area (0x4A3A40), the pruning's order
-    f32 reach = 0;             // +0x74: 10 x the box's horizontal half diagonal
+    u8 planeCount = 0;  // +0x64
+    f32 key = 0;  // +0x68: the largest -z of the projected points (the nearest), the gather's order
+    f32 area = 0;  // +0x6C: the polygon's visible screen area (0x4A3A40), the pruning's order
+    f32 reach = 0;  // +0x74: 10 x the box's horizontal half diagonal
     f32 left[3] = {}, right[3] = {};  // +0x78, +0x84: the extreme points in the world (0x4A4C80)
     u16 leftIndex = 0, rightIndex = 0;  // +0x90, +0x92
     f32 leftProj[4] = {}, rightProj[4] = {};  // +0x94, +0xA4: the extremes projected (x, y, z, w) by toClip

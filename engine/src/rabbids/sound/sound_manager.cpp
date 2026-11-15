@@ -22,9 +22,12 @@ SoundManager::SoundManager(const reflx::View& values) {
 i32 SoundManager::weaponSwitchValue(core::Vec3 point) const {
     // 0x102A46C0 (its +0x30 read as a byte)
     switch (weaponSwitchVarId_ & 0xFF) {
-        case 1: return 1;
-        case 2: return 2;
-        case 3: return 3;
+        case 1:
+            return 1;
+        case 2:
+            return 2;
+        case 3:
+            return 3;
         case 6: {
             // The first field (skipping those whose object is gone) whose layer-1 area at the point
             // (snf::Interface vt+0x24) isn't −1; that UID's class (0x102A4B90). With no field: 0; with
@@ -37,7 +40,8 @@ i32 SoundManager::weaponSwitchValue(core::Vec3 point) const {
             }
             return areaClass(uid);
         }
-        default: return 0;
+        default:
+            return 0;
     }
 }
 
@@ -123,11 +127,23 @@ void SoundManager::impactSoundPlay(i32 material, zd_OBJ* object, i32 weaponType)
         lastMaterial_ = material;
         Impact k = kBullet;
         switch (weaponType) {
-            case 4: k = kArrow; break;
-            case 6: case 8: case 0x15: case 0x16: k = kMelee; break;
-            case 9: k = kBoot; break;
-            case 10: k = kTurret; break;
-            default: break;
+            case 4:
+                k = kArrow;
+                break;
+            case 6:
+            case 8:
+            case 0x15:
+            case 0x16:
+                k = kMelee;
+                break;
+            case 9:
+                k = kBoot;
+                break;
+            case 10:
+                k = kTurret;
+                break;
+            default:
+                break;
         }
         impactSounds_[k].play(impactLists_[k], 0, object, 0, false, 0xFFFFFFFF, 4, material, 0);
     }

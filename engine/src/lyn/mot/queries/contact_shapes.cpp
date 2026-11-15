@@ -95,7 +95,8 @@ void contactsSphere(const Shape& target, V4 centre, f32 radius, const CastMotion
         case Shape::TriMesh:  // 0x8C1E70
             contactsSphereMesh(static_cast<const ShapeMesh&>(target), centre, radius, motion, out);
             return;
-        default: return;  // (a heightfield, 0x8BDC90, has no shape in the data)
+        default:
+            return;  // (a heightfield, 0x8BDC90, has no shape in the data)
     }
 }
 
@@ -129,7 +130,7 @@ void contactsCapsule(const Shape& target, V4 p0, V4 p1, f32 radius, const CastMo
             return;
         }
         case Shape::Convex: {  // 0x8BB500: the nearest face above the axis' middle, the axis clipped to it;
-                               // failing that the GJK distance of the hull and the axis (0x8BC4D0, 0x8A1220)
+            // failing that the GJK distance of the hull and the axis (0x8BC4D0, 0x8A1220)
             const auto& hull = static_cast<const ShapeConvex&>(target);
             const V4 mid = (p0 + p1) / V4::splat(2.0f);
             u32 face;
@@ -143,7 +144,8 @@ void contactsCapsule(const Shape& target, V4 p0, V4 p1, f32 radius, const CastMo
         case Shape::TriMesh:  // 0x8C22E0
             contactsCapsuleMesh(static_cast<const ShapeMesh&>(target), p0, p1, radius, motion, out);
             return;
-        default: return;
+        default:
+            return;
     }
 }
 
@@ -164,8 +166,8 @@ void contactsBox(const Shape& target, const BoxCast& box, const CastMotion& moti
             return;
         }
         case Shape::Box: {  // 0x8BA730: the face of the target under the cast box's centre and the box's
-                            // silhouette edges against it; failing that the GJK distance of the two
-                            // (0x8BB890, 0x894C60)
+            // silhouette edges against it; failing that the GJK distance of the two
+            // (0x8BB890, 0x894C60)
             const Vec3 e = static_cast<const ShapeBox&>(target).halfExtents;
             const V4 he{e.x, e.y, e.z, 0.0f};
             const BoxFace face = boxFace(box.centre, he);
@@ -177,7 +179,7 @@ void contactsBox(const Shape& target, const BoxCast& box, const CastMotion& moti
             return;
         }
         case Shape::Convex: {  // 0x8BB0F0: the nearest face above the box's centre and the silhouette
-                               // edges against it; failing that the GJK distance (0x8BC010, 0x89C490)
+            // edges against it; failing that the GJK distance (0x8BC010, 0x89C490)
             const auto& hull = static_cast<const ShapeConvex&>(target);
             u32 face;
             if (!nearestFaceAbove(hull, box.centre, face)) return;
@@ -192,7 +194,8 @@ void contactsBox(const Shape& target, const BoxCast& box, const CastMotion& moti
         case Shape::TriMesh:  // 0x8C1A00
             contactsBoxMesh(static_cast<const ShapeMesh&>(target), box, motion, out);
             return;
-        default: return;  // (a heightfield, 0x8BD8D0, has no shape in the data)
+        default:
+            return;  // (a heightfield, 0x8BD8D0, has no shape in the data)
     }
 }
 

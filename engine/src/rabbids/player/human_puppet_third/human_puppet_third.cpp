@@ -113,12 +113,14 @@ void HumanPuppetThird::zd_Start() {
     // AfterAction_CB on the action kit (0x1000B2E0, id 0x2FFFF), the listener (+0x300) on event 0x2000
     g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
     g_ai_EngineInterface->zd_CallbackAdd(actions_.kit(), ai::kCallbackAfterApply, modifier, &callbackAfterAction);
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
+    if (g_LyNUserManagerInterface)
+        g_LyNUserManagerInterface->zd_UserAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
 }
 
 void HumanPuppetThird::callbackBeforeDestroy(ai::Model* puppet) {
     // 0x10074AB0: UserManager vt+0x10 on the puppet's listener (+0x300)
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&static_cast<HumanPuppetThird*>(puppet)->user_);
+    if (g_LyNUserManagerInterface)
+        g_LyNUserManagerInterface->zd_UserRemove(&static_cast<HumanPuppetThird*>(puppet)->user_);
 }
 
 void HumanPuppetThird::callbackAfterAction(ai::Model* puppet) {

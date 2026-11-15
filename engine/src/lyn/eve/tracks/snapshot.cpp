@@ -46,8 +46,8 @@ Rows scaleMatrix(const mth::TrMatrix& t) {
     Rows s{};
     for (int i = 0; i < 3; ++i)
         for (int j = 0; j < 3; ++j)
-            s[size_t(3 * i + j)] = (t.m[4 * i] * t.r[4 * j] + t.m[4 * i + 1] * t.r[4 * j + 1]) +
-                                   t.m[4 * i + 2] * t.r[4 * j + 2];
+            s[size_t(3 * i + j)] =
+                (t.m[4 * i] * t.r[4 * j] + t.m[4 * i + 1] * t.r[4 * j + 1]) + t.m[4 * i + 2] * t.r[4 * j + 2];
     return s;
 }
 
@@ -66,8 +66,8 @@ void rotationSet(mth::TrMatrix& t, const Rows& rotation) {
 // its axes the scale times its rotation (0x4B0D20) and sets its flag
 void scaleSet(mth::TrMatrix& t, const Rows& s) {
     auto near = [](f32 v, f32 to) { return std::fabs(v - to) < 0.0001f; };
-    if (near(s[0], 1) && near(s[4], 1) && near(s[8], 1) && near(s[1], 0) && near(s[2], 0) &&
-        near(s[3], 0) && near(s[5], 0) && near(s[6], 0) && near(s[7], 0)) {
+    if (near(s[0], 1) && near(s[4], 1) && near(s[8], 1) && near(s[1], 0) && near(s[2], 0) && near(s[3], 0) &&
+        near(s[5], 0) && near(s[6], 0) && near(s[7], 0)) {
         mth::dropScale(t);
         return;
     }
@@ -83,8 +83,7 @@ Rows rotationRows(const mth::TrMatrix& t) {
 
 Rows quatRows(mth::Quat q) {
     const core::Mat4 m = mth::quatMatrix(q);  // 0xBB5C90
-    return {m.at(0, 0), m.at(1, 0), m.at(2, 0), m.at(0, 1), m.at(1, 1), m.at(2, 1),
-            m.at(0, 2), m.at(1, 2), m.at(2, 2)};
+    return {m.at(0, 0), m.at(1, 0), m.at(2, 0), m.at(0, 1), m.at(1, 1), m.at(2, 1), m.at(0, 2), m.at(1, 2), m.at(2, 2)};
 }
 
 mth::Quat rowsQuat(const Rows& r) {  // 0xBB53F0
@@ -153,17 +152,26 @@ std::optional<mth::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues
         const f32 time = f32(k.frame) * delay;
         if (posFrom == none && (f & 4)) {
             posFrom = time;
-            if (!sampled) { sample(c); sampled = true; }
+            if (!sampled) {
+                sample(c);
+                sampled = true;
+            }
             posA = buffer.t;
         }
         if (rotFrom == none && (f & 8)) {
             rotFrom = time;
-            if (!sampled) { sample(c); sampled = true; }
+            if (!sampled) {
+                sample(c);
+                sampled = true;
+            }
             rotA = rowsQuat(rotationRows(buffer));
         }
         if (scaleFrom == none && (f & 0x10)) {
             scaleFrom = time;
-            if (!sampled) { sample(c); sampled = true; }
+            if (!sampled) {
+                sample(c);
+                sampled = true;
+            }
             scaleA = scaleMatrix(buffer);
         }
     }
@@ -177,17 +185,26 @@ std::optional<mth::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues
         const f32 time = f32(k.frame) * delay;
         if (posTo == none && (f & 4)) {
             posTo = time;
-            if (!sampled && posTo != posFrom) { sample(c); sampled = true; }
+            if (!sampled && posTo != posFrom) {
+                sample(c);
+                sampled = true;
+            }
             posB = buffer.t;
         }
         if (rotTo == none && (f & 8)) {
             rotTo = time;
-            if (!sampled && rotTo != rotFrom) { sample(c); sampled = true; }
+            if (!sampled && rotTo != rotFrom) {
+                sample(c);
+                sampled = true;
+            }
             rotB = rowsQuat(rotationRows(buffer));
         }
         if (scaleTo == none && (f & 0x10)) {
             scaleTo = time;
-            if (!sampled && scaleTo != scaleFrom) { sample(c); sampled = true; }
+            if (!sampled && scaleTo != scaleFrom) {
+                sample(c);
+                sampled = true;
+            }
             scaleB = scaleMatrix(buffer);
         }
     }
@@ -251,8 +268,8 @@ void SnapshotTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fr
     }
     auto source = [&](size_t c) -> std::optional<core::Mat4> {
         const size_t at = ref.cues[c].payload;
-        obj::GameObject* object = event.owner()->world().loadedObject(
-            file.trackList.keyAt(at, core::readU32(data.data() + at)));
+        obj::GameObject* object =
+            event.owner()->world().loadedObject(file.trackList.keyAt(at, core::readU32(data.data() + at)));
         if (!object) return std::nullopt;
         const u32 bone = core::readU32(data.data() + at + 4);
         core::Mat4 from = object->matrix;
@@ -264,8 +281,8 @@ void SnapshotTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fr
         return from;
     };
     const f32 cueTime = event.transport().state(track).cueTime;
-    if (const auto out = snapshotTransform(cues, source, cue, target->matrix, file.timeline.frameDelay, cueTime,
-                                           true)) {
+    if (const auto out =
+            snapshotTransform(cues, source, cue, target->matrix, file.timeline.frameDelay, cueTime, true)) {
         const core::Mat4 m = snapshotMatrix(*out);
         target->zd_MatrixSetM44(&m);
     }

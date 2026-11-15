@@ -136,7 +136,8 @@ void zd_BehaviourManager::displaceOne(zd_BehaviourRecord& n, zd_BehaviourRecord&
             else
                 n.flags |= zd_BehaviourRecord::kKill;  // the newcomer dies before entering
             break;
-        default: break;
+        default:
+            break;
     }
 }
 
@@ -146,11 +147,13 @@ void zd_BehaviourManager::displace(zd_BehaviourRecord& n) {
         for (zd_BehaviourRecord* o : *l) displaceOne(n, *o);
 }
 
-void zd_BehaviourManager::schedule(zd_BehaviourHandle& handle, std::unique_ptr<zd_Behaviour> behaviour, bool resumable) {
+void zd_BehaviourManager::schedule(zd_BehaviourHandle& handle, std::unique_ptr<zd_Behaviour> behaviour,
+                                   bool resumable) {
     // 0x1025D770 (the behaviour's vt+8: nothing)
     auto* r = new zd_BehaviourRecord;
     r->behaviour = std::move(behaviour);
-    r->flags = resumable ? (zd_BehaviourRecord::kPending | zd_BehaviourRecord::kResumable) : zd_BehaviourRecord::kPending;
+    r->flags =
+        resumable ? (zd_BehaviourRecord::kPending | zd_BehaviourRecord::kResumable) : zd_BehaviourRecord::kPending;
     displace(*r);
     pending_.push_back(r);
     handle.assign(r);

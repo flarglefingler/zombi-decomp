@@ -138,24 +138,32 @@ void DRCManager::appsInit() {
         const char* name;
     };
     static constexpr Made kMade[] = {
-        {kAllItems, 2, "dps_application_backpack_all_items"}, {kHack, 4, "dps_application_hack"},
-        {kMinimap, 7, "dps_application_minimap"},             {kBackpack, 2, "dps_application_backpack"},
-        {kScanner, 4, "dps_application_scanner"},             {kWeaponLevel, 2, "dps_application_weapon_level"},
-        {kElQuestItems, 2, "dps_quest_items"},                  {kCctv, 1, "dps_cctv"},
-        {kWorkbench, 1, "dps_workbench"},                     {kBackWorkbench, 1, "dps_back_workbench"},
-        {kTags, 1, "dps_tags_application"},                   {kDigicode, 1, "dps_digicode"},
-        {kMashing, 1, "dps_mashing_application"},             {kElMacroMap, 2, "dps_macro_map"},
-        {kMacroMapContent, 2, "dps_macro_map_content"},       {kMcNotebook, 2, "dps_mc_notebook"},
-        {kNotebookApp, 1, "dps_notebook_application"},        {kCharacterId, 2, "dps_character_id"},
-        {kTimeSurvived, 2, "dps_time_survived"},              {kJam, 2, "dps_jam"},
+        {kAllItems, 2, "dps_application_backpack_all_items"},
+        {kHack, 4, "dps_application_hack"},
+        {kMinimap, 7, "dps_application_minimap"},
+        {kBackpack, 2, "dps_application_backpack"},
+        {kScanner, 4, "dps_application_scanner"},
+        {kWeaponLevel, 2, "dps_application_weapon_level"},
+        {kElQuestItems, 2, "dps_quest_items"},
+        {kCctv, 1, "dps_cctv"},
+        {kWorkbench, 1, "dps_workbench"},
+        {kBackWorkbench, 1, "dps_back_workbench"},
+        {kTags, 1, "dps_tags_application"},
+        {kDigicode, 1, "dps_digicode"},
+        {kMashing, 1, "dps_mashing_application"},
+        {kElMacroMap, 2, "dps_macro_map"},
+        {kMacroMapContent, 2, "dps_macro_map_content"},
+        {kMcNotebook, 2, "dps_mc_notebook"},
+        {kNotebookApp, 1, "dps_notebook_application"},
+        {kCharacterId, 2, "dps_character_id"},
+        {kTimeSurvived, 2, "dps_time_survived"},
+        {kJam, 2, "dps_jam"},
     };
     for (const Made& m : kMade)
         elements_[m.at] = g_FIRe_FIRe_Interface ? g_FIRe_FIRe_Interface->zd_MovieElementCreate(m.player, m.name) : -1;
 }
 
-void DRCManager::applicationInputClear() {
-    touchClose_ = close_ = open_ = swipeLeft_ = swipeRight_ = false;
-}
+void DRCManager::applicationInputClear() { touchClose_ = close_ = open_ = swipeLeft_ = swipeRight_ = false; }
 
 void DRCManager::callElementsShow(bool shown, bool includeBack) {
     if (auto* fire = g_FIRe_FIRe_Interface) {
@@ -255,15 +263,32 @@ void DRCManager::entryFill(i32 type) {
     e.group = listed->group;
     if (e.group == 1) {
         switch (type) {
-            case 0xC: e.groupIndex = 1; break;
-            case 0x14: e.groupIndex = 2; break;
-            case 0x15: e.groupIndex = 3; break;
-            case 0x16: e.groupIndex = 4; break;
-            case 0x17: e.groupIndex = 5; break;
-            case 0x18: e.groupIndex = 6; break;
-            case 0x19: e.groupIndex = 7; break;
-            case 0x20: e.groupIndex = 8; break;
-            default: break;
+            case 0xC:
+                e.groupIndex = 1;
+                break;
+            case 0x14:
+                e.groupIndex = 2;
+                break;
+            case 0x15:
+                e.groupIndex = 3;
+                break;
+            case 0x16:
+                e.groupIndex = 4;
+                break;
+            case 0x17:
+                e.groupIndex = 5;
+                break;
+            case 0x18:
+                e.groupIndex = 6;
+                break;
+            case 0x19:
+                e.groupIndex = 7;
+                break;
+            case 0x20:
+                e.groupIndex = 8;
+                break;
+            default:
+                break;
         }
     }
     e.present = true;
@@ -279,15 +304,33 @@ void DRCManager::entryFill(i32 type) {
     // other "2"
     if (e.group != 1) return;
     switch (e.type) {
-        case 0xC: e.icon = "1"; break;
-        case 0x15: e.icon = "3"; break;
-        case 0x17: e.icon = "4"; break;
-        case 0x14: e.icon = "9"; break;
-        case 0x18: e.icon = "6"; break;
-        case 0x19: e.icon = "7"; break;
-        case 0x16: e.icon = "8"; break;
-        case 0x20: e.icon = "10"; break;
-        default: e.icon = "2"; break;
+        case 0xC:
+            e.icon = "1";
+            break;
+        case 0x15:
+            e.icon = "3";
+            break;
+        case 0x17:
+            e.icon = "4";
+            break;
+        case 0x14:
+            e.icon = "9";
+            break;
+        case 0x18:
+            e.icon = "6";
+            break;
+        case 0x19:
+            e.icon = "7";
+            break;
+        case 0x16:
+            e.icon = "8";
+            break;
+        case 0x20:
+            e.icon = "10";
+            break;
+        default:
+            e.icon = "2";
+            break;
     }
 }
 
@@ -435,8 +478,9 @@ void DRCManager::lootOpen(AI_InteractiveObjectCallback* container) {
 
 void DRCManager::lootClose(AI_InteractiveObjectCallback* container, bool fromExit) {
     // 0x102ACC70
-    zd_LootTrace(fromExit ? "loot close asked (the exit callback's use)"
-                          : container ? "loot close asked (with a container)" : "loot close asked (no container)");
+    zd_LootTrace(fromExit    ? "loot close asked (the exit callback's use)"
+                 : container ? "loot close asked (with a container)"
+                             : "loot close asked (no container)");
     close_ = true;
     if (!fromExit && container) container->closeByApp(player_);
 }

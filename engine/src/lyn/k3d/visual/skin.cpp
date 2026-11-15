@@ -56,8 +56,8 @@ std::vector<u8> boneMap(const Skin& skin, const std::vector<u32>& skeletonHashes
     return map;
 }
 
-void paletteBuild(const std::vector<u8>& map, const std::vector<core::Mat4>& invBind, const std::vector<core::Mat4>& owners,
-                  std::vector<f32>& out) {
+void paletteBuild(const std::vector<u8>& map, const std::vector<core::Mat4>& invBind,
+                  const std::vector<core::Mat4>& owners, std::vector<f32>& out) {
     // 0x5199A0 (two bones per loop in the exe, the same arithmetic): the matrices from the
     // buffers' second entry on (+0x40), at the map's byte. Built with -ffp-contract=off.
     out.assign(map.size() * 12, 0.0f);

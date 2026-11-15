@@ -31,16 +31,26 @@ void PlayableActor::weaponsReset() {
 u8 PlayableActor::serializerMask(u32 kind) {
     // 0x1009FB80 (its low byte is the mask: the other bytes of the dword it returns are the kind's own)
     switch (kind) {
-        case 0: return 0x00;
-        case 1: return 0x01;
-        case 2: return 0x03;
-        case 3: return 0x07;
-        case 4: return 0x0F;
-        case 5: return 0x1F;
-        case 6: return 0x3F;
-        case 7: return 0x7F;
-        case 8: return 0xFE;
-        default: return 0xFF;
+        case 0:
+            return 0x00;
+        case 1:
+            return 0x01;
+        case 2:
+            return 0x03;
+        case 3:
+            return 0x07;
+        case 4:
+            return 0x0F;
+        case 5:
+            return 0x1F;
+        case 6:
+            return 0x3F;
+        case 7:
+            return 0x7F;
+        case 8:
+            return 0xFE;
+        default:
+            return 0xFF;
     }
 }
 

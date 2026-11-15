@@ -56,17 +56,30 @@ f32 Curve::sampleNormalized(f32 x) const {
                 f32 u = (t - a.x) / (b.x - a.x);
                 f32 k = 0;
                 switch (a.type & 0xFFFF) {
-                    case 1: k = u; break;
-                    case 2: k = u * u; break;
-                    case 3: k = std::sin((a.param0 * 6.2831855f + 3.1415927f) * u + 4.712389f) * 0.5f + 0.5f; break;
-                    case 4: k = (int((a.param0 * 2.0f + 1.0f) * u + 0.5f) & 1) ? 1.0f : 0.0f; break;
+                    case 1:
+                        k = u;
+                        break;
+                    case 2:
+                        k = u * u;
+                        break;
+                    case 3:
+                        k = std::sin((a.param0 * 6.2831855f + 3.1415927f) * u + 4.712389f) * 0.5f + 0.5f;
+                        break;
+                    case 4:
+                        k = (int((a.param0 * 2.0f + 1.0f) * u + 0.5f) & 1) ? 1.0f : 0.0f;
+                        break;
                     case 5: {  // cubic Hermite with the sample's two tangents (0xB618F0), clamped to 0..1
                         const f32 dx = b.x - a.x;
                         const f32 m0 = dx * a.param0, m1 = dx * a.param1;
-                        const f32 h = ((u * (m0 + m1 + (a.y - b.y) * 2.0f) + ((b.y - a.y) * 3.0f - m0 * 2.0f - m1)) * u + m0) * u + a.y;
+                        const f32 h =
+                            ((u * (m0 + m1 + (a.y - b.y) * 2.0f) + ((b.y - a.y) * 3.0f - m0 * 2.0f - m1)) * u + m0) *
+                                u +
+                            a.y;
                         return std::clamp(h, 0.0f, 1.0f);
                     }
-                    default: k = 0; break;
+                    default:
+                        k = 0;
+                        break;
                 }
                 y = (b.y - a.y) * k + a.y;
                 if (!(flags & 8)) y = std::clamp(y, 0.0f, 1.0f);

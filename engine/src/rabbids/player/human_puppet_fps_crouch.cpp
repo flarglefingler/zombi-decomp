@@ -40,7 +40,8 @@ bool HumanPuppetFPS::headroomBlocked() {
     core::Vec3 b = head_.centre;
     ai.OBJ_VecLocalToGlobal(object, &b, &b);
     b = {b.x + p.x, p.y + b.y, p.z + b.z};
-    if (std::fabs(b.x - a.x) <= 1e-07f && std::fabs(b.y - a.y) <= 1e-07f && std::fabs(b.z - a.z) <= 1e-07f) return false;
+    if (std::fabs(b.x - a.x) <= 1e-07f && std::fabs(b.y - a.y) <= 1e-07f && std::fabs(b.z - a.z) <= 1e-07f)
+        return false;
     physics::Interface& physics = *g_physics_Interface;
     physics::zd_QueryParams* params = physics.zd_QueryParamsNew();
     physics::zd_SphereSweep* sweep = physics.zd_SphereSweepNew();
@@ -159,7 +160,8 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
             if (1.0f - k < 0.0f) k = 1.0f;
             f32 f = k < 0.0f ? 0.0f : k;
             if (1.0f - k < 0.0f) f = 1.0f;
-            const core::Vec3 v{-z.centre.x * f + z.centre.x, -z.centre.y * f + z.centre.y, (c - z.centre.z) * f + z.centre.z};
+            const core::Vec3 v{-z.centre.x * f + z.centre.x, -z.centre.y * f + z.centre.y,
+                               (c - z.centre.z) * f + z.centre.z};
             ai.DYN_ZDMLocalPosSet(dyn_, z.index, &v);
         };
         lerpDown(head_);

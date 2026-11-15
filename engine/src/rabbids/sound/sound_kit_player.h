@@ -45,8 +45,8 @@ public:
     // switch value (variable >= 0 and value >= 0) is set on the kit first. `owner`: the object the
     // sound follows (null: the kit's). `flags` go to SND_Play for an untracked list. Returns the
     // new instance, or the list's first when nothing started.
-    i32 play(zd_SoundInstanceList& list, i32 item, zd_OBJ* owner, i32 kitRank, bool force, i64 flags, i32 switchVariable,
-             i32 switchValue, u32 bank);
+    i32 play(zd_SoundInstanceList& list, i32 item, zd_OBJ* owner, i32 kitRank, bool force, i64 flags,
+             i32 switchVariable, i32 switchValue, u32 bank);
     // 0x1003A180: `item` played into the helper's own lists, the untracked one (+0xC) or the tracked
     // one (+0x20), with no switch value (variable and value −1) and bank 0 (a rabbids::Entity's
     // sounds: the doors')

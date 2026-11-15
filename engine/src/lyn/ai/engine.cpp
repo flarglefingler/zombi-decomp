@@ -11,8 +11,7 @@
 
 namespace ai {
 
-Engine::Engine(wor::Objects& objects, wor::WorldCallbacks& callbacks)
-    : objects_(objects), callbacks_(callbacks) {}
+Engine::Engine(wor::Objects& objects, wor::WorldCallbacks& callbacks) : objects_(objects), callbacks_(callbacks) {}
 
 const AIFunctionTable* Engine::zd_FunctionTableGet() { return &functionTable(); }
 
@@ -65,9 +64,7 @@ zd_OBJ* Engine::zd_KitObjectGet(u32 key) { return key ? objects_.kitObject(key) 
 
 zd_OBJ* Engine::zd_ScrObjectGet(u32 word) { return objects_.scrObject(word); }
 
-u32 Engine::zd_ScrObjectWordGet(zd_OBJ* object) {
-    return objects_.scrObjectWord(obj::GameObject::from(object));
-}
+u32 Engine::zd_ScrObjectWordGet(zd_OBJ* object) { return objects_.scrObjectWord(obj::GameObject::from(object)); }
 
 bool Engine::zd_ModelValuesRead(zd_MDF* aiModifier, ModelValuesFn read, void* context) {
     const auto* m = aiModifier ? dynamic_cast<const Modifier*>(obj::Modifier::from(aiModifier)) : nullptr;

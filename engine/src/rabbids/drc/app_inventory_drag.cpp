@@ -58,16 +58,26 @@ bool AppInventory::ammoOnto(i32 ammo, i32 weapon) {
     // 0xF), 103 the rifles (3, 0x54), 104 4, 106 0xB / 0xC, 107 0x13 / 0x14, 108 0xD, 109 0x11 /
     // 0x12, 110 10
     switch (ammo) {
-        case 0x65: return weapon == 1 || weapon == 0xE;
-        case 0x66: return weapon == 2 || weapon == 0x10 || weapon == 0xF;
-        case 0x67: return weapon == 3 || weapon == 0x54;
-        case 0x68: return weapon == 4;
-        case 0x6A: return weapon == 0xB || weapon == 0xC;
-        case 0x6B: return weapon == 0x13 || weapon == 0x14;
-        case 0x6C: return weapon == 0xD;
-        case 0x6D: return weapon == 0x11 || weapon == 0x12;
-        case 0x6E: return weapon == 10;
-        default: return false;
+        case 0x65:
+            return weapon == 1 || weapon == 0xE;
+        case 0x66:
+            return weapon == 2 || weapon == 0x10 || weapon == 0xF;
+        case 0x67:
+            return weapon == 3 || weapon == 0x54;
+        case 0x68:
+            return weapon == 4;
+        case 0x6A:
+            return weapon == 0xB || weapon == 0xC;
+        case 0x6B:
+            return weapon == 0x13 || weapon == 0x14;
+        case 0x6C:
+            return weapon == 0xD;
+        case 0x6D:
+            return weapon == 0x11 || weapon == 0x12;
+        case 0x6E:
+            return weapon == 10;
+        default:
+            return false;
     }
 }
 
@@ -324,7 +334,8 @@ bool AppInventory::dropElsewhere() {
         if (!fits(draggedItem_.type, draggedItem_.count)) {
             notice(6);
         } else {
-            const i32 placed = add(draggedItem_.type, core::Mat4::identity(), draggedItem_.count, draggedItem_.countMax);
+            const i32 placed =
+                add(draggedItem_.type, core::Mat4::identity(), draggedItem_.count, draggedItem_.countMax);
             if (inventory_) inventory_->itemInstance(draggedItem_.type, true);
             if (c) {
                 c->remove(dragged_);
@@ -420,7 +431,8 @@ bool AppInventory::dropElsewhere() {
     }
     // A press and a release less than 0.2 apart within 0.2 s of the press, on and not asked: the
     // loot entry selected (+0x868)
-    if (distance(touchAt_, dropAt_) < 0.2f && now() - pressTime_ < 0.2f && on_ && !(manager_ && manager_->askedIs(type_))) {
+    if (distance(touchAt_, dropAt_) < 0.2f && now() - pressTime_ < 0.2f && on_ &&
+        !(manager_ && manager_->askedIs(type_))) {
         tapped_ = true;
         lootSelection_ = dragged_;
     }
@@ -484,7 +496,8 @@ void AppInventory::dropOnSlot(bool asked) {
         return;
     }
     bool select = target_ == dragged_;
-    if (!select && target_ == equipped_ && !(100 < slots_[size_t(dragged_)].type && slots_[size_t(dragged_)].type < 0x6F))
+    if (!select && target_ == equipped_ &&
+        !(100 < slots_[size_t(dragged_)].type && slots_[size_t(dragged_)].type < 0x6F))
         select = true;  // onto the weapon in hand: only ammunition (0x101F85D0)
     if (!select && dragged_ != equipped_) {
         if (draggedItem_.type == 0x1F7 && target_ < nbSlot_ && 0x1D < dragged_) {
@@ -502,8 +515,10 @@ void AppInventory::dropOnSlot(bool asked) {
                     slots_[size_t(dragged_)].type = 0x1F6;
                 }
                 for (i32 i = 0; i < 4; i++) {
-                    if (hotkeys_[i] == target_) hotkeys_[i] = dragged_;
-                    else if (hotkeys_[i] == dragged_) hotkeys_[i] = target_;
+                    if (hotkeys_[i] == target_)
+                        hotkeys_[i] = dragged_;
+                    else if (hotkeys_[i] == dragged_)
+                        hotkeys_[i] = target_;
                 }
                 n = 4;
             }
@@ -684,8 +699,10 @@ void AppInventory::scrollDrag(bool ended) {
             // Released: the move's speed (+0x9BC the slots', +0x9C0 the loot's from +0x9B8: [I] what
             // reads them isn't traced), not grabbed
             const core::Vec3 s0 = in->touchScreenStart(), l = in->touchScreenLast();
-            if (scrollGrab_[1]) scrollSpeed_[0] = (l.x - s0.x) / (now() - scrollGrabTime_) * -1.0f;
-            else if (scrollGrab_[0]) scrollSpeed_[1] = (l.x - s0.x) / (now() - scrollLootTime_) * -1.0f;
+            if (scrollGrab_[1])
+                scrollSpeed_[0] = (l.x - s0.x) / (now() - scrollGrabTime_) * -1.0f;
+            else if (scrollGrab_[0])
+                scrollSpeed_[1] = (l.x - s0.x) / (now() - scrollLootTime_) * -1.0f;
             scrollGrab_[0] = scrollGrab_[1] = false;
         }
     }

@@ -27,7 +27,8 @@ struct BoxSegmentSupport {
         if (local.z < 0.0f) feature |= 0x1;
         if (local.y < 0.0f) feature |= 0x10;
         const u32 end = 0.0f < s ? 1u : 0u;
-        const V4 corner{feature & 0xF00 ? -he.x : he.x, feature & 0xF0 ? -he.y : he.y, feature & 0xF ? -he.z : he.z, 0.0f};
+        const V4 corner{feature & 0xF00 ? -he.x : he.x, feature & 0xF0 ? -he.y : he.y, feature & 0xF ? -he.z : he.z,
+                        0.0f};
         return {feature, end, box.apply(corner), segment[end]};
     }
 };

@@ -29,8 +29,7 @@ StringStruct menuText(i32 id) {
 
 InteractiveBed::InteractiveBed(const reflx::View& values)
     : callback_(std::make_unique<InteractiveCallback>(values.structField("m_interactiveCallback"))),
-      triggerTest_(values.structField("m_TriggerTest")),
-      resume_(values.structField("m_ResumeWogByMission")),
+      triggerTest_(values.structField("m_TriggerTest")), resume_(values.structField("m_ResumeWogByMission")),
       cineToActivate_(values.keyField("m_CineToActivate").value_or(0)) {}
 
 void InteractiveBed::zd_Reset() {

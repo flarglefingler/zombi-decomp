@@ -70,10 +70,17 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
         requestNoBlend_ = 1e-07f <= thirdToFirstTime_;
     }
     switch (request_) {
-        case 1: firstPersonSet(requestNoBlend_); break;
-        case 2: thirdPersonSet(request3_.camMode); break;
-        case 3: thirdPersonSet(request3_); break;
-        default: break;
+        case 1:
+            firstPersonSet(requestNoBlend_);
+            break;
+        case 2:
+            thirdPersonSet(request3_.camMode);
+            break;
+        case 3:
+            thirdPersonSet(request3_);
+            break;
+        default:
+            break;
     }
     request_ = 0;
     // The view in the puppet's frame (0x1005F560, 0x10012790): the first person's kept in +0x164;
@@ -144,12 +151,25 @@ void CAM_PlayableActorCamera::thirdPersonSet(i32 camMode) {
     f32 f = -1.0f;
     bool lag = false;
     switch (camMode) {
-        case 0: f = boneFocal_; lag = true; break;
-        case 1: f = lookToAimFocal_; break;
-        case 2: f = localFocal_; break;
-        case 3: f = globalFocal_; lag = true; break;
-        case 4: lag = true; break;
-        default: break;
+        case 0:
+            f = boneFocal_;
+            lag = true;
+            break;
+        case 1:
+            f = lookToAimFocal_;
+            break;
+        case 2:
+            f = localFocal_;
+            break;
+        case 3:
+            f = globalFocal_;
+            lag = true;
+            break;
+        case 4:
+            lag = true;
+            break;
+        default:
+            break;
     }
     if (lag) lag_[0] = lag_[1] = 0.0f;  // DAT_1039A3BC, DAT_1039A3C0
     thirdToFirstTime_ = thirdToFirstTime0_;
@@ -172,13 +192,26 @@ void CAM_PlayableActorCamera::thirdPersonSet(const zd_CamModeParams& q) {
     f32 f = q.focal;
     if (f < 0.0f) {
         switch (q.camMode) {
-            case 0: f = boneFocal_; break;
-            case 1: f = lookToAimFocal_; break;
-            case 2: f = localFocal_; break;
-            case 3: f = globalFocal_; break;
-            case 4: f = objectFocal_; break;
-            case 5: f = customFocal_; break;
-            default: break;
+            case 0:
+                f = boneFocal_;
+                break;
+            case 1:
+                f = lookToAimFocal_;
+                break;
+            case 2:
+                f = localFocal_;
+                break;
+            case 3:
+                f = globalFocal_;
+                break;
+            case 4:
+                f = objectFocal_;
+                break;
+            case 5:
+                f = customFocal_;
+                break;
+            default:
+                break;
         }
     }
     firstToThirdTime_ = q.firstToThirdTime < 0.0f ? firstToThirdTime0_ : q.firstToThirdTime;
@@ -186,13 +219,32 @@ void CAM_PlayableActorCamera::thirdPersonSet(const zd_CamModeParams& q) {
     camMode_ = q.camMode;
     bool lag = false;
     switch (q.camMode) {
-        case 0: boneOffset_ = q.offset; lag = true; break;
-        case 1: lookToAimOffset_ = q.offset; break;
-        case 2: localOffset_ = q.offset; localAngle_ = q.angle; break;
-        case 3: globalOffset_ = q.offset; globalAngle_ = q.angle; lag = true; break;
-        case 4: followed_ = q.object; lag = true; break;  // 0x1000B810 on +0x138
-        case 5: customSet(q); lag = true; break;
-        default: break;
+        case 0:
+            boneOffset_ = q.offset;
+            lag = true;
+            break;
+        case 1:
+            lookToAimOffset_ = q.offset;
+            break;
+        case 2:
+            localOffset_ = q.offset;
+            localAngle_ = q.angle;
+            break;
+        case 3:
+            globalOffset_ = q.offset;
+            globalAngle_ = q.angle;
+            lag = true;
+            break;
+        case 4:
+            followed_ = q.object;
+            lag = true;
+            break;  // 0x1000B810 on +0x138
+        case 5:
+            customSet(q);
+            lag = true;
+            break;
+        default:
+            break;
     }
     if (lag) lag_[0] = lag_[1] = 0.0f;
     blendStart(core::Mat4{}, firstToThirdTime_, f, firstToThirdCurve_);

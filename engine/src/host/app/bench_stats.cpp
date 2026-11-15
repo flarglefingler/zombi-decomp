@@ -171,7 +171,8 @@ void hook(uint32_t type, uintptr_t arg1, uintptr_t arg2, uintptr_t arg3, uintptr
     if (gLargeOn && pthread_getspecific(gGuard) == nullptr) {
         pthread_setspecific(gGuard, reinterpret_cast<void*>(1));
         if (dealloc) trackFree(arg2);
-        if (alloc && result && (alloc && dealloc ? arg3 : arg2) >= kLargeMin) trackAlloc(result, alloc && dealloc ? arg3 : arg2);
+        if (alloc && result && (alloc && dealloc ? arg3 : arg2) >= kLargeMin)
+            trackAlloc(result, alloc && dealloc ? arg3 : arg2);
         pthread_setspecific(gGuard, nullptr);
     }
     if (gSitesOn && main && alloc) {
@@ -225,7 +226,8 @@ ProcessStats processStats() {
         s.peakFootprintBytes = info.ri_lifetime_max_phys_footprint;
         mach_timebase_info_data_t timebase{};
         mach_timebase_info(&timebase);
-        s.ageSeconds = f64(mach_absolute_time() - info.ri_proc_start_abstime) * f64(timebase.numer) / f64(timebase.denom) * 1e-9;
+        s.ageSeconds =
+            f64(mach_absolute_time() - info.ri_proc_start_abstime) * f64(timebase.numer) / f64(timebase.denom) * 1e-9;
     }
     task_vm_info_data_t vm{};
     mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
@@ -253,7 +255,8 @@ std::vector<ThreadCpu> threadCpu() {
         char name[64] = {};
         if (pthread_t p = pthread_from_mach_thread_np(threads[i])) pthread_getname_np(p, name, sizeof(name));
         t.name = name[0] ? name : "thread " + std::to_string(i);
-        if (pthread_t p = pthread_from_mach_thread_np(threads[i]); p && pthread_main_np() && pthread_equal(p, pthread_self()))
+        if (pthread_t p = pthread_from_mach_thread_np(threads[i]);
+            p && pthread_main_np() && pthread_equal(p, pthread_self()))
             t.name = "main";
         out.push_back(std::move(t));
         mach_port_deallocate(mach_task_self(), threads[i]);
@@ -282,7 +285,8 @@ std::vector<std::string> largeSites(size_t count) {
     malloc_logger = nullptr;
     for (size_t i = 0; i < used.size() && i < count; ++i) {
         std::string line = std::to_string(used[i]->liveBytes) + " " + std::to_string(used[i]->liveBlocks);
-        for (size_t f = 0; f < kDepth && used[i]->frames[f]; ++f) line += (f ? " < " : " ") + symbolName(used[i]->frames[f]);
+        for (size_t f = 0; f < kDepth && used[i]->frames[f]; ++f)
+            line += (f ? " < " : " ") + symbolName(used[i]->frames[f]);
         lines.push_back(std::move(line));
     }
     malloc_logger = saved;
@@ -329,7 +333,8 @@ std::vector<std::string> allocSites(size_t count) {
     malloc_logger = nullptr;
     for (size_t i = 0; i < used.size() && i < count; ++i) {
         std::string line = std::to_string(used[i]->count) + " " + std::to_string(used[i]->bytes);
-        for (size_t f = 0; f < kDepth && used[i]->frames[f]; ++f) line += (f ? " < " : " ") + symbolName(used[i]->frames[f]);
+        for (size_t f = 0; f < kDepth && used[i]->frames[f]; ++f)
+            line += (f ? " < " : " ") + symbolName(used[i]->frames[f]);
         lines.push_back(std::move(line));
     }
     malloc_logger = saved;

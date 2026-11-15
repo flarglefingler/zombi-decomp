@@ -42,7 +42,7 @@ struct ShapeEntry {
 // The broadphase proxy (0x877EE0, 0x50 bytes)
 struct Proxy {
     Aabb aabb{{-3.4028235e38f, -3.4028235e38f, -3.4028235e38f}, {3.4028235e38f, 3.4028235e38f, 3.4028235e38f}};  // +4
-    u32 movedStep = 0;   // +0x1C: the step a static body last moved at
+    u32 movedStep = 0;  // +0x1C: the step a static body last moved at
     Entity* entity = nullptr;  // +0x20
     // +0x28 ... +0x44: the ORs of its shapes' query flags, groups, rules, local groups and rules
     u64 queryFlags = 0, group = 0, rules = 0;
@@ -162,7 +162,7 @@ public:
 protected:
     Transform transform_;  // +0x20
     std::vector<ShapeEntry> entries_;
-    bool ccd_ = false;     // +0x6C bit 0
+    bool ccd_ = false;  // +0x6C bit 0
 };
 
 }  // namespace mot

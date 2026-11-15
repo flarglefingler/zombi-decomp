@@ -31,7 +31,8 @@ void readBasicRabbids(res::Reader& r, MaterialLayer& l) {
     } else if (l.classFlags & 0x40) {
         l.alpha = AlphaMode::Mask;
     }
-    if (l.classVersion < 17) throw core::LoadError(core::format("BasicRabbids version %u not supported", l.classVersion));
+    if (l.classVersion < 17)
+        throw core::LoadError(core::format("BasicRabbids version %u not supported", l.classVersion));
     l.rgbaoMode = r.readU32();                                // +0x5C
     for (f32& v : l.rim) v = r.readF32();                     // +0xF0..+0xFC
     r.skip(20);                                               // +0x100 object (0x515A90): vec4, u32
@@ -194,7 +195,9 @@ bool readSplashRabbids(res::Reader& r, MaterialLayer& l) {
     l.classFlags = s.flags;
     // Blend mode 0 is tech_GBuffer (alpha-tested with flag 0x40); the others are forward
     // (USE_ALPHABLEND, 0x501F4E).
-    l.alpha = s.blendMode != 0 ? AlphaMode::Blend : (s.flags & SplashFlags::kAlphaTest) ? AlphaMode::Mask : AlphaMode::Opaque;
+    l.alpha = s.blendMode != 0                      ? AlphaMode::Blend
+              : (s.flags & SplashFlags::kAlphaTest) ? AlphaMode::Mask
+                                                    : AlphaMode::Opaque;
     return true;
 }
 
@@ -616,10 +619,24 @@ bool readPixelLit(res::Reader& r, MaterialLayer& l) {
 // layer of any other name makes zd_MTA_Load (0x54CAF0) stop: the factory (0xD9428C vt+0x14) returns
 // null for it. "BasicTransparent" is renamed to PixelLitTransparency before the lookup.
 bool registeredClass(const std::string& name) {
-    static const char* const kNames[] = {"SimpleSprite", "BasicOpaque", "SkyMat", "CrackDirt", "LDRBloom",
-                                         "PixelLitTransparency", "PostProcessMask", "Refraction", "SelfIllum",
-                                         "VertexLitTransparency", "SphericalBillboard", "AnimLayers", "CastShadowOnly",
-                                         "GPUSprite", "SmogRabbids", "Projector", "BasicRabbids", "SplashRabbids",
+    static const char* const kNames[] = {"SimpleSprite",
+                                         "BasicOpaque",
+                                         "SkyMat",
+                                         "CrackDirt",
+                                         "LDRBloom",
+                                         "PixelLitTransparency",
+                                         "PostProcessMask",
+                                         "Refraction",
+                                         "SelfIllum",
+                                         "VertexLitTransparency",
+                                         "SphericalBillboard",
+                                         "AnimLayers",
+                                         "CastShadowOnly",
+                                         "GPUSprite",
+                                         "SmogRabbids",
+                                         "Projector",
+                                         "BasicRabbids",
+                                         "SplashRabbids",
                                          "BasicTransparent"};
     return std::any_of(std::begin(kNames), std::end(kNames), [&](const char* n) { return name == n; });
 }
@@ -688,13 +705,19 @@ void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
     // gizmo's G is applied per draw (planarWorldGizmo).
     f32 ps[3] = {}, pt[3] = {};
     switch (mapper.axis & 0xF0) {
-        case 0x10: ps[0] = 1, pt[2] = 1; break;  // x, z
-        case 0x20: ps[0] = 1, pt[1] = 1; break;  // x, y
+        case 0x10:
+            ps[0] = 1, pt[2] = 1;
+            break;  // x, z
+        case 0x20:
+            ps[0] = 1, pt[1] = 1;
+            break;  // x, y
         case 0x30:                               // the diagonal plane
             ps[0] = 0.70710677f, ps[1] = -0.70710677f;
             pt[0] = 0.57735026f, pt[1] = -0.57735026f, pt[2] = 0.57735026f;
             break;
-        default: ps[1] = 1, pt[2] = 1; break;    // y, z
+        default:
+            ps[1] = 1, pt[2] = 1;
+            break;    // y, z
     }
     const f32 m[8] = {a * ps[0] + c * pt[0], a * ps[1] + c * pt[1], a * ps[2] + c * pt[2], e,
                       b * ps[0] + d * pt[0], b * ps[1] + d * pt[1], b * ps[2] + d * pt[2], f};
@@ -874,17 +897,25 @@ MaterialLayer::MaskDraw MaterialLayer::maskDraw(const PostProcessMask& p, bool a
 
 // 0x4F42C0: the bits of the view's mask state (view80+8) as one layer leaves them.
 u32 MaterialLayer::maskViewBits(const PostProcessMask& p, u32 bits, bool active) {
-    if (p.mode178 == 1) bits = (bits & ~2u) | 1u;
-    else if (p.mode178 == 2) bits = (bits & ~1u) | 2u;
-    if (p.mode174 == 1) bits = (bits & ~8u) | 4u;
-    else if (p.mode174 == 2) bits = (bits & ~4u) | 8u;
+    if (p.mode178 == 1)
+        bits = (bits & ~2u) | 1u;
+    else if (p.mode178 == 2)
+        bits = (bits & ~1u) | 2u;
+    if (p.mode174 == 1)
+        bits = (bits & ~8u) | 4u;
+    else if (p.mode174 == 2)
+        bits = (bits & ~4u) | 8u;
     if (!active) return bits;
     switch (p.mode17C) {
         case 1:
-        case 3: return (bits & ~0x20u) | 0x10u;
-        case 2: return (bits & ~0x50u) | 0x20u;
-        case 4: return (bits & ~0x20u) | 0x40u;
-        default: return bits;
+        case 3:
+            return (bits & ~0x20u) | 0x10u;
+        case 2:
+            return (bits & ~0x50u) | 0x20u;
+        case 4:
+            return (bits & ~0x20u) | 0x40u;
+        default:
+            return bits;
     }
 }
 

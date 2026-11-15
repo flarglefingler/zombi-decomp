@@ -75,7 +75,8 @@ bool QueryFilters::objectPasses(const obj::GameObject& object) const {
             case 0x100000:  // ... of classes a, b, c and d
                 if (has(f.d) && has(f.c) && has(f.b) && has(f.a)) return false;
                 break;
-            default: break;
+            default:
+                break;
         }
     }
     return true;
@@ -105,7 +106,8 @@ bool QueryFilters::modifierPasses(const obj::Modifier& m) const {
             case 0x90001:
                 if (u32(u16(m.id())) != f.a) return false;
                 break;
-            default: break;
+            default:
+                break;
         }
     }
     return true;

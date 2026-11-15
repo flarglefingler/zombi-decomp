@@ -39,7 +39,9 @@ core::Vec3 Camera::forward() const {
     return {std::cos(pitch) * std::cos(yaw), std::cos(pitch) * std::sin(yaw), std::sin(pitch)};
 }
 
-core::Vec3 Camera::right() const { return core::normalize(core::cross(forward(), hasAxes(*this) ? up : core::Vec3{0, 0, 1})); }
+core::Vec3 Camera::right() const {
+    return core::normalize(core::cross(forward(), hasAxes(*this) ? up : core::Vec3{0, 0, 1}));
+}
 
 core::Mat4 Camera::view() const {
     return core::Mat4::lookAt(position, position + forward(), hasAxes(*this) ? up : core::Vec3{0, 0, 1});
@@ -96,7 +98,8 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
         if (!first) continue;
         const core::Vec3 lo = first->render.boundsMin, hi = first->render.boundsMax;
         g.center = inst.transform.transformPoint((lo + hi) * 0.5f);
-        g.halfDiagonal = core::length(inst.transform.transformPoint(hi - lo) - inst.transform.transformPoint({0, 0, 0})) * 0.5f;
+        g.halfDiagonal =
+            core::length(inst.transform.transformPoint(hi - lo) - inst.transform.transformPoint({0, 0, 0})) * 0.5f;
         std::copy(inst.lod->distances, inst.lod->distances + 6, g.distances);
         for (int i = 0; i < 6; i++) g.levels[i] = inst.lodLevels[i].meshKey != 0;
         g.castsShadow = (inst.drawMask & 0x400000) != 0;
@@ -105,15 +108,17 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
         if (std::getenv("ZD_LIST_LODS")) {  // debug: every LOD set's instance
             std::string levels;
             for (int i = 0; i < 6; i++)
-                if (g.levels[i]) levels += core::format(" %d from %.1f (%s)", i, i ? g.distances[i] : 0.0f,
-                                                        assets.library().nameOf(inst.lodLevels[i].meshKey).c_str());
-            LOG_INFO("LOD %s (%s) at %.2f %.2f %.2f, half diagonal %.2f:%s", assets.library().nameOf(inst.objectKey).c_str(),
-                     assets.library().nameOf(inst.meshKey).c_str(), g.center.x, g.center.y, g.center.z, g.halfDiagonal,
-                     levels.c_str());
+                if (g.levels[i])
+                    levels += core::format(" %d from %.1f (%s)", i, i ? g.distances[i] : 0.0f,
+                                           assets.library().nameOf(inst.lodLevels[i].meshKey).c_str());
+            LOG_INFO("LOD %s (%s) at %.2f %.2f %.2f, half diagonal %.2f:%s",
+                     assets.library().nameOf(inst.objectKey).c_str(), assets.library().nameOf(inst.meshKey).c_str(),
+                     g.center.x, g.center.y, g.center.z, g.halfDiagonal, levels.c_str());
         }
         for (u8 i = 0; i < 6; i++) {
             const k3d::DrawInstance::LodLevel& level = inst.lodLevels[i];
-            if (level.meshKey) addInstance(inst, level.meshKey, level.partMaterials, level.partNoMaterial, id, i, assets);
+            if (level.meshKey)
+                addInstance(inst, level.meshKey, level.partMaterials, level.partNoMaterial, id, i, assets);
         }
     }
     const double drawMs = profileLoad ? loadMs() : 0;
@@ -129,29 +134,34 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
             const f32 dist = k3d::cullDistance(&mesh->render.volume, ip->transform, ip->farCullFactor);
             bands[dist < 25 ? 0 : dist < 100 ? 1 : dist < 400 ? 2 : dist < 1500 ? 3 : 4]++;
         }
-        LOG_INFO("renderer: instance view distances: %zu under 25 m, %zu under 100, %zu under 400, %zu under 1500, %zu more "
-                 "(%zu without a mesh)", bands[0], bands[1], bands[2], bands[3], bands[4], noVolume);
+        LOG_INFO(
+            "renderer: instance view distances: %zu under 25 m, %zu under 100, %zu under 400, %zu under 1500, %zu more "
+            "(%zu without a mesh)",
+            bands[0], bands[1], bands[2], bands[3], bands[4], noVolume);
     }
     sceneSectorLists = sectorLists.size();  // the visual items' lists go after (collectVisualItems)
     probeClouds = scene.probeClouds;
     for (const DrawItem& d : smogItems)
-        LOG_INFO("renderer: smog volume %s at %.1f %.1f %.1f, radius %.1f, mode %u, noise scale %.2f speed %.2f intensity %.2f",
-                 assets.library().nameOf(d.objectKey).c_str(), d.center.x, d.center.y, d.center.z, d.radius,
-                 d.material->smogMode, d.material->smogNoise[0], d.material->smogNoise[1], d.material->smogNoise[2]);
+        LOG_INFO(
+            "renderer: smog volume %s at %.1f %.1f %.1f, radius %.1f, mode %u, noise scale %.2f speed %.2f intensity %.2f",
+            assets.library().nameOf(d.objectKey).c_str(), d.center.x, d.center.y, d.center.z, d.radius,
+            d.material->smogMode, d.material->smogNoise[0], d.material->smogNoise[1], d.material->smogNoise[2]);
     setLights(scene, assets);
     const double lightMs = profileLoad ? loadMs() : 0;
     size_t sfxForwardDraws = 0;
     size_t litBasic = 0;
     for (const DrawItem& d : blend) {
-        if (d.material->sfx) sfxForwardDraws++;
-        else if (litForward(d)) litBasic++;
+        if (d.material->sfx)
+            sfxForwardDraws++;
+        else if (litForward(d))
+            litBasic++;
     }
     setViewSettings(scene, assets);
     const double settingsMs = profileLoad ? loadMs() : 0;
     setLensFlares(scene, assets);
     if (profileLoad)
-        LOG_INFO("ZD_LOAD_PROFILE renderer setScene: draws %.1f ms, lights %.1f, settings %.1f, flares %.1f",
-                 drawMs, lightMs - drawMs, settingsMs - lightMs, loadMs() - settingsMs);
+        LOG_INFO("ZD_LOAD_PROFILE renderer setScene: draws %.1f ms, lights %.1f, settings %.1f, flares %.1f", drawMs,
+                 lightMs - drawMs, settingsMs - lightMs, loadMs() - settingsMs);
     if (std::getenv("ZD_LIST_SHADOW_CASTERS")) {  // debug: the forward and SplashRabbids casters in each spot's frustum
         auto inFrustum = [](const core::Mat4& vp, core::Vec3 c) {
             const core::Vec3 p = vp.transformPoint(c);
@@ -165,9 +175,11 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
                              assets.library().nameOf(d.objectKey).c_str(), assets.library().nameOf(d.mtaKey).c_str(),
                              sj.position.x, sj.position.y, sj.position.z);
             };
-            for (const SfxCaster& c : shadowSfx) report(c.item, c.mode == 0 ? "SplashRabbids, own shader" : "SplashRabbids, mask");
+            for (const SfxCaster& c : shadowSfx)
+                report(c.item, c.mode == 0 ? "SplashRabbids, own shader" : "SplashRabbids, mask");
             for (const DrawItem& d : shadowSolid)
-                if (d.spotShadow == 2 && (d.material->sfx || d.material->alpha == k3d::AlphaMode::Blend)) report(d, "forward, solid");
+                if (d.spotShadow == 2 && (d.material->sfx || d.material->alpha == k3d::AlphaMode::Blend))
+                    report(d, "forward, solid");
             for (const DrawItem& d : shadowMasked)
                 if (d.material->alpha == k3d::AlphaMode::Blend) report(d, "forward, mask");
         }
@@ -187,14 +199,17 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     sweepScene = nullptr;
     sweepArmed = true;  // the earlier states' resources go some frames from now (sweepStep)
     sweepFrames = 0;
-    LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend "
-             "(%zu SplashRabbids, %zu lit BasicRabbids), %zu SplashRabbids G-buffer, %zu sky, %zu refraction, %zu LDR bloom; spot shadow "
-             "casters: %zu solid (%zu depth batch), %zu alpha-tested, %zu SplashRabbids with their own shader or a "
-             "mask; %zu instances of LOD sets with several levels",
-             meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), decals.size(), blend.size(),
-             sfxForwardDraws, litBasic, sfxOpaque.size(), skies.size(), refractionItems.size(), ldrBloomItems.size(), shadowSolid.size(),
-             size_t(std::count_if(shadowSolid.begin(), shadowSolid.end(), [](const DrawItem& d) { return d.spotShadow == 1; })),
-             shadowMasked.size(), shadowSfx.size(), lodGroups.size());
+    LOG_INFO(
+        "renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend "
+        "(%zu SplashRabbids, %zu lit BasicRabbids), %zu SplashRabbids G-buffer, %zu sky, %zu refraction, %zu LDR bloom; spot shadow "
+        "casters: %zu solid (%zu depth batch), %zu alpha-tested, %zu SplashRabbids with their own shader or a "
+        "mask; %zu instances of LOD sets with several levels",
+        meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), decals.size(), blend.size(),
+        sfxForwardDraws, litBasic, sfxOpaque.size(), skies.size(), refractionItems.size(), ldrBloomItems.size(),
+        shadowSolid.size(),
+        size_t(
+            std::count_if(shadowSolid.begin(), shadowSolid.end(), [](const DrawItem& d) { return d.spotShadow == 1; })),
+        shadowMasked.size(), shadowSfx.size(), lodGroups.size());
 }
 
 // The loader has the next scene ready before it commits its objects. Build only cache entries
@@ -213,8 +228,7 @@ bool Renderer::Impl::prepareSceneResources(const k3d::Scene& scene, k3d::Assets&
         warmSteps = 0;
         warmMaxStepMs = 0;
         std::unordered_set<u32> seenMeshes, seenLightmaps, seenMaterials;
-        auto gather = [&](u32 meshKey, const std::vector<u32>& materials,
-                          const std::vector<u8>& noMaterial) {
+        auto gather = [&](u32 meshKey, const std::vector<u32>& materials, const std::vector<u8>& noMaterial) {
             if (meshKey && seenMeshes.insert(meshKey).second) warmMeshes.push_back(meshKey);
             for (size_t i = 0; i < materials.size(); ++i)
                 if ((i >= noMaterial.size() || !noMaterial[i]) && materials[i] &&
@@ -259,18 +273,21 @@ bool Renderer::Impl::prepareSceneResources(const k3d::Scene& scene, k3d::Assets&
             // (a FIRe pipeline made here, not at the first draw that needs it: the HUD's, the first state's)
         } else {
             if (std::getenv("ZD_LOAD_PROFILE"))
-                LOG_INFO("ZD_LOAD_PROFILE renderer prewarm: %zu meshes, %zu lightmaps, %zu materials, "
-                         "%zu slices, max %.1f ms", warmMeshes.size(), warmLightmaps.size(), warmMaterials.size(),
-                         warmSteps + 1, std::max(warmMaxStepMs,
-                             std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count()));
+                LOG_INFO(
+                    "ZD_LOAD_PROFILE renderer prewarm: %zu meshes, %zu lightmaps, %zu materials, "
+                    "%zu slices, max %.1f ms",
+                    warmMeshes.size(), warmLightmaps.size(), warmMaterials.size(), warmSteps + 1,
+                    std::max(
+                        warmMaxStepMs,
+                        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count()));
             warmedScene = &scene;
             warmScene = nullptr;
             return true;
         }
     } while (withinBudget());
     ++warmSteps;
-    warmMaxStepMs = std::max(warmMaxStepMs,
-        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
+    warmMaxStepMs = std::max(
+        warmMaxStepMs, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
     return false;
 }
 
@@ -336,11 +353,13 @@ void Renderer::setTrailItems(const std::vector<k3d::TrailItem>& items) { impl_->
 void Renderer::setEffectItems(const std::vector<const k3d::EffectModifier*>& items) { impl_->runtimeEffects = items; }
 void Renderer::setEventVideoFrames(const std::vector<eve::EventVideoFrame>& frames) {
     impl_->eventVideoFrames = frames;
-    if (core::debugTraces().eve) LOG_INFO("EVE render: %zu video frame(s), %zu video texture(s)", frames.size(), impl_->videoTextures.size());
+    if (core::debugTraces().eve)
+        LOG_INFO("EVE render: %zu video frame(s), %zu video texture(s)", frames.size(), impl_->videoTextures.size());
     for (auto& [key, video] : impl_->videoTextures) video.eventFrame = nullptr;
     if (!impl_->assets) return;
     for (const auto& event : frames) {
-        if (core::debugTraces().eve) LOG_INFO("EVE render: target %08X frame %p full %d", event.textureKey, event.frame, event.fullScreen);
+        if (core::debugTraces().eve)
+            LOG_INFO("EVE render: target %08X frame %p full %d", event.textureKey, event.frame, event.fullScreen);
         if (!event.frame || !event.textureKey) continue;
         // 0x796900 replaces the GPU texture the scene material already samples.
         impl_->texture(event.textureKey, *impl_->assets);
@@ -350,7 +369,8 @@ void Renderer::setEventVideoFrames(const std::vector<eve::EventVideoFrame>& fram
             // Upload when assigned, including a capture with no later clock tick.
             impl_->uploadVideoPlanes(it->second, event.frame);
             it->second.dirty = true;
-        } else if (core::debugTraces().eve) LOG_WARN("EVE render: texture %08X is not an animated TEX", event.textureKey);
+        } else if (core::debugTraces().eve)
+            LOG_WARN("EVE render: texture %08X is not an animated TEX", event.textureKey);
     }
 }
 
@@ -374,11 +394,12 @@ void Renderer::Impl::setParticles(const vfx::ParticleWorld* world, k3d::Assets& 
             emitterGpu.emplace(&e, std::move(g));
         }
     }
-    LOG_INFO("renderer: %zu emitters, %zu particle material layers, %zu emitters with refraction layers", emitterGpu.size(),
-             layers, refractionEmitters);
+    LOG_INFO("renderer: %zu emitters, %zu particle material layers, %zu emitters with refraction layers",
+             emitterGpu.size(), layers, refractionEmitters);
 }
 
-FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h) {
+FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w,
+                                  u32 h) {
     // The game draws everything (the 3D view, the post chain, the cinematic bars, FIRe, STR) into a
     // viewport of the window at the screen ratio the gamecode set, 16:9 (0x48D2D0), and clears the
     // rest of the back buffer each frame (0x482BB0 -> 0x4828E0, K3D_ClearUncoveredScreenSet). In a
@@ -392,9 +413,11 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     const bool boxed = !viewport.covers(w, h) && viewport.width > 0 && viewport.height > 0;
     if (boxed) {
         if (!viewportTarget || viewportTarget.width != viewport.width || viewportTarget.height != viewport.height) {
-            MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
-                                                                                    width:viewport.width height:viewport.height
-                                                                                mipmapped:NO];
+            MTLTextureDescriptor* d =
+                [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+                                                                   width:viewport.width
+                                                                  height:viewport.height
+                                                               mipmapped:NO];
             d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
             d.storageMode = MTLStorageModePrivate;
             viewportTarget = [device newTextureWithDescriptor:d];
@@ -414,8 +437,11 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     MTLRenderPassDescriptor* frameOutput = output;
     if (std::fabs(displayGamma - 1.0f) > 1e-5f) {
         if (!gammaTarget || gammaTarget.width != w || gammaTarget.height != h) {
-            MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
-                                                                                    width:w height:h mipmapped:NO];
+            MTLTextureDescriptor* d =
+                [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+                                                                   width:w
+                                                                  height:h
+                                                               mipmapped:NO];
             d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
             d.storageMode = MTLStorageModePrivate;
             gammaTarget = [device newTextureWithDescriptor:d];
@@ -435,7 +461,10 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     if (profiler) profiler->beginFrame();
     FrameStats stats;
     ++shFrameStamp;
-    { core::perf::Scope scope(core::perf::RenderTargets); ensureTargets(w, h); }
+    {
+        core::perf::Scope scope(core::perf::RenderTargets);
+        ensureTargets(w, h);
+    }
     collectLightItems();  // the run-time objects' lights, after the scene's
     encodeView(cb, frameOutput, cam, w, h, false, stats);
     encodeFullScreenVideo(cb, frameOutput, w, h);
@@ -450,9 +479,9 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
         if (!tvViewCopy || tvViewCopy.width != frame.width || tvViewCopy.height != frame.height ||
             tvViewCopy.pixelFormat != frame.pixelFormat) {
             MTLTextureDescriptor* td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:frame.pixelFormat
-                                                                                         width:frame.width
-                                                                                        height:frame.height
-                                                                                     mipmapped:NO];
+                                                                                          width:frame.width
+                                                                                         height:frame.height
+                                                                                      mipmapped:NO];
             td.usage = MTLTextureUsageShaderRead;
             td.storageMode = MTLStorageModePrivate;
             tvViewCopy = [device newTextureWithDescriptor:td];
@@ -465,8 +494,10 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     if (debug.collision && ensureCollision()) encodeCollision(cb, frameOutput, cam, w, h);
     // ZD_SHOW_NAVMESH (debug.mm)
     if (debug.navMesh && ensureNavMesh()) encodeNavMesh(cb, frameOutput, cam, w, h);
-    { core::perf::Scope scope(core::perf::FireEncode);
-      if (!firePlayers.empty()) encodeFire(cb, frameOutput, w, h, firePlayers, kFullRect); }  // the HUD (fire.mm)
+    {
+        core::perf::Scope scope(core::perf::FireEncode);
+        if (!firePlayers.empty()) encodeFire(cb, frameOutput, w, h, firePlayers, kFullRect);
+    }  // the HUD (fire.mm)
     // 0x4802C0 -> 0x47F5E0 -> 0x48E550(1,...,0): 2D STR is queued before
     // the scene, but its batch flag 1 excludes it from 0x47FD00's early flush.
     // Draw after that function's post/FIRe passes, before the display gamma ramp.
@@ -522,7 +553,8 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
         id<MTLRenderCommandEncoder> e = beginPass(cb, compose, "display: viewport");
         {
             [e setRenderPipelineState:viewportPass];
-            [e setViewport:MTLViewport{f64(viewport.x), f64(viewport.y), f64(viewport.width), f64(viewport.height), 0, 1}];
+            [e setViewport:MTLViewport{f64(viewport.x), f64(viewport.y), f64(viewport.width), f64(viewport.height), 0,
+                                       1}];
             const u32 origin[2] = {viewport.x, viewport.y};
             [e setFragmentBytes:origin length:sizeof(origin) atIndex:0];
             [e setFragmentTexture:viewportTarget atIndex:0];
@@ -531,23 +563,29 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
         [e endEncoding];
     }
     if (overlay)  // the host's
-        overlay((__bridge void*)cb, (__bridge void*)windowOutput.colorAttachments[0].texture, windowWidth, windowHeight);
+        overlay((__bridge void*)cb, (__bridge void*)windowOutput.colorAttachments[0].texture, windowWidth,
+                windowHeight);
     if (debugOverlay)  // the developer features' text, over the console's
-        debugOverlay((__bridge void*)cb, (__bridge void*)windowOutput.colorAttachments[0].texture, windowWidth, windowHeight);
+        debugOverlay((__bridge void*)cb, (__bridge void*)windowOutput.colorAttachments[0].texture, windowWidth,
+                     windowHeight);
     if (profiler)
-        profiler->endFrame(cb, std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
+        profiler->endFrame(cb,
+                           std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
     return stats;
 }
 
-void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h,
-                                bool display, FrameStats& stats) {
+void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w,
+                                u32 h, bool display, FrameStats& stats) {
     const ViewSettings vs = settingsAt(cam.position);
     if (!display) tvBorder = vs.border;  // 0x480D30's settings, which 0x4B8F70 draws the border from
     std::copy(vs.precompGroups, vs.precompGroups + 4, precompFactors);  // 0x529FF0's, this view's
     if (!display) {
         // The run-time objects' visuals (the first-person body), with the camera's +0x120 (the
         // settings' camera block +0xDC) for their depth range
-        { core::perf::Scope scope(core::perf::VisualCollect); collectVisualItems(vs.camera.dc); }
+        {
+            core::perf::Scope scope(core::perf::VisualCollect);
+            collectVisualItems(vs.camera.dc);
+        }
         updateSpinningLights(globalTime);
         updateShadowLevels(cam.position);
         // The LOD sets' levels from this camera (0x537810); the spot shadow maps draw the casters' levels as
@@ -560,7 +598,10 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         // Moving casters (SplashRabbids with their clocks, the run-time objects' visuals) redraw every map every
         // frame in the original; here the maps they would draw something different into (updateShadowRedraws)
         updateShadowRedraws();
-        { core::perf::Scope scope(core::perf::Shadows); if (shadowsDirty) renderShadowMaps(cb, stats); }
+        {
+            core::perf::Scope scope(core::perf::Shadows);
+            if (shadowsDirty) renderShadowMaps(cb, stats);
+        }
         if (const char* path = std::getenv("ZD_SHADOW_HASH")) hashShadowMaps(cb, path);
     }
     // The camera's clip planes, every frame from the settings (0x4B5FB0 -> 0x4A0910): the far
@@ -583,7 +624,10 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     }
     // The environment lights this frame, capturing the cubes they lack (0x4B13C0, at the start of
     // the scene's render 0x47FD00)
-    { core::perf::Scope scope(core::perf::EnvCaptures); prepareEnvLights(cb, cam, w, h, vs, stats); }
+    {
+        core::perf::Scope scope(core::perf::EnvCaptures);
+        prepareEnvLights(cb, cam, w, h, vs, stats);
+    }
 
     // This frame's lights (the scene's and the run-time objects'), with this frame's environment maps
     std::vector<GpuLight> frameList = lights;
@@ -594,22 +638,28 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     depthCull = {std::min(vs.camera.objectDistance, clipFar - clipNear) * 1.05f, cam.position, cam.forward()};
     SceneRefraction refraction;
     FrameUniforms fu;
-    { core::perf::Scope scope(core::perf::SceneEncode);
-      fu = encodeScene(cb, cam, w, h, vs, frameList, false, stats, vp, &refraction); }
+    {
+        core::perf::Scope scope(core::perf::SceneEncode);
+        fu = encodeScene(cb, cam, w, h, vs, frameList, false, stats, vp, &refraction);
+    }
     depthCull.distance = 0;
-    { core::perf::Scope scope(core::perf::PostEncode);
-      encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats); }
+    {
+        core::perf::Scope scope(core::perf::PostEncode);
+        encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats);
+    }
 }
 
-void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Renderer::Display& d,
-                                       u32 w, u32 h, FrameStats& stats) {
+void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output,
+                                       const Renderer::Display& d, u32 w, u32 h, FrameStats& stats) {
     // [I] The exe draws the view into its viewport of the back buffer at the viewport's size; here it's
     // drawn at the window's size (the same aspect) into its own target, then into the rectangle with a
     // linear filter (docs/deviations.md T222). Its masks and render parameters are its own; the frame's
     // noise (frameIndex) and the LOD levels are left as the main view had them
     if (!displayTarget || displayTarget.width != w || displayTarget.height != h) {
         MTLTextureDescriptor* td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
-                                                                                     width:w height:h mipmapped:NO];
+                                                                                      width:w
+                                                                                     height:h
+                                                                                  mipmapped:NO];
         td.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
         td.storageMode = MTLStorageModePrivate;
         displayTarget = [device newTextureWithDescriptor:td];
@@ -681,9 +731,10 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> cb, MTLRenderPassDes
 // `capture`: an environment light's capture face (no debug views, the frame's noise left alone).
 // Returns the frame's constants, which the post chain reads too, and the refraction draws for it
 // in `refraction` when given.
-FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera& cam, u32 w, u32 h, const ViewSettings& vs,
-                                          const std::vector<GpuLight>& frameLightList, bool capture, FrameStats& stats,
-                                          core::Mat4& vp, SceneRefraction* refraction) {
+FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera& cam, u32 w, u32 h,
+                                          const ViewSettings& vs, const std::vector<GpuLight>& frameLightList,
+                                          bool capture, FrameStats& stats, core::Mat4& vp,
+                                          SceneRefraction* refraction) {
     FrameUniforms fu{};
     zReadRT = depthRT;  // until a draw with a depth range is drawn (encodeGBufferDepth)
     // Each view picks its own LOD levels (the collection calls the visuals' update), measured
@@ -700,7 +751,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     setPassViewProj(proj, cam.view());
     copyMatrix(vp, fu.viewProj);
     passInverseViewProj(fu.invViewProj);
-    fu.zBufferParam[0] = proj.at(2, 3);   // GBufferZRead's linear z (fGetLinearZ), from the projection
+    fu.zBufferParam[0] = proj.at(2, 3);  // GBufferZRead's linear z (fGetLinearZ), from the projection
     fu.zBufferParam[1] = -proj.at(2, 2);  // the draws were transformed with
     fu.cameraPos[0] = cam.position.x;
     fu.cameraPos[1] = cam.position.y;
@@ -730,9 +781,9 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         }
     }
     const std::vector<GpuLight>& drawnLights = lightsHidden ? sectorLights : frameLightList;
-    id<MTLBuffer> frameLights =
-        drawnLights.empty() ? lightBuffer
-                            : frameBuffers.take(device, shFrameStamp, drawnLights.data(), drawnLights.size() * sizeof(GpuLight));
+    id<MTLBuffer> frameLights = drawnLights.empty() ? lightBuffer
+                                                    : frameBuffers.take(device, shFrameStamp, drawnLights.data(),
+                                                                        drawnLights.size() * sizeof(GpuLight));
     if (frameLightList.size() > kMaxCulledLights) {
         LOG_ERROR("renderer: %zu lights, only the first %u are drawn", frameLightList.size(), kMaxCulledLights);
     }
@@ -851,8 +902,10 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     std::vector<vfx::ParticleVertex> particleQuads;
     std::vector<vfx::ParticleBatch> particleBatches;
     std::vector<ParticleDraw> particleDraws, particleOpaque, particleForward, particleRefraction;
-    id<MTLBuffer> particleVertices = buildParticles(cam, particleQuads, particleBatches, particleDraws, particleRefraction);
-    for (const ParticleDraw& p : particleDraws) (p.material->sfx->p.blendMode == 0 ? particleOpaque : particleForward).push_back(p);
+    id<MTLBuffer> particleVertices =
+        buildParticles(cam, particleQuads, particleBatches, particleDraws, particleRefraction);
+    for (const ParticleDraw& p : particleDraws)
+        (p.material->sfx->p.blendMode == 0 ? particleOpaque : particleForward).push_back(p);
     std::vector<TrailVertex> trailVerts;
     std::vector<TrailDraw> trailDraws;
     id<MTLBuffer> trailVertices = buildTrails(cam, trailVerts, trailDraws);
@@ -920,7 +973,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         if (d.system) {  // a mesh particle: its emitter's mesh item (0x490470), a child of its system's item (0x4DCAA0)
             const vfx::Emitter& emitter = d.system->emitters[d.emitterIndex];
             e.group = kMeshItem | (u64(reinterpret_cast<uintptr_t>(&emitter)) << 8) | d.meshItem;
-            e.zList = d.system->zList;                           // copied from the system's item (0x490850)
+            e.zList = d.system->zList;  // copied from the system's item (0x490850)
             e.centre = vfx::meshItemCentre(*d.system, emitter);  // its volume through its matrix (0x4D10D0)
         } else if (d.item) {
             e.group = kInstance | d.item;
@@ -974,11 +1027,13 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             std::stable_sort(items[g].begin(), items[g].end(),
                              [&](size_t a, size_t b) { return gEntries[a].sub < gEntries[b].sub; });
             const GEntry& first = gEntries[items[g].front()];
-            keys[g] = k3d::zd_RenderListKey(k3d::zd_RenderListDepth(first.centre, forward, translation, false, 0), first.zList);
+            keys[g] = k3d::zd_RenderListKey(k3d::zd_RenderListDepth(first.centre, forward, translation, false, 0),
+                                            first.zList);
         }
         std::vector<GEntry> sorted;
         sorted.reserve(gEntries.size());
-        static const bool collectionOrder = std::getenv("ZD_LIST_COLLECTION_ORDER") && std::strchr(std::getenv("ZD_LIST_COLLECTION_ORDER"), 'g');
+        static const bool collectionOrder =
+            std::getenv("ZD_LIST_COLLECTION_ORDER") && std::strchr(std::getenv("ZD_LIST_COLLECTION_ORDER"), 'g');
         if (!collectionOrder) {  // (the diagnostic keeps the draws as collected, this engine's old order)
             for (u32 g : k3d::zd_RenderListSort(keys))
                 for (size_t i : items[g]) sorted.push_back(gEntries[i]);
@@ -1042,7 +1097,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                 if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(gw), double(gh), 0, double(d.maxZ)}];
                 if (d.palette) {
                     state.vertexBuffer(d.mesh->blend, 0, kSkinBlendSlot);  // include/OpGeom.h kSkinBlendBuffer
-                    state.vertexBuffer(d.palette, 0, kSkinPaletteSlot);    // kSkinPaletteBuffer
+                    state.vertexBuffer(d.palette, 0, kSkinPaletteSlot);  // kSkinPaletteBuffer
                 }
                 drawIndexedCached(enc, d, stats);
                 if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(gw), double(gh), 0, 1}];
@@ -1174,8 +1229,11 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             [enc setFragmentBytes:&j length:sizeof(j) atIndex:2];
             [enc setFragmentTexture:shaftShapes[k] ? shaftShapes[k] : white atIndex:2];
             [enc setFragmentTexture:shaftMods[k] ? shaftMods[k] : white atIndex:3];
-            [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:shaftIndexCount indexType:MTLIndexTypeUInt32
-                           indexBuffer:shaftIndices indexBufferOffset:0];
+            [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle
+                            indexCount:shaftIndexCount
+                             indexType:MTLIndexTypeUInt32
+                           indexBuffer:shaftIndices
+                     indexBufferOffset:0];
             stats.drawCalls++;
         }
         [enc endEncoding];
@@ -1187,7 +1245,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             enc = beginPass(cb, bp, pass == 0 ? "shafts: blur H" : "shafts: blur V");
             [enc setRenderPipelineState:pass == 0 ? shaftBlurH : shaftBlurV];
             // 0x4C80D0 steps both passes by 1.5 / width (known-bugs.md #17)
-            const f32 step[2] = {pass == 0 ? 1.5f / f32(shaftRT.width) : 0.0f, pass == 0 ? 0.0f : 1.5f / f32(shaftRT.width)};
+            const f32 step[2] = {pass == 0 ? 1.5f / f32(shaftRT.width) : 0.0f,
+                                 pass == 0 ? 0.0f : 1.5f / f32(shaftRT.width)};
             [enc setFragmentBytes:step length:sizeof(step) atIndex:0];
             [enc setFragmentTexture:pass == 0 ? shaftRT : shaftTempRT atIndex:0];
             [enc setFragmentSamplerState:clampSampler atIndex:0];
@@ -1246,8 +1305,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                     su.c[5][c] = sky.haloColor[c];
                     su.c[7][c] = sky.colorBack[c];
                 }
-                for (int layer = 0; layer < 4; ++layer)
-                    std::copy_n(sky.layers[layer].color, 4, su.c[9 + 2 * layer]);
+                for (int layer = 0; layer < 4; ++layer) std::copy_n(sky.layers[layer].color, 4, su.c[9 + 2 * layer]);
             }
             su.flags[0] = m.skyFlags;
             [enc setVertexBuffer:d.mesh->vertices offset:0 atIndex:0];
@@ -1316,17 +1374,22 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     // Forward (the transparency list, 0x4809E0): alpha-blended BasicRabbids and SplashRabbids.
     if (!capture)
         for (const DrawItem& d : itemBlend)
-            logItemDraw(d, d.material->projector ? "forward Projector" : d.material->sfx ? "forward SplashRabbids" : "forward BasicRabbids",
+            logItemDraw(d,
+                        d.material->projector ? "forward Projector"
+                        : d.material->sfx     ? "forward SplashRabbids"
+                                              : "forward BasicRabbids",
                         frustum);
-    encodeForward(cb, fu, cam, frustum, frameLights, meshBlend, particleForward, particleVertices,
-                  trailDraws, trailVertices, effectDraws, effectVertices, spriteDraws, spriteVertices, stats);
+    encodeForward(cb, fu, cam, frustum, frameLights, meshBlend, particleForward, particleVertices, trailDraws,
+                  trailVertices, effectDraws, effectVertices, spriteDraws, spriteVertices, stats);
     if (refraction) *refraction = {std::move(meshRefraction), std::move(particleRefraction), particleVertices};
     return fu;
 }
 
 bool Renderer::Impl::renderToPng(const Camera& cam, u32 w, u32 h, const std::string& path, u32 frames) {
     MTLTextureDescriptor* cd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
-                                                                                  width:w height:h mipmapped:NO];
+                                                                                  width:w
+                                                                                 height:h
+                                                                              mipmapped:NO];
     cd.usage = MTLTextureUsageRenderTarget;
     cd.storageMode = MTLStorageModePrivate;
     id<MTLTexture> color = [device newTextureWithDescriptor:cd];
@@ -1345,9 +1408,15 @@ bool Renderer::Impl::renderToPng(const Camera& cam, u32 w, u32 h, const std::str
     encode(cb, pass, cam, w, h);
     id<MTLBuffer> readback = [device newBufferWithLength:size_t(w) * h * 4 options:MTLResourceStorageModeShared];
     id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
-    [blit copyFromTexture:color sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0)
-               sourceSize:MTLSizeMake(w, h, 1) toBuffer:readback destinationOffset:0
-      destinationBytesPerRow:w * 4 destinationBytesPerImage:size_t(w) * h * 4];
+    [blit copyFromTexture:color
+                     sourceSlice:0
+                     sourceLevel:0
+                    sourceOrigin:MTLOriginMake(0, 0, 0)
+                      sourceSize:MTLSizeMake(w, h, 1)
+                        toBuffer:readback
+               destinationOffset:0
+          destinationBytesPerRow:w * 4
+        destinationBytesPerImage:size_t(w) * h * 4];
     [blit endEncoding];
     [cb commit];
     [cb waitUntilCompleted];
@@ -1360,7 +1429,8 @@ bool Renderer::Impl::renderToPng(const Camera& cam, u32 w, u32 h, const std::str
         const f32* v = static_cast<const f32*>(flareVisibility.contents);
         for (size_t i = 0; i < flares.size(); i++) {
             const GpuLensFlare& g = flares[i];
-            const core::Vec3 edge{g.cube[1][0] - g.cube[0][0], g.cube[1][1] - g.cube[0][1], g.cube[1][2] - g.cube[0][2]};
+            const core::Vec3 edge{g.cube[1][0] - g.cube[0][0], g.cube[1][1] - g.cube[0][1],
+                                  g.cube[1][2] - g.cube[0][2]};
             LOG_INFO("flare %zu at %.1f %.1f %.1f: visibility %.3f, registered %d, seen %d, query cube %.2f m, "
                      "bounds %.1f %.1f %.1f .. %.1f %.1f %.1f",
                      i, g.position.x, g.position.y, g.position.z, v[i], int(g.registered),
@@ -1376,7 +1446,8 @@ bool Renderer::Impl::renderToPng(const Camera& cam, u32 w, u32 h, const std::str
         for (size_t i = 0; i < lodGroups.size(); i++) {
             const LodGroup& g = lodGroups[i];
             LOG_INFO("LOD %zu at %.1f %.1f %.1f: level %u (measure %.2f)", i, g.center.x, g.center.y, g.center.z,
-                     unsigned(g.current), std::max(core::length(g.center - cam.position) - g.halfDiagonal, 0.0f) * cam.fovY);
+                     unsigned(g.current),
+                     std::max(core::length(g.center - cam.position) - g.halfDiagonal, 0.0f) * cam.fovY);
         }
     }
     return writePng(path, readback.contents, w, h, false);
@@ -1384,10 +1455,13 @@ bool Renderer::Impl::renderToPng(const Camera& cam, u32 w, u32 h, const std::str
 
 // --path: one frame per camera, committed back to back like the live window (no wait between
 // frames, so they overlap on the GPU), each copied out to its own buffer.
-bool Renderer::Impl::renderSequenceToPngs(const std::vector<Camera>& cams, u32 w, u32 h, const std::vector<std::string>& paths,
+bool Renderer::Impl::renderSequenceToPngs(const std::vector<Camera>& cams, u32 w, u32 h,
+                                          const std::vector<std::string>& paths,
                                           const std::function<void(size_t)>& beforeFrame) {
     MTLTextureDescriptor* cd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
-                                                                                  width:w height:h mipmapped:NO];
+                                                                                  width:w
+                                                                                 height:h
+                                                                              mipmapped:NO];
     cd.usage = MTLTextureUsageRenderTarget;
     cd.storageMode = MTLStorageModePrivate;
     std::vector<id<MTLBuffer>> readbacks;
@@ -1404,9 +1478,15 @@ bool Renderer::Impl::renderSequenceToPngs(const std::vector<Camera>& cams, u32 w
         encode(cb, pass, cam, w, h);
         id<MTLBuffer> readback = [device newBufferWithLength:size_t(w) * h * 4 options:MTLResourceStorageModeShared];
         id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
-        [blit copyFromTexture:color sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0)
-                   sourceSize:MTLSizeMake(w, h, 1) toBuffer:readback destinationOffset:0
-          destinationBytesPerRow:w * 4 destinationBytesPerImage:size_t(w) * h * 4];
+        [blit copyFromTexture:color
+                         sourceSlice:0
+                         sourceLevel:0
+                        sourceOrigin:MTLOriginMake(0, 0, 0)
+                          sourceSize:MTLSizeMake(w, h, 1)
+                            toBuffer:readback
+                   destinationOffset:0
+              destinationBytesPerRow:w * 4
+            destinationBytesPerImage:size_t(w) * h * 4];
         [blit endEncoding];
         [cb commit];
         readbacks.push_back(readback);
@@ -1414,7 +1494,8 @@ bool Renderer::Impl::renderSequenceToPngs(const std::vector<Camera>& cams, u32 w
     }
     if (last) [last waitUntilCompleted];
     bool ok = true;
-    for (size_t i = 0; i < readbacks.size() && i < paths.size(); i++) ok &= writePng(paths[i], readbacks[i].contents, w, h, false);
+    for (size_t i = 0; i < readbacks.size() && i < paths.size(); i++)
+        ok &= writePng(paths[i], readbacks[i].contents, w, h, false);
     return ok;
 }
 
@@ -1423,25 +1504,33 @@ void Renderer::Impl::captureOutput(id<MTLCommandBuffer> cb, MTLRenderPassDescrip
     const u32 w = u32(color.width), h = u32(color.height);
     id<MTLBuffer> readback = [device newBufferWithLength:size_t(w) * h * 4 options:MTLResourceStorageModeShared];
     id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
-    [blit copyFromTexture:color sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0)
-               sourceSize:MTLSizeMake(w, h, 1) toBuffer:readback destinationOffset:0
-      destinationBytesPerRow:w * 4 destinationBytesPerImage:size_t(w) * h * 4];
+    [blit copyFromTexture:color
+                     sourceSlice:0
+                     sourceLevel:0
+                    sourceOrigin:MTLOriginMake(0, 0, 0)
+                      sourceSize:MTLSizeMake(w, h, 1)
+                        toBuffer:readback
+               destinationOffset:0
+          destinationBytesPerRow:w * 4
+        destinationBytesPerImage:size_t(w) * h * 4];
     [blit endEncoding];
     const std::string file = path;  // a copy: the block would capture the reference
     [cb addCompletedHandler:^(id<MTLCommandBuffer>) {
-        if (!writePng(file, readback.contents, w, h, false)) LOG_ERROR("capture: can't write %s", file.c_str());
+      if (!writePng(file, readback.contents, w, h, false)) LOG_ERROR("capture: can't write %s", file.c_str());
     }];
 }
 
 // PNG from 8-bit pixels: BGRA (the colour format) or RGBA.
 bool Renderer::Impl::writePng(const std::string& path, void* pixels, u32 w, u32 h, bool rgba) {
     CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
-    const CGBitmapInfo info = rgba ? CGBitmapInfo(kCGImageAlphaNoneSkipLast) | CGBitmapInfo(kCGBitmapByteOrder32Big)
-                                   : CGBitmapInfo(kCGImageAlphaNoneSkipFirst) | CGBitmapInfo(kCGBitmapByteOrder32Little);
+    const CGBitmapInfo info = rgba
+                                  ? CGBitmapInfo(kCGImageAlphaNoneSkipLast) | CGBitmapInfo(kCGBitmapByteOrder32Big)
+                                  : CGBitmapInfo(kCGImageAlphaNoneSkipFirst) | CGBitmapInfo(kCGBitmapByteOrder32Little);
     CGContextRef ctx = CGBitmapContextCreate(pixels, w, h, 8, w * 4, cs, info);
     CGImageRef img = CGBitmapContextCreateImage(ctx);
     NSURL* url = [NSURL fileURLWithPath:@(path.c_str())];
-    CGImageDestinationRef dest = CGImageDestinationCreateWithURL((__bridge CFURLRef)url, CFSTR("public.png"), 1, nullptr);
+    CGImageDestinationRef dest =
+        CGImageDestinationCreateWithURL((__bridge CFURLRef)url, CFSTR("public.png"), 1, nullptr);
     bool ok = dest != nullptr;
     if (dest) {
         CGImageDestinationAddImage(dest, img, nullptr);
@@ -1471,7 +1560,9 @@ void Renderer::setRuntimeParticles(const std::vector<vfx::ParticleItem>& items) 
 void Renderer::setTextureProjectors(const std::vector<k3d::TextureProjector>& projectors) {
     impl_->setTextureProjectors(projectors);
 }
-void Renderer::setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements) { impl_->setObjectPlacements(placements); }
+void Renderer::setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements) {
+    impl_->setObjectPlacements(placements);
+}
 void Renderer::setRenderParams(const k3d::RenderParamsManager::View& view) {
     impl_->renderParams = view;
     // 0x6A6940 consumes the source blocks' current settings, including MDF_Setf curves.
@@ -1531,7 +1622,9 @@ void Renderer::advance(f32 dt) { impl_->advance(dt); }
 
 const std::string& Renderer::sectorStatus() const { return impl_->sectorStatus; }
 
-void Renderer::setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets) { impl_->setParticles(world, assets); }
+void Renderer::setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets) {
+    impl_->setParticles(world, assets);
+}
 
 FrameStats Renderer::encode(void* commandBuffer, void* pass, const Camera& camera, u32 width, u32 height) {
     return impl_->encode((__bridge id<MTLCommandBuffer>)commandBuffer, (__bridge MTLRenderPassDescriptor*)pass, camera,
@@ -1547,7 +1640,8 @@ bool Renderer::renderToPng(const Camera& camera, u32 width, u32 height, const st
 }
 
 bool Renderer::renderSequenceToPngs(const std::vector<Camera>& cameras, u32 width, u32 height,
-                                    const std::vector<std::string>& paths, const std::function<void(size_t)>& beforeFrame) {
+                                    const std::vector<std::string>& paths,
+                                    const std::function<void(size_t)>& beforeFrame) {
     return impl_->renderSequenceToPngs(cameras, width, height, paths, beforeFrame);
 }
 

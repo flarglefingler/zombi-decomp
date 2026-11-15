@@ -15,9 +15,19 @@ namespace rabbids {
 namespace {
 // The machine's states (0x100EC890)
 enum : i32 {
-    kRoot = 4, kNoPad = 6, kLadder = 7, kLocked = 8, kForcedMove = 9, kFall = 0xA,
-    kExplore = 0xB, kIdle = 0xC, kIdleSlowing = 0xD,
-    kIdleStopped = 0xE, kWalk = 0xF, kRun = 0x10, kCrouchIn = 0x11,
+    kRoot = 4,
+    kNoPad = 6,
+    kLadder = 7,
+    kLocked = 8,
+    kForcedMove = 9,
+    kFall = 0xA,
+    kExplore = 0xB,
+    kIdle = 0xC,
+    kIdleSlowing = 0xD,
+    kIdleStopped = 0xE,
+    kWalk = 0xF,
+    kRun = 0x10,
+    kCrouchIn = 0x11,
 };
 // The explore's events (FUN_100144F0)
 enum : i32 { kEventWalk = 6, kEventRun = 7, kEventIdle = 8, kEventCrouchIn = 9 };
@@ -67,11 +77,9 @@ zd_PlayerController::zd_PlayerController(PlayableActor& actor) : actor_(actor) {
     // hand it back once the queue and behaviour 0x19 are both gone.
     machine_.transitionAdd(kExplore, kForcedMove, kTick, [this] { return actor_.zd_ForcedMovePending(); });
     machine_.transitionAdd(kForcedMove, kExplore, kTick,
-                          [this] { return !actor_.zd_ForcedMovePending() && !actor_.isRunning(0x19); });
+                           [this] { return !actor_.zd_ForcedMovePending() && !actor_.isRunning(0x19); });
     // 0x100ED9B0: start the fatal-fall fallback only when its behavior may run.
-    machine_.transitionAdd(kExplore, kFall, kTick, [this] {
-        return actor_.fatalFall() && actor_.canDo(0x29, false);
-    });
+    machine_.transitionAdd(kExplore, kFall, kTick, [this] { return actor_.fatalFall() && actor_.canDo(0x29, false); });
     // 0x100ED790: return once behavior 0x29 is no longer running.
     machine_.transitionAdd(kFall, kExplore, kTick, [this] { return !actor_.isRunning(0x29); });
     // 0x10014660: started (leaf 6, the first child of the root)

@@ -150,7 +150,8 @@ struct SegmentTest {
         f32 tolerance[3];
         for (int k = 0; k < 3; k++) tolerance[k] = reach[k] * 0.0001f + h[k];
         // (m x half) against (T.yzx * R.zxy + T.zxy * R.yzx)
-        const f32 cross[3] = {half[2] * m[1] - half[1] * m[2], half[0] * m[2] - half[2] * m[0], half[1] * m[0] - half[0] * m[1]};
+        const f32 cross[3] = {half[2] * m[1] - half[1] * m[2], half[0] * m[2] - half[2] * m[0],
+                              half[1] * m[0] - half[0] * m[1]};
         for (int k = 0; k < 3; k++) {
             const int a = (k + 1) % 3, b = (k + 2) % 3;
             const f32 sum = tolerance[a] * reach[b] + tolerance[b] * reach[a];

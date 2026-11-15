@@ -10,7 +10,8 @@
 
 namespace fire {
 
-bool setElementProperty(MovieClip& root, const std::string& path, const std::string& property, const std::string& value) {
+bool setElementProperty(MovieClip& root, const std::string& path, const std::string& property,
+                        const std::string& value) {
     DisplayObject* obj = root.find(path);
     if (!obj) return false;
     const f64 v = std::strtod(value.c_str(), nullptr);
@@ -52,10 +53,10 @@ bool setElementProperty(MovieClip& root, const std::string& path, const std::str
         }
         // the script properties hud.common.TextW's alignment sets (stage 3 runs them)
         if (property == "autosize") {
-            const TextField::AutoSize a = value == "left" || value == "true"   ? TextField::kLeft
-                                          : value == "center"                  ? TextField::kCenter
-                                          : value == "right"                   ? TextField::kRight
-                                                                               : TextField::kNone;
+            const TextField::AutoSize a = value == "left" || value == "true" ? TextField::kLeft
+                                          : value == "center"                ? TextField::kCenter
+                                          : value == "right"                 ? TextField::kRight
+                                                                             : TextField::kNone;
             field->setAutoSize(a);
             return true;
         }

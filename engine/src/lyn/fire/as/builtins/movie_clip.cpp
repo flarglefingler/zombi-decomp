@@ -53,7 +53,8 @@ DisplayObject* displayOf(const Value& v) {
 
 // A clip a script made: named, at its depth, then its first frame, the init object and its
 // class's constructor at once
-MovieClip* attach(Runtime& rt, MovieClip& parent, std::unique_ptr<DisplayObject> obj, const std::string& name, i32 depth, Object* init) {
+MovieClip* attach(Runtime& rt, MovieClip& parent, std::unique_ptr<DisplayObject> obj, const std::string& name,
+                  i32 depth, Object* init) {
     obj->setName(name);
     obj->setPlacedByScript(true);
     DisplayObject* d = parent.addChild(std::move(obj), depth);
@@ -216,16 +217,13 @@ void installMovieClipClass(Runtime& rt, Object* global) {
             return Value(static_cast<Object*>(rt.objectFor(clip)));
         return Value(static_cast<Object*>(rt.objectFor(*child)));
     });
-    clipMethod(rt, proto, "getSWFVersion", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
-        return Value(i32(clip.movie().version()));
-    });
+    clipMethod(rt, proto, "getSWFVersion",
+               [](Runtime& rt, MovieClip& clip, Args args) -> Value { return Value(i32(clip.movie().version())); });
     // [I] the movie's size for both: a FIRe movie is in memory whole
-    clipMethod(rt, proto, "getBytesLoaded", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
-        return Value(f64(clip.movie().byteSize()));
-    });
-    clipMethod(rt, proto, "getBytesTotal", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
-        return Value(f64(clip.movie().byteSize()));
-    });
+    clipMethod(rt, proto, "getBytesLoaded",
+               [](Runtime& rt, MovieClip& clip, Args args) -> Value { return Value(f64(clip.movie().byteSize())); });
+    clipMethod(rt, proto, "getBytesTotal",
+               [](Runtime& rt, MovieClip& clip, Args args) -> Value { return Value(f64(clip.movie().byteSize())); });
     clipMethod(rt, proto, "attachMovie", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
         if (args.size() < 3) return Value();
         const std::string symbol = rt.toString(args[0]), name = rt.toString(args[1]);
@@ -307,9 +305,9 @@ void installMovieClipClass(Runtime& rt, Object* global) {
     for (const char* name : {"startDrag", "stopDrag", "attachAudio", "attachVideo"})
         rt.defineMethod(proto, name, [](Runtime&, const Value&, Args) -> Value { return Value(); });
     // what no movie calls
-    for (const char* name : {"localToGlobal", "globalToLocal", "hitTest", "getBounds", "attachBitmap", "beginFill", "beginGradientFill",
-                             "moveTo", "lineTo", "curveTo", "lineStyle", "endFill", "clear", "createTextField", "getURL",
-                             "loadMovie", "unloadMovie", "loadVariables"}) {
+    for (const char* name : {"localToGlobal", "globalToLocal", "hitTest", "getBounds", "attachBitmap", "beginFill",
+                             "beginGradientFill", "moveTo", "lineTo", "curveTo", "lineStyle", "endFill", "clear",
+                             "createTextField", "getURL", "loadMovie", "unloadMovie", "loadVariables"}) {
         const std::string n = name;
         rt.defineMethod(proto, name, [n](Runtime& rt, const Value&, Args) -> Value {
             rt.error("MovieClip.%s isn't implemented", n.c_str());

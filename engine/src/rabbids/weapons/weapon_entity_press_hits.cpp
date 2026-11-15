@@ -68,7 +68,8 @@ void Weapon_Entity::dispersion(core::Vec3 point, core::Vec3& dir, core::Vec3 up)
     // `dir` by a draw × 2π
 #pragma clang fp contract(off)
     (void)point;
-    const f32 k = precisionAutomatic_ ? g_AIFunctionTable->MTH_FloatCurve(precisionAutomatic_, automaticPrecisionX_) : 1.0f;
+    const f32 k =
+        precisionAutomatic_ ? g_AIFunctionTable->MTH_FloatCurve(precisionAutomatic_, automaticPrecisionX_) : 1.0f;
     openingAngle_ = (moving_ ? openingAngleMove_ : openingAngleIdle_) * k;
     const core::Vec3 first = dir;
     const f32 a = openingAngle_ * 0.017453292f;
@@ -160,8 +161,8 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
         if (count < 1) {
             // A miss: a record {0xFF, 100 m along d, up, order 1} for the first hit entry without an
             // entity, or a new one
-            const zd_HitEnvironment miss{0xFF, {o.x + d.x * kMissLength, o.y + d.y * kMissLength, o.z + d.z * kMissLength},
-                                         kUp, 1};
+            const zd_HitEnvironment miss{
+                0xFF, {o.x + d.x * kMissLength, o.y + d.y * kMissLength, o.z + d.z * kMissLength}, kUp, 1};
             bool done = false;
             for (zd_WeaponHit& h : hits)
                 if (!h.entity.get()) {  // 0x1025C190

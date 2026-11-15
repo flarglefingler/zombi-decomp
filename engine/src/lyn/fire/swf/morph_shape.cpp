@@ -163,8 +163,10 @@ Shape MorphShape::at(u16 ratio) const {
     Shape s;
     s.id = id;
     s.version = 3;
-    s.bounds = {i32(lerp(f32(startBounds.xMin), f32(endBounds.xMin), t)), i32(lerp(f32(startBounds.xMax), f32(endBounds.xMax), t)),
-                i32(lerp(f32(startBounds.yMin), f32(endBounds.yMin), t)), i32(lerp(f32(startBounds.yMax), f32(endBounds.yMax), t))};
+    s.bounds = {i32(lerp(f32(startBounds.xMin), f32(endBounds.xMin), t)),
+                i32(lerp(f32(startBounds.xMax), f32(endBounds.xMax), t)),
+                i32(lerp(f32(startBounds.yMin), f32(endBounds.yMin), t)),
+                i32(lerp(f32(startBounds.yMax), f32(endBounds.yMax), t))};
     for (const MorphFillStyle& mf : fills) {
         FillStyle f;
         f.type = mf.type;

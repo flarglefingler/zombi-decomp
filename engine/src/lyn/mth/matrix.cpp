@@ -162,7 +162,8 @@ void mul3x3(core::Mat4& out, const core::Mat4& a, const core::Mat4& b) {
     // 0x4B0D20 (a and b may be out: the result is formed first)
     f32 r[9];
     for (int i = 0; i < 3; i++)
-        for (int j = 0; j < 3; j++) r[3 * i + j] = (a.m[4 * i] * b.m[j] + a.m[4 * i + 1] * b.m[4 + j]) + a.m[4 * i + 2] * b.m[8 + j];
+        for (int j = 0; j < 3; j++)
+            r[3 * i + j] = (a.m[4 * i] * b.m[j] + a.m[4 * i + 1] * b.m[4 + j]) + a.m[4 * i + 2] * b.m[8 + j];
     for (int i = 0; i < 3; i++)
         for (int j = 0; j < 3; j++) out.m[4 * i + j] = r[3 * i + j];
 }

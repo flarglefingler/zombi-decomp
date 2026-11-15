@@ -81,7 +81,8 @@ HumanPuppetFPS::~HumanPuppetFPS() {
 
 void HumanPuppetFPS::zd_Start() {
     // 0x1007B520: the listener (+0x300) on event 0x2000 (LyNUserManagerInterface vt+0xC)
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
+    if (g_LyNUserManagerInterface)
+        g_LyNUserManagerInterface->zd_UserAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
 }
 
 void HumanPuppetFPS::objectPassEnd() {
@@ -451,7 +452,8 @@ void HumanPuppetFPS::ik(f32 dt) {
 
     // FUN_10078E90: while running, the upper body rolls into turns, about Spine2's forward axis
     f32 target = 0;
-    if (gait_ == 1) target = (yawSpeed_ < 0.0f ? -1.0f : 1.0f) * evalCurve(runRollCurve_, std::fabs(yawSpeed_), 0.0f) * -1.0f;
+    if (gait_ == 1)
+        target = (yawSpeed_ < 0.0f ? -1.0f : 1.0f) * evalCurve(runRollCurve_, std::fabs(yawSpeed_), 0.0f) * -1.0f;
     const f32 maxY = runRollCurve_ ? ai.MTH_FloatCurveMaxYGet(runRollCurve_) : 0.0f;
     roll_ = moveToward(roll_, target, (maxY * dt) / runRollDelay_);
     if (roll_ != 0.0f) {

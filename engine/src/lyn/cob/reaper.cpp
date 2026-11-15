@@ -39,8 +39,8 @@ bool edgeRay(Vec3 edge, Vec3 start, Vec3 dir, f32& s, f32& dist) {
 // origin, the walk direction is whichever of dirA / dirB lies more in the plane, pushed into it
 // along the other; returns the edge it leaves through (info 0 AB, 1 AC, 2 BC) with pA / pB set to
 // that edge's ends and t the position along it. The edge the walk came in through isn't tested.
-bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3& pB, Vec3& pC, u16 enter0,
-          u16 enter1, f32& t, u32& info, u8 iter) {
+bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3& pB, Vec3& pC, u16 enter0, u16 enter1,
+          f32& t, u32& info, u8 iter) {
     info = 0;
     const Vec3 a = pA, b = pB, c = pC;
     const Vec3 ab = b - a, ac = c - a;

@@ -217,8 +217,10 @@ Light parseLight(const res::Resource& resource) {
                 l.sunVolumeMax = readVec3(r);  // t_SunVolumMax (+0x1C)
             }
             l.sunThresholdFarCulling = 7.0f;
-            if (l.version >= 0xD) l.sunThresholdFarCulling = r.readF32();  // f_ThresholdFarCulling (+0xC)
-            else if (l.version >= 0xC) r.readF32();                       // read, then 7 below version 0xD
+            if (l.version >= 0xD)
+                l.sunThresholdFarCulling = r.readF32();  // f_ThresholdFarCulling (+0xC)
+            else if (l.version >= 0xC)
+                r.readF32();                       // read, then 7 below version 0xD
             if (l.version >= 0x18) {
                 for (f32& v : l.sunBiasBase) v = r.readF32();      // f_ShwBiasBaseVP (+0x28)
                 for (f32& v : l.sunBiasSlope) v = r.readF32();     // f_ShwBiasSlopeVP (+0x38)
@@ -245,8 +247,10 @@ Light parseLight(const res::Resource& resource) {
         readInfluence(r, l);
     }
     if (l.version < 0x15) {
-        if (type >= 6 && type <= 8) l.flags &= ~0x2000000u;
-        else l.flags |= 0x2000000;
+        if (type >= 6 && type <= 8)
+            l.flags &= ~0x2000000u;
+        else
+            l.flags |= 0x2000000;
     }
     if (l.version < 0x17) l.flags &= ~0x4000000u;
     if (r.remaining() != 0) throw core::LoadError(core::format("%zu bytes left after the light", r.remaining()));
@@ -283,8 +287,8 @@ bool ProbeCloud::sample(core::Vec3 p, f32 out[16]) const {
         const auto& t = tetras[ti];
         if (!weigh(t, w)) continue;
         for (int j = 0; j < 16; j++)
-            out[j] = probes[t[0]].sh[j] * w[0] + probes[t[1]].sh[j] * w[1] +
-                     probes[t[2]].sh[j] * w[2] + probes[t[3]].sh[j] * w[3];
+            out[j] = probes[t[0]].sh[j] * w[0] + probes[t[1]].sh[j] * w[1] + probes[t[2]].sh[j] * w[2] +
+                     probes[t[3]].sh[j] * w[3];
         return true;
     }
     return false;

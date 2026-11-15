@@ -80,7 +80,8 @@ public:
     void zd_Teardown();
     skl::Modifier* zd_TableSkeleton() const override { return skeleton_; }  // +0x3C
     // Tools: each link's bone hash, id and object, in the map's order (the headless mode's survivor look)
-    template <class F> void zd_LinksVisit(F&& f) const {
+    template <class F>
+    void zd_LinksVisit(F&& f) const {
         for (const auto& l : links_) f(l.channel, l.id, *l.object);
     }
 

@@ -43,8 +43,8 @@ Manager::Manager(const big::Library& library, const ManagerFile& file, const std
         const MovieSlot& m = movies_[p.movie];
         if (!m.movie || m.key != e.movieKey) continue;
         const u16 index = p.index;
-        p.player = std::make_unique<Player>(m.movie, library, language, true,
-                                           std::function<void(as::Runtime&)>{}, engineClock);
+        p.player = std::make_unique<Player>(m.movie, library, language, true, std::function<void(as::Runtime&)>{},
+                                            engineClock);
         p.player->setFlags(e.a);
         p.player->setFsCommand2Handler([this, index](const std::string&, const std::vector<std::string>& args) {
             if (fsCommandSink_) fsCommandSink_(index, args);
@@ -58,7 +58,8 @@ void Manager::advance(f32 dt) {
     // 0x62A9A0 (unless the manager's +0x1B0 is set [I: never here])
     for (PlayerSlot& p : players_) {
         const MovieSlot* m = movieOf(p);
-        if (!p.player || !(p.flags & kActive) || !m || (m->flags & (kMovieRuns | kMovieLoaded)) != (kMovieRuns | kMovieLoaded))
+        if (!p.player || !(p.flags & kActive) || !m ||
+            (m->flags & (kMovieRuns | kMovieLoaded)) != (kMovieRuns | kMovieLoaded))
             continue;
         // 0x628990: a screen-space player takes the dt of every update ([I] a world one, which
         // sums it until its viewport's turn, isn't in the .fir)
@@ -80,8 +81,10 @@ void Manager::feedPointer(const PointerInput& in) {
         const i32 x = i32(in.x * f32(w)), y = i32(in.y * f32(h));
         if (!(x < w && y < h && x > 0 && y > 0)) continue;
         if (in.moved) p.player->pointerEvent(Player::PointerEvent::Move, x, y);
-        if (in.pressed) p.player->pointerEvent(Player::PointerEvent::Press, x, y);
-        else if (in.released) p.player->pointerEvent(Player::PointerEvent::Release, x, y);
+        if (in.pressed)
+            p.player->pointerEvent(Player::PointerEvent::Press, x, y);
+        else if (in.released)
+            p.player->pointerEvent(Player::PointerEvent::Release, x, y);
     }
 }
 

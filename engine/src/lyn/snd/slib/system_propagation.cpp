@@ -76,8 +76,10 @@ void System::propagationUpdate(f32 dt) {
     listener.z += propagation_.config().listenerHeight;
     // The probes that step: those without a leader step themselves, those with one are moved by it
     for (Propagation::Probe* p : probes_) {
-        if (!p->leader) propagation_.step(*p, listener, dt, leaders_);
-        else propagation_.follow(*p, *p->leader, dt);
+        if (!p->leader)
+            propagation_.step(*p, listener, dt, leaders_);
+        else
+            propagation_.follow(*p, *p->leader, dt);
     }
     // The followers of a keyed probe sit where it does, plus their own offset from its source, and share its cutoff
     for (Propagation::Probe* f : followers_) {

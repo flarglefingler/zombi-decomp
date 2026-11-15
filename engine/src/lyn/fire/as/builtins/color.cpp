@@ -22,12 +22,13 @@ DisplayObject* targetOf(Runtime& rt, const Value& thisVal) {
 
 void installColorClass(Runtime& rt, Object* global) {
     Object* proto = rt.makeObject();
-    NativeFunction* ctor = rt.makeNative(nullptr,
-                                         [](Runtime& rt, const Value& thisVal, Args args) -> Value {
-                                             if (Object* o = thisVal.object()) o->define("target", arg(args, 0), kDontEnum);
-                                             return thisVal;
-                                         },
-                                         proto);
+    NativeFunction* ctor = rt.makeNative(
+        nullptr,
+        [](Runtime& rt, const Value& thisVal, Args args) -> Value {
+            if (Object* o = thisVal.object()) o->define("target", arg(args, 0), kDontEnum);
+            return thisVal;
+        },
+        proto);
     global->define("Color", Value(static_cast<Object*>(ctor)), kDontEnum);
     rt.defineMethod(proto, "setRGB", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         DisplayObject* d = targetOf(rt, thisVal);

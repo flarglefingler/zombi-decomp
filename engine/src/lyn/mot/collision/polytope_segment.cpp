@@ -124,7 +124,8 @@ u32 segmentFaceContacts(Contact* out, const Frame& f, const Polytope& poly, cons
     const f32 d = dot3(f.t, n) + pf.offset;
     ClipPlane planes[kClipMax];
     const u32 planeCount = polytopeSidePlanes(planes, f, poly, face);
-    SegmentPoint points[2] = {{seg[0].masked(), 0x80000000u | (face & 0xFFF)}, {seg[1].masked(), 0x81000000u | (face & 0xFFF)}};
+    SegmentPoint points[2] = {{seg[0].masked(), 0x80000000u | (face & 0xFFF)},
+                              {seg[1].masked(), 0x81000000u | (face & 0xFFF)}};
     const u32 count = clipSegmentByPlanes(points, planes, planeCount);
     u32 made = 0;
     for (u32 i = 0; i < count; i++) {

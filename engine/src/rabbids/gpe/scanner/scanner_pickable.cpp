@@ -146,8 +146,7 @@ void ScannerPickable::stateSet(i32 state, bool record) {
 
     // 0x101E07C0: 0 none, 1 detected, 2 analysed (both transient and persistent).
     const u32 savedState = state == kDetected ? 1 : (analysed() ? 2 : 0);
-    if (Universe* universe = Universe::instance())
-        universe->saves().scannerWrite(object->zd_SaveKeyGet(), savedState);
+    if (Universe* universe = Universe::instance()) universe->saves().scannerWrite(object->zd_SaveKeyGet(), savedState);
 }
 
 void ScannerPickable::focusRelease() {

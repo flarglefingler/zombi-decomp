@@ -7,8 +7,12 @@
 #include "gear/math.h"
 #include "gear/types.h"
 
-namespace physics { class Interface; }
-namespace navigation { class Interface; }
+namespace physics {
+class Interface;
+}
+namespace navigation {
+class Interface;
+}
 
 // SLib's propagation object (0x5C1DF0, update 0x5CD310). A positioned instance has one
 // probe when its type-24 filter requests 0x40000000 (0x5F5250): a 0.07 s ray from the listener to the source, followed only when blocked by two
@@ -45,22 +49,22 @@ public:
         // The point the sound is heard from (+0x10): the source until the probe has completed a cycle, then smoothed
         // towards `target` (0x5D0310)
         core::Vec3 perceived;
-        core::Vec3 target;    // +0x1C: the point the line or the path gives (0x5CE550's states 3 to 5)
+        core::Vec3 target;  // +0x1C: the point the line or the path gives (0x5CE550's states 3 to 5)
         core::Vec3 listener;  // +0x28: the listener when the cycle began
-        core::Vec3 source;    // +0x34: the instance's position, taken each update (0x5D0790)
+        core::Vec3 source;  // +0x34: the instance's position, taken each update (0x5D0790)
         bool blocked = false;  // +0x1E4
         // The reset (0x5E7860) leaves +0x1D0 at 0: no result yet, which 0x5CF1F0 hands on as "none".
         // The first completed cycle (state 6) blends from it: 0.9 of the target at the config's 0.1.
         u32 targetCutoff = 20000;  // +0x1D4
-        u32 cutoff = 0;            // +0x1D0
-        f32 distance = 0;          // +0x1D8
+        u32 cutoff = 0;  // +0x1D0
+        f32 distance = 0;  // +0x1D8
         // +0x1DC: what the cycle found: 0 the first path, 1 the second, 2 both, 3 a clear line (or out of range), 4 no path
         u32 result = 4;
         bool completed = false;  // +0x1E8: a cycle has been completed
-        bool fresh = true;       // +0x1EC: cleared by a completed cycle, set when it joins a leader
-        bool leading = false;    // +0x1F0: on the leader list
+        bool fresh = true;  // +0x1EC: cleared by a completed cycle, set when it joins a leader
+        bool leading = false;  // +0x1F0: on the leader list
         Probe* leader = nullptr;  // +0x1E0: the probe whose direction it follows, none: it steps itself
-        bool holder = false;     // +0x200: it holds one of the 16 query holders (state 3 gives it back)
+        bool holder = false;  // +0x200: it holds one of the 16 query holders (state 3 gives it back)
         // +0x1F4 / +0x1F8 (0x5D01C0): the object and bone whose keyed probe this one follows (it is then on the followers'
         // list and steps no more), none / 0xFF
         const void* keyObject = nullptr;
@@ -70,7 +74,7 @@ public:
             f32 length = 0;
             u32 cutoff = 20000;  // +0x1C8: the lowest of its links' cutoffs
             std::array<core::Vec3, 16> samples{};
-            u32 count = 0;       // +0x1C0
+            u32 count = 0;  // +0x1C0
         } paths[2];
     };
 
@@ -78,7 +82,8 @@ public:
     static Config parse(std::span<const u8> data);
     explicit Propagation(Config config) : config_(config) {}
     void interfaces(physics::Interface* physics, navigation::Interface* navigation) {
-        physics_ = physics; navigation_ = navigation;
+        physics_ = physics;
+        navigation_ = navigation;
     }
     // 0x5CE550: one update of a probe that steps itself. `listener` is the listener's position without the config's
     // height. A probe that completes a cycle looks for a leader (0x5CF960) among `leaders`.

@@ -6,7 +6,7 @@ namespace rabbids {
 namespace {
 OutgameManager* g_instance = nullptr;  // DAT_10396B5C
 constexpr i64 kEvents = 0xD;
-}
+}  // namespace
 
 OutgameManager* OutgameManager::instance() { return g_instance; }
 
@@ -15,13 +15,10 @@ OutgameManager::OutgameManager(const reflx::View& values) {
     // rabbids_OutgameManager.rflxi. Empty references remain empty.
     g_instance = this;
     fonts_ = values.keyField("m_Fonts").value_or(0);
-    constexpr const char* names[] = {"m_transition_1_2", "m_transition_1_3", "m_transition_1_4",
-                                     "m_transition_1_5", "m_transition_2_1", "m_transition_3_1",
-                                     "m_transition_4_1", "m_transition_5_1"};
-    for (size_t i = 0; i < transitions_.size(); ++i)
-        transitions_[i] = values.keyField(names[i]).value_or(0);
-    for (size_t i = 0; i < fixedCameras_.size(); ++i)
-        fixedCameras_[i] = values.keyElement("m_camfixe", i).value_or(0);
+    constexpr const char* names[] = {"m_transition_1_2", "m_transition_1_3", "m_transition_1_4", "m_transition_1_5",
+                                     "m_transition_2_1", "m_transition_3_1", "m_transition_4_1", "m_transition_5_1"};
+    for (size_t i = 0; i < transitions_.size(); ++i) transitions_[i] = values.keyField(names[i]).value_or(0);
+    for (size_t i = 0; i < fixedCameras_.size(); ++i) fixedCameras_[i] = values.keyElement("m_camfixe", i).value_or(0);
 }
 
 OutgameManager::~OutgameManager() {
@@ -43,8 +40,7 @@ void OutgameManager::zd_Reset() {
     transitionPending_ = false;
     fixedPending_ = true;
     fixedIndex_ = 0;
-    if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x76))
-        g_AIFunctionTable->MDF_ControlApplySet(m, 0);
+    if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x76)) g_AIFunctionTable->MDF_ControlApplySet(m, 0);
 }
 
 void OutgameManager::zd_Init() {
@@ -89,7 +85,10 @@ bool OutgameManager::transition(i32 which) {
     // transitions 4..7 return to the initial camera.
     if (which < 0 || which >= i32(transitions_.size())) return false;
     const u32 key = transitions_[size_t(which)];
-    if (!key) { fixedPending_ = true; return false; }
+    if (!key) {
+        fixedPending_ = true;
+        return false;
+    }
     eventStart(key);
     fixedIndex_ = which < 4 ? which + 1 : 0;
     transitionPending_ = currentEvent_ != nullptr;
@@ -110,8 +109,6 @@ void OutgameManager::zd_Update(f32) {
     }
 }
 
-void OutgameManager::sound(i32 item) {
-    sounds_.playItem(item, false, nullptr, 0, false, i64(0xFFFFFFFFu));
-}
+void OutgameManager::sound(i32 item) { sounds_.playItem(item, false, nullptr, 0, false, i64(0xFFFFFFFFu)); }
 
 }  // namespace rabbids

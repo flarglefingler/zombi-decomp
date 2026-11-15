@@ -68,7 +68,8 @@ void mul(const f32* a, const f32* b, f32* out) {
     f32 r[16];
     for (int i = 0; i < 4; i++)
         for (int c = 0; c < 4; c++)
-            r[4 * i + c] = a[4 * i] * b[c] + a[4 * i + 1] * b[4 + c] + a[4 * i + 2] * b[8 + c] + a[4 * i + 3] * b[12 + c];
+            r[4 * i + c] =
+                a[4 * i] * b[c] + a[4 * i + 1] * b[4 + c] + a[4 * i + 2] * b[8 + c] + a[4 * i + 3] * b[12 + c];
     copy16(r, out);
 }
 

@@ -88,7 +88,8 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
         } else {
             const f32 len = std::sqrt(stick.x * stick.x + stick.y * stick.y + stick.z * stick.z);
             f32 a;
-            if (!(ratio >= 0.5f) || !(len >= 0.06f) || !(stick.y > 0.0f) || !(std::fabs(stick.y) > std::fabs(stick.x) * 1.025f)) {
+            if (!(ratio >= 0.5f) || !(len >= 0.06f) || !(stick.y > 0.0f) ||
+                !(std::fabs(stick.y) > std::fabs(stick.x) * 1.025f)) {
                 a = (1.0f - crosshairAlpha_) * 0.5f + crosshairAlpha_;
             } else {
                 f32 f = (ratio - 0.5f) * 2.0f;
@@ -157,7 +158,8 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
             crosshairFrame_ = f;
             if (!(f < f32(top - 1))) {
                 crosshairKickStarted_ = crosshairKick_ = false;
-                if (!(ratio < 0.0f)) crosshairFrame_ = (f32(top) - f32(crosshairFrameMin_)) * 0.5f + f32(crosshairFrameMin_);
+                if (!(ratio < 0.0f))
+                    crosshairFrame_ = (f32(top) - f32(crosshairFrameMin_)) * 0.5f + f32(crosshairFrameMin_);
             }
         } else {
             if (!crosshairKickStarted_) {
@@ -176,8 +178,8 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
         const f32 d = ratio - crosshairRatio_;
         core::Vec3 stick{};
         const bool read = stickRead(owner_, stick);
-        const bool still = -0.01f > d && read &&
-                           0.1f > std::sqrt(stick.x * stick.x + stick.y * stick.y + stick.z * stick.z);
+        const bool still =
+            -0.01f > d && read && 0.1f > std::sqrt(stick.x * stick.x + stick.y * stick.y + stick.z * stick.z);
         if (!(1e-07f < std::fabs(k)) || !(1e-07f < std::fabs(ratio)) || still)
             crosshairFrame_ = (f32(crosshairFrameMin_) - crosshairFrame_) * crosshairBlendDown_ + crosshairFrame_;
         else

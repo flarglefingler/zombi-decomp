@@ -15,8 +15,7 @@
 namespace rabbids {
 
 ShortcutLoading::ShortcutLoading(const reflx::View& values)
-    : InteractiveCallback(values, kClassName),
-      unlockText_(values.structField("m_UnlockParams"), "m_Text"),
+    : InteractiveCallback(values, kClassName), unlockText_(values.structField("m_UnlockParams"), "m_Text"),
       navigateText_(values.structField("m_NavigateParams"), "m_Text") {
     // 0x101B2FF0 and the fields 0x101B3F60 registers
     shortcutId_ = zd_EnumValue(values, "m_ShortcutId");
@@ -91,16 +90,20 @@ void ShortcutLoading::use(zd_Player* player) {
     InteractiveCallback::use(player);  // 0x1015E380 (its activation delegate: none)
     DRCManager* drc = DRCManager::instance();
     if (!drc) return;
-    if (unlocked_) drc->macroMapTravelOpen(object);  // 0x102AC9A0
-    else drc->mashingOpen(1, object);                // 0x102ACA00(1, object)
+    if (unlocked_)
+        drc->macroMapTravelOpen(object);  // 0x102AC9A0
+    else
+        drc->mashingOpen(1, object);                // 0x102ACA00(1, object)
 }
 
 void ShortcutLoading::endUse(bool aborted) {
     // 0x101B3840: aborted, the macro map travelling: its travel closed, else the mashing's close
     if (aborted)
         if (DRCManager* drc = DRCManager::instance()) {
-            if (drc->macroMapTravelling()) drc->macroMapTravelClose();  // 0x102ABE50, 0x102ACCF0
-            else drc->mashingClose();                                    // 0x102ACD50
+            if (drc->macroMapTravelling())
+                drc->macroMapTravelClose();  // 0x102ABE50, 0x102ACCF0
+            else
+                drc->mashingClose();                                    // 0x102ACD50
         }
     InteractiveCallback::endUse(aborted);  // 0x1015E3E0
 }

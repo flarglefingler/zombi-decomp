@@ -58,8 +58,8 @@ public:
     static void objectiveRemove(u32 index, bool arrow);
     static void dangerRemove(u32 index);
     // 0x1012A140: DisplayPopUpMinimapEvent (the GamePad's popup over a touched icon: its eleven values)
-    static void popupDisplay(bool shown, const std::string& a, i32 b, const std::string& c, i32 d,
-                             const std::string& e, i32 f, const std::string& g, i32 h, const std::string& i, i32 j);
+    static void popupDisplay(bool shown, const std::string& a, i32 b, const std::string& c, i32 d, const std::string& e,
+                             i32 f, const std::string& g, i32 h, const std::string& i, i32 j);
     // 0x1012A240: setZMinimapEvent: the floors' indicator, `count` floors, the player's rank + 1 twice, the
     // six IDs (666 none)
     static void floorsSet(i32 count, i32 rank, i32 rank2, const std::vector<i32>& ids);

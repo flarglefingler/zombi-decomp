@@ -45,8 +45,9 @@ MountedWeapon::MountedWeapon(const reflx::View& values)
 }
 
 void MountedWeapon::zd_StateGet(zd_MountedWeaponState* out) const {
-    *out = {ammunition_, heat_, occupied(), canFire_, enter_.enabled(), exit_.enabled(),
-            enter_.point(), enter_.direction(), enter_.range(), enter_.angle(), enter_.allowedAngle(), enter_.type()};
+    *out = {ammunition_,           heat_,          occupied(),         canFire_,       enter_.enabled(),
+            exit_.enabled(),       enter_.point(), enter_.direction(), enter_.range(), enter_.angle(),
+            enter_.allowedAngle(), enter_.type()};
 }
 
 void MountedWeapon::zd_Reset() {

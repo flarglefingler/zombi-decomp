@@ -136,7 +136,8 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
     // frame, lengthened by its size (DYN_ZDMSizeGet), mask 0x1002, the puppet's un-collided objects
     // (+0x250) ignored, world 0, context 2; the move cut to the nearest hit's share of a ray (0
     // when the hit is within the sphere's size)
-    if (1e-07f < std::fabs(pos.x - P.m[12]) || 1e-07f < std::fabs(pos.y - P.m[13]) || 1e-07f < std::fabs(pos.z - P.m[14])) {
+    if (1e-07f < std::fabs(pos.x - P.m[12]) || 1e-07f < std::fabs(pos.y - P.m[13]) ||
+        1e-07f < std::fabs(pos.z - P.m[14])) {
         physics::Interface& phys = *g_physics_Interface;
         struct Query {
             physics::zd_Ray* ray = nullptr;

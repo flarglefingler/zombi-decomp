@@ -124,15 +124,15 @@ void zd_BehaviourInteraction::thirdPersonEnter() {
                 q.collide = c.collisionDefault;
                 cam->thirdPersonRequest(q);  // 0x10193610
             } else if (c.modeDefault == 5) {
-                cam->thirdPersonRequest(custom(c.actionDefault, c.blendInDefault, c.blendOutDefault, c.collisionDefault));
+                cam->thirdPersonRequest(
+                    custom(c.actionDefault, c.blendInDefault, c.blendOutDefault, c.collisionDefault));
             } else {
                 cam->thirdPersonRequest(c.modeDefault);  // 0x10193630
             }
             // With m_CameraViewControlled, the camera's limits (+0x154..+0x160) are the template's
             // m_CameraViewControlledLimits (+0x90..+0x9C), for these modes only, not for mode 4 or 5
             // of m_CameraMode itself (0x100F8520; the shipped data keeps the .rflxi's -1, 1, -1, 1)
-            if (c.viewControlled)
-                cam->zd_LimitsSet(c.viewLimits[0], c.viewLimits[1], c.viewLimits[2], c.viewLimits[3]);
+            if (c.viewControlled) cam->zd_LimitsSet(c.viewLimits[0], c.viewLimits[1], c.viewLimits[2], c.viewLimits[3]);
         } else if (c.mode == 4 && pivot) {
             zd_CamModeParams q;  // 0x100F5240
             q.camMode = 4;
@@ -205,8 +205,8 @@ bool zd_BehaviourInteraction::walkIn(f32 dt) {
         waypoint->zd_MatrixGetM44(&frame);  // vt+0x3C
         const core::Vec3 pos{frame.m[12], frame.m[13], frame.m[14]};
         if (template_->reachTeleport()) {
-            a.placeAt(pos, {frame.m[4], frame.m[5], frame.m[6]}, {frame.m[8], frame.m[9], frame.m[10]},
-                      false, true, template_->needToResetAimOrientation(), true);
+            a.placeAt(pos, {frame.m[4], frame.m[5], frame.m[6]}, {frame.m[8], frame.m[9], frame.m[10]}, false, true,
+                      template_->needToResetAimOrientation(), true);
         } else if (template_->reachOrientation() && puppet) {
             // How far along the walk is: 1 - 0.9 of the share of the way from the behaviour's start
             // that the puppet's object still has to go (1 when the start is on the waypoint)
@@ -325,8 +325,7 @@ void zd_BehaviourInteraction::teleport(core::Mat4& frame) {
     if (std::fabs(delta.x) > 1e-07f || std::fabs(delta.y) > 1e-07f || std::fabs(delta.z) > 1e-07f) {
         const f32 length = std::sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
         const core::Vec3 direction = delta * (1.0f / length);
-        if (cast(0.3f, {from.x, from.y, from.z + 1.0f}, delta, distance))
-            pos = from + direction * distance;
+        if (cast(0.3f, {from.x, from.y, from.z + 1.0f}, delta, distance)) pos = from + direction * distance;
     }
     if (cast(0.2f, {pos.x, pos.y, pos.z + 1.0f}, {0.0f, 0.0f, -2.0f}, distance))
         pos.z = (pos.z + 1.0f) - (distance + 0.2f);

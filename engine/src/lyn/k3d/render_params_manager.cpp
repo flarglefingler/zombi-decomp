@@ -62,7 +62,8 @@ f32 RenderParamsManager::boxWeight(const core::Mat4& worldToLocal, const f32 nea
     f32 w = 1;
     for (int i = 0; i < 3; i++) {
         const f32 range = farBox[i] - nearBox[i];
-        const f32 s = range > 0 ? std::clamp((farBox[i] - a[i]) / range, 0.0f, 1.0f) : (a[i] <= farBox[i] ? 1.0f : 0.0f);
+        const f32 s =
+            range > 0 ? std::clamp((farBox[i] - a[i]) / range, 0.0f, 1.0f) : (a[i] <= farBox[i] ? 1.0f : 0.0f);
         w = std::min(w, s);
     }
     return w;
@@ -71,7 +72,8 @@ f32 RenderParamsManager::boxWeight(const core::Mat4& worldToLocal, const f32 nea
 f32 RenderParamsManager::stackByLayer(std::vector<Stacked>& volumes) {
     // 0x6ACED0: sorted by layer, highest first (0x6A5B60); a layer's weights sum to its total (a layer's
     // volumes count even at weight 0); each layer then only covers what the layers above left
-    std::stable_sort(volumes.begin(), volumes.end(), [](const Stacked& a, const Stacked& b) { return a.layer > b.layer; });
+    std::stable_sort(volumes.begin(), volumes.end(),
+                     [](const Stacked& a, const Stacked& b) { return a.layer > b.layer; });
     f32 layerSum[256] = {};
     for (const Stacked& v : volumes) layerSum[v.layer] += v.weight;
     f32 acc = 0, rem = 1;
@@ -114,7 +116,8 @@ void RenderParamsManager::buildComposite(u32 index, core::Vec3 camera) {
         // The group's volumes with a weight (0x6ACED0 lists a volume in each group its block claims)
         stacked.clear();
         for (size_t i = 0; i < volumes_.size(); ++i)
-            if ((volumes_[i].groups & (1u << g)) && weights[i] > 0) stacked.push_back({u32(i), volumes_[i].layer, weights[i]});
+            if ((volumes_[i].groups & (1u << g)) && weights[i] > 0)
+                stacked.push_back({u32(i), volumes_[i].layer, weights[i]});
         if (stacked.empty()) continue;
         c.strength[g] = stackByLayer(stacked);
         c.groups |= 1u << g;

@@ -17,17 +17,134 @@ namespace {
 // The keys' names by slot (DLL 0x10355200), layout 0 (the US keyboard; the layouts 1-7 the
 // keyboard's Windows layout picks, 0x10001C90, aren't here [I]: docs/deviations.md T35)
 constexpr const char* kKeyNames[128] = {
-    "Esc", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "Up", "Down",
-    "Left", "Right", "PS", "SL", "PBr", "~", "-", "=", "Bksp", "Ins", "Hm", "PgUp", "PgDn", "Del",
-    "End", "Tab", "Caps", "LSh", "RSh", "LCtl", "RCtl", "LAlt", "RAlt", "1", "2", "3", "4", "5", "6",
-    "7", "8", "9", "0", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P",
-    "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "[", "]", ";", "'", ",", ".", "/", "\\", "spc",
-    "N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8", "N9", "N0", "N-", "N+", "N.", "N/", "NLk", "N*",
-    "NEn", "/", "En", "Mouse", "LMB", "MMB", "RMB", "MWUp", "MWDn", "MOUSE BUTTON 1", "MOUSE BUTTON 2",
-    "MOUSE BUTTON 3", "MOUSE BUTTON 4", "MOUSE BUTTON 5", "MOUSE BUTTON 6", "MOUSE BUTTON 7",
-    "MOUSE BUTTON 8", "MOUSE BUTTON 9", "MOUSE BUTTON 10", "non US-101 (1)", "non US-101 (2)",
-    "non US-101 (3)", "non US-101 (4)", "non US-101 (5)", "non US-101 (6)", "non US-101 (7)",
-    "non US-101 (8)", "non US-101 (9)", "non US-101 (10)",
+    "Esc",
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5",
+    "F6",
+    "F7",
+    "F8",
+    "F9",
+    "F10",
+    "F11",
+    "F12",
+    "Up",
+    "Down",
+    "Left",
+    "Right",
+    "PS",
+    "SL",
+    "PBr",
+    "~",
+    "-",
+    "=",
+    "Bksp",
+    "Ins",
+    "Hm",
+    "PgUp",
+    "PgDn",
+    "Del",
+    "End",
+    "Tab",
+    "Caps",
+    "LSh",
+    "RSh",
+    "LCtl",
+    "RCtl",
+    "LAlt",
+    "RAlt",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "0",
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z",
+    "[",
+    "]",
+    ";",
+    "'",
+    ",",
+    ".",
+    "/",
+    "\\",
+    "spc",
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "N6",
+    "N7",
+    "N8",
+    "N9",
+    "N0",
+    "N-",
+    "N+",
+    "N.",
+    "N/",
+    "NLk",
+    "N*",
+    "NEn",
+    "/",
+    "En",
+    "Mouse",
+    "LMB",
+    "MMB",
+    "RMB",
+    "MWUp",
+    "MWDn",
+    "MOUSE BUTTON 1",
+    "MOUSE BUTTON 2",
+    "MOUSE BUTTON 3",
+    "MOUSE BUTTON 4",
+    "MOUSE BUTTON 5",
+    "MOUSE BUTTON 6",
+    "MOUSE BUTTON 7",
+    "MOUSE BUTTON 8",
+    "MOUSE BUTTON 9",
+    "MOUSE BUTTON 10",
+    "non US-101 (1)",
+    "non US-101 (2)",
+    "non US-101 (3)",
+    "non US-101 (4)",
+    "non US-101 (5)",
+    "non US-101 (6)",
+    "non US-101 (7)",
+    "non US-101 (8)",
+    "non US-101 (9)",
+    "non US-101 (10)",
 };
 
 // The action table's index (0x100016A0, 0x100017C0): the group (0 below 0x100, else 24 less the
@@ -52,28 +169,24 @@ struct KeyEvent {
     i32 action;
 };
 constexpr KeyEvent kKeyEvents[] = {
-    {2, kKey, 1, 0x101}, {2, kKey, 2, 0x106}, {2, kKey, 3, 0x10b}, {2, kKey, 4, 0x119},
-    {2, kKey, 5, 0x103}, {2, kKey, 12, 0x11b}, {2, kKey, 13, 0x11c}, {2, kKey, 16, -1},
-    {2, kKey, 24, 0x115}, {2, kKey, 25, 0x116}, {2, kKey, 35, 0x117}, {2, kKey, 36, 0x118},
-    {2, kKey, 26, -1}, {2, kKey, 29, 0x113}, {2, kKey, 30, 0x114}, {2, kKey, 31, 0x111},
-    {2, kKey, 32, 0x112}, {8, kKey, 1, 0x201}, {8, kKey, 2, 0x201}, {8, kKey, 4, 0x206},
-    {8, kKey, 5, 0x200}, {1, kKey, 2, 0xa}, {1, kKey, 29, 0x113}, {1, kKey, 30, 0x114},
-    {1, kKey, 40, 0x110}, {1, kKey, 31, 0x111}, {1, kKey, 32, 0x112}, {1, kKey, 41, 0x115},
-    {1, kKey, 1, 0x101}, {1, kKey, 4, 0x119}, {1, kKey, 5, 0x103}, {1, kKey, 12, 0x11b},
-    {1, kKey, 13, 0x11c}, {1, kGuide, 1, 0x14}, {1, kGuide, 3, 0x6}, {1, kGuide, 4, 0x8},
-    {1, kGuide, 5, 0xa}, {1, kGuide, 13, 0x20}, {1, kGuide, 17, 0x19}, {1, kGuide, 18, 0x2},
-    {1, kGuide, 19, 0x10}, {1, kGuide, 20, 0x11}, {1, kGuide, 21, 0x18}, {1, kGuide, 22, 0x17},
-    {1, kGuide, 23, 0x1e}, {1, kGuide, 24, 0xb}, {1, kGuide, 25, 0xc}, {1, kGuide, 27, 0x7},
-    {1, kGuide, 29, 0x1c}, {1, kGuide, 30, 0x1d}, {1, kGuide, 31, 0x1a}, {1, kGuide, 32, 0x1b},
-    {1, kGuide, 34, 0x1f}, {1, kGuide, 35, 0xd}, {1, kGuide, 36, 0xe}, {1, kGuide, 39, 0x5},
-    {1, kGuide, 44, 0x104}, {1, kGuide, 45, 0x105}, {4, kKey, 1, 0x8}, {4, kKey, 2, 0xa},
-    {4, kKey, 4, 0x14}, {4, kKey, 7, 0x6}, {4, kTute, 1, 0x14}, {4, kTute, 2, 0x12},
-    {4, kTute, 3, 0x6}, {4, kTute, 4, 0x8}, {4, kTute, 5, 0xa}, {4, kTute, 13, 0x20},
-    {4, kTute, 17, 0x19}, {4, kTute, 18, 0x2}, {4, kTute, 19, 0x10}, {4, kTute, 20, 0x11},
-    {4, kTute, 21, 0x18}, {4, kTute, 22, 0x17}, {4, kTute, 23, 0x17}, {4, kTute, 24, 0xb},
-    {4, kTute, 25, 0xc}, {4, kTute, 27, 0x7}, {4, kTute, 28, 0x7}, {4, kTute, 29, 0x1c},
-    {4, kTute, 30, 0x1d}, {4, kTute, 31, 0x1a}, {4, kTute, 32, 0x1b}, {4, kTute, 34, 0x1f},
-    {4, kTute, 35, 0xd}, {4, kTute, 36, 0xe}, {4, kTute, 38, 0x17}, {4, kTute, 39, 0x5},
+    {2, kKey, 1, 0x101},   {2, kKey, 2, 0x106},    {2, kKey, 3, 0x10b},    {2, kKey, 4, 0x119},   {2, kKey, 5, 0x103},
+    {2, kKey, 12, 0x11b},  {2, kKey, 13, 0x11c},   {2, kKey, 16, -1},      {2, kKey, 24, 0x115},  {2, kKey, 25, 0x116},
+    {2, kKey, 35, 0x117},  {2, kKey, 36, 0x118},   {2, kKey, 26, -1},      {2, kKey, 29, 0x113},  {2, kKey, 30, 0x114},
+    {2, kKey, 31, 0x111},  {2, kKey, 32, 0x112},   {8, kKey, 1, 0x201},    {8, kKey, 2, 0x201},   {8, kKey, 4, 0x206},
+    {8, kKey, 5, 0x200},   {1, kKey, 2, 0xa},      {1, kKey, 29, 0x113},   {1, kKey, 30, 0x114},  {1, kKey, 40, 0x110},
+    {1, kKey, 31, 0x111},  {1, kKey, 32, 0x112},   {1, kKey, 41, 0x115},   {1, kKey, 1, 0x101},   {1, kKey, 4, 0x119},
+    {1, kKey, 5, 0x103},   {1, kKey, 12, 0x11b},   {1, kKey, 13, 0x11c},   {1, kGuide, 1, 0x14},  {1, kGuide, 3, 0x6},
+    {1, kGuide, 4, 0x8},   {1, kGuide, 5, 0xa},    {1, kGuide, 13, 0x20},  {1, kGuide, 17, 0x19}, {1, kGuide, 18, 0x2},
+    {1, kGuide, 19, 0x10}, {1, kGuide, 20, 0x11},  {1, kGuide, 21, 0x18},  {1, kGuide, 22, 0x17}, {1, kGuide, 23, 0x1e},
+    {1, kGuide, 24, 0xb},  {1, kGuide, 25, 0xc},   {1, kGuide, 27, 0x7},   {1, kGuide, 29, 0x1c}, {1, kGuide, 30, 0x1d},
+    {1, kGuide, 31, 0x1a}, {1, kGuide, 32, 0x1b},  {1, kGuide, 34, 0x1f},  {1, kGuide, 35, 0xd},  {1, kGuide, 36, 0xe},
+    {1, kGuide, 39, 0x5},  {1, kGuide, 44, 0x104}, {1, kGuide, 45, 0x105}, {4, kKey, 1, 0x8},     {4, kKey, 2, 0xa},
+    {4, kKey, 4, 0x14},    {4, kKey, 7, 0x6},      {4, kTute, 1, 0x14},    {4, kTute, 2, 0x12},   {4, kTute, 3, 0x6},
+    {4, kTute, 4, 0x8},    {4, kTute, 5, 0xa},     {4, kTute, 13, 0x20},   {4, kTute, 17, 0x19},  {4, kTute, 18, 0x2},
+    {4, kTute, 19, 0x10},  {4, kTute, 20, 0x11},   {4, kTute, 21, 0x18},   {4, kTute, 22, 0x17},  {4, kTute, 23, 0x17},
+    {4, kTute, 24, 0xb},   {4, kTute, 25, 0xc},    {4, kTute, 27, 0x7},    {4, kTute, 28, 0x7},   {4, kTute, 29, 0x1c},
+    {4, kTute, 30, 0x1d},  {4, kTute, 31, 0x1a},   {4, kTute, 32, 0x1b},   {4, kTute, 34, 0x1f},  {4, kTute, 35, 0xd},
+    {4, kTute, 36, 0xe},   {4, kTute, 38, 0x17},   {4, kTute, 39, 0x5},
 };
 
 // An event with two wide-string arguments ("%d" and a name)
@@ -143,8 +256,7 @@ bool PlayerManager::keyRemap(i32 action, i32 slot) {
     }
     if (slot >= 0 && slot < i32(bindings_.size())) {
         auto& actions = bindings_[slot];
-        if (std::find(actions.begin(), actions.end(), u32(action)) == actions.end())
-            actions.push_back(u32(action));
+        if (std::find(actions.begin(), actions.end(), u32(action)) == actions.end()) actions.push_back(u32(action));
     }
     keyMappingSend();
     return true;
@@ -203,7 +315,8 @@ i32 PlayerManager::padGroup(i32 type, i32 action) const {
             table = &padWiiUMote_;
             groups = 0x16;
             break;
-        default: return -1;
+        default:
+            return -1;
     }
     for (size_t g = 0; g < groups && g < table->size(); g++) {
         const std::vector<u32>& actions = (*table)[g];
@@ -220,8 +333,8 @@ void PlayerManager::initializeEventSend() {
     if (pad < 0) pad = 0;
     // [I] T356: and the pad is the device last used (retail shows the keyboard's keys once the keyboard
     // has been used, though no code of the exe or the DLL clears a pad's in-use flag)
-    const i32 platform = g_io_Interface && g_io_Interface->zd_PadExists(pad) &&
-                                 g_io_Interface->zd_PadInUse(pad) && g_io_Interface->zd_PadLastUsed(pad)
+    const i32 platform = g_io_Interface && g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) &&
+                                 g_io_Interface->zd_PadLastUsed(pad)
                              ? options.controllerIcons + 1  // 0x101990B0, global +0x10D8
                              : 0;
     if (zd_Player* p = slot(0)) {

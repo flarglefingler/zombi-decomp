@@ -17,10 +17,10 @@
 namespace rabbids {
 
 namespace {
-constexpr f32 kAboveEye = 0.2f;        // 0x10094640: the tag's point above the zombie's eye
-constexpr i32 kLayout = 2;             // 0x10125570's layout: 1280 x 720
-constexpr i32 kFrame = 2;              // 0x10096440(2, 1): the tag's movie clip plays from its frame 2
-constexpr i64 kDrcView = 2;           // 0x1000E540: the view a HUD on the GamePad's screen draws in
+constexpr f32 kAboveEye = 0.2f;  // 0x10094640: the tag's point above the zombie's eye
+constexpr i32 kLayout = 2;  // 0x10125570's layout: 1280 x 720
+constexpr i32 kFrame = 2;  // 0x10096440(2, 1): the tag's movie clip plays from its frame 2
+constexpr i64 kDrcView = 2;  // 0x1000E540: the view a HUD on the GamePad's screen draws in
 }  // namespace
 
 void BunnyActor::gamerTagUpdate(PlayableActor& player, f32 dt) {

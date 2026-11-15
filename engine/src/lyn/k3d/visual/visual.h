@@ -132,8 +132,7 @@ Visual parseVisual(const res::Resource& resource);  // throws core::LoadError
 inline core::Mat4 visualTransform(core::Mat4 matrix, u32 instanceFlags) {
     for (int axis = 0; axis < 3; ++axis) {
         if (!(instanceFlags & (1u << axis))) continue;
-        for (int row = 0; row < 3; ++row)
-            matrix.at(row, axis) = -matrix.at(row, axis);
+        for (int row = 0; row < 3; ++row) matrix.at(row, axis) = -matrix.at(row, axis);
     }
     return matrix;
 }

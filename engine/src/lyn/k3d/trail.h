@@ -30,7 +30,9 @@ struct TrailDef {
 
 TrailDef parseTrail(const res::Resource& resource);
 
-struct TrailEdge { core::Vec3 first, second; };
+struct TrailEdge {
+    core::Vec3 first, second;
+};
 
 struct TrailItem;
 class TrailModifier final : public obj::Modifier {
@@ -65,6 +67,8 @@ private:
     bool registered_ = false;
 };
 
-struct TrailItem { const TrailModifier* trail = nullptr; };
+struct TrailItem {
+    const TrailModifier* trail = nullptr;
+};
 
 }  // namespace k3d

@@ -22,8 +22,7 @@ constexpr i64 kSkeleton = 6, kZde = 0x13;
 constexpr i64 kPushed = 5005;  // 0x138D
 }  // namespace
 
-BunnyPuppet::BunnyPuppet(const reflx::View& values)
-    : BaseEnemy_Puppet(values.base("rabbids::BaseEnemy_Puppet")) {
+BunnyPuppet::BunnyPuppet(const reflx::View& values) : BaseEnemy_Puppet(values.base("rabbids::BaseEnemy_Puppet")) {
     // 0x10085A50 (its fields m_Type, bZombie and the Wii U scales aren't read yet)
     kind_ = 0;
     hatEjectionFactor_ = values.f32Field("m_HatEjection_ImpulsionFactor").value_or(0.0f);  // +0xA4C
@@ -106,7 +105,8 @@ void BunnyPuppet::zd_Start() {
     g_ai_EngineInterface->zd_CallbackAdd(actions_.kit(), ai::kCallbackAfterApply, modifier, &callbackAfterAnim);
     g_ai_EngineInterface->zd_CallbackAdd(dyn_, ai::kCallbackAfterApply, modifier, &callbackAfterDyna);
     g_ai_EngineInterface->zd_WorldCallbackAdd(modifier, 0, 1, &callbackAfterPhysics);
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
+    if (g_LyNUserManagerInterface)
+        g_LyNUserManagerInterface->zd_UserAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
     // The ragdoll's start command (0x10276080(0xE, 0): the random spawn effector, none in the
     // zombie's file). (The Wii U's head scales, with the game flags' bits 6 and 12: [I] not
     // mirrored, taken as clear)
@@ -185,7 +185,8 @@ void BunnyPuppet::movementStep(f32 dt) {
         core::Vec3 p = object->zd_PosGet();
         if (standRoom_) {
             const core::Vec3 sight = object->zd_SightGet();
-            p = {sight.x * shouldCrawlFactor_ + p.x, sight.y * shouldCrawlFactor_ + p.y, sight.z * shouldCrawlFactor_ + p.z};
+            p = {sight.x * shouldCrawlFactor_ + p.x, sight.y * shouldCrawlFactor_ + p.y,
+                 sight.z * shouldCrawlFactor_ + p.z};
         }
         zd_MDF* zones[4];
         const i64 n = ai.ZDE_OverlapSnPBvBvGetAllMdf(softCol_.zone(), zones, 4);
@@ -284,7 +285,8 @@ void BunnyPuppet::categorySet(i32 c) {
     };
     if (hasChildren(c)) {
         // the current one kept when it's c's random leaf (0x102720B0, 0x10272110, 0x10272130)
-        const bool currentRandom = size_t(category_) < categoryRandom_.size() && categoryRandom_[size_t(category_)] != 0;
+        const bool currentRandom =
+            size_t(category_) < categoryRandom_.size() && categoryRandom_[size_t(category_)] != 0;
         if (category(c) && !hasChildren(category_) && currentRandom) return;
         if ((c == 0 || c == 0x1B) && forcedCategory_ != -1) {
             category_ = forcedCategory_;

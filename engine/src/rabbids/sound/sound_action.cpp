@@ -59,16 +59,14 @@ void SoundAction::zd_Update(f32) {
             const u32 bank = u32(ai.ACT_CurSignalSoundBankGet(kit_, kSounds, i));
             const i32 instance = sounds_.play(list, item, object, rank, false, 0xFFFFFFFFu, -1, -1, bank);
             const i32 channel = i32(ai.ACT_CurSignalSoundChannelGet(kit_, kSounds, i));
-            if (instance > 0 && channel != 0xFF)
-                g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, channel);
+            if (instance > 0 && channel != 0xFF) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, channel);
         };
         if (!ai.ACT_CurSignalSoundIsStopOnOut(kit_, kSounds, i)) {
             if (flags & 5) play(oneShot_);
             continue;
         }
-        const auto found = std::find_if(active_.begin(), active_.end(), [item](const auto& list) {
-            return list.item == item;
-        });
+        const auto found =
+            std::find_if(active_.begin(), active_.end(), [item](const auto& list) { return list.item == item; });
         if (flags & 6) {
             if (found != active_.end()) {
                 soundListStop(*found);
@@ -83,8 +81,6 @@ void SoundAction::zd_Update(f32) {
 
 }  // namespace
 
-void zd_SoundActionRegister() {
-    registerClass<SoundAction>();
-}
+void zd_SoundActionRegister() { registerClass<SoundAction>(); }
 
 }  // namespace rabbids

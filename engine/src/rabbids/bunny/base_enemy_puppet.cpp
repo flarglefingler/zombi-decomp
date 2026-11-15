@@ -44,12 +44,24 @@ bool BaseEnemy_Puppet::lyingPoseSet() {
     const bool crawling = categoryDefault() == 4;  // vt+0x124
     if (!category(2)) return crawling;
     switch (stanceFromBody(5, 0.707f, -0.707f, 0.707f)) {  // 0x10276320 (0x3F34FDF4: 0.707, not √½)
-        case 1: categorySet(0x17); break;
-        case 3: categorySet(0x12); break;
-        case 4: categorySet(0x13); break;
-        case 5: categorySet(0x15); break;
-        case 6: categorySet(0x14); break;
-        default: categorySet(2); break;
+        case 1:
+            categorySet(0x17);
+            break;
+        case 3:
+            categorySet(0x12);
+            break;
+        case 4:
+            categorySet(0x13);
+            break;
+        case 5:
+            categorySet(0x15);
+            break;
+        case 6:
+            categorySet(0x14);
+            break;
+        default:
+            categorySet(2);
+            break;
     }
     return crawling;
 }

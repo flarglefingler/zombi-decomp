@@ -45,7 +45,8 @@ bool zd_PadsJustPressed(u32 mask) {
     // test (+0xA4) with the mask
     if (!g_io_Interface) return false;
     for (i32 pad = 0; pad < 4; pad++)
-        if (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) && g_io_Interface->zd_PadJustPressed(pad, mask))
+        if (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) &&
+            g_io_Interface->zd_PadJustPressed(pad, mask))
             return true;
     return false;
 }

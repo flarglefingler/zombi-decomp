@@ -19,9 +19,9 @@ namespace fire {
 // 0xB0E700 (the SWF's blend byte to FIRe's) then 0xC3C4E0 (FIRe's to the device's index)
 BlendMode blendModeOf(u8 swf) {
     static constexpr BlendMode kModes[15] = {
-        BlendMode::Normal,     BlendMode::Normal,    BlendMode::Layer,   BlendMode::Multiply, BlendMode::Screen,
-        BlendMode::Lighten,    BlendMode::Darken,    BlendMode::Difference, BlendMode::Add,    BlendMode::Subtract,
-        BlendMode::Invert,     BlendMode::Alpha,     BlendMode::Erase,   BlendMode::Overlay,  BlendMode::Hardlight,
+        BlendMode::Normal,  BlendMode::Normal, BlendMode::Layer,      BlendMode::Multiply, BlendMode::Screen,
+        BlendMode::Lighten, BlendMode::Darken, BlendMode::Difference, BlendMode::Add,      BlendMode::Subtract,
+        BlendMode::Invert,  BlendMode::Alpha,  BlendMode::Erase,      BlendMode::Overlay,  BlendMode::Hardlight,
     };
     return swf < 15 ? kModes[swf] : BlendMode::Normal;
 }
@@ -53,7 +53,8 @@ struct Context {
 
 void warnOnce(const char* what, u32 value) {
     static std::unordered_set<u64> seen;
-    if (seen.insert(u64(reinterpret_cast<uintptr_t>(what)) << 32 | value).second) LOG_WARN("fire: %s %#x not drawn", what, value);
+    if (seen.insert(u64(reinterpret_cast<uintptr_t>(what)) << 32 | value).second)
+        LOG_WARN("fire: %s %#x not drawn", what, value);
 }
 
 // The draw's colour constants from the colour and the colour transform (FIRe's state flush
@@ -228,8 +229,8 @@ void drawText(Context& ctx, const TextField& field, const Matrix& m, const Color
         size_t j = i;
         for (; j < layout.quads.size(); j++) {
             const GlyphQuad& q = layout.quads[j];
-            if (q.font != first.font || q.page != first.page || q.color.r != first.color.r || q.color.g != first.color.g ||
-                q.color.b != first.color.b)
+            if (q.font != first.font || q.page != first.page || q.color.r != first.color.r ||
+                q.color.g != first.color.g || q.color.b != first.color.b)
                 break;
             // 0xC3DD70: (x0 y0 u0 v0) (x1 y0 u1 v0) (x0 y1 u0 v1), (x1 y0 u1 v0) (x1 y1 u1 v1)
             // (x0 y1 u0 v1); a turned glyph's top-right is (u0, v1) and bottom-left (u1, v0)
@@ -256,7 +257,8 @@ void drawText(Context& ctx, const TextField& field, const Matrix& m, const Color
     }
 }
 
-void drawObject(Context& ctx, const DisplayObject& obj, const Matrix& parent, const ColorTransform& parentCx, BlendMode blend);
+void drawObject(Context& ctx, const DisplayObject& obj, const Matrix& parent, const ColorTransform& parentCx,
+                BlendMode blend);
 
 // The chain of masks in force, submitted again (0xAD8050): the first through BeginSubmitMask, the
 // others through NextNestedMask, then EndSubmitMask; none left, DisableMask
@@ -362,7 +364,8 @@ struct MaskScope {
     }
 };
 
-void drawObject(Context& ctx, const DisplayObject& obj, const Matrix& parent, const ColorTransform& parentCx, BlendMode blend) {
+void drawObject(Context& ctx, const DisplayObject& obj, const Matrix& parent, const ColorTransform& parentCx,
+                BlendMode blend) {
     if (!obj.visible() && !ctx.submittingMask) return;  // [I] +0xDC bit 3 as _visible
     // a script mask (MovieClip.setMask, flag +0xDC & 0x40) isn't drawn itself (0xB0B440)
     if (obj.isScriptMask() && !ctx.submittingMask) return;
@@ -419,12 +422,24 @@ Affine stageFit(const Rect& stage, u32 width, u32 height) { return deviceMatrix(
 void zd_FireDisplaySize(u32 ratio, u32 viewportWidth, u32 viewportHeight, u32 targetWidth, u32 targetHeight, u32& width,
                         u32& height) {
     switch (ratio) {
-        case 0: width = viewportWidth, height = viewportHeight; break;
-        case 1: width = 800, height = 600; break;
-        case 3: width = 800, height = 450; break;
-        case 4: width = 800, height = 500; break;
-        case 6: width = targetWidth, height = targetHeight; break;
-        default: width = 512, height = 512; break;
+        case 0:
+            width = viewportWidth, height = viewportHeight;
+            break;
+        case 1:
+            width = 800, height = 600;
+            break;
+        case 3:
+            width = 800, height = 450;
+            break;
+        case 4:
+            width = 800, height = 500;
+            break;
+        case 6:
+            width = targetWidth, height = targetHeight;
+            break;
+        default:
+            width = 512, height = 512;
+            break;
     }
 }
 

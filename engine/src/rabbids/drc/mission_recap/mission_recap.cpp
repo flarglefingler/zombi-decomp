@@ -72,7 +72,8 @@ bool MissionRecap::ready() {
     if (hud->drcPart()) {
         // 0x1012B220(1)
         const char* argv[3] = {"1", "PRIMARY MISSIONS", ""};
-        if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(kPlayer, "switchMissionTypeEvent", 3, argv);
+        if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface)
+            fire->zd_EventCall(kPlayer, "switchMissionTypeEvent", 3, argv);
     }
     return true;
 }

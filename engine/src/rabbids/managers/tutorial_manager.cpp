@@ -66,8 +66,10 @@ void TutorialManager::zd_Init() {
     shown_ = nullptr;
     windowEvent(false, "");
     // 0x101BE730 -> 0x102F18E0: restore before any tutorial is offered.
-    if (Universe* universe = Universe::instance()) universe->saves().tutorialsRestore();
-    else restore({});
+    if (Universe* universe = Universe::instance())
+        universe->saves().tutorialsRestore();
+    else
+        restore({});
 }
 
 void TutorialManager::zd_Update(f32 dt) {

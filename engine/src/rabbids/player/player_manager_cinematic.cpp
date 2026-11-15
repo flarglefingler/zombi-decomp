@@ -97,11 +97,12 @@ void PlayerManager::cinematicSkipUpdate(f32 promptDuration) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     // The skip keys (a pad's button 2, the keyboard table's slots 0, 0x65 and 0x63: 0x101A13A0(2),
     // 0x100015C0), or else any of the pads' other buttons or any key
-    const bool skipKey = zd_PadsJustPressed(2) || zd_KeySlotJustPressed(0, false) || zd_KeySlotJustPressed(0x65, false) ||
-                         zd_KeySlotJustPressed(0x63, false);
+    const bool skipKey = zd_PadsJustPressed(2) || zd_KeySlotJustPressed(0, false) ||
+                         zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
     bool pressed = skipKey;
     if (!pressed) {
-        for (const u32 mask : {1u, 4u, 8u, 0x10u, 0x20u, 0x40u, 0x80u, 0x400u, 0x800u, 0x1000u, 0x4000u, 0x8000u, 0x2000u, 0x200u})
+        for (const u32 mask :
+             {1u, 4u, 8u, 0x10u, 0x20u, 0x40u, 0x80u, 0x400u, 0x800u, 0x1000u, 0x4000u, 0x8000u, 0x2000u, 0x200u})
             pressed = pressed || zd_PadsJustPressed(mask);
         pressed = pressed || anyKeySlotJustPressed();
     }

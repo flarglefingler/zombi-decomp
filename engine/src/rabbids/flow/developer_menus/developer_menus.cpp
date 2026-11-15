@@ -90,13 +90,20 @@ std::string PauseDebugMenu::label(Page page, i32 item) const {
         return item >= 0 && item < 5 ? names[item] : "";
     }
     switch (item) {
-    case 0: return "Inverse Aim";
-    case 1: return "Pad type : X360";  // 0x102DB2E0(0): the pad type of player 0; [I] the X360 pad
-    case 2: return "BAD TARGET !!!";   // the GamePad's display target (0x10024240(0)): none on PC
-    case 3: return forceUseDrc_ ? "Force use DRC : YES" : "Force use DRC : NO";
-    case 4: return "Use gyroscope : NO";  // the pad's +0x33A8 bit 0
-    case 5: return "Language";
-    default: return "";
+        case 0:
+            return "Inverse Aim";
+        case 1:
+            return "Pad type : X360";  // 0x102DB2E0(0): the pad type of player 0; [I] the X360 pad
+        case 2:
+            return "BAD TARGET !!!";   // the GamePad's display target (0x10024240(0)): none on PC
+        case 3:
+            return forceUseDrc_ ? "Force use DRC : YES" : "Force use DRC : NO";
+        case 4:
+            return "Use gyroscope : NO";  // the pad's +0x33A8 bit 0
+        case 5:
+            return "Language";
+        default:
+            return "";
     }
 }
 
@@ -105,24 +112,24 @@ void PauseDebugMenu::confirm(Page page, i32 item) {
     zd_GameFlow* flow = zd_GameFlow::instance();
     if (page == kList) {
         switch (item) {
-        case 0:  // RESUME: the game flow's event 0x13
-            if (flow) flow->post(0x13);
-            break;
-        case 1:  // OPTIONS: event 6 -> state 7
-            page_ = kOptions;
-            list_.reset(6);
-            break;
-        case 2:  // DEBUG: events 9 and 0xB, 0x10123070: the Debug menu has the screen
-            suspended_ = true;
-            owner_.debug().start();
-            break;
-        case 3:  // CHEAT: events 10 and 0xB, 0x10123040
-            suspended_ = true;
-            owner_.cheat().start();
-            break;
-        case 4:  // RESTART (0x10123C00): GF+0xD8 = 0, +0xD9 = 1 and the world reinit
-            if (flow) flow->debugRestart();
-            break;
+            case 0:  // RESUME: the game flow's event 0x13
+                if (flow) flow->post(0x13);
+                break;
+            case 1:  // OPTIONS: event 6 -> state 7
+                page_ = kOptions;
+                list_.reset(6);
+                break;
+            case 2:  // DEBUG: events 9 and 0xB, 0x10123070: the Debug menu has the screen
+                suspended_ = true;
+                owner_.debug().start();
+                break;
+            case 3:  // CHEAT: events 10 and 0xB, 0x10123040
+                suspended_ = true;
+                owner_.cheat().start();
+                break;
+            case 4:  // RESTART (0x10123C00): GF+0xD8 = 0, +0xD9 = 1 and the world reinit
+                if (flow) flow->debugRestart();
+                break;
         }
         return;
     }

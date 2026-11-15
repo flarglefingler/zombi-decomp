@@ -41,15 +41,19 @@ void System::objectEvent(ObjectEvent code, const void* object) {
                     if (flags & 0x100) stopRequested = true;
                     break;
                 case ObjectEvent::Deactivated:  // 0x5E6DA0 ..
-                    if (flags & 0x400) pauseFlagsSet(sp, 0x200);
-                    else if (flags & 0x200) stopRequested = true;
+                    if (flags & 0x400)
+                        pauseFlagsSet(sp, 0x200);
+                    else if (flags & 0x200)
+                        stopRequested = true;
                     break;
                 case ObjectEvent::Activated:  // 0x5E7260 ..
                     if (flags & 0x400) pauseFlagsClear(sp, 0x200);
                     break;
                 case ObjectEvent::SectorInactive:  // 0x5E7010 ..
-                    if (flags & 0x1000) pauseFlagsSet(sp, 0x400);
-                    else if (flags & 0x800) stopRequested = true;
+                    if (flags & 0x1000)
+                        pauseFlagsSet(sp, 0x400);
+                    else if (flags & 0x800)
+                        stopRequested = true;
                     break;
                 case ObjectEvent::SectorActive:  // 0x5E7490 ..
                     if (flags & 0x1000) pauseFlagsClear(sp, 0x400);

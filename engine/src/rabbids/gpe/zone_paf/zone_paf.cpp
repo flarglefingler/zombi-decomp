@@ -112,8 +112,8 @@ void GPE_ZonePaf::pafPass() {
             if (!(damage > 0)) continue;
 
             // The zone's banking is the PAF direction; no weapon, sender, impulse or hit part.
-            zd_PafSend(ai.OBJ_MdfByRankGet(target, 0), 0x200, object->zd_BankingGet(), damage, 0,
-                       nullptr, origin, -1, 0, 0, zd_PafBodyPart{}, nullptr);
+            zd_PafSend(ai.OBJ_MdfByRankGet(target, 0), 0x200, object->zd_BankingGet(), damage, 0, nullptr, origin, -1,
+                       0, 0, zd_PafBodyPart{}, nullptr);
             cooling_.push_back({ai.OBJ_ObjRefGet(target), 0});
         }
     }

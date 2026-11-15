@@ -13,8 +13,7 @@ namespace scr {
 Environment::Environment(wor::Objects& world, obj::Modifier* script) : world_(world), script_(script) {}
 
 std::optional<u32> Environment::script() {
-    return script_ && world_.worldModifierAlive(script_) ? std::optional<u32>(handle(script_))
-                                                         : std::nullopt;
+    return script_ && world_.worldModifierAlive(script_) ? std::optional<u32>(handle(script_)) : std::nullopt;
 }
 
 std::vector<u8>* Environment::scriptGlobals(u32 id) {
@@ -58,8 +57,7 @@ u32 Environment::nextToken() {
 
 u32 Environment::handle(obj::Modifier* modifier) {
     if (!modifier) return 0;
-    if (const auto found = reverseHandles_.find(modifier); found != reverseHandles_.end())
-        return found->second;
+    if (const auto found = reverseHandles_.find(modifier); found != reverseHandles_.end()) return found->second;
     const u32 id = nextToken();
     handles_.emplace(id, Handle{modifier->owner() ? modifier->owner()->zd_serial : 0, modifier});
     reverseHandles_.emplace(modifier, id);
@@ -118,8 +116,7 @@ std::shared_ptr<k3d::MatAnimInstance> Environment::anim(u32 id) const {
 
 u32 Environment::subFxToken(u32 modifierHandle, vfx::Emitter* emitter) {
     if (!emitter) return 0;
-    if (auto found = reverseSubFxTokens_.find(emitter); found != reverseSubFxTokens_.end())
-        return found->second;
+    if (auto found = reverseSubFxTokens_.find(emitter); found != reverseSubFxTokens_.end()) return found->second;
     const u32 token = nextToken();
     subFxTokens_.emplace(token, SubFx{modifierHandle, emitter});
     reverseSubFxTokens_.emplace(emitter, token);

@@ -90,8 +90,10 @@ f32 lineFalloff(const SoundField::Bind& s, const V3& pos, const BindCurveFn& cur
         const V3 rel{pos.x - a.x, pos.y - a.y, pos.z - a.z};
         const f32 dist = std::sqrt(lengthSq(cross(dir, rel)));
         if (d1 < dist) {
-            if (dist < d0) v = (d0 - dist) / (d0 - d1);
-            else v = 0.0f;
+            if (dist < d0)
+                v = (d0 - dist) / (d0 - d1);
+            else
+                v = 0.0f;
         } else {
             v = 1.0f;
         }
@@ -193,15 +195,16 @@ void progressionDoorQuad(const SoundField::Bind& s, f32 open, const V3& posIn, c
             }
         }
     }
-    if (s.transitionFlag & 1) out.angle = doorAngle(v3(point(s, 0)), v3(point(s, 1)), v3(point(s, 2)), v3(point(s, 3)), t, posIn, forward);
+    if (s.transitionFlag & 1)
+        out.angle = doorAngle(v3(point(s, 0)), v3(point(s, 1)), v3(point(s, 2)), v3(point(s, 3)), t, posIn, forward);
     out.progression = bindShapeOpenProgression(t, open);
 }
 
 // 0x8546C0 (type 6): the quad p0 p1 p3 p2's two halves around the mid-line p4p5, then the zones beyond
 // each face, each interpolating the corner progressions (shape +0x50..+0x5C).
 void progressionMidQuad(const SoundField::Bind& s, f32 open, const V3& pos, core::Vec3 forward, BindFrame& out) {
-    const V3 q0 = v3(point(s, 0)), q1 = v3(point(s, 1)), q2 = v3(point(s, 2)), q3 = v3(point(s, 3)), q4 = v3(point(s, 4)),
-             q5 = v3(point(s, 5));
+    const V3 q0 = v3(point(s, 0)), q1 = v3(point(s, 1)), q2 = v3(point(s, 2)), q3 = v3(point(s, 3)),
+             q4 = v3(point(s, 4)), q5 = v3(point(s, 5));
     const f32 c0 = s.corner[0], c1 = s.corner[1], c2 = s.corner[2], c3 = s.corner[3];
     const f32 d0 = at(s.depths, 0), d1 = at(s.depths, 1), d2 = at(s.depths, 2), d3 = at(s.depths, 3);
     f32 t;
@@ -337,13 +340,26 @@ void bindShapeProgression(const SoundField::Bind& shape, f32 openLevel, core::Ve
                           const BindCurveFn& curve, BindFrame& out) {
     const V3 pos = v3(local);
     switch (shape.type) {
-        case 0: progressionSegments(shape, openLevel, pos, out); break;
-        case 2: progressionDoorQuad(shape, openLevel, pos, forward, out); break;
-        case 4: perimeterProgression(shape, local, forward, out); break;
-        case 5: progressionLine(shape, openLevel, pos, curve, out); break;
-        case 6: progressionMidQuad(shape, openLevel, pos, forward, out); break;
-        case 7: progressionEllipses(shape, openLevel, pos, forward, out); break;
-        default: break;
+        case 0:
+            progressionSegments(shape, openLevel, pos, out);
+            break;
+        case 2:
+            progressionDoorQuad(shape, openLevel, pos, forward, out);
+            break;
+        case 4:
+            perimeterProgression(shape, local, forward, out);
+            break;
+        case 5:
+            progressionLine(shape, openLevel, pos, curve, out);
+            break;
+        case 6:
+            progressionMidQuad(shape, openLevel, pos, forward, out);
+            break;
+        case 7:
+            progressionEllipses(shape, openLevel, pos, forward, out);
+            break;
+        default:
+            break;
     }
 }
 
@@ -353,7 +369,8 @@ int bindShapeSidePoints(const SoundField::Bind& s, core::Vec3 (&points)[4]) {
             points[0] = point(s, 0);
             points[1] = point(s, 1);
             return 2;
-        case 4: return perimeterSidePoints(s, points);
+        case 4:
+            return perimeterSidePoints(s, points);
         case 5:
             points[0] = point(s, 2);
             points[1] = point(s, 3);
@@ -377,7 +394,8 @@ int bindShapeSidePoints(const SoundField::Bind& s, core::Vec3 (&points)[4]) {
             points[0] = s.apex[1];
             points[1] = s.apex[4];
             return 2;
-        default: return 0;
+        default:
+            return 0;
     }
 }
 

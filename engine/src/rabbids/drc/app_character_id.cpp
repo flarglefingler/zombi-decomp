@@ -55,7 +55,7 @@ void APPCharacterID::cardSend(const std::string& name, const std::string& job, c
     const std::string killsText = zd_FormatW(8, 7, "%d", i32(kills));
     const std::string survivor = zd_FormatW(8, 7, "%d", i32(deaths + 1));
     const std::string bestText = zd_FormatW(0x20, 0x1F, "%d", i32(best));
-    const char* argv[9] = {first.c_str(), last.c_str(), job.c_str(),        age.c_str(),     sex.c_str(),
+    const char* argv[9] = {first.c_str(),     last.c_str(),      job.c_str(),      age.c_str(),     sex.c_str(),
                            scoreText.c_str(), killsText.c_str(), survivor.c_str(), bestText.c_str()};
     if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(kPlayer, "setCharacterIDEvent", 9, argv);
 }
@@ -74,8 +74,8 @@ void APPCharacterID::activeSet(bool on) {
     // The game player's identity (+0x3D0, 0x101BE800's copy of the save's PlayerDna): its name
     // (0x102DA810), job (0x102DA720), age (0x102DA650) and sex (0x102DA680)
     const reflx::View dna = player_->dna();
-    cardSend(pm->survivorName(dna), pm->survivorJob(dna), PlayerManager::survivorAge(dna), pm->survivorSex(dna),
-             score, player_->kills, player_->deaths, score < high ? high : score);
+    cardSend(pm->survivorName(dna), pm->survivorJob(dna), PlayerManager::survivorAge(dna), pm->survivorSex(dna), score,
+             player_->kills, player_->deaths, score < high ? high : score);
     if (manager_) manager_->elementsShow(this);  // 0x102AF880
 }
 

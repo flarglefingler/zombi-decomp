@@ -39,13 +39,11 @@ void CinaTrack::stop(EventModifier& event) {
     nested_.reset();
 }
 
-void CinaTrack::applyChild(Nested& nested, obj::GameObject& target, size_t trackIndex, size_t cueIndex,
-                           f32 fraction) {
+void CinaTrack::applyChild(Nested& nested, obj::GameObject& target, size_t trackIndex, size_t cueIndex, f32 fraction) {
     const EventTrackRef& track = nested.timeline.tracks[trackIndex];
     // An off cue (2) does nothing (0x83DD10, 0x83FBB0, 0x845900); a held one (0x10) applies
     // its own value
-    if (cueIndex >= track.cues.size() || track.flags != 0x100 ||
-        (track.cues[cueIndex].flags & 2)) return;
+    if (cueIndex >= track.cues.size() || track.flags != 0x100 || (track.cues[cueIndex].flags & 2)) return;
     if (track.type == 2 || track.type == 3 || track.type == 4) {
         const EventCueRef& cue = track.cues[cueIndex];
         const size_t width = track.type == 2 ? 12 : track.type == 3 ? 16 : 36;
@@ -63,10 +61,9 @@ void CinaTrack::applyChild(Nested& nested, obj::GameObject& target, size_t track
             // 0x83DD10: the cue's three floats interpolate linearly. The
             // owning world's offset is zero for the playable WOG placements
             // that use these orders (docs/formats/world.md, WOG section).
-            nested.position = {
-                core::readF32(a) * (1-t) + core::readF32(b) * t,
-                core::readF32(a+4) * (1-t) + core::readF32(b+4) * t,
-                core::readF32(a+8) * (1-t) + core::readF32(b+8) * t};
+            nested.position = {core::readF32(a) * (1 - t) + core::readF32(b) * t,
+                               core::readF32(a + 4) * (1 - t) + core::readF32(b + 4) * t,
+                               core::readF32(a + 8) * (1 - t) + core::readF32(b + 8) * t};
             nested.hasPosition = true;
         } else if (track.type == 3) {
             // 0x83FBB0: quaternion slerp through 0xBB57D0.
@@ -77,12 +74,10 @@ void CinaTrack::applyChild(Nested& nested, obj::GameObject& target, size_t track
         } else {
             // 0x840630: interpolate every element of the 3x3 scale matrix.
             f32 v[9];
-            for (int i = 0; i < 9; ++i)
-                v[i] = core::readF32(a + i*4) * (1-t) + core::readF32(b + i*4) * t;
+            for (int i = 0; i < 9; ++i) v[i] = core::readF32(a + i * 4) * (1 - t) + core::readF32(b + i * 4) * t;
             nested.scale = core::Mat4::identity();
             for (int col = 0; col < 3; ++col)
-                for (int row = 0; row < 3; ++row)
-                    nested.scale.at(row,col) = v[col*3 + row];
+                for (int row = 0; row < 3; ++row) nested.scale.at(row, col) = v[col * 3 + row];
             nested.hasScale = true;
         }
         return;
@@ -90,9 +85,8 @@ void CinaTrack::applyChild(Nested& nested, obj::GameObject& target, size_t track
     if (track.type != 12) return;
     cameraOrderApply(nested.file, track, cueIndex, fraction, target);
     if (core::debugTraces().eve && cueIndex % 30 == 0)
-        LOG_INFO("EVE CINA %08X camera track %zu cue %zu pos %.3f %.3f %.3f",
-                 nested.key, trackIndex, cueIndex, target.matrix.at(0, 3),
-                 target.matrix.at(1, 3), target.matrix.at(2, 3));
+        LOG_INFO("EVE CINA %08X camera track %zu cue %zu pos %.3f %.3f %.3f", nested.key, trackIndex, cueIndex,
+                 target.matrix.at(0, 3), target.matrix.at(1, 3), target.matrix.at(2, 3));
 }
 
 void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fraction) {
@@ -106,8 +100,8 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
     const EventTransport::TrackState& state = event.transport().state(track);
     if (!target) {
         if (core::debugTraces().eve && !(state.flags & 4))
-            LOG_WARN("EVE %08X CINA track %zu cue %zu: target binding %u absent",
-                     event.fileKey(), track, cue, ref.objectIndex);
+            LOG_WARN("EVE %08X CINA track %zu cue %zu: target binding %u absent", event.fileKey(), track, cue,
+                     ref.objectIndex);
         return;
     }
     wor::Objects& world = event.owner()->world();
@@ -115,9 +109,12 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
     const size_t p = ref.cues[cue].payload;
     const u32 key = file.trackList.keyAt(p, core::readU32(data.data() + p));
     if (core::debugTraces().eve && !(state.flags & 4))
-        LOG_INFO("EVE %08X CINA track %zu cue %zu: %08X (%s)", event.fileKey(), track, cue,
-                 key, world.library().nameOf(key).c_str());
-    if (!key) { nested_.reset(); return; }
+        LOG_INFO("EVE %08X CINA track %zu cue %zu: %08X (%s)", event.fileKey(), track, cue, key,
+                 world.library().nameOf(key).c_str());
+    if (!key) {
+        nested_.reset();
+        return;
+    }
     if (!nested_ || nested_->key != key) {
         auto bytes = world.library().read(key);
         if (!bytes) throw core::LoadError(core::format("EVE: CINA %08X is absent", key));
@@ -143,19 +140,20 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
     f32 seconds = (start / speed + state.cueTime) * speed;
     while (duration + 0.0001f < seconds) seconds -= duration;
     seconds = std::clamp(seconds, 0.0f, duration);
-    for (size_t child = 0; child < nested.timeline.tracks.size(); ++child)
-        nested.transport.seekTrack(child, seconds);
-    nested.transport.update(0, [this, &nested, target](size_t child, size_t childCue, f32 childFraction) {
-        applyChild(nested, *target, child, childCue, childFraction);
-    }, {});
+    for (size_t child = 0; child < nested.timeline.tracks.size(); ++child) nested.transport.seekTrack(child, seconds);
+    nested.transport.update(0,
+                            [this, &nested, target](size_t child, size_t childCue, f32 childFraction) {
+                                applyChild(nested, *target, child, childCue, childFraction);
+                            },
+                            {});
     // 0x62FA40 and 0x62FB10 preserve the transform block's separate
     // rotation and scale channels. A single composed matrix must be sent
     // to the host object's live visuals, lights, and hierarchy children.
     if (nested.hasPosition && nested.hasRotation && nested.hasScale) {
         core::Mat4 m = mth::mul(nested.rotation, nested.scale);  // 0x4B5C50 -> 0xB637A0
-        m.at(0,3) = nested.position.x;
-        m.at(1,3) = nested.position.y;
-        m.at(2,3) = nested.position.z;
+        m.at(0, 3) = nested.position.x;
+        m.at(1, 3) = nested.position.y;
+        m.at(2, 3) = nested.position.z;
         if (target->father) {
             target->hierarchyLocal = m;
             m = mth::mul(m, target->father->matrix);  // 0x62F7F0/0x62F650/0x62F6D0

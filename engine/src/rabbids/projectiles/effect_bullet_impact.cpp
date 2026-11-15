@@ -96,7 +96,8 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
         // 0x50801, the owner's puppet's object ignored), one hit: its object (or its owner), its
         // rank-0 modifier and its body
         const f32 inv = 1.0f / std::sqrt(offset.y * offset.y + offset.x * offset.x + offset.z * offset.z);
-        const core::Vec3 from{pos.x - inv * offset.x * 0.6f, pos.y - inv * offset.y * 0.6f, pos.z - inv * offset.z * 0.6f};
+        const core::Vec3 from{pos.x - inv * offset.x * 0.6f, pos.y - inv * offset.y * 0.6f,
+                              pos.z - inv * offset.z * 0.6f};
         const core::Vec3 delta{inv * offset.x * 2.0f, inv * offset.y * 2.0f, inv * offset.z * 2.0f};
         physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
         physics::zd_Ray* ray = phys.zd_RayNew();

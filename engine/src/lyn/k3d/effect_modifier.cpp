@@ -53,8 +53,8 @@ EffectModifier::EffectModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const
 std::unique_ptr<EffectModifier> EffectModifier::load(const big::Library& library, u32 key, u32 objectKey) {
     auto bytes = library.read(key);
     if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
-    return std::make_unique<EffectModifier>(key, objectKey,
-        std::make_shared<const LineEffect>(parseLineEffect(res::Resource(std::move(*bytes)))));
+    return std::make_unique<EffectModifier>(
+        key, objectKey, std::make_shared<const LineEffect>(parseLineEffect(res::Resource(std::move(*bytes)))));
 }
 
 std::unique_ptr<obj::Modifier> EffectModifier::copy() const {

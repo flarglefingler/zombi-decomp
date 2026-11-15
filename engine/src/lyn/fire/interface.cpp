@@ -60,7 +60,8 @@ bool Interface::zd_PlayerDrawnGet(u32 player) {
 // movie: HUD.feu's 3 and 4)
 void Interface::zd_MovieRunSet(u32 player, bool on) {
     Manager::PlayerSlot* p = manager_.player(player);
-    if (Manager::MovieSlot* m = p ? manager_.movieOf(*p) : nullptr) m->flags = on ? m->flags | kMovieRuns : m->flags & ~kMovieRuns;
+    if (Manager::MovieSlot* m = p ? manager_.movieOf(*p) : nullptr)
+        m->flags = on ? m->flags | kMovieRuns : m->flags & ~kMovieRuns;
 }
 bool Interface::zd_MovieRunGet(u32 player) {
     Manager::PlayerSlot* p = manager_.player(player);
@@ -69,7 +70,8 @@ bool Interface::zd_MovieRunGet(u32 player) {
 }
 void Interface::zd_MovieFlag2Set(u32 player, bool on) {
     Manager::PlayerSlot* p = manager_.player(player);
-    if (Manager::MovieSlot* m = p ? manager_.movieOf(*p) : nullptr) m->flags = on ? m->flags | kMovieFlag2 : m->flags & ~kMovieFlag2;
+    if (Manager::MovieSlot* m = p ? manager_.movieOf(*p) : nullptr)
+        m->flags = on ? m->flags | kMovieFlag2 : m->flags & ~kMovieFlag2;
 }
 
 // 0x6E4C00: the player's +0x28
@@ -161,7 +163,8 @@ bool Interface::movieElementSetPosXY(u32 player, i32 element, f32 x, f32 y) {
 // 0x6E4FD0 -> 0x70DD50 -> 0xAB49B0: property 0x1B, both scales x 100
 bool Interface::movieElementSetScale(u32 player, i32 element, f32 x, f32 y) {
     const Target t = target(manager_, player, element);
-    const bool ok = t.object && set(t, "_xscale", as::Value(f64(x) * 100.0)) && set(t, "_yscale", as::Value(f64(y) * 100.0));
+    const bool ok =
+        t.object && set(t, "_xscale", as::Value(f64(x) * 100.0)) && set(t, "_yscale", as::Value(f64(y) * 100.0));
     return logged(player, element, "scale", num(x) + "," + num(y), ok);
 }
 
@@ -250,8 +253,8 @@ namespace {
 bool elementPair(const Target& t, const char* first, const char* second, f32* a, f32* b) {
     if (!t.object || !a || !b) return false;
     as::Value va, vb;
-    if (!as::getDisplayProperty(*t.rt, *t.object, first, va) ||
-        !as::getDisplayProperty(*t.rt, *t.object, second, vb)) return false;
+    if (!as::getDisplayProperty(*t.rt, *t.object, first, va) || !as::getDisplayProperty(*t.rt, *t.object, second, vb))
+        return false;
     *a = f32(t.rt->toNumber(va));
     *b = f32(t.rt->toNumber(vb));
     return true;

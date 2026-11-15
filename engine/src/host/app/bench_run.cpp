@@ -15,9 +15,7 @@ namespace app::bench {
 
 namespace {
 
-f64 nowSeconds() {
-    return std::chrono::duration<f64>(std::chrono::steady_clock::now().time_since_epoch()).count();
-}
+f64 nowSeconds() { return std::chrono::duration<f64>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
 f64 cpuSeconds(const ProcessStats& s) { return s.userSeconds + s.systemSeconds; }
 
@@ -90,16 +88,17 @@ void Run::endFrame(f64 wallMs) {
         // in the first and rising in the second is the allocator's fragmentation, not a leak)
         malloc_statistics_t heap{};
         malloc_zone_statistics(nullptr, &heap);
-        std::printf("ZD_BENCH_TICK frame=%u footprint_mib=%.1f resident_mib=%.1f instr_m_per_frame=%.2f cpu_ms_per_frame=%.3f "
-                    "cycles_m_per_frame=%.2f ghz=%.2f gpu_device_mib=%.1f textures_n=%llu meshes_n=%llu "
-                    "malloc_in_use_mib=%.1f malloc_blocks=%u malloc_allocated_mib=%.1f\n",
-                    measured_, mib(now.footprintBytes), mib(now.residentBytes),
-                    f64(now.instructions - lastTick_.instructions) / frames / 1e6, cpuMs / frames,
-                    f64(now.cycles - lastTick_.cycles) / frames / 1e6,
-                    cpuMs > 0 ? f64(now.cycles - lastTick_.cycles) / (cpuMs * 1e6) : 0.0, mib(res.deviceAllocatedBytes),
-                    static_cast<unsigned long long>(res.textureCount), static_cast<unsigned long long>(res.meshCount),
-                    f64(heap.size_in_use) / (1024.0 * 1024.0), heap.blocks_in_use,
-                    f64(heap.size_allocated) / (1024.0 * 1024.0));
+        std::printf(
+            "ZD_BENCH_TICK frame=%u footprint_mib=%.1f resident_mib=%.1f instr_m_per_frame=%.2f cpu_ms_per_frame=%.3f "
+            "cycles_m_per_frame=%.2f ghz=%.2f gpu_device_mib=%.1f textures_n=%llu meshes_n=%llu "
+            "malloc_in_use_mib=%.1f malloc_blocks=%u malloc_allocated_mib=%.1f\n",
+            measured_, mib(now.footprintBytes), mib(now.residentBytes),
+            f64(now.instructions - lastTick_.instructions) / frames / 1e6, cpuMs / frames,
+            f64(now.cycles - lastTick_.cycles) / frames / 1e6,
+            cpuMs > 0 ? f64(now.cycles - lastTick_.cycles) / (cpuMs * 1e6) : 0.0, mib(res.deviceAllocatedBytes),
+            static_cast<unsigned long long>(res.textureCount), static_cast<unsigned long long>(res.meshCount),
+            f64(heap.size_in_use) / (1024.0 * 1024.0), heap.blocks_in_use,
+            f64(heap.size_allocated) / (1024.0 * 1024.0));
         lastTick_ = now;
         std::fflush(stdout);
     }
@@ -120,17 +119,18 @@ void Run::finish(u32 width, u32 height) {
 
     std::printf("ZD_BENCH frames=%u size=%ux%u wall_s=%.3f\n", measured_, width, height, wall);
     // What the start-up cost before the first frame: the archives' index, the level's load, the renderer's set-up
-    std::printf("ZD_BENCH startup seconds=%.3f cpu_s=%.3f instructions_m=%.0f footprint_mib=%.1f peak_footprint_mib=%.1f\n",
-                created_.ageSeconds, cpuSeconds(created_), f64(created_.instructions) / 1e6, mib(created_.footprintBytes),
-                mib(created_.peakFootprintBytes));
+    std::printf(
+        "ZD_BENCH startup seconds=%.3f cpu_s=%.3f instructions_m=%.0f footprint_mib=%.1f peak_footprint_mib=%.1f\n",
+        created_.ageSeconds, cpuSeconds(created_), f64(created_.instructions) / 1e6, mib(created_.footprintBytes),
+        mib(created_.peakFootprintBytes));
     std::printf("ZD_BENCH cpu user_s=%.4f sys_s=%.4f total_ms_per_frame=%.4f instructions_per_frame=%.0f "
                 "cycles_per_frame=%.0f energy_uj_per_frame=%.1f\n",
                 end.userSeconds - start_.userSeconds, end.systemSeconds - start_.systemSeconds,
                 (cpuSeconds(end) - cpuSeconds(start_)) * 1000.0 / n, f64(end.instructions - start_.instructions) / n,
                 f64(end.cycles - start_.cycles) / n, f64(end.energyNanojoules - start_.energyNanojoules) / n / 1000.0);
     auto line = [](const char* key, const Spread& s) {
-        std::printf("ZD_BENCH %s mean=%.4f median=%.4f p95=%.4f p99=%.4f max=%.4f\n", key, s.mean, s.median, s.p95, s.p99,
-                    s.max);
+        std::printf("ZD_BENCH %s mean=%.4f median=%.4f p95=%.4f p99=%.4f max=%.4f\n", key, s.mean, s.median, s.p95,
+                    s.p99, s.max);
     };
     line("frame_wall_ms", spread(frameWallMs_));
     line("frame_cpu_ms", spread(frameCpuMs_));
@@ -144,26 +144,28 @@ void Run::finish(u32 width, u32 height) {
         if (w > 250) over250++;
     }
     std::printf("ZD_BENCH stalls over50ms=%u over250ms=%u stall_total_ms=%.1f\n", over50, over250, stallMs);
-    std::printf("ZD_BENCH audio_mixer_ms_per_frame=%.4f gpu_wait_ms_per_frame=%.4f gpu_ms_per_frame=%.4f\n", audioMs_ / n,
-                waitMs_ / n, renderer_.offscreenGpuMs());
+    std::printf("ZD_BENCH audio_mixer_ms_per_frame=%.4f gpu_wait_ms_per_frame=%.4f gpu_ms_per_frame=%.4f\n",
+                audioMs_ / n, waitMs_ / n, renderer_.offscreenGpuMs());
     std::printf("ZD_BENCH memory_mib footprint_start=%.1f footprint_end=%.1f resident_end=%.1f peak_footprint=%.1f "
                 "peak_resident=%.1f compressed=%.1f\n",
-                mib(start_.footprintBytes), mib(end.footprintBytes), mib(end.residentBytes), mib(end.peakFootprintBytes),
-                mib(end.peakResidentBytes), mib(end.compressedBytes));
-    std::printf("ZD_BENCH alloc_per_frame allocs=%.1f frees=%.1f reallocs=%.1f kib=%.1f main_allocs=%.1f main_frees=%.1f "
-                "main_kib=%.1f\n",
-                f64(alloc.allocs) / n, f64(alloc.frees) / n, f64(alloc.reallocs) / n, f64(alloc.bytes) / n / 1024.0,
-                f64(alloc.mainAllocs) / n, f64(alloc.mainFrees) / n, f64(alloc.mainBytes) / n / 1024.0);
+                mib(start_.footprintBytes), mib(end.footprintBytes), mib(end.residentBytes),
+                mib(end.peakFootprintBytes), mib(end.peakResidentBytes), mib(end.compressedBytes));
+    std::printf(
+        "ZD_BENCH alloc_per_frame allocs=%.1f frees=%.1f reallocs=%.1f kib=%.1f main_allocs=%.1f main_frees=%.1f "
+        "main_kib=%.1f\n",
+        f64(alloc.allocs) / n, f64(alloc.frees) / n, f64(alloc.reallocs) / n, f64(alloc.bytes) / n / 1024.0,
+        f64(alloc.mainAllocs) / n, f64(alloc.mainFrees) / n, f64(alloc.mainBytes) / n / 1024.0);
     std::printf("ZD_BENCH draws_per_frame render_passes=%.2f compute_passes=%.2f blit_passes=%.2f draws=%.1f "
                 "triangles=%.0f dispatches=%.1f pipeline_sets=%.1f depth_stencil_sets=%.1f texture_binds=%.1f "
                 "buffer_binds=%.1f bytes_binds=%.1f sampler_binds=%.1f\n",
                 f64(draws.renderPasses) / n, f64(draws.computePasses) / n, f64(draws.blitPasses) / n,
-                f64(draws.draws) / n, f64(draws.triangles) / n, f64(draws.dispatches) / n, f64(draws.pipelineStates) / n,
-                f64(draws.depthStencilStates) / n, f64(draws.textureBinds) / n, f64(draws.bufferBinds) / n,
-                f64(draws.bytesBinds) / n, f64(draws.samplerBinds) / n);
-    std::printf("ZD_BENCH redundant_per_frame pipeline_sets=%.1f depth_stencil_sets=%.1f texture_binds=%.1f buffer_binds=%.1f\n",
-                f64(draws.pipelineRedundant) / n, f64(draws.depthStencilRedundant) / n, f64(draws.textureRedundant) / n,
-                f64(draws.bufferRedundant) / n);
+                f64(draws.draws) / n, f64(draws.triangles) / n, f64(draws.dispatches) / n,
+                f64(draws.pipelineStates) / n, f64(draws.depthStencilStates) / n, f64(draws.textureBinds) / n,
+                f64(draws.bufferBinds) / n, f64(draws.bytesBinds) / n, f64(draws.samplerBinds) / n);
+    std::printf(
+        "ZD_BENCH redundant_per_frame pipeline_sets=%.1f depth_stencil_sets=%.1f texture_binds=%.1f buffer_binds=%.1f\n",
+        f64(draws.pipelineRedundant) / n, f64(draws.depthStencilRedundant) / n, f64(draws.textureRedundant) / n,
+        f64(draws.bufferRedundant) / n);
     std::printf("ZD_BENCH creates_per_frame buffers=%.2f buffer_kib=%.1f textures=%.3f\n", f64(draws.bufferCreates) / n,
                 f64(draws.bufferCreateBytes) / n / 1024.0, f64(draws.textureCreates) / n);
     std::printf("ZD_BENCH gpu_mib device_allocated=%.1f working_set_limit=%.1f game_textures=%.1f game_textures_n=%llu "
@@ -171,8 +173,10 @@ void Run::finish(u32 width, u32 height) {
                 mib(res.deviceAllocatedBytes), mib(res.deviceWorkingSetBytes), mib(res.textureBytes),
                 static_cast<unsigned long long>(res.textureCount), mib(res.meshBytes),
                 static_cast<unsigned long long>(res.meshCount), mib(res.targetBytes),
-                static_cast<unsigned long long>(res.materialCount), static_cast<unsigned long long>(res.skinnedMeshCount));
-    for (const auto& [name, bytes] : res.targets) std::printf("ZD_BENCH target %s mib=%.2f\n", name.c_str(), mib(bytes));
+                static_cast<unsigned long long>(res.materialCount),
+                static_cast<unsigned long long>(res.skinnedMeshCount));
+    for (const auto& [name, bytes] : res.targets)
+        std::printf("ZD_BENCH target %s mib=%.2f\n", name.c_str(), mib(bytes));
     // The threads' CPU time over the run, by name
     std::map<std::string, f64> before, after;
     for (const ThreadCpu& t : threadsStart_) before[t.name] += t.seconds;

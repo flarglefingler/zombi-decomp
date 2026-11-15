@@ -23,9 +23,7 @@ f32 real(std::span<const u8> d, size_t at) {
     std::memcpy(&v, d.data() + at, sizeof v);
     return v;
 }
-u32 blend(u32 a, u32 b, f32 t) {
-    return u32(std::clamp(roundAway(f32(a) + (f32(b) - f32(a)) * t), 0, 20000));
-}
+u32 blend(u32 a, u32 b, f32 t) { return u32(std::clamp(roundAway(f32(a) + (f32(b) - f32(a)) * t), 0, 20000)); }
 
 }  // namespace
 
@@ -85,12 +83,10 @@ bool Propagation::rayBlocked(core::Vec3 from, core::Vec3 to) const {
     if (std::getenv("ZD_PROP_TRACE")) {
         if (blocked) {
             const physics::zd_CastHit* hit = result->zd_HitGet(0);
-            LOG_INFO("prop ray %.3f %.3f %.3f -> %.3f %.3f %.3f hit %.3f %.3f %.3f",
-                     from.x, from.y, from.z, to.x, to.y, to.z,
-                     hit->position.x, hit->position.y, hit->position.z);
+            LOG_INFO("prop ray %.3f %.3f %.3f -> %.3f %.3f %.3f hit %.3f %.3f %.3f", from.x, from.y, from.z, to.x, to.y,
+                     to.z, hit->position.x, hit->position.y, hit->position.z);
         } else {
-            LOG_INFO("prop ray %.3f %.3f %.3f -> %.3f %.3f %.3f clear",
-                     from.x, from.y, from.z, to.x, to.y, to.z);
+            LOG_INFO("prop ray %.3f %.3f %.3f -> %.3f %.3f %.3f clear", from.x, from.y, from.z, to.x, to.y, to.z);
         }
     }
     if (result) physics_->zd_ResultRelease(result);
@@ -199,10 +195,18 @@ u32 Propagation::turnCutoff(const Probe::Path& path) const {
     f32 share = sum / config_.angle1;
     if (config_.angle1 < sum) {
         if (config_.angle2 < sum) {
-            if (config_.angle3 < sum) { from = to = config_.angleCutoff3; share = 0; }
-            else { from = config_.angleCutoff2; to = config_.angleCutoff3; share = (sum - config_.angle2) / (config_.angle3 - config_.angle2); }
+            if (config_.angle3 < sum) {
+                from = to = config_.angleCutoff3;
+                share = 0;
+            } else {
+                from = config_.angleCutoff2;
+                to = config_.angleCutoff3;
+                share = (sum - config_.angle2) / (config_.angle3 - config_.angle2);
+            }
         } else {
-            from = config_.angleCutoff1; to = config_.angleCutoff2; share = (sum - config_.angle1) / (config_.angle2 - config_.angle1);
+            from = config_.angleCutoff1;
+            to = config_.angleCutoff2;
+            share = (sum - config_.angle1) / (config_.angle2 - config_.angle1);
         }
     }
     return std::min(blend(from, to, share), path.cutoff);
@@ -247,8 +251,10 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
             const f32 dx = listener.x - p.source.x;
             p.distance = std::sqrt((listener.y - p.source.y) * (listener.y - p.source.y) + dx * dx +
                                    (listener.z - p.source.z) * (listener.z - p.source.z));
-            if (0.0001f <= p.distance && p.distance < config_.maxDistance) p.state = 2;
-            else clearLine(p);
+            if (0.0001f <= p.distance && p.distance < config_.maxDistance)
+                p.state = 2;
+            else
+                clearLine(p);
             return;
         }
         case 2:
@@ -260,8 +266,14 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
             return;
         case 3: {
             // The result is read; the holder goes back (0x5CE220). A clear line ends here, a blocked one asks for its paths
-            if (p.holder) { ++holders_; p.holder = false; }
-            if (!p.blocked) { clearLine(p); return; }
+            if (p.holder) {
+                ++holders_;
+                p.holder = false;
+            }
+            if (!p.blocked) {
+                clearLine(p);
+                return;
+            }
             // State 4: the line offset either side by +0x2C along the plane's normal to it (a vertical line: along x),
             // none when the source is nearer than twice that
             const core::Vec3 d = p.source - p.listener;
@@ -302,7 +314,10 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
                     // a path of fewer than three samples is taken straight: the line's direction in the plane
                     const core::Vec3 line{p.source.x - p.listener.x, p.source.y - p.listener.y, 0.0f};
                     const f32 flat = std::sqrt(line.x * line.x + line.y * line.y);
-                    if (flat <= 0.0001f) { degenerate = true; break; }
+                    if (flat <= 0.0001f) {
+                        degenerate = true;
+                        break;
+                    }
                     const f32 inverse = 1.0f / flat;
                     directions[i] = {inverse * line.x, inverse * line.y, inverse * 0.0f};
                     cutoffs[i] = path.cutoff;
@@ -321,9 +336,15 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
             }
             int best = last;
             if (valid != 1) {
-                if (valid != 2) { clearLine(p); return; }
+                if (valid != 2) {
+                    clearLine(p);
+                    return;
+                }
                 f32 ratio = lengths[best] / lengths[1 - best];
-                if (1.0f < ratio) { ratio = 1.0f / ratio; best = 1 - best; }
+                if (1.0f < ratio) {
+                    ratio = 1.0f / ratio;
+                    best = 1 - best;
+                }
                 if (config_.twoPathRatio <= ratio) {
                     // Both paths count: their directions weighted by one over their lengths, taken at their harmonic mean
                     const f32 mean = (weights[1] * lengths[1] + weights[0] * lengths[0]) / (weights[1] + weights[0]);
@@ -344,8 +365,8 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
                 }
             }
             // One path, or the shorter of two that differ: the point is its direction at its length
-            p.target = {p.listener.x + lengths[best] * directions[best].x, p.listener.y + lengths[best] * directions[best].y,
-                        p.source.z};
+            p.target = {p.listener.x + lengths[best] * directions[best].x,
+                        p.listener.y + lengths[best] * directions[best].y, p.source.z};
             p.result = best != 0 ? 1 : 0;
             p.targetCutoff = std::min(cutoffs[best], config_.noPathCutoff);
             p.state = 6;
@@ -357,13 +378,15 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
             f32 near = (config_.maxDistance - p.distance) / (config_.maxDistance - config_.blendStart);
             if (near < 0.0f) near = 0.0f;
             if (1.0f - near < 0.0f) near = 1.0f;
-            const core::Vec3 point = {(p.target.x - p.source.x) * near + p.source.x, (p.target.y - p.source.y) * near + p.source.y,
+            const core::Vec3 point = {(p.target.x - p.source.x) * near + p.source.x,
+                                      (p.target.y - p.source.y) * near + p.source.y,
                                       (p.target.z - p.source.z) * near + p.source.z};
             perceive(p.perceived, point, p.source, p.listener);
             if (std::getenv("ZD_PROP_TRACE"))
-                LOG_INFO("prop cycle result %u listener %.2f,%.2f,%.2f source %.2f,%.2f,%.2f target %.2f,%.2f,%.2f perceived %.2f,%.2f,%.2f",
-                         p.result, p.listener.x, p.listener.y, p.listener.z, p.source.x, p.source.y, p.source.z, p.target.x,
-                         p.target.y, p.target.z, p.perceived.x, p.perceived.y, p.perceived.z);
+                LOG_INFO(
+                    "prop cycle result %u listener %.2f,%.2f,%.2f source %.2f,%.2f,%.2f target %.2f,%.2f,%.2f perceived %.2f,%.2f,%.2f",
+                    p.result, p.listener.x, p.listener.y, p.listener.z, p.source.x, p.source.y, p.source.z, p.target.x,
+                    p.target.y, p.target.z, p.perceived.x, p.perceived.y, p.perceived.z);
             p.targetCutoff = blend(20000, p.targetCutoff, near);
             p.cutoff = blend(p.targetCutoff, p.cutoff, config_.smoothing);
             p.completed = true;
@@ -399,14 +422,19 @@ void Propagation::perceive(core::Vec3& perceived, core::Vec3 target, core::Vec3 
     const core::Vec3 result{listener.x + x * scale, listener.y + y * scale, source.z};
     // [I] With the point straight above or below the listener (A of length 0) the exe's scale is 0 / 0 or x / 0 and its
     // point not a number; the engine keeps the previous point (and takes the source's height), T334
-    if (std::isfinite(result.x) && std::isfinite(result.y)) perceived = result;
-    else perceived.z = source.z;
+    if (std::isfinite(result.x) && std::isfinite(result.y))
+        perceived = result;
+    else
+        perceived.z = source.z;
 }
 
 // 0x5CD610: the probe takes the leader's listener, keeps its own distance from it on the leader's direction, and the
 // leader's result and paths; its cutoff is left as it was
 void Propagation::follow(Probe& p, const Probe& leader, f32 dt) const {
-    if (leader.result == 4 || leader.result == 3) { p.leader = nullptr; return; }
+    if (leader.result == 4 || leader.result == 3) {
+        p.leader = nullptr;
+        return;
+    }
     p.timer = dt + p.timer;
     if (config_.followTime < p.timer) p.leader = nullptr;
     p.listener = leader.listener;
@@ -422,16 +450,22 @@ void Propagation::follow(Probe& p, const Probe& leader, f32 dt) const {
     } else {
         theirs = {};
     }
-    p.perceived = {p.listener.x + theirs.x * ownLength, p.listener.y + theirs.y * ownLength, theirs.z * ownLength + p.listener.z};
+    p.perceived = {p.listener.x + theirs.x * ownLength, p.listener.y + theirs.y * ownLength,
+                   theirs.z * ownLength + p.listener.z};
     p.result = leader.result;
     // 0x5E7800: the leader's paths come with it
     auto copy = [&](int i) {
         p.paths[i].count = leader.paths[i].count;
         for (u32 k = 0; k < p.paths[i].count; k++) p.paths[i].samples[k] = leader.paths[i].samples[k];
     };
-    if (p.result == 0) copy(0);
-    else if (p.result == 1) copy(1);
-    else if (p.result == 2) { copy(0); copy(1); }
+    if (p.result == 0)
+        copy(0);
+    else if (p.result == 1)
+        copy(1);
+    else if (p.result == 2) {
+        copy(0);
+        copy(1);
+    }
 }
 
 // 0x5CF960: the first leader both results are paths of and whose direction from the listener is within the config's angle
@@ -464,7 +498,10 @@ void Propagation::join(Probe& p, std::vector<Probe*>& leaders) {
 
 // 0x5CE1D0's part: the holder goes back to the pool
 void Propagation::release(Probe& p) {
-    if (p.holder) { ++holders_; p.holder = false; }
+    if (p.holder) {
+        ++holders_;
+        p.holder = false;
+    }
 }
 
 }  // namespace snd

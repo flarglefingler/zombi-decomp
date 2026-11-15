@@ -128,7 +128,8 @@ void insertion(It first, It last, Less less) {
 }
 
 template <class It, class Less>
-void pushHeap(It first, std::ptrdiff_t hole, std::ptrdiff_t top, typename std::iterator_traits<It>::value_type val, Less less) {
+void pushHeap(It first, std::ptrdiff_t hole, std::ptrdiff_t top, typename std::iterator_traits<It>::value_type val,
+              Less less) {
     for (std::ptrdiff_t idx = (hole - 1) / 2; top < hole && less(*(first + idx), val); idx = (hole - 1) / 2) {
         *(first + hole) = *(first + idx);
         hole = idx;
@@ -137,7 +138,8 @@ void pushHeap(It first, std::ptrdiff_t hole, std::ptrdiff_t top, typename std::i
 }
 
 template <class It, class Less>
-void adjustHeap(It first, std::ptrdiff_t hole, std::ptrdiff_t bottom, typename std::iterator_traits<It>::value_type val, Less less) {
+void adjustHeap(It first, std::ptrdiff_t hole, std::ptrdiff_t bottom, typename std::iterator_traits<It>::value_type val,
+                Less less) {
     const std::ptrdiff_t top = hole;
     std::ptrdiff_t idx = 2 * hole + 2;
     for (; idx < bottom; idx = 2 * idx + 2) {

@@ -197,7 +197,9 @@ public:
     void virucideRoll();
     void virucideExtractionResult(bool success);  // 0x10096050 / 0x10096090
     // 0x102373B0 / 0x10178170: the previous survivor's inventory on the loot callback.
-    struct PlayerZombieLootItem { i32 type = -1, count = 0; };
+    struct PlayerZombieLootItem {
+        i32 type = -1, count = 0;
+    };
     // `id` (the spawner's request index: 0 offline), `score` and `name` become the name tag's (+0xE7C,
     // +0xE80, +0xE84), as the spawner stores them before the loot
     void playerZombieRecordSet(bool fake, const std::vector<PlayerZombieLootItem>& items, i32 id, i32 score,
@@ -384,18 +386,18 @@ public:
     void rageMissedGrab();
     const std::vector<zd_ScriptPhase>& phases() const { return phases_; }  // +0x5C4
     std::vector<zd_ScriptPhase>& phasesMutable() { return phases_; }
-    bool phasesLoop() const { return tuning_.scriptedPhaseMode != 0; }     // +0xD7C (the tuning's m_ScriptedPhaseMode)
-    f32 sleeperImmediate() const { return sleeperImmediate_; }   // +0xC38
-    f32 sleeperAngleMax() const { return sleeperAngleMax_; }     // +0xC3C
+    bool phasesLoop() const { return tuning_.scriptedPhaseMode != 0; }  // +0xD7C (the tuning's m_ScriptedPhaseMode)
+    f32 sleeperImmediate() const { return sleeperImmediate_; }  // +0xC38
+    f32 sleeperAngleMax() const { return sleeperAngleMax_; }  // +0xC3C
     f32 sleeperDuration(i32 i) const { return sleeperDuration_[i]; }  // +0xC44 / +0xC48
-    f32 habituationTime() const { return habituationTime_; }     // +0xC2C m_TimeBeforeDecrementProba
-    f32 habituationRate() const { return habituationRate_; }     // +0xC30 m_ProbaDecrementation
+    f32 habituationTime() const { return habituationTime_; }  // +0xC2C m_TimeBeforeDecrementProba
+    f32 habituationRate() const { return habituationRate_; }  // +0xC30 m_ProbaDecrementation
 
     // +0xE8A: a scripted phase laid it dead (0x100ADA60)
     void deadStanceSet() { deadStance_ = true; }
 
     // Entity's and Actor's virtuals
-    core::Vec3 eye() const override;     // vt+0x5C (0x100534E0 -> the puppet's vt+0xF0)
+    core::Vec3 eye() const override;  // vt+0x5C (0x100534E0 -> the puppet's vt+0xF0)
     // vt+0x184 (0x10095CC0): a jammer's +0xCC1; a dead stance's (+0xE8A) once its puppet is fully
     // ragdolled (+0x282; without a puppet at once); else at once
     bool deathClockOn() const override;
@@ -403,17 +405,17 @@ public:
     // vt+0x1A0 (0x10095FD0): the Actor's (0x10254CC0), then, made cheap, its puppet's sound list
     // +0xA84 stopped when +0xAAC (0x1008D770, 0x1008D9F0)
     void corpseSet(bool cheap) override;
-    f32 maxSpeed() const override;       // vt+0x64 (0x10097490 -> the puppet's vt+0xA4)
+    f32 maxSpeed() const override;  // vt+0x64 (0x10097490 -> the puppet's vt+0xA4)
     bool blocked(bool walls, bool actors, bool strict) const override;  // vt+0x17C (0x100974B0)
     // vt+0xF0 (0x10097450): the link types its paths may use (the Actor's, 0x10255110), only the
     // default and drop links (9) once its puppet has lost a leg (0x10266E60)
     u32 pathLinkTypes() const override;
 
     // State, for the tools
-    bool registered() const { return registered_; }        // with the enemy manager
+    bool registered() const { return registered_; }  // with the enemy manager
     i32 phaseStance() const { return phases_.empty() ? 0 : phases_[0].stance; }
     bool hasPhase() const { return !phases_.empty(); }
-    bool sleeping() const { return sleeper_; }             // +0xE89
+    bool sleeping() const { return sleeper_; }  // +0xE89
 
 protected:
     i32 rank() const override { return 30; }  // vt+0xC4 (0x100A09B0)
@@ -422,10 +424,12 @@ protected:
     // vt+0x4C (0x10257C80 -> 0x10253CB0): when the AI may think (vt+0x130), the controller's tick,
     // then the behaviour manager
     void zd_Update2(f32 dt) override;
+
 public:
     // vt+0x130 (0x10095790): the Entity's game-active bit (0x10254310) and the player manager's
     // NPC test (0x10288DA0 on DAT_1038D7B4+0x44: no playing cinematic with m_LockNPCs)
     bool zd_MayThink() const override;
+
 protected:
     // vt+0x50 (0x10094640): (frozen: nothing) the command resolved into the puppet's target
     // (0x102531D0 -> 0x1025B300); with the first player, the explosive's gas leak and the jammer's
@@ -510,152 +514,152 @@ private:
 
     // The reflected fields this code reads (0x1009BF30)
     i32 speedCategoryInit_ = 0;  // m_SpeedCategory as the data has it
-    f32 healthEasyCoef_ = 1;     // +0xBE0 m_Health_EasyCoef
-    f32 healthSurvivorCoef_ = 1; // +0xBF4 m_Health_SurvivorCoef
-    f32 punchEasyCoef_ = 1;      // +0xBE4 m_DamageFirstAttack_Punch_EasyCoef
+    f32 healthEasyCoef_ = 1;  // +0xBE0 m_Health_EasyCoef
+    f32 healthSurvivorCoef_ = 1;  // +0xBF4 m_Health_SurvivorCoef
+    f32 punchEasyCoef_ = 1;  // +0xBE4 m_DamageFirstAttack_Punch_EasyCoef
     f32 punchSurvivorCoef_ = 1;  // +0xBF8 m_DamageFirstAttack_Punch_SurvivorCoef
     bool forceFirstPunchSurvivor_ = false;  // +0xBFC m_ForceFirstPunch_Survivor
-    f32 helmetMaxEasy_ = 0;      // +0xBE8 m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Easy
+    f32 helmetMaxEasy_ = 0;  // +0xBE8 m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Easy
     f32 helmetMaxSurvivor_ = 0;  // +0xC00 m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Survivor
-    f32 aggressiveRadius_ = 0;   // +0x588
-    f32 normalRadius_ = 0;       // +0x58C
-    f32 distanceToLaunch_ = 0;   // +0x5B0
-    f32 margeToLaunch_ = 0;      // +0x5B4
-    f32 avoidHeightMinGrab_ = 0; // +0xB60
+    f32 aggressiveRadius_ = 0;  // +0x588
+    f32 normalRadius_ = 0;  // +0x58C
+    f32 distanceToLaunch_ = 0;  // +0x5B0
+    f32 margeToLaunch_ = 0;  // +0x5B4
+    f32 avoidHeightMinGrab_ = 0;  // +0xB60
     EnvironmentGrabDistances environmentGrabDistances_{};  // +0xB80..0xB9C
     f32 prepareGrabDistance_ = 0;  // +0xB6C
-    f32 forbiddenGrabAngle_ = 0; // +0xBA8
+    f32 forbiddenGrabAngle_ = 0;  // +0xBA8
     f32 avoidHeightMinPunch_ = 0;  // +0xBB8
-    f32 punchDamage_ = 0;        // +0xBC8 m_DamageFirstattack_Punch
+    f32 punchDamage_ = 0;  // +0xBC8 m_DamageFirstattack_Punch
     zd_MTH_tt_Curve* punchCurve_ = nullptr;  // +0xBD0 m_CurveToPunchFromPlayerHealth
-    zd_MTH_tt_Curve* punchCurveEasy_ = nullptr;      // +0xBD8 m_CurveToPunchFromPlayerHealth_Easy
+    zd_MTH_tt_Curve* punchCurveEasy_ = nullptr;  // +0xBD8 m_CurveToPunchFromPlayerHealth_Easy
     zd_MTH_tt_Curve* punchCurveSurvivor_ = nullptr;  // +0xBEC m_CurveToPunchFromPlayerHealth_Survivor
     f32 roamingRadiusAfterAttack_ = 0;  // +0xC14
     zd_OBJRef* interestPoint_ = nullptr;  // +0xEAC: the interest point the last roam took a ticket of
-    core::Vec3 roamingCenter_;   // +0xC1C
-    f32 distanceFarSee_ = 0;     // +0xC28
-    f32 habituationTime_ = 0;    // +0xC2C
-    f32 habituationRate_ = 0;    // +0xC30
-    f32 sleeperDistance_ = 0;    // +0xC34 m_sleeperDetectionDistance
-    f32 sleeperImmediate_ = 0;   // +0xC38 m_sleeperImmediateDetectionDistance
-    f32 sleeperAngleMax_ = 0;    // +0xC3C m_sleeperPlayerAngleMax
-    f32 sleeperLifeTime_ = 0;    // +0xC40 m_SleeeperDetection_TargetLifeTime
+    core::Vec3 roamingCenter_;  // +0xC1C
+    f32 distanceFarSee_ = 0;  // +0xC28
+    f32 habituationTime_ = 0;  // +0xC2C
+    f32 habituationRate_ = 0;  // +0xC30
+    f32 sleeperDistance_ = 0;  // +0xC34 m_sleeperDetectionDistance
+    f32 sleeperImmediate_ = 0;  // +0xC38 m_sleeperImmediateDetectionDistance
+    f32 sleeperAngleMax_ = 0;  // +0xC3C m_sleeperPlayerAngleMax
+    f32 sleeperLifeTime_ = 0;  // +0xC40 m_SleeeperDetection_TargetLifeTime
     f32 sleeperDuration_[2] = {};  // +0xC44 / +0xC48
     struct Rage {
         f32 radius = 0, timeToEnrage = 0, timeToCoolDown = 0, headshotsToEnrage = 0, missedGrabsToEnrage = 0;
-    } rageSettings_[3];          // +0xC4C m_RageSettings (0x14 each)
-    zd_Avoid avoidGrab_;         // +0xB54..+0xB70
-    zd_Avoid avoidPunch_;        // +0xBAC..+0xBC4
-    f32 prepareGrabCoolDown_ = 0;           // +0xB74
-    f32 repelCoolDown_ = 0;                 // +0xB78
-    f32 biteDamage_ = 0;                    // +0x59C
-    f32 evolveDoorBreakCoeff_ = 1;          // +0x550 m_Evolve_DoorBreakCoeff
+    } rageSettings_[3];  // +0xC4C m_RageSettings (0x14 each)
+    zd_Avoid avoidGrab_;  // +0xB54..+0xB70
+    zd_Avoid avoidPunch_;  // +0xBAC..+0xBC4
+    f32 prepareGrabCoolDown_ = 0;  // +0xB74
+    f32 repelCoolDown_ = 0;  // +0xB78
+    f32 biteDamage_ = 0;  // +0x59C
+    f32 evolveDoorBreakCoeff_ = 1;  // +0x550 m_Evolve_DoorBreakCoeff
     zd_MTH_tt_Curve* prepareTurnCurve_ = nullptr;  // +0xBA0
     f32 jammerPunchDamage_ = 0;  // +0x49C
-    bool lethalPunch_ = false;   // +0xD2D
+    bool lethalPunch_ = false;  // +0xD2D
     bool grabCoolDownOver_ = false;  // +0xE58
-    bool jammer_ = false;        // +0x478 m_RadarJammer_Enabled
+    bool jammer_ = false;  // +0x478 m_RadarJammer_Enabled
     // State
     std::unique_ptr<zd_BunnyController> controller_;  // +0x2F0
-    i32 speedCategory_ = 0;      // +0x46C
+    i32 speedCategory_ = 0;  // +0x46C
     f32 smellDistanceOffset_ = 0;  // +0xC88 m_SmellDistanceOffset
-    f32 roamingRadius_ = 0;      // +0xC10
+    f32 roamingRadius_ = 0;  // +0xC10
     bool firstAttackPunch_ = true;  // +0xD2C
-    f32 rage_ = 0;               // +0xE40
+    f32 rage_ = 0;  // +0xE40
     bool inRageRadius_ = false;  // +0xE44
-    f32 idleExtra_ = 1;          // +0xE54
-    i32 linkVariant_ = 0;        // +0xE60: the climb's variant, or −1 a drop from a crawl
-    bool sleeper_ = false;       // +0xE89
-    bool deadStance_ = false;    // +0xE8A: a scripted phase's dead stance (0x100ADA60)
+    f32 idleExtra_ = 1;  // +0xE54
+    i32 linkVariant_ = 0;  // +0xE60: the climb's variant, or −1 a drop from a crawl
+    bool sleeper_ = false;  // +0xE89
+    bool deadStance_ = false;  // +0xE8A: a scripted phase's dead stance (0x100ADA60)
     physics::zd_Joint* rope_ = nullptr;  // +0xEF4: the hung zombie's rope (0x100994A0)
-    zd_OBJ* ropeObject_ = nullptr;       // +0xEF0: the rope's object (m_Constraint's)
-    zd_MDF* ropeSkeleton_ = nullptr;     // +0xEEC: its skeleton
-    bool cc1_ = false;           // +0xCC1: a jammer's death finished (the death behaviour's)
-    bool jammerSearched_ = false;     // +0xCC2: her corpse searched (the loot's begin check: [I] not mirrored)
-    bool jammerDeathHandled_ = false; // +0xCC3: her death handled (the death behaviour's)
+    zd_OBJ* ropeObject_ = nullptr;  // +0xEF0: the rope's object (m_Constraint's)
+    zd_MDF* ropeSkeleton_ = nullptr;  // +0xEEC: its skeleton
+    bool cc1_ = false;  // +0xCC1: a jammer's death finished (the death behaviour's)
+    bool jammerSearched_ = false;  // +0xCC2: her corpse searched (the loot's begin check: [I] not mirrored)
+    bool jammerDeathHandled_ = false;  // +0xCC3: her death handled (the death behaviour's)
     bool jammerTeleporting_ = false;  // +0xCA8
-    f32 jammerDamage_ = 0;            // +0xCBC: the damage since the last teleport
-    i32 itemPolicy_ = 0;         // +0xEDC
-    i32 boltLootCount_ = 0;      // +0xE90: the bolts its loot holds
-    bool decaying_ = false; // +0xE8B, cleared by the reset
+    f32 jammerDamage_ = 0;  // +0xCBC: the damage since the last teleport
+    i32 itemPolicy_ = 0;  // +0xEDC
+    i32 boltLootCount_ = 0;  // +0xE90: the bolts its loot holds
+    bool decaying_ = false;  // +0xE8B, cleared by the reset
     AI_InteractiveObjectCallback* loot_ = nullptr;  // +0xE5C
     bool screamerSpawned_ = false;  // +0xD18
     bool registered_ = false;
     // +0x5C4: the data's own list (m_ScriptPhases) from the creation; the take replaces it
     std::vector<zd_ScriptPhase> phases_;
-    zd_ZombiTunning tuning_;     // +0xD30: the spawner's, copied (0x10094350)
+    zd_ZombiTunning tuning_;  // +0xD30: the spawner's, copied (0x10094350)
     // The special types' values (0x1009BF30): health, headshot multiplier, punch
     struct zd_SpecialStats {
         f32 health = 0, headshot = 0, punch = 0;
     };
-    zd_SpecialStats jammerStats_;    // +0x4AC m_JammerHealth, +0x4B0 m_Jammer_HeadShot (the punch: +0x49C)
+    zd_SpecialStats jammerStats_;  // +0x4AC m_JammerHealth, +0x4B0 m_Jammer_HeadShot (the punch: +0x49C)
     zd_SpecialStats explosifStats_;  // +0x4D8, +0x4DC, +0x4E0 m_Explosif_*
-    zd_SpecialStats armoredStats_;   // +0x4FC, +0x500, +0x504 m_Armored_*
-    zd_SpecialStats spitterStats_;   // +0x538, +0x53C, +0x540 m_Spitter_*
-    zd_SpecialStats evolveStats_;    // +0x544, +0x548, +0x54C m_Evolve_*
-    zd_SpecialStats superStats_;     // +0x554, +0x558, +0x55C m_SuperZombie_*
+    zd_SpecialStats armoredStats_;  // +0x4FC, +0x500, +0x504 m_Armored_*
+    zd_SpecialStats spitterStats_;  // +0x538, +0x53C, +0x540 m_Spitter_*
+    zd_SpecialStats evolveStats_;  // +0x544, +0x548, +0x54C m_Evolve_*
+    zd_SpecialStats superStats_;  // +0x554, +0x558, +0x55C m_SuperZombie_*
     zd_SpecialStats screamerStats_;  // +0x574, +0x578, +0x57C m_Screamer_*
-    f32 armoredBurnDuration_ = 0;    // +0x508 m_Armored_BurnDuration
-    bool armoredCanGrab_ = false;    // +0x4EC m_Armored_CanGrab
-    bool explosifCanGrab_ = false;   // +0x4D6 m_Explosif_CanGrab
-    u32 explosifZoneObj_ = 0;        // +0x4CC m_Explosif_EffectZoneObj (its key)
+    f32 armoredBurnDuration_ = 0;  // +0x508 m_Armored_BurnDuration
+    bool armoredCanGrab_ = false;  // +0x4EC m_Armored_CanGrab
+    bool explosifCanGrab_ = false;  // +0x4D6 m_Explosif_CanGrab
+    u32 explosifZoneObj_ = 0;  // +0x4CC m_Explosif_EffectZoneObj (its key)
     bool explodeOnMembersShoot_ = false;  // +0x4D4 m_Explosif_ExplodeOnMembersShoot
-    bool explodeOnPush_ = false;     // +0x4D5 m_Explosif_ExplodeOnPush
-    f32 explosifStopSound_ = 0;      // +0x4E4 m_Explosif_DistanceToStopSound
-    core::Vec3 jammerTorchOffset_{};     // +0x4B4 m_JammerFlashLight_OffsetPos
+    bool explodeOnPush_ = false;  // +0x4D5 m_Explosif_ExplodeOnPush
+    f32 explosifStopSound_ = 0;  // +0x4E4 m_Explosif_DistanceToStopSound
+    core::Vec3 jammerTorchOffset_{};  // +0x4B4 m_JammerFlashLight_OffsetPos
     core::Vec3 jammerTorchRotations_{};  // +0x4C0 m_JammerFlashLight_OffsetRotations
     f32 jammerDamageBeforeTeleport_ = 0;  // +0x484 m_JammerDamageBeforeTeleport
     f32 jammerPointsRadiusMin_ = 0;  // +0x498 m_JammerTeleportPointsRadiusMin
-    f32 jammerRadiusNotToFlick_ = 0; // +0x4A0 m_JammerRadiusNotToFlick
-    f32 jammerReappear_[2] = {};     // +0x488 / +0x48C m_JammerTimeBeforeReappearing (MaxRand)
-    f32 jammerReattack_[2] = {};     // +0x490 / +0x494 m_JammerTimeBeforeReAttaquing (MaxRand)
-    f32 jammerFlick_[2] = {};        // +0x4A4 / +0x4A8 m_JammerTimeBetween2Flick (MaxRand)
-    f32 spitterSpitTime_[2] = {};    // +0x51C / +0x520 m_Spitter_TimeBetweenTwoSpits (Random…)
-    f32 spitTooFar_ = 0;             // +0x50C m_Spitter_TooFarToSpitRadius
-    f32 spitShootNorm_ = 0;          // +0x510 m_Spitter_ShootNorm
-    f32 spitLongRange_ = 0;          // +0x514 m_Spitter_LongRangeSpitRadius
-    f32 spitCloseRange_ = 0;         // +0x518 m_Spitter_CloseRangeAttackRadius
-    u32 spitProjectile_ = 0;         // +0x524 m_Spitter_Projectile
-    f32 spitDamage_ = 0;             // +0x52C m_Spitter_DamageInYourFace
-    f32 screamerTimer_[2] = {};      // +0x560 / +0x564 m_Screamer_TimerToScream (RandMax)
-    f32 spawnedFromScreamerVfx_ = 0; // +0x584 m_SpawnedFromScreamer_TimeWithVFX
-    f32 screamerVfx_ = 0;            // +0x580 m_Screamer_TimeWithVFX
+    f32 jammerRadiusNotToFlick_ = 0;  // +0x4A0 m_JammerRadiusNotToFlick
+    f32 jammerReappear_[2] = {};  // +0x488 / +0x48C m_JammerTimeBeforeReappearing (MaxRand)
+    f32 jammerReattack_[2] = {};  // +0x490 / +0x494 m_JammerTimeBeforeReAttaquing (MaxRand)
+    f32 jammerFlick_[2] = {};  // +0x4A4 / +0x4A8 m_JammerTimeBetween2Flick (MaxRand)
+    f32 spitterSpitTime_[2] = {};  // +0x51C / +0x520 m_Spitter_TimeBetweenTwoSpits (Random…)
+    f32 spitTooFar_ = 0;  // +0x50C m_Spitter_TooFarToSpitRadius
+    f32 spitShootNorm_ = 0;  // +0x510 m_Spitter_ShootNorm
+    f32 spitLongRange_ = 0;  // +0x514 m_Spitter_LongRangeSpitRadius
+    f32 spitCloseRange_ = 0;  // +0x518 m_Spitter_CloseRangeAttackRadius
+    u32 spitProjectile_ = 0;  // +0x524 m_Spitter_Projectile
+    f32 spitDamage_ = 0;  // +0x52C m_Spitter_DamageInYourFace
+    f32 screamerTimer_[2] = {};  // +0x560 / +0x564 m_Screamer_TimerToScream (RandMax)
+    f32 spawnedFromScreamerVfx_ = 0;  // +0x584 m_SpawnedFromScreamer_TimeWithVFX
+    f32 screamerVfx_ = 0;  // +0x580 m_Screamer_TimeWithVFX
     // Their state (the take's)
-    i32 jammerType_ = 0;             // +0x47C m_JammerType (the tuning's)
-    f32 jammerRadius_ = 0;           // +0x480 m_RadarJammer_Radius (the tuning's m_JamRadius)
-    bool jammerNeedBooh_ = false;    // +0xCC4
-    f32 jammerReappearIn_ = 0;       // +0xCC8: m_JammerTimeBeforeReappearingMaxRand × a draw
-    f32 jammerReattackIn_ = 0;       // +0xCCC: m_JammerTimeBeforeReAttaquingMaxRand × a draw
-    f32 jammerFlickIn_ = 0;          // +0xCD0: m_JammerTimeBetween2FlickMaxRand × the draw
-    f32 jammerFlickClock_ = 0;       // +0xCD4: the same at the take
+    i32 jammerType_ = 0;  // +0x47C m_JammerType (the tuning's)
+    f32 jammerRadius_ = 0;  // +0x480 m_RadarJammer_Radius (the tuning's m_JamRadius)
+    bool jammerNeedBooh_ = false;  // +0xCC4
+    f32 jammerReappearIn_ = 0;  // +0xCC8: m_JammerTimeBeforeReappearingMaxRand × a draw
+    f32 jammerReattackIn_ = 0;  // +0xCCC: m_JammerTimeBeforeReAttaquingMaxRand × a draw
+    f32 jammerFlickIn_ = 0;  // +0xCD0: m_JammerTimeBetween2FlickMaxRand × the draw
+    f32 jammerFlickClock_ = 0;  // +0xCD4: the same at the take
     std::vector<u32> jammerPoints_;  // +0xCB0: the teleport points (the tuning's)
-    bool explosive_ = false;         // +0xD26
-    bool exploded_ = false;          // +0xD27
+    bool explosive_ = false;  // +0xD26
+    bool exploded_ = false;  // +0xD27
     zd_OBJRef* explosiveZone_ = nullptr;  // +0xD28: the zone object's copy (its reference)
-    bool spitter_ = false;           // +0xCD8
-    f32 spitClock_ = 0;              // +0xCDC: counted by vt+0x48 (every zombie)
-    f32 spitIn_ = 0;                 // +0xCE0: m_Spitter_TimeBetweenTwoSpits + a draw × Random…
-    bool spitE4_ = false;            // +0xCE4
-    bool evolved_ = false;           // +0xD25
-    bool superZombie_ = false;       // +0xD24
-    bool screamer_ = false;          // +0xCEC
-    bool screamForced_ = false;      // +0xCED
-    f32 screamClock_ = 0;            // +0xCF0
-    f32 screamIn_ = 0;               // +0xCF4: m_Screamer_TimerToScream + a draw × RandMax
+    bool spitter_ = false;  // +0xCD8
+    f32 spitClock_ = 0;  // +0xCDC: counted by vt+0x48 (every zombie)
+    f32 spitIn_ = 0;  // +0xCE0: m_Spitter_TimeBetweenTwoSpits + a draw × Random…
+    bool spitE4_ = false;  // +0xCE4
+    bool evolved_ = false;  // +0xD25
+    bool superZombie_ = false;  // +0xD24
+    bool screamer_ = false;  // +0xCEC
+    bool screamForced_ = false;  // +0xCED
+    f32 screamClock_ = 0;  // +0xCF0
+    f32 screamIn_ = 0;  // +0xCF4: m_Screamer_TimerToScream + a draw × RandMax
     // +0xCF8..+0xD04: the spawners it copies (a tag, begin, size, capacity; the tuning's)
     std::vector<u32> screamerList_;
-    u32 screamerMax_ = 0;            // +0xD20
-    f32 screamerVfxIn_ = -1;         // +0xD1C: the aura's time left, −1 for good
+    u32 screamerMax_ = 0;  // +0xD20
+    f32 screamerVfxIn_ = -1;  // +0xD1C: the aura's time left, −1 for good
     std::vector<zd_OBJRef*> screamerCopies_;  // +0xD0C: his spawners' copies
-    f32 noScreamRadius_ = 0;         // +0x568 m_Screamer_NoScreamRadius
-    u32 screamerSpawnCount_ = 0;     // +0x56C m_Screamer_NbZombiToSpawn
-    f32 screamerAwakeRadius_ = 0;    // +0x570 m_Screamer_AwakeSleepersRadius
-    bool doctor_ = false;            // +0xD2E
-    i32 stuckType_ = 0;              // +0xE74
-    bool stuck_ = false;             // +0xE78
+    f32 noScreamRadius_ = 0;  // +0x568 m_Screamer_NoScreamRadius
+    u32 screamerSpawnCount_ = 0;  // +0x56C m_Screamer_NbZombiToSpawn
+    f32 screamerAwakeRadius_ = 0;  // +0x570 m_Screamer_AwakeSleepersRadius
+    bool doctor_ = false;  // +0xD2E
+    i32 stuckType_ = 0;  // +0xE74
+    bool stuck_ = false;  // +0xE78
     bool fakePlayerZombie_ = false;  // +0xE79
-    bool playerZombie_ = false;      // +0xE7A
-    bool playerZombieKilled_ = false; // +0xE7B, 0x10098600
+    bool playerZombie_ = false;  // +0xE7A
+    bool playerZombieKilled_ = false;  // +0xE7B, 0x10098600
     // The former survivor's name tag (bunny_actor_gamer_tag.cpp): the survivor's index (+0xE7C, −1 from
     // the constructor, 0x100933C0), score (+0xE80) and name (+0xE84, a copy of the localised string,
     // 0x10009CF0) the spawner stores (0x102373B0), the latch of the tag's first frame play (+0xE88) and
@@ -669,19 +673,19 @@ private:
     // detectable while alive and its puppet not in category 6 by its command update (0x1009AFF0), out
     // when it's killed (0x10097500), at its teardown (0x10097E10) and its end (0x10093C00)
     zd_SonarActor sonar_;
-    bool virucide_ = false;          // +0xEB0
-    bool virucideRolled_ = false;    // +0xEE0: 0x10097840 found the player (or the policy isn't 0)
-    i32 virucidePolicy_ = 0;         // +0xEE4: the tuning's m_VirucidePolicy (0x100994A0)
-    f32 startProbaFull_ = 0;         // +0xC8C m_StartProbaIfAutoInjectorFull
-    f32 startProbaEmpty_ = 0;        // +0xC90 m_StartProbaIfAutoInjectorEmpty
-    f32 startProbaByZombie_ = 0;     // +0xC94 m_StartProbaByZombie
-    i32 weakPoint_ = 0;              // +0xE94: the tank's weak point (no tank in the data)
-    bool hitReceived_ = false;   // +0xEA8 (vt+0x120)
-    f32 percentLife_[2] = {};    // +0xC08 m_Melee_HitCombo_PercentLife
-    u32 armour_ = 0;             // +0x4F8 m_Armored
-    f32 armorFactor_ = 0;        // +0x4E8 m_Armored_ArmorFactor
-    f32 helmetDamage_ = 0;       // +0x4F4 m_Armored_HeadShotDamage
-    f32 helmetMax_ = 0;          // +0x4F0 m_Armored_HeadShotDamageMaxBeforeRemoveHelmet
+    bool virucide_ = false;  // +0xEB0
+    bool virucideRolled_ = false;  // +0xEE0: 0x10097840 found the player (or the policy isn't 0)
+    i32 virucidePolicy_ = 0;  // +0xEE4: the tuning's m_VirucidePolicy (0x100994A0)
+    f32 startProbaFull_ = 0;  // +0xC8C m_StartProbaIfAutoInjectorFull
+    f32 startProbaEmpty_ = 0;  // +0xC90 m_StartProbaIfAutoInjectorEmpty
+    f32 startProbaByZombie_ = 0;  // +0xC94 m_StartProbaByZombie
+    i32 weakPoint_ = 0;  // +0xE94: the tank's weak point (no tank in the data)
+    bool hitReceived_ = false;  // +0xEA8 (vt+0x120)
+    f32 percentLife_[2] = {};  // +0xC08 m_Melee_HitCombo_PercentLife
+    u32 armour_ = 0;  // +0x4F8 m_Armored
+    f32 armorFactor_ = 0;  // +0x4E8 m_Armored_ArmorFactor
+    f32 helmetDamage_ = 0;  // +0x4F4 m_Armored_HeadShotDamage
+    f32 helmetMax_ = 0;  // +0x4F0 m_Armored_HeadShotDamageMaxBeforeRemoveHelmet
     zd_LastHit lastHit_;
     void virucideCallbackReset();
     void virucideCallbackRefresh(bool lootable);

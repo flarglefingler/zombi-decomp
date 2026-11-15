@@ -120,7 +120,8 @@ bool Object::find(Runtime& rt, const std::string& name, const Value& thisVal, Va
 void Object::set(Runtime& rt, const std::string& name, const Value& value) {
     if (name.empty()) return;
     const Value thisVal(this);
-    const bool displayProperty = cls() == Class::Stage && static_cast<StageObject*>(this)->display() && isDisplayProperty(name);
+    const bool displayProperty =
+        cls() == Class::Stage && static_cast<StageObject*>(this)->display() && isDisplayProperty(name);
     if (!hasOwn(name) && !displayProperty) {
         for (Object* o = this; o; o = o->proto().object()) {
             const Property* p = o->props_.find(name);

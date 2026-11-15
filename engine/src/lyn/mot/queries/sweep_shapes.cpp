@@ -35,7 +35,8 @@ bool sweepConvexShape(Vec3 dir, f32 length, const Shape& s, const B& b, f32 rB, 
             const gjk::HullSide a{Frame{}, &static_cast<const ShapeConvex&>(s)};
             return sweepConvex(dir, length, a, 0.0f, s.hitMaterial(), b, rB, hits);
         }
-        default: return false;
+        default:
+            return false;
     }
 }
 

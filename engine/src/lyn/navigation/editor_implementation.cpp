@@ -58,9 +58,7 @@ bool EditorImplementation::actorAdd(u16 id, const void* owner, const core::Mat4&
     return navigation_.actors().add(id, owner, frame);
 }
 
-void EditorImplementation::actorRemove(u16 id, const void* owner) {
-    navigation_.actors().remove(id, owner);
-}
+void EditorImplementation::actorRemove(u16 id, const void* owner) { navigation_.actors().remove(id, owner); }
 
 void EditorImplementation::actorPlace(u16 id, const void* owner, const core::Mat4& frame) {
     navigation_.actors().place(id, owner, frame);

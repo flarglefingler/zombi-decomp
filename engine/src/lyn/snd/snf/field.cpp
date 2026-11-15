@@ -35,20 +35,25 @@ std::shared_ptr<const BindTreeNode> readBindTree(res::Reader& r, unsigned depth 
 // A bind's shape data (0x859860): u32 aslotVersion, then u8-tagged fields until 0xFF.
 void readBindShape(res::Reader& r, SoundField::Bind& b) {
     const u32 version = r.readU32();
-    if (version < 6 || version >= 10) throw core::LoadError(core::format("bind shape version %u not supported", version));
+    if (version < 6 || version >= 10)
+        throw core::LoadError(core::format("bind shape version %u not supported", version));
     b.hasShape = true;
     b.aslotVersion = version;
     for (;;) {
         const u8 tag = r.readU8();
         if (tag == 0xFF) break;
         switch (tag) {
-            case 1: b.tree = readBindTree(r); break;  // 0x859860 -> 0x835F40
+            case 1:
+                b.tree = readBindTree(r);
+                break;  // 0x859860 -> 0x835F40
             case 2: {  // mu_VectCount, then 2 points each
                 const u32 n = r.readU32();
                 for (u32 i = 0; i < 2 * n; i++) b.vects.push_back(readVec3(r));
                 break;
             }
-            case 3: b.type = r.readU32(); break;  // m_loadedBindType
+            case 3:
+                b.type = r.readU32();
+                break;  // m_loadedBindType
             case 4: {
                 const u8 n = r.readU8();
                 for (u8 i = 0; i < n; i++) b.depths.push_back(r.readF32());
@@ -71,25 +76,33 @@ void readBindShape(res::Reader& r, SoundField::Bind& b) {
                 b.boxCenter = readVec3(r);
                 r.skip(4);
                 break;
-            case 8: b.transitionFlag = r.readU32(); break;  // mu_TransitionFlag
+            case 8:
+                b.transitionFlag = r.readU32();
+                break;  // mu_TransitionFlag
             case 9:  // +0x48, +0x4C
                 b.midFraction[0] = r.readF32();
                 b.midFraction[1] = r.readF32();
                 break;
-            default: throw core::LoadError(core::format("bind shape tag %u not supported", tag));
+            default:
+                throw core::LoadError(core::format("bind shape tag %u not supported", tag));
         }
     }
     // Older data (0x859860's tail): a type 4 shape before version 7 has four depths, the last two copying the
     // first two; a type 5 line before version 8 has one depth, the second copying it; a shape without depths
     // gets the type's: four of 2.0 for a door quad, (2, 4, 2, 4) for a type 3, (0.25, 0.5, 0.25, 0.5) for a
     // perimeter, (1, 0) for a line.
-    if (version < 7 && b.type == 4 && b.depths.size() >= 2) b.depths.assign({b.depths[0], b.depths[1], b.depths[0], b.depths[1]});
+    if (version < 7 && b.type == 4 && b.depths.size() >= 2)
+        b.depths.assign({b.depths[0], b.depths[1], b.depths[0], b.depths[1]});
     if (version < 8 && b.type == 5 && !b.depths.empty()) b.depths.assign({b.depths[0], b.depths[0]});
     if (b.depths.empty()) {
-        if (b.type == 2 || b.type == 6) b.depths.assign(4, 2.0f);
-        else if (b.type == 3) b.depths.assign({2.0f, 4.0f, 2.0f, 4.0f});
-        else if (b.type == 4) b.depths.assign({0.25f, 0.5f, 0.25f, 0.5f});
-        else if (b.type == 5) b.depths.assign({1.0f, 0.0f});
+        if (b.type == 2 || b.type == 6)
+            b.depths.assign(4, 2.0f);
+        else if (b.type == 3)
+            b.depths.assign({2.0f, 4.0f, 2.0f, 4.0f});
+        else if (b.type == 4)
+            b.depths.assign({0.25f, 0.5f, 0.25f, 0.5f});
+        else if (b.type == 5)
+            b.depths.assign({1.0f, 0.0f});
     }
     finishBindShape(b);
 }
@@ -151,8 +164,10 @@ SoundField parseSoundField(const res::Resource& resource) {
     // Layers (0x835360).
     f.dataVersion = r.readU32();
     u32 shareAllBinds = 0;
-    if (f.dataVersion == 2) shareAllBinds = r.readU32();
-    else if (f.dataVersion >= 3) f.linkNewBinds = r.readU32();
+    if (f.dataVersion == 2)
+        shareAllBinds = r.readU32();
+    else if (f.dataVersion >= 3)
+        f.linkNewBinds = r.readU32();
     const u32 layerCount = f.dataVersion == 0 ? 1 : 2;
     for (u32 l = 0; l < layerCount; l++) {
         SoundField::Layer& layer = f.layers[l];

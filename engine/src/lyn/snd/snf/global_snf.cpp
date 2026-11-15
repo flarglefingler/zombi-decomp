@@ -42,7 +42,8 @@ void probeSides(GlobalSnf& g, u32 layer, Field& winner, int bindIdx, const std::
                     break;
                 }
             }
-            if (probe && (entry.kind == 0 || entry.z < probe->world.z)) entry = {other, probe->world.z, 1, i32(probe->area[layer])};
+            if (probe && (entry.kind == 0 || entry.z < probe->world.z))
+                entry = {other, probe->world.z, 1, i32(probe->area[layer])};
         }
     }
 }
@@ -100,8 +101,10 @@ void globalSnfUpdate(System& system, std::vector<Field*>& fields) {
         Candidate cand[2];
         if (!fieldCandidates(*f, cand)) continue;
         for (int l = 0; l < 2; l++) {
-            if (best[l].kind == 0) best[l] = cand[l];
-            else if (cand[l].kind != 0 && best[l].z < cand[l].z) best[l] = cand[l];
+            if (best[l].kind == 0)
+                best[l] = cand[l];
+            else if (cand[l].kind != 0 && best[l].z < cand[l].z)
+                best[l] = cand[l];
         }
     }
     for (u32 l = 0; l < 2; l++) {

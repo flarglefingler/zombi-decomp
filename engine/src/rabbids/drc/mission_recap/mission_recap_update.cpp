@@ -28,8 +28,10 @@ f32 clampScroll(f32 v) { return v < 0.0f ? 0.0f : 172.0f < v ? 172.0f : v; }
 void MissionRecap::zd_Update(f32 dt) {
     // 0x1020EF20
     if (!(flags_ & 2u)) {
-        if (ready()) flags_ |= 2u;  // vt+0x80 (its result into +0xD0's 2)
-        else flags_ &= ~2u;
+        if (ready())
+            flags_ |= 2u;  // vt+0x80 (its result into +0xD0's 2)
+        else
+            flags_ &= ~2u;
     }
     iconsUpdate();  // vt+0x64 (the base's, 0x101CF600)
     const bool hidden = !on_ && !(manager_ && manager_->askedIs(type_));  // 0x102ABF60
@@ -124,8 +126,9 @@ void MissionRecap::zd_Update(f32 dt) {
             } else {
                 scrollbar_->placeKnow();
                 const f32 zx0 = (((scrollbar_->x() + 2.0f) - 18.0f) + 213.0f) / 1280.0f;
-                const f32 zy0 = (f32(f64(u32(i32(std::lrint(whole)))) * 1.7373737) + ((scrollbar_->y() + 46.0f) - 45.5f) +
-                                 120.0f) / 720.0f;
+                const f32 zy0 =
+                    (f32(f64(u32(i32(std::lrint(whole)))) * 1.7373737) + ((scrollbar_->y() + 46.0f) - 45.5f) + 120.0f) /
+                    720.0f;
                 const f32 zx1 = (scrollbar_->x() + 2.0f + 18.0f + 213.0f) / 1280.0f;
                 if (c) c->zoneMove(scrollbarZone_, zx0, zy0, zx1, 91.0f / 720.0f + zy0);
                 scrollbar_->framePlaySet(frame, false);

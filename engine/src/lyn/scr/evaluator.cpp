@@ -15,12 +15,11 @@
 namespace scr {
 
 Evaluator::Evaluator(const Variables& locals, const Variables* globals, const Program* program,
-                     Environment* environment, u32 baseObject, RuleControl* ruleControl,
-                     std::vector<u8>* sharedGlobals, TrackControl* trackControl)
+                     Environment* environment, u32 baseObject, RuleControl* ruleControl, std::vector<u8>* sharedGlobals,
+                     TrackControl* trackControl)
     : localDefs_(&locals), program_(program), environment_(environment), natives_(&natives()),
-      ruleControl_(ruleControl), trackControl_(trackControl),
-      localBytes_(locals.bufferSize, 0), globalBytes_(globals ? globals->bufferSize : 0, 0),
-      currentObject_(baseObject), baseObject_(baseObject) {
+      ruleControl_(ruleControl), trackControl_(trackControl), localBytes_(locals.bufferSize, 0),
+      globalBytes_(globals ? globals->bufferSize : 0, 0), currentObject_(baseObject), baseObject_(baseObject) {
     if (!locals.initial.empty()) {
         if (locals.initial.size() != localBytes_.size()) throw std::runtime_error("SCR initial variable size mismatch");
         localBytes_ = locals.initial;
@@ -108,8 +107,7 @@ void Evaluator::pushWord(u32 value) {
 }
 
 void Evaluator::pushVector(std::array<f32, 3> value) {
-    temporary_.push_back({std::bit_cast<u32>(value[0]), std::bit_cast<u32>(value[1]),
-                          std::bit_cast<u32>(value[2])});
+    temporary_.push_back({std::bit_cast<u32>(value[0]), std::bit_cast<u32>(value[1]), std::bit_cast<u32>(value[2])});
     stack_.push_back({reinterpret_cast<u8*>(temporary_.back().data()), 12});
 }
 
@@ -196,8 +194,7 @@ Evaluator::Address Evaluator::variable(u32 index) {
     // LD_Exec_PlaySnd file orders its descriptors 0,3,2,1; index 3 is stock.
     const auto found = std::find_if(localDefs_->entries.begin(), localDefs_->entries.end(),
                                     [index](const Variable& entry) { return entry.index == index; });
-    if (found == localDefs_->entries.end())
-        throw std::runtime_error("SCR local variable index out of range");
+    if (found == localDefs_->entries.end()) throw std::runtime_error("SCR local variable index out of range");
     const Variable& v = *found;
     if (const auto alias = localAliases_.find(v.position); alias != localAliases_.end()) {
         if (alias->second.size < v.size)
@@ -236,14 +233,19 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
             if (steps >= 100000) return {EvalResult::Invalid, ip, 0, code[ip], "SCR instruction limit"};
             const u32 op = code[ip];
             switch (op) {
-                case 0: return {EvalResult::Returned, ip, 0, op, {}};
-                case 0x08160000: return {EvalResult::Returned, ip + 1, 0, op, {}}; // 0x6FB360
+                case 0:
+                    return {EvalResult::Returned, ip, 0, op, {}};
+                case 0x08160000:
+                    return {EvalResult::Returned, ip + 1, 0, op, {}}; // 0x6FB360
                 case 0x00140000:  // 0x746EA0: four-byte scalar literal
                 case 0x00150000:
                 case 0x00180000:
                 case 0x00190000:
                 case 0x001A0000:
-                    require(ip, 2); pushWord(code[ip + 1]); ip += 2; break;
+                    require(ip, 2);
+                    pushWord(code[ip + 1]);
+                    ip += 2;
+                    break;
                 case 0x00170000:
                 case 0x005F0000: {  // 0x700120: a temporary holding a pointer to the inline
                     // bytes, both literals; 0x5F's are UTF-16LE (0x6EDD90)
@@ -252,60 +254,70 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     require(ip + 2, count);
                     const auto* bytes = reinterpret_cast<const u8*>(code.data() + ip + 2);
                     pushWord(stringPointer(bytes, size_t(count) * 4, op == 0x005F0000));
-                    ip += 2 + count; break;
+                    ip += 2 + count;
+                    break;
                 }
                 case 0x00340000: {  // 0x700060: 0x88-byte wide rule ref, name in first 0x40
                     // The PC widens all 18 source words to 0x90 bytes. Its lazy linker
                     // (0x6EF000) resolves the name to a rule index at ref+0x40. Retain the
                     // shipped name; RuleControl performs that same lookup on use.
                     require(ip + 1, 17);
-                    push({reinterpret_cast<u8*>(const_cast<u32*>(code.data() + ip + 1)),
-                          17 * sizeof(u32), false});
-                    ip += 18; break;
+                    push({reinterpret_cast<u8*>(const_cast<u32*>(code.data() + ip + 1)), 17 * sizeof(u32), false});
+                    ip += 18;
+                    break;
                 }
                 case 0x081D0000: {  // 0x6F4890: CVTSI2SS, signed integer to float
                     const f32 value = f32(i32(load(pop())));
-                    pushWord(std::bit_cast<u32>(value)); ++ip; break;
+                    pushWord(std::bit_cast<u32>(value));
+                    ++ip;
+                    break;
                 }
                 case 0x08200000: {  // 0x6F4C10: three scalar addresses to one vector temporary
                     const f32 z = std::bit_cast<f32>(load(pop()));
                     const f32 y = std::bit_cast<f32>(load(pop()));
                     const f32 x = std::bit_cast<f32>(load(pop()));
-                    pushVector({x, y, z}); ++ip; break;
+                    pushVector({x, y, z});
+                    ++ip;
+                    break;
                 }
                 case 0x0BBA0000:  // 0x6F9BB0: localvar
-                    require(ip, 2); push(variable(code[ip + 1])); ip += 2; break;
+                    require(ip, 2);
+                    push(variable(code[ip + 1]));
+                    ip += 2;
+                    break;
                 case 0x08230000: {  // 0x6F8740: save the caller's stack cursors for the next frame
                     pendingCallBase_ = stack_.size();
-                    ++ip; break;
+                    ++ip;
+                    break;
                 }
                 case 0x08210000: {  // 0x6FB2A0: copy one argument into this procedure's local buffer
                     require(ip, 3);
                     if (!procedureDepth_) throw std::runtime_error("SCR popproc outside procedure");
                     const u32 size = code[ip + 1], offset = code[ip + 2];
                     const Address source = pop();
-                    if (source.size < size || offset > localBytes_.size() ||
-                        localBytes_.size() - offset < size)
+                    if (source.size < size || offset > localBytes_.size() || localBytes_.size() - offset < size)
                         throw std::runtime_error("SCR popproc argument exceeds local buffer");
                     std::memcpy(localBytes_.data() + offset, source.bytes, size);
-                    ip += 3; break;
+                    ip += 3;
+                    break;
                 }
                 case 0x082C0000: {  // 0x6FB1F0: bind the caller's address to a by-reference parameter
                     require(ip, 3);
                     if (!procedureDepth_) throw std::runtime_error("SCR poppproc outside procedure");
                     const u32 size = code[ip + 1], offset = code[ip + 2];
                     const Address source = pop();
-                    if (source.size < size || offset > localBytes_.size() ||
-                        localBytes_.size() - offset < size)
+                    if (source.size < size || offset > localBytes_.size() || localBytes_.size() - offset < size)
                         throw std::runtime_error("SCR poppproc argument exceeds local buffer");
                     localAliases_[offset] = {source.bytes, size, source.writable};
-                    ip += 3; break;
+                    ip += 3;
+                    break;
                 }
                 case 0x08240000: {  // 0x6FABD0: restore this frame's saved expression cursors
                     if (!procedureDepth_) throw std::runtime_error("SCR outprocstack outside procedure");
                     if (stack_.size() < frameBase_) throw std::runtime_error("SCR procedure stack underflow");
                     stack_.resize(frameBase_);
-                    ++ip; break;
+                    ++ip;
+                    break;
                 }
                 case 0x0C300000: {  // 0x6FB380: copy a procedure result to a temporary and return
                     require(ip, 3);
@@ -313,18 +325,20 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const u32 size = code[ip + 1];
                     const Address source = pop();
                     if (source.size < size) throw std::runtime_error("SCR returnpp source is too small");
-                    if (size == 4) pushWord(load(source));
-                    else if (size == 12) pushVector(vector(source));
-                    else pushCopy(source, size);
+                    if (size == 4)
+                        pushWord(load(source));
+                    else if (size == 12)
+                        pushVector(vector(source));
+                    else
+                        pushCopy(source, size);
                     return {EvalResult::Returned, ip + 3, 0, op, {}};
                 }
                 case 0x08220000: {  // 0x6F4680 -> 0x6F46C0 -> 0x6F5A90: call a linked procedure
                     require(ip, 3);
                     const u32 count = code[ip + 2];
                     require(ip + 3, count);
-                    const bool resuming = !suspendedProcedures_.empty() &&
-                        suspendedProcedures_.back().callWord == ip &&
-                        suspendedProcedures_.back().depth == procedureDepth_ + 1;
+                    const bool resuming = !suspendedProcedures_.empty() && suspendedProcedures_.back().callWord == ip &&
+                                          suspendedProcedures_.back().depth == procedureDepth_ + 1;
                     if (!program_ || (!pendingCallBase_ && !resuming))
                         throw std::runtime_error("SCR procedure call has no program or inprocstack");
                     // [I, T143] The host's depth guard; 0x6F5A90 nests in its scratch buffer unchecked.
@@ -374,9 +388,8 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     if (nested.status == EvalResult::Waiting) {
                         // [I, T108] The PC's common scratch buffer retains this
                         // frame; the host retains its separate storage and aliases.
-                        suspendedProcedures_.push_back({localDefs_, std::move(localBytes_),
-                                                        std::move(localAliases_), frameBase_, ip,
-                                                        nested.nextWord, procedureDepth_ + 1});
+                        suspendedProcedures_.push_back({localDefs_, std::move(localBytes_), std::move(localAliases_),
+                                                        frameBase_, ip, nested.nextWord, procedureDepth_ + 1});
                     }
                     localBytes_ = std::move(parentBytes);
                     localAliases_ = std::move(parentAliases);
@@ -387,7 +400,8 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                         return {EvalResult::Waiting, ip, nested.waitSeconds, op, {}};
                     // 0x6F46C0 returns statuses 3, 4 and 5 to its caller unchanged.
                     if (nested.status != EvalResult::Returned) return nested;
-                    ip += 3 + count; break;
+                    ip += 3 + count;
+                    break;
                 }
                 case 0x08280000: {  // 0x6F61D0 -> PC EVE_Skip 0x829D80 (empty): field byte offset
                     require(ip, 2);
@@ -396,11 +410,14 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     if (code[ip + 1] > a.size) throw std::runtime_error("SCR field exceeds base value");
                     a.bytes += code[ip + 1];
                     a.size -= code[ip + 1];
-                    ip += 2; break;
+                    ip += 2;
+                    break;
                 }
                 case 0x0C1E0000: {  // 0x6F7630: model-global scalar/structure by byte offset
                     require(ip, 3);
-                    push(global(takeModifier(), code[ip + 1], code[ip + 2])); ip += 3; break;
+                    push(global(takeModifier(), code[ip + 1], code[ip + 2]));
+                    ip += 3;
+                    break;
                 }
                 case 0x0C1F0000: {  // 0x6F7970: model-global array item
                     require(ip, 4);
@@ -413,16 +430,20 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const u32 stride = bytes / count;
                     if (item > (std::numeric_limits<u32>::max() - code[ip + 1]) / stride)
                         throw std::runtime_error("SCR global array position overflow");
-                    push(global(modifier, code[ip + 1] + item * stride, stride)); ip += 4; break;
+                    push(global(modifier, code[ip + 1] + item * stride, stride));
+                    ip += 4;
+                    break;
                 }
                 case 0x081E0000: {  // 0x6F48E0: SCR cint, _ftol2 (0xAA23D6)'s EAX
                     const f32 value = std::bit_cast<f32>(load(pop()));
                     pushWord(u32(u64(crt::ftol2(value))));
-                    ++ip; break;
+                    ++ip;
+                    break;
                 }
                 case 0x080C0000: {  // 0x6FBD40: select ultraobj for subsequent native operations
                     currentObject_ = load(pop());
-                    ++ip; break;
+                    ++ip;
+                    break;
                 }
                 case 0x080D0000: {  // 0x6FBA80 -> 0x66E140: select ultramdf
                     const u32 reference = load(pop());
@@ -436,7 +457,8 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     } else {
                         currentModifier_ = reference;
                     }
-                    ++ip; break;
+                    ++ip;
+                    break;
                 }
                 case 0x09F60000: {  // 0x6F4340 -> 0x63A5B0: affect4 resets the frame's stack
                     require(ip, 1);
@@ -444,7 +466,8 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     if (stack_.empty()) throw std::runtime_error("SCR affect4 has no destination");
                     store(stack_.back(), value);
                     stack_.resize(frameBase_);
-                    ++ip; break;
+                    ++ip;
+                    break;
                 }
                 case 0x09F70000: {  // 0x6F43B0 -> 0x63A5B0: size-delimited copy
                     require(ip, 2);
@@ -456,62 +479,101 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                         throw std::runtime_error("SCR assignment exceeds value bounds");
                     if (!dst.writable) throw std::runtime_error("SCR literal is not a writable destination");
                     std::memcpy(dst.bytes, src.bytes, size);
-                    stack_.resize(frameBase_); ip += 2; break;
+                    stack_.resize(frameBase_);
+                    ip += 2;
+                    break;
                 }
                 case 0x0A460000: {  // 0x6F8A40: integer equality
-                    const u32 b = load(pop()), a = load(pop()); pushWord(a == b); ++ip; break;
+                    const u32 b = load(pop()), a = load(pop());
+                    pushWord(a == b);
+                    ++ip;
+                    break;
                 }
                 case 0x0A470000: {  // 0x6F8820: integer inequality
-                    const u32 b = load(pop()), a = load(pop()); pushWord(a != b); ++ip; break;
+                    const u32 b = load(pop()), a = load(pop());
+                    pushWord(a != b);
+                    ++ip;
+                    break;
                 }
                 case 0x0A490000: {  // 0x6F8B20: signed integer greater-than
-                    const i32 b = i32(load(pop())), a = i32(load(pop())); pushWord(a > b); ++ip; break;
+                    const i32 b = i32(load(pop())), a = i32(load(pop()));
+                    pushWord(a > b);
+                    ++ip;
+                    break;
                 }
                 case 0x0A4A0000: {  // 0x6F8E00: signed integer less-or-equal
-                    const i32 b = i32(load(pop())), a = i32(load(pop())); pushWord(a <= b); ++ip; break;
+                    const i32 b = i32(load(pop())), a = i32(load(pop()));
+                    pushWord(a <= b);
+                    ++ip;
+                    break;
                 }
                 case 0x0A4B0000: {  // 0x6F8D20: signed integer less-than
-                    const i32 b = i32(load(pop())), a = i32(load(pop())); pushWord(a < b); ++ip; break;
+                    const i32 b = i32(load(pop())), a = i32(load(pop()));
+                    pushWord(a < b);
+                    ++ip;
+                    break;
                 }
                 case 0x0A280000: {  // 0x6F8EE0: integer subtraction, 32-bit wrap
-                    const u32 b = load(pop()), a = load(pop()); pushWord(a - b); ++ip; break;
+                    const u32 b = load(pop()), a = load(pop());
+                    pushWord(a - b);
+                    ++ip;
+                    break;
                 }
                 case 0x0A2C0000: {  // 0x6F93E0: integer logical not
-                    pushWord(load(pop()) == 0); ++ip; break;
+                    pushWord(load(pop()) == 0);
+                    ++ip;
+                    break;
                 }
                 case 0x0A2D0000: {  // 0x6F9350: signed integer negation
-                    pushWord(0u - load(pop())); ++ip; break;
+                    pushWord(0u - load(pop()));
+                    ++ip;
+                    break;
                 }
                 case 0x0A2F0000: {  // 0x6F8CE0 -> 0x63A5B0: increment destination
                     if (stack_.empty()) throw std::runtime_error("SCR increment has no destination");
                     store(stack_.back(), load(stack_.back()) + 1);
-                    stack_.resize(frameBase_); ++ip; break;
+                    stack_.resize(frameBase_);
+                    ++ip;
+                    break;
                 }
                 case 0x09D10000: {  // 0x6F4450: bitwise and
-                    const u32 b = load(pop()), a = load(pop()); pushWord(a & b); ++ip; break;
+                    const u32 b = load(pop()), a = load(pop());
+                    pushWord(a & b);
+                    ++ip;
+                    break;
                 }
                 case 0x0A8C0000: {  // 0x6F6DA0: float subtraction
                     const f32 b = std::bit_cast<f32>(load(pop()));
                     const f32 a = std::bit_cast<f32>(load(pop()));
-                    pushWord(std::bit_cast<u32>(a - b)); ++ip; break;
+                    pushWord(std::bit_cast<u32>(a - b));
+                    ++ip;
+                    break;
                 }
                 case 0x0A8D0000: {  // 0x6F73B0: float addition
                     const f32 b = std::bit_cast<f32>(load(pop()));
                     const f32 a = std::bit_cast<f32>(load(pop()));
-                    pushWord(std::bit_cast<u32>(a + b)); ++ip; break;
+                    pushWord(std::bit_cast<u32>(a + b));
+                    ++ip;
+                    break;
                 }
                 case 0x0A8E0000: {  // 0x6F7020: float multiplication
                     const f32 b = std::bit_cast<f32>(load(pop()));
                     const f32 a = std::bit_cast<f32>(load(pop()));
-                    pushWord(std::bit_cast<u32>(a * b)); ++ip; break;
+                    pushWord(std::bit_cast<u32>(a * b));
+                    ++ip;
+                    break;
                 }
                 case 0x0A8F0000: {  // 0x6F66E0: float division
                     const f32 b = std::bit_cast<f32>(load(pop()));
                     const f32 a = std::bit_cast<f32>(load(pop()));
-                    pushWord(std::bit_cast<u32>(a / b)); ++ip; break;
+                    pushWord(std::bit_cast<u32>(a / b));
+                    ++ip;
+                    break;
                 }
                 case 0x0A910000: {  // 0x6F72A0: sign-bit xor, including -0 and NaN payloads
-                    pushWord(load(pop()) ^ 0x80000000u); ++ip; break;
+                    pushWord(load(pop()) ^ 0x80000000u);
+                    ++ip;
+                    break;
                 }
                 case 0x0A920000:
                 case 0x0A940000:
@@ -519,10 +581,11 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const f32 rhs = std::bit_cast<f32>(load(pop()));
                     if (stack_.empty()) throw std::runtime_error("SCR float assignment has no destination");
                     const f32 lhs = std::bit_cast<f32>(load(stack_.back()));
-                    const f32 result = op == 0x0A920000 ? lhs + rhs :
-                                       op == 0x0A940000 ? lhs - rhs : lhs * rhs;
+                    const f32 result = op == 0x0A920000 ? lhs + rhs : op == 0x0A940000 ? lhs - rhs : lhs * rhs;
                     store(stack_.back(), std::bit_cast<u32>(result));
-                    stack_.resize(frameBase_); ++ip; break;
+                    stack_.resize(frameBase_);
+                    ++ip;
+                    break;
                 }
                 case 0x0AAA0000:
                 case 0x0AAC0000:
@@ -530,16 +593,21 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 case 0x0AAF0000: {  // 0x6F6850/0x6F6A50/0x6F6950/0x6F6BA0
                     const f32 b = std::bit_cast<f32>(load(pop()));
                     const f32 a = std::bit_cast<f32>(load(pop()));
-                    const bool result = op == 0x0AAA0000 ? a == b :
-                                        op == 0x0AAC0000 ? a >= b :
-                                        op == 0x0AAD0000 ? a > b : a < b;
-                    pushWord(result); ++ip; break;
+                    const bool result = op == 0x0AAA0000   ? a == b
+                                        : op == 0x0AAC0000 ? a >= b
+                                        : op == 0x0AAD0000 ? a > b
+                                                           : a < b;
+                    pushWord(result);
+                    ++ip;
+                    break;
                 }
                 case 0x0AF80000: {  // 0x6FC300 -> 0x63A5B0: three-component assignment
                     const auto value = vector(pop());
                     if (stack_.empty()) throw std::runtime_error("SCR vector assignment has no destination");
                     storeVector(stack_.back(), value);
-                    stack_.resize(frameBase_); ++ip; break;
+                    stack_.resize(frameBase_);
+                    ++ip;
+                    break;
                 }
                 case 0x0AF90000: {  // 0x6FCDE0 -> 0x498AD0 -> 0x63A5B0
                     const auto rhs = vector(pop());
@@ -547,7 +615,9 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     auto lhs = vector(stack_.back());
                     for (size_t i = 0; i < 3; ++i) lhs[i] += rhs[i];
                     storeVector(stack_.back(), lhs);
-                    stack_.resize(frameBase_); ++ip; break;
+                    stack_.resize(frameBase_);
+                    ++ip;
+                    break;
                 }
                 case 0x0AFB0000: {  // 0x6FCB90: multiply a vector destination in place
                     const f32 scalar = std::bit_cast<f32>(load(pop()));
@@ -555,15 +625,17 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     auto value = vector(destination);
                     for (f32& component : value) component *= scalar;
                     storeVector(destination, value);
-                    ++ip; break;
+                    ++ip;
+                    break;
                 }
                 case 0x0AF20000:
                 case 0x0AF30000: {  // 0x6FC7A0 / 0x6FCD00: vector difference / sum
                     const auto rhs = vector(pop()), lhs = vector(pop());
                     std::array<f32, 3> result;
-                    for (size_t i = 0; i < 3; ++i)
-                        result[i] = op == 0x0AF20000 ? lhs[i] - rhs[i] : lhs[i] + rhs[i];
-                    pushVector(result); ++ip; break;
+                    for (size_t i = 0; i < 3; ++i) result[i] = op == 0x0AF20000 ? lhs[i] - rhs[i] : lhs[i] + rhs[i];
+                    pushVector(result);
+                    ++ip;
+                    break;
                 }
                 case 0x0AF40000:
                 case 0x0AF50000: {  // 0x6FC8F0 / 0x6FC9D0: vector * scalar, scalar * vector
@@ -571,13 +643,16 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const f32 scalar = std::bit_cast<f32>(load(op == 0x0AF40000 ? rhs : lhs));
                     auto value = vector(op == 0x0AF40000 ? lhs : rhs);
                     for (f32& component : value) component *= scalar;
-                    pushVector(value); ++ip; break;
+                    pushVector(value);
+                    ++ip;
+                    break;
                 }
                 case 0x08350000: {  // 0x6F9750: signed relative jump from the next word
                     require(ip, 2);
                     const i64 to = i64(ip + 1) + i32(code[ip + 1]);
                     if (to < 0 || to >= i64(code.size())) throw std::runtime_error("SCR jump outside stream");
-                    ip = size_t(to); break;
+                    ip = size_t(to);
+                    break;
                 }
                 case 0x08190000: {  // 0x6FA660: save resume PC and yield status 1 this frame
                     require(ip, 2);
@@ -600,8 +675,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                         const size_t pair = table + (entry - 1) * 2;
                         if (code[pair] != value) continue;
                         const i64 to = i64(table) + i32(code[pair + 1]);
-                        if (to < 0 || to > i64(code.size()))
-                            throw std::runtime_error("SCR switch case outside stream");
+                        if (to < 0 || to > i64(code.size())) throw std::runtime_error("SCR switch case outside stream");
                         target = size_t(to);
                         matched = true;
                         break;
@@ -612,7 +686,8 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                             throw std::runtime_error("SCR switch default outside stream");
                         target = size_t(to);
                     }
-                    ip = target; break;
+                    ip = target;
+                    break;
                 }
                 case 0x08340000:  // 0x6F9890: jump on false
                 case 0x08390000: {  // 0x6F9B40: jump on true
@@ -622,11 +697,14 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                         const i64 to = i64(ip + 1) + i32(code[ip + 1]);
                         if (to < 0 || to >= i64(code.size())) throw std::runtime_error("SCR branch outside stream");
                         ip = size_t(to);
-                    } else ip += 2;
+                    } else
+                        ip += 2;
                     break;
                 }
                 case 0x0C5D0000: {  // 0x6F9A40: normalize int to 0/1
-                    pushWord(load(pop()) != 0); ++ip; break;
+                    pushWord(load(pop()) != 0);
+                    ++ip;
+                    break;
                 }
                 case 0x0C5B0000:
                 case 0x0C5C0000: {  // 0x6F9780/0x6F9980: short-circuit AND/OR
@@ -639,7 +717,8 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                         if (to < 0 || to >= i64(code.size()))
                             throw std::runtime_error("SCR short-circuit jump outside stream");
                         ip = size_t(to);
-                    } else ip += 2;
+                    } else
+                        ip += 2;
                     break;
                 }
                 case 0x081C0000: {  // 0x6FCE50: wait; frame scheduler resumes after it
@@ -649,13 +728,13 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 default: {
                     // The registry's natives (scr/registry.h): every module's
                     const Native* native = natives_->find(op);
-                    if (!native)
-                        return {EvalResult::Unsupported, ip, 0, op, "SCR opcode has no traced handler"};
+                    if (!native) return {EvalResult::Unsupported, ip, 0, op, "SCR opcode has no traced handler"};
                     const NativeResult result = (*native)(*this);
                     if (result.status == NativeResult::Unsupported)
                         return {EvalResult::Unsupported, ip, 0, op, result.reason};
                     if (result.status == NativeResult::Aborted) return {EvalResult::Aborted, ip + 1, 0, op, {}};
-                    ++ip; break;
+                    ++ip;
+                    break;
                 }
             }
         }

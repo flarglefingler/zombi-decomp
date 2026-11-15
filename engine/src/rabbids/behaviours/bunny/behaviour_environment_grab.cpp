@@ -41,8 +41,7 @@ f32 ladderFallScale(const Puppet& puppet, i32 generic, f32 baseZ) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_MDF* kit = puppet.actions().kit();
     core::Vec3 end{};
-    if (kit && action >= 0 && ai.ACT_ActionExists(kit, action))
-        ai.ACT_MBFinalPosGet(kit, action, 0, &end);
+    if (kit && action >= 0 && ai.ACT_ActionExists(kit, action)) ai.ACT_MBFinalPosGet(kit, action, 0, &end);
     return distance < 0.0f && end.z < 0.0f ? std::clamp(distance / end.z, 0.3f, 3.0f) : 1.0f;
 }
 
@@ -57,8 +56,8 @@ PlayableActor* zd_BehaviourEnvironmentGrab::player() const {
     return entity ? dynamic_cast<PlayableActor*>(entity->zd_PlayableGet()) : nullptr;
 }
 
-void zd_BehaviourEnvironmentGrab::pair(PlayableActor& player, i32 generic, i32 reference, i32 zombieAlign, i32 playerAlign,
-                                       bool playerDone, f32 zombieScale, f32 playerScale) {
+void zd_BehaviourEnvironmentGrab::pair(PlayableActor& player, i32 generic, i32 reference, i32 zombieAlign,
+                                       i32 playerAlign, bool playerDone, f32 zombieScale, f32 playerScale) {
     // 0x100A1920 / 0x100A1970 and 0x100A3360. Both records start on the next managers' update.
     const u32 start = AIManager::instance()->updates() + 1;
     auto zombieAction = std::make_unique<zd_BehaviourPairedBunny>();
@@ -241,8 +240,7 @@ i32 zd_BehaviourLadderGrab::begin(PlayableActor& player) {
         const f32 ratio = puppet->actions().nodeRatio(-1);
         core::Vec3 top = ladder->up().point();
         top.z -= ladder->up().pointHeight();
-        if (ratio <= 0.7f || (ratio < 0.95f && core::length(owner_->object->zd_PosGet() - top) > 1.5f))
-            return kRunning;
+        if (ratio <= 0.7f || (ratio < 0.95f && core::length(owner_->object->zd_PosGet() - top) > 1.5f)) return kRunning;
     }
     if (kind_ == BottomRight || kind_ == BottomLeft) {
         if (action == 310 && puppet->actions().nodeRatio(-1) <= 0.9f) return kRunning;
@@ -252,7 +250,8 @@ i32 zd_BehaviourLadderGrab::begin(PlayableActor& player) {
     }
     // 0x101750D0: the ladder's frame at its last bar.
     ladder->object->zd_MatrixGetM44(&frame_);
-    const core::Vec3 offset = ladder->object->zd_BankingGet() * (ladder->barDistance() * f32(ladder->barCount()) + ladder->barOffset());
+    const core::Vec3 offset =
+        ladder->object->zd_BankingGet() * (ladder->barDistance() * f32(ladder->barCount()) + ladder->barOffset());
     frame_.m[12] += offset.x;
     frame_.m[13] += offset.y;
     frame_.m[14] += offset.z;

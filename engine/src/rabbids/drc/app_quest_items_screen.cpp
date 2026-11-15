@@ -72,7 +72,8 @@ void APPQuestItems::initEventSend() const {
     // entry 0x16 and its m_NbSlot, into 0x20), an empty one, and the backpack's picture
     const AppInventory* inv = inventoryApp();
     std::string line;
-    if (inv) line = zd_FormatW(0x20, 0x1F, "%s %i", StringStruct::textOf(inv->object, 0, 0x16, 0).c_str(), inv->slotCount());
+    if (inv)
+        line = zd_FormatW(0x20, 0x1F, "%s %i", StringStruct::textOf(inv->object, 0, 0x16, 0).c_str(), inv->slotCount());
     const i32 type = entries_[kBackpack].type;  // (+0x178)
     i32 picture = type == 0x215 ? 2 : type == 0x216 ? 3 : 1;
     if (player_ && player_->characterWoman()) picture += 3;  // (the game player's +0x3E8)
@@ -126,12 +127,13 @@ void APPQuestItems::infoSend(i32 type) const {
     i32 title = -1, description = -1;
     if (inv) inv->oasisRanks(type, &title, &description);
     if (title == -1) {
-        event("displayQuestItemInfoEvent", {number(1), number(0), "PLACEHOLDER TITLE", "PLACEHOLDER DESCRIPTION<br>PLACEHOLDER TEXT"});
+        event("displayQuestItemInfoEvent",
+              {number(1), number(0), "PLACEHOLDER TITLE", "PLACEHOLDER DESCRIPTION<br>PLACEHOLDER TEXT"});
         return;
     }
-    event("displayQuestItemInfoEvent", {number(1), number(icon(entries_[size_t(selection_)].type)),
-                                        StringStruct::textOf(inv->object, 1, title, 0),
-                                        StringStruct::textOf(inv->object, 1, description, 0)});
+    event("displayQuestItemInfoEvent",
+          {number(1), number(icon(entries_[size_t(selection_)].type)), StringStruct::textOf(inv->object, 1, title, 0),
+           StringStruct::textOf(inv->object, 1, description, 0)});
 }
 
 void APPQuestItems::zd_Update(f32 dt) {
@@ -174,7 +176,8 @@ void APPQuestItems::zd_Update(f32 dt) {
     } else if (c) {
         // A press: a quest item's slot holding an item selects it
         for (const Slot& s : slots_)
-            if (s.zone < 0x80 && c->zonePressed(s.zone) && entries_[size_t(s.index)].type != -1 && s.index < 15) {  // 0x101CEFE0
+            if (s.zone < 0x80 && c->zonePressed(s.zone) && entries_[size_t(s.index)].type != -1 &&
+                s.index < 15) {  // 0x101CEFE0
                 selectedType_ = entries_[size_t(s.index)].type;
                 selection_ = s.index;
                 touchedZone_ = s.zone;

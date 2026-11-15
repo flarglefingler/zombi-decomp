@@ -12,9 +12,7 @@ inline f32 minps(f32 a, f32 b) { return a < b ? a : b; }
 
 // 0x8D0B10 (and the inline copies): a × b, each component's minuend from the second vector's
 // lane: (b.z·a.y − b.y·a.z, b.x·a.z − b.z·a.x, b.y·a.x − b.x·a.y)
-inline Vec3 crossBA(Vec3 a, Vec3 b) {
-    return {b.z * a.y - b.y * a.z, b.x * a.z - b.z * a.x, b.y * a.x - b.x * a.y};
-}
+inline Vec3 crossBA(Vec3 a, Vec3 b) { return {b.z * a.y - b.y * a.z, b.x * a.z - b.z * a.x, b.y * a.x - b.x * a.y}; }
 
 // 0x879770 (and the inline copies): the dot product, summed (y + x) + z
 inline f32 project(Vec3 p, Vec3 axis) { return (p.y * axis.y + p.x * axis.x) + p.z * axis.z; }

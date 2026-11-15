@@ -97,11 +97,11 @@ private:
     // The instance's memory after the paths' vector: 0x100 bytes of counters, +0x50..+0x150
     static constexpr size_t kCounters = 64;
 
-    i32 choice_ = 1;                 // +0x30
-    i32 pathForcedId_ = 0;           // +0x34
-    bool pathDisplayDbg_ = false;    // +0x38
-    std::vector<LD_Path> paths_;     // +0x3C
-    u32 chosen_ = 0;                 // +0x4C
+    i32 choice_ = 1;  // +0x30
+    i32 pathForcedId_ = 0;  // +0x34
+    bool pathDisplayDbg_ = false;  // +0x38
+    std::vector<LD_Path> paths_;  // +0x3C
+    u32 chosen_ = 0;  // +0x4C
     std::array<u32, kCounters> counters_{};  // +0x50
 };
 

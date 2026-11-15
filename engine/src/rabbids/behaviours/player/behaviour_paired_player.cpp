@@ -18,16 +18,39 @@ bool letsGo(i32 g, bool& cameraBack) {
     // 0x100F9B20's two sets: the first also puts the camera back to its mode 1 (0x101935F0(0) on
     // the actor's +0xBC4)
     switch (g) {
-        case 0x200003: case 0x200004: case 0x200008: case 0x200007: case 0x20000C:
-        case 0x20001B: case 0x20000E: case 0x200049: case 0x20000D:
+        case 0x200003:
+        case 0x200004:
+        case 0x200008:
+        case 0x200007:
+        case 0x20000C:
+        case 0x20001B:
+        case 0x20000E:
+        case 0x200049:
+        case 0x20000D:
             cameraBack = true;
             return true;
-        case 0x20000B: case 0x200014: case 0x200015: case 0x200047: case 0x200024: case 0x200029:
-        case 0x20002C: case 0x20002A: case 0x20002D: case 0x200030: case 0x200031: case 0x200034:
-        case 0x200035: case 0x200038: case 0x200039: case 0x20004C: case 0x20004D: case 0x200042:
+        case 0x20000B:
+        case 0x200014:
+        case 0x200015:
+        case 0x200047:
+        case 0x200024:
+        case 0x200029:
+        case 0x20002C:
+        case 0x20002A:
+        case 0x20002D:
+        case 0x200030:
+        case 0x200031:
+        case 0x200034:
+        case 0x200035:
+        case 0x200038:
+        case 0x200039:
+        case 0x20004C:
+        case 0x20004D:
+        case 0x200042:
         case 0x200043:
             return true;
-        default: return false;
+        default:
+            return false;
     }
 }
 
@@ -53,7 +76,8 @@ void zd_BehaviourPairedPlayer::place() {
     const core::Mat4 m = placement(before);
     const core::Vec3 from{before.m[12], before.m[13], before.m[14]};
     core::Vec3 pos{m.m[12], m.m[13], m.m[14]};
-    if (1e-07f < std::fabs(pos.x - from.x) || 1e-07f < std::fabs(pos.y - from.y) || 1e-07f < std::fabs(pos.z - from.z)) {
+    if (1e-07f < std::fabs(pos.x - from.x) || 1e-07f < std::fabs(pos.y - from.y) ||
+        1e-07f < std::fabs(pos.z - from.z)) {
         physics::Interface& physics = *g_physics_Interface;
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         struct Cast {

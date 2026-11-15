@@ -67,8 +67,9 @@ void Sweeper::sortPass(bool sameStartOnly) {
     ActiveEdge* before = head;
     if (!before) return;
     for (ActiveEdge* e = before->next; e; e = e->next) {
-        const bool misplaced = sameStartOnly ? (before->xInt == e->xInt && before->xPrev == e->xPrev && e->x < before->x)
-                                             : e->x < before->x;
+        const bool misplaced = sameStartOnly
+                                   ? (before->xInt == e->xInt && before->xPrev == e->xPrev && e->x < before->x)
+                                   : e->x < before->x;
         if (misplaced) {
             coverage().resorts++;
             // take it out of the list
@@ -86,7 +87,8 @@ void Sweeper::sortPass(bool sameStartOnly) {
             // and put it after the nearest edge to the left that isn't to its right
             bool placed = false;
             for (ActiveEdge* p = before->prev; p; p = p->prev) {
-                const bool stop = sameStartOnly ? (p->xInt != e->xInt || p->xPrev != e->xPrev || p->x <= e->x) : p->x <= e->x;
+                const bool stop =
+                    sameStartOnly ? (p->xInt != e->xInt || p->xPrev != e->xPrev || p->x <= e->x) : p->x <= e->x;
                 if (stop) {
                     ActiveEdge* after = p->next;
                     if (after) after->prev = e;

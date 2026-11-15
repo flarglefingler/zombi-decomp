@@ -34,7 +34,9 @@ public:
     u32 zd_Result() const override { return result_; }
     void zd_Update() override;
     // Headless probes can wait between simulated frames without advancing game time.
-    void zd_WaitForWorker() { if (task_.valid()) task_.wait(); }
+    void zd_WaitForWorker() {
+        if (task_.valid()) task_.wait();
+    }
     const std::filesystem::path& directory() const { return directory_; }
 
 private:

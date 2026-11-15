@@ -21,23 +21,54 @@ u8 value(const XInputPad* p, u32 mask) {
     if (!p) return 0;
     u16 bit = 0;
     switch (mask) {
-        case 0x1: bit = 0x1000; break;  // A
-        case 0x2: bit = 0x2000; break;  // B
-        case 0x4: bit = 0x4000; break;  // X
-        case 0x8: bit = 0x8000; break;  // Y
-        case 0x10: bit = 0x0100; break; // LB
-        case 0x20: bit = 0x0200; break; // RB
-        case 0x40: return p->leftTrigger;
-        case 0x80: return p->rightTrigger;
-        case 0x100: bit = 0x0020; break; // Back
-        case 0x200: bit = 0x0010; break; // Start
-        case 0x400: bit = 0x0040; break; // left stick click
-        case 0x800: bit = 0x0080; break; // right stick click
-        case 0x1000: bit = 0x0001; break; // D-pad up
-        case 0x2000: bit = 0x0008; break; // D-pad right
-        case 0x4000: bit = 0x0002; break; // D-pad down
-        case 0x8000: bit = 0x0004; break; // D-pad left
-        default: return 0;
+        case 0x1:
+            bit = 0x1000;
+            break;  // A
+        case 0x2:
+            bit = 0x2000;
+            break;  // B
+        case 0x4:
+            bit = 0x4000;
+            break;  // X
+        case 0x8:
+            bit = 0x8000;
+            break;  // Y
+        case 0x10:
+            bit = 0x0100;
+            break; // LB
+        case 0x20:
+            bit = 0x0200;
+            break; // RB
+        case 0x40:
+            return p->leftTrigger;
+        case 0x80:
+            return p->rightTrigger;
+        case 0x100:
+            bit = 0x0020;
+            break; // Back
+        case 0x200:
+            bit = 0x0010;
+            break; // Start
+        case 0x400:
+            bit = 0x0040;
+            break; // left stick click
+        case 0x800:
+            bit = 0x0080;
+            break; // right stick click
+        case 0x1000:
+            bit = 0x0001;
+            break; // D-pad up
+        case 0x2000:
+            bit = 0x0008;
+            break; // D-pad right
+        case 0x4000:
+            bit = 0x0002;
+            break; // D-pad down
+        case 0x8000:
+            bit = 0x0004;
+            break; // D-pad left
+        default:
+            return 0;
     }
     return (p->buttons & bit) ? 255 : 0;
 }
@@ -65,9 +96,7 @@ i32 PadInterface::zd_XboxPadIndex() const {
     return zd_PadExists(0) ? 0 : -1;
 }
 
-void PadInterface::zd_MousePosition(core::Vec3* out) const {
-    *out = {current().pointerX, current().pointerY, 0};
-}
+void PadInterface::zd_MousePosition(core::Vec3* out) const { *out = {current().pointerX, current().pointerY, 0}; }
 
 bool PadInterface::zd_PadExists(i32 pad) const { return state(current(), pad) != nullptr; }
 

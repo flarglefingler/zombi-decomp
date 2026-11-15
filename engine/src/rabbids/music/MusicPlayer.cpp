@@ -6,10 +6,8 @@
 namespace rabbids {
 
 MusicPlayer::MusicPlayer(const reflx::View& values)
-    : m_Test1(values.structField("m_Test1")),
-      m_Test2(values.structField("m_Test2")),
-      m_TestStop1(values.structField("m_TestStop1")),
-      m_TestStop2(values.structField("m_TestStop2")) {
+    : m_Test1(values.structField("m_Test1")), m_Test2(values.structField("m_Test2")),
+      m_TestStop1(values.structField("m_TestStop1")), m_TestStop2(values.structField("m_TestStop2")) {
     // 0x10250790's fields (the constructor 0x10250440 sets none of them: the class's .rflxi gives
     // music_ID -1, music_Priority_Playing -1, the others 0)
     const Tuning t(values, kClassName);

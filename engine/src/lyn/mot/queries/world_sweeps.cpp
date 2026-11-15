@@ -218,7 +218,8 @@ QueryResult castCapsuleBodies(const std::vector<Body*>& candidates, const Capsul
     return runBodies(q, candidates, filter, testCapsuleBody);
 }
 
-QueryResult castSphereWorld(const World& world, const SphereDescriptor& sphere, u32 maxHits, const QueryFilter& filter) {
+QueryResult castSphereWorld(const World& world, const SphereDescriptor& sphere, u32 maxHits,
+                            const QueryFilter& filter) {
     // 0x8D6250: the broadphase's walk with the sphere's box (+0x80)
     const QueryRecord q = sweepRecord(maxHits, filter);
     const Vec3 e{(sphere.boxMax.x - sphere.boxMin.x) * 0.5f, (sphere.boxMax.y - sphere.boxMin.y) * 0.5f,

@@ -110,8 +110,10 @@ void EnemyManager::cadaversSort() {
     PlayerManager* pm = PlayerManager::instance();
     const auto before = [&](const Enemy& a, const Enemy& b) {
         // 0x10291710
-        const auto* x = a.modifier ? dynamic_cast<const Actor*>(g_ai_EngineInterface->zd_ModelGet(a.modifier)) : nullptr;
-        const auto* y = b.modifier ? dynamic_cast<const Actor*>(g_ai_EngineInterface->zd_ModelGet(b.modifier)) : nullptr;
+        const auto* x =
+            a.modifier ? dynamic_cast<const Actor*>(g_ai_EngineInterface->zd_ModelGet(a.modifier)) : nullptr;
+        const auto* y =
+            b.modifier ? dynamic_cast<const Actor*>(g_ai_EngineInterface->zd_ModelGet(b.modifier)) : nullptr;
         if (!x || !y) return true;
         f32 dx = 0.0f, dy = 0.0f;
         if (pm) {
@@ -411,7 +413,8 @@ void EnemyManager::unregisterEnemy(zd_OBJ* object) {
             continue;
         }
         // 0x10090330: the object's actor; its type's count unless a player's zombie (none here)
-        const auto* a = it->modifier ? dynamic_cast<const Actor*>(g_ai_EngineInterface->zd_ModelGet(it->modifier)) : nullptr;
+        const auto* a =
+            it->modifier ? dynamic_cast<const Actor*>(g_ai_EngineInterface->zd_ModelGet(it->modifier)) : nullptr;
         if (a && a->type() >= 0 && a->type() < 32) typeCounts_[a->type()]--;
         it = alive_.erase(it);
     }

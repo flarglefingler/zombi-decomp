@@ -87,7 +87,8 @@ void Effect_Base::effectsApply(u32* type, f32* damage) const {
             *type |= effect.type;
             *damage += effect.damage;
         }
-    } else if (effectTypeWithBase_ == 2) *damage = 0.0f;
+    } else if (effectTypeWithBase_ == 2)
+        *damage = 0.0f;
 }
 
 void Effect_Base::effectsMake() {
@@ -105,7 +106,8 @@ void Effect_Base::effectsMake() {
         ai.OBJ_ControlRenderSet(result, 1);
         return result;
     };
-    if (effectTypeWithBase_ == 0 && base) sfxCopy_ = copy(base);
+    if (effectTypeWithBase_ == 0 && base)
+        sfxCopy_ = copy(base);
     else if (effectTypeWithBase_ == 2) {
         for (const auto& effect : effectTypes_) {
             zd_OBJ* model = effect.sfx ? g_ai_EngineInterface->zd_ObjectGet(effect.sfx) : nullptr;

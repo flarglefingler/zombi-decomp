@@ -128,8 +128,14 @@ void APPAim::zd_Update(f32 dt) {
         if (g_AIFunctionTable->IO_MouseButtonJustPressed(8)) zoomAtMin_ = false;
         if (g_AIFunctionTable->IO_MouseButtonJustPressed(16)) zoomAtMin_ = true;
     }
-    if (zoom2Hud_) { zoom2Hud_->elementCreate(); zoom2Hud_->update(dt); }
-    if (zoom4Hud_) { zoom4Hud_->elementCreate(); zoom4Hud_->update(dt); }
+    if (zoom2Hud_) {
+        zoom2Hud_->elementCreate();
+        zoom2Hud_->update(dt);
+    }
+    if (zoom4Hud_) {
+        zoom4Hud_->elementCreate();
+        zoom4Hud_->update(dt);
+    }
 }
 
 std::string APPAim::name() const {
@@ -335,7 +341,8 @@ void APPAim::scopeEnd() {
 
 zd_OBJ* APPAim::scannerObject() const {
     // (the reference's object, 0x1001E210; the kit's object the world runs)
-    return scannerObjectKey_ && g_ai_EngineInterface ? g_ai_EngineInterface->zd_KitObjectGet(scannerObjectKey_) : nullptr;
+    return scannerObjectKey_ && g_ai_EngineInterface ? g_ai_EngineInterface->zd_KitObjectGet(scannerObjectKey_)
+                                                     : nullptr;
 }
 
 std::string APPAim::text(i32 bank, i32 rank) {

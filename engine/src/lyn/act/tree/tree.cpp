@@ -25,11 +25,21 @@ Node* Tree::nodeMake(u32 type) {
     // 0x6E8C10's allocation by type
     std::unique_ptr<Node> n;
     switch (type) {
-        case Node::kAction: n = std::make_unique<NodeAction>(this); break;
-        case Node::kItem: n = std::make_unique<NodeItem>(this); break;
-        case Node::kAnim: n = std::make_unique<NodeAnim>(this); break;
-        case Node::kMix: n = std::make_unique<NodeMix>(this); break;
-        case Node::kBlend: n = std::make_unique<NodeBlend>(this); break;
+        case Node::kAction:
+            n = std::make_unique<NodeAction>(this);
+            break;
+        case Node::kItem:
+            n = std::make_unique<NodeItem>(this);
+            break;
+        case Node::kAnim:
+            n = std::make_unique<NodeAnim>(this);
+            break;
+        case Node::kMix:
+            n = std::make_unique<NodeMix>(this);
+            break;
+        case Node::kBlend:
+            n = std::make_unique<NodeBlend>(this);
+            break;
         default: {
             static bool warned = false;
             if (!warned) LOG_WARN("ACT: node type %u (layer, speed mix...) isn't implemented", type);
@@ -79,7 +89,8 @@ size_t Tree::nodeCount() const {
 
 Tree* Tree::itemTree(const void* t) {
     for (const auto& [p, n] : nodes_)
-        if (n->type == Node::kItem && &static_cast<NodeItem*>(n.get())->itemTree == t) return &static_cast<NodeItem*>(n.get())->itemTree;
+        if (n->type == Node::kItem && &static_cast<NodeItem*>(n.get())->itemTree == t)
+            return &static_cast<NodeItem*>(n.get())->itemTree;
     return nullptr;
 }
 

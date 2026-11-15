@@ -71,11 +71,20 @@ void readLineStyles(TagReader& r, u8 version, std::vector<LineStyle>& out) {
 Shape parseShape(u16 tagCode, std::span<const u8> payload) {
     Shape s;
     switch (tagCode) {
-        case 2: s.version = 1; break;
-        case 22: s.version = 2; break;
-        case 32: s.version = 3; break;
-        case 83: s.version = 4; break;
-        default: throw core::LoadError(core::format("fire: tag %u isn't a shape", tagCode));
+        case 2:
+            s.version = 1;
+            break;
+        case 22:
+            s.version = 2;
+            break;
+        case 32:
+            s.version = 3;
+            break;
+        case 83:
+            s.version = 4;
+            break;
+        default:
+            throw core::LoadError(core::format("fire: tag %u isn't a shape", tagCode));
     }
     TagReader r(payload);
     s.id = r.u16_();

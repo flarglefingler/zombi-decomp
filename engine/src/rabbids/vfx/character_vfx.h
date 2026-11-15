@@ -64,12 +64,14 @@ public:
     void rainSet(bool on, i32 channel);
     i32 rainChannel() const { return rainChannel_; }
     bool rainVisible() const { return rainVisible_; }
-    i32 rainFxCount() const { return (rainShoulder_[0] != nullptr) + (rainShoulder_[1] != nullptr) +
-                                     (rainHead_ != nullptr); }
+    i32 rainFxCount() const {
+        return (rainShoulder_[0] != nullptr) + (rainShoulder_[1] != nullptr) + (rainHead_ != nullptr);
+    }
     // The water curtains' copies on (+0x355) and how many there are (tools)
     bool curtainOn() const { return curtainOn_; }
-    i32 curtainFxCount() const { return (curtainFx_[0] != nullptr) + (curtainFx_[1] != nullptr) +
-                                        (curtainFx_[2] != nullptr); }
+    i32 curtainFxCount() const {
+        return (curtainFx_[0] != nullptr) + (curtainFx_[1] != nullptr) + (curtainFx_[2] != nullptr);
+    }
     void explodingDeath(f32 time);
     void deathShaderUpdate(f32 dt);
     f32 timeJamDeathShader() const { return timeJamDeathShader_; }  // +0x168 (the puppet's +0x73C)
@@ -293,7 +295,11 @@ private:
     std::vector<zd_OBJRef*> splashFx_;   // +0x2B0
     std::set<u32> cut_;                  // +0x2CC
     std::set<u32> stuck_;                // +0x2D4
-    struct StuckProjectile { zd_OBJRef* object; i64 link; u32 bone; };
+    struct StuckProjectile {
+        zd_OBJRef* object;
+        i64 link;
+        u32 bone;
+    };
     std::vector<StuckProjectile> stuckProjectiles_;  // +0x2C0
     std::vector<zd_OBJRef*> cutFx_;      // +0x2E0
     f32 specialTimer_ = 0;               // +0x33C

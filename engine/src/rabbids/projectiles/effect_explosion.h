@@ -98,7 +98,10 @@ private:
         u32 sfx = 0;                // m_Sfx
     };
     std::vector<Persistant> persistants_;  // +0x178 m_ListSfxZonePersistante
-    struct ShakeCam { f32 radius; i32 action; };
+    struct ShakeCam {
+        f32 radius;
+        i32 action;
+    };
     std::vector<ShakeCam> shakeCams_;  // +0x188 m_ShakeCams
 
     // State

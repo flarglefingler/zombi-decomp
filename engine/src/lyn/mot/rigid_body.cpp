@@ -106,7 +106,8 @@ void RigidBody::integrate(f32 h) {
     Transform& t = transform_;
     const Vec3 c = com_;
     // The centre of mass in the world: T + ((Y·cy + X·cx) + Z·cz) per component
-    const Vec3 cw{t.t.x + ((t.y.x * c.y + t.x.x * c.x) + t.z.x * c.z), t.t.y + ((t.y.y * c.y + t.x.y * c.x) + t.z.y * c.z),
+    const Vec3 cw{t.t.x + ((t.y.x * c.y + t.x.x * c.x) + t.z.x * c.z),
+                  t.t.y + ((t.y.y * c.y + t.x.y * c.x) + t.z.y * c.z),
                   t.t.z + ((t.y.z * c.y + t.x.z * c.x) + t.z.z * c.z)};
     const Vec3 w = angularVelocity;
     const f32 speed = std::sqrt((w.x * w.x + w.y * w.y) + w.z * w.z);

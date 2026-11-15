@@ -30,6 +30,6 @@ private:
     std::vector<Tween> pending_, active_;
 };
 
-double tweenEase(unsigned ease, double time, double begin, double change,
-                 double duration, double point1, double point2);
+double tweenEase(unsigned ease, double time, double begin, double change, double duration, double point1,
+                 double point2);
 }  // namespace fire::as

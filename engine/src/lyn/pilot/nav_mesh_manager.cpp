@@ -35,11 +35,13 @@ bool NavMeshManager::destroy(u64 id) {
     // 0x40B2F0 → 0x40B3E0: the slot emptied; the id keeps its index
     const u16 index = indexOf(id);
     if (index == 0xFFFF) {
-        LOG_WARN("Tried to destroy NavMesh with ID %lld, but no NavMesh with that ID exists in the manager.", (long long)id);
+        LOG_WARN("Tried to destroy NavMesh with ID %lld, but no NavMesh with that ID exists in the manager.",
+                 (long long)id);
         return false;
     }
     if (!byIndex_[index]) {
-        LOG_WARN("Tried to destroy NavMesh with ID %lld, but NavMesh associated with this ID is already NULL.", (long long)id);
+        LOG_WARN("Tried to destroy NavMesh with ID %lld, but NavMesh associated with this ID is already NULL.",
+                 (long long)id);
         return false;
     }
     byIndex_[index].reset();

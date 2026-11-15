@@ -22,7 +22,8 @@ size_t padded(size_t n, size_t m) { return (n + m - 1) & ~(m - 1); }
 }  // namespace
 
 Animation Animation::parse(std::vector<u8> blob) {
-    if (blob.size() < 0x70 || core::readU32(blob.data()) != kTag) throw core::LoadError("edgeAnim: unexpected animation tag");
+    if (blob.size() < 0x70 || core::readU32(blob.data()) != kTag)
+        throw core::LoadError("edgeAnim: unexpected animation tag");
     Animation a;
     const u8* p = blob.data();
     a.duration_ = core::readF32(p + 0x04);
@@ -31,7 +32,8 @@ Animation Animation::parse(std::vector<u8> blob) {
     a.numHashes_ = core::readU16(p + 0x0E);
     a.numFrameSets_ = core::readU16(p + 0x12);
     for (int i = 0; i < 8; i++) a.counts_[i] = core::readU16(p + 0x16 + 2 * i);
-    if (p[0x26]) throw core::LoadError(core::format("edgeAnim: bit-packed channels (flags %02X) aren't implemented", p[0x26]));
+    if (p[0x26])
+        throw core::LoadError(core::format("edgeAnim: bit-packed channels (flags %02X) aren't implemented", p[0x26]));
     a.weightsSize_ = core::readU32(p + 0x28);
     a.weightsAt_ = core::readU32(p + 0x34);
     if (a.weightsSize_ && size_t(a.weightsAt_) + a.weightsSize_ > blob.size())
@@ -53,7 +55,8 @@ Animation Animation::parse(std::vector<u8> blob) {
         (a.counts_[0] && !within(a.constR_, 6 * size_t(a.counts_[0]))) ||
         (a.counts_[1] && !within(a.constT_, 12 * size_t(a.counts_[1]))) ||
         (a.counts_[2] && !within(a.constS_, 12 * size_t(a.counts_[2]))) ||
-        (a.numFrameSets_ && (!within(a.setOffsets_, 8 * size_t(a.numFrameSets_)) || !within(a.setTable_, 4 * size_t(a.numFrameSets_)))))
+        (a.numFrameSets_ &&
+         (!within(a.setOffsets_, 8 * size_t(a.numFrameSets_)) || !within(a.setTable_, 4 * size_t(a.numFrameSets_)))))
         throw core::LoadError("edgeAnim: a block is out of the animation");
     a.blob_ = std::move(blob);
     return a;

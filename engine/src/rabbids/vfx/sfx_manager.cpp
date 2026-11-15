@@ -88,8 +88,10 @@ void SFXManager::fade(const FadeParams& p) {
     fadeStart_ = ai.TIME_Get();
     // The worlds' render-parameter blocks (class 0x28) of ID 10 (black) or 11 (white), in every world
     i64 id = -1;
-    if (p.color == 0) id = 10;
-    else if (p.color == 1) id = 11;
+    if (p.color == 0)
+        id = 10;
+    else if (p.color == 1)
+        id = 11;
     for (i64 w = 0; id >= 0 && w < ai.WOR_CountGet(); ++w)
         for (i64 i = 0; zd_MDF* m = ai.WOR_MDFGetByIndex(w, 0x28, i); ++i) {
             if (ai.MDF_IDGet(m) != id) continue;
@@ -144,16 +146,40 @@ void SFXManager::impact(zd_OBJ* object, core::Vec3 position, core::Vec3 normal, 
     const WeaponSFX* table = &generic_;
     bool melee = false;
     switch (weaponType) {
-        case 1: case 0xD: case 0xE: case 0x11: case 0x12: table = &pistol_; break;
-        case 2: case 0xF: case 0x10: table = &shotgun_; break;
-        case 4: table = &pistol_; break;
-        case 6: case 8: case 0x15: case 0x16:
+        case 1:
+        case 0xD:
+        case 0xE:
+        case 0x11:
+        case 0x12:
+            table = &pistol_;
+            break;
+        case 2:
+        case 0xF:
+        case 0x10:
+            table = &shotgun_;
+            break;
+        case 4:
+            table = &pistol_;
+            break;
+        case 6:
+        case 8:
+        case 0x15:
+        case 0x16:
             table = &melee_;
             melee = true;
             break;
-        case 9: table = &foot_; break;
-        case 0xA: case 0xB: case 0xC: case 0x13: case 0x14: table = &optimized_; break;
-        default: break;
+        case 9:
+            table = &foot_;
+            break;
+        case 0xA:
+        case 0xB:
+        case 0xC:
+        case 0x13:
+        case 0x14:
+            table = &optimized_;
+            break;
+        default:
+            break;
     }
     const u32 key = lookup(*table, material);
     zd_OBJ* t = key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr;

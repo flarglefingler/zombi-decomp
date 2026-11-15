@@ -107,8 +107,9 @@ static int checkLights(const big::Library& lib) {
                     const bool back = m.multiplier() == l.multiplier && m.flags() == l.flags &&
                                       m.light().multiplier == l.multiplier && m.light().color == l.color;
                     if (!changed || !back) restoreFailed++;
-                    std::printf("  keeps its values: %08X %s (type %u, flags %08X, multiplier %g): %s\n", e.key, e.name.c_str(),
-                                unsigned(l.type), l.flags, l.multiplier, changed && back ? "restored" : "NOT restored");
+                    std::printf("  keeps its values: %08X %s (type %u, flags %08X, multiplier %g): %s\n", e.key,
+                                e.name.c_str(), unsigned(l.type), l.flags, l.multiplier,
+                                changed && back ? "restored" : "NOT restored");
                 }
             } catch (const core::LoadError& err) {
                 failed++;
@@ -155,20 +156,23 @@ static int checkMaterials(const big::Library& lib) {
                     }
                 }
                 if (!m.unregisteredClass.empty()) {
-                    unregistered.push_back(core::format("%08X %s: layer %zu is '%s', a class the exe doesn't register; the load stops with %zu layer(s)",
-                                                        e.key, e.name.c_str(), m.layers.size(), m.unregisteredClass.c_str(), m.layers.size()));
+                    unregistered.push_back(core::format(
+                        "%08X %s: layer %zu is '%s', a class the exe doesn't register; the load stops with %zu layer(s)",
+                        e.key, e.name.c_str(), m.layers.size(), m.unregisteredClass.c_str(), m.layers.size()));
                     layers["(unregistered) " + m.unregisteredClass]++;
                 }
                 for (const k3d::MaterialLayer& l : m.layers) {
                     layers[l.className]++;
                     inactive += l.inactive;
-                    if (l.className == "PostProcessMask")  // the channel modes (+0x178, +0x174, +0x17C) and the layer's activity
+                    if (l.className ==
+                        "PostProcessMask")  // the channel modes (+0x178, +0x174, +0x17C) and the layer's activity
                         maskModes[core::format("modes %u %u %u, version %u, group %u, %s", l.postProcessMask.mode178,
-                                               l.postProcessMask.mode174, l.postProcessMask.mode17C, l.classVersion, l.groupId,
-                                               l.inactive ? "inactive at load" : "active at load")]++;
+                                               l.postProcessMask.mode174, l.postProcessMask.mode17C, l.classVersion,
+                                               l.groupId, l.inactive ? "inactive at load" : "active at load")]++;
                     // how each layer reaches the spot shadow maps (0x5A8A00)
                     if (m.castsSpotShadow() && l.classDecoded) {
-                        const bool test = (l.classFlags & 0x40) || (l.isClass("SplashRabbids") && (l.splash.flags & 0x40));
+                        const bool test =
+                            (l.classFlags & 0x40) || (l.isClass("SplashRabbids") && (l.splash.flags & 0x40));
                         std::string kind = l.className;
                         if (l.isClass("SplashRabbids")) {
                             const bool noise = l.splash.noiseIntensity[0] != 0 || l.splash.noiseIntensity[1] != 0 ||
@@ -181,7 +185,8 @@ static int checkMaterials(const big::Library& lib) {
                         if (test) kind += " alpha test";
                         shadowKinds[kind]++;
                         if (std::getenv("ZD_LIST_SHADOW_LAYERS") &&
-                            (kind.find("forward") != std::string::npos || kind.find("SplashRabbids") != std::string::npos) &&
+                            (kind.find("forward") != std::string::npos ||
+                             kind.find("SplashRabbids") != std::string::npos) &&
                             !l.isClass("CrackDirt"))
                             std::printf("  shadow-flagged %s layer: %08X %s\n", kind.c_str(), e.key, e.name.c_str());
                     }
@@ -199,7 +204,8 @@ static int checkMaterials(const big::Library& lib) {
                     if (m.trailingBytes == 0) {
                         exact++;
                     } else {
-                        std::printf("%08X %s: %zu bytes left after the last layer\n", e.key, e.name.c_str(), m.trailingBytes);
+                        std::printf("%08X %s: %zu bytes left after the last layer\n", e.key, e.name.c_str(),
+                                    m.trailingBytes);
                     }
                 } else if (!m.layers.empty() && m.unregisteredClass.empty()) {
                     stoppedAt[m.layers.back().className]++;
@@ -210,18 +216,21 @@ static int checkMaterials(const big::Library& lib) {
             }
         }
     }
-    std::printf("materials: %zu, %zu failed, %zu read to the last layer (%zu end exactly)\n", files, failed, full, exact);
+    std::printf("materials: %zu, %zu failed, %zu read to the last layer (%zu end exactly)\n", files, failed, full,
+                exact);
     std::printf("layers read by class:");
     for (auto& [c, n] : layers) std::printf(" %s %zu", c.c_str(), n);
     std::printf("\nstopped at an undecoded layer:");
     for (auto& [c, n] : stoppedAt) std::printf(" %s %zu", c.c_str(), n);
-    std::printf("\nlayers whose class the exe doesn't register (the load stops before them): %zu\n", unregistered.size());
+    std::printf("\nlayers whose class the exe doesn't register (the load stops before them): %zu\n",
+                unregistered.size());
     for (const std::string& u : unregistered) std::printf("  %s\n", u.c_str());
-    std::printf("per class (OT-0144): layers, materials, as base layer, after another layer, followed by another layer\n");
+    std::printf(
+        "per class (OT-0144): layers, materials, as base layer, after another layer, followed by another layer\n");
     for (const char* cls : {"LDRBloom", "PostProcessMask", "SimpleSprite", "CastShadowOnly", "PixelLitTransparency"}) {
         const ClassCensus& c = census[cls];
-        std::printf("  %-22s %3zu layers, %3zu materials, %3zu base, %3zu later, %3zu followed\n", cls, c.layers, c.materials, c.base,
-                    c.later, c.followed);
+        std::printf("  %-22s %3zu layers, %3zu materials, %3zu base, %3zu later, %3zu followed\n", cls, c.layers,
+                    c.materials, c.base, c.later, c.followed);
     }
     std::printf("PostProcessMask layers by channel modes (x = +0x178, y = +0x174, z = +0x17C):\n");
     for (auto& [k, n] : maskModes) std::printf("  %s: %zu\n", k.c_str(), n);
@@ -263,8 +272,8 @@ static int checkWorlds(const big::Library& lib) {
             }
         }
     }
-    std::printf("worlds: %zu read (%zu failed), %zu with a sector block, %zu with sectors: %zu sectors, %zu portals\n", worlds,
-                failed, withBlock, withSectors, sectors, portals);
+    std::printf("worlds: %zu read (%zu failed), %zu with a sector block, %zu with sectors: %zu sectors, %zu portals\n",
+                worlds, failed, withBlock, withSectors, sectors, portals);
     return failed ? 1 : 0;
 }
 
@@ -291,10 +300,10 @@ static int checkTexts(const big::Library& lib) {
                     if (auto bytes = lib.read(t.lineKey)) {
                         try {
                             line = txt::parseLine(res::Resource(std::move(*bytes))).languages.front().text;
-                        } catch (const core::LoadError&) {
-                        }
+                        } catch (const core::LoadError&) {}
                     }
-                    std::printf("%08X %-28s rank %3u id %#06x message \"%s\"\n", e.key, e.name.c_str(), t.rank, t.id, line.c_str());
+                    std::printf("%08X %-28s rank %3u id %#06x message \"%s\"\n", e.key, e.name.c_str(), t.rank, t.id,
+                                line.c_str());
                 }
             } catch (const core::LoadError& err) {
                 failed++;
@@ -302,8 +311,8 @@ static int checkTexts(const big::Library& lib) {
             }
         }
     }
-    std::printf("text files: %zu read (%zu failed), %zu to their last byte; %zu entries, %zu messages; user1:", files, failed,
-                exact, entries, messages);
+    std::printf("text files: %zu read (%zu failed), %zu to their last byte; %zu entries, %zu messages; user1:", files,
+                failed, exact, entries, messages);
     for (auto& [v, n] : user1) std::printf(" %u x%zu", v, n);
     std::printf("\n");
     return failed || exact != files ? 1 : 0;
@@ -340,9 +349,11 @@ static int checkTextMarkup(const big::Library& lib) {
                                 std::string body = text.substr(i + 1, end - i - 1), name;
                                 size_t k = 0;
                                 if (k < body.size() && body[k] == '/') k++;
-                                while (k < body.size() && std::isalpha(u8(body[k]))) name += char(std::tolower(u8(body[k++])));
+                                while (k < body.size() && std::isalpha(u8(body[k])))
+                                    name += char(std::tolower(u8(body[k++])));
                                 tags[name]++;
-                                if (samples[name].size() < 3) samples[name].push_back(text.substr(i > 40 ? i - 40 : 0, 120));
+                                if (samples[name].size() < 3)
+                                    samples[name].push_back(text.substr(i > 40 ? i - 40 : 0, 120));
                                 for (size_t a = k; a < body.size(); a++)
                                     if (body[a] == '=') {
                                         size_t b = a;
@@ -358,7 +369,8 @@ static int checkTextMarkup(const big::Library& lib) {
                                     if (q != std::string::npos && q + 5 < body.size()) {
                                         const size_t r = body.find(body[q + 4], q + 5);
                                         imgFiles[e.name]++;
-                                        imgSources[body.substr(q + 5, r == std::string::npos ? std::string::npos : r - q - 5)]++;
+                                        imgSources[body.substr(q + 5, r == std::string::npos ? std::string::npos
+                                                                                             : r - q - 5)]++;
                                     }
                                 }
                                 any = true;
@@ -374,8 +386,7 @@ static int checkTextMarkup(const big::Library& lib) {
                         withMarkup += any;
                     }
                 }
-            } catch (const core::LoadError&) {
-            }
+            } catch (const core::LoadError&) {}
         }
     }
     std::printf("text files: %zu; texts (every language): %zu, with markup: %zu\ntags:", files, texts, withMarkup);
@@ -410,12 +421,14 @@ static int checkVfx(const big::Library& lib) {
                     parExact += d.trailingBytes == 0;
                     elements += d.elements.size();
                     for (const auto& el : d.elements) flags[el.flags]++;
-                    if (d.trailingBytes) std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), d.trailingBytes);
+                    if (d.trailingBytes)
+                        std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), d.trailingBytes);
                 } else if (strcasecmp(ext, ".pam") == 0) {
                     pam++;
                     vfx::EmitterDef d = vfx::parseEmitter(res::Resource(archive->read(e)));
                     pamExact += d.trailingBytes == 0;
-                    if (d.trailingBytes) std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), d.trailingBytes);
+                    if (d.trailingBytes)
+                        std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), d.trailingBytes);
                 }
             } catch (const core::LoadError& err) {
                 failed++;
@@ -423,8 +436,9 @@ static int checkVfx(const big::Library& lib) {
             }
         }
     }
-    std::printf("particle systems: %zu (%zu exact, %zu elements); emitters: %zu (%zu exact); %zu failed; element flags:",
-                par, parExact, elements, pam, pamExact, failed);
+    std::printf(
+        "particle systems: %zu (%zu exact, %zu elements); emitters: %zu (%zu exact); %zu failed; element flags:", par,
+        parExact, elements, pam, pamExact, failed);
     for (auto [f, n] : flags) std::printf(" %X:%zu", f, n);
     std::printf("\n");
     return failed ? 1 : 0;
@@ -449,21 +463,29 @@ int printReflection(const big::Library& lib, int argc, char** argv) {
             std::string part = field.substr(0, slash);
             field = field.substr(slash + 1);
             const size_t br = part.find('[');
-            v = br == std::string::npos ? v.structField(part)
-                                        : v.element(part.substr(0, br), std::strtoul(part.c_str() + br + 1, nullptr, 10));
+            v = br == std::string::npos
+                    ? v.structField(part)
+                    : v.element(part.substr(0, br), std::strtoul(part.c_str() + br + 1, nullptr, 10));
         }
         std::printf("%-50s", path.c_str());
         if (const size_t br = field.find('['); br != std::string::npos) {  // a packed value array's element
             const auto e = v.keyElement(field.substr(0, br), std::strtoul(field.c_str() + br + 1, nullptr, 10));
-            if (e) std::printf(" %u (0x%X)\n", *e, *e);
-            else std::printf(" (absent)\n");
+            if (e)
+                std::printf(" %u (0x%X)\n", *e, *e);
+            else
+                std::printf(" (absent)\n");
             continue;
         }
-        if (auto f = v.f32Field(field)) std::printf(" f32 %g  u32 %u (0x%08X)", *f, *v.u32Field(field), *v.u32Field(field));
-        else if (auto k = v.vec3Field(field)) std::printf(" vec3 (%g, %g, %g)", k->x, k->y, k->z);
-        else if (auto u = v.u32Field(field)) std::printf(" %u (0x%X)", *u, *u);
-        else if (size_t n = v.arraySize(field)) std::printf(" array of %zu", n);
-        else std::printf(" (absent)");
+        if (auto f = v.f32Field(field))
+            std::printf(" f32 %g  u32 %u (0x%08X)", *f, *v.u32Field(field), *v.u32Field(field));
+        else if (auto k = v.vec3Field(field))
+            std::printf(" vec3 (%g, %g, %g)", k->x, k->y, k->z);
+        else if (auto u = v.u32Field(field))
+            std::printf(" %u (0x%X)", *u, *u);
+        else if (size_t n = v.arraySize(field))
+            std::printf(" array of %zu", n);
+        else
+            std::printf(" (absent)");
         if (auto k = v.keyField(field); k && *k && lib.find(*k)) std::printf("  -> %s", lib.nameOf(*k).c_str());
         std::printf("\n");
     }
@@ -500,9 +522,10 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
     const std::vector<u8> map = k3d::boneMap(skin, hashes);
     size_t unbound = 0;
     for (u8 m : map) unbound += m == 0xFF;
-    std::printf("%08X %s: skin v%u flags %08X, %u influences, %zu bones (%zu not in the skeleton's or its first), skeleton %zu bones\n",
-                key, lib.nameOf(key).c_str(), skin.version, skin.flags, unsigned(skin.maxInfluences), skin.bones.size(),
-                unbound, skeleton.bones().size());
+    std::printf(
+        "%08X %s: skin v%u flags %08X, %u influences, %zu bones (%zu not in the skeleton's or its first), skeleton %zu bones\n",
+        key, lib.nameOf(key).c_str(), skin.version, skin.flags, unsigned(skin.maxInfluences), skin.bones.size(),
+        unbound, skeleton.bones().size());
 
     // The owners in the bind pose: each bone's bind matrix, its local times its father's (as the
     // skeleton's inverse bind is made, skl/skeleton.cpp)
@@ -559,11 +582,13 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
         if (dp > maxPos) maxPos = dp, worst = i;
         maxNrm = std::max(maxNrm, dn);
     }
-    std::printf("  %zu vertices; weights sum %.6f..%.6f; by influences: 1 %u, 2 %u, 3 %u, 4 %u (0 %u); %zu indices past the bones\n",
-                rm.vertices.size(), minSum, maxSum, influences[1], influences[2], influences[3], influences[4],
-                influences[0], outOfRange);
-    std::printf("  bind pose: largest position difference %.3g (vertex %zu), largest normal component difference %.3g (both normalised)\n",
-                maxPos, worst, maxNrm);
+    std::printf(
+        "  %zu vertices; weights sum %.6f..%.6f; by influences: 1 %u, 2 %u, 3 %u, 4 %u (0 %u); %zu indices past the bones\n",
+        rm.vertices.size(), minSum, maxSum, influences[1], influences[2], influences[3], influences[4], influences[0],
+        outOfRange);
+    std::printf(
+        "  bind pose: largest position difference %.3g (vertex %zu), largest normal component difference %.3g (both normalised)\n",
+        maxPos, worst, maxNrm);
     return 0;
 }
 
@@ -597,13 +622,13 @@ static int findRefs(const big::Library& lib, u32 key, std::vector<std::string> e
             if (dot == std::string::npos) continue;
             std::string ext = e.name.substr(dot);
             for (char& c : ext) c = char(std::tolower(u8(c)));
-            if (std::find(extensions.begin(), extensions.end(), ext) == extensions.end() || !seen.insert(e.key).second) continue;
+            if (std::find(extensions.begin(), extensions.end(), ext) == extensions.end() || !seen.insert(e.key).second)
+                continue;
             try {
                 const auto bytes = archive->read(e);
                 if (std::search(bytes.begin(), bytes.end(), pattern, pattern + 4) != bytes.end())
                     std::printf("%08X  %s\n", e.key, e.name.c_str());
-            } catch (const core::LoadError&) {
-            }
+            } catch (const core::LoadError&) {}
         }
     }
     return 0;
@@ -684,9 +709,9 @@ int main(int argc, char** argv) {
             if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".mta") == 0) {
                 k3d::Material m = k3d::parseMaterial(res::Resource(std::move(*data)));
                 for (const k3d::MaterialLayer& l : m.layers) {
-                    std::printf("  layer %-14s v%-2u %s%s, group %u, header flags %08X, class flags %08X", l.className.c_str(),
-                                l.classVersion, l.classDecoded ? "decoded" : "not decoded", l.inactive ? ", inactive" : "",
-                                l.groupId, l.headerFlags, l.classFlags);
+                    std::printf("  layer %-14s v%-2u %s%s, group %u, header flags %08X, class flags %08X",
+                                l.className.c_str(), l.classVersion, l.classDecoded ? "decoded" : "not decoded",
+                                l.inactive ? ", inactive" : "", l.groupId, l.headerFlags, l.classFlags);
                     if (l.subMaterialKey) std::printf(", sub-material %08X", l.subMaterialKey);
                     if (l.className == "BasicRabbids") {
                         std::printf(" textures");
@@ -701,31 +726,35 @@ int main(int argc, char** argv) {
                     }
                     if (l.className == "SkyMat") {
                         const auto& k = l.sky;
-                        std::printf(": up %.2f %.2f %.2f, down %.2f %.2f %.2f, slope %.2f..%.2f, layer 0 %08X colour %.2f %.2f %.2f %.2f",
-                                    k.colorUp[0], k.colorUp[1], k.colorUp[2], k.colorDown[0], k.colorDown[1], k.colorDown[2],
-                                    k.slope[0], k.slope[1], k.textures[0], k.layers[0].color[0], k.layers[0].color[1],
-                                    k.layers[0].color[2], k.layers[0].color[3]);
+                        std::printf(
+                            ": up %.2f %.2f %.2f, down %.2f %.2f %.2f, slope %.2f..%.2f, layer 0 %08X colour %.2f %.2f %.2f %.2f",
+                            k.colorUp[0], k.colorUp[1], k.colorUp[2], k.colorDown[0], k.colorDown[1], k.colorDown[2],
+                            k.slope[0], k.slope[1], k.textures[0], k.layers[0].color[0], k.layers[0].color[1],
+                            k.layers[0].color[2], k.layers[0].color[3]);
                     }
                     if (l.className == "LDRBloom") {
                         const auto& b = l.ldrBloom;
-                        std::printf(": texture %08X (used %u), colour %.3f %.3f %.3f %.3f x %.3f", l.textureSlots[0], b.useTexture, b.color[0],
-                                    b.color[1], b.color[2], b.color[3], b.intensity);
+                        std::printf(": texture %08X (used %u), colour %.3f %.3f %.3f %.3f x %.3f", l.textureSlots[0],
+                                    b.useTexture, b.color[0], b.color[1], b.color[2], b.color[3], b.intensity);
                     }
                     if (l.className == "PostProcessMask")
-                        std::printf(": texture %08X, modes %u %u %u", l.textureSlots[0], l.postProcessMask.mode178, l.postProcessMask.mode174,
-                                    l.postProcessMask.mode17C);
+                        std::printf(": texture %08X, modes %u %u %u", l.textureSlots[0], l.postProcessMask.mode178,
+                                    l.postProcessMask.mode174, l.postProcessMask.mode17C);
                     if (l.className == "SimpleSprite")
-                        std::printf(": textures %08X %08X, colour %.3f %.3f %.3f %.3f x %.3f, blend state %u", l.textureSlots[0], l.textureSlots[1],
-                                    l.slotParams[0].color[0], l.slotParams[0].color[1], l.slotParams[0].color[2], l.slotParams[0].color[3],
+                        std::printf(": textures %08X %08X, colour %.3f %.3f %.3f %.3f x %.3f, blend state %u",
+                                    l.textureSlots[0], l.textureSlots[1], l.slotParams[0].color[0],
+                                    l.slotParams[0].color[1], l.slotParams[0].color[2], l.slotParams[0].color[3],
                                     l.slotParams[0].intensity, l.simpleSprite.blendState);
                     if (l.className == "CastShadowOnly")
-                        std::printf(": texture %08X (enabled %u), values %.3f %.3f %.3f %.3f %.3f, flags %08X", l.textureSlots[0],
-                                    l.slotParams[0].enabled, l.castShadowOnly.values[0], l.castShadowOnly.values[1], l.castShadowOnly.values[2],
-                                    l.castShadowOnly.values[3], l.castShadowOnly.values[4], l.castShadowOnly.flags);
+                        std::printf(": texture %08X (enabled %u), values %.3f %.3f %.3f %.3f %.3f, flags %08X",
+                                    l.textureSlots[0], l.slotParams[0].enabled, l.castShadowOnly.values[0],
+                                    l.castShadowOnly.values[1], l.castShadowOnly.values[2], l.castShadowOnly.values[3],
+                                    l.castShadowOnly.values[4], l.castShadowOnly.flags);
                     std::printf("\n");
                 }
                 if (!m.unregisteredClass.empty())
-                    std::printf("  layer '%s': not a class the exe registers, the load stops here\n", m.unregisteredClass.c_str());
+                    std::printf("  layer '%s': not a class the exe registers, the load stops here\n",
+                                m.unregisteredClass.c_str());
                 continue;
             }
             if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".mat") == 0) {

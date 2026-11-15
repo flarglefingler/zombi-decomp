@@ -24,7 +24,8 @@ void BunnyActor::specialsRead(const reflx::View& values) {
     armoredStats_ = {t.f("m_Armored_Health"), t.f("m_Armored_HeadShot"), t.f("m_Armored_DamageFirstattack_Punch")};
     spitterStats_ = {t.f("m_Spitter_Health"), t.f("m_Spitter_HeadShot"), t.f("m_Spitter_DamageFirstattack_Punch")};
     evolveStats_ = {t.f("m_Evolve_Health"), t.f("m_Evolve_HeadShot"), t.f("m_Evolve_DamageFirstattack_Punch")};
-    superStats_ = {t.f("m_SuperZombie_Health"), t.f("m_SuperZombie_HeadShot"), t.f("m_SuperZombie_DamageFirstattack_Punch")};
+    superStats_ = {t.f("m_SuperZombie_Health"), t.f("m_SuperZombie_HeadShot"),
+                   t.f("m_SuperZombie_DamageFirstattack_Punch")};
     screamerStats_ = {t.f("m_Screamer_Health"), t.f("m_Screamer_HeadShot"), t.f("m_Screamer_DamageFirstattack_Punch")};
     armoredBurnDuration_ = t.f("m_Armored_BurnDuration");
     armoredCanGrab_ = t.b("m_Armored_CanGrab");    // +0x4EC
@@ -71,7 +72,8 @@ void BunnyActor::armouredTake(const zd_ZombiTunning& t) {
     if (BaseEnemy_Puppet* p = body()) {
         // The helmet (the Shape_Manager's body part 0x40, 0x100717C0 -> 0x1027B7F0) shown or
         // hidden; its sound parameter (0x100869C0) and the armored map (0x10086A80); walk style A
-        if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object)) shapes->zd_PartsShow(0x40, t.armoredWithHelmet);
+        if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object))
+            shapes->zd_PartsShow(0x40, t.armoredWithHelmet);
         auto* bp = dynamic_cast<BunnyPuppet*>(p);
         if (bp) {
             bp->helmetSet(t.armoredWithHelmet);

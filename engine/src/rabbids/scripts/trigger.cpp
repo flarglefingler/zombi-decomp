@@ -141,8 +141,7 @@ std::unique_ptr<reflx::zd_TriggerStock> zd_TriggerStockCreate(const reflx::zd_Re
     try {
         const reflx::Reflected reflected(resource, nullptr);
         const reflx::View view = reflected.view();
-        if (view.rawNode() && view.rawNode()->hash == kTriggerClass)
-            return std::make_unique<TriggerStock>(view);
+        if (view.rawNode() && view.rawNode()->hash == kTriggerClass) return std::make_unique<TriggerStock>(view);
     } catch (const std::exception& e) {
         LOG_WARN("sound trigger stock: %s", e.what());
     }
@@ -169,8 +168,7 @@ i32 zd_EventTriggerRun(const u8* stock, u64 size, zd_OBJ* eventOwner) {
     }
 }
 
-i32 zd_EventDialogueRun(const u8* stock, u64 size, zd_OBJ* eventOwner,
-                        u32 lineKey, f32 cueDuration) {
+i32 zd_EventDialogueRun(const u8* stock, u64 size, zd_OBJ* eventOwner, u32 lineKey, f32 cueDuration) {
     if (!stock || size < 16) return -2;
     try {
         const reflx::zd_Resource resource{stock, size, nullptr, 0};

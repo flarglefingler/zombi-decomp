@@ -170,25 +170,51 @@ f32 triangleDistanceSq(const Vec4& p, const Vec4& v0, const Vec4& v1, const Vec4
             if (t < 0) {  // region 4
                 if (d < 0) {
                     t = 0;
-                    if (-d >= a) { s = 1; sq = a + 2 * d + f; }
-                    else { s = -d / a; sq = d * s + f; }
+                    if (-d >= a) {
+                        s = 1;
+                        sq = a + 2 * d + f;
+                    } else {
+                        s = -d / a;
+                        sq = d * s + f;
+                    }
                 } else {
                     s = 0;
-                    if (e >= 0) { t = 0; sq = f; }
-                    else if (-e >= c) { t = 1; sq = c + 2 * e + f; }
-                    else { t = -e / c; sq = e * t + f; }
+                    if (e >= 0) {
+                        t = 0;
+                        sq = f;
+                    } else if (-e >= c) {
+                        t = 1;
+                        sq = c + 2 * e + f;
+                    } else {
+                        t = -e / c;
+                        sq = e * t + f;
+                    }
                 }
             } else {  // region 3
                 s = 0;
-                if (e >= 0) { t = 0; sq = f; }
-                else if (-e >= c) { t = 1; sq = c + 2 * e + f; }
-                else { t = -e / c; sq = e * t + f; }
+                if (e >= 0) {
+                    t = 0;
+                    sq = f;
+                } else if (-e >= c) {
+                    t = 1;
+                    sq = c + 2 * e + f;
+                } else {
+                    t = -e / c;
+                    sq = e * t + f;
+                }
             }
         } else if (t < 0) {  // region 5
             t = 0;
-            if (d >= 0) { s = 0; sq = f; }
-            else if (-d >= a) { s = 1; sq = a + 2 * d + f; }
-            else { s = -d / a; sq = d * s + f; }
+            if (d >= 0) {
+                s = 0;
+                sq = f;
+            } else if (-d >= a) {
+                s = 1;
+                sq = a + 2 * d + f;
+            } else {
+                s = -d / a;
+                sq = d * s + f;
+            }
         } else {  // region 0
             const f32 inv = 1 / det;
             s *= inv;
@@ -200,33 +226,71 @@ f32 triangleDistanceSq(const Vec4& p, const Vec4& v0, const Vec4& v1, const Vec4
             const f32 tmp0 = b + d, tmp1 = c + e;
             if (tmp1 > tmp0) {
                 const f32 numer = tmp1 - tmp0, denom = a - 2 * b + c;
-                if (numer >= denom) { s = 1; t = 0; sq = a + 2 * d + f; }
-                else { s = numer / denom; t = 1 - s; sq = s * (a * s + b * t + 2 * d) + t * (b * s + c * t + 2 * e) + f; }
+                if (numer >= denom) {
+                    s = 1;
+                    t = 0;
+                    sq = a + 2 * d + f;
+                } else {
+                    s = numer / denom;
+                    t = 1 - s;
+                    sq = s * (a * s + b * t + 2 * d) + t * (b * s + c * t + 2 * e) + f;
+                }
             } else {
                 s = 0;
-                if (tmp1 <= 0) { t = 1; sq = c + 2 * e + f; }
-                else if (e >= 0) { t = 0; sq = f; }
-                else { t = -e / c; sq = e * t + f; }
+                if (tmp1 <= 0) {
+                    t = 1;
+                    sq = c + 2 * e + f;
+                } else if (e >= 0) {
+                    t = 0;
+                    sq = f;
+                } else {
+                    t = -e / c;
+                    sq = e * t + f;
+                }
             }
         } else if (t < 0) {  // region 6
             const f32 tmp0 = b + e, tmp1 = a + d;
             if (tmp1 > tmp0) {
                 const f32 numer = tmp1 - tmp0, denom = a - 2 * b + c;
-                if (numer >= denom) { t = 1; s = 0; sq = c + 2 * e + f; }
-                else { t = numer / denom; s = 1 - t; sq = s * (a * s + b * t + 2 * d) + t * (b * s + c * t + 2 * e) + f; }
+                if (numer >= denom) {
+                    t = 1;
+                    s = 0;
+                    sq = c + 2 * e + f;
+                } else {
+                    t = numer / denom;
+                    s = 1 - t;
+                    sq = s * (a * s + b * t + 2 * d) + t * (b * s + c * t + 2 * e) + f;
+                }
             } else {
                 t = 0;
-                if (tmp1 <= 0) { s = 1; sq = a + 2 * d + f; }
-                else if (d >= 0) { s = 0; sq = f; }
-                else { s = -d / a; sq = d * s + f; }
+                if (tmp1 <= 0) {
+                    s = 1;
+                    sq = a + 2 * d + f;
+                } else if (d >= 0) {
+                    s = 0;
+                    sq = f;
+                } else {
+                    s = -d / a;
+                    sq = d * s + f;
+                }
             }
         } else {  // region 1
             const f32 numer = c + e - b - d;
-            if (numer <= 0) { s = 0; t = 1; sq = c + 2 * e + f; }
-            else {
+            if (numer <= 0) {
+                s = 0;
+                t = 1;
+                sq = c + 2 * e + f;
+            } else {
                 const f32 denom = a - 2 * b + c;
-                if (numer >= denom) { s = 1; t = 0; sq = a + 2 * d + f; }
-                else { s = numer / denom; t = 1 - s; sq = s * (a * s + b * t + 2 * d) + t * (b * s + c * t + 2 * e) + f; }
+                if (numer >= denom) {
+                    s = 1;
+                    t = 0;
+                    sq = a + 2 * d + f;
+                } else {
+                    s = numer / denom;
+                    t = 1 - s;
+                    sq = s * (a * s + b * t + 2 * d) + t * (b * s + c * t + 2 * e) + f;
+                }
             }
         }
     }

@@ -233,8 +233,10 @@ void AI_InteractiveObjectCallback::exitActivate() {
     BunnyActor* bunny = instanceOf<BunnyActor>(object);
     if (partsState_ != 2) {
         if (!items_.empty() || lootType_ == kChest) partsClose();
-        if (!bunny) soundListStop(searchSound_);  // 0x1003A440 (+0x60C)
-        else if (BunnyPuppet* bp = dynamic_cast<BunnyPuppet*>(bunny->body())) bp->lootSoundStop();  // 0x1008DA10
+        if (!bunny)
+            soundListStop(searchSound_);  // 0x1003A440 (+0x60C)
+        else if (BunnyPuppet* bp = dynamic_cast<BunnyPuppet*>(bunny->body()))
+            bp->lootSoundStop();  // 0x1008DA10
         DRCManager* drc = DRCManager::instance();
         if (!drc) return;
         drc->lootClose(this, true);  // 0x102ACC70
@@ -256,11 +258,15 @@ void AI_InteractiveObjectCallback::closeByApp(zd_Player* player) {
                      exit_->inUse() ? 1 : 0,
                      !exit_->inUse() && player ? "the exit callback's use starts" : "NO exit use is started");
     if (partsState_ != 2) {
-        if (items_.empty() && lootType_ != kChest) scannerMark(object);
-        else partsClose();
+        if (items_.empty() && lootType_ != kChest)
+            scannerMark(object);
+        else
+            partsClose();
         BunnyActor* bunny = instanceOf<BunnyActor>(object);
-        if (!bunny) soundListStop(searchSound_);
-        else if (BunnyPuppet* bp = dynamic_cast<BunnyPuppet*>(bunny->body())) bp->lootSoundStop();
+        if (!bunny)
+            soundListStop(searchSound_);
+        else if (BunnyPuppet* bp = dynamic_cast<BunnyPuppet*>(bunny->body()))
+            bp->lootSoundStop();
     }
     if (!exit_->inUse() && player) exit_->startUse(player);  // 0x10161CB0, 0x10161CC0 (vt+0xC4)
 }

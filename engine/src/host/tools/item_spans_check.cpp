@@ -21,8 +21,7 @@ int itemSpansCheck(const big::Library& lib) {
             try {
                 if (auto bytes = lib.read(key))
                     list = std::make_unique<anim::TrackList>(anim::TrackList::load(res::Resource(std::move(*bytes))));
-            } catch (const std::exception&) {
-            }
+            } catch (const std::exception&) {}
             it = trackLists.emplace(key, std::move(list)).first;
         }
         return it->second.get();
@@ -65,8 +64,10 @@ int itemSpansCheck(const big::Library& lib) {
         }
     }
     std::printf("%zu items, %zu with a byte +0x10 other than 0xFF, %zu playing a sub-span\n", items, withByte, sub);
-    std::printf("%s  exactly one item plays a part of its track list, Interaction_SmashDoor (BackPack_Search_End names a\n"
-                "      signal of list 60000 that covers all of its)\n", sub == 1 ? "ok  " : "FAIL");
+    std::printf(
+        "%s  exactly one item plays a part of its track list, Interaction_SmashDoor (BackPack_Search_End names a\n"
+        "      signal of list 60000 that covers all of its)\n",
+        sub == 1 ? "ok  " : "FAIL");
     return (failures || sub != 1) ? 1 : 0;
 }
 

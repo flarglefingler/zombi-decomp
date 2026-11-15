@@ -46,7 +46,8 @@ void Weapon_Entity::specialReloadEnter() {
     puppetAction_ = reloadExpert() ? kBeginExpert : kBegin;
     reloadCount_ = clipCapacity_ - ammunition();
     const auto* pa = owner_ ? dynamic_cast<const PlayableActor*>(owner_->zd_PlayableGet()) : nullptr;
-    if (pa && pa->player() && pa->weaponInUse() == this && pa->inventory() && pa->inventory()->ammunitionCount(0x66) == 1)
+    if (pa && pa->player() && pa->weaponInUse() == this && pa->inventory() &&
+        pa->inventory()->ammunitionCount(0x66) == 1)
         reloadCount_ = 1;
     Weapon_Puppet* p = cartridgePuppet();
     if (!p) return;

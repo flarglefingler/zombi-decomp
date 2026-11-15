@@ -19,14 +19,17 @@ LightBounds coneBounds(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle) 
     axis = core::normalize(axis);
     const f32 r1 = length * std::sin(angle), d1 = length * std::cos(angle);
     const f32 r2 = angle <= 1e-7f ? 0.0f : r1 - (length - d1) / std::tan(angle);
-    const core::Vec3 span{std::sqrt(std::max(0.0f, 1.0f - axis.x * axis.x)), std::sqrt(std::max(0.0f, 1.0f - axis.y * axis.y)),
+    const core::Vec3 span{std::sqrt(std::max(0.0f, 1.0f - axis.x * axis.x)),
+                          std::sqrt(std::max(0.0f, 1.0f - axis.y * axis.y)),
                           std::sqrt(std::max(0.0f, 1.0f - axis.z * axis.z))};
     b.min = b.max = apex;
     const std::pair<f32, f32> discs[2] = {{d1, r1}, {length, r2}};
     for (auto [d, r] : discs) {
         const core::Vec3 c = apex + axis * d;
-        b.min = {std::min(b.min.x, c.x - span.x * r), std::min(b.min.y, c.y - span.y * r), std::min(b.min.z, c.z - span.z * r)};
-        b.max = {std::max(b.max.x, c.x + span.x * r), std::max(b.max.y, c.y + span.y * r), std::max(b.max.z, c.z + span.z * r)};
+        b.min = {std::min(b.min.x, c.x - span.x * r), std::min(b.min.y, c.y - span.y * r),
+                 std::min(b.min.z, c.z - span.z * r)};
+        b.max = {std::max(b.max.x, c.x + span.x * r), std::max(b.max.y, c.y + span.y * r),
+                 std::max(b.max.z, c.z + span.z * r)};
     }
     return b;
 }
@@ -90,7 +93,8 @@ void Renderer::Impl::addEnvLight(const k3d::SceneLight& sl, k3d::Assets& assets)
         g.direction[2] = farE.z;
         core::Mat4 toBox;  // rows: the object's unit axes
         for (int axis = 0; axis < 3; axis++) {
-            core::Vec3 a = core::normalize({sl.transform.at(0, axis), sl.transform.at(1, axis), sl.transform.at(2, axis)});
+            core::Vec3 a =
+                core::normalize({sl.transform.at(0, axis), sl.transform.at(1, axis), sl.transform.at(2, axis)});
             toBox.at(axis, 0) = a.x;
             toBox.at(axis, 1) = a.y;
             toBox.at(axis, 2) = a.z;
@@ -113,7 +117,9 @@ void Renderer::Impl::addEnvLight(const k3d::SceneLight& sl, k3d::Assets& assets)
             e.baked = cube;
     }
     e.capturePosition = sl.position + l.env.offset;
-    e.reach = l.type == k3d::LightType::BoxEnv ? boxReach(g) : l.type == k3d::LightType::SphericEnv ? l.farRadius : -1.0f;
+    e.reach = l.type == k3d::LightType::BoxEnv       ? boxReach(g)
+              : l.type == k3d::LightType::SphericEnv ? l.farRadius
+                                                     : -1.0f;
     envLights.push_back(e);
     lights.push_back(g);
 }
@@ -138,7 +144,8 @@ f32 Renderer::Impl::boxReach(const GpuLight& g) {
         const core::Vec3 origin = fromBox.transformPoint({0, 0, 0});
         f32 reach = 0;
         for (int c = 0; c < 8; c++) {
-            const core::Vec3 corner{(c & 1) ? g.direction[0] : -g.direction[0], (c & 2) ? g.direction[1] : -g.direction[1],
+            const core::Vec3 corner{(c & 1) ? g.direction[0] : -g.direction[0],
+                                    (c & 2) ? g.direction[1] : -g.direction[1],
                                     (c & 4) ? g.direction[2] : -g.direction[2]};
             reach = std::max(reach, core::length(fromBox.transformPoint(corner) - origin));
         }
@@ -194,7 +201,8 @@ void Renderer::Impl::cullLights(id<MTLCommandBuffer> cb, const std::vector<GpuLi
     }
     [ce setBuffer:tileMasks offset:0 atIndex:2];
     [ce setTexture:zReadRT atIndex:0];  // GBufferZRead
-    [ce dispatchThreadgroups:MTLSizeMake(tilesX, tilesY, 1) threadsPerThreadgroup:MTLSizeMake(kLightTileSize, kLightTileSize, 1)];
+    [ce dispatchThreadgroups:MTLSizeMake(tilesX, tilesY, 1)
+        threadsPerThreadgroup:MTLSizeMake(kLightTileSize, kLightTileSize, 1)];
     [ce endEncoding];
 }
 
@@ -321,8 +329,10 @@ ForwardLights Renderer::Impl::pickForwardLights(core::Vec3 center, f32 radius, u
         }
         if (box ? !reachesBox(c.bounds, box[0], box[1]) : !reaches(c.bounds, center, radius)) continue;
         if (g.misc[0] == 4) {
-            if (spotCount < 6) spot[spotCount++] = i;
-            else overflowSpots++;
+            if (spotCount < 6)
+                spot[spotCount++] = i;
+            else
+                overflowSpots++;
         } else if (omniCount < 3) {
             omni[omniCount++] = i;
         } else {
@@ -332,8 +342,8 @@ ForwardLights Renderer::Impl::pickForwardLights(core::Vec3 center, f32 radius, u
     if (std::getenv("ZD_LOG_FORWARD_FULL") && (overflowSpots || overflowOmnis)) {
         static int n = 0;
         if (n++ < 400)
-            LOG_INFO("forward pick full, draw centre %.1f %.1f %.1f: omni %u (+%u), spot %u (+%u)", center.x, center.y, center.z,
-                     omniCount, overflowOmnis, spotCount, overflowSpots);
+            LOG_INFO("forward pick full, draw centre %.1f %.1f %.1f: omni %u (+%u), spot %u (+%u)", center.x, center.y,
+                     center.z, omniCount, overflowOmnis, spotCount, overflowSpots);
     }
     for (u32 k = 0; k < omniCount; k++) fl.index[fl.omni++] = omni[k];
     for (u32 k = 0; k < spotCount; k++) fl.index[fl.omni + fl.spot++] = spot[k];
@@ -410,7 +420,8 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
     const f32 farR = std::max(l.nearRadius + 0.0001f, l.farRadius);
     if (l.type == k3d::LightType::Spot && (l.flags & k3d::LightFlags::kCastShadows) && !std::getenv("ZD_NO_SHADOWS")) {
         auto axis = [&](int r) {
-            return core::normalize(core::Vec3{sl.transform.m[r * 4], sl.transform.m[r * 4 + 1], sl.transform.m[r * 4 + 2]});
+            return core::normalize(
+                core::Vec3{sl.transform.m[r * 4], sl.transform.m[r * 4 + 1], sl.transform.m[r * 4 + 2]});
         };
         // The shadow camera (0x49D6C0, 0x4B4290): the light's X, Z and Y axes (0x506E10), so it
         // looks down the light's Y axis with its Z axis up; a square frustum of 2 x bigAlpha
@@ -450,7 +461,8 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
             const f32 length = l.farRadius * 1.05f, width = std::tan(l.bigAlpha * 1.05f) * length;
             const core::Vec3 axes[3] = {axis(0) * width, axis(1) * length, axis(2) * width};
             core::Mat4 world = core::Mat4::identity();
-            for (int r = 0; r < 3; r++) world.m[r * 4] = axes[r].x, world.m[r * 4 + 1] = axes[r].y, world.m[r * 4 + 2] = axes[r].z;
+            for (int r = 0; r < 3; r++)
+                world.m[r * 4] = axes[r].x, world.m[r * 4 + 1] = axes[r].y, world.m[r * 4 + 2] = axes[r].z;
             world.m[12] = sl.position.x, world.m[13] = sl.position.y, world.m[14] = sl.position.z;
             copyMatrix(world, j.world);
             copyMatrix(vp, j.lightProj);
@@ -567,8 +579,7 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
     }
     sceneLightMasks = lightRenderMask;
     for (size_t index : darkKept) lightRenderMask[index] = 0;
-    for (size_t i = 0; i < lightObjects.size(); ++i)
-        placedStaticLights[lightObjects[i]].push_back(i);
+    for (size_t i = 0; i < lightObjects.size(); ++i) placedStaticLights[lightObjects[i]].push_back(i);
     lightRadius.resize(lights.size(), 0.0f);
     lightBounds.resize(lights.size());
     lightSectors.resize(lights.size());
@@ -671,7 +682,8 @@ void Renderer::Impl::swapSceneTargets(SceneTargets& t) {
 // to 8, in list order, at most ten. A listed light without a cubemap whose capture is gone
 // (never drawn, or its pool cube handed to another light since) is captured now. Lights in the
 // forward list use their cubemap or a capture that's still valid (0x4CEA10).
-void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam, u32 w, u32 h, const ViewSettings& vs, FrameStats& stats) {
+void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam, u32 w, u32 h, const ViewSettings& vs,
+                                      FrameStats& stats) {
     envFrame++;
     frameEnvMaps.clear();
     envSlot.assign(lights.size(), 0);
@@ -684,7 +696,8 @@ void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam
     // The view's deferred list (0x4A93C0): the lights that reach the view: in a reached sector
     // (lightHidden, updateSectors), then the light's volume against the frustum. The order the
     // game collects them in (sector by sector) isn't mirrored.
-    const Frustum frustum(core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar) * cam.view());
+    const Frustum frustum(core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar) *
+                          cam.view());
     std::vector<EnvLight*> list, toCapture;
     for (EnvLight& e : envLights) {
         if (list.size() == kMaxEnvMaps) break;
@@ -719,9 +732,10 @@ void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam
         cube.serial++;
         cube.lastUsed = envFrame;
         if (!cube.texture) {
-            MTLTextureDescriptor* d = [MTLTextureDescriptor textureCubeDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
-                                                                                            size:kEnvCaptureSize
-                                                                                       mipmapped:YES];
+            MTLTextureDescriptor* d =
+                [MTLTextureDescriptor textureCubeDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
+                                                                      size:kEnvCaptureSize
+                                                                 mipmapped:YES];
             d.mipmapLevelCount = 5;
             d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
             d.storageMode = MTLStorageModePrivate;
@@ -742,11 +756,11 @@ void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam
 // A face of the capture cube (0x4B1170): D3D's cube face axes, right, up and forward.
 void Renderer::Impl::envFaceAxes(u32 face, core::Vec3& right, core::Vec3& up, core::Vec3& forward) {
     static const f32 kAxes[6][3][3] = {
-        {{0, 0, -1}, {0, 1, 0}, {1, 0, 0}},   // +X
-        {{0, 0, 1}, {0, 1, 0}, {-1, 0, 0}},   // -X
-        {{1, 0, 0}, {0, 0, -1}, {0, 1, 0}},   // +Y
-        {{1, 0, 0}, {0, 0, 1}, {0, -1, 0}},   // -Y
-        {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}},    // +Z
+        {{0, 0, -1}, {0, 1, 0}, {1, 0, 0}},  // +X
+        {{0, 0, 1}, {0, 1, 0}, {-1, 0, 0}},  // -X
+        {{1, 0, 0}, {0, 0, -1}, {0, 1, 0}},  // +Y
+        {{1, 0, 0}, {0, 0, 1}, {0, -1, 0}},  // -Y
+        {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}},  // +Z
         {{-1, 0, 0}, {0, 1, 0}, {0, 0, -1}},  // -Z
     };
     right = {kAxes[face][0][0], kAxes[face][0][1], kAxes[face][0][2]};
@@ -757,24 +771,31 @@ void Renderer::Impl::envFaceAxes(u32 face, core::Vec3& right, core::Vec3& up, co
 // Draws an environment light's cube (0x4B13C0): 0x4B2C90 sets the capture view up, 0x4B2ED0
 // draws the scene into each face, 0x4B1CC0 blurs the smaller levels and copies them into the
 // light's pool cube (lighting/environmentLight.metal).
-void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e, id<MTLTexture> target, const ViewSettings& vs,
-                                     FrameStats& stats) {
+void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e, id<MTLTexture> target,
+                                     const ViewSettings& vs, FrameStats& stats) {
     const k3d::Light& l = *e.data;
     if (!envCaptureLevels[0]) {
         for (u32 m = 0; m < 5; m++) {  // RenderTargetID_EnvLight: A2R10G10B10 (K3D format 0xF, 0x5BAA60)
-            MTLTextureDescriptor* d = [MTLTextureDescriptor textureCubeDescriptorWithPixelFormat:MTLPixelFormatRGB10A2Unorm
-                                                                                            size:kEnvCaptureSize >> m
-                                                                                       mipmapped:NO];
+            MTLTextureDescriptor* d =
+                [MTLTextureDescriptor textureCubeDescriptorWithPixelFormat:MTLPixelFormatRGB10A2Unorm
+                                                                      size:kEnvCaptureSize >> m
+                                                                 mipmapped:NO];
             d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
             d.storageMode = MTLStorageModePrivate;
             envCaptureLevels[m] = [device newTextureWithDescriptor:d];
         }
         const u32 s = kEnvCaptureSize;
-        captureTargets = {makeTarget(kAlbedoFormat, s, s), makeTarget(kNormalFormat, s, s), makeTarget(kPrecompFormat, s, s),
-                          makeTarget(kLightParamsFormat, s, s), makeTarget(MTLPixelFormat(kDepthFormat), s, s),
-                          makeTarget(kHdrFormat, s, s), makeTarget(kHdrFormat, s, s),
-                          makeTarget(MTLPixelFormatRGBA16Float, s, s), makeTarget(MTLPixelFormatRGB10A2Unorm, s / 4, s / 4),
-                          makeTarget(MTLPixelFormatRGBA8Unorm, s / 4, s / 4), makeTarget(MTLPixelFormat(kDepthFormat), s, s),
+        captureTargets = {makeTarget(kAlbedoFormat, s, s),
+                          makeTarget(kNormalFormat, s, s),
+                          makeTarget(kPrecompFormat, s, s),
+                          makeTarget(kLightParamsFormat, s, s),
+                          makeTarget(MTLPixelFormat(kDepthFormat), s, s),
+                          makeTarget(kHdrFormat, s, s),
+                          makeTarget(kHdrFormat, s, s),
+                          makeTarget(MTLPixelFormatRGBA16Float, s, s),
+                          makeTarget(MTLPixelFormatRGB10A2Unorm, s / 4, s / 4),
+                          makeTarget(MTLPixelFormatRGBA8Unorm, s / 4, s / 4),
+                          makeTarget(MTLPixelFormat(kDepthFormat), s, s),
                           makeTarget(kStencilFormat, s, s)};
     }
     // 0x4B2C90: the view's background colour is the light's (+0x24, view +0x290), its object
@@ -842,7 +863,8 @@ void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e,
         EnvFaceUniforms u{};
         u.filter[0] = f32(1u << m) * 0.02f * l.env.filter;
         for (u32 face = 0; face < 6; face++)
-            facePass(envCaptureLevels[m], m, face, envFilterPass, envCaptureLevels[m - 1], u, "environment capture: filter");
+            facePass(envCaptureLevels[m], m, face, envFilterPass, envCaptureLevels[m - 1], u,
+                     "environment capture: filter");
     }
     EnvFaceUniforms cu{};
     const core::Vec3 rgb = l.rgb();

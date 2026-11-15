@@ -46,7 +46,8 @@ public:
     void displaySize(u32& width, u32& height) const override;
     void beginDisplay() override;
     void endDisplay() override;
-    void drawTriangles(const fire::DrawState& state, fire::VertexFormat format, const void* vertices, u32 count) override;
+    void drawTriangles(const fire::DrawState& state, fire::VertexFormat format, const void* vertices,
+                       u32 count) override;
     void beginSubmitMask() override;
     void nextNestedMask() override;
     void endSubmitMask() override;

@@ -26,17 +26,35 @@ bool medicine(i32 t) { return (0xC9 <= t && t <= 0xD0) || (0xD3 <= t && t <= 0xD
 // its own; -1 others
 i32 weaponOfAmmunition(i32 t) {
     switch (t) {
-        case 6: case 8: case 0x15: case 0x16: case 0x51: case 0x52: case 0x53: case 0x55: return t;
-        case 0x65: return 1;
-        case 0x66: return 2;
-        case 0x67: return 3;
-        case 0x68: return 4;
-        case 0x6A: return 0xB;
-        case 0x6B: return 0x13;
-        case 0x6C: return 0xD;
-        case 0x6D: return 0x12;
-        case 0x6E: return 10;
-        default: return -1;
+        case 6:
+        case 8:
+        case 0x15:
+        case 0x16:
+        case 0x51:
+        case 0x52:
+        case 0x53:
+        case 0x55:
+            return t;
+        case 0x65:
+            return 1;
+        case 0x66:
+            return 2;
+        case 0x67:
+            return 3;
+        case 0x68:
+            return 4;
+        case 0x6A:
+            return 0xB;
+        case 0x6B:
+            return 0x13;
+        case 0x6C:
+            return 0xD;
+        case 0x6D:
+            return 0x12;
+        case 0x6E:
+            return 10;
+        default:
+            return -1;
     }
 }
 
@@ -74,11 +92,33 @@ bool AppInventory::use(i32 slot, bool forced) {
         return true;
     };
     switch (type) {
-        case 1: case 2: case 3: case 4: case 6: case 7: case 8: case 0xB: case 0xC: case 0xD: case 0xE:
-        case 0xF: case 0x10: case 0x11: case 0x12: case 0x13: case 0x14: case 0x15: case 0x16: case 0x53:
-        case 0x54: case 0x12E:
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 6:
+        case 7:
+        case 8:
+        case 0xB:
+        case 0xC:
+        case 0xD:
+        case 0xE:
+        case 0xF:
+        case 0x10:
+        case 0x11:
+        case 0x12:
+        case 0x13:
+        case 0x14:
+        case 0x15:
+        case 0x16:
+        case 0x53:
+        case 0x54:
+        case 0x12E:
             return takeOut(false);
-        case 0x51: case 0x52: case 0x55: case 0x12F:
+        case 0x51:
+        case 0x52:
+        case 0x55:
+        case 0x12F:
             return takeOut(true);
         case 0x130: {
             // Application 10 (0x102ABD10, 0x102AC5F0) unless it's current; one taken (the use isn't
@@ -95,7 +135,14 @@ bool AppInventory::use(i32 slot, bool forced) {
             a->flashLightSetOn(type == 0x1F6, false);
             s.type = type == 0x1F6 ? 0x1F7 : 0x1F6;
             return false;
-        case 0x65: case 0x66: case 0x67: case 0x68: case 0x6A: case 0x6B: case 0x6C: case 0x6D:
+        case 0x65:
+        case 0x66:
+        case 0x67:
+        case 0x68:
+        case 0x6A:
+        case 0x6B:
+        case 0x6C:
+        case 0x6D:
             // Off only, with the weapon in hand of this ammunition (0x100537A0): the stack the
             // transfer takes from (+0x8E8), and the actor's inventory's reload pick set (+0x584 = 1,
             // 0x101F8D25: the weapon controller's reload request reads it)
@@ -104,8 +151,17 @@ bool AppInventory::use(i32 slot, bool forced) {
             stack_ = slot;
             if (Inventory* inventory = a->inventory()) inventory->reloadPickSet(true);
             return true;
-        case 0xC9: case 0xCA: case 0xCB: case 0xCC: case 0xCD: case 0xCE: case 0xCF: case 0xD0: case 0xD3:
-        case 0xD4: case 0xD5: {
+        case 0xC9:
+        case 0xCA:
+        case 0xCB:
+        case 0xCC:
+        case 0xCD:
+        case 0xCE:
+        case 0xCF:
+        case 0xD0:
+        case 0xD3:
+        case 0xD4:
+        case 0xD5: {
             if (!medicineUse(type)) return false;
             consume(s, 1);
             // The hotkey moved to the next medicine without one: by the slot (0x101F69A0 returns the
@@ -120,7 +176,9 @@ bool AppInventory::use(i32 slot, bool forced) {
             }
             return true;
         }
-        case 0xD1: case 0xD2: case 0xD6:
+        case 0xD1:
+        case 0xD2:
+        case 0xD6:
             // The power ups: with a game player whose state is 1 and has an actor (0x102DB5C0), its
             // 0x10108EF0 / 0x10108B30 / 0x10108C30, handled; else not. One taken either way. [I] The
             // power ups aren't mirrored: taken as no such player
@@ -160,11 +218,31 @@ bool AppInventory::medicineUse(i32 type) {
     // which the puppet keeps; (0x102E1280(0x19 / 0x1A / 0x1B): the statistics, [I] not mirrored)
     i32 item = 0, next = 0;
     switch (type) {
-        case 0xC9: case 0xCA: case 0xCB: item = 0x82; next = 0x25; break;
-        case 0xCC: case 0xCE: item = 0x83; next = 0x3C; break;
-        case 0xCD: case 0xCF: case 0xD0: item = 0x84; next = 0x3C; break;
-        case 0xD3: case 0xD4: case 0xD5: item = 0x83; next = lower ? 0x3B : 0x3C; break;
-        default: return true;
+        case 0xC9:
+        case 0xCA:
+        case 0xCB:
+            item = 0x82;
+            next = 0x25;
+            break;
+        case 0xCC:
+        case 0xCE:
+            item = 0x83;
+            next = 0x3C;
+            break;
+        case 0xCD:
+        case 0xCF:
+        case 0xD0:
+            item = 0x84;
+            next = 0x3C;
+            break;
+        case 0xD3:
+        case 0xD4:
+        case 0xD5:
+            item = 0x83;
+            next = lower ? 0x3B : 0x3C;
+            break;
+        default:
+            return true;
     }
     a->playAfter(next, 1, item);
     a->playItem(item, 0);
@@ -191,31 +269,80 @@ void AppInventory::hotkeyWordSet(i32 i, i32 value) {
     if (i < 0) return;
     const auto bits = [](i32 v) { return std::bit_cast<f32>(v); };
     switch (i) {
-        case 0: case 1: case 2: case 3: hotkeys_[i] = value; return;                // +0x894
-        case 4: case 5: case 6: case 7: hotkeyTypes_[i - 4] = value; return;        // +0x8A4
-        case 8: case 9: case 10: case 11: hotkeyCounts_[i - 8] = value; return;     // +0x8B4
-        case 12: quickBlink_ = value; return;                                       // +0x8C4
-        case 13: quickBlinkTimer_ = bits(value); return;                            // +0x8C8
-        case 14: target_ = value; return;                                           // +0x8CC
-        case 15: lootTarget_ = value; return;                                       // +0x8D0
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+            hotkeys_[i] = value;
+            return;                // +0x894
+        case 4:
+        case 5:
+        case 6:
+        case 7:
+            hotkeyTypes_[i - 4] = value;
+            return;        // +0x8A4
+        case 8:
+        case 9:
+        case 10:
+        case 11:
+            hotkeyCounts_[i - 8] = value;
+            return;     // +0x8B4
+        case 12:
+            quickBlink_ = value;
+            return;                                       // +0x8C4
+        case 13:
+            quickBlinkTimer_ = bits(value);
+            return;                            // +0x8C8
+        case 14:
+            target_ = value;
+            return;                                           // +0x8CC
+        case 15:
+            lootTarget_ = value;
+            return;                                       // +0x8D0
         case 16:                                                                    // +0x8D4
             intoBag_ = (value & 0xFF) != 0;
             intoHolster_ = ((value >> 8) & 0xFF) != 0;
             return;
-        case 17: pressTime_ = bits(value); return;                                  // +0x8D8
-        case 18: dragScale_ = bits(value); return;                                  // +0x8DC
-        case 19: elementsMade_ = (value & 0xFF) != 0; return;                       // +0x8E0
-        case 20: elementsWait_ = value; return;                                     // +0x8E4
-        case 21: stack_ = value; return;                                            // +0x8E8
-        case 22: equipped_ = value; return;                                         // +0x8EC
-        case 23: currentType_ = value; return;                                      // +0x8F0
-        case 24: currentSlot_ = value; return;                                      // +0x8F4
-        case 25: forward_ = (value & 0xFF) != 0; return;                            // +0x8F8
-        case 26: alphaTarget_ = bits(value); return;                                // +0x8FC
-        case 27: alpha_ = bits(value); return;                                      // +0x900
-        case 28: return;                                                            // +0x904: nothing reads it
-        case 29: yOffset_ = bits(value); return;                                    // +0x908
-        default: return;
+        case 17:
+            pressTime_ = bits(value);
+            return;                                  // +0x8D8
+        case 18:
+            dragScale_ = bits(value);
+            return;                                  // +0x8DC
+        case 19:
+            elementsMade_ = (value & 0xFF) != 0;
+            return;                       // +0x8E0
+        case 20:
+            elementsWait_ = value;
+            return;                                     // +0x8E4
+        case 21:
+            stack_ = value;
+            return;                                            // +0x8E8
+        case 22:
+            equipped_ = value;
+            return;                                         // +0x8EC
+        case 23:
+            currentType_ = value;
+            return;                                      // +0x8F0
+        case 24:
+            currentSlot_ = value;
+            return;                                      // +0x8F4
+        case 25:
+            forward_ = (value & 0xFF) != 0;
+            return;                            // +0x8F8
+        case 26:
+            alphaTarget_ = bits(value);
+            return;                                // +0x8FC
+        case 27:
+            alpha_ = bits(value);
+            return;                                      // +0x900
+        case 28:
+            return;                                                            // +0x904: nothing reads it
+        case 29:
+            yOffset_ = bits(value);
+            return;                                    // +0x908
+        default:
+            return;
     }
 }
 

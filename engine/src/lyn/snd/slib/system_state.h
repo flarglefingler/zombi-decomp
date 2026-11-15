@@ -93,26 +93,26 @@ struct System::SetPlay {
     // a channel mask) for the channels of the mask
     std::optional<f32> userPanAll;
     std::array<std::optional<f32>, 8> userPanChannel{};
-    f32 wetSend = 0, echoSend = 0;            // the aux sends applyGains last used (linear, before the voice level)
-    std::array<Millibel, 4> userSendMb{};     // 0x5CB710 targets 5..8: this update's aux send levels (+0x150..+0x15C)
-    f32 pitch = 1;                        // this update's pitch factor (+0x28, x the base +0x20 = 1)
+    f32 wetSend = 0, echoSend = 0;  // the aux sends applyGains last used (linear, before the voice level)
+    std::array<Millibel, 4> userSendMb{};  // 0x5CB710 targets 5..8: this update's aux send levels (+0x150..+0x15C)
+    f32 pitch = 1;  // this update's pitch factor (+0x28, x the base +0x20 = 1)
     // This update's cutoffs from the user inserts (+0x30 the low-pass, +0x34 the high-pass; the
     // filter insert takes the lowest and the highest with its own, 0x5F52A0)
     u32 userLowCut = 20000, userHighCut = 0;
     // Sequences (modes 5, 6, 9) and chains (2, 3): the set instance's own state (play_modes.cpp)
-    bool sequence = false;                // modes 5, 6, 9: a file after another, each its own voice
-    i32 seqSlot = -1;                     // +0x280: the slot playing (or last), -1 none
-    u32 seqCount = 0;                     // +0x284: the loop region's loops (5) / files (6) played
-    std::vector<f32> seqWeights;          // +0x288: the weights the random modes draw by
-    std::vector<f32> seqWeightsHeld;      // +0x28C: mode 3's second copy
-    f32 wait = 0;                         // sequences: blank time before the next slot
+    bool sequence = false;  // modes 5, 6, 9: a file after another, each its own voice
+    i32 seqSlot = -1;  // +0x280: the slot playing (or last), -1 none
+    u32 seqCount = 0;  // +0x284: the loop region's loops (5) / files (6) played
+    std::vector<f32> seqWeights;  // +0x288: the weights the random modes draw by
+    std::vector<f32> seqWeightsHeld;  // +0x28C: mode 3's second copy
+    f32 wait = 0;  // sequences: blank time before the next slot
     // The state (+0x29C): 1 the files before the loop region, 2 in it, 3 after it (0 without a loop
     // count); and the instance's stop (state 3, +0x10)
     u16 seqState = 0;
     bool seqStopping = false;
-    std::shared_ptr<ChainSource> chain;   // modes 2, 3: the one voice's queue
-    bool chainSealed = false;             // nothing more will be queued on it
-    ChainPlan plan;                       // what's left to queue on it
+    std::shared_ptr<ChainSource> chain;  // modes 2, 3: the one voice's queue
+    bool chainSealed = false;  // nothing more will be queued on it
+    ChainPlan plan;  // what's left to queue on it
     // The urgent stop (0x5C8500, SND_UrgentFadeOutFrames): +0x2B8 is the step in mB the set's level register takes each
     // update, doubled after every one (urgentStep), 0 when the set isn't being cut; urgentMb is this update's share. The set
     // stops counting for the playing limits at once (+0x290 cleared) and is destroyed when the register is below -10000
@@ -126,7 +126,7 @@ struct System::SetPlay {
     bool virtualCounting = false;
     f32 virtualTimer = 0;
     bool finished = false;
-    bool groupStopping = false;           // the enclosing all-children multi-player stopped it
+    bool groupStopping = false;  // the enclosing all-children multi-player stopped it
     f32 groupStopAge = 0;
     f32 groupStopDuration = 0;
 };
@@ -136,11 +136,11 @@ struct System::Snapshot {
     u32 key = 0;
     u32 levelBits = 0, pauseFlags = 0, exempt = 0;  // as SetPlay's
     std::shared_ptr<const SceneMix> mix;
-    int state = 1;      // +0x150: 1 fading in, 2 on, 3 fading out; 0 ended
-    f32 t = 0;          // +0x154
-    f32 timer = 0;      // +0x164: mf_Time, then a stop
+    int state = 1;  // +0x150: 1 fading in, 2 on, 3 fading out; 0 ended
+    f32 t = 0;  // +0x154
+    f32 timer = 0;  // +0x164: mf_Time, then a stop
     Millibel fade = 0;  // +0x158 (in) or +0x15C (out)
-    f32 weight = 0;     // the linear gain its levels are scaled by
+    f32 weight = 0;  // the linear gain its levels are scaled by
     ParamVolumeState paramVolume;  // +0x168: tag 19's state, made at the start (0x5DC280)
     // +0x14 = 2: the timer asked for the stop (0x5D5560), SLib runs it at the next update
     bool stopRequested = false;
@@ -158,7 +158,7 @@ struct System::Instance {
     };
     InstanceId id = 0;
     u32 key = 0;  // the resource it plays (+8)
-    u32 type = 0; // its SLib type (+8's +8): 3 set, 5 scene mix, 7 multi-player, 10 wave
+    u32 type = 0;  // its SLib type (+8's +8): 3 set, 5 scene mix, 7 multi-player, 10 wave
     PlayParams params;
     std::vector<SetPlay> sets;
     std::vector<Snapshot> snapshots;
@@ -181,7 +181,7 @@ struct System::Instance {
     bool pending = false;
     f32 startDelay = 0;
     Millibel frameVolume = 0;  // +0x24 from volumeAdd, this update's
-    Millibel committed = 0;    // +0x128, the last update's commit
+    Millibel committed = 0;  // +0x128, the last update's commit
     // A hole (SLib_hole_instance, 0x5DB6E0): +0x200 its duration, +0x204 its time, +0x208 playing
     // (its start 0x5DB770 sets it, its update 0x5DB840 clears it at the duration without the loop)
     struct Hole {

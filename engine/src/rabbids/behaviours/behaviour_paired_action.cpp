@@ -122,12 +122,15 @@ i32 zd_BehaviourPairedAction::pairedUpdate(bool abort, bool player, void (*hook)
         case 2:
             if (done_) r = 1;
             break;
-        default: break;
+        default:
+            break;
     }
     // In states 1 and 2, pass the paired action's vertical root-motion scale to the steering.
     if (state_ == 1 || state_ == 2) {
-        if (auto* human = dynamic_cast<HumanPuppet*>(p)) human->steeringMutable().rootMotionVerticalScaleSet(verticalScale_);
-        if (auto* enemy = dynamic_cast<BaseEnemy_Puppet*>(p)) enemy->steeringMutable().rootMotionVerticalScaleSet(verticalScale_);
+        if (auto* human = dynamic_cast<HumanPuppet*>(p))
+            human->steeringMutable().rootMotionVerticalScaleSet(verticalScale_);
+        if (auto* enemy = dynamic_cast<BaseEnemy_Puppet*>(p))
+            enemy->steeringMutable().rootMotionVerticalScaleSet(verticalScale_);
     }
     return abort ? 3 : r;
 }
@@ -175,8 +178,12 @@ bool zd_BehaviourPairedAction::align() {
     const core::Mat4 row_ = mulRows(ro, mo);
     core::Mat4 rpw = mulRows(rp, mp);
     switch (align_) {
-        case 1: frame_ = rpw; return true;
-        case 2: frame_ = row_; return true;
+        case 1:
+            frame_ = rpw;
+            return true;
+        case 2:
+            frame_ = row_;
+            return true;
         case 3: {
             core::Mat4 x = matrixSlerp(row_, rpw, 0.5f);  // 0x102FEFB0
             // 0x10042BF0: the translations halfway
@@ -260,8 +267,11 @@ bool zd_BehaviourPairedAction::align() {
                 frame_ = mulRows(frame_, rotationAbout(row(mo, 3), axis, angle));
             return true;
         }
-        case 6: frame_ = fixedFrame_; return true;  // +0x60
-        default: return false;
+        case 6:
+            frame_ = fixedFrame_;
+            return true;  // +0x60
+        default:
+            return false;
     }
 }
 

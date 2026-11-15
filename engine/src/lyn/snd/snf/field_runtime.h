@@ -91,12 +91,12 @@ struct GlobalSnf {
     using Field = SoundWorld::Field;
     struct Candidate {  // a layer's best find: 16 bytes at the manager's +0x1C (sides) or a local result
         Field* field = nullptr;
-        f32 z = 0;         // the area's height under the probe, or the bind's box top (world)
-        int kind = 0;      // 0 none, 1 an area, 2 a bind
-        i32 uid = -1;      // the area or bind UID
+        f32 z = 0;  // the area's height under the probe, or the bind's box top (world)
+        int kind = 0;  // 0 none, 1 an area, 2 a bind
+        i32 uid = -1;  // the area or bind UID
     };
     Field* winner[2] = {nullptr, nullptr};  // +0x14: the field whose bind is the layer's winner
-    Candidate sides[2][4];                  // +0x1C: what lies beside the winner's bind, per side point
+    Candidate sides[2][4];  // +0x1C: what lies beside the winner's bind, per side point
 };
 
 // 0x6DC9D0: the micro's position into the field (raised by the activator z), its facing, and every

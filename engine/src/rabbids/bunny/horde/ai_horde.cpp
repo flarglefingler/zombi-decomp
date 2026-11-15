@@ -63,7 +63,8 @@ void AI_Horde::zd_Update(f32 dt) {
             for (size_t k = 0; k < w.enemies.size(); k++)
                 for (const EnemyInWave::zd_SpawnNote& n : w.enemies[k].zd_TakeNotes()) {
                     char at[64] = {};
-                    if (n.spawned) std::snprintf(at, sizeof(at), "(%.3f, %.3f, %.3f)", n.position.x, n.position.y, n.position.z);
+                    if (n.spawned)
+                        std::snprintf(at, sizeof(at), "(%.3f, %.3f, %.3f)", n.position.x, n.position.y, n.position.z);
                     zd_Log(i32(i), 2, i32(k), at);
                 }
             w.count();  // 0x10172660
@@ -95,8 +96,7 @@ void AI_Horde::zd_Update(f32 dt) {
             if (waves_[i].finished || waves_[i].canActivateNext) mask |= u32(1) << i;
         if (mask != saveMask_) {
             saveMask_ = mask;
-            if (Universe* universe = Universe::instance())
-                universe->saves().hordeWrite(object->zd_SaveKeyGet(), mask);
+            if (Universe* universe = Universe::instance()) universe->saves().hordeWrite(object->zd_SaveKeyGet(), mask);
         }
     }
 }

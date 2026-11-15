@@ -87,8 +87,7 @@ i32 BunnyActor::playerZombieLootTake() {
     // a real former survivor's loot (--loot-zombie) takes the same path
     if (Puppet* body = puppet_ ? puppet_->puppetOfKind(0) : nullptr)
         if (body->object)
-            if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object))
-                shapes->zd_PartsShow(8, false);
+            if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) shapes->zd_PartsShow(8, false);
     PlayerManager* players = PlayerManager::instance();
     const PlayableActor* first = nullptr;
     for (u32 i = 0; players && i < 4 && !first; i++) {

@@ -12,8 +12,7 @@
 
 namespace rabbids {
 
-Ladder::Ladder(const reflx::View& values)
-    : unfoldTrigger_(values.structField("m_TrigLadderUnfold")) {
+Ladder::Ladder(const reflx::View& values) : unfoldTrigger_(values.structField("m_TrigLadderUnfold")) {
     // 0x10174AB0: the callbacks (0x1015D4B0) from their structs
     Tuning t(values, kClassName);
     down_ = std::make_unique<InteractiveCallback>(values.structField("m_LadderDownCallback"));
@@ -37,13 +36,28 @@ void Ladder::zd_Reset() {
     f32 h = 0.0f;
     bool bottomOn = true, unfolded = true;
     switch (type_) {
-        case 0: h = 5.0f; break;
-        case 1: h = 7.0f; break;
-        case 2: h = 9.0f; break;
-        case 3: h = 5.0f; bottomOn = false; unfolded = false; break;
-        case 4: h = 3.0f; break;
-        case 5: h = 4.0f; break;
-        default: break;
+        case 0:
+            h = 5.0f;
+            break;
+        case 1:
+            h = 7.0f;
+            break;
+        case 2:
+            h = 9.0f;
+            break;
+        case 3:
+            h = 5.0f;
+            bottomOn = false;
+            unfolded = false;
+            break;
+        case 4:
+            h = 3.0f;
+            break;
+        case 5:
+            h = 4.0f;
+            break;
+        default:
+            break;
     }
     // The top frame: raised h along Z
     top_.at(0, 3) = top_.at(0, 3) + top_.at(0, 2) * h;
@@ -70,7 +84,8 @@ void Ladder::zd_Reset() {
     // −Y), enabled by type, its activation nothing (0x10254C80)
     down_->objectSet(object, modifier);
     down_->zd_Reset();
-    down_->baseSet({bottom_.at(0, 3), bottom_.at(1, 3), bottom_.at(2, 3)}, {bottom_.at(0, 1), bottom_.at(1, 1), bottom_.at(2, 1)});
+    down_->baseSet({bottom_.at(0, 3), bottom_.at(1, 3), bottom_.at(2, 3)},
+                   {bottom_.at(0, 1), bottom_.at(1, 1), bottom_.at(2, 1)});
     down_->pointHeightSet(1.0f);
     down_->enable(bottomOn);
     down_->activationSet({});

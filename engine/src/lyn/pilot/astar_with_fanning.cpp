@@ -141,7 +141,8 @@ bool AStarWithFanning::pointIsEdgeVertex(const AStarNode* node, const NavMesh& m
     const NavMesh* other = meshes_.meshByIndex(u16(node->vertex >> 16));
     if (!other) return false;
     const Vec4& p = other->vertex(u16(node->vertex));
-    return nearlyEqual(mesh.vertex(edge[0]), p, 9.99999997e-07f) || nearlyEqual(mesh.vertex(edge[1]), p, 9.99999997e-07f);
+    return nearlyEqual(mesh.vertex(edge[0]), p, 9.99999997e-07f) ||
+           nearlyEqual(mesh.vertex(edge[1]), p, 9.99999997e-07f);
 }
 
 AStarNode* AStarWithFanning::nodeFor(AStarNode* existing, u32 tri) {
@@ -252,7 +253,8 @@ int AStarWithFanning::expandStart(AStarNode* node, const NavMesh& mesh, const Ve
     i32 exit = -1;
     f32 t = 0, u = 0;
     for (u32 i = 0; i < 3 && exit < 0; i++)
-        if (segmentsCross(mesh.vertex(tri.v[i]), mesh.vertex(tri.v[(i + 1) % 3]), startPos, goalLocal_, &t, &u)) exit = i32(i);
+        if (segmentsCross(mesh.vertex(tri.v[i]), mesh.vertex(tri.v[(i + 1) % 3]), startPos, goalLocal_, &t, &u))
+            exit = i32(i);
     const u32 exitA = exit >= 0 ? tri.v[u32(exit)] : 0xFFFFFFFF;
     const u32 exitB = exit >= 0 ? tri.v[(u32(exit) + 1) % 3] : 0xFFFFFFFF;
     for (u32 c = 0; c < 3; c++) {

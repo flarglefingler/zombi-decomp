@@ -80,8 +80,7 @@ public:
     // 0x102955A0: the stimulus a zombie perceives this frame, into its detector (+0x41C, +0x462,
     // +0x434, +0x438, the entity of its emitter +0x414); `smell` and `audition` divide the
     // distances of the smells and the sounds when compared
-    void select(u32 capacity, zd_OBJRef* zombie, ActorDetector& detector, core::Vec3 position, f32 smell,
-                f32 audition);
+    void select(u32 capacity, zd_OBJRef* zombie, ActorDetector& detector, core::Vec3 position, f32 smell, f32 audition);
     // 0x102953D0 (an interest point's init): its object listed as a stimulus of type 0x1000 (no life,
     // `radius` both radii, priority 0, no emitter following, `tickets`) in the interest points' list
     // (+0x50), unless that object is listed already (0x10295B80)

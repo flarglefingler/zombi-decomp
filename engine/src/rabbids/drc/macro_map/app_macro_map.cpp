@@ -128,16 +128,26 @@ bool APPMacroMap::regionVisited(i32 region) const {
     // levels 1, 2; 2 levels 3..5; 3 levels 6, 7; ... 9 levels 18, 19; another (0) always
     auto v = [this](i32 l) { return levels_[size_t(l)].visited; };
     switch (region) {
-        case 1: return v(1) || v(2);
-        case 2: return v(3) || v(5) || v(4);
-        case 3: return v(6) || v(7);
-        case 4: return v(9) || v(8);
-        case 5: return v(11) || v(10);
-        case 6: return v(12) || v(13);
-        case 7: return v(14) || v(15);
-        case 8: return v(16) || v(17);
-        case 9: return v(18) || v(19);
-        default: return true;
+        case 1:
+            return v(1) || v(2);
+        case 2:
+            return v(3) || v(5) || v(4);
+        case 3:
+            return v(6) || v(7);
+        case 4:
+            return v(9) || v(8);
+        case 5:
+            return v(11) || v(10);
+        case 6:
+            return v(12) || v(13);
+        case 7:
+            return v(14) || v(15);
+        case 8:
+            return v(16) || v(17);
+        case 9:
+            return v(18) || v(19);
+        default:
+            return true;
     }
 }
 

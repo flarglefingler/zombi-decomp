@@ -73,7 +73,8 @@ void PuppetActions::end(i32 action, i32 reason) {
 
 void PuppetActions::takeOver(const PuppetActions& old) {
     // 0x10272E80's part
-    ratio_ = old.requested_ ? 0.0f : g_AIFunctionTable->ACT_NodeRatioGet(old.kit_, 0, old.node_);    endContext_ = old.endContext_;
+    ratio_ = old.requested_ ? 0.0f : g_AIFunctionTable->ACT_NodeRatioGet(old.kit_, 0, old.node_);
+    endContext_ = old.endContext_;
     endFn_ = old.endFn_;
     generic_ = old.generic_;
 }
@@ -206,7 +207,8 @@ core::Vec3 PuppetActions::mbMove(zd_OBJ* object) {
 u32 PuppetActions::customFlags() const {
     // 0x10271EC0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (kitAction_ == -1 || !kit_ || ai.ACT_ActionExists(kit_, kitAction_) == 0 || ai.ACT_ActionItemsNbGet(kit_, kitAction_) <= 0)
+    if (kitAction_ == -1 || !kit_ || ai.ACT_ActionExists(kit_, kitAction_) == 0 ||
+        ai.ACT_ActionItemsNbGet(kit_, kitAction_) <= 0)
         return 0;
     if (!b2_ && ai.ACT_NodeActionIsFinished(kit_, 0, node_) != 0) return 0;
     i64 item = 0;
@@ -221,8 +223,8 @@ bool PuppetActions::zd_NotPlaying(i32 action) const {
     const i64 current = ai.ACT_NodeActionGet(kit_, 0, node_);
     const i64 next = ai.ACT_NodeActionNextGet(kit_, 0, node_);
     const i64 transition = ai.ACT_NodeActionIsTransition(kit_, 0, node_);
-    const bool valid = kitAction_ != -1 && ai.ACT_ActionExists(kit_, kitAction_) != 0 &&
-                       ai.ACT_ActionItemsNbGet(kit_, kitAction_) > 0;
+    const bool valid =
+        kitAction_ != -1 && ai.ACT_ActionExists(kit_, kitAction_) != 0 && ai.ACT_ActionItemsNbGet(kit_, kitAction_) > 0;
     if (!valid) return true;
     if (transition != 0 && i32(next) == kitAction_) return false;
     if (i32(current) == kitAction_ && ai.ACT_NodeActionIsFinished(kit_, 0, node_) != 0) return !requested_;
@@ -289,7 +291,8 @@ void PuppetActions::variablesSet(const PuppetAnimationInputs& in) {
             values.push_back(p);
             break;
         }
-        default: break;
+        default:
+            break;
     }
     const i64 tree = ai.ACT_TreeGet(kit_, node_, 0);
     for (u32 i = 0; i < values.size(); i++) {

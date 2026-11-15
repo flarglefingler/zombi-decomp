@@ -39,26 +39,53 @@ i32 Weapon_Entity::reserve() const {
 i32 Weapon_Entity::ammunitionOf(i32 type) {
     // 0x10053510
     switch (type) {
-        case 1: case 0xE: return 0x65;
-        case 2: case 0xF: case 0x10: return 0x66;
-        case 3: case 0x54: return 0x67;
-        case 4: return 0x68;
-        case 6: return 6;
-        case 8: return 8;
-        case 10: return 0x6E;
-        case 0xB: case 0xC: return 0x6A;
-        case 0xD: return 0x6C;
-        case 0x11: case 0x12: return 0x6D;
-        case 0x13: case 0x14: return 0x6B;
-        case 0x15: return 0x15;
-        case 0x16: return 0x16;
-        case 0x51: return 0x51;
-        case 0x52: return 0x52;
-        case 0x53: return 0x53;
-        case 0x55: return 0x55;
-        case 0x12E: return 0x12E;
-        case 0x12F: return 0x12F;
-        default: return -1;
+        case 1:
+        case 0xE:
+            return 0x65;
+        case 2:
+        case 0xF:
+        case 0x10:
+            return 0x66;
+        case 3:
+        case 0x54:
+            return 0x67;
+        case 4:
+            return 0x68;
+        case 6:
+            return 6;
+        case 8:
+            return 8;
+        case 10:
+            return 0x6E;
+        case 0xB:
+        case 0xC:
+            return 0x6A;
+        case 0xD:
+            return 0x6C;
+        case 0x11:
+        case 0x12:
+            return 0x6D;
+        case 0x13:
+        case 0x14:
+            return 0x6B;
+        case 0x15:
+            return 0x15;
+        case 0x16:
+            return 0x16;
+        case 0x51:
+            return 0x51;
+        case 0x52:
+            return 0x52;
+        case 0x53:
+            return 0x53;
+        case 0x55:
+            return 0x55;
+        case 0x12E:
+            return 0x12E;
+        case 0x12F:
+            return 0x12F;
+        default:
+            return -1;
     }
 }
 

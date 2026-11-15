@@ -6,8 +6,7 @@
 namespace motion {
 
 core::Mat4 Shape::transform() const {
-    return core::Mat4::fromRowAxes(transformInBody,
-                                   {transformInBody[12], transformInBody[13], transformInBody[14]});
+    return core::Mat4::fromRowAxes(transformInBody, {transformInBody[12], transformInBody[13], transformInBody[14]});
 }
 
 namespace {
@@ -33,15 +32,22 @@ Shape readShape(const res::Resource& resource, res::Reader& r) {
     s.gameMaterialId = r.readU32();
     s.soundMaterialId = r.readU32();
     switch (s.type) {  // the type data (vt+0x10)
-        case Shape::Sphere: s.radius = r.readF32(); break;  // 0x7A7FC0
-        case Shape::Box: s.halfExtents = readVec3(r); break;  // 0x7A7E50
+        case Shape::Sphere:
+            s.radius = r.readF32();
+            break;  // 0x7A7FC0
+        case Shape::Box:
+            s.halfExtents = readVec3(r);
+            break;  // 0x7A7E50
         case Shape::Capsule:  // 0x7A7EB0: radius into +0x94, halfLength into +0x90
             s.radius = r.readF32();
             s.halfLength = r.readF32();
             break;
         case Shape::Mesh:
-        case Shape::Hull: s.geoKey = readKey(resource, r); break;  // 0x7A7F20
-        default: throw core::LoadError(core::format("shape type %u", s.type));
+        case Shape::Hull:
+            s.geoKey = readKey(resource, r);
+            break;  // 0x7A7F20
+        default:
+            throw core::LoadError(core::format("shape type %u", s.type));
     }
     s.flags = r.readU32();
     s.editorFlags = r.readU32();
@@ -125,7 +131,8 @@ Body readBody(const res::Resource& resource, res::Reader& r) {
             b.door = z;
             break;
         }
-        default: break;  // 0x61DAC0: none for 0, 1, 2
+        default:
+            break;  // 0x61DAC0: none for 0, 1, 2
     }
     return b;
 }

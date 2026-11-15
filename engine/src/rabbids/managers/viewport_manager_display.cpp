@@ -47,12 +47,23 @@ void ViewportManager::displayModeSet(zd_View& v, u32 mode) {
                 displays = 0xFFFFFFFFu;
                 displays2 = 0xFFFFFFFFu;
                 break;
-            case 2: displays |= 0x20; break;
-            case 3: displays |= 0x10; break;
-            case 5: displays |= 0x100000; break;
-            case 6: displays2 = 0x200000; break;
-            case 7: displays |= 0x40; break;
-            default: break;
+            case 2:
+                displays |= 0x20;
+                break;
+            case 3:
+                displays |= 0x10;
+                break;
+            case 5:
+                displays |= 0x100000;
+                break;
+            case 6:
+                displays2 = 0x200000;
+                break;
+            case 7:
+                displays |= 0x40;
+                break;
+            default:
+                break;
         }
     }
     displays |= (1u << (u32(v.index) & 0x1F)) & 0xF;

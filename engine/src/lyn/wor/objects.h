@@ -30,10 +30,16 @@ class UserManager;
 namespace vfx {
 class EmitterDefs;
 struct ParticleItem;
+}  // namespace vfx
+namespace snd {
+class System;
 }
-namespace snd { class System; }
-namespace navigation { class EditorImplementation; }
-namespace k3d { class RenderParamsManager; }
+namespace navigation {
+class EditorImplementation;
+}
+namespace k3d {
+class RenderParamsManager;
+}
 
 // The world's game objects at run time: the models loaded by key (templates the gamecode copies,
 // which the object pass doesn't run) and the objects in the world, which it runs by apply rank
@@ -77,14 +83,13 @@ public:
     // 0x602340 / 0x600E50: the actor's previous sector list is replaced after the spatial
     // query, with each old sector lowered and each new one and its active links raised.
     u32 sectorUpdateApply(core::Vec3 point, u32 max, u32* previous, u32 previousCount);
-    bool sectorInactive(u16 sector) const {
-        return sector >= activeSectors_.size() || activeSectors_[sector] == 0;
-    }
+    bool sectorInactive(u16 sector) const { return sector >= activeSectors_.size() || activeSectors_[sector] == 0; }
     // 0x602FE0's sector test: an object with control flag 0x40000 (active whatever its sectors), in
     // none (count 0, or sector 0) or while no sectors are registered is in range; else when one of
     // its sectors has been raised (sector +0x244, ViD_SectoUpdateApply)
     bool sectorsActive(const k3d::SectorList& sectors, u32 control) const {
-        if ((control & 0x40000u) || !sectors_ || sectors_->empty() || sectors.count == 0 || sectors.sector[0] == 0) return true;
+        if ((control & 0x40000u) || !sectors_ || sectors_->empty() || sectors.count == 0 || sectors.sector[0] == 0)
+            return true;
         for (u8 i = 0; i < sectors.count; i++)
             if (!sectorInactive(sectors.sector[i])) return true;
         return false;
@@ -227,7 +232,8 @@ public:
     size_t copiesDropped() const { return copiesDropped_; }
     // [I] An area change's level built again (docs/deviations.md T80): its collision, sectors and placed
     // objects, the kept objects' COBs linked again and every object placed again
-    void levelSet(cob::World* collision, const k3d::SectorSystem* sectors, const std::vector<k3d::SceneAiObject>* placed);
+    void levelSet(cob::World* collision, const k3d::SectorSystem* sectors,
+                  const std::vector<k3d::SceneAiObject>* placed);
     // The world modifiers loaded without their init, initialised now in the order they came in.
     // [I] The boot's load (0x610FA0) initialises the worlds' modifiers after the kits' and level's
     // objects are made: the AI manager's reset starts the game flow's session, which reaches the kit's
@@ -476,19 +482,20 @@ private:
     std::unordered_set<u32> renderParamsWorlds_;  // the worlds whose render-parameter blocks were made
     k3d::RenderParamsManager* renderParams_ = nullptr;
     obj::Modifier* universe_ = nullptr;
-    u32 flags_ = 0;              // PTR_DAT_00D32724 +8: the pauses (0x1000, 0x2000)
+    u32 flags_ = 0;  // PTR_DAT_00D32724 +8: the pauses (0x1000, 0x2000)
 
     std::function<void(u32)> soundPause_;
     std::function<void()> soundReinit_;
-    std::function<void()> soundObjectsReinit_;    i32 pauseDeferred_ = 0;      // +0x7608: the level + 1
-    i32 unpauseDeferred_ = 0;    // +0x760C
-    bool reinit_ = false;        // +0x7600
-    u32 serial_ = 0;             // the last object's obj::GameObject::zd_serial
+    std::function<void()> soundObjectsReinit_;
+    i32 pauseDeferred_ = 0;  // +0x7608: the level + 1
+    i32 unpauseDeferred_ = 0;  // +0x760C
+    bool reinit_ = false;  // +0x7600
+    u32 serial_ = 0;  // the last object's obj::GameObject::zd_serial
     std::unordered_map<u32, obj::GameObject*> serialObjects_;
-    u32 nextScrToken_ = 0xF0000000u;                    // scrObjectWord's tokens
-    std::unordered_map<u32, u32> scrTokenSerials_;      // token -> live object serial
-    std::unordered_map<u32, u32> scrSerialTokens_;      // serial -> token
-    u32 applying_ = 0;           // the object being applied in the pass (its serial), 0 none
+    u32 nextScrToken_ = 0xF0000000u;  // scrObjectWord's tokens
+    std::unordered_map<u32, u32> scrTokenSerials_;  // token -> live object serial
+    std::unordered_map<u32, u32> scrSerialTokens_;  // serial -> token
+    u32 applying_ = 0;  // the object being applied in the pass (its serial), 0 none
     size_t copiesDropped_ = 0;
     std::vector<obj::GameObject*> changed_;  // the world's list at +0x483C
     std::unordered_set<u32> failedComponents_;  // logged once

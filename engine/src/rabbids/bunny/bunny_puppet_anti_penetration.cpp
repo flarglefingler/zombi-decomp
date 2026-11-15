@@ -29,8 +29,8 @@ void BunnyPuppet::antiPenetrationInit() {
     // avoidance's)
     penetrationBones_ = {{kNeck, 0.4f},      {0xB675F36C, 0.2f}, {0x75F94D30, 0.2f}, {0x89B93A80, 0.2f},
                          {0x7257A1AA, 0.2f}, {0x060DF401, 0.3f}, {0x863D09FC, 0.3f}};
-    penetrationBonesLow_ = {{kNeck, 0.4f}, {0xB675F36C, 0.2f}, {0x75F94D30, 0.2f}, {0x89B93A80, 0.2f},
-                            {0x7257A1AA, 0.2f}};
+    penetrationBonesLow_ = {
+        {kNeck, 0.4f}, {0xB675F36C, 0.2f}, {0x75F94D30, 0.2f}, {0x89B93A80, 0.2f}, {0x7257A1AA, 0.2f}};
     penetrationShift_ = {};
     physics::Interface& physics = *g_physics_Interface;
     if (penetrationResult_) {
@@ -116,7 +116,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
             const physics::zd_CastHit* hit = penetrationResult_->zd_HitGet(i);
             if (!hit->zd_BodyKeyframedGet()) continue;  // vt+0x100
             const f32 beyond = hit->distance - std::sqrt(penetrationReach_.y * penetrationReach_.y +
-                                                          penetrationReach_.x * penetrationReach_.x);
+                                                         penetrationReach_.x * penetrationReach_.x);
             target = {penetrationReach_.x * beyond, penetrationReach_.y * beyond, beyond * 0.0f};
             break;
         }

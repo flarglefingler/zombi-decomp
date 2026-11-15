@@ -55,8 +55,7 @@ void AimingHelper::zd_Start() {
     // 0x102B3980
     puppet_ = instanceOf<Puppet>(object);  // 0x10140E70
     g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
-    if (g_LyNUserManagerInterface)
-        g_LyNUserManagerInterface->zd_UserAdd(this, LyNUserManagerInterface::kObjectPassEnd);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserAdd(this, LyNUserManagerInterface::kObjectPassEnd);
 }
 
 void AimingHelper::callbackBeforeDestroy(ai::Model* helper) {
@@ -131,8 +130,8 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
         ai.CAM_View3Dto2D(viewIndex, &corner, &corner);
         const f32 cx = (corner.x - centre.x) * (corner.x - centre.x);
         const f32 radius = std::sqrt((corner.y - centre.y) * (corner.y - centre.y) + cx);
-        const f32 offset = std::sqrt((point.y - centre.y) * (point.y - centre.y) +
-                                     (point.x - centre.x) * (point.x - centre.x));
+        const f32 offset =
+            std::sqrt((point.y - centre.y) * (point.y - centre.y) + (point.x - centre.x) * (point.x - centre.x));
         if (offset < radius && 0.0001f < radius) {
             ratio_ = offset / radius;
             score_ = ai.MTH_FloatCurve(shapeFactor_, ratio_);

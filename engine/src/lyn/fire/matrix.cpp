@@ -193,7 +193,8 @@ Matrix computeStageMatrix(const StageRect& stage, const StageRect& display, u32 
     if (stageHeight < 0x11) stageHeight = 0x10;
     i32 displayHeight = i32(u32(y1) - u32(y0));
     if (displayHeight < 0x11) displayHeight = 0x10;
-    i32 ratioY = (stageHeight == 0x7FFFFFFF || stageHeight == i32(0x80000000u)) ? 0 : divide64(displayHeight, stageHeight);
+    i32 ratioY =
+        (stageHeight == 0x7FFFFFFF || stageHeight == i32(0x80000000u)) ? 0 : divide64(displayHeight, stageHeight);
 
     i32 scaleX = ratioX, scaleY = ratioY;
     const u32 scaleMode = mode & 0xF;

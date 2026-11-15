@@ -37,9 +37,9 @@ void row(const char* name, const mot::RigidBody& b) {
     const mot::Transform& t = b.transform();
     std::printf(" | %s z %.6f vz %.6f state %u pts %u", name, t.t.z, b.linearVelocity.z, b.sleepState(), points(b));
     if (std::getenv("ZD_DROP_DEBUG"))
-        std::printf(" v (%.4f %.4f) w (%.4f %.4f %.4f) timer %.3f flags %02X thr %.2f %.2f %.2f", b.linearVelocity.x, b.linearVelocity.y,
-                    b.angularVelocity.x, b.angularVelocity.y, b.angularVelocity.z, b.sleepTimer, b.flags6E,
-                    b.sleepThresholds[0], b.sleepThresholds[1], b.sleepThresholds[2]);
+        std::printf(" v (%.4f %.4f) w (%.4f %.4f %.4f) timer %.3f flags %02X thr %.2f %.2f %.2f", b.linearVelocity.x,
+                    b.linearVelocity.y, b.angularVelocity.x, b.angularVelocity.y, b.angularVelocity.z, b.sleepTimer,
+                    b.flags6E, b.sleepThresholds[0], b.sleepThresholds[1], b.sleepThresholds[2]);
 }
 
 }  // namespace
@@ -83,8 +83,9 @@ void motionDrop(const big::Library& lib, const std::vector<k3d::SceneMotionObjec
     mot::World& world = physics.world(0).library();
     const auto& h = static_cast<const mot::RigidBody&>(hips.library());
     const auto& t = static_cast<const mot::RigidBody&>(thigh.library());
-    std::printf("%zu MOTION components; dropped at (%.3f, %.3f, %.3f) + 1 m: hips (sphere) and thigh (capsule) at x + 1\n",
-                modifiers.size(), drop.x, drop.y, drop.z);
+    std::printf(
+        "%zu MOTION components; dropped at (%.3f, %.3f, %.3f) + 1 m: hips (sphere) and thigh (capsule) at x + 1\n",
+        modifiers.size(), drop.x, drop.y, drop.z);
     std::printf("hips mass %g, thigh mass %g; steps of %g s\n", h.mass(), t.mass(), dt * 0.5f);
     int quiet = -1;
     for (int f = 0; f < frames; f++) {

@@ -55,9 +55,12 @@ bool isDigit(char c) { return c >= '0' && c <= '9'; }
 
 int digitValue(char c, u32 radix) {
     int d = -1;
-    if (c >= '0' && c <= '9') d = c - '0';
-    else if (c >= 'a' && c <= 'z') d = c - 'a' + 10;
-    else if (c >= 'A' && c <= 'Z') d = c - 'A' + 10;
+    if (c >= '0' && c <= '9')
+        d = c - '0';
+    else if (c >= 'a' && c <= 'z')
+        d = c - 'a' + 10;
+    else if (c >= 'A' && c <= 'Z')
+        d = c - 'A' + 10;
     return d >= 0 && u32(d) < radix ? d : -1;
 }
 
@@ -125,7 +128,8 @@ static bool parseDecimalNow(const char* p, bool strict, f64& out) {
     if (*q == 'e' || *q == 'E') {
         q++;
         bool expNegative = false;
-        if (*q == '+') q++;
+        if (*q == '+')
+            q++;
         else if (*q == '-') {
             expNegative = true;
             q++;
@@ -270,8 +274,10 @@ std::string formatNumber(f64 n) {
         buf[ebx++] = '.';
         if (integerDigits < 14) {
             for (int i = 14 - integerDigits; i > 0; i--) {
-                if (r.isZero()) buf[ebx++] = '0';
-                else buf[ebx++] = digit();
+                if (r.isZero())
+                    buf[ebx++] = '0';
+                else
+                    buf[ebx++] = digit();
             }
         }
     }

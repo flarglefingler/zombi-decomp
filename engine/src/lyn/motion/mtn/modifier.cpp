@@ -63,7 +63,8 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 mtnKey
     return std::make_unique<Modifier>(mtnKey, objectKey, it->second, &library);
 }
 
-std::unique_ptr<Modifier> Modifier::level(const big::Library& library, u32 mtnKey, u32 objectKey, const core::Mat4& world) {
+std::unique_ptr<Modifier> Modifier::level(const big::Library& library, u32 mtnKey, u32 objectKey,
+                                          const core::Mat4& world) {
     std::unique_ptr<Modifier> m = load(library, mtnKey, objectKey);
     m->levelMatrix_ = world;
     m->enterWorld();
@@ -169,8 +170,7 @@ void Modifier::zd_ApplyChanged(bool applies, bool flag) {
     // object apply path (0x630A10). Sector changes require the object applied;
     // object changes are suppressed by object flag 0x10000.
     const obj::GameObject* o = owner();
-    if (o && ((flag && !(o->control & obj::GameObject::kControlApplied)) ||
-              (!flag && (o->flags & 0x10000)))) return;
+    if (o && ((flag && !(o->control & obj::GameObject::kControlApplied)) || (!flag && (o->flags & 0x10000)))) return;
     for (auto& body : bodies_) {
         PhysicsBody* b = body->wrapper();
         if (!b) continue;

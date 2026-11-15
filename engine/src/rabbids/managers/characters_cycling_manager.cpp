@@ -50,7 +50,7 @@ CharactersCyclingManager::CharactersCyclingManager(const reflx::View& manager) {
 
 u32 CharactersCyclingManager::soundBankWog(i32 kind, i32 voice) const {
     // 0x102BD260
-    const std::vector<u32>* list = (kind == 3 || kind == 1) ? &maleSoundBankWogs_
+    const std::vector<u32>* list = (kind == 3 || kind == 1)   ? &maleSoundBankWogs_
                                    : (kind == 4 || kind == 2) ? &femaleSoundBankWogs_
                                                               : nullptr;
     if (!list || voice < 0 || size_t(voice) >= list->size()) return 0;  // DAT_10397C98
@@ -91,16 +91,22 @@ void CharactersCyclingManager::enumObjectManagerAdd(EnumObjectManager* m) {
     // 0x102BC8B0
     if (!m) return;
     switch (m->type()) {
-        case 1: outfits_.emplace(m->id(), m); break;  // (an id already there keeps its manager)
-        case 4: heads_ = m; break;
-        case 2: accessories_ = m; break;
-        default: break;
+        case 1:
+            outfits_.emplace(m->id(), m);
+            break;  // (an id already there keeps its manager)
+        case 4:
+            heads_ = m;
+            break;
+        case 2:
+            accessories_ = m;
+            break;
+        default:
+            break;
     }
 }
 
 void CharactersCyclingManager::enumObjectManagerRemove(EnumObjectManager* m) {
-    for (auto it = outfits_.begin(); it != outfits_.end();)
-        it = it->second == m ? outfits_.erase(it) : std::next(it);
+    for (auto it = outfits_.begin(); it != outfits_.end();) it = it->second == m ? outfits_.erase(it) : std::next(it);
     if (heads_ == m) heads_ = nullptr;
     if (accessories_ == m) accessories_ = nullptr;
 }
@@ -119,33 +125,60 @@ i32 CharactersCyclingManager::listPick(i32 type, i32 list) const {
 i32 CharactersCyclingManager::familyManagerId(i32 family) {
     // 0x102BCEA0
     switch (family) {
-        case 0: return 3;
-        case 1: return 4;
-        case 2: return 5;
-        case 3: return 2;
-        case 4: return 6;
-        case 5: return 1;
-        case 10: return 10;
-        case 0xB: return 9;
-        case 0xC: return 0xB;
-        case 0xD: return 8;
-        case 0x16: return 0x44;
-        case 0x17: return 0x46;
-        case 0x18: return 7;
-        case 0x19: return 0x45;
-        case 0x1A: return 0x12;
-        case 0x1B: return 0x10;
-        case 0x1C: return 0x11;
-        case 0x1D: return 0x13;
-        case 0x1E: return 0x14;
-        case 0x1F: return 0x15;
-        case 0x20: return 0x37;
-        case 0x21: return 0x36;
-        case 0x22: return 0x38;
-        case 0x23: return 0x43;
-        case 0x24: return 0x41;
-        case 0x25: return 0x42;
-        default: return 0;
+        case 0:
+            return 3;
+        case 1:
+            return 4;
+        case 2:
+            return 5;
+        case 3:
+            return 2;
+        case 4:
+            return 6;
+        case 5:
+            return 1;
+        case 10:
+            return 10;
+        case 0xB:
+            return 9;
+        case 0xC:
+            return 0xB;
+        case 0xD:
+            return 8;
+        case 0x16:
+            return 0x44;
+        case 0x17:
+            return 0x46;
+        case 0x18:
+            return 7;
+        case 0x19:
+            return 0x45;
+        case 0x1A:
+            return 0x12;
+        case 0x1B:
+            return 0x10;
+        case 0x1C:
+            return 0x11;
+        case 0x1D:
+            return 0x13;
+        case 0x1E:
+            return 0x14;
+        case 0x1F:
+            return 0x15;
+        case 0x20:
+            return 0x37;
+        case 0x21:
+            return 0x36;
+        case 0x22:
+            return 0x38;
+        case 0x23:
+            return 0x43;
+        case 0x24:
+            return 0x41;
+        case 0x25:
+            return 0x42;
+        default:
+            return 0;
     }
 }
 
@@ -175,7 +208,7 @@ zd_OBJ* CharactersCyclingManager::outfitTemplate(i32 key, i32 outfit) const {
 }
 
 zd_OBJ* CharactersCyclingManager::playerZombieMake(zd_OBJ* actorTemplate, i32 family, i32 outfit,
-                                                     const Shape_Manager::SpawnData& look, bool infected) {
+                                                   const Shape_Manager::SpawnData& look, bool infected) {
     // 0x102DB3C0 first checks the selected name's m_ZombieKey. The shipped Mng_Player entries
     // have zero keys, so 0x102BD420 selects from the character kit's outfit manager at
     // family + mode (mode 3 for the infected former survivor, 2 for the uninfected fake).
@@ -274,7 +307,8 @@ zd_OBJ* CharactersCyclingManager::bodyMake(const std::vector<i32>& familySet, i3
     }
     // The voice, for a rabbids::BunnyPuppet (0x1002DCE0, hash 0xC69212B6): male unless the outfit is
     // 2 (the female one) of a family other than 0x1B (the BeefEaters, whose 2 is "Blue")
-    if (AIManager::instance() && instanceOf<BunnyPuppet>(body)) voiceMerge(body, fixedPart, id != 2 || family == 0x1B, false);
+    if (AIManager::instance() && instanceOf<BunnyPuppet>(body))
+        voiceMerge(body, fixedPart, id != 2 || family == 0x1B, false);
     return body;
 }
 

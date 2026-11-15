@@ -66,11 +66,11 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
     for (const auto& [key, row] : rows) {
         const reflx::zd_Method* method = classes.method(key.first, key.second);
         const std::string* className = classes.className(key.first);
-        std::printf("%s class %08X %s method %08X %s: %u triggers in %zu kits ", method ? "registered  " : "UNREGISTERED",
-                    key.first, className ? className->c_str() : "?", key.second,
-                    method && method->name ? method->name : "?", row.stocks, row.kits.size());
-        std::printf("(play test %u, play exec %u, stop test %u, stop exec %u)", row.slots[0], row.slots[1], row.slots[2],
-                    row.slots[3]);
+        std::printf("%s class %08X %s method %08X %s: %u triggers in %zu kits ",
+                    method ? "registered  " : "UNREGISTERED", key.first, className ? className->c_str() : "?",
+                    key.second, method && method->name ? method->name : "?", row.stocks, row.kits.size());
+        std::printf("(play test %u, play exec %u, stop test %u, stop exec %u)", row.slots[0], row.slots[1],
+                    row.slots[2], row.slots[3]);
         for (const std::string& example : row.examples) std::printf(" [%s]", example.c_str());
         std::printf("\n");
         missing += method == nullptr;

@@ -20,9 +20,7 @@
 namespace rabbids {
 namespace {
 
-zd_OBJ* live(zd_OBJRef* ref) {
-    return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr;
-}
+zd_OBJ* live(zd_OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
 
 void forModifiers(zd_OBJ* object, auto&& fn) {
     if (!object) return;
@@ -64,12 +62,10 @@ WeatherManager::WeatherManager(const reflx::View& values) {
     heavyTime_ = t.f("m_Weather_Time_HeavyWeather");
     objectAlpha_ = {curveGet(t.key("m_Weather_Objects_LightAlphaCoeff")),
                     curveGet(t.key("m_Weather_Objects_HeavyAlphaCoeff"))};
-    coneAlpha_ = {curveGet(t.key("m_Weather_Cone_LightAlphaCoeff")),
-                  curveGet(t.key("m_Weather_Cone_HeavyAlphaCoeff"))};
+    coneAlpha_ = {curveGet(t.key("m_Weather_Cone_LightAlphaCoeff")), curveGet(t.key("m_Weather_Cone_HeavyAlphaCoeff"))};
     insideAlpha_ = {curveGet(t.key("m_Weather_Inside_LightAlphaCoeff")),
                     curveGet(t.key("m_Weather_Inside_HeavyAlphaCoeff"))};
-    splashCoeff_ = {curveGet(t.key("m_Weather_SSG_LightCoeff")),
-                    curveGet(t.key("m_Weather_SSG_HeavyCoeff"))};
+    splashCoeff_ = {curveGet(t.key("m_Weather_SSG_LightCoeff")), curveGet(t.key("m_Weather_SSG_HeavyCoeff"))};
     coneBlendIn_ = t.f("m_Weather_Cone_BlendIn");
     coneBlendOut_ = t.f("m_Weather_Cone_BlendOut");
     insideBlendIn_ = t.f("m_Weather_Inside_BlendIn");
@@ -114,8 +110,8 @@ i32 activeLayers(zd_OBJ* o) {
     i32 active = 0;
     for (i64 sub = 0, n = m ? g_AIFunctionTable->MAT_SubCountGet(m) : 0; sub < n; ++sub) {
         const i64 inst = g_AIFunctionTable->MATANIM_CreateInstanceAnim(v, sub);
-        for (i64 layer = 0, count = inst ? g_AIFunctionTable->MATANIM_GetInt(inst, 0, 0x10000002) : 0;
-             layer < count; ++layer)
+        for (i64 layer = 0, count = inst ? g_AIFunctionTable->MATANIM_GetInt(inst, 0, 0x10000002) : 0; layer < count;
+             ++layer)
             active += g_AIFunctionTable->MATANIM_GetInt(inst, layer, 0x10000001) != 0;
     }
     return active;
@@ -147,8 +143,8 @@ u32 WeatherManager::cameraRainGroups() const {
     u32 groups = 0;
     for (i64 sub = 0, n = m ? g_AIFunctionTable->MAT_SubCountGet(m) : 0; sub < n; ++sub) {
         const i64 inst = g_AIFunctionTable->MATANIM_CreateInstanceAnim(v, sub);
-        for (i64 layer = 0, count = inst ? g_AIFunctionTable->MATANIM_GetInt(inst, 0, 0x10000002) : 0;
-             layer < count; ++layer)
+        for (i64 layer = 0, count = inst ? g_AIFunctionTable->MATANIM_GetInt(inst, 0, 0x10000002) : 0; layer < count;
+             ++layer)
             groups |= u32(g_AIFunctionTable->MATANIM_CustomBitsGet(v, sub, layer));
     }
     return groups;
@@ -168,7 +164,10 @@ void WeatherManager::zd_Reset() {
     insideValue_ = insideGoal_ = coneValue_ = coneGoal_ = coneLight_ = coneHeavy_ = 0.0f;
     onLensEmitterMask_ = 0;
     // (+0x120 cleared; the host releases its path)
-    if (shelterPath_) { shelterPath_->zd_Release(); shelterPath_ = nullptr; }
+    if (shelterPath_) {
+        shelterPath_->zd_Release();
+        shelterPath_ = nullptr;
+    }
     forceUpdate_ = true;
     drcGateSet(false);
     zd_AreaLoaded();
@@ -263,8 +262,7 @@ void WeatherManager::deactivate() {
             forModifiers(o, [&](zd_MDF* m, i64 type) {
                 if (type == 10 && list == 0) {
                     const i64 n = g_AIFunctionTable->MDF_Geti(m, 0x32, 0);
-                    for (i64 i = 0; i < n; ++i)
-                        g_AIFunctionTable->MDF_Seti(m, 0x3A, i, 0);
+                    for (i64 i = 0; i < n; ++i) g_AIFunctionTable->MDF_Seti(m, 0x3A, i, 0);
                 }
                 if (type == 3 && !splash && (list == 1 || !(g_AIFunctionTable->OBJ_CustomBitsGet(o) & 0x20))) {
                     g_AIFunctionTable->MDF_ControlApplySet(m, 0);
@@ -282,8 +280,10 @@ void WeatherManager::particlesSelect(zd_MDF* par) {
     for (i64 i = 0; i < n; ++i) {
         const i64 sub = ai.MDF_Geti(par, 0x33, i);
         const i64 id = ai.PAR_SubFX_Geti(sub, 0x3F, 0);
-        if (id == 1) ai.PAR_SubFX_Seti(sub, 0x3A, 0, target_ == 1 ? 1 : 0);
-        else if (id == 2) ai.PAR_SubFX_Seti(sub, 0x3A, 0, target_ == 2 ? 1 : 0);
+        if (id == 1)
+            ai.PAR_SubFX_Seti(sub, 0x3A, 0, target_ == 1 ? 1 : 0);
+        else if (id == 2)
+            ai.PAR_SubFX_Seti(sub, 0x3A, 0, target_ == 2 ? 1 : 0);
     }
 }
 
@@ -297,8 +297,10 @@ void WeatherManager::particlesSet() {
             for (i64 i = 0; i < n; ++i) {
                 const i64 sub = g_AIFunctionTable->MDF_Geti(m, 0x33, i);
                 bool on = false;
-                if (target_ == 1) on = g_AIFunctionTable->PAR_SubFX_Geti(sub, 0x3F, 0) == 1;
-                else if (target_ != 0) on = g_AIFunctionTable->PAR_SubFX_Geti(sub, 0x3F, 0) != 1;
+                if (target_ == 1)
+                    on = g_AIFunctionTable->PAR_SubFX_Geti(sub, 0x3F, 0) == 1;
+                else if (target_ != 0)
+                    on = g_AIFunctionTable->PAR_SubFX_Geti(sub, 0x3F, 0) != 1;
                 g_AIFunctionTable->PAR_SubFX_Seti(sub, 0x3A, 0, on ? 1 : 0);
             }
         });
@@ -517,7 +519,9 @@ void WeatherManager::cameraPlace() {
     const core::Vec3 velocity = actor->velocity();  // actor vt+0x70
     const core::Vec3 bank = actor->object->zd_BankingGet();
     const core::Vec3 sight = rain->zd_SightGet();
-    auto nonzero = [](core::Vec3 v) { return std::fabs(v.x) > 1e-7f || std::fabs(v.y) > 1e-7f || std::fabs(v.z) > 1e-7f; };
+    auto nonzero = [](core::Vec3 v) {
+        return std::fabs(v.x) > 1e-7f || std::fabs(v.y) > 1e-7f || std::fabs(v.z) > 1e-7f;
+    };
     auto drcTurn = [&](const core::Vec3& banking) {
         if (!drcOn || !drcView) return;
         const core::Vec3 drcSight = drcView->zd_SightGet();
@@ -626,14 +630,18 @@ void WeatherManager::visualMaterialSet(zd_MDF* visual, f32 light, f32 heavy) {
         const i64 levels = ai.MATANIM_GetInt(inst, 0, 0x10000002);
         for (i64 level = 0; level < levels; ++level) {
             if (ai.MATANIM_CustomBitsGet(visual, sub, level) & 1) {
-                if (!(std::fabs(light) > 1e-7f)) ai.MATANIM_SetInt(inst, i32(level), 0x10000001, 0);
-                else if (target_ < 2) ai.MATANIM_SetInt(inst, i32(level), 0x10000001, 1);
+                if (!(std::fabs(light) > 1e-7f))
+                    ai.MATANIM_SetInt(inst, i32(level), 0x10000001, 0);
+                else if (target_ < 2)
+                    ai.MATANIM_SetInt(inst, i32(level), 0x10000001, 1);
                 if (!ai.MATANIM_TestType(inst, level, "K3D_material_Refraction"))
                     ai.MATANIM_SetFloat(inst, level, 0x10006, light);
             }
             if (ai.MATANIM_CustomBitsGet(visual, sub, level) & 2) {
-                if (!(std::fabs(heavy) > 1e-7f)) ai.MATANIM_SetInt(inst, i32(level), 0x10000001, 0);
-                else if (target_ > 1) ai.MATANIM_SetInt(inst, i32(level), 0x10000001, 1);
+                if (!(std::fabs(heavy) > 1e-7f))
+                    ai.MATANIM_SetInt(inst, i32(level), 0x10000001, 0);
+                else if (target_ > 1)
+                    ai.MATANIM_SetInt(inst, i32(level), 0x10000001, 1);
                 if (!ai.MATANIM_TestType(inst, level, "K3D_material_Refraction"))
                     ai.MATANIM_SetFloat(inst, level, 0x10006, heavy);
             }
@@ -657,8 +665,7 @@ void WeatherManager::splashesUpdate() {
     // 0x102BAF10: list-5 class-86 surface splash modifiers carry one or more
     // subsystem IDs (MDF_Geti 4). Each receives the kit curve's coefficient
     // in parameter 6 and an enable bit in parameter 2.
-    const f32 alpha[2] = {evalCurve(splashCoeff_[0], value_, 0.0f),
-                          evalCurve(splashCoeff_[1], value_, 0.0f)};
+    const f32 alpha[2] = {evalCurve(splashCoeff_[0], value_, 0.0f), evalCurve(splashCoeff_[1], value_, 0.0f)};
     const auto& ai = *g_AIFunctionTable;
     for (zd_OBJRef* ref : lists_[0])
         forModifiers(live(ref), [&](zd_MDF* m, i64 type) {

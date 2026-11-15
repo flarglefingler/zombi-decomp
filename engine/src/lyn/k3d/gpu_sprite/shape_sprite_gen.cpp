@@ -199,10 +199,17 @@ void ShapeSpriteGen::command(u32 parameter, u32 index, u32 bits) {
     if (index >= states_.size()) return;
     State& s = states_[index];
     switch (parameter) {
-        case 3: s.rate = std::bit_cast<f32>(bits); break;                                    // 0xC14F40, +0xC
-        case 5: s.rate = std::bit_cast<f32>(bits) * file_->subsystems[index].rate; break;   // +0xC = v * +8
-        case 0x1A: s.flags = bits ? (s.flags | 0x10) : (s.flags & ~0x10u); break;          // 0xC16220
-        default: break;  // [the editor's parameters, which no native posts]
+        case 3:
+            s.rate = std::bit_cast<f32>(bits);
+            break;                                    // 0xC14F40, +0xC
+        case 5:
+            s.rate = std::bit_cast<f32>(bits) * file_->subsystems[index].rate;
+            break;   // +0xC = v * +8
+        case 0x1A:
+            s.flags = bits ? (s.flags | 0x10) : (s.flags & ~0x10u);
+            break;          // 0xC16220
+        default:
+            break;  // [the editor's parameters, which no native posts]
     }
 }
 
@@ -263,8 +270,8 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
         const u32 count = u32(points.size());
         st.spawnedPerSecond = i32(f32(f64(count)) / dt);  // +0x68, truncated
         if (count == 0) continue;
-        const bool subSprite = (mat.flags & GpuSpriteFlags::kSubSprite) &&
-                               (i32(mat.subSprites[0]) > 1 || i32(mat.subSprites[1]) > 1);
+        const bool subSprite =
+            (mat.flags & GpuSpriteFlags::kSubSprite) && (i32(mat.subSprites[0]) > 1 || i32(mat.subSprites[1]) > 1);
         const f32 farDist = sub.ahead + sub.radius;
         const f32 nearDist = farDist - sub.fade * farDist;
         const f32 scale = core::Rand16x4::scale();

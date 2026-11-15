@@ -49,9 +49,24 @@ bool countAlwaysShown(i32 type) {
     if (u32(type - 100) <= 10) return true;
     if ((0 <= type && type <= 0x55) || type == 0x12E || type == 0x12F) {
         switch (type) {
-            case 1: case 2: case 3: case 4: case 0xB: case 0xC: case 0xD: case 0xE: case 0xF: case 0x10:
-            case 0x11: case 0x12: case 0x13: case 0x14: case 0x54: return true;
-            default: return false;
+            case 1:
+            case 2:
+            case 3:
+            case 4:
+            case 0xB:
+            case 0xC:
+            case 0xD:
+            case 0xE:
+            case 0xF:
+            case 0x10:
+            case 0x11:
+            case 0x12:
+            case 0x13:
+            case 0x14:
+            case 0x54:
+                return true;
+            default:
+                return false;
         }
     }
     return type == 0x1F7 || type == 0x1F6;
@@ -70,16 +85,18 @@ bool AppInventory::screenElementsMake() {
             // 0x10129C90: AddBagItemEvent(bag_<n>, bagContent_<n>, bagCount_<n>, bagMax_<n>,
             // bagSelection_<n>, "0"), then the bag item
             const std::string n(name);
-            event("AddBagItemEvent", {"bag_" + n, "bagContent_" + n, "bagCount_" + n, "bagMax_" + n, "bagSelection_" + n, "0"});
-            slotScreen_[size_t(i)].element = std::make_unique<zd_HudBagItem>("bag_" + n, "bagContent_" + n, "bagCount_" + n,
-                                                                              "bagMax_" + n, "bagSelection_" + n, kPlayer);
+            event("AddBagItemEvent",
+                  {"bag_" + n, "bagContent_" + n, "bagCount_" + n, "bagMax_" + n, "bagSelection_" + n, "0"});
+            slotScreen_[size_t(i)].element = std::make_unique<zd_HudBagItem>(
+                "bag_" + n, "bagContent_" + n, "bagCount_" + n, "bagMax_" + n, "bagSelection_" + n, kPlayer);
             slotScreen_[size_t(i)].element->elementCreate();
             frameSet(*slotScreen_[size_t(i)].element, 2);
         }
         for (i32 i = 0; i < 32; i++) {
             std::snprintf(name, sizeof name, "Loot%d", i);
             const std::string n(name);
-            event("AddBagItemEvent", {"bag_" + n, "bagContent_" + n, "bagCount_" + n, "bagMax_" + n, "bagSelection_" + n, "0"});
+            event("AddBagItemEvent",
+                  {"bag_" + n, "bagContent_" + n, "bagCount_" + n, "bagMax_" + n, "bagSelection_" + n, "0"});
             zd_SlotScreen& l = lootScreen_[size_t(i)];
             l.element = std::make_unique<zd_HudBagItem>("bag_" + n, "bagContent_" + n, "bagCount_" + n, "bagMax_" + n,
                                                         "bagSelection_" + n, kPlayer);
@@ -92,8 +109,8 @@ bool AppInventory::screenElementsMake() {
         lootSelection_ = 0;
         lootColumnLast_ = columnLast_ = 6;   // +0x864, +0x874
         lootColumnFirst_ = columnFirst_ = 0; // +0x860, +0x870
-        drag_ = std::make_unique<zd_HudBagItem>("dps_dragNdrop", "dps_dragNdrop_Icon", "dps_dragNdrop_Count", "dps_dragNdrop_Max",
-                                                "dps_dragNdrop_Selection", kPlayer);
+        drag_ = std::make_unique<zd_HudBagItem>("dps_dragNdrop", "dps_dragNdrop_Icon", "dps_dragNdrop_Count",
+                                                "dps_dragNdrop_Max", "dps_dragNdrop_Selection", kPlayer);
         drag_->elementCreate();
         elementsMade_ = true;
         elementsWait_ = 10;
@@ -232,8 +249,10 @@ void AppInventory::screenUpdate(f32 dt) {
         }
         if (count && free != -1) {
             char text[0x80];
-            std::snprintf(text, sizeof text, "%s %i", StringStruct::textOf(object, 0, oasisEmptySlot_, 0).c_str(), free);
-            if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->movieElementSetText(kPlayer, emptySlotsText_, text);  // vt+0x80
+            std::snprintf(text, sizeof text, "%s %i", StringStruct::textOf(object, 0, oasisEmptySlot_, 0).c_str(),
+                          free);
+            if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface)
+                fire->movieElementSetText(kPlayer, emptySlotsText_, text);  // vt+0x80
         }
     }
     event("setSlotPositionEvent", {position});
@@ -279,7 +298,8 @@ void AppInventory::screenUpdate(f32 dt) {
         } else {
             ss.sounded = false;
         }
-        e->positionSet((((ss.x + 0.32894737f) - xOffset_) - 0.00877193f) * 684.0f, ((yOffset_ + ss.y) - 0.00877193f) * 384.0f);
+        e->positionSet((((ss.x + 0.32894737f) - xOffset_) - 0.00877193f) * 684.0f,
+                       ((yOffset_ + ss.y) - 0.00877193f) * 384.0f);
         e->sizeSet(size, size);
         e->selectionSet(selected);
         const i32 countMax = s.countMax;
@@ -372,7 +392,8 @@ void AppInventory::screenUpdate(f32 dt) {
         } else {
             l.sounded = false;
         }
-        e->positionSet((((l.x + 0.32894737f) - xOffset_) - 0.00877193f) * 684.0f, ((l.y + yOffset_) - 0.00877193f) * 384.0f);
+        e->positionSet((((l.x + 0.32894737f) - xOffset_) - 0.00877193f) * 684.0f,
+                       ((l.y + yOffset_) - 0.00877193f) * 384.0f);
         e->sizeSet(size, size);
         e->selectionSet(selected);  // 0x10126710
         if (!countAlwaysShown(s.type) && s.countMax < 2) {
@@ -459,7 +480,8 @@ void AppInventory::screenUpdate(f32 dt) {
                 f32 nowW = 0, nowH = 0;
                 fire->zd_MovieElementSizeGet(kPlayer, trash_, &nowW, &nowH);  // vt+0x94
                 const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-                if (ai.MTH_FloatNullEpsilon(nowW - trashW_) != 0 && ai.MTH_FloatNullEpsilon(nowH - trashH_) != 0) notice(0xE);
+                if (ai.MTH_FloatNullEpsilon(nowW - trashW_) != 0 && ai.MTH_FloatNullEpsilon(nowH - trashH_) != 0)
+                    notice(0xE);
                 w = trashW_ * 1.18f;
                 h = trashH_ * 1.18f;
             }
@@ -468,7 +490,8 @@ void AppInventory::screenUpdate(f32 dt) {
     }
     // The application's backpack element shown while on or asked (+0x92C stays 0)
     if ((on_ || asked) && drc)
-        if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->movieElementSetVisible(kPlayer, drc->backpackElement(), true);
+        if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface)
+            fire->movieElementSetVisible(kPlayer, drc->backpackElement(), true);
     screenBackpackUpdate();  // 0x10200800
     if (!fire) return;
     if (!asked && !on_) {
@@ -504,18 +527,43 @@ void AppInventory::screenBackpackUpdate() {
         if (c) {
             picto = c->lootPicto();
             switch (picto) {
-                case 1: case 10: case 0xB: entry = 0x2F; break;
-                case 3: entry = 9; break;
-                case 4: entry = 0xF; break;
-                case 5: entry = 0xD; break;
-                case 6: entry = c->lootType() == 9 ? 0x33 : 0xB; break;
-                case 8: entry = 0xC; break;
-                case 9: entry = 10; break;
-                case 0xC: entry = 0x7A; break;
-                case 0xD: entry = 0x7B; break;
-                case 0xE: entry = 0x7C; break;
-                case 0xF: entry = 0x7D; break;
-                default: break;
+                case 1:
+                case 10:
+                case 0xB:
+                    entry = 0x2F;
+                    break;
+                case 3:
+                    entry = 9;
+                    break;
+                case 4:
+                    entry = 0xF;
+                    break;
+                case 5:
+                    entry = 0xD;
+                    break;
+                case 6:
+                    entry = c->lootType() == 9 ? 0x33 : 0xB;
+                    break;
+                case 8:
+                    entry = 0xC;
+                    break;
+                case 9:
+                    entry = 10;
+                    break;
+                case 0xC:
+                    entry = 0x7A;
+                    break;
+                case 0xD:
+                    entry = 0x7B;
+                    break;
+                case 0xE:
+                    entry = 0x7C;
+                    break;
+                case 0xF:
+                    entry = 0x7D;
+                    break;
+                default:
+                    break;
             }
         }
         lootType_->visibleSet(true);

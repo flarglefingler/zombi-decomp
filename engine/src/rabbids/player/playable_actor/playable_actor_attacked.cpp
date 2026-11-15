@@ -49,7 +49,8 @@ void PlayableActor::grabLevelUpdate() {
             if (grabLevel_ >= count || !grabBiteParams_[grabLevel_].bloodScreen) hitScreenTimer_ = 0.0f;  // +0xD74
         }
     }
-    if (grabLevel_ < count && grabBiteParams_[grabLevel_].bloodScreen && hitScreenTimer_ < 10.0f) hitScreenTimer_ = 10.0f;
+    if (grabLevel_ < count && grabBiteParams_[grabLevel_].bloodScreen && hitScreenTimer_ < 10.0f)
+        hitScreenTimer_ = 10.0f;
 }
 
 bool PlayableActor::attackable(zd_OBJ* zombie) const {

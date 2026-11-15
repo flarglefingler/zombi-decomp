@@ -100,7 +100,8 @@ i32 zd_BehaviourShoot::update(f32 dt, bool abort) {
                     pa->throwableFinished(type, w->ammunition(), false);
                     r = kDone;
                 }
-            } else if (!w->shotRunning() && shot_) r = kDone;
+            } else if (!w->shotRunning() && shot_)
+                r = kDone;
         }
     }
     if (abort && r == kRunning) r = kAborted;

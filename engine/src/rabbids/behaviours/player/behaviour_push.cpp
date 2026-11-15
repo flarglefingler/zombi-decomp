@@ -77,7 +77,8 @@ i32 zd_BehaviourPush::update(f32 dt, bool abort) {
             break;
         case 3:
             return kDone;
-        default: break;
+        default:
+            break;
     }
     // The action's speed: the weapon in use's push curve (0x10052FC0), else the actor's
     // (0x100DF1E0), at the action's ratio and the strain

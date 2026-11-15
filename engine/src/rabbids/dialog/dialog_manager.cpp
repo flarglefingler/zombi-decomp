@@ -116,7 +116,8 @@ void DialogManager::zd_Update(f32 dt) {
             radioClick_ = 0;
             g_slib_ai->zd_InstanceResume(voice_);
             if (radioBank_ >= 0 && radio)
-                radioStatic_ = soundKitItemPlay(ai.OBJ_MDFGet(radio, 0x16, 0), u32(radioBank_), 3, nullptr, true);  // 0x1003A4C0
+                radioStatic_ =
+                    soundKitItemPlay(ai.OBJ_MDFGet(radio, 0x16, 0), u32(radioBank_), 3, nullptr, true);  // 0x1003A4C0
             return;
         case 2:
             // The voice's time over (+0x100): the helper's tracked sound stopped (0x1003A4B0)
@@ -185,7 +186,8 @@ void DialogManager::play(zd_MDF* txt, TeXTs::zd_TextCursor* cursor, bool random,
     // (the lines' list emptied)
 }
 
-void DialogManager::scriptPlay(zd_OBJ* owner, zd_OBJ* speaker, i32 rank, bool random, i32 txdRank, i32 sub, i32 priority) {
+void DialogManager::scriptPlay(zd_OBJ* owner, zd_OBJ* speaker, i32 rank, bool random, i32 txdRank, i32 sub,
+                               i32 priority) {
     // 0x10298490's body
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     textOwner_ = owner ? ai.OBJ_ObjRefGet(owner) : nullptr;  // (0x1002F9A0 on +0xD0)
@@ -245,8 +247,7 @@ i32 playCineDialog(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // reflected ai::Trigger view does not start a line on this path.
     const auto stock = methodStock(p);
     auto* manager = dynamic_cast<DialogManager*>(instance);
-    if (manager && !stock.empty())
-        manager->cineLinePlay(stockWord(stock, 0), stockFloat(stock, 0x14));
+    if (manager && !stock.empty()) manager->cineLinePlay(stockWord(stock, 0), stockFloat(stock, 0x14));
     return 0;
 }
 

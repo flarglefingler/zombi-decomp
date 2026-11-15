@@ -6,7 +6,9 @@
 #include "big/archive.h"
 #include "bink/player.h"
 
-namespace snd { class Mixer; }
+namespace snd {
+class Mixer;
+}
 
 // The exe's BootSequence ("BootSequence", made by 0xBC1B20 for bootEnvironment::Implementation's
 // vt+0x28, 0xB95AC0): the boot splash table at 0xD920F0, which 0xBC1F10 walks before
@@ -26,8 +28,8 @@ public:
     };
     // 0xD920F0: nothing, LOGO_UBI_ZOMBIU.bik, SR_Logo_1080p.PC.bik, LaunchScreen.tex for five
     // seconds, the handoff
-    static constexpr std::array<Entry, 5> kTable = {{
-        {0, 0, 0.0f}, {1, 0xD4D00086u, -1.0f}, {1, 0x000001C2u, -1.0f}, {2, 0xCCC00C00u, 5.0f}, {4, 0, 0.0f}}};
+    static constexpr std::array<Entry, 5> kTable = {
+        {{0, 0, 0.0f}, {1, 0xD4D00086u, -1.0f}, {1, 0x000001C2u, -1.0f}, {2, 0xCCC00C00u, 5.0f}, {4, 0, 0.0f}}};
 
     BootSequence(const big::Library& library, snd::Mixer* mixer = nullptr);
     // 0xBC1F10's work for `dt` of the host's time

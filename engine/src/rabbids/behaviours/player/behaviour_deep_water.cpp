@@ -67,7 +67,8 @@ i32 zd_BehaviourDeepWater::update(f32, bool abort) {
             break;
         case 1:
             // The take-out played (the puppet of kind 0's 0x10273500 / 0x10273350)
-            if (Puppet* p = mainPuppet(a); p && !p->actions().pending(kLiftTakeOut) && p->actions().zd_NotPlaying(kLiftTakeOut))
+            if (Puppet* p = mainPuppet(a);
+                p && !p->actions().pending(kLiftTakeOut) && p->actions().zd_NotPlaying(kLiftTakeOut))
                 state_ = 2;
             break;
         case 2: {
@@ -84,14 +85,17 @@ i32 zd_BehaviourDeepWater::update(f32, bool abort) {
             const bool onGround = a.puppet() && a.puppet()->onGround();  // vt+0xCC (0x100542A0)
             const i32 want = (0.05f < a.speed() && onGround) ? kLiftMove : kLiftWait;
             const i32 cur = a.puppet() ? a.puppet()->actions().action() : -1;  // +0xBC +0xE8
-            if (cur != want || (notPlaying(a, cur) && !pending(a, cur) && notPlaying(a, want))) play(a, want, true, false);
+            if (cur != want || (notPlaying(a, cur) && !pending(a, cur) && notPlaying(a, want)))
+                play(a, want, true, false);
             break;
         }
         case 3:
-            if (Puppet* p = mainPuppet(a); p && !p->actions().pending(kLiftTakeIn) && p->actions().zd_NotPlaying(kLiftTakeIn))
+            if (Puppet* p = mainPuppet(a);
+                p && !p->actions().pending(kLiftTakeIn) && p->actions().zd_NotPlaying(kLiftTakeIn))
                 result = kDone;
             break;
-        default: break;
+        default:
+            break;
     }
     if (abort) result = kAborted;
     return result;

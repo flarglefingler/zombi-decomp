@@ -19,7 +19,9 @@ void installFunctionClass(Runtime& rt, Object* global) {
     Runtime::Classes& c = rt.classes();
     Object* proto = c.functionProto;
     NativeFunction* ctor = rt.makeNative(
-        [](Runtime& rt, const Value&, Args args) -> Value { return args.empty() ? Value(rt.heap().make<Object>()) : args[0]; },
+        [](Runtime& rt, const Value&, Args args) -> Value {
+            return args.empty() ? Value(rt.heap().make<Object>()) : args[0];
+        },
         [](Runtime& rt, const Value& thisVal, Args args) -> Value { return args.empty() ? thisVal : args[0]; }, proto);
     global->define("Function", Value(static_cast<Object*>(ctor)), kDontEnum);
 

@@ -258,8 +258,8 @@ void PlayableActor::flashLightUpdate(f32 dt) {
                 }
                 // The Glitch sound (item 43, Gpe_Flashlight_Glitch) when f crosses 0.01, gated by
                 // +0xECC, which is only ever written 0: never
-                if (glitchSound_ &&
-                    ((std::fabs(glitchLast_) <= 0.01f && glitchLast_ != f) || (std::fabs(f) <= 0.01f && glitchLast_ != f))) {
+                if (glitchSound_ && ((std::fabs(glitchLast_) <= 0.01f && glitchLast_ != f) ||
+                                     (std::fabs(f) <= 0.01f && glitchLast_ != f))) {
                     glitchLast_ = f;
                     zd_SoundInstanceList list{{0}, 0};  // (FUN_1000D3F0's; [I] as SetOn's)
                     playSound(0x2B, list, -1, -1, 0);

@@ -14,9 +14,7 @@ namespace rabbids {
 namespace {
 constexpr f32 kRadians = 0.017453292f;
 
-f32 sign(f32 value) {
-    return value < 0 ? -1.0f : value > 0 ? 1.0f : 0.0f;
-}
+f32 sign(f32 value) { return value < 0 ? -1.0f : value > 0 ? 1.0f : 0.0f; }
 
 // 0x1020A1D0's two identical rotation frames: sight Y, horizontal X, their cross product Z.
 core::Mat4 rotation(core::Vec3 sight) {
@@ -86,13 +84,13 @@ void AppMountedWeapon::lookUpdate(f32 dt) {
 
         const f32 angle = std::fabs(vecAngle(stick, {sign(stick.x), 0, 0}, {0, 0, 1})) * 57.295776f;
         const f32 horizontal = evalCurve(acceleration_, accelerationTime_, 0) *
-            evalCurve(horizontalAcceleration_, horizontalTime_, 0) * horizontalSpeed_;
+                               evalCurve(horizontalAcceleration_, horizontalTime_, 0) * horizontalSpeed_;
         stick.x += evalCurve(diagonalCurve_, angle, 0) * stick.x;
-        yaw = sign(stick.x) * std::fabs(stick.x) * horizontal *
-            evalCurve(horizontalCurve_, std::fabs(stick.x), 0) * 0.5f * padCoefficient_;
+        yaw = sign(stick.x) * std::fabs(stick.x) * horizontal * evalCurve(horizontalCurve_, std::fabs(stick.x), 0) *
+              0.5f * padCoefficient_;
         stick.y += evalCurve(diagonalCurve_, angle, 0) * stick.y;
         pitch = padCoefficient_ * sign(stick.y) * -1.0f * std::fabs(stick.y) *
-            evalCurve(verticalCurve_, std::fabs(stick.y), 0) * verticalSpeed_;
+                evalCurve(verticalCurve_, std::fabs(stick.y), 0) * verticalSpeed_;
     } else {
         // 0x101989F0 resets +0x2CF8/+0x2CFC every frame. It fills them only for controller
         // types 4/6 (Wii U motion); PC types 1/2 leave both zero. 0x10197E80(3) changes

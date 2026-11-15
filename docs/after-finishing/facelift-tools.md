@@ -10,6 +10,10 @@ What [cleanup-plan.md](cleanup-plan.md) section 7 promised, built and tried on o
 | `tools/cleanup_fingerprint.py` | a name-masked fingerprint of the compiled code: `identical` after a pure rename or move | the build's object files | a JSON snapshot |
 | `tools/check_doc_paths.py` | dead links, missing paths, mentions of renamed names in the docs | `*.md` | a baseline file |
 | `tools/cleanup_output_contract.py` | which printed lines the check scripts depend on; a check that they still exist | `tools/check_*.py`, `engine/src`, regress logs | `output-contract.md` |
+| `tools/cleanup_density.py` | the code's density: blank share, runs of 40+ non-blank lines, lines with two statements, one-line `if`s, lines over 120 (wave 1b's before/after) | `engine/src` | a table |
+| `tools/cleanup_paragraph.py` | blank lines by seven switchable, tested rules (`trailing`, `comment`, `decls`, `after-block`, `before-jump`, `members`, `split`); never code tokens, strings, macros, tables or generated files | `engine/src` | the sources (`--apply`) |
+| `tools/cleanup_line_refs.py` | rewrites line citations (a source file's name, a colon, a line number) in docs, comments and tools through the diff of a line-moving change | `git diff`, the docs | the docs, the sources' comments |
+| `tools/format.sh` | clang-format with the repository's `.clang-format` over the changed files or the whole tree; `--check` for CI and `regress.sh` | the sources | the sources |
 | `tools/cleanup_common.py` | what they share (the repo, comment/string masking, the reserved names) | | |
 | `tools/test_cleanup_tools.py` | their tests | | |
 

@@ -190,7 +190,8 @@ public:
                 shapes->zd_LookGet(&s.firstSkinSet, &s.firstSkinColor, &upMat, &upColor, &lowMat, &lowColor, &hat);
                 if (const CharactersCyclingManager* ccm = CharactersCyclingManager::instance()) {
                     if (const EnumSkinSetManager* sets = ccm->skinSets())
-                        if (const EnumSkinSetManager::SkinSet* set = sets->find(s.firstSkinSet)) s.firstSkinHead = set->head;
+                        if (const EnumSkinSetManager::SkinSet* set = sets->find(s.firstSkinSet))
+                            s.firstSkinHead = set->head;
                     if (const EnumColorManager* colors = ccm->colorManager(); colors && s.firstSkinColor)
                         s.firstSkinRgba = colors->color(s.firstSkinColor);
                 }
@@ -237,8 +238,8 @@ public:
                             s.corpseHeadId = shapes->headId();
                             i32 upMat, upColor, lowMat, lowColor;
                             bool hat;
-                            shapes->zd_LookGet(&s.corpseSkinSet, &s.corpseSkinColor,
-                                               &upMat, &upColor, &lowMat, &lowColor, &hat);
+                            shapes->zd_LookGet(&s.corpseSkinSet, &s.corpseSkinColor, &upMat, &upColor, &lowMat,
+                                               &lowColor, &hat);
                             s.corpseBag = shapes->partObjectGet(8);
                             s.corpseTorch = shapes->torchObjectGet();
                             s.corpseBagVisible = s.corpseBag && s.corpseBag->zd_ControlRenderGet();
@@ -367,7 +368,8 @@ public:
             }
         };
         weapon(actor.frontKick(), s.kickObject, s.kickState, s.kickPuppetAction, s.kickShots, s.kickEntitiesHit);
-        weapon(actor.weaponInUse(), s.weaponObject, s.weaponState, s.weaponPuppetAction, s.weaponShots, s.weaponEntitiesHit);
+        weapon(actor.weaponInUse(), s.weaponObject, s.weaponState, s.weaponPuppetAction, s.weaponShots,
+               s.weaponEntitiesHit);
         if (const Weapon_Entity* w = actor.weaponInUse(); w && w->puppet()) s.weaponPuppetObject = w->puppet()->object;
         if (const Weapon_Entity* w = actor.weaponInUse())
             if (const auto* wp = dynamic_cast<const Weapon_Puppet*>(w->puppet())) {
@@ -396,7 +398,15 @@ public:
     i32 zd_BulletsGet(zd_BulletInfo* out, i32 max) override {
         i32 n = 0;
         for (const Projectile_Base::zd_Event& e : Projectile_Base::zd_EventsTake())
-            if (n < max) out[n++] = {e.flight ? 2 : (e.impact ? 1 : 0), e.object, e.position, e.dir, e.speed, e.life, e.order, e.velocity};
+            if (n < max)
+                out[n++] = {e.flight ? 2 : (e.impact ? 1 : 0),
+                            e.object,
+                            e.position,
+                            e.dir,
+                            e.speed,
+                            e.life,
+                            e.order,
+                            e.velocity};
         return n;
     }
     i32 zd_ShotsGet(zd_ShotInfo* out, i32 max) override {
@@ -425,13 +435,14 @@ public:
                     for (const zd_HitEnvironment& env : h.environment)
                         add({nullptr, 0, -1, false, i32(i8(env.material)), env.position, env.normal, env.order, 0});
                     for (const zd_PafBodyPart& bp : h.parts)
-                        add({e ? e->object : nullptr, bp.kind(), bp.part(), (bp.flags & 1) != 0, i32(bp.material), bp.position,
-                             bp.normal, bp.count, 0});
+                        add({e ? e->object : nullptr, bp.kind(), bp.part(), (bp.flags & 1) != 0, i32(bp.material),
+                             bp.position, bp.normal, bp.count, 0});
                 }
             } else {
                 for (const zd_WeaponPafRecord& r : p.records)
-                    add({r.entity ? r.entity->object : nullptr, r.entity ? r.part.kind() : 0, r.entity ? r.part.part() : -1,
-                         r.entity && (r.part.flags & 1) != 0, i32(r.material), r.position, r.normal, r.order, r.distance});
+                    add({r.entity ? r.entity->object : nullptr, r.entity ? r.part.kind() : 0,
+                         r.entity ? r.part.part() : -1, r.entity && (r.part.flags & 1) != 0, i32(r.material),
+                         r.position, r.normal, r.order, r.distance});
             }
         }
         return n;
@@ -506,10 +517,11 @@ public:
         BunnyActor* a = const_cast<BunnyActor*>(nearestZombieActor());
         if (!a) return false;
         auto flags = [&](char* out, size_t n) {
-            std::snprintf(out, n,
-                          "explosive %d spitter %d super %d evolved %d screamer %d armour %u doctor %d rage %.2f hit %d loop %d",
-                          a->explosive(), a->spitter(), a->superZombie(), a->evolved(), a->screamer(), a->armoured(), a->d2e(),
-                          f64(a->rage()), a->hitReceived(), a->phasesLoop());
+            std::snprintf(
+                out, n,
+                "explosive %d spitter %d super %d evolved %d screamer %d armour %u doctor %d rage %.2f hit %d loop %d",
+                a->explosive(), a->spitter(), a->superZombie(), a->evolved(), a->screamer(), a->armoured(), a->d2e(),
+                f64(a->rage()), a->hitReceived(), a->phasesLoop());
         };
         char before[256], after[256];
         flags(before, sizeof(before));
@@ -593,7 +605,8 @@ public:
         }
         ai::Model* instance = modifier ? g_ai_EngineInterface->zd_ModelGet(modifier) : nullptr;
         if (!instance) return -2;
-        const reflx::zd_Method* record = g_reflx_ClassRegistratorInterface->zd_MethodGet(classId, reflx::hashName(method));
+        const reflx::zd_Method* record =
+            g_reflx_ClassRegistratorInterface->zd_MethodGet(classId, reflx::hashName(method));
         if (!record) return -3;
         std::array<u8, 0x8c> stock{};
         std::memcpy(stock.data(), &argument, sizeof(argument));
@@ -817,12 +830,18 @@ public:
         MissionManager* mm = MissionManager::instance();
         if (!mm) return false;
         switch (action) {
-            case 0: return mm->objective(mission, objective) && mm->activate(mission, objective);
-            case 1: return mm->objective(mission, objective) && mm->hasPlayer() && mm->validate(mission, objective);
-            case 2: return mm->missionSilence(mission);
-            case 3: return mm->objectiveSilence(mission, objective);
-            case 4: return mm->reset(mission);
-            default: return false;
+            case 0:
+                return mm->objective(mission, objective) && mm->activate(mission, objective);
+            case 1:
+                return mm->objective(mission, objective) && mm->hasPlayer() && mm->validate(mission, objective);
+            case 2:
+                return mm->missionSilence(mission);
+            case 3:
+                return mm->objectiveSilence(mission, objective);
+            case 4:
+                return mm->reset(mission);
+            default:
+                return false;
         }
     }
     bool zd_SubtitlesShow(bool show) override {
@@ -939,7 +958,8 @@ public:
             out.prompt = bench->callback().offered();
         }
         const DRCManager* d = DRCManager::instance();
-        if (const auto* app = d ? dynamic_cast<const APPWorkbench*>(d->applicationAt(DRCManager::kWorkbenchApplication)) : nullptr) {
+        if (const auto* app =
+                d ? dynamic_cast<const APPWorkbench*>(d->applicationAt(DRCManager::kWorkbenchApplication)) : nullptr) {
             out.present = true;
             out.on = app->on();
             out.closeAsked = app->closeAsked();
@@ -1043,7 +1063,8 @@ public:
             out.drcScale = w->drcRainScale();
             const PlayerManager* pm = PlayerManager::instance();
             const zd_Player* p0 = pm ? pm->player(0) : nullptr;
-            if (const auto* third = p0 && p0->actor ? dynamic_cast<const HumanPuppetThird*>(p0->actor->puppet()) : nullptr) {
+            if (const auto* third =
+                    p0 && p0->actor ? dynamic_cast<const HumanPuppetThird*>(p0->actor->puppet()) : nullptr) {
                 out.thirdFxRunning = 0;
                 for (i32 i = 0; i < 3; i++) {
                     if (third->fxItemRunning(i)) out.thirdFxRunning |= 1 << i;
@@ -1161,7 +1182,6 @@ private:
     std::vector<MatAnimLevel> matAnimLevels_;
 
 public:
-
     i32 zd_ZombiesGet(zd_ZombieState* out, i32 max) override {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         i32 n = 0;
@@ -1322,7 +1342,8 @@ public:
             s.position = p->position();
             s.sight = p->sight();
             s.action = p->actions().action();
-            s.nodeAction = p->actions().kit() ? i32(ai.ACT_NodeActionGet(p->actions().kit(), 0, p->actions().node())) : -1;
+            s.nodeAction =
+                p->actions().kit() ? i32(ai.ACT_NodeActionGet(p->actions().kit(), 0, p->actions().node())) : -1;
             s.category = p->categoryCurrent();
             s.groundTimer = p->groundTimer();
             s.speed = p->animationSpeed();
@@ -1365,7 +1386,8 @@ public:
             zd_LootState& s = out[n++];
             s.object = c->object;
             s.type = c->lootType();
-            s.applied = c->modifier && g_AIFunctionTable->MDF_IsApply && g_AIFunctionTable->MDF_IsApply(c->modifier) != 0;
+            s.applied =
+                c->modifier && g_AIFunctionTable->MDF_IsApply && g_AIFunctionTable->MDF_IsApply(c->modifier) != 0;
             s.enterOn = c->enterCallback().enabled();
             s.enterUse = c->enterCallback().inUse();
             s.exitOn = c->exitCallback().enabled();
@@ -1415,7 +1437,8 @@ public:
             s.count = p->capacityCount();
             s.countMax = p->capacityMax();
             s.picked = p->picked();
-            s.applied = p->modifier && g_AIFunctionTable->MDF_IsApply && g_AIFunctionTable->MDF_IsApply(p->modifier) != 0;
+            s.applied =
+                p->modifier && g_AIFunctionTable->MDF_IsApply && g_AIFunctionTable->MDF_IsApply(p->modifier) != 0;
             s.copy = p->object && g_AIFunctionTable->OBJ_IsDuplicated(p->object) != 0;
         }
         return n;

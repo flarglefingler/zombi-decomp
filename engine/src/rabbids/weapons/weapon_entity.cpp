@@ -31,8 +31,16 @@ namespace {
 
 // The machine's states and events (0x100514A0)
 enum : i32 {
-    kRoot = 4, kHolstered = 6, kArming = 7, kDisarming = 8, kReady = 9, kShot = 10, kCharging = 0xB, kShooting = 0xC,
-    kReloading = 0xD, kReloadWait = 0xE,
+    kRoot = 4,
+    kHolstered = 6,
+    kArming = 7,
+    kDisarming = 8,
+    kReady = 9,
+    kShot = 10,
+    kCharging = 0xB,
+    kShooting = 0xC,
+    kReloading = 0xD,
+    kReloadWait = 0xE,
 };
 enum : i32 { kEventArm = 7, kEventDisarm = 8, kEventReady = 9, kEventShot = 10 };
 using P = WeaponPerkForUpdagrade;
@@ -45,11 +53,11 @@ u32 boneOfType(i32 type) {
         std::array<u32, 0x57> t;
         t.fill(u32(-1));
         const std::pair<i32, u32> set[] = {
-            {0x56, 0x862F0AC5}, {1, 0x862F0AC5}, {2, 0xABC31584}, {3, 0x3E00A515}, {0x54, 0x3E00A515},
-            {4, 0x4A1DD3B3}, {0xB, 0xBFD00B75}, {9, 0x9B14362C}, {8, 0x3460392A}, {6, 0x9DD6FA31},
+            {0x56, 0x862F0AC5}, {1, 0x862F0AC5},    {2, 0xABC31584},    {3, 0x3E00A515},    {0x54, 0x3E00A515},
+            {4, 0x4A1DD3B3},    {0xB, 0xBFD00B75},  {9, 0x9B14362C},    {8, 0x3460392A},    {6, 0x9DD6FA31},
             {0x15, 0x9DD6FA31}, {0x16, 0x9DD6FA31}, {0x51, 0xA25ADB16}, {0x52, 0xDF294A6D}, {0x55, 0xDF294A6D},
-            {0x13, 0xCC46D039}, {0x14, 0xC1B150C8}, {0xC, 0x7191803D}, {0x11, 0xE02ACC39}, {0x12, 0xCFA6C4BC},
-            {0x10, 0xD89AE81B}, {0xF, 0x0282CC61}, {0xD, 0x31DBC234}, {0xE, 0xC33F20F9},
+            {0x13, 0xCC46D039}, {0x14, 0xC1B150C8}, {0xC, 0x7191803D},  {0x11, 0xE02ACC39}, {0x12, 0xCFA6C4BC},
+            {0x10, 0xD89AE81B}, {0xF, 0x0282CC61},  {0xD, 0x31DBC234},  {0xE, 0xC33F20F9},
         };
         for (const auto& [i, bone] : set) t[size_t(i)] = bone;
         return t;
@@ -63,10 +71,9 @@ u32 ejectBoneOfType(i32 type) {
         std::array<u32, 0x57> t;
         t.fill(u32(-1));
         const std::pair<i32, u32> set[] = {
-            {0x56, 0x70D628CC}, {1, 0x70D628CC}, {2, 0xAE003EB2}, {0xB, 0xBA132043},
-            {0xC, 0x7452AB0B}, {0xD, 0xE8CE0546}, {0xE, 0xD89EDDF5}, {0xF, 0x47D98325},
-            {0x10, 0xDD59C32D}, {0x11, 0xE5E9E70F}, {0x12, 0xCA65EF8A}, {0x13, 0xC985FB0F},
-            {0x14, 0xC4727BFE},
+            {0x56, 0x70D628CC}, {1, 0x70D628CC},    {2, 0xAE003EB2},    {0xB, 0xBA132043},  {0xC, 0x7452AB0B},
+            {0xD, 0xE8CE0546},  {0xE, 0xD89EDDF5},  {0xF, 0x47D98325},  {0x10, 0xDD59C32D}, {0x11, 0xE5E9E70F},
+            {0x12, 0xCA65EF8A}, {0x13, 0xC985FB0F}, {0x14, 0xC4727BFE},
         };
         for (const auto& [i, bone] : set) t[size_t(i)] = bone;
         return t;
@@ -212,25 +219,32 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     // child its default); the thunks 0x1005026D..0x100502AD reach vt slots
     auto none = zd_StateMachine::Delegate{};
     machine_.stateAdd(kRoot, -1);
-    machine_.stateAdd(kHolstered, kRoot, [this](f32) { holsteredEnter(); }, none, [this](f32 dt) { holsteredUpdate(dt); });
-    machine_.stateAdd(kArming, kRoot, [this](f32) { armingEnter(); }, none, [this](f32) { machine_.post(kEventReady); });
+    machine_.stateAdd(
+        kHolstered, kRoot, [this](f32) { holsteredEnter(); }, none, [this](f32 dt) { holsteredUpdate(dt); });
+    machine_.stateAdd(
+        kArming, kRoot, [this](f32) { armingEnter(); }, none, [this](f32) { machine_.post(kEventReady); });
     machine_.stateAdd(kReady, kRoot, [this](f32) { readyEnter(); }, none, [this](f32) { readyUpdate(); });
     machine_.stateAdd(kDisarming, kRoot, [this](f32) { disarmingEnter(); }, none, none);
-    machine_.stateAdd(kReloadWait, kRoot, [this](f32) { reloadEnter(); }, [this](f32) { reloadExit(); },
-                      [this](f32 dt) { reloadUpdate(dt); });  // the reload (weapon_entity_reload.cpp)
+    machine_.stateAdd(
+        kReloadWait, kRoot, [this](f32) { reloadEnter(); }, [this](f32) { reloadExit(); },
+        [this](f32 dt) { reloadUpdate(dt); });  // the reload (weapon_entity_reload.cpp)
     machine_.stateAdd(kShot, kRoot, [this](f32) { shotStarted_ = true; }, none, [this](f32) { shotUpdate(); });
-    machine_.stateAdd(kCharging, kShot, [this](f32) { chargingTime_ = 0.0f; }, none, [this](f32 dt) { chargingUpdate(dt); });
-    machine_.stateAdd(kShooting, kShot, [this](f32 dt) { shootingEnter(dt); }, [this](f32) { shootingExit(); },
-                      [this](f32 dt) { shootingUpdate(dt); });
+    machine_.stateAdd(
+        kCharging, kShot, [this](f32) { chargingTime_ = 0.0f; }, none, [this](f32 dt) { chargingUpdate(dt); });
+    machine_.stateAdd(
+        kShooting, kShot, [this](f32 dt) { shootingEnter(dt); }, [this](f32) { shootingExit(); },
+        [this](f32 dt) { shootingUpdate(dt); });
     machine_.stateAdd(kReloading, kShot);  // (0x100507C0 / 0x10050790: the reload, [I] not mirrored)
     // The transitions (from, to, event), no guards
     const i32 transitions[][3] = {
-        {kShot, kDisarming, 8}, {kShot, kCharging, 0xB}, {kShot, kShooting, 0xC}, {kShot, kCharging, 10},
-        {kCharging, kShooting, 0xC}, {kShooting, kReloading, 0xD}, {kShooting, kReady, 9}, {kReloading, kReady, 9},
-        {kRoot, kHolstered, 6}, {kRoot, kReady, 0xF}, {kHolstered, kArming, 7}, {kHolstered, kReloadWait, 0xE},
-        {kArming, kReady, 9}, {kArming, kDisarming, 8}, {kReady, kShot, 10}, {kReady, kReloadWait, 0xE},
-        {kReady, kDisarming, 8}, {kShot, kReady, 9}, {kShot, kReloadWait, 0xE}, {kReloadWait, kReady, 9},
-        {kReloadWait, kDisarming, 8}, {kDisarming, kHolstered, 6},
+        {kShot, kDisarming, 8},      {kShot, kCharging, 0xB},     {kShot, kShooting, 0xC},
+        {kShot, kCharging, 10},      {kCharging, kShooting, 0xC}, {kShooting, kReloading, 0xD},
+        {kShooting, kReady, 9},      {kReloading, kReady, 9},     {kRoot, kHolstered, 6},
+        {kRoot, kReady, 0xF},        {kHolstered, kArming, 7},    {kHolstered, kReloadWait, 0xE},
+        {kArming, kReady, 9},        {kArming, kDisarming, 8},    {kReady, kShot, 10},
+        {kReady, kReloadWait, 0xE},  {kReady, kDisarming, 8},     {kShot, kReady, 9},
+        {kShot, kReloadWait, 0xE},   {kReloadWait, kReady, 9},    {kReloadWait, kDisarming, 8},
+        {kDisarming, kHolstered, 6},
     };
     for (const auto& tr : transitions) machine_.transitionAdd(tr[0], tr[1], tr[2]);
 }
@@ -368,8 +382,10 @@ void Weapon_Entity::zd_Update1(f32 dt) {
     }
     if (weaponType_ == 0x51 || weaponType_ == 0x52 || weaponType_ == 0x55 || weaponType_ == 0x12F) {
         // 0x100502C0: an interrupted, spent throwable's puppet is disabled.
-        if (!throwableShown_ && puppet_ && clipEmpty()) puppet_->controlSet(false, false);
-        else throwableShown_ = true;
+        if (!throwableShown_ && puppet_ && clipEmpty())
+            puppet_->controlSet(false, false);
+        else
+            throwableShown_ = true;
     }
     // (+0x604, the entity under the crosshair, released)
     crosshairCheck(dt);
@@ -492,14 +508,16 @@ void Weapon_Entity::shotUpdate() {
 void Weapon_Entity::chargingUpdate(f32 dt) {
     // 0x10051100: the charge's time (+0x614); past m_Charging_Duration, event 0xC queued
     chargingTime_ = chargingTime_ + dt;
-    if (attack_->chargingDuration <= chargingTime_ && chargingTime_ != attack_->chargingDuration) machine_.post(kShooting);
+    if (attack_->chargingDuration <= chargingTime_ && chargingTime_ != attack_->chargingDuration)
+        machine_.post(kShooting);
 }
 
 void Weapon_Entity::shoot(i32 index, core::Vec3 pos, core::Vec3 dir) {
     // 0x10051190
     attack_ = &attack(index);  // vt+0x110
     attackIndex_ = index;
-    distanceMax_ = attack_->damageCoefByDistance ? g_AIFunctionTable->MTH_FloatCurveMaxXGet(attack_->damageCoefByDistance) : 1.0f;
+    distanceMax_ =
+        attack_->damageCoefByDistance ? g_AIFunctionTable->MTH_FloatCurveMaxXGet(attack_->damageCoefByDistance) : 1.0f;
     shotPos_ = pos;
     shotDir_ = dir;
     // (+0x5E8, m_Crosshair_Shoot's last x: no reader, not kept.) With an owner, its puppet's
@@ -612,9 +630,11 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     cartridgeEjected_ = false;
     cartridgeStopped_ = false;
     // 0x10055620: planted traps use the ground ray, other weapons dispatch the press's pafs.
-    if (weaponType_ == 0x12E || weaponType_ == 0x12F) trapPlace();
-    else for (size_t i = 0; i < pafRecords_.size(); i++)
-        if (pafSend(pafRecords_[i]) && i == 0) shotCounted();
+    if (weaponType_ == 0x12E || weaponType_ == 0x12F)
+        trapPlace();
+    else
+        for (size_t i = 0; i < pafRecords_.size(); i++)
+            if (pafSend(pafRecords_[i]) && i == 0) shotCounted();
     if (computePafOnShoot_) {
         press_.records = pafRecords_;  // (tools)
         press_.shot = true;
@@ -707,8 +727,9 @@ bool Weapon_Entity::pafSend(const zd_WeaponPafRecord& record) {
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const core::Vec3 from = shotPos_, to = record.position;
-    const bool close = (to.y - from.y) * (to.y - from.y) + (to.x - from.x) * (to.x - from.x) +
-                           (to.z - from.z) * (to.z - from.z) <= 1.0f;
+    const bool close =
+        (to.y - from.y) * (to.y - from.y) + (to.x - from.x) * (to.x - from.x) + (to.z - from.z) * (to.z - from.z) <=
+        1.0f;
     core::Vec3 s;
     if (close) {
         s = {aim_.m[12], aim_.m[13], aim_.m[14]};
@@ -719,7 +740,8 @@ bool Weapon_Entity::pafSend(const zd_WeaponPafRecord& record) {
     }
     bulletDir_ = {to.x - s.x, to.y - s.y, to.z - s.z};
     if (0.001f < std::fabs(bulletDir_.x) || 0.001f < std::fabs(bulletDir_.y) || 0.001f < std::fabs(bulletDir_.z)) {
-        const f32 k = 1.0f / std::sqrt(bulletDir_.y * bulletDir_.y + bulletDir_.x * bulletDir_.x + bulletDir_.z * bulletDir_.z);
+        const f32 k =
+            1.0f / std::sqrt(bulletDir_.y * bulletDir_.y + bulletDir_.x * bulletDir_.x + bulletDir_.z * bulletDir_.z);
         bulletDir_ = {bulletDir_.x * k, bulletDir_.y * k, bulletDir_.z * k};
     } else {
         bulletDir_ = object->zd_SightGet();
@@ -766,7 +788,8 @@ bool Weapon_Entity::bindSoundPlay(i32 item, zd_SoundInstanceList& list, zd_OBJ* 
     const i32 firstItem = SoundManager::areaClass(first) + 11;
     auto play = [&](i32 bindItem) {
         // 0x1005EDB0 / 0x1005EDE0: the kit's play straight into the list, no switch value
-        return at ? wp->playSoundDirectAt(bindItem, list, at, -1, -1, 0) : wp->playSoundDirect(bindItem, list, -1, -1, 0);
+        return at ? wp->playSoundDirectAt(bindItem, list, at, -1, -1, 0)
+                  : wp->playSoundDirect(bindItem, list, -1, -1, 0);
     };
     bindInstances_[0] = play(secondItem);
     g_AIFunctionTable->SND_InstanceParamSet(bindInstances_[0], 0x73, progression);
@@ -791,7 +814,8 @@ void Weapon_Entity::soundPlay(i32 item, zd_SoundInstanceList& list, i32 kitRank)
         puppet_->playSound(item, list, 3, value, kitRank);
         return;
     }
-    if (auto* wp = dynamic_cast<Weapon_Puppet*>(puppet_)) continuousInstance_ = wp->playSoundDirect(item, list, 3, value, kitRank);
+    if (auto* wp = dynamic_cast<Weapon_Puppet*>(puppet_))
+        continuousInstance_ = wp->playSoundDirect(item, list, 3, value, kitRank);
 }
 
 void Weapon_Entity::swapOutSound() {
@@ -815,7 +839,8 @@ void Weapon_Entity::soundPlayAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at
     if (attackPrimary_.shootIsContinue) {
         const bool automatic = weaponType_ == 0x13 || weaponType_ == 0xC || weaponType_ == 0x14 || weaponType_ == 0xB;
         if (!automatic || 1 < ammunition()) {
-            if (auto* wp = dynamic_cast<Weapon_Puppet*>(puppet_)) continuousInstance_ = wp->playSoundDirect(item, list, 3, value, kitRank);
+            if (auto* wp = dynamic_cast<Weapon_Puppet*>(puppet_))
+                continuousInstance_ = wp->playSoundDirect(item, list, 3, value, kitRank);
             return;
         }
         continuousInstance_ = -1;

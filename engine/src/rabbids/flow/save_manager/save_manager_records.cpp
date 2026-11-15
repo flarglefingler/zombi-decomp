@@ -89,8 +89,9 @@ void SaveManager::treeUpdate() {
     }
     // Profile +0x30C (0x101C6C00): rabbids_save::Notebook's six lists of rabbids_save::PageNotebook
     // (0x101C6F00: m_PageId, a data::EnumRef, +0; m_Pageacquired, a bool, +8)
-    static constexpr const char* kNotebookLists[6] = {"m_letterDeeList",     "m_newspapersList",    "m_queenLettersList",
-                                                      "m_prophecyNotesList", "m_survivorNotesList", "m_variousItemsList"};
+    static constexpr const char* kNotebookLists[6] = {"m_letterDeeList",     "m_newspapersList",
+                                                      "m_queenLettersList",  "m_prophecyNotesList",
+                                                      "m_survivorNotesList", "m_variousItemsList"};
     Node& notebook = objectField(profile_, "notebook", "rabbids_save::Notebook");
     for (size_t l = 0; l < 6; l++) {
         Node& list = array(notebook, kNotebookLists[l]);
@@ -149,8 +150,7 @@ void SaveManager::treeUpdate() {
     }
     Node& worlds = array(profile_, "worlds");
     for (const auto& [mapId, record] : worlds_) {
-        Node n = worldNodes_.contains(mapId) ? worldNodes_.at(mapId)
-                                             : makeNode("rabbids_save::World", 0x20, 4);
+        Node n = worldNodes_.contains(mapId) ? worldNodes_.at(mapId) : makeNode("rabbids_save::World", 0x20, 4);
         setI32(objectField(n, "mapId", "data::EnumRef"), "m_value", mapId);
         Node& sequences = array(n, "sequencerLDComplete");
         for (const auto& [key, value] : record.sequencers) sequences.children.push_back(sequenceNode(key, value));
@@ -250,8 +250,11 @@ void SaveManager::treeRead() {
     kind_ = spawn.structField("m_Template").i32Field("m_value").value_or(0);
     shape_ = spawn.i32Field("m_ShapeIdx").value_or(-1);
     voice_ = spawn.i32Field("m_BankSoundIndex").value_or(-1);
-    if (auto value = state.f32Field("health")) { health_ = *value; hasHealth_ = true; }
-    else hasHealth_ = false;
+    if (auto value = state.f32Field("health")) {
+        health_ = *value;
+        hasHealth_ = true;
+    } else
+        hasHealth_ = false;
     resumeWog_ = state.keyField("loadedWog").value_or(0);
     resumeMapId_ = state.structField("loadedMapId").i32Field("m_value").value_or(0);
     const reflx::View layout = state.structField("inventoryLayout");
@@ -261,8 +264,8 @@ void SaveManager::treeRead() {
     inventory_.items.clear();
     for (size_t i = 0, n = layout.arraySize("items"); i < n; i++) {
         const reflx::View it = layout.element("items", i);
-        inventory_.items.push_back({it.i32Field("type").value_or(-1), it.i32Field("count").value_or(0),
-                                    it.i32Field("countMax").value_or(0)});
+        inventory_.items.push_back(
+            {it.i32Field("type").value_or(-1), it.i32Field("count").value_or(0), it.i32Field("countMax").value_or(0)});
     }
     inventory_.currentItem = state.structField("inventoryState").i32Field("currentItem").value_or(-1);
     usedCharacters_.clear();
@@ -294,8 +297,9 @@ void SaveManager::treeRead() {
             gameManual_[l].push_back({id.i32Field("m_value").value_or(0), id.u32Field("m_enumKey").value_or(0)});
         }
     }
-    static constexpr const char* kNotebookLists[6] = {"m_letterDeeList",     "m_newspapersList",    "m_queenLettersList",
-                                                      "m_prophecyNotesList", "m_survivorNotesList", "m_variousItemsList"};
+    static constexpr const char* kNotebookLists[6] = {"m_letterDeeList",     "m_newspapersList",
+                                                      "m_queenLettersList",  "m_prophecyNotesList",
+                                                      "m_survivorNotesList", "m_variousItemsList"};
     const reflx::View notebook = p.structField("notebook");
     for (size_t l = 0; l < 6; l++) {
         notebook_[l].clear();
@@ -307,7 +311,8 @@ void SaveManager::treeRead() {
     const reflx::View macromap = p.structField("player").structField("macromapState");
     auto readU32s = [&macromap](const char* name, std::vector<u32>& out) {
         out.clear();
-        for (size_t i = 0, n = macromap.arraySize(name); i < n; i++) out.push_back(macromap.keyElement(name, i).value_or(0));
+        for (size_t i = 0, n = macromap.arraySize(name); i < n; i++)
+            out.push_back(macromap.keyElement(name, i).value_or(0));
     };
     readU32s("visibleLevelParts", macromap_.visibleLevelParts);
     readU32s("visibleShelter", macromap_.visibleShelter);
@@ -382,8 +387,10 @@ void SaveManager::treeRead() {
         for (size_t k = 0, n = world.arraySize("doors"); k < n; k++) {
             const reflx::View v = world.element("doors", k);
             const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0);
-            if (key) recordForWrite(w.doors, key) = {i32(v.u32Field("state").value_or(0)), v.u32Field("unlockedBlockers").value_or(0),
-                                     v.i32Field("code").value_or(-1)};
+            if (key)
+                recordForWrite(w.doors, key) = {i32(v.u32Field("state").value_or(0)),
+                                                v.u32Field("unlockedBlockers").value_or(0),
+                                                v.i32Field("code").value_or(-1)};
         }
         for (size_t k = 0, n = world.arraySize("spawnerTemplates"); k < n; k++) {
             const reflx::View v = world.element("spawnerTemplates", k);
@@ -458,8 +465,7 @@ void SaveManager::treeRead() {
         for (size_t k = 0, on = v.arraySize("objectives"); k < on; k++) {
             const reflx::View o = v.element("objectives", k);
             m.objectives.push_back({o.structField("objectiveId").i32Field("m_value").value_or(0),
-                                    o.boolField("active").value_or(false),
-                                    o.boolField("validated").value_or(false)});
+                                    o.boolField("active").value_or(false), o.boolField("validated").value_or(false)});
         }
         if (m.id) missions_.push_back(std::move(m));
     }
@@ -481,8 +487,7 @@ void SaveManager::profileFilesPrepare() {
     setBool(info, "easyMode", casual_);
     setBool(info, "survivorMode", survivorMode_);
     // 0x101BF100: current play time plus the survivor stats' combined time, score and deaths.
-    setF32(info, "playTime", state.f32Field("playTime").value_or(0) +
-                                  stats.f32Field("combinedPlayTime").value_or(0));
+    setF32(info, "playTime", state.f32Field("playTime").value_or(0) + stats.f32Field("combinedPlayTime").value_or(0));
     setU32(info, "score", state.structField("score").u32Field("currentScore").value_or(0));
     setU32(info, "head", state.structField("character").u32Field("name").value_or(0));
     setU32(info, "deaths", stats.u32Field("deaths").value_or(0));

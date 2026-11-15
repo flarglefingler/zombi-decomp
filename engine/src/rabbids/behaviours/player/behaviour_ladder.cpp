@@ -24,34 +24,63 @@ constexpr i32 kUpEnter = 310, kDownEnter = 321;
 // 0x100FC910 / 0x100FC924 down, 0x100FC938 / 0x100FC944 the watch-over)
 i32 nextUp(i32 a) {
     switch (a) {
-        case 310: return 311;
-        case 311: return 312;
-        case 312: return 311;
-        case 313: return 319;
-        case 314: return 320;
-        case 317: case 318: return 320;
-        case 319: case 320: return 312;
-        case 321: return 320;
-        default: return 311;  // 315, 316, 322 .. 326, the others
+        case 310:
+            return 311;
+        case 311:
+            return 312;
+        case 312:
+            return 311;
+        case 313:
+            return 319;
+        case 314:
+            return 320;
+        case 317:
+        case 318:
+            return 320;
+        case 319:
+        case 320:
+            return 312;
+        case 321:
+            return 320;
+        default:
+            return 311;  // 315, 316, 322 .. 326, the others
     }
 }
 i32 nextDown(i32 a) {
     switch (a) {
-        case 310: return 318;
-        case 311: return 317;
-        case 312: return 318;
-        case 313: return 314;
-        case 314: return 313;
-        case 319: case 320: return 317;
-        case 324: case 325: case 326: return 317;
-        default: return 313;  // 315 .. 318, 321 .. 323, the others
+        case 310:
+            return 318;
+        case 311:
+            return 317;
+        case 312:
+            return 318;
+        case 313:
+            return 314;
+        case 314:
+            return 313;
+        case 319:
+        case 320:
+            return 317;
+        case 324:
+        case 325:
+        case 326:
+            return 317;
+        default:
+            return 313;  // 315 .. 318, 321 .. 323, the others
     }
 }
 i32 watchOver(i32 a) {
     switch (a) {
-        case 310: case 311: case 319: case 320: case 326: return 324;
-        case 312: return 325;
-        default: return -1;
+        case 310:
+        case 311:
+        case 319:
+        case 320:
+        case 326:
+            return 324;
+        case 312:
+            return 325;
+        default:
+            return -1;
     }
 }
 bool isStep(i32 a) {
@@ -130,7 +159,9 @@ i32 zd_BehaviourLadder::approach(f32 dt) {
             const core::Vec3 o = a.object->zd_PosGet();
             const core::Vec3 e{o.x - tgt.x, o.y - tgt.y, o.z - tgt.z};
             if (e.x * e.x + e.y * e.y + e.z * e.z < 0.1f) {
-                const i32 enterAction = callback_ == &ladder_->down() ? kUpEnter : callback_ == &ladder_->up() ? kDownEnter : -1;
+                const i32 enterAction = callback_ == &ladder_->down() ? kUpEnter
+                                        : callback_ == &ladder_->up() ? kDownEnter
+                                                                      : -1;
                 enterFrames_ = 0;
                 p.playAction(enterAction, false, true, 0);  // 0x1025BF60(e, 0, 1)
                 a.followModeSet(2);                          // +0x1A4
@@ -270,7 +301,8 @@ i32 zd_BehaviourLadder::climb() {
     if ((act == 324 || act == 325) && 0.0f < look.y) look.y = 0.0f;
     if (!nonNull(look)) return kRunning;
     const core::Mat4 m = p.matrix();
-    const core::Vec3 X{m.at(0, 0), m.at(1, 0), m.at(2, 0)}, Y{m.at(0, 1), m.at(1, 1), m.at(2, 1)}, Z{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
+    const core::Vec3 X{m.at(0, 0), m.at(1, 0), m.at(2, 0)}, Y{m.at(0, 1), m.at(1, 1), m.at(2, 1)},
+        Z{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
     const f32 cx = std::cos(look.x), sx = std::sin(look.x), cy = std::cos(look.y), sy = std::sin(look.y);
     const core::Vec3 Y1{Y.x * cx - X.x * sx, Y.y * cx - X.y * sx, Y.z * cx - X.z * sx};
     const core::Vec3 Y2{Y1.x * cy + Z.x * sy, Y1.y * cy + Z.y * sy, Y1.z * cy + Z.z * sy};

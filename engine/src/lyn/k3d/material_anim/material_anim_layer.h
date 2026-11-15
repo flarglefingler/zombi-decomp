@@ -24,7 +24,8 @@ class MatAnimLayer {
 public:
     // The source: layer `index` of the .mta `mtaKey`; its curves (+0xF4, +0xFC, +0x104, +0x10C) are
     // the material's, from `curves` (null where there's none).
-    MatAnimLayer(std::shared_ptr<const Material> mta, u32 mtaKey, u16 index, const std::shared_ptr<const Curve> curves[4]);
+    MatAnimLayer(std::shared_ptr<const Material> mta, u32 mtaKey, u16 index,
+                 const std::shared_ptr<const Curve> curves[4]);
 
     u32 mtaKey() const { return mtaKey_; }
     u16 index() const { return index_; }

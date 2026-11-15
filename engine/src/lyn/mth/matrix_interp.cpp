@@ -95,9 +95,9 @@ core::Mat4 matrixInterp(const core::Mat4& A, const core::Mat4& B, f32 t) {
     const f32 x = q.x, y = q.y, z = q.z, w = q.w;
     const f32 x2 = x + x, y2 = y + y, z2 = z + z;
     core::Mat4 o;
-    const f32 rows[12] = {(1.0f - z * z2) - y * y2, x * y2 + z2 * w, z * x2 - y2 * w, 0.0f,
-                          x * y2 - z2 * w, (1.0f - x * x2) - z * z2, y * z2 + x2 * w, 0.0f,
-                          z * x2 + y2 * w, y * z2 - x2 * w, (1.0f - y * y2) - x * x2, 0.0f};
+    const f32 rows[12] = {(1.0f - z * z2) - y * y2, x * y2 + z2 * w,          z * x2 - y2 * w,          0.0f,
+                          x * y2 - z2 * w,          (1.0f - x * x2) - z * z2, y * z2 + x2 * w,          0.0f,
+                          z * x2 + y2 * w,          y * z2 - x2 * w,          (1.0f - y * y2) - x * x2, 0.0f};
     for (int i = 0; i < 12; i++) o.m[i] = rows[i];
     for (int i = 0; i < 4; i++) o.m[12 + i] = T[i];
     return o;

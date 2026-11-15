@@ -71,8 +71,7 @@ void Modifier::apply(f32 dt) {
     dyn.apply(dt, next, o.world().collision(), &hierarchy);
     // 0x7BEC80 commits the contact transform through 0x62F880 or 0x62FA40.
     // [I, T288] Publish the final transform once. The flush places the skin with it.
-    if (!std::equal(std::begin(next.m), std::end(next.m), std::begin(o.matrix.m)))
-        o.zd_MatrixSetM44(&next);
+    if (!std::equal(std::begin(next.m), std::end(next.m), std::begin(o.matrix.m))) o.zd_MatrixSetM44(&next);
 }
 
 void Modifier::frameEnd() { dyn.frameEnd(owner()->matrix); }

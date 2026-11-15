@@ -143,8 +143,8 @@ public:
 private:
     static bool sameFormat(const TextFormat& a, const TextFormat& b) {
         return a.font == b.font && a.size == b.size && a.color.r == b.color.r && a.color.g == b.color.g &&
-               a.color.b == b.color.b && a.color.a == b.color.a && a.letterSpacing == b.letterSpacing && a.kerning == b.kerning &&
-               a.bold == b.bold && a.italic == b.italic && a.underline == b.underline;
+               a.color.b == b.color.b && a.color.a == b.color.a && a.letterSpacing == b.letterSpacing &&
+               a.kerning == b.kerning && a.bold == b.bold && a.italic == b.italic && a.underline == b.underline;
     }
 
     std::vector<TextParagraph> paragraphs_;

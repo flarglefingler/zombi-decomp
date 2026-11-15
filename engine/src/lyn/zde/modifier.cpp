@@ -31,8 +31,7 @@ Modifier::Modifier(Zone zone, u32 fileKey, u32 objectKey)
     renderedSet((zone.headerFlags & 4) != 0);
 }
 
-Modifier::Modifier(const Modifier& o)
-    : obj::Modifier(o), zone_(o.zone_), flags_(o.flags_), customBits_(o.customBits_) {
+Modifier::Modifier(const Modifier& o) : obj::Modifier(o), zone_(o.zone_), flags_(o.flags_), customBits_(o.customBits_) {
     appliedSet((zone_.headerFlags & 1) != 0);
     renderedSet((zone_.headerFlags & 4) != 0);
 }
@@ -169,10 +168,17 @@ void Modifier::groupApply() {
     const u32 group = collisionGroup();
     u64 bit = 0x100;
     switch (zone_.layer) {
-        case 2: bit = 0x200; break;
-        case 3: bit = 0x400; break;
-        case 4: bit = 0x8000; break;
-        default: break;
+        case 2:
+            bit = 0x200;
+            break;
+        case 3:
+            bit = 0x400;
+            break;
+        case 4:
+            bit = 0x8000;
+            break;
+        default:
+            break;
     }
     shape.setGroup(group, true);
     shape.setQueryFlags(bit);
@@ -209,14 +215,17 @@ core::Mat4 Modifier::block() const {
     const core::Mat4& m = owner()->matrix;
     switch (zone_.shape) {
         case 0:
-        case 1: b = m; break;
+        case 1:
+            b = m;
+            break;
         case 2:
         case 3:
             b.at(0, 3) = m.at(0, 3);
             b.at(1, 3) = m.at(1, 3);
             b.at(2, 3) = m.at(2, 3);
             break;
-        default: break;
+        default:
+            break;
     }
     return b;
 }

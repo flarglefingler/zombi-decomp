@@ -79,7 +79,8 @@ inline core::Vec3 vecSlerp(core::Vec3 from, core::Vec3 to, f32 t, bool clamp) {
         if (!parallel) {
             const f32 al = std::sqrt(axis.z * axis.z + (axis.y * axis.y + axis.x * axis.x));
             const core::Vec3 n = al == 0.0f ? core::Vec3{} : axis * (1.0f / al);
-            const f32 lengths = (to.y * to.y + to.x * to.x + to.z * to.z) * (from.x * from.x + from.y * from.y + from.z * from.z);
+            const f32 lengths =
+                (to.y * to.y + to.x * to.x + to.z * to.z) * (from.x * from.x + from.y * from.y + from.z * from.z);
             f32 d = -lengths < 0.0f ? (to.y * from.y + from.x * to.x + from.z * to.z) / std::sqrt(lengths) : 0.0f;
             d = d < -1.0f ? -1.0f : (1.0f < d ? 1.0f : d);
             f32 angle = std::acos(d);

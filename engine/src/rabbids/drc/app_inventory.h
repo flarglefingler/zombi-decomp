@@ -380,82 +380,82 @@ private:
     bool bagDropNoticed_ = false, chestDropNoticed_ = false;
     i32 oasisEmptySlot_ = 0;  // m_OasisEmptySlot (+0x128): the empty slots' text, the object's file 0
     f32 trashX_ = 0, trashY_ = 0, trashW_ = 0, trashH_ = 0;  // +0x990..+0x99C
-    i32 lootCount_ = 0;          // +0x130: the loot entries
-    f32 slotSize_ = 0;           // +0x13C (the update's 0.0995)
-    f32 lootSize_ = 0;           // +0x140 (0.1)
-    i32 selection_ = 0;          // +0x878
-    i32 lootSelection_ = 0;      // +0x868
-    i32 dragged_ = -1;           // +0x854: the dragged entry, −1 none
-    bool draggedLoot_ = false;   // +0x85C
-    i32 dragFrames_ = 0;         // +0x858
-    Slot draggedItem_{};         // +0x810
+    i32 lootCount_ = 0;  // +0x130: the loot entries
+    f32 slotSize_ = 0;  // +0x13C (the update's 0.0995)
+    f32 lootSize_ = 0;  // +0x140 (0.1)
+    i32 selection_ = 0;  // +0x878
+    i32 lootSelection_ = 0;  // +0x868
+    i32 dragged_ = -1;  // +0x854: the dragged entry, −1 none
+    bool draggedLoot_ = false;  // +0x85C
+    i32 dragFrames_ = 0;  // +0x858
+    Slot draggedItem_{};  // +0x810
     f32 dragX_ = 0, dragY_ = 0;  // +0x81C, +0x820
-    f32 dragScale_ = 1;          // +0x8DC
+    f32 dragScale_ = 1;  // +0x8DC
     // The drag and drop's (app_inventory_drag.cpp)
-    u32 screenZone_ = 0x80;      // +0x82C: the whole window's zone
-    u32 trashZone_ = 0x80;       // +0x924
-    u32 bagZoneTop_ = 0x80;      // +0x9D4: the backpack's upper zone
-    u32 bagZoneBottom_ = 0x80;   // +0x9D8: its lower one
+    u32 screenZone_ = 0x80;  // +0x82C: the whole window's zone
+    u32 trashZone_ = 0x80;  // +0x924
+    u32 bagZoneTop_ = 0x80;  // +0x9D4: the backpack's upper zone
+    u32 bagZoneBottom_ = 0x80;  // +0x9D8: its lower one
     bool screenZoneMade_ = false;  // +0x96C
-    bool slotZonesMade_ = false;   // +0x96D
-    bool lootZonesMade_ = false;   // +0x9C6
-    f32 dropTime_ = 0;           // +0x830: the last release
-    bool dropEnded_ = false;     // +0x838: a drop ended without a place
-    f32 dropEndTime_ = 0;        // +0x83C
-    f32 dragEndTime_ = 0;        // +0x9AC
-    Slot dragSource_{};          // +0x840, +0x848, +0x84C: the dragged entry as it was
+    bool slotZonesMade_ = false;  // +0x96D
+    bool lootZonesMade_ = false;  // +0x9C6
+    f32 dropTime_ = 0;  // +0x830: the last release
+    bool dropEnded_ = false;  // +0x838: a drop ended without a place
+    f32 dropEndTime_ = 0;  // +0x83C
+    f32 dragEndTime_ = 0;  // +0x9AC
+    Slot dragSource_{};  // +0x840, +0x848, +0x84C: the dragged entry as it was
     bool dragSourceLoot_ = false;  // +0x844
-    i32 dragSourceIndex_ = -1;   // +0x850
-    i32 target_ = -1;            // +0x8CC: the slot released on
-    i32 lootTarget_ = -1;        // +0x8D0: the loot entry released on
-    bool intoBag_ = false;       // +0x8D4: from the loot onto the backpack
-    bool intoHolster_ = false;   // +0x8D5: out of a holster onto the backpack
-    bool intoContainer_ = false; // +0x85D: onto the chest
-    i32 pressedSlot_ = -1;       // +0xEC
-    i32 pressedLoot_ = -1;       // +0xF0
-    core::Vec3 touchAt_{};       // +0xF4: the press's place on the GamePad's screen
-    core::Vec3 dropAt_{};        // +0x100: the release's
-    core::Vec3 lastAt_{};        // +0x10C: the last move's
-    f32 pressTime_ = 0;          // +0x8D8
-    f32 dragStartTime_ = 0;      // +0x9A4
-    bool moved_ = false;         // +0x9B0: moved before a drag
-    bool tapped_ = false;        // +0xA08: a press and a release that selected
-    i32 lastDropped_ = -1;       // +0x9A8
-    bool scrollGrab_[2] = {};    // +0x9A0 the loot's, +0x9A1 the slots'
-    f32 scrollGrabTime_ = 0;     // +0x9B4
-    f32 scrollLootTime_ = 0;     // +0x9B8
-    f32 scrollSpeed_[2] = {};    // +0x9BC, +0x9C0
-    f32 scrollBase_ = 0;         // +0x980
+    i32 dragSourceIndex_ = -1;  // +0x850
+    i32 target_ = -1;  // +0x8CC: the slot released on
+    i32 lootTarget_ = -1;  // +0x8D0: the loot entry released on
+    bool intoBag_ = false;  // +0x8D4: from the loot onto the backpack
+    bool intoHolster_ = false;  // +0x8D5: out of a holster onto the backpack
+    bool intoContainer_ = false;  // +0x85D: onto the chest
+    i32 pressedSlot_ = -1;  // +0xEC
+    i32 pressedLoot_ = -1;  // +0xF0
+    core::Vec3 touchAt_{};  // +0xF4: the press's place on the GamePad's screen
+    core::Vec3 dropAt_{};  // +0x100: the release's
+    core::Vec3 lastAt_{};  // +0x10C: the last move's
+    f32 pressTime_ = 0;  // +0x8D8
+    f32 dragStartTime_ = 0;  // +0x9A4
+    bool moved_ = false;  // +0x9B0: moved before a drag
+    bool tapped_ = false;  // +0xA08: a press and a release that selected
+    i32 lastDropped_ = -1;  // +0x9A8
+    bool scrollGrab_[2] = {};  // +0x9A0 the loot's, +0x9A1 the slots'
+    f32 scrollGrabTime_ = 0;  // +0x9B4
+    f32 scrollLootTime_ = 0;  // +0x9B8
+    f32 scrollSpeed_[2] = {};  // +0x9BC, +0x9C0
+    f32 scrollBase_ = 0;  // +0x980
     i32 quickSent_[4] = {-1, -1, -1, -1};  // +0x884: the quick slots last sent
-    i32 quickBlink_ = -1;        // +0x8C4: a quick slot's old slot, its icon cleared after the blink
-    f32 quickBlinkTimer_ = 0;    // +0x8C8: the blink's time left (the controller's vt+0xA8, 0.35 s)
-    f32 selectTimer_ = 0;        // +0x87C: toward 50 (3 / s); the stick moves the selection past 20
-    f32 lootSelectTimer_ = 0;    // +0x86C: the loot list's
-    i32 columnFirst_ = 0;        // +0x870: the first column shown (two slots a column)
-    i32 columnLast_ = 6;         // +0x874: the last
-    i32 lootColumnFirst_ = 0;    // +0x860
-    i32 lootColumnLast_ = 6;     // +0x864
-    bool scrolling_ = false;     // +0x880: the scroll bar's ratio set this frame
-    f32 scrollRatio_ = 0;        // +0x978: the slots' scroll (0..1)
-    f32 lootScrollRatio_ = 0;    // +0x97C
+    i32 quickBlink_ = -1;  // +0x8C4: a quick slot's old slot, its icon cleared after the blink
+    f32 quickBlinkTimer_ = 0;  // +0x8C8: the blink's time left (the controller's vt+0xA8, 0.35 s)
+    f32 selectTimer_ = 0;  // +0x87C: toward 50 (3 / s); the stick moves the selection past 20
+    f32 lootSelectTimer_ = 0;  // +0x86C: the loot list's
+    i32 columnFirst_ = 0;  // +0x870: the first column shown (two slots a column)
+    i32 columnLast_ = 6;  // +0x874: the last
+    i32 lootColumnFirst_ = 0;  // +0x860
+    i32 lootColumnLast_ = 6;  // +0x864
+    bool scrolling_ = false;  // +0x880: the scroll bar's ratio set this frame
+    f32 scrollRatio_ = 0;  // +0x978: the slots' scroll (0..1)
+    f32 lootScrollRatio_ = 0;  // +0x97C
     // m_OasisItemInfos (+0x11C, rabbids::AppInventory::Oasis, hash 0x4150C97D, 0xC each): an item
     // type's title and description in the application's text file 1
     struct zd_Oasis {
-        i32 item = -1;         // m_Item
-        i32 title = -1;        // m_Title
+        i32 item = -1;  // m_Item
+        i32 title = -1;  // m_Title
         i32 description = -1;  // m_Description
     };
     std::vector<zd_Oasis> oasis_;
-    f32 alphaTarget_ = 1;        // +0x8FC
-    f32 alpha_ = 0.5f;           // +0x900
-    f32 xOffset_ = 0;            // +0x984
-    f32 yOffset_ = 0.4f;         // +0x908
-    f32 dragSize_ = 68;          // +0x9E4
+    f32 alphaTarget_ = 1;  // +0x8FC
+    f32 alpha_ = 0.5f;  // +0x900
+    f32 xOffset_ = 0;  // +0x984
+    f32 yOffset_ = 0.4f;  // +0x908
+    f32 dragSize_ = 68;  // +0x9E4
     bool elementsMade_ = false;  // +0x8E0
-    i32 elementsWait_ = 0;       // +0x8E4
-    bool trashShown_ = false;    // +0x920
-    bool backpackShown_ = false; // +0x92C
-    i32 backpackFrame_ = 0;      // +0x9D0
+    i32 elementsWait_ = 0;  // +0x8E4
+    bool trashShown_ = false;  // +0x920
+    bool backpackShown_ = false;  // +0x92C
+    i32 backpackFrame_ = 0;  // +0x9D0
     // 0x101F9610's loop: slot i loaded from the layout's item (the torch's state, the clamps, the
     // type's instance)
     void slotLoad(i32 i, const zd_InventoryLayout::Item& item, PlayableActor* actor);
@@ -490,32 +490,32 @@ private:
     // 0x102AC010: a backpack (the DRC manager's +0x6D9)
     static bool backpack();
 
-    std::array<Slot, kSlots> slots_{};       // +0x144
-    std::array<Slot, 32> holsters_{};        // +0x48C's (+0x490)
-    i32 nbSlot_ = kSlots;                    // m_NbSlot (+0xD8)
-    i32 nbHolster_ = 0;                      // m_NbHolster (+0xDC)
-    i32 nbSlotBackpack_[3] = {};             // m_NbSlotLittleBackpack / Medium / Big (+0xE0..+0xE8)
-    i32 emptySlots_ = 0;                     // +0x138
-    i32 hotkeys_[4] = {-1, -1, -1, -1};      // +0x894
+    std::array<Slot, kSlots> slots_{};  // +0x144
+    std::array<Slot, 32> holsters_{};  // +0x48C's (+0x490)
+    i32 nbSlot_ = kSlots;  // m_NbSlot (+0xD8)
+    i32 nbHolster_ = 0;  // m_NbHolster (+0xDC)
+    i32 nbSlotBackpack_[3] = {};  // m_NbSlotLittleBackpack / Medium / Big (+0xE0..+0xE8)
+    i32 emptySlots_ = 0;  // +0x138
+    i32 hotkeys_[4] = {-1, -1, -1, -1};  // +0x894
     i32 hotkeyTypes_[4] = {-1, -1, -1, -1};  // +0x8A4
-    i32 hotkeyCounts_[4] = {};               // +0x8B4
-    i32 stack_ = -1;                         // +0x8E8: the stack the transfer takes from
-    i32 equipped_ = -1;                      // +0x8EC
-    i32 currentType_ = -1;                   // +0x8F0
-    mutable i32 currentSlot_ = -1;           // +0x8F4
-    bool forward_ = true;                    // +0x8F8
-    Inventory* inventory_ = nullptr;         // +0x90C
-    bool naked_ = false;                     // +0x9DC
-    bool ready_ = false;                     // +0x910
-    bool looting_ = false;                   // +0x9C4
-    bool lootRight_ = false;                 // +0x9C5: the loot's side (looting)
-    zd_OBJRef* lootRef_ = nullptr;           // +0x9C8: the container's object
-    i32 lootEntries_ = 0;                    // +0x134: the container's entries (vt+0x58)
+    i32 hotkeyCounts_[4] = {};  // +0x8B4
+    i32 stack_ = -1;  // +0x8E8: the stack the transfer takes from
+    i32 equipped_ = -1;  // +0x8EC
+    i32 currentType_ = -1;  // +0x8F0
+    mutable i32 currentSlot_ = -1;  // +0x8F4
+    bool forward_ = true;  // +0x8F8
+    Inventory* inventory_ = nullptr;  // +0x90C
+    bool naked_ = false;  // +0x9DC
+    bool ready_ = false;  // +0x910
+    bool looting_ = false;  // +0x9C4
+    bool lootRight_ = false;  // +0x9C5: the loot's side (looting)
+    zd_OBJRef* lootRef_ = nullptr;  // +0x9C8: the container's object
+    i32 lootEntries_ = 0;  // +0x134: the container's entries (vt+0x58)
     // +0x490's 32 loot entries {type, count, countMax} (0x1C each with their screen parts,
     // lootScreen_; the DLL's holsters share the place, which m_NbHolster 0 never uses)
     std::array<Slot, 32> loot_{};
-    void* hudDrc_ = nullptr;                 // +0x9E0: the HUD's GamePad part
-    f32 letterTimer_ = 0;                    // +0x9FC
+    void* hudDrc_ = nullptr;  // +0x9E0: the HUD's GamePad part
+    f32 letterTimer_ = 0;  // +0x9FC
 };
 
 }  // namespace rabbids

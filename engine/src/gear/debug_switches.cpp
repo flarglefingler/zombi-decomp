@@ -69,7 +69,8 @@ const Switches& switches() {
         if (truthy(std::getenv("ZD_MAP_LAUNCHER"))) r.on[size_t(DebugFeature::Launcher)] = true;
         r.cheats = split(std::getenv("ZD_CHEATS"), ", ;");
         r.displays = split(std::getenv("ZD_DEBUG_DISPLAYS"), ", ;");
-        if (!r.cheats.empty() && !(r.cheats.size() == 1 && r.cheats[0] == "0")) r.on[size_t(DebugFeature::Cheats)] = true;
+        if (!r.cheats.empty() && !(r.cheats.size() == 1 && r.cheats[0] == "0"))
+            r.on[size_t(DebugFeature::Cheats)] = true;
         if (!r.displays.empty() && !(r.displays.size() == 1 && r.displays[0] == "0"))
             r.on[size_t(DebugFeature::Displays)] = true;
         // "1" and "all" mean every flag. ZD_DEBUG=all alone leaves the lists empty: the tools are available, every
@@ -81,10 +82,14 @@ const Switches& switches() {
         if (const char* region = std::getenv("ZD_REGION")) {
             const std::string v = lower(region);
             // DAT_00D326E4 as /Region: sets it (0x005FEA10): EU 0x70, US 1, JP 2, GER 0x40
-            if (v == "eu") r.region = 0x70;
-            else if (v == "us") r.region = 1;
-            else if (v == "jp") r.region = 2;
-            else if (v == "ger") r.region = 0x40;
+            if (v == "eu")
+                r.region = 0x70;
+            else if (v == "us")
+                r.region = 1;
+            else if (v == "jp")
+                r.region = 2;
+            else if (v == "ger")
+                r.region = 0x40;
         }
         for (const std::string& word : split(std::getenv("ZD_EXE_FLAGS"), " ,;")) {
             std::string w = word[0] == '/' ? word.substr(1) : word;

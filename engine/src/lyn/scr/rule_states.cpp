@@ -35,7 +35,10 @@ void RuleStates::restart(size_t index) {
 void RuleStates::setCurrent(const Rule* rule) {
     current_ = entries_.size();
     for (size_t i = 0; i < entries_.size(); ++i)
-        if (entries_[i].rule == rule) { current_ = i; return; }
+        if (entries_[i].rule == rule) {
+            current_ = i;
+            return;
+        }
     throw std::invalid_argument("SCR current rule is not in this model");
 }
 
@@ -56,21 +59,20 @@ RuleStates::State* RuleStates::find(std::string_view name) {
 void RuleStates::pause(std::string_view name) {
     // 0x66E900 sets paused and clears active only on the first pause transition.
     State* state = find(name);
-    if (core::debugTraces().scr) LOG_INFO("SCR rule %s pause %.*s found %d flags %X",
-                                               current_ < entries_.size() ? entries_[current_].rule->name.c_str() : "<track>",
-                                               int(name.size()), name.data(), state != nullptr,
-                                               state ? state->flags : 0);
-    if (state && !(state->flags & 2u))
-        state->flags = (state->flags | 2u) & ~1u;
+    if (core::debugTraces().scr)
+        LOG_INFO("SCR rule %s pause %.*s found %d flags %X",
+                 current_ < entries_.size() ? entries_[current_].rule->name.c_str() : "<track>", int(name.size()),
+                 name.data(), state != nullptr, state ? state->flags : 0);
+    if (state && !(state->flags & 2u)) state->flags = (state->flags | 2u) & ~1u;
 }
 
 void RuleStates::unpause(std::string_view name) {
     // 0x66EAF0 clears paused but leaves the other runtime bits intact.
     State* state = find(name);
-    if (core::debugTraces().scr) LOG_INFO("SCR rule %s unpause %.*s found %d flags %X",
-                                               current_ < entries_.size() ? entries_[current_].rule->name.c_str() : "<track>",
-                                               int(name.size()), name.data(), state != nullptr,
-                                               state ? state->flags : 0);
+    if (core::debugTraces().scr)
+        LOG_INFO("SCR rule %s unpause %.*s found %d flags %X",
+                 current_ < entries_.size() ? entries_[current_].rule->name.c_str() : "<track>", int(name.size()),
+                 name.data(), state != nullptr, state ? state->flags : 0);
     if (state && (state->flags & 2u)) state->flags &= ~2u;
 }
 

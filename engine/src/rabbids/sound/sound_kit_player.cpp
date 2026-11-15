@@ -16,7 +16,8 @@ bool soundListPlaying(const zd_SoundInstanceList& list) {
 
 void soundListStop(zd_SoundInstanceList& list) {
     for (i32 id : list.instances)
-        if (list.item != -1 && g_AIFunctionTable->SND_InstanceIsPlaying(id) != 0) g_AIFunctionTable->SND_InstanceStop(id);
+        if (list.item != -1 && g_AIFunctionTable->SND_InstanceIsPlaying(id) != 0)
+            g_AIFunctionTable->SND_InstanceStop(id);
     list.item = -1;
 }
 
@@ -36,7 +37,8 @@ i32 soundKitItemPlay(zd_MDF* kit, u32 bank, i32 item, zd_OBJ* follow, bool flag1
 
 void zd_SoundKitPlayer::listOwnerSet(bool own, zd_OBJ* object, i32 position, i32 orientation, i32 mode) const {
     // 0x10039D40
-    for (i32 instance : (own ? own_ : tracked_).instances) g_slib_ai->zd_InstanceOwnerSet(instance, object, position, orientation, mode);
+    for (i32 instance : (own ? own_ : tracked_).instances)
+        g_slib_ai->zd_InstanceOwnerSet(instance, object, position, orientation, mode);
 }
 
 void zd_SoundKitPlayer::init(zd_OBJ* object) {

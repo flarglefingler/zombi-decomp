@@ -51,11 +51,14 @@ i32 DialogSdk::languageMap(i32 language, bool audio) {
         case 3:
         case 4:
         case 5:
-        case 0x1A: return language;
+        case 0x1A:
+            return language;
         case 6:
         case 7:
-        case 0xB: return audio ? 0 : language;
-        default: return 0;
+        case 0xB:
+            return audio ? 0 : language;
+        default:
+            return 0;
     }
 }
 

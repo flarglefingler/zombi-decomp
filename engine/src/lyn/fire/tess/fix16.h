@@ -16,7 +16,8 @@ inline i32 hi16(u32 v) { return i32(i16(v >> 16)); }
 // 0xADC920: a x b in 16.16
 inline i32 fixMul(u32 a, u32 b) {
     const u32 low = ((a & 0xFFFF) * (b & 0xFFFF) + 0x8000u) >> 16;
-    const u32 sum = low + (b & 0xFFFF) * u32(hi16(a)) + (a & 0xFFFF) * u32(hi16(b)) + u32(hi16(a)) * u32(hi16(b)) * 0x10000u;
+    const u32 sum =
+        low + (b & 0xFFFF) * u32(hi16(a)) + (a & 0xFFFF) * u32(hi16(b)) + u32(hi16(a)) * u32(hi16(b)) * 0x10000u;
     return i32(sum);
 }
 

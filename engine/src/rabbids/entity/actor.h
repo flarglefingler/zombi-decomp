@@ -198,9 +198,7 @@ public:
     virtual void killed(u32 type) { killedBy_ = type; }
     // vt+0x164 (the player's 0x10005B70: nothing; the zombie's 0x10097F00): the damage an
     // attacker did
-    virtual void damageDone(Actor* attacker, f32 damage, bool killed) {
-        (void)attacker, (void)damage, (void)killed;
-    }
+    virtual void damageDone(Actor* attacker, f32 damage, bool killed) { (void)attacker, (void)damage, (void)killed; }
     // vt+0x168: the largest queued PAF damage, once after a nonempty dispatch batch.
     // The player's 0x1019F8A0 is empty; BunnyActor's 0x100974E0 retires a former survivor's body.
     virtual void zd_PafBatchEnd(f32 damage) { (void)damage; }
@@ -326,7 +324,10 @@ protected:
     bool keepCadaver_ = false;        // +0x234 m_KeepCadaver (the zombies' tuning sets it too)
     // Behaviour 10; the armoured zombie's take overrides duration and damage.
     zd_BehaviourHandle burn_;        // +0x314
-    struct DeathDelegate { ai::Model* owner; DeathCallback callback; };
+    struct DeathDelegate {
+        ai::Model* owner;
+        DeathCallback callback;
+    };
     std::vector<DeathDelegate> deathCallbacks_;
     f32 burnDurationAfterDeath_ = 0; // +0x23C m_BurnDurationAfterDeath
     f32 burnDamageTimer_ = 0;        // +0x244 m_BurnDamageTimer
@@ -354,33 +355,33 @@ private:
     f32 deathDuration_ = 0;                      // +0x228 m_DeathDuration
     f32 autoDeathTimer_ = 0;                     // +0x22C m_AutoDeathTimer
     f32 ejectionThreshold_[2] = {};              // +0x204 / +0x208 m_DamageExplosion_EjectionThresholdMin / Max
-    f32 limbThreshold_[2] = {};                  // +0x20C / +0x210 m_DamageExplosion_DismemberedLimbThresholdMin / Max
-    f32 burningProbability_ = 0;                 // +0x214 m_DamageExplosion_BurningProbability
+    f32 limbThreshold_[2] = {};  // +0x20C / +0x210 m_DamageExplosion_DismemberedLimbThresholdMin / Max
+    f32 burningProbability_ = 0;  // +0x214 m_DamageExplosion_BurningProbability
     // The ground material (0x10255B50; the constructor 0x10252AC0 sets the timers to 1 s and the
     // materials to -1): m_GMat_Check (+0x274), the samples' timers and what they found
-    bool gmatCheck_ = false;                     // +0x274 m_GMat_Check
-    f32 gmatDownTimer_ = 1;                      // +0x2A0: the ray down
-    f32 gmatUpTimer_ = 1;                        // +0x2A4: the ray up
-    f32 gmatContactTimer_ = 1;                   // +0x2A8: the DYN's wall contact
-    f32 gmatDamage_ = 0;                         // +0x2AC: the last record's damage to this kind of actor
-    i32 gmatUp_ = -1;                            // +0x2B0
-    i32 gmatContact_ = -1;                       // +0x2B4
-    i32 gmatDown_ = -1;                          // +0x2B8: the surface under the actor (the player's noise)
+    bool gmatCheck_ = false;  // +0x274 m_GMat_Check
+    f32 gmatDownTimer_ = 1;  // +0x2A0: the ray down
+    f32 gmatUpTimer_ = 1;  // +0x2A4: the ray up
+    f32 gmatContactTimer_ = 1;  // +0x2A8: the DYN's wall contact
+    f32 gmatDamage_ = 0;  // +0x2AC: the last record's damage to this kind of actor
+    i32 gmatUp_ = -1;  // +0x2B0
+    i32 gmatContact_ = -1;  // +0x2B4
+    i32 gmatDown_ = -1;  // +0x2B8: the surface under the actor (the player's noise)
     // State
-    f32 timeDead_ = 0;                           // +0x2F4
-    bool released_ = false;                      // +0x2C5
-    bool cheap_ = false;                         // +0x2C8
-    std::vector<i64> frozen_;                    // +0x2D0 (count +0x2D4): the ranks a cheap corpse switched off
-    std::vector<zd_Paf> pafs_;                   // +0x34C (count +0x350)
-    bool pafFrame_ = false;                      // +0x308: a paf was dispatched this frame
-    f32 pafMax_ = 0;                             // +0x30C: its largest damage
-    bool underWaterCurtain_ = false;             // +0x310
-    bool pafReceived_ = false;                   // +0x32D
-    u32 killedBy_ = 0;                           // +0x358 (vt+0x15C)
-    f32 comboTime_ = 0;                          // +0x35C
-    f32 noAnimTime_ = 0;                         // +0x360
-    u32 comboCount_ = 0;                         // +0x364
-    i32 comboLevel_ = 0;                         // +0x368
+    f32 timeDead_ = 0;  // +0x2F4
+    bool released_ = false;  // +0x2C5
+    bool cheap_ = false;  // +0x2C8
+    std::vector<i64> frozen_;  // +0x2D0 (count +0x2D4): the ranks a cheap corpse switched off
+    std::vector<zd_Paf> pafs_;  // +0x34C (count +0x350)
+    bool pafFrame_ = false;  // +0x308: a paf was dispatched this frame
+    f32 pafMax_ = 0;  // +0x30C: its largest damage
+    bool underWaterCurtain_ = false;  // +0x310
+    bool pafReceived_ = false;  // +0x32D
+    u32 killedBy_ = 0;  // +0x358 (vt+0x15C)
+    f32 comboTime_ = 0;  // +0x35C
+    f32 noAnimTime_ = 0;  // +0x360
+    u32 comboCount_ = 0;  // +0x364
+    i32 comboLevel_ = 0;  // +0x368
 };
 
 }  // namespace rabbids

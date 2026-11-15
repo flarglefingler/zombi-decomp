@@ -168,7 +168,8 @@ i32 zd_BehaviourObstacle::vault(f32 dt) {
     const core::Vec3 z{r[8], r[9], r[10]};
     c.sight.direction(y);
     c.sight.exact = true;
-    const core::Vec3 w{y.x * ll.y + x.x * ll.x + z.x * ll.z, y.y * ll.y + x.y * ll.x + z.y * ll.z, y.z * ll.y + x.z * ll.x + z.z * ll.z};
+    const core::Vec3 w{y.x * ll.y + x.x * ll.x + z.x * ll.z, y.y * ll.y + x.y * ll.x + z.y * ll.z,
+                       y.z * ll.y + x.z * ll.x + z.z * ll.z};
     const f32 n = 1.0f / std::sqrt((w.y * w.y + w.x * w.x) + w.z * w.z);
     c.look.direction({w.x * n, w.y * n, w.z * n});
     c.look.exact = true;

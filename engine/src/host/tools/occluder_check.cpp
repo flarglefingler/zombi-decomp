@@ -171,7 +171,8 @@ void checkSector(Reader& r, Tally& t, int line) {
     ok = ok && groups.size() == wantGroups.size();
     for (size_t g = 0; ok && g < groups.size(); g++) {
         ok = groups[g].planes.size() * 4 == wantGroups[g].size();
-        for (size_t p = 0; ok && p < groups[g].planes.size(); p++) ok = sameBits(groups[g].planes[p].data(), &wantGroups[g][4 * p], 4);
+        for (size_t p = 0; ok && p < groups[g].planes.size(); p++)
+            ok = sameBits(groups[g].planes[p].data(), &wantGroups[g][4 * p], 4);
     }
     t.note(ok, "sector entry", line);
 }
@@ -255,8 +256,9 @@ int occluderCheck(const char* path) {
             groupsN++;
         }
     }
-    std::printf("occluders: %d cases (%d hulls, %d view matrices, %d sector entries, %d group tests), %d differ from the exe's\n",
-                t.cases, hulls, views, sectors, groupsN, t.bad);
+    std::printf(
+        "occluders: %d cases (%d hulls, %d view matrices, %d sector entries, %d group tests), %d differ from the exe's\n",
+        t.cases, hulls, views, sectors, groupsN, t.bad);
     return t.bad == 0 && t.cases > 0 ? 0 : 1;
 }
 

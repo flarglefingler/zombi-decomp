@@ -339,13 +339,18 @@ bool findIntersection(const Triangle& tri, Vec3 triVelocity, const Sphere& spher
         if (!inside[0]) {
             if (!inside[1]) {
                 if (!inside[2]) return false;
-                return findSphereVertexIntersection(v[1], sphere, sphVelocity, triVelocity, tFirst, tMax, quantity, points);
+                return findSphereVertexIntersection(v[1], sphere, sphVelocity, triVelocity, tFirst, tMax, quantity,
+                                                    points);
             }
-            if (!inside[2]) return findSphereVertexIntersection(v[0], sphere, sphVelocity, triVelocity, tFirst, tMax, quantity, points);
+            if (!inside[2])
+                return findSphereVertexIntersection(v[0], sphere, sphVelocity, triVelocity, tFirst, tMax, quantity,
+                                                    points);
             return edge(0);
         }
         if (!inside[1]) {
-            if (!inside[2]) return findSphereVertexIntersection(v[2], sphere, sphVelocity, triVelocity, tFirst, tMax, quantity, points);
+            if (!inside[2])
+                return findSphereVertexIntersection(v[2], sphere, sphVelocity, triVelocity, tFirst, tMax, quantity,
+                                                    points);
             return edge(1);
         }
         if (!inside[2]) return edge(2);
@@ -362,13 +367,18 @@ bool findIntersection(const Triangle& tri, Vec3 triVelocity, const Sphere& spher
     if (!inside[0]) {
         if (!inside[1]) {
             if (!inside[2]) return false;
-            return findTriSphereCoplanar(1, v, n, exn[1], e[1], sphere, triVelocity, sphVelocity, tFirst, tMax, quantity, points);
+            return findTriSphereCoplanar(1, v, n, exn[1], e[1], sphere, triVelocity, sphVelocity, tFirst, tMax,
+                                         quantity, points);
         }
-        if (!inside[2]) return findTriSphereCoplanar(0, v, n, exn[0], e[0], sphere, triVelocity, sphVelocity, tFirst, tMax, quantity, points);
+        if (!inside[2])
+            return findTriSphereCoplanar(0, v, n, exn[0], e[0], sphere, triVelocity, sphVelocity, tFirst, tMax,
+                                         quantity, points);
         return edge(0);
     }
     if (!inside[1]) {
-        if (!inside[2]) return findTriSphereCoplanar(2, v, n, exn[2], e[2], sphere, triVelocity, sphVelocity, tFirst, tMax, quantity, points);
+        if (!inside[2])
+            return findTriSphereCoplanar(2, v, n, exn[2], e[2], sphere, triVelocity, sphVelocity, tFirst, tMax,
+                                         quantity, points);
         return edge(1);
     }
     if (!inside[2]) return edge(2);

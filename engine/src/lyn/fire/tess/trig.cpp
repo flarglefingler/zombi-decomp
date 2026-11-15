@@ -76,7 +76,8 @@ i32 hypot16(i32 x, i32 y) {
     const i32 hi = i32(i16(u32(sum) >> 30));
     const u32 lo = (u32(sum) >> 14) & 0xFFFF;
     const i32 bh = i32(i16(b >> 16));
-    return i32((((b & 0xFFFF) * lo + 0x8000u) >> 16) + lo * u32(bh) + (b & 0xFFFF) * u32(hi) + u32(bh) * u32(hi) * 0x10000u);
+    return i32((((b & 0xFFFF) * lo + 0x8000u) >> 16) + lo * u32(bh) + (b & 0xFFFF) * u32(hi) +
+               u32(bh) * u32(hi) * 0x10000u);
 }
 
 i32 atan16(i32 y, i32 x) {
@@ -108,7 +109,8 @@ i32 atan16(i32 y, i32 x) {
             const u32 poly = u32(p + 0x10000);
             const u32 pl = poly & 0xFFFF;
             const i32 ph = hi16(poly);
-            const u32 radians = ((pl * tl + 0x8000u) >> 16) + pl * u32(th) + tl * u32(ph) + u32(ph) * u32(th) * 0x10000u;
+            const u32 radians =
+                ((pl * tl + 0x8000u) >> 16) + pl * u32(th) + tl * u32(ph) + u32(ph) * u32(th) * 0x10000u;
             const u32 rl = radians & 0xFFFF;
             // x 180 / pi (0x394BB8 / 65536)
             angle = i32(((rl * 0x4BB8u + 0x8000u) >> 16) + u32(i32(i16(radians >> 16))) * 0x394BB8u + rl * 0x39u);

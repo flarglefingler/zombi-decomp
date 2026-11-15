@@ -92,14 +92,29 @@ void zd_BehaviourPunch::hitWindow() {
             return std::cos(av.angle) <= y * s.y + x * s.x + s.z * z;
         };
         switch (av.type) {
-            case 1: connects = near; break;
-            case 2: connects = inAngle(); break;
-            case 3: connects = near && inAngle(); break;
-            case 4: connects = !pa->avoidTake(); break;
-            case 5: connects = !pa->avoidTake() && inAngle(); break;
-            case 6: connects = !pa->avoidTake() && near; break;
-            case 7: connects = !pa->avoidTake() && inAngle() && near; break;
-            default: break;
+            case 1:
+                connects = near;
+                break;
+            case 2:
+                connects = inAngle();
+                break;
+            case 3:
+                connects = near && inAngle();
+                break;
+            case 4:
+                connects = !pa->avoidTake();
+                break;
+            case 5:
+                connects = !pa->avoidTake() && inAngle();
+                break;
+            case 6:
+                connects = !pa->avoidTake() && near;
+                break;
+            case 7:
+                connects = !pa->avoidTake() && inAngle() && near;
+                break;
+            default:
+                break;
         }
         connects = connects && bunny->lineOfSight(*pa, 3.1415927f);  // 0x10258600(π)
         if (connects && pa->health() <= damage_) {

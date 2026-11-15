@@ -29,8 +29,7 @@
 
 namespace rabbids {
 
-BunnyActor::BunnyActor(const reflx::View& values)
-    : ActorDetector(values.base("rabbids::ActorDetector"), kClassName) {
+BunnyActor::BunnyActor(const reflx::View& values) : ActorDetector(values.base("rabbids::ActorDetector"), kClassName) {
     Tuning t(values, kClassName);
     speedCategoryInit_ = t.i("m_SpeedCategory");
     startProbaFull_ = t.f("m_StartProbaIfAutoInjectorFull");
@@ -80,12 +79,14 @@ BunnyActor::BunnyActor(const reflx::View& values)
     for (size_t i = 0; i < 3; i++) {
         const reflx::View r = values.element("m_RageSettings", i);
         rageSettings_[i] = {r.f32Field("m_Radius").value_or(0.0f), r.f32Field("m_TimeToEnrage").value_or(0.0f),
-                            r.f32Field("m_TimeToCoolDown").value_or(0.0f), r.f32Field("m_HeadshotsToEnrage").value_or(0.0f),
+                            r.f32Field("m_TimeToCoolDown").value_or(0.0f),
+                            r.f32Field("m_HeadshotsToEnrage").value_or(0.0f),
                             r.f32Field("m_MissedGrabsToEnrage").value_or(0.0f)};
     }
-    avoidGrab_ = {t.i("m_AvoidGrabType"), t.f("m_AvoidDistanceMin"), t.f("m_AvoidAngleMin"), t.f("m_AvoidHeightMin_Grab"),
-                  t.f("m_AvoidIsPossibleTime"), t.f("m_StartQTETime"), t.b("m_DebugPrepareGrab")};
-    avoidPunch_ = {t.i("m_AvoidPunchType"), t.f("m_AvoidDistanceMin_Punch"), t.f("m_AvoidAngleMin_Punch"),
+    avoidGrab_ = {t.i("m_AvoidGrabType"),       t.f("m_AvoidDistanceMin"),    t.f("m_AvoidAngleMin"),
+                  t.f("m_AvoidHeightMin_Grab"), t.f("m_AvoidIsPossibleTime"), t.f("m_StartQTETime"),
+                  t.b("m_DebugPrepareGrab")};
+    avoidPunch_ = {t.i("m_AvoidPunchType"),       t.f("m_AvoidDistanceMin_Punch"),    t.f("m_AvoidAngleMin_Punch"),
                    t.f("m_AvoidHeightMin_Punch"), t.f("m_AvoidIsPossibleTime_Punch"), t.f("m_StartQTETime_Punch"),
                    t.b("m_DebugPreparePunch")};
     prepareGrabCoolDown_ = t.f("m_PrepareGrabCoolDownTime");
@@ -723,8 +724,8 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
     if (virucidePolicy_ == 1) {
         virucide_ = true;
         zd_ScannerLog(8, object, 1);  // (tools)
-    }
-    else if (virucidePolicy_ == 2) virucide_ = false;
+    } else if (virucidePolicy_ == 2)
+        virucide_ = false;
     if (screamerSpawned_)
         if (BaseEnemy_Puppet* p = body()) {
             p->effects().screamerAuraStart();

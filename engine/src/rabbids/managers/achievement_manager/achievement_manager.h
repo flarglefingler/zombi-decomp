@@ -24,7 +24,10 @@ public:
     void restore(u32 saved);                // 0x101BE4F0 -> 0x102B1610
 
 private:
-    struct Object { bool active = false; u32 key = 0; };
+    struct Object {
+        bool active = false;
+        u32 key = 0;
+    };
     struct Entry {
         bool active = false;
         u32 name = 0;

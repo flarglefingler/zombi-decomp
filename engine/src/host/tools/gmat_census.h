@@ -23,7 +23,7 @@ namespace tools {
 // ids only) and the MOTION shapes (what a physics ray reports: a mesh shape's triangle, another
 // shape's own id; counted again for those the player's ground ray, mask 0x801, can meet) whose
 // game material is one of `ids`, per object, with their totals
-void gmatCensus(const big::Library& library, const cob::World& world, const std::vector<k3d::SceneMotionObject>& objects,
-                const std::vector<u32>& ids);
+void gmatCensus(const big::Library& library, const cob::World& world,
+                const std::vector<k3d::SceneMotionObject>& objects, const std::vector<u32>& ids);
 
 }  // namespace tools

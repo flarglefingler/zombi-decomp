@@ -36,13 +36,20 @@ std::string fixed2(f32 v) {
 // 0x10234380: a page's template, its frame of the movie
 const char* templateName(i32 id) {
     switch (id) {
-        case 0: return "guidpage_base";
-        case 1: return "guidpage_mappingleft";
-        case 2: return "guidpage_mappingright";
-        case 3: return "guidpage_postit_1";
-        case 4: return "guidpage_postit_2";
-        case 5: return "guidpage_postit_3";
-        default: return "";
+        case 0:
+            return "guidpage_base";
+        case 1:
+            return "guidpage_mappingleft";
+        case 2:
+            return "guidpage_mappingright";
+        case 3:
+            return "guidpage_postit_1";
+        case 4:
+            return "guidpage_postit_2";
+        case 5:
+            return "guidpage_postit_3";
+        default:
+            return "";
     }
 }
 
@@ -167,7 +174,8 @@ void APPGameManual::activeSet(bool on) {
     lastStick_ = {};
     if (c) c->menuStick(&lastStick_);
     for (size_t i = 0; i < entries_.size(); i++)
-        if (entries_[i].firstPage != -1) entries_[i].element->framePlaySet(i == 0 ? 2 : 1, false);  // (inline 0x10096440)
+        if (entries_[i].firstPage != -1)
+            entries_[i].element->framePlaySet(i == 0 ? 2 : 1, false);  // (inline 0x10096440)
     pageCount_ -= 3;  // (the start, the first blank and the end)
 }
 

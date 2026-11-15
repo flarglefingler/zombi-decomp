@@ -334,22 +334,26 @@ void DoorBlocker::useEnd(bool succeeded) {
     if (!succeeded) return;
     onSet(!on_);  // 0x1016DE80
     switch (lockType_) {
-    case 3: case 7: case 8: case 9: case 10: {
-        Door* d = door_ ? instanceOf<Door>(door_) : nullptr;  // 0x100A6800 on +0x3D8
-        if (!d) return;
-        d->padlocksSet(on_);  // 0x1016E020
-        if (!on_) {
-            d->lockOpen(user_);  // 0x10156000(+0x3DC, 0, 1, 0)
-            user_ = nullptr;
+        case 3:
+        case 7:
+        case 8:
+        case 9:
+        case 10: {
+            Door* d = door_ ? instanceOf<Door>(door_) : nullptr;  // 0x100A6800 on +0x3D8
+            if (!d) return;
+            d->padlocksSet(on_);  // 0x1016E020
+            if (!on_) {
+                d->lockOpen(user_);  // 0x10156000(+0x3DC, 0, 1, 0)
+                user_ = nullptr;
+            }
+            if (lockType_ == 7 || lockType_ == 9) d->locksOff();  // 0x10155F40
+            return;
         }
-        if (lockType_ == 7 || lockType_ == 9) d->locksOff();  // 0x10155F40
-        return;
-    }
-    case 4:
-        if (Door* d = door_ ? instanceOf<Door>(door_) : nullptr) d->barricadesSet(on_);  // 0x1016DF50
-        return;
-    default:
-        return;
+        case 4:
+            if (Door* d = door_ ? instanceOf<Door>(door_) : nullptr) d->barricadesSet(on_);  // 0x1016DF50
+            return;
+        default:
+            return;
     }
 }
 
@@ -363,9 +367,12 @@ void DoorBlocker::update(f32 dt) {
         callback_->update(dt);  // cb vt+0x48 (0x1015D790)
         if (placePending_ && enable_ == 1) {
             placePending_ = false;
-            if (lockType_ == 5) commodePlace();
-            else if (lockType_ == 4) barricadePlace();
-            else visualPlace();  // (the others: nothing without a visual object)
+            if (lockType_ == 5)
+                commodePlace();
+            else if (lockType_ == 4)
+                barricadePlace();
+            else
+                visualPlace();  // (the others: nothing without a visual object)
         }
         // The GamePad application's second flag (+0x3E0): cleared (the callback's +0xAC cleared with
         // it is a word nothing reads, T158). The GamePad's application the use went through (0x102AABF0): 0xE
@@ -421,7 +428,8 @@ void DoorBlocker::update(f32 dt) {
                         // (0x101E0520, 0x101D8200 on the GamePad's application 0x12): the failure's
                         // text rank 0x4C from now on
                         if (lockType_ == 8 || (lockType_ == 7 && ScannerPickable::cardCode(inventoryItem_)))
-                            if (APPAim* aim = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr;
+                            if (APPAim* aim =
+                                    drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr;
                                 aim && aim->hackingDevice())
                                 textFailUnlock_.txdRank = 0x4C;
                         failShow(true);
@@ -449,67 +457,87 @@ void DoorBlocker::activation() {
     used_ = true;               // (u16 +0x3E1 = 1)
     f3E2_ = false;
     switch (lockType_) {
-    case 3:
-    case 9: {
-        DRCManager* drc = DRCManager::instance();
-        const AppInventory* inv = drc ? drc->inventory() : nullptr;
-        f3E3_ = false;
-        succeeded_ = false;
-        const bool available = lockType_ == 3 ? inv && inv->countOf(0x1F8) > 0 : on_;
-        if (available && drc) {
-            f3E3_ = true;
-            const i32 type = lockType_ == 3 ? 17 : 29;
-            drc->applicationOpen(type);
-            if (DRCApplication* app = drc->applicationAt(type)) {
-                app->resultPointerSet(&succeeded_);
-                app->doneClear();
-                app->closedPointerSet(&appClosed_);
-                if (lockType_ == 3) app->zd_FieldC0Set(pickingTemplate_);
-                else if (auto* keypad = dynamic_cast<APPDigicode*>(app)) keypad->codeSet(digicodeUnlockNumber_);
-            }
-        }
-        break;
-    }
-    case 7: {
-        f3E3_ = true;
-        Door* d = door();  // 0x100A6800 on +0x3D8
-        const DRCManager* drc = DRCManager::instance();
-        if (AppInventory* inv = drc ? drc->inventory() : nullptr; inv && 0 < inv->countOf(inventoryItem_)) {
-            succeeded_ = true;
-            inv->itemRemove(inventoryItem_);  // 0x101F94C0
-        }
-        // The door's 0x1016D2B0: item 0x14 accepted, 0x15 refused (0x1003A180 on its helper)
-        if (d) d->sounds().playItem(succeeded_ ? 0x14 : 0x15, false, nullptr, 0, false, i64(0xFFFFFFFFu));
-        break;
-    }
-    case 4: {
-        callback_->cancelledSet(false);  // cb+0xA3
-        const DRCManager* drc = DRCManager::instance();
-        AppInventory* inv = drc ? drc->inventory() : nullptr;  // 0x102AABF0(0xC)
-        if (!on_) {
-            // Nailing: (the AI director's statistic 0x102E1280(0x18): [I] not mirrored) a plank taken
-            // (0x101F4450(0x207, 1)), the planks shown (0x1016CE60), succeeded, the generic action
-            // 0x10000 (the interaction's end), the door's zombie damage cleared (D+0x644) and its
-            // sound 0x1E (GPE_Door_BarricadeOn_Gen, 0x1016D290)
-            if (inv) inv->take(0x207, 1);
-            barricadeShow();
-            succeeded_ = true;
+        case 3:
+        case 9: {
+            DRCManager* drc = DRCManager::instance();
+            const AppInventory* inv = drc ? drc->inventory() : nullptr;
             f3E3_ = false;
-            callback_->genericActionSet(0x10000);
-            if (Door* d = door()) {
-                d->damageSet(0.0f);
-                d->sounds().playItem(0x1E, false, nullptr, 0, false, i64(0xFFFFFFFFu));
-            }
-        } else if (!inv || inv->countOf(0x1FF) < 1) {
-            // Removing without the hammer any more (0x1016D540): the use cancelled
-            callback_->cancelledSet(true);
-            used_ = false;
             succeeded_ = false;
-            f3E3_ = false;
-        } else {
-            // Removing: the mashing application asked (0x102AC4B0(0x1E, 1)), its result into the
-            // lock's succeeded (+0xB8 = +0x3D5, 0x101CF340), not done (+0xD0's 1), its second flag
-            // the lock's +0x3E0 (+0xBC, 0x101CF320), opened in mode 4 on the door (0x102ACA00)
+            const bool available = lockType_ == 3 ? inv && inv->countOf(0x1F8) > 0 : on_;
+            if (available && drc) {
+                f3E3_ = true;
+                const i32 type = lockType_ == 3 ? 17 : 29;
+                drc->applicationOpen(type);
+                if (DRCApplication* app = drc->applicationAt(type)) {
+                    app->resultPointerSet(&succeeded_);
+                    app->doneClear();
+                    app->closedPointerSet(&appClosed_);
+                    if (lockType_ == 3)
+                        app->zd_FieldC0Set(pickingTemplate_);
+                    else if (auto* keypad = dynamic_cast<APPDigicode*>(app))
+                        keypad->codeSet(digicodeUnlockNumber_);
+                }
+            }
+            break;
+        }
+        case 7: {
+            f3E3_ = true;
+            Door* d = door();  // 0x100A6800 on +0x3D8
+            const DRCManager* drc = DRCManager::instance();
+            if (AppInventory* inv = drc ? drc->inventory() : nullptr; inv && 0 < inv->countOf(inventoryItem_)) {
+                succeeded_ = true;
+                inv->itemRemove(inventoryItem_);  // 0x101F94C0
+            }
+            // The door's 0x1016D2B0: item 0x14 accepted, 0x15 refused (0x1003A180 on its helper)
+            if (d) d->sounds().playItem(succeeded_ ? 0x14 : 0x15, false, nullptr, 0, false, i64(0xFFFFFFFFu));
+            break;
+        }
+        case 4: {
+            callback_->cancelledSet(false);  // cb+0xA3
+            const DRCManager* drc = DRCManager::instance();
+            AppInventory* inv = drc ? drc->inventory() : nullptr;  // 0x102AABF0(0xC)
+            if (!on_) {
+                // Nailing: (the AI director's statistic 0x102E1280(0x18): [I] not mirrored) a plank taken
+                // (0x101F4450(0x207, 1)), the planks shown (0x1016CE60), succeeded, the generic action
+                // 0x10000 (the interaction's end), the door's zombie damage cleared (D+0x644) and its
+                // sound 0x1E (GPE_Door_BarricadeOn_Gen, 0x1016D290)
+                if (inv) inv->take(0x207, 1);
+                barricadeShow();
+                succeeded_ = true;
+                f3E3_ = false;
+                callback_->genericActionSet(0x10000);
+                if (Door* d = door()) {
+                    d->damageSet(0.0f);
+                    d->sounds().playItem(0x1E, false, nullptr, 0, false, i64(0xFFFFFFFFu));
+                }
+            } else if (!inv || inv->countOf(0x1FF) < 1) {
+                // Removing without the hammer any more (0x1016D540): the use cancelled
+                callback_->cancelledSet(true);
+                used_ = false;
+                succeeded_ = false;
+                f3E3_ = false;
+            } else {
+                // Removing: the mashing application asked (0x102AC4B0(0x1E, 1)), its result into the
+                // lock's succeeded (+0xB8 = +0x3D5, 0x101CF340), not done (+0xD0's 1), its second flag
+                // the lock's +0x3E0 (+0xBC, 0x101CF320), opened in mode 4 on the door (0x102ACA00)
+                f3E3_ = true;
+                succeeded_ = false;
+                if (DRCManager* m = DRCManager::instance()) {
+                    m->applicationOpen(DRCManager::kMashingApplication);
+                    if (DRCApplication* app = m->applicationAt(DRCManager::kMashingApplication)) {
+                        app->resultPointerSet(&succeeded_);
+                        app->doneClear();
+                        app->closedPointerSet(&appClosed_);
+                    }
+                    m->mashingOpen(4, door_);
+                }
+            }
+            break;
+        }
+        case 6:
+            // A bar: the mashing application asked (0x102AC4B0(0x1E, 1)), its result into the lock's
+            // succeeded (+0xB8 = +0x3D5, 0x101CF340), not done (+0xD0's 1), its second flag the lock's
+            // +0x3E0 (+0xBC, 0x101CF320), opened in mode 5 on the door (0x102ACA00)
             f3E3_ = true;
             succeeded_ = false;
             if (DRCManager* m = DRCManager::instance()) {
@@ -519,58 +547,40 @@ void DoorBlocker::activation() {
                     app->doneClear();
                     app->closedPointerSet(&appClosed_);
                 }
-                m->mashingOpen(4, door_);
+                m->mashingOpen(5, door_);
             }
-        }
-        break;
-    }
-    case 6:
-        // A bar: the mashing application asked (0x102AC4B0(0x1E, 1)), its result into the lock's
-        // succeeded (+0xB8 = +0x3D5, 0x101CF340), not done (+0xD0's 1), its second flag the lock's
-        // +0x3E0 (+0xBC, 0x101CF320), opened in mode 5 on the door (0x102ACA00)
-        f3E3_ = true;
-        succeeded_ = false;
-        if (DRCManager* m = DRCManager::instance()) {
-            m->applicationOpen(DRCManager::kMashingApplication);
-            if (DRCApplication* app = m->applicationAt(DRCManager::kMashingApplication)) {
-                app->resultPointerSet(&succeeded_);
-                app->doneClear();
-                app->closedPointerSet(&appClosed_);
+            break;
+        case 8:
+            // A card lock: no application (+0x3E3 = 0); a locked one fails (+0x3D5 = 0), so its use only
+            // ever shows m_Text_FailUnlock and the door's sound 10 (the update, 0x1016CC78)
+            f3E3_ = false;
+            if (on_) succeeded_ = false;
+            break;
+        case 10: {
+            // A DRC hack, used with E: no application (+0x3E3 = 0), a use to finish (+0x3E1). It succeeds
+            // only once the door's scanner pickable is analysed (0x1001B0F0, 0x101E0570) and the Prepper's
+            // test (m_PrepperHack_trigTest, else the door's gate 0x10152680) passes; otherwise the update
+            // shows m_Text_FailUnlock and plays the door's sound 10
+            f3E3_ = false;
+            used_ = true;
+            const ScannerPickable* pickable = door_ ? instanceOf<ScannerPickable>(door_) : nullptr;
+            if (pickable && pickable->analysed()) {
+                if (!prepperHackTrigTest_.hasMethod()) {
+                    const Door* d = door();
+                    if (d && d->hackGateOk()) succeeded_ = true;
+                } else if (prepperHackTrigTest_.run() != 0) {
+                    succeeded_ = true;
+                }
             }
-            m->mashingOpen(5, door_);
+            break;
         }
-        break;
-    case 8:
-        // A card lock: no application (+0x3E3 = 0); a locked one fails (+0x3D5 = 0), so its use only
-        // ever shows m_Text_FailUnlock and the door's sound 10 (the update, 0x1016CC78)
-        f3E3_ = false;
-        if (on_) succeeded_ = false;
-        break;
-    case 10: {
-        // A DRC hack, used with E: no application (+0x3E3 = 0), a use to finish (+0x3E1). It succeeds
-        // only once the door's scanner pickable is analysed (0x1001B0F0, 0x101E0570) and the Prepper's
-        // test (m_PrepperHack_trigTest, else the door's gate 0x10152680) passes; otherwise the update
-        // shows m_Text_FailUnlock and plays the door's sound 10
-        f3E3_ = false;
-        used_ = true;
-        const ScannerPickable* pickable = door_ ? instanceOf<ScannerPickable>(door_) : nullptr;
-        if (pickable && pickable->analysed()) {
-            if (!prepperHackTrigTest_.hasMethod()) {
-                const Door* d = door();
-                if (d && d->hackGateOk()) succeeded_ = true;
-            } else if (prepperHackTrigTest_.run() != 0) {
-                succeeded_ = true;
-            }
-        }
-        break;
-    }
-    case 0:
-    case 5:
-        succeeded_ = true;  // (the switch's default)
-        f3E3_ = true;
-        break;
-    default:
-        break;  // (the default of 0x1016D960 is the cases 0 and 5 above; 1 and 2 are the Wii U's)
+        case 0:
+        case 5:
+            succeeded_ = true;  // (the switch's default)
+            f3E3_ = true;
+            break;
+        default:
+            break;  // (the default of 0x1016D960 is the cases 0 and 5 above; 1 and 2 are the Wii U's)
     }
     callback_->promptShow(false);  // cb vt+0x58(0)
 }

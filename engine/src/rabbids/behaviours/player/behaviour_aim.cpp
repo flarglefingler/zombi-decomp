@@ -48,7 +48,8 @@ void zd_BehaviourAim::enter(bool resumed) {
         mode_ = 2;
     }
     blend_ = 0.0f;
-    if (const zd_WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand()); m && p) p->actions().speedSet(a, m->aimOut);
+    if (const zd_WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand()); m && p)
+        p->actions().speedSet(a, m->aimOut);
 }
 
 i32 zd_BehaviourAim::update(f32 dt, bool abort) {
@@ -81,9 +82,8 @@ i32 zd_BehaviourAim::update(f32 dt, bool abort) {
     if (Weapon_Entity* w = pa->weaponInHand(); w && w->drcHaveAimApplication()) {
         DRCManager* drc = DRCManager::instance();
         const PlayerManager* in = pa->manager();
-        if (drc && drc->applicationAt(DRCManager::kSniper) &&
-            drc->current() != DRCManager::kSniper && in && in->held(action::Scope) &&
-            !pa->isRunning(0x22) && !(pa->zoomCurve() && pa->zoomDone() < 1.0f)) {
+        if (drc && drc->applicationAt(DRCManager::kSniper) && drc->current() != DRCManager::kSniper && in &&
+            in->held(action::Scope) && !pa->isRunning(0x22) && !(pa->zoomCurve() && pa->zoomDone() < 1.0f)) {
             w->scopeSet(true);  // 0x100552C0
             drc->sniperOpen();
             hud_ = false;
@@ -129,7 +129,8 @@ i32 zd_BehaviourAim::stop(i32 reason) {
             if (Puppet* first = p->puppetOfKind(0); first && first->category(5)) first->categorySet(0);
             if (p->gait() == 2) pa->setGait(0);
             p->playAction(kAimToNeutre, true, false, 0);
-            if (const zd_WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand())) p->actions().speedSet(kAimToNeutre, m->aimIn);
+            if (const zd_WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand()))
+                p->actions().speedSet(kAimToNeutre, m->aimIn);
         }
     }
     return reason == kAborted ? kFailed : reason;

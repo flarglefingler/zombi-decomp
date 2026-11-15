@@ -42,11 +42,14 @@ const GpuMesh* Renderer::Impl::uploadSkinnedMesh(u32 key, const k3d::RenderMesh&
     auto [it, inserted] = skinnedMeshes.try_emplace(key);
     GpuMesh& gm = it->second;
     if (inserted) {
-        gm.vertices = [device newBufferWithBytes:rm.vertices.data() length:rm.vertices.size() * sizeof(k3d::Vertex)
+        gm.vertices = [device newBufferWithBytes:rm.vertices.data()
+                                          length:rm.vertices.size() * sizeof(k3d::Vertex)
                                          options:MTLResourceStorageModeShared];
-        gm.indices = [device newBufferWithBytes:rm.indices.data() length:rm.indices.size() * sizeof(u32)
+        gm.indices = [device newBufferWithBytes:rm.indices.data()
+                                         length:rm.indices.size() * sizeof(u32)
                                         options:MTLResourceStorageModeShared];
-        gm.blend = [device newBufferWithBytes:rm.blend.data() length:rm.blend.size() * sizeof(k3d::BlendVertex)
+        gm.blend = [device newBufferWithBytes:rm.blend.data()
+                                       length:rm.blend.size() * sizeof(k3d::BlendVertex)
                                       options:MTLResourceStorageModeShared];
         gm.parts = rm.parts;
     }
@@ -76,7 +79,8 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
     static std::unordered_map<u64, bool> logged;  // what isn't drawn yet, once per material layer
     for (const k3d::VisualItem& it : visualItems) {
         const k3d::VisualInstance& vi = *it.vi;
-        const auto meshStart = profileVisuals ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+        const auto meshStart =
+            profileVisuals ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
         auto mesh = vi.visualKey ? assets->mesh(vi.visualKey) : nullptr;
         logSlow("mesh", vi.visualKey, meshStart);
         if (!mesh) continue;
@@ -87,7 +91,8 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         const bool skinned = it.skinned && !mesh->skinned.vertices.empty();
         const k3d::RenderMesh& rm = skinned ? mesh->skinned : mesh->render;
         if (rm.vertices.empty()) continue;
-        const auto uploadStart = profileVisuals ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+        const auto uploadStart =
+            profileVisuals ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
         const GpuMesh* gm = skinned ? uploadSkinnedMesh(vi.visualKey, rm) : &uploadMesh(vi.visualKey, *mesh);
         logSlow("upload", vi.visualKey, uploadStart);
 
@@ -118,7 +123,8 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         const k3d::RenderMesh::Volume& vol = it.volume;
         // ([I] A mesh without a stored volume, none of the first-person parts, takes its vertices'
         // bounds.)
-        const bool stored = vol.sphere ? vol.radius > 0.0f : (vol.half.x > 0.0f || vol.half.y > 0.0f || vol.half.z > 0.0f);
+        const bool stored =
+            vol.sphere ? vol.radius > 0.0f : (vol.half.x > 0.0f || vol.half.y > 0.0f || vol.half.z > 0.0f);
         const core::Vec3 r3{vol.radius, vol.radius, vol.radius};
         const core::Vec3 lo = !stored ? rm.boundsMin : vol.sphere ? vol.center - r3 : vol.center - vol.half;
         const core::Vec3 hi = !stored ? rm.boundsMax : vol.sphere ? vol.center + r3 : vol.center + vol.half;
@@ -210,16 +216,16 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 levels = 0;
                 for (u32 l : lod->levels) levels += l != 0;
             }
-            LOG_INFO("item %s (%s, draw mask %08X, G-buffer stencil 0x%02X): %s level 0 of %d drawn (%s), %s; volume %s, "
-                     "centre %.3f %.3f %.3f radius %.3f",
-                     library->nameOf(it.objectKey).c_str(), library->nameOf(vi.visualKey).c_str(), it.drawMask,
-                     gbufferStencilOf(it.drawMask),
-                     lod ? "LOD set," : "mesh,", levels, lod ? "the first level only, T21" : "one level",
-                     skinned ? "skinned" : "rigid",
-                     !stored ? "the vertices' bounds"
-                     : it.volumeBone ? core::format("in bone %08X's space (0x63EDD0)", it.volumeBone).c_str()
-                                     : "the visual's own",
-                     center.x, center.y, center.z, radius);
+            LOG_INFO(
+                "item %s (%s, draw mask %08X, G-buffer stencil 0x%02X): %s level 0 of %d drawn (%s), %s; volume %s, "
+                "centre %.3f %.3f %.3f radius %.3f",
+                library->nameOf(it.objectKey).c_str(), library->nameOf(vi.visualKey).c_str(), it.drawMask,
+                gbufferStencilOf(it.drawMask), lod ? "LOD set," : "mesh,", levels,
+                lod ? "the first level only, T21" : "one level", skinned ? "skinned" : "rigid",
+                !stored         ? "the vertices' bounds"
+                : it.volumeBone ? core::format("in bone %08X's space (0x63EDD0)", it.volumeBone).c_str()
+                                : "the visual's own",
+                center.x, center.y, center.z, radius);
         }
         for (size_t p = 0; p < gm->parts.size(); p++) {
             const k3d::MeshPart& part = gm->parts[p];
@@ -263,14 +269,16 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                     if (ml.isClass("Refraction")) continue;
                     // A Projector layer draws only with a projection (its pass mask, 0x4FE890: none
                     // without, unless FORCE_PROJECTION, which the loader clears)
-                    if (ml.isClass("Projector") && !l.projector && !(ml.projector.flags & k3d::ProjectorFlags::kForce)) continue;
+                    if (ml.isClass("Projector") && !l.projector && !(ml.projector.flags & k3d::ProjectorFlags::kForce))
+                        continue;
                     drawn.push_back({l.mtaKey, int(l.index), &l});
                     if (firstLayerOnly) break;
                 }
             } else {
                 for (int layer : drawnLayers(mtaKey, *assets)) drawn.push_back({mtaKey, layer, nullptr});
                 for (int layer : castShadowOnlyLayers(mtaKey, *assets)) drawn.push_back({mtaKey, layer, nullptr, true});
-                for (int layer : postProcessMaskLayers(mtaKey, *assets)) drawn.push_back({mtaKey, layer, nullptr, false, true});
+                for (int layer : postProcessMaskLayers(mtaKey, *assets))
+                    drawn.push_back({mtaKey, layer, nullptr, false, true});
             }
             // Each part of the depth batch casts once (its layers share the draw), as the scene's
             // (scene.mm, addInstance): together they are the batch's merged range, which the game
@@ -278,10 +286,12 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
             bool batchQueued = false;
             for (const Drawn& dl : drawn) {
                 const int layer = dl.layer;
-                const auto materialStart = profileVisuals ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+                const auto materialStart =
+                    profileVisuals ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
                 const GpuMaterial* mat = gpuMaterial(dl.mtaKey, layer, *assets);
                 logSlow("material", dl.mtaKey, materialStart);
-                DrawItem item{gm, &part, mat, lightmap ? lightmap : white, du, center, radius, it.objectKey, dl.mtaKey, layer};
+                DrawItem item{gm,           &part,     mat,  lightmap ? lightmap : white, du, center, radius,
+                              it.objectKey, dl.mtaKey, layer};
                 std::copy(lms.rnm, lms.rnm + 2, item.lightmapRnm);
                 item.matAnim = dl.anim;
                 item.precompGroup = precompGroup;
@@ -298,7 +308,8 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 // matrix, a box's world box when the volume is a box (0x4CF280, vt+0x38): the visual's, or the
                 // box moved into a bone's space (0x63EDD0); a sphere volume keeps the sphere path
                 item.boxVolume = stored ? !vol.sphere : true;
-                if (item.boxVolume) volumeWorldBox(cullMatrix, stored ? vol : boundsVolume, item.boundsMin, item.boundsMax);
+                if (item.boxVolume)
+                    volumeWorldBox(cullMatrix, stored ? vol : boundsVolume, item.boundsMin, item.boundsMax);
                 item.palette = palette;
                 item.paletteBytes = paletteBytes;
                 item.maxZ = maxZ;
@@ -334,7 +345,8 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                     } else if (mta && mta->castsSpotShadow() && !mat->sfx && !mat->smog && !mat->decal && !mat->sky) {
                         item.spotShadow = 2;
                         (mat->shadowMask ? itemShadowMasked : itemShadowSolid).push_back(item);
-                        shadowRoute = mat->shadowMask ? "shadow: its material, through its mask" : "shadow: its material, solid";
+                        shadowRoute =
+                            mat->shadowMask ? "shadow: its material, through its mask" : "shadow: its material, solid";
                     } else if (mta && mta->castsSpotShadow()) {
                         // [I] A SplashRabbids layer whose material casts (the scene's go through
                         // tech_ZOnly or the mask, scene.mm): none of the run-time objects' does
@@ -382,8 +394,11 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                     // [I] A run-time item's refracting SplashRabbids, smog or sky layer isn't drawn
                     // (no run-time object's material has one)
                     LOG_WARN("renderer: %s, layer %d of %s: a run-time item's %s layer isn't drawn yet",
-                             assets->library().nameOf(it.objectKey).c_str(), layer, assets->library().nameOf(dl.mtaKey).c_str(),
-                             mat->sfx ? "refracting SplashRabbids" : mat->sky ? "sky" : "smog");
+                             assets->library().nameOf(it.objectKey).c_str(), layer,
+                             assets->library().nameOf(dl.mtaKey).c_str(),
+                             mat->sfx   ? "refracting SplashRabbids"
+                             : mat->sky ? "sky"
+                                        : "smog");
                 }
             }
         }
@@ -408,13 +423,15 @@ void Renderer::Impl::logItemDraw(const DrawItem& d, const char* pass, const Frus
     LOG_INFO("item %s part %td %s layer %d (%s): %s; sectors [%s], centre %.3f %.3f %.3f radius %.3f",
              library ? library->nameOf(d.objectKey).c_str() : "?", d.part - d.mesh->parts.data(),
              library ? library->nameOf(d.mtaKey).c_str() : "?", d.layer, pass,
-             !reached ? "culled: no sector reached" : !accepted ? "culled: outside the sectors' volumes"
-                                                    : !inFrustum ? "culled: outside the frustum" : "drawn",
+             !reached     ? "culled: no sector reached"
+             : !accepted  ? "culled: outside the sectors' volumes"
+             : !inFrustum ? "culled: outside the frustum"
+                          : "drawn",
              s.c_str(), d.center.x, d.center.y, d.center.z, d.radius);
 }
 
-void Renderer::Impl::drawVisualItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats, bool bindTextures,
-                                    u32 w, u32 h, u32 y0) {
+void Renderer::Impl::drawVisualItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats,
+                                    bool bindTextures, u32 w, u32 h, u32 y0) {
     if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, double(y0), double(w), double(h), 0, double(d.maxZ)}];
     if (d.palette) {
         EncoderState& state = EncoderState::of(enc);

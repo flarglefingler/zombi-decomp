@@ -22,8 +22,16 @@ struct zd_BehaviourRecord {
     // failed, 0x40 aborted), 0x100 asked to stop (its update gets abort), 0x200 killed, 0x400
     // resumed, 0x800 resumable.
     enum : u32 {
-        kPending = 1, kRunning = 2, kEnded = 4, kSucceeded = 0x10, kFailed = 0x20, kAborted = 0x40,
-        kStopRequested = 0x100, kKill = 0x200, kResumed = 0x400, kResumable = 0x800,
+        kPending = 1,
+        kRunning = 2,
+        kEnded = 4,
+        kSucceeded = 0x10,
+        kFailed = 0x20,
+        kAborted = 0x40,
+        kStopRequested = 0x100,
+        kKill = 0x200,
+        kResumed = 0x400,
+        kResumable = 0x800,
     };
     std::unique_ptr<zd_Behaviour> behaviour;  // +0
     u32 flags = 0;                            // +4
@@ -61,7 +69,8 @@ public:
     // 0x1025D6A0: ended, and not aborted to resume
     bool endedForGood() const {
         if (!ended()) return false;
-        return (record_->flags & 0x70u) != zd_BehaviourRecord::kAborted || (record_->flags & zd_BehaviourRecord::kResumable) == 0;
+        return (record_->flags & 0x70u) != zd_BehaviourRecord::kAborted ||
+               (record_->flags & zd_BehaviourRecord::kResumable) == 0;
     }
 
 private:

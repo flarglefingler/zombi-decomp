@@ -178,8 +178,9 @@ size_t EnemyInWave::pointCount() const { return filterType_ == 2 ? scriptedPoint
 
 zd_OBJ* EnemyInWave::point(size_t i) const {
     if (filterType_ == 2)
-        return i < scriptedPoints_.size() && scriptedPoints_[i] ? g_AIFunctionTable->SCR_ObjRefResolve(scriptedPoints_[i])
-                                                               : nullptr;
+        return i < scriptedPoints_.size() && scriptedPoints_[i]
+                   ? g_AIFunctionTable->SCR_ObjRefResolve(scriptedPoints_[i])
+                   : nullptr;
     return i < points_.size() && points_[i] ? g_AIFunctionTable->OBJ_IsLoaded(points_[i]) : nullptr;
 }
 

@@ -29,8 +29,10 @@ bool AppInventory::take(i32 type, i32 n) {
     if (questItem(type)) {
         const DRCManager* drc = DRCManager::instance();
         if (APPQuestItems* q = drc ? drc->questItems() : nullptr) {
-            if (type == 0x1FB) q->countTake(0x1FB, n);  // 0x102AAF70 -> 0x10210A60
-            else q->remove(type);                       // 0x10210F00
+            if (type == 0x1FB)
+                q->countTake(0x1FB, n);  // 0x102AAF70 -> 0x10210A60
+            else
+                q->remove(type);                       // 0x10210F00
         }
         return true;
     }

@@ -80,8 +80,8 @@ int motionIgnoreCensus(const big::Library& lib) {
             if (any) filesWith++;
         }
     }
-    std::printf("%zu .mtn files, %zu with a body of the .mtn flag 0x800 (wrapper flag 0x2000), %zu such bodies\n", filesAll,
-                filesWith, reached.size());
+    std::printf("%zu .mtn files, %zu with a body of the .mtn flag 0x800 (wrapper flag 0x2000), %zu such bodies\n",
+                filesAll, filesWith, reached.size());
     for (const auto& [name, n] : asks) std::printf("  %-28s %zu\n", name.c_str(), n);
     for (const auto& [kind, set] : files) {
         std::printf("files with %s bodies of the flag: %zu\n", kind.c_str(), set.size());

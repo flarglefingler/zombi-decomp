@@ -72,7 +72,8 @@ struct BoxSide {
         if (local.x < 0.0f) feature = 0x100;
         if (local.z < 0.0f) feature |= 0x1;
         if (local.y < 0.0f) feature |= 0x10;
-        const V4 corner{feature & 0xF00 ? -he.x : he.x, feature & 0xF0 ? -he.y : he.y, feature & 0xF ? -he.z : he.z, 0.0f};
+        const V4 corner{feature & 0xF00 ? -he.x : he.x, feature & 0xF0 ? -he.y : he.y, feature & 0xF ? -he.z : he.z,
+                        0.0f};
         return {feature, frame.apply(corner)};
     }
 };

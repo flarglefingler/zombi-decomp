@@ -43,7 +43,8 @@ Vec3 divPerAxis(Vec3 a, Vec3 k) {
 
 void warnLocalFrame() {
     static bool once = false;
-    if (!once) LOG_WARN("DYN flag 2 (integrate in the object's frame) isn't implemented; integrating in the world frame");
+    if (!once)
+        LOG_WARN("DYN flag 2 (integrate in the object's frame) isn't implemented; integrating in the world frame");
     once = true;
 }
 
@@ -157,23 +158,24 @@ Dyn Dyn::load(const res::Resource& resource) {
         z.type = Zdm::Type(r.readU8());
         z.flags = r.readU8();
         switch (z.type) {
-        case Zdm::Sphere:  // 0x548850
-            z.radius = r.readF32();
-            z.center = vec3();
-            r.skip(4);
-            break;
-        case Zdm::Box:  // 0x548740
-            z.min = vec3();
-            z.max = vec3();
-            z.center = vec3();
-            r.skip(4);
-            break;
-        case Zdm::Ellipsoid:  // 0x7B8E60
-            z.radii = vec3();
-            z.center = vec3();
-            z.ellipsoidFlags = r.readU32();
-            break;
-        default: throw core::LoadError(core::format(".dyn: shape type %u", unsigned(z.type)));
+            case Zdm::Sphere:  // 0x548850
+                z.radius = r.readF32();
+                z.center = vec3();
+                r.skip(4);
+                break;
+            case Zdm::Box:  // 0x548740
+                z.min = vec3();
+                z.max = vec3();
+                z.center = vec3();
+                r.skip(4);
+                break;
+            case Zdm::Ellipsoid:  // 0x7B8E60
+                z.radii = vec3();
+                z.center = vec3();
+                z.ellipsoidFlags = r.readU32();
+                break;
+            default:
+                throw core::LoadError(core::format(".dyn: shape type %u", unsigned(z.type)));
         }
         d.zdms_.push_back(z);
     }
@@ -339,8 +341,7 @@ void Dyn::apply(f32 dt, core::Mat4& ownerMatrix, const cob::World* world, Object
             v0 = speed_;
             updateLinearSpeedAfterCollision(*rep);
             if (controlZ_ && 0 < speed_.z && vzBefore < speed_.z && (rep->flags & kWall)) speed_.z = vzBefore;
-            if (stopOnReverse &&
-                (speed_.x * lastDisp.x + speed_.y * lastDisp.y) + speed_.z * lastDisp.z <= 0) {
+            if (stopOnReverse && (speed_.x * lastDisp.x + speed_.y * lastDisp.y) + speed_.z * lastDisp.z <= 0) {
                 speed_ = {0, 0, 0};
                 break;
             }
@@ -637,7 +638,7 @@ void Dyn::collideOctreeLeaf(u32 j, u16 node, u32& colFlags) {
             }
             const u32 bit = base + t;
             if (visited_[bit >> 5] & (1u << (bit & 31))) continue;  // 0x7BE220
-            visited_[bit >> 5] |= 1u << (bit & 31);                 // 0x7BA600
+            visited_[bit >> 5] |= 1u << (bit & 31);  // 0x7BA600
             testAndCollideTriangle(j, e, t, lo, hi, colFlags);
         }
     }
@@ -666,14 +667,16 @@ void Dyn::testAndCollideTriangle(u32 j, u32 e, u32 t, Vec3 lo, Vec3 hi, u32& col
     if (!(lo.y <= maxOf(a.y, b.y, c.y)) || !(minOf(a.y, b.y, c.y) <= hi.y)) return;
     if (!(lo.z <= maxOf(a.z, b.z, c.z)) || !(minOf(a.z, b.z, c.z) <= hi.z)) return;
     switch (zdms_[j].type) {
-    case Zdm::Sphere: collideSphereTriangle(j, e, t, n, colFlags); break;
-    default: {
-        // Boxes (0x7BB9F0) and ellipsoids (0x7BD2D0): no shipped .dyn uses them
-        static bool once = false;
-        if (!once) LOG_WARN("DYN box and ellipsoid shapes aren't implemented");
-        once = true;
-        break;
-    }
+        case Zdm::Sphere:
+            collideSphereTriangle(j, e, t, n, colFlags);
+            break;
+        default: {
+            // Boxes (0x7BB9F0) and ellipsoids (0x7BD2D0): no shipped .dyn uses them
+            static bool once = false;
+            if (!once) LOG_WARN("DYN box and ellipsoid shapes aren't implemented");
+            once = true;
+            break;
+        }
     }
 }
 
@@ -744,8 +747,8 @@ void Dyn::collideSphereTriangle(u32 j, u32 e, u32 t, Vec3 faceNormal, u32& colFl
 
 // 0x7BBF60 b_ComputeReport: the report in world space, ground or wall, the max-step test, and the
 // object's transform at the contact.
-bool Dyn::buildReport(Report& rep, u32 j, Vec3 contactPoint, Vec3& newCenter, Vec3 faceNormal, u32 t, u32 e, f32 distance,
-                      u32& local) {
+bool Dyn::buildReport(Report& rep, u32 j, Vec3 contactPoint, Vec3& newCenter, Vec3 faceNormal, u32 t, u32 e,
+                      f32 distance, u32& local) {
     const Sweep& s = sweep_;
     const cob::Instance& inst = *s.cob;
     rep = Report{};

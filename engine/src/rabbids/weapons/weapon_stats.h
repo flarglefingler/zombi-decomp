@@ -45,7 +45,9 @@ struct zd_WeaponStats {
     // (0x10054F80) changes none of the values the texts read
     void perkSet(u32 perk, bool on);
     // 0x100545C0: the weapon can have the perk (its m_<perk>_CanHave); any other index true
-    bool canHave(u32 perk) const { return perk < WeaponPerkForUpdagrade::kPerks ? perks.perks[perk].canHave != 0 : true; }
+    bool canHave(u32 perk) const {
+        return perk < WeaponPerkForUpdagrade::kPerks ? perks.perks[perk].canHave != 0 : true;
+    }
 
     std::string firePowerText() const;    // 0x10054750
     std::string firingSpeedText() const;  // 0x10054950

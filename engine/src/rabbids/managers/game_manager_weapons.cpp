@@ -14,7 +14,8 @@ void GameManager::weaponsRead(const reflx::View& values) {
     // six rabbids::s_XP_WeaponProficiencyTweaksByLevel of 0x74 bytes: m_ProficiencyItems, then
     // m_ModifiersByLevel, five rabbids::s_XP_WeaponModifiers), m_XP_VersusWeaponLevel (+0x3E4)
     for (size_t c = 0; c < xpWeaponsPerLevel_.size(); c++)
-        if (std::optional<u32> k = values.keyElement("m_XP_WeaponsPerLevel", c); k && *k) xpWeaponsPerLevel_[c] = curveGet(*k);
+        if (std::optional<u32> k = values.keyElement("m_XP_WeaponsPerLevel", c); k && *k)
+            xpWeaponsPerLevel_[c] = curveGet(*k);
     for (size_t c = 0; c < xpWeaponsModifierPerLevel_.size(); c++) {
         const reflx::View e = values.element("m_XP_WeaponsModifierPerLevel", c);
         WeaponTweaks& w = xpWeaponsModifierPerLevel_[c];

@@ -36,8 +36,8 @@ bool AppMountedWeapon::cameraOriginBlocked() const {
     bool blocked = false;
     if (result && result->zd_CountGet()) {
         zd_OBJ* hit = result->zd_HitGet(0)->zd_ObjectGet();
-        Puppet* puppet = player_->actor && player_->actor->puppet() ?
-            player_->actor->puppet()->puppetOfKind(0) : nullptr;
+        Puppet* puppet =
+            player_->actor && player_->actor->puppet() ? player_->actor->puppet()->puppetOfKind(0) : nullptr;
         blocked = hit && hit != (puppet ? puppet->object : nullptr);
     }
     if (result) physics.zd_ResultRelease(result);
@@ -63,8 +63,8 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
         idle_ = true;
     }
     Inventory* inventory = player_->actor ? player_->actor->inventory() : nullptr;
-    if (controller_->held(20) && !reloading_ && weapon_->ammunition_ < weapon_->magazineSize_ &&
-        inventory && inventory->has(110)) {
+    if (controller_->held(20) && !reloading_ && weapon_->ammunition_ < weapon_->magazineSize_ && inventory &&
+        inventory->has(110)) {
         firingStop();
         firing_ = idle_ = false;
         reload_ = true;
@@ -92,7 +92,8 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
 
         // Projectile_Base vt+0x78 (0x10045B30): only an original template can create a shot.
         zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(weapon_->projectileKey_);
-        zd_OBJ* projectileObject = model && !ai.OBJ_IsDuplicated(model) ? ai.OBJ_DuplicatePosSet(model, &origin) : nullptr;
+        zd_OBJ* projectileObject =
+            model && !ai.OBJ_IsDuplicated(model) ? ai.OBJ_DuplicatePosSet(model, &origin) : nullptr;
         if (projectileObject) {
             projectileObject->zd_ControlApplySet(true);
             projectileObject->zd_ControlRenderSet(true);

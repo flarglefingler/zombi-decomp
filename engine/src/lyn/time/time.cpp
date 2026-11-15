@@ -9,7 +9,7 @@ namespace {
 f32 g_dt = 0;       // DAT_00D93A64
 f32 g_clock = 0;    // DAT_00D93A58
 bool g_first = true;
-}
+}  // namespace
 
 void frame(f32 dt) {
     g_dt = dt;

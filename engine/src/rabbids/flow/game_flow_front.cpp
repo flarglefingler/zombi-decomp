@@ -29,8 +29,8 @@ void zd_GameFlow::startScreenEnter() {
     if (g_FIRe_FIRe_Interface) {
         const PlayerManager* pm = PlayerManager::instance();
         const u32 bank = pm ? pm->localizationMenuBank() : 0;
-        const std::string prompt = StringStruct::textOf(bank ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr,
-                                                        5, 0x9D, 0);
+        const std::string prompt =
+            StringStruct::textOf(bank ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr, 5, 0x9D, 0);
         const char* args[3] = {"1", "0", prompt.c_str()};
         g_FIRe_FIRe_Interface->zd_EventCall(8, "displayStartScreenEvent", 3, args);
         g_FIRe_FIRe_Interface->zd_EventCall(7, "displayStartScreenEvent", 3, args);

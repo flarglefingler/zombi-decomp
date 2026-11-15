@@ -51,7 +51,8 @@ WorldBox coneBox(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle) {
     axis = core::normalize(axis);
     const f32 r1 = length * std::sin(angle), d1 = length * std::cos(angle);
     const f32 r2 = angle <= 1e-7f ? 0.0f : r1 - (length - d1) / std::tan(angle);
-    const core::Vec3 span{std::sqrt(std::max(0.0f, 1.0f - axis.x * axis.x)), std::sqrt(std::max(0.0f, 1.0f - axis.y * axis.y)),
+    const core::Vec3 span{std::sqrt(std::max(0.0f, 1.0f - axis.x * axis.x)),
+                          std::sqrt(std::max(0.0f, 1.0f - axis.y * axis.y)),
                           std::sqrt(std::max(0.0f, 1.0f - axis.z * axis.z))};
     core::Vec3 lo = apex, hi = apex;
     const std::pair<f32, f32> discs[2] = {{d1, r1}, {length, r2}};
@@ -64,12 +65,14 @@ WorldBox coneBox(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle) {
 }
 
 core::Vec3 volumeCenter(const ObjectVolume& v, const core::Mat4& m) {
-    if (v.kind == ObjectVolume::Kind::Cone) return core::Vec3{m.m[12], m.m[13], m.m[14]} + core::Vec3{m.m[4], m.m[5], m.m[6]} * (v.far * 0.5f);
+    if (v.kind == ObjectVolume::Kind::Cone)
+        return core::Vec3{m.m[12], m.m[13], m.m[14]} + core::Vec3{m.m[4], m.m[5], m.m[6]} * (v.far * 0.5f);
     return m.transformPoint(v.center);
 }
 
 WorldBox worldBox(const ObjectVolume& v, const core::Mat4& m) {
-    if (v.kind == ObjectVolume::Kind::Cone) return coneBox({m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]}, v.far, v.angle);
+    if (v.kind == ObjectVolume::Kind::Cone)
+        return coneBox({m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]}, v.far, v.angle);
     const core::Vec3 c = m.transformPoint(v.center);
     if (v.kind == ObjectVolume::Kind::Sphere) return {c, {v.half.x, v.half.x, v.half.x}, v.half.x};
     const core::Vec3 h = v.half;
@@ -175,7 +178,8 @@ ObjectVolume objectVolume(Assets& assets, const obj::Object& o, bool prepared) {
             // (ZD_NO_PARTICLE_VOLUMES=1: every system as made, as the engine placed them before 2026-11-13)
             static const bool asMade = std::getenv("ZD_NO_PARTICLE_VOLUMES") != nullptr;
             if (auto data = assets.particleVolume(ref.key))
-                volume.add(!asMade && prepared && (data->modifierFlags & 1) ? vfx::boxVolume(data->box) : vfx::initialVolume());
+                volume.add(!asMade && prepared && (data->modifierFlags & 1) ? vfx::boxVolume(data->box)
+                                                                            : vfx::initialVolume());
         }
     }
     return volume;
@@ -192,8 +196,8 @@ SectorPlacement placeObject(const SectorSystem& sectors, const ObjectVolume& vol
     p.box = p.hasVolume ? worldBox(volume, world) : WorldBox{};
     p.byCenter = p.hasVolume && (controlFlags & obj::kControlSectoByCenter);
     if (p.byCenter) p.point = volumeCenter(volume, world);
-    p.sectors = sectors.objectSectors(sectoMask, exceptions, p.hasVolume && !p.byCenter ? &p.box : nullptr, p.infinite, p.point,
-                                      &p.outside);
+    p.sectors = sectors.objectSectors(sectoMask, exceptions, p.hasVolume && !p.byCenter ? &p.box : nullptr, p.infinite,
+                                      p.point, &p.outside);
     return p;
 }
 

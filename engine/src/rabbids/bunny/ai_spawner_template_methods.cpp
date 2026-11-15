@@ -160,8 +160,7 @@ i32 changePerception(ai::Model* instance, const reflx::zd_MethodParams* p) {
 i32 statusGet(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // Test_SpawnerTemplateStatusGet (0x1023C540 -> 0x1023D8F0) {m_Value}; the SCR stock's word 0
     AI_Spawner_Template* s = spawner(instance);
-    if (const auto stock = methodStock(p); !stock.empty())
-        return s && s->statusIs(i32(stockWord(stock, 0))) ? 1 : 0;
+    if (const auto stock = methodStock(p); !stock.empty()) return s && s->statusIs(i32(stockWord(stock, 0))) ? 1 : 0;
     const reflx::View* v = methodParams(p);
     return s && v && s->statusIs(v->i32Field("m_Value").value_or(0)) ? 1 : 0;
 }

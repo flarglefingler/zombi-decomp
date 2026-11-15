@@ -22,24 +22,30 @@ namespace app {
 class MouseLog {
 public:
     static bool enabled() {
-        static const bool on = [] { const char* v = std::getenv("ZD_MOUSE_LOG"); return v && *v && *v != '0'; }();
+        static const bool on = [] {
+            const char* v = std::getenv("ZD_MOUSE_LOG");
+            return v && *v && *v != '0';
+        }();
         return on;
     }
 
     // Once a frame in play, after the game's frame
     void frame(u32 number, const zd_DrcInfo& d, bool leftDown) {
         if (!enabled() || !d.present) return;
-        const bool freesMouse = d.current >= 0 && d.current != 7 && d.current != 11 && d.current != 0x12 && d.current != 0x13;
-        if (!started_ || d.current != last_.current || d.mouseHeld != last_.mouseHeld || d.zonesUsed != last_.zonesUsed ||
-            d.actionSet != last_.actionSet || leftDown != leftDown_)
-            std::fprintf(stderr,
-                         "mouse-log %u game: application %d held %d action-set %d touch %X down %d zones %u/128 button %d\n",
-                         number, d.current, int(d.mouseHeld), d.actionSet, d.touchFlags, int(d.touchDown), d.zonesUsed,
-                         int(leftDown));
+        const bool freesMouse =
+            d.current >= 0 && d.current != 7 && d.current != 11 && d.current != 0x12 && d.current != 0x13;
+        if (!started_ || d.current != last_.current || d.mouseHeld != last_.mouseHeld ||
+            d.zonesUsed != last_.zonesUsed || d.actionSet != last_.actionSet || leftDown != leftDown_)
+            std::fprintf(
+                stderr,
+                "mouse-log %u game: application %d held %d action-set %d touch %X down %d zones %u/128 button %d\n",
+                number, d.current, int(d.mouseHeld), d.actionSet, d.touchFlags, int(d.touchDown), d.zonesUsed,
+                int(leftDown));
         started_ = true;
 
         if (d.zonesUsed >= 120) {
-            if (!zonesFull_) stuck(number, "touch zones almost all taken: the UIs that need one stop answering the mouse");
+            if (!zonesFull_)
+                stuck(number, "touch zones almost all taken: the UIs that need one stop answering the mouse");
             zonesFull_ = true;
         } else if (d.zonesUsed < 100) {
             zonesFull_ = false;
@@ -66,7 +72,9 @@ public:
     }
 
 private:
-    static void stuck(u32 number, const char* why) { std::fprintf(stderr, "mouse-log %u game: STUCK: %s\n", number, why); }
+    static void stuck(u32 number, const char* why) {
+        std::fprintf(stderr, "mouse-log %u game: STUCK: %s\n", number, why);
+    }
 
     zd_DrcInfo last_;
     bool started_ = false, leftDown_ = false, zonesFull_ = false;

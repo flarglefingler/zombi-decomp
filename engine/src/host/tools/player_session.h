@@ -102,7 +102,9 @@ public:
     // renderer, its sound world), after the swap; the previous scenes and collisions are kept for the
     // session's life (the host's views and the destroyed objects' links point into them until the
     // frame's end)
-    void setLevelChanged(std::function<void(const k3d::Scene&, cob::World&)> changed) { levelChanged_ = std::move(changed); }
+    void setLevelChanged(std::function<void(const k3d::Scene&, cob::World&)> changed) {
+        levelChanged_ = std::move(changed);
+    }
     // Live renderer cache preparation while the loading screen is still active. Return true when
     // all assets are ready; headless tools leave this unset.
     void setLevelPrepared(std::function<bool(const k3d::Scene&, u64)> prepare) { levelPrepared_ = std::move(prepare); }
@@ -133,7 +135,9 @@ public:
     void runToPlay(f32 dt, const std::function<void(u32)>& onFrame = {});
     // How many frames the start ran
     u32 startFrames() const { return startFrames_; }
-    void setPadRumbleOutput(std::function<void(i32, u16, u16, u32)> output) { pads_.zd_RumbleOutputSet(std::move(output)); }
+    void setPadRumbleOutput(std::function<void(i32, u16, u16, u32)> output) {
+        pads_.zd_RumbleOutputSet(std::move(output));
+    }
     // The gamecode put the cursor at the window's centre (the player controller's 0x10004500, while
     // the keyboard input's +0x428 holds the mouse) since the last call
     bool cursorCentredTake() { return pads_.zd_CursorCentredTake(); }
@@ -292,7 +296,8 @@ public:
     // (wor::Objects::levelObject: a door lock's commode). `zones`: the level's objects with a zone
     // and no gamecode instance (k3d::Scene::zoneObjects), which startSession takes in after them
     // (wor::Objects::loadLevelZones: the zombies' crawl zones).
-    void setLevelObjects(const std::vector<k3d::SceneAiObject>* objects, const std::vector<k3d::SceneAiObject>* placed = nullptr,
+    void setLevelObjects(const std::vector<k3d::SceneAiObject>* objects,
+                         const std::vector<k3d::SceneAiObject>* placed = nullptr,
                          const std::vector<k3d::SceneAiObject>* zones = nullptr,
                          const std::vector<k3d::SceneAiObject>* events = nullptr) {
         levelObjects_ = objects;
@@ -344,7 +349,8 @@ public:
     LootRows loots() const {
         LootRows r;
         r.loots.resize(4096);
-        r.loots.resize(size_t(tools_->zd_LootsGet(r.loots.data(), i32(r.loots.size()), &r.looting, &r.count, r.entries)));
+        r.loots.resize(
+            size_t(tools_->zd_LootsGet(r.loots.data(), i32(r.loots.size()), &r.looting, &r.count, r.entries)));
         return r;
     }
     // The pickups, for ZOMBI --headless --pickups.
@@ -381,8 +387,7 @@ public:
         for (const auto& object : objects_.all()) {
             if (object->destroyed) continue;
             zd_ZombieState state;
-            if (tools_->zd_ZombieInspect(object.get(), &state) && state.health <= 0)
-                out.push_back(state);
+            if (tools_->zd_ZombieInspect(object.get(), &state) && state.health <= 0) out.push_back(state);
         }
         return out;
     }
@@ -393,9 +398,13 @@ public:
     }
     bool held(u32 action) const { return tools_->zd_ActionHeld(action); }
     // ZOMBI --headless --paf: a paf sent to the player (abi/tools.h)
-    void playerPaf(u32 type, f32 damage, i32 f2C = 0, f32 fromDegrees = NAN) { tools_->zd_PlayerPafSend(type, damage, f2C, fromDegrees); }
+    void playerPaf(u32 type, f32 damage, i32 f2C = 0, f32 fromDegrees = NAN) {
+        tools_->zd_PlayerPafSend(type, damage, f2C, fromDegrees);
+    }
     // ZOMBI --headless --zpaf: a paf from the player to the nearest zombie (abi/tools.h)
-    bool zombiePaf(u32 type, f32 damage, i32 weaponType, i32 part) { return tools_->zd_ZombiePafSend(type, damage, weaponType, part); }
+    bool zombiePaf(u32 type, f32 damage, i32 weaponType, i32 part) {
+        return tools_->zd_ZombiePafSend(type, damage, weaponType, part);
+    }
     // ZOMBI --headless --zreset: the nearest zombie's reset, its special flags before and after in `text` (abi/tools.h)
     bool zombieReset(char* text, i32 size) { return tools_->zd_ZombieReset(text, size); }
     // ZOMBI --headless --loot-callbacks / --gamertag (abi/tools.h)
@@ -419,7 +428,9 @@ public:
     // switch (docs/deviations.md 7); how many were applied.
     int spawnerApply(const big::Library& library, const std::string& name);
     // ZOMBI --headless --mission: a mission exec (abi/tools.h zd_MissionAct, a test switch)
-    bool missionAct(i32 action, i32 mission, i32 objective) { return tools_->zd_MissionAct(action, mission, objective); }
+    bool missionAct(i32 action, i32 mission, i32 objective) {
+        return tools_->zd_MissionAct(action, mission, objective);
+    }
     bool mountedWeapon(zd_OBJ* object, zd_MountedWeaponState* out) const {
         return tools_->zd_MountedWeaponGet(object, out);
     }
@@ -427,7 +438,9 @@ public:
     bool ladder(zd_OBJ* object, zd_LadderState* out) const { return tools_->zd_LadderGet(object, out); }
     bool c4(zd_OBJ* object, zd_C4State* out) const { return tools_->zd_C4Get(object, out); }
     bool mine(zd_OBJ* object, zd_MineState* out) const { return tools_->zd_MineGet(object, out); }
-    bool destructible(zd_OBJ* object, zd_DestructibleState* out) const { return tools_->zd_DestructibleGet(object, out); }
+    bool destructible(zd_OBJ* object, zd_DestructibleState* out) const {
+        return tools_->zd_DestructibleGet(object, out);
+    }
     bool explosion(zd_OBJ* object, zd_ExplosionState* out) const { return tools_->zd_ExplosionGet(object, out); }
     zd_WeatherInfo weather() const { return tools_->zd_WeatherGet(); }
     bool weatherSet(i32 target) { return tools_->zd_WeatherSet(target); }
@@ -436,8 +449,8 @@ public:
         entries.resize(4096);
         areas.resize(256);
         i32 scanned = 0;
-        const i32 n = tools_->zd_RessourcesGet(entries.data(), i32(entries.size()), areas.data(), i32(areas.size()), &scanned, &dealt,
-                                               &place);
+        const i32 n = tools_->zd_RessourcesGet(entries.data(), i32(entries.size()), areas.data(), i32(areas.size()),
+                                               &scanned, &dealt, &place);
         entries.resize(size_t(n < 0 ? 0 : n));
         areas.resize(size_t(scanned));
         return n >= 0;
@@ -505,7 +518,9 @@ public:
     // ZOMBI --headless --matanim, ZOMBI --play-matanim: a material animation channel switched on a
     // target's visuals (0 the nearest zombie, 1 the weapon in use; abi/tools.h), and the clock,
     // threshold and opacity of its first level that's on. A test switch (docs/deviations.md 7).
-    i32 matAnimChannelSet(i32 target, i32 channel, bool on) { return tools_->zd_MatAnimChannelSet(target, channel, on); }
+    i32 matAnimChannelSet(i32 target, i32 channel, bool on) {
+        return tools_->zd_MatAnimChannelSet(target, channel, on);
+    }
     bool matAnimChannelGet(f32 out[3]) const { return tools_->zd_MatAnimChannelGet(out); }
     // The effects' events since the last call (ZOMBI --headless --gore)
     std::vector<zd_GoreEvent> goreEvents() const {
@@ -545,7 +560,9 @@ public:
     // (the render's step, 0x4C1050 -> 0x62A9A0), the renderer draws fireDrawn(0)'s (0x62A6D0).
     // Null when FireGlobalMng.fir can't be loaded.
     fire::Manager* fire() { return fire_.get(); }
-    std::vector<fire::Player*> fireDrawn(i16 display) { return fire_ ? fire_->drawn(display) : std::vector<fire::Player*>{}; }
+    std::vector<fire::Player*> fireDrawn(i16 display) {
+        return fire_ ? fire_->drawn(display) : std::vector<fire::Player*>{};
+    }
     bool quitRequested() const { return displays_.quitRequested(); }
     void displayModesSet(std::vector<std::pair<u32, u32>> modes) { displays_.zd_ModesSet(std::move(modes)); }
     bool displayPresentationTake(u32& w, u32& h, bool& fullscreen, bool& vsync) {
@@ -634,12 +651,10 @@ private:
     // the members of the prefab groups they carry after them): the gamecode objects (`ai`), the
     // zones (`zones`), the events (`events`) and the props (`props`, setLevelMotion's); with `added`,
     // only those of these worlds
-    static std::vector<LevelTake> levelTakes(const std::vector<k3d::SceneAiObject>& placed,
-                                             const std::vector<k3d::SceneAiObject>* ai,
-                                             const std::vector<k3d::SceneAiObject>* zones,
-                                             const std::vector<k3d::SceneAiObject>* events,
-                                             const std::vector<k3d::SceneAiObject>& props,
-                                             const std::unordered_set<u32>* added);
+    static std::vector<LevelTake>
+    levelTakes(const std::vector<k3d::SceneAiObject>& placed, const std::vector<k3d::SceneAiObject>* ai,
+               const std::vector<k3d::SceneAiObject>* zones, const std::vector<k3d::SceneAiObject>* events,
+               const std::vector<k3d::SceneAiObject>& props, const std::unordered_set<u32>* added);
     // One taken in (wor::Objects::loadLevel and its kin), counted by its kind in `counts`
     size_t levelTake(const LevelTake& take, size_t counts[4]);
     struct PendingSwap {

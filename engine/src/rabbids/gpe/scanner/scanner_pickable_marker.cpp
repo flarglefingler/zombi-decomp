@@ -119,9 +119,15 @@ bool ScannerPickable::worldMarkerDraw() {
                 colour = kOrange;
             } else {
                 switch (type_) {
-                    case 0xC: case 0xD: case 0xB: case 0x4B: case 0x4D: case 0x4E:
+                    case 0xC:
+                    case 0xD:
+                    case 0xB:
+                    case 0x4B:
+                    case 0x4D:
+                    case 0x4E:
                         return false;  // no glyph: the hubs, the loot containers, the messages
-                    case 0x4C: case 0x21:
+                    case 0x4C:
+                    case 0x21:
                         colour = kGreen;
                         break;
                     case 0x50:

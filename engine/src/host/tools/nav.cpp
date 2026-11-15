@@ -122,9 +122,10 @@ void printPoint(const pilot::Vec4& p) { std::printf("(%.4f, %.4f, %.4f)", p.x, p
 int main(int argc, char** argv) {
     core::installFatalHandler();
     if (argc < 2) {
-        std::fprintf(stderr,
-                     "usage: zd_nav <Data dir> [--wog <state>] [world keys] [--path x,y,z:x,y,z]... [--layer L] "
-                     "[--radius R] [--no-partial] [--project x,y,z]... [--meshes] [--check] [--tris] [--nmob-delay-check]\n");
+        std::fprintf(
+            stderr,
+            "usage: zd_nav <Data dir> [--wog <state>] [world keys] [--path x,y,z:x,y,z]... [--layer L] "
+            "[--radius R] [--no-partial] [--project x,y,z]... [--meshes] [--check] [--tris] [--nmob-delay-check]\n");
         return 2;
     }
     if (argc == 3 && std::string(argv[2]) == "--nmob-delay-check") return tools::nmobCheck();
@@ -154,7 +155,8 @@ int main(int argc, char** argv) {
             const std::string v = value();
             const size_t colon = v.find(':');
             core::Vec3 from, to;
-            if (colon == std::string::npos || !parseVec3(v.substr(0, colon), &from) || !parseVec3(v.substr(colon + 1), &to)) {
+            if (colon == std::string::npos || !parseVec3(v.substr(0, colon), &from) ||
+                !parseVec3(v.substr(colon + 1), &to)) {
                 std::fprintf(stderr, "--path x,y,z:x,y,z\n");
                 return 2;
             }
@@ -329,8 +331,8 @@ int main(int argc, char** argv) {
             std::printf("sweep %d: %u -> %u code %d corridor %zu points %u length %.5f nodes %u\n", i, a, b, code,
                         impl->result().corridor.size(), path->zd_PointCountGet(), path->zd_LengthGet(), nodes);
         }
-        std::printf("sweep: %u complete (%.3f m), %u partial, %u none; at most %u nodes\n", found, total, partials, none,
-                    maxNodes);
+        std::printf("sweep: %u complete (%.3f m), %u partial, %u none; at most %u nodes\n", found, total, partials,
+                    none, maxNodes);
     }
     for (const core::Vec3& p : projections) {
         navigation::zd_ProjectionRequest req;

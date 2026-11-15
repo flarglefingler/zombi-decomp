@@ -6,7 +6,9 @@
 // 1/60 on the first frame: the caller's job for now), and the game clock (DAT_00D93A58), which
 // TIME_GetDT and TIME_Get read. (The namespace has an underscore because `time` is the C
 // library's function.)
-namespace scr { class Registry; }
+namespace scr {
+class Registry;
+}
 
 namespace time_ {
 

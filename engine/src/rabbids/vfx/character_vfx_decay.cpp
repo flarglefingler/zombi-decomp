@@ -41,9 +41,18 @@ void CharacterVFX::decayStart() {
         Puppet::effectDestroy(headshotFx_);
         Puppet::effectDestroy(bloodspurtFx_);
     }
-    if (halfHeadShown_) { halfHeadShown_ = false; Puppet::effectDestroy(halfHeadFx_); }
-    if (headSmashed_) { headSmashed_ = false; Puppet::effectDestroy(headSmashFx_); }
-    if (exploded_) { exploded_ = false; Puppet::effectDestroy(explodedFx_); }
+    if (halfHeadShown_) {
+        halfHeadShown_ = false;
+        Puppet::effectDestroy(halfHeadFx_);
+    }
+    if (headSmashed_) {
+        headSmashed_ = false;
+        Puppet::effectDestroy(headSmashFx_);
+    }
+    if (exploded_) {
+        exploded_ = false;
+        Puppet::effectDestroy(explodedFx_);
+    }
     jammerLookSet(false, true);
     ghostDestroy();
     puppet_->channelSet(0x3D, false, 0x30);
@@ -106,7 +115,8 @@ void CharacterVFX::decayUpdate() {
     decayAlign();
     if (!decaying_) return;
     const f32 opacity = puppet_->channelFloatGet(0xB, 0x1E);
-    if (decayFirstUpdate_) decayFirstUpdate_ = false;
+    if (decayFirstUpdate_)
+        decayFirstUpdate_ = false;
     else if (opacity == 1.0f) {
         puppet_->channelSet(0, false, 0x7F);
         decayHidden_ = true;

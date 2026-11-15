@@ -99,7 +99,8 @@ void MapOverwriter::zd_Init() {
     if (WeatherManager* weather = WeatherManager::instance()) weather->stateSet(weatherState_);
     g_mapType = mapType_;  // DAT_1035EC94
     zd_FlowEvent e{zd_FlowEvent::kNote};
-    std::snprintf(e.text, sizeof(e.text), "MapOverwriter: map %d (priority %d), map id %d", mapId_, priority_, flow->mapId());
+    std::snprintf(e.text, sizeof(e.text), "MapOverwriter: map %d (priority %d), map id %d", mapId_, priority_,
+                  flow->mapId());
     zd_FlowLogAdd(e);
 }
 

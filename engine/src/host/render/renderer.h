@@ -13,7 +13,7 @@
 namespace vfx {
 class ParticleWorld;
 struct ParticleItem;
-}
+}  // namespace vfx
 namespace cob {
 class World;
 }
@@ -27,7 +27,7 @@ namespace k3d {
 class EffectModifier;
 struct TextureProjector;
 class zd_SpritePackManager;
-}
+}  // namespace k3d
 
 // Renderer interface. The only backend is Metal (render/metal/renderer.mm and the files next to
 // it); Objective-C types cross this header as void* so engine code stays plain C++.
@@ -83,12 +83,12 @@ struct DebugSettings {
     // ZD_LOG_FLARE_VOLUMES: a flare its oriented volume and the world box decide differently
     bool logFlareVolumes = false;
     std::string logItems;        // ZD_LOG_ITEMS: "1" every run-time item, or those whose object's name contains it
-    f32 smogScale = 1;           // ZD_SMOG_SCALE: PS_Smog3D.f4_Params.y, which the game never sets (known-bugs.md #14)
-    u32 collision = 0;           // ZD_SHOW_COLLISION: the collision objects (setCollision's), 1 depth-tested, 2 through
-    bool navMesh = false;        // ZD_SHOW_NAVMESH=<layer> sets it and navLayer: the navmeshes (setNavMesh's)
+    f32 smogScale = 1;  // ZD_SMOG_SCALE: PS_Smog3D.f4_Params.y, which the game never sets (known-bugs.md #14)
+    u32 collision = 0;  // ZD_SHOW_COLLISION: the collision objects (setCollision's), 1 depth-tested, 2 through
+    bool navMesh = false;  // ZD_SHOW_NAVMESH=<layer> sets it and navLayer: the navmeshes (setNavMesh's)
     u32 navLayer = 0;
-    bool navDepthTest = true;    // ZD_NAVMESH_DEPTH=0 clears it: the navmesh through everything
-    bool profile = false;        // ZD_PROFILE: the passes' GPU times, a table every 120 frames
+    bool navDepthTest = true;  // ZD_NAVMESH_DEPTH=0 clears it: the navmesh through everything
+    bool profile = false;  // ZD_PROFILE: the passes' GPU times, a table every 120 frames
 };
 
 class Renderer {
@@ -228,7 +228,8 @@ public:
     // Renders one frame per camera, submitted back to back without waiting like the live window
     // (frames overlap on the GPU), and writes each as a PNG to paths[i].
     // beforeFrame(i), if set, runs before frame i is encoded (the viewer advances the game clocks there).
-    bool renderSequenceToPngs(const std::vector<Camera>& cameras, u32 width, u32 height, const std::vector<std::string>& paths,
+    bool renderSequenceToPngs(const std::vector<Camera>& cameras, u32 width, u32 height,
+                              const std::vector<std::string>& paths,
                               const std::function<void(size_t)>& beforeFrame = {});
 
     // Live window: after encode, copies the pass's colour attachment (the drawable, which must not
@@ -251,7 +252,8 @@ public:
     struct DrawCounters {
         u64 renderPasses = 0, computePasses = 0, blitPasses = 0;
         u64 draws = 0, triangles = 0, dispatches = 0;
-        u64 pipelineStates = 0, depthStencilStates = 0, textureBinds = 0, bufferBinds = 0, bytesBinds = 0, samplerBinds = 0;
+        u64 pipelineStates = 0, depthStencilStates = 0, textureBinds = 0, bufferBinds = 0, bytesBinds = 0,
+            samplerBinds = 0;
         u64 bufferCreates = 0, bufferCreateBytes = 0, textureCreates = 0;  // new Metal buffers and textures
         // sets of what the encoder already had in that slot (a state cache would skip them)
         u64 pipelineRedundant = 0, depthStencilRedundant = 0, textureRedundant = 0, bufferRedundant = 0;
@@ -265,16 +267,16 @@ public:
     // render targets one by one
     struct ResourceStats {
         u64 deviceAllocatedBytes = 0, deviceWorkingSetBytes = 0;
-        u64 textureCount = 0, textureBytes = 0;     // the game's textures (colour, raw, restored, sprites)
-        u64 meshCount = 0, meshBytes = 0;           // vertex, index and blend buffers
+        u64 textureCount = 0, textureBytes = 0;  // the game's textures (colour, raw, restored, sprites)
+        u64 meshCount = 0, meshBytes = 0;  // vertex, index and blend buffers
         u64 materialCount = 0, skinnedMeshCount = 0;
-        u64 targetBytes = 0;                        // all the render targets
+        u64 targetBytes = 0;  // all the render targets
         std::vector<std::pair<std::string, u64>> targets;  // each target's name and size
     };
     ResourceStats resourceStats() const;
 
     static constexpr u32 kColorFormat = 80;  // MTLPixelFormatBGRA8Unorm
-    static constexpr u32 kDepthFormat = 252; // MTLPixelFormatDepth32Float, for the renderer's own targets
+    static constexpr u32 kDepthFormat = 252;  // MTLPixelFormatDepth32Float, for the renderer's own targets
 
 private:
     struct Impl;

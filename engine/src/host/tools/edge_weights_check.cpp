@@ -44,10 +44,22 @@ Pose pose(const edge::JointPose& j) {
 Matrix matrixOf(const Pose& p) {
     const double n = std::sqrt(p.q[0] * p.q[0] + p.q[1] * p.q[1] + p.q[2] * p.q[2] + p.q[3] * p.q[3]);
     const double x = p.q[0] / n, y = p.q[1] / n, z = p.q[2] / n, w = p.q[3] / n;
-    const double m[16] = {p.s[0] * (1 - 2 * (y * y + z * z)), p.s[0] * 2 * (x * y + z * w), p.s[0] * 2 * (x * z - y * w), 0,
-                          p.s[1] * 2 * (x * y - z * w), p.s[1] * (1 - 2 * (x * x + z * z)), p.s[1] * 2 * (y * z + x * w), 0,
-                          p.s[2] * 2 * (x * z + y * w), p.s[2] * 2 * (y * z - x * w), p.s[2] * (1 - 2 * (x * x + y * y)), 0,
-                          p.t[0], p.t[1], p.t[2], 1};
+    const double m[16] = {p.s[0] * (1 - 2 * (y * y + z * z)),
+                          p.s[0] * 2 * (x * y + z * w),
+                          p.s[0] * 2 * (x * z - y * w),
+                          0,
+                          p.s[1] * 2 * (x * y - z * w),
+                          p.s[1] * (1 - 2 * (x * x + z * z)),
+                          p.s[1] * 2 * (y * z + x * w),
+                          0,
+                          p.s[2] * 2 * (x * z + y * w),
+                          p.s[2] * 2 * (y * z - x * w),
+                          p.s[2] * (1 - 2 * (x * x + y * y)),
+                          0,
+                          p.t[0],
+                          p.t[1],
+                          p.t[2],
+                          1};
     Matrix out;
     for (int i = 0; i < 16; i++) out[i] = float(m[i]);
     return out;
@@ -131,7 +143,8 @@ int edgeWeightsCheck(const big::Library& lib) {
             else if (weights[j] == 255)
                 worstFull = std::max(worstFull, distance(local[j], matrixOf(p)));
             else
-                worstPartial = std::max(worstPartial, distance(local[j], matrixOf(towards(p, bind, weights[j] / 255.0))));
+                worstPartial =
+                    std::max(worstPartial, distance(local[j], matrixOf(towards(p, bind, weights[j] / 255.0))));
         }
         std::printf("      alone: largest matrix difference %.2g (weight 0), %.2g (0xFF), %.2g (between)\n", worstZero,
                     worstFull, worstPartial);
@@ -147,7 +160,8 @@ int edgeWeightsCheck(const big::Library& lib) {
                                       {&weighted.animation(), weighted.animation().headerSize(), 0, time}};
         const edge::Branch branch{0, u16(edge::kLeaf | 0), u16(edge::kLeaf | 1), 0, alpha};
         std::vector<edge::Matrix> blended, owner, left;
-        edge::evaluate(std::span<const edge::Branch>(&branch, 1), leaves, edgeSkeleton, skeleton.parents(), blended, owner);
+        edge::evaluate(std::span<const edge::Branch>(&branch, 1), leaves, edgeSkeleton, skeleton.parents(), blended,
+                       owner);
         edge::evaluate({}, std::span<const edge::Leaf>(leaves, 1), edgeSkeleton, skeleton.parents(), left, owner);
         std::vector<edge::JointPose> a;
         plain.animation().evaluate(time, edgeSkeleton, a);
@@ -167,8 +181,9 @@ int edgeWeightsCheck(const big::Library& lib) {
             const int w = int(fw > 255 ? 255 : fw);
             const Pose pa = pose(a[j]), pb = pose(raw[j]);
             // The blended joint (the slerp is Edge's: the engine's own function), then towards the bind pose
-            const edge::Quat q = edge::slerp({float(pa.q[0]), float(pa.q[1]), float(pa.q[2]), float(pa.q[3])},
-                                             {float(pb.q[0]), float(pb.q[1]), float(pb.q[2]), float(pb.q[3])}, float(ap));
+            const edge::Quat q =
+                edge::slerp({float(pa.q[0]), float(pa.q[1]), float(pa.q[2]), float(pa.q[3])},
+                            {float(pb.q[0]), float(pb.q[1]), float(pb.q[2]), float(pb.q[3])}, float(ap));
             Pose p;
             p.q[0] = q.x, p.q[1] = q.y, p.q[2] = q.z, p.q[3] = q.w;
             for (int i = 0; i < 3; i++) {
@@ -182,9 +197,10 @@ int edgeWeightsCheck(const big::Library& lib) {
             worstBlend = std::max(worstBlend, distance(blended[j], matrixOf(p)));
             blends++;
         }
-        std::printf("      blended with an unweighted animation: %zu left only, %zu blends (%zu then towards the bind pose); "
-                    "largest difference %.2g, %.2g\n",
-                    leftOnly, blends, towardsBind, worstLeft, worstBlend);
+        std::printf(
+            "      blended with an unweighted animation: %zu left only, %zu blends (%zu then towards the bind pose); "
+            "largest difference %.2g, %.2g\n",
+            leftOnly, blends, towardsBind, worstLeft, worstBlend);
         expect(worstLeft < 1e-6, "blend: a joint the right weighs 0 on is the left's, exactly");
         expect(worstBlend < 5e-4, "blend: alpha rescaled by the weights, the new weight applied towards the bind pose");
         expect(towardsBind > 0, "blend: some joints end with a weight below 0xFF (partial weights survive a blend)");

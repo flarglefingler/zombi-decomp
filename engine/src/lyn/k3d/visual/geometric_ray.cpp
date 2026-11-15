@@ -265,9 +265,11 @@ void GeometricRay::walkNode(u32 index, Context& c) const {
 
     // the node's box: the octree's, by the quantised bytes
     const Vec3 lo = octree_.min, hi = octree_.max;
-    const Vec3 box0{(hi.x - lo.x) * f32(n.qmin[0]) * kNodeQuantum + lo.x, (hi.y - lo.y) * f32(n.qmin[1]) * kNodeQuantum + lo.y,
+    const Vec3 box0{(hi.x - lo.x) * f32(n.qmin[0]) * kNodeQuantum + lo.x,
+                    (hi.y - lo.y) * f32(n.qmin[1]) * kNodeQuantum + lo.y,
                     (hi.z - lo.z) * f32(n.qmin[2]) * kNodeQuantum + lo.z};
-    const Vec3 box1{(hi.x - lo.x) * f32(n.qmax[0]) * kNodeQuantum + lo.x, (hi.y - lo.y) * f32(n.qmax[1]) * kNodeQuantum + lo.y,
+    const Vec3 box1{(hi.x - lo.x) * f32(n.qmax[0]) * kNodeQuantum + lo.x,
+                    (hi.y - lo.y) * f32(n.qmax[1]) * kNodeQuantum + lo.y,
                     (hi.z - lo.z) * f32(n.qmax[2]) * kNodeQuantum + lo.z};
     if (!segmentTouchesBox(c.origin, c.direction, box0, box1, c.length)) return;
 

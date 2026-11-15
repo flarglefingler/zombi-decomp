@@ -33,8 +33,28 @@ public:
 
 private:
     enum Clip : size_t {
-        Popup, All, Ammo, Letters, Various, Weapon, Right, Left, Back,
-        Area1, Pin1, Area2, Pin2, Area3, Pin3, PopupBack, PopupPin, PopupGuns, PopupAmmo, PopupHealth, PopupOther, ClipCount
+        Popup,
+        All,
+        Ammo,
+        Letters,
+        Various,
+        Weapon,
+        Right,
+        Left,
+        Back,
+        Area1,
+        Pin1,
+        Area2,
+        Pin2,
+        Area3,
+        Pin3,
+        PopupBack,
+        PopupPin,
+        PopupGuns,
+        PopupAmmo,
+        PopupHealth,
+        PopupOther,
+        ClipCount
     };
     struct Area {
         i32 level;
@@ -52,7 +72,10 @@ private:
     bool pressed(Clip clip) const;
     void iconsUpdate() override;
 
-    struct Letter { i32 level; i32 item; };
+    struct Letter {
+        i32 level;
+        i32 item;
+    };
     std::vector<Letter> letters_; // +0xDC m_deeLetters
     std::array<zd_HudElement, ClipCount> clips_;
     std::array<u32, ClipCount> zones_{};

@@ -32,9 +32,7 @@ MatAnimInstance* VisualModifier::matAnimFind(u32 sub) const {
     return nullptr;
 }
 
-MatAnimInstance* VisualModifier::matAnimCreate(u32 sub) {
-    return matAnimCreateSpec(sub, 0);
-}
+MatAnimInstance* VisualModifier::matAnimCreate(u32 sub) { return matAnimCreateSpec(sub, 0); }
 
 MatAnimInstance* VisualModifier::matAnimCreateSpec(u32 sub, u32 materialKey) {
     // 0x4D0B30 / 0x4D0C90: the specified material substitutes the .mat entry's .mta.

@@ -70,9 +70,15 @@ void zd_Hud::init() {
     // +0xD8, the GamePad's part (0x10128A30 with FIRe's player), only with +0xDD
     if (drcHud_) drcPart_ = std::make_unique<zd_HudDrc>(firePlayer_);
     hitScreen_ = std::make_unique<zd_HudHitScreen>("hitScreen", 2, firePlayer_);
-    const char* const kElements[10] = {"dps_healthBar",         "dps_rebirth_message",        "dps_logloot_container",
-                                       "dps_logInfoMessage_container", "dps_gamertag_message", "dps_XP_Bar",
-                                       "dps_levelNr_player",     "dps_speedUpIcon",            "dps_battery_power_indicator",
+    const char* const kElements[10] = {"dps_healthBar",
+                                       "dps_rebirth_message",
+                                       "dps_logloot_container",
+                                       "dps_logInfoMessage_container",
+                                       "dps_gamertag_message",
+                                       "dps_XP_Bar",
+                                       "dps_levelNr_player",
+                                       "dps_speedUpIcon",
+                                       "dps_battery_power_indicator",
                                        "dps_ammo_indicator"};
     for (size_t i = 0; i < 10; i++) elements_[i] = std::make_unique<zd_HudElement>(kElements[i], firePlayer_);
     initDone_ = true;
@@ -96,7 +102,8 @@ void zd_Hud::start() {
     // The two logs' containers shown unless they are already (vt+0x90)
     for (size_t i : {size_t(2), size_t(3)}) {
         zd_HudElement& e = *elements_[i];
-        const bool visible = g_FIRe_FIRe_Interface && g_FIRe_FIRe_Interface->isMovieElementVisible(e.player(), e.element());
+        const bool visible =
+            g_FIRe_FIRe_Interface && g_FIRe_FIRe_Interface->isMovieElementVisible(e.player(), e.element());
         if (!visible || (e.flags() & 2) || !(e.flags() & 1)) e.flagsSet(e.flags() | 3);
     }
     for (auto& c : crosshairs_) c->elementCreate();
@@ -236,18 +243,28 @@ void zd_Hud::activeTextSet(bool show, const std::string& text, i32 icon) {
         }
     };
     switch (icon) {
-        case 5: slot(slots_[0]); return;  // +0x74
-        case 4: slot(slots_[1]); return;  // +0x78
-        case 1: slot(slots_[2]); return;  // +0x7C
-        case 2: slot(slots_[3]); return;  // +0x80
-        default: break;
+        case 5:
+            slot(slots_[0]);
+            return;  // +0x74
+        case 4:
+            slot(slots_[1]);
+            return;  // +0x78
+        case 1:
+            slot(slots_[2]);
+            return;  // +0x7C
+        case 2:
+            slot(slots_[3]);
+            return;  // +0x80
+        default:
+            break;
     }
     if (!activeTextEmpty()) dirty_ = true;
     if (kFlag6 && kFlag12) icon = original;
     slots_ = {};
     // [I] The extra text, text list 7's line 0x19 for icon 0x1C (the player manager's +0x1000
     // texts, 0x10010D10), isn't fetched: no prompt here has that icon
-    event(firePlayer_, "displayActiveText2Event", {number(show ? 1 : 0), text, number(icon < 1 ? 10 : icon), number(isDrc() ? 1 : 0), std::string()});
+    event(firePlayer_, "displayActiveText2Event",
+          {number(show ? 1 : 0), text, number(icon < 1 ? 10 : icon), number(isDrc() ? 1 : 0), std::string()});
 }
 
 void zd_Hud::activeTextSend(i32 visible, bool keep) {
@@ -255,7 +272,8 @@ void zd_Hud::activeTextSend(i32 visible, bool keep) {
     if (!keep) visible = 2;
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (!fire || !fire->zd_PlayerMovieLoaded(firePlayer_) || !fire->zd_MovieRunGet(firePlayer_)) return;
-    event(firePlayer_, "displayActiveTextEvent", {number(visible), number(isDrc() ? 1 : 0), slots_[0], slots_[1], slots_[2], slots_[3]});
+    event(firePlayer_, "displayActiveTextEvent",
+          {number(visible), number(isDrc() ? 1 : 0), slots_[0], slots_[1], slots_[2], slots_[3]});
     dirty_ = false;
 }
 
@@ -272,57 +290,93 @@ i32 zd_Hud::icon(i32 type, i32 action, i32 press) {
     const i32 g = pm->padGroup(type, action);
     if (type == 4) {
         switch (g) {
-            case 0: return 5;
-            case 1: return 4;
-            case 2: return 1;
-            case 3: return 2;
-            case 0xB: return 0xC;
-            case 0xC: return 0xD;
-            case 0xD: return press == 1 ? 0x1B : 6;
+            case 0:
+                return 5;
+            case 1:
+                return 4;
+            case 2:
+                return 1;
+            case 3:
+                return 2;
+            case 0xB:
+                return 0xC;
+            case 0xC:
+                return 0xD;
+            case 0xD:
+                return press == 1 ? 0x1B : 6;
             case 0xE:
-            case 0x18: return press == 1 ? 0x1C : 3;
-            case 0x15: return 9;
-            default: return 0;
+            case 0x18:
+                return press == 1 ? 0x1C : 3;
+            case 0x15:
+                return 9;
+            default:
+                return 0;
         }
     }
     if (type == 1) {
         switch (g) {
-            case 0: return 5;
-            case 1: return 4;
-            case 2: return 1;
-            case 3: return 2;
-            case 0xD: return 0xC;
-            case 0xE: return 0xD;
-            case 0xF: return press == 1 ? 0x1B : 6;
-            case 0x10: return press == 1 ? 0x1C : 3;
-            case 0x16: return press == 1 ? 7 : 3;
-            default: return 0;
+            case 0:
+                return 5;
+            case 1:
+                return 4;
+            case 2:
+                return 1;
+            case 3:
+                return 2;
+            case 0xD:
+                return 0xC;
+            case 0xE:
+                return 0xD;
+            case 0xF:
+                return press == 1 ? 0x1B : 6;
+            case 0x10:
+                return press == 1 ? 0x1C : 3;
+            case 0x16:
+                return press == 1 ? 7 : 3;
+            default:
+                return 0;
         }
     }
     if (type == 2 || type == 3) {
         switch (g) {
-            case 0: return 5;
-            case 1: return 4;
-            case 2: return 1;
-            case 3: return 2;
-            case 0xB: return press == 1 ? 0x1B : 6;
+            case 0:
+                return 5;
+            case 1:
+                return 4;
+            case 2:
+                return 1;
+            case 3:
+                return 2;
+            case 0xB:
+                return press == 1 ? 0x1B : 6;
             case 0xC:
-            case 0x16: return press == 1 ? 0x1C : 3;
-            case 0xD: return 0xC;
-            case 0xE: return 0xD;
-            default: return 0;
+            case 0x16:
+                return press == 1 ? 0x1C : 3;
+            case 0xD:
+                return 0xC;
+            case 0xE:
+                return 0xD;
+            default:
+                return 0;
         }
     }
     if (type == 5) {
         switch (g) {
-            case 0: return 5;
+            case 0:
+                return 5;
             case 1:
-            case 0x15: return 0x18;
-            case 2: return 0x16;
-            case 3: return 0x17;
-            case 4: return 0x1A;
-            case 5: return 0x19;
-            default: return 0;
+            case 0x15:
+                return 0x18;
+            case 2:
+                return 0x16;
+            case 3:
+                return 0x17;
+            case 4:
+                return 0x1A;
+            case 5:
+                return 0x19;
+            default:
+                return 0;
         }
     }
     return 0;

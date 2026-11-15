@@ -91,10 +91,13 @@ void zd_PlayerController::weaponControl(f32 dt) {
         // action 6's, or 0x10B's with the scope's shot)
         const bool continuous = w && w->attack(0).shootIsContinue && !w->clipEmpty();
         if (continuous) {
-            if (attacking) pressed = true;
-            else attackPress_ = -1.0f;
+            if (attacking)
+                pressed = true;
+            else
+                attackPress_ = -1.0f;
         } else {
-            if (attacking && (in->changed(action::Fire) || (drcFire && in->menuChanged(0x10B)))) pressed = true;
+            if (attacking && (in->changed(action::Fire) || (drcFire && in->menuChanged(0x10B))))
+                pressed = true;
             else if (swing_.null() && 0.0f <= attackPress_ && ai.TIME_Elapsed(attackPress_, kBuffer) != 0)
                 attackPress_ = -1.0f;
         }
@@ -141,7 +144,8 @@ void zd_PlayerController::weaponControl(f32 dt) {
             // (0x100F2496..0x100F2510) a continuous weapon in use (0x100F3890) whose release,
             // behaviour 0x21, runs (0x1025D940, 0x100A3790 → 0x1025D6F0: its record's state 2): it's
             // killed, not to be resumed (0x10097990(1) → 0x1025DC70), and the press shoots
-            if (zd_BehaviourRecord* r = a.behaviours().first(0x21); r && (r->flags & 7u) == zd_BehaviourRecord::kRunning) {
+            if (zd_BehaviourRecord* r = a.behaviours().first(0x21);
+                r && (r->flags & 7u) == zd_BehaviourRecord::kRunning) {
                 zd_BehaviourHandle h;  // (0x10093A10's copy)
                 h.assign(r);
                 h.kill(true);
@@ -328,8 +332,8 @@ void zd_PlayerController::weaponControl(f32 dt) {
         const HumanPuppet* pp = a.puppet();
         DRCManager* drc = DRCManager::instance();
         const AppInventory* inv = drc ? drc->inventory() : nullptr;
-        if (!(pp && pp->zd_InDeepWater()) && !(inv && inv->naked()) && zd_BehaviourScanner::keyHeld(a) &&
-            drc && drc->jammed()) {
+        if (!(pp && pp->zd_InDeepWater()) && !(inv && inv->naked()) && zd_BehaviourScanner::keyHeld(a) && drc &&
+            drc->jammed()) {
             // 0x100F344C..0x100F3470: the key held with the pad jammed, a running 0x47 is killed
             // (0x100EB8F0 finds its record, 0x10097990 with 1 clears its resumable flag)
             if (zd_BehaviourRecord* running = a.behaviours().first(0x47)) {

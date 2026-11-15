@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep `file.cpp:123` citations right after a change that moves lines (a formatter, the paragraphing passes).
+"""Keep `NAME.cpp:123` citations right after a change that moves lines (a formatter, the paragraphing passes).
 
 The docs, the code comments, the tools and the sound-audit tables cite source lines (about 1,200 of them: the open-trace
 tables, `docs/marker-sweep.md`, `docs/sound_audit/*.csv`). A pass that adds or rewraps lines makes them point a few lines

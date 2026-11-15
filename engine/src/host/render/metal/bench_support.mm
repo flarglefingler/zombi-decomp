@@ -28,50 +28,53 @@ f64 Renderer::submitOffscreenFrame(u32 width, u32 height,
     // The window's frame is an autorelease pool (platform/sdl/app.mm): what the encoding makes and drops
     // goes when the frame's encoding ends
     @autoreleasepool {
-    const size_t slot = size_t(r.benchFrames % 3);
-    f64 waitMs = 0;
-    // The window's nextDrawable returns once one of its three drawables is free: the frame three
-    // back must have completed
-    if (id<MTLCommandBuffer> old = r.benchFlight[slot]) {
-        const auto start = std::chrono::steady_clock::now();
-        [old waitUntilCompleted];
-        waitMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-        r.benchFlight[slot] = nil;
-        if (core::perf::enabled()) core::perf::current[core::perf::DrawableWait] += waitMs;
-    }
-    id<MTLTexture> target = r.benchTargets[slot];
-    if (!target || target.width != width || target.height != height) {
-        MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
-                                                                                      width:width height:height mipmapped:NO];
-        d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
-        d.storageMode = MTLStorageModePrivate;
-        target = [r.device newTextureWithDescriptor:d];
-        r.benchTargets[slot] = target;
-    }
-    // The pass the window gives the renderer (app.mm): the drawable, cleared to grey
-    MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
-    pass.colorAttachments[0].texture = target;
-    pass.colorAttachments[0].loadAction = MTLLoadActionClear;
-    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
-    pass.colorAttachments[0].clearColor = MTLClearColorMake(0.10, 0.10, 0.10, 1);
-    id<MTLCommandBuffer> cb = [r.queue commandBuffer];
-    {
-        core::perf::Scope scope(core::perf::RenderEncode);
-        encode((__bridge void*)cb, (__bridge void*)pass);
-    }
-    // The frame's time on the GPU (start of its first pass to the end of its last, from the command buffer),
-    // which needs no counters and so doesn't perturb the frame (ZD_PROFILE's per-pass table does)
-    [cb addCompletedHandler:^(id<MTLCommandBuffer> done) {
-        gpuMs.fetch_add(u64((done.GPUEndTime - done.GPUStartTime) * 1e6), std::memory_order_relaxed);
-        gpuFrames.fetch_add(1, std::memory_order_relaxed);
-    }];
-    {
-        core::perf::Scope scope(core::perf::PresentCommit);
-        [cb commit];
-    }
-    r.benchFlight[slot] = cb;
-    r.benchFrames++;
-    return waitMs;
+        const size_t slot = size_t(r.benchFrames % 3);
+        f64 waitMs = 0;
+        // The window's nextDrawable returns once one of its three drawables is free: the frame three
+        // back must have completed
+        if (id<MTLCommandBuffer> old = r.benchFlight[slot]) {
+            const auto start = std::chrono::steady_clock::now();
+            [old waitUntilCompleted];
+            waitMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+            r.benchFlight[slot] = nil;
+            if (core::perf::enabled()) core::perf::current[core::perf::DrawableWait] += waitMs;
+        }
+        id<MTLTexture> target = r.benchTargets[slot];
+        if (!target || target.width != width || target.height != height) {
+            MTLTextureDescriptor* d =
+                [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+                                                                   width:width
+                                                                  height:height
+                                                               mipmapped:NO];
+            d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+            d.storageMode = MTLStorageModePrivate;
+            target = [r.device newTextureWithDescriptor:d];
+            r.benchTargets[slot] = target;
+        }
+        // The pass the window gives the renderer (app.mm): the drawable, cleared to grey
+        MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
+        pass.colorAttachments[0].texture = target;
+        pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+        pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+        pass.colorAttachments[0].clearColor = MTLClearColorMake(0.10, 0.10, 0.10, 1);
+        id<MTLCommandBuffer> cb = [r.queue commandBuffer];
+        {
+            core::perf::Scope scope(core::perf::RenderEncode);
+            encode((__bridge void*)cb, (__bridge void*)pass);
+        }
+        // The frame's time on the GPU (start of its first pass to the end of its last, from the command buffer),
+        // which needs no counters and so doesn't perturb the frame (ZD_PROFILE's per-pass table does)
+        [cb addCompletedHandler:^(id<MTLCommandBuffer> done) {
+          gpuMs.fetch_add(u64((done.GPUEndTime - done.GPUStartTime) * 1e6), std::memory_order_relaxed);
+          gpuFrames.fetch_add(1, std::memory_order_relaxed);
+        }];
+        {
+            core::perf::Scope scope(core::perf::PresentCommit);
+            [cb commit];
+        }
+        r.benchFlight[slot] = cb;
+        r.benchFrames++;
+        return waitMs;
     }
 }
 
@@ -96,7 +99,8 @@ namespace {
 
 struct Counters {
     std::atomic<u64> renderPasses{0}, computePasses{0}, blitPasses{0}, draws{0}, triangles{0}, dispatches{0};
-    std::atomic<u64> pipelineStates{0}, depthStencilStates{0}, textureBinds{0}, bufferBinds{0}, bytesBinds{0}, samplerBinds{0};
+    std::atomic<u64> pipelineStates{0}, depthStencilStates{0}, textureBinds{0}, bufferBinds{0}, bytesBinds{0},
+        samplerBinds{0};
     std::atomic<u64> bufferCreates{0}, bufferCreateBytes{0}, textureCreates{0};
     // Calls that set what the encoder already had (the same pipeline, depth state, texture or buffer as the last set
     // on that encoder and slot): what a state cache would skip
@@ -151,163 +155,172 @@ void hookRenderEncoder(Class cls) {
     using P = MTLPrimitiveType;
     using IT = MTLIndexType;
     wrap(cls, @selector(drawPrimitives:vertexStart:vertexCount:), ^id(IMP o) {
-        return ^(id self, P t, NSUInteger s, NSUInteger n) {
-            add(gCounters.draws);
-            add(gCounters.triangles, trianglesOf(t, n, 1));
-            ((void (*)(id, SEL, P, NSUInteger, NSUInteger))o)(self, @selector(drawPrimitives:vertexStart:vertexCount:), t, s, n);
-        };
+      return ^(id self, P t, NSUInteger s, NSUInteger n) {
+        add(gCounters.draws);
+        add(gCounters.triangles, trianglesOf(t, n, 1));
+        ((void (*)(id, SEL, P, NSUInteger, NSUInteger))o)(self, @selector(drawPrimitives:vertexStart:vertexCount:), t,
+                                                          s, n);
+      };
     });
     wrap(cls, @selector(drawPrimitives:vertexStart:vertexCount:instanceCount:), ^id(IMP o) {
-        return ^(id self, P t, NSUInteger s, NSUInteger n, NSUInteger i) {
-            add(gCounters.draws);
-            add(gCounters.triangles, trianglesOf(t, n, i));
-            ((void (*)(id, SEL, P, NSUInteger, NSUInteger, NSUInteger))o)(
-                self, @selector(drawPrimitives:vertexStart:vertexCount:instanceCount:), t, s, n, i);
-        };
+      return ^(id self, P t, NSUInteger s, NSUInteger n, NSUInteger i) {
+        add(gCounters.draws);
+        add(gCounters.triangles, trianglesOf(t, n, i));
+        ((void (*)(id, SEL, P, NSUInteger, NSUInteger, NSUInteger))o)(
+            self, @selector(drawPrimitives:vertexStart:vertexCount:instanceCount:), t, s, n, i);
+      };
     });
     wrap(cls, @selector(drawPrimitives:vertexStart:vertexCount:instanceCount:baseInstance:), ^id(IMP o) {
-        return ^(id self, P t, NSUInteger s, NSUInteger n, NSUInteger i, NSUInteger b) {
-            add(gCounters.draws);
-            add(gCounters.triangles, trianglesOf(t, n, i));
-            ((void (*)(id, SEL, P, NSUInteger, NSUInteger, NSUInteger, NSUInteger))o)(
-                self, @selector(drawPrimitives:vertexStart:vertexCount:instanceCount:baseInstance:), t, s, n, i, b);
-        };
+      return ^(id self, P t, NSUInteger s, NSUInteger n, NSUInteger i, NSUInteger b) {
+        add(gCounters.draws);
+        add(gCounters.triangles, trianglesOf(t, n, i));
+        ((void (*)(id, SEL, P, NSUInteger, NSUInteger, NSUInteger, NSUInteger))o)(
+            self, @selector(drawPrimitives:vertexStart:vertexCount:instanceCount:baseInstance:), t, s, n, i, b);
+      };
     });
     wrap(cls, @selector(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:), ^id(IMP o) {
-        return ^(id self, P t, NSUInteger n, IT it, id<MTLBuffer> b, NSUInteger off) {
-            add(gCounters.draws);
-            add(gCounters.triangles, trianglesOf(t, n, 1));
-            ((void (*)(id, SEL, P, NSUInteger, IT, id, NSUInteger))o)(
-                self, @selector(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:), t, n, it, b, off);
-        };
+      return ^(id self, P t, NSUInteger n, IT it, id<MTLBuffer> b, NSUInteger off) {
+        add(gCounters.draws);
+        add(gCounters.triangles, trianglesOf(t, n, 1));
+        ((void (*)(id, SEL, P, NSUInteger, IT, id, NSUInteger))o)(
+            self, @selector(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:), t, n, it, b,
+            off);
+      };
     });
-    wrap(cls, @selector(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:), ^id(IMP o) {
-        return ^(id self, P t, NSUInteger n, IT it, id<MTLBuffer> b, NSUInteger off, NSUInteger i) {
-            add(gCounters.draws);
-            add(gCounters.triangles, trianglesOf(t, n, i));
-            ((void (*)(id, SEL, P, NSUInteger, IT, id, NSUInteger, NSUInteger))o)(
-                self, @selector(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:), t,
-                n, it, b, off, i);
-        };
-    });
-    wrap(cls,
-         @selector(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:),
+    wrap(cls, @selector(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:),
          ^id(IMP o) {
-             return ^(id self, P t, NSUInteger n, IT it, id<MTLBuffer> b, NSUInteger off, NSUInteger i, NSInteger bv,
-                      NSUInteger bi) {
-                 add(gCounters.draws);
-                 add(gCounters.triangles, trianglesOf(t, n, i));
-                 ((void (*)(id, SEL, P, NSUInteger, IT, id, NSUInteger, NSUInteger, NSInteger, NSUInteger))o)(
-                     self,
-                     @selector(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:),
-                     t, n, it, b, off, i, bv, bi);
-             };
+           return ^(id self, P t, NSUInteger n, IT it, id<MTLBuffer> b, NSUInteger off, NSUInteger i) {
+             add(gCounters.draws);
+             add(gCounters.triangles, trianglesOf(t, n, i));
+             ((void (*)(id, SEL, P, NSUInteger, IT, id, NSUInteger, NSUInteger))o)(
+                 self,
+                 @selector(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:), t,
+                 n, it, b, off, i);
+           };
+         });
+    wrap(cls,
+         @selector(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:
+                   baseInstance:),
+         ^id(IMP o) {
+           return ^(id self, P t, NSUInteger n, IT it, id<MTLBuffer> b, NSUInteger off, NSUInteger i, NSInteger bv,
+                    NSUInteger bi) {
+             add(gCounters.draws);
+             add(gCounters.triangles, trianglesOf(t, n, i));
+             ((void (*)(id, SEL, P, NSUInteger, IT, id, NSUInteger, NSUInteger, NSInteger, NSUInteger))o)(
+                 self,
+                 @selector(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:
+                           baseVertex:baseInstance:),
+                 t, n, it, b, off, i, bv, bi);
+           };
          });
     wrap(cls, @selector(setRenderPipelineState:), ^id(IMP o) {
-        return ^(id self, id state) {
-            add(gCounters.pipelineStates);
-            EncoderState& e = stateOf(self);
-            if (e.pipeline == addressOf(state)) add(gCounters.pipelineRedundant);
-            e.pipeline = addressOf(state);
-            ((void (*)(id, SEL, id))o)(self, @selector(setRenderPipelineState:), state);
-        };
+      return ^(id self, id state) {
+        add(gCounters.pipelineStates);
+        EncoderState& e = stateOf(self);
+        if (e.pipeline == addressOf(state)) add(gCounters.pipelineRedundant);
+        e.pipeline = addressOf(state);
+        ((void (*)(id, SEL, id))o)(self, @selector(setRenderPipelineState:), state);
+      };
     });
     wrap(cls, @selector(setDepthStencilState:), ^id(IMP o) {
-        return ^(id self, id state) {
-            add(gCounters.depthStencilStates);
-            EncoderState& e = stateOf(self);
-            if (e.depthStencil == addressOf(state)) add(gCounters.depthStencilRedundant);
-            e.depthStencil = addressOf(state);
-            ((void (*)(id, SEL, id))o)(self, @selector(setDepthStencilState:), state);
-        };
+      return ^(id self, id state) {
+        add(gCounters.depthStencilStates);
+        EncoderState& e = stateOf(self);
+        if (e.depthStencil == addressOf(state)) add(gCounters.depthStencilRedundant);
+        e.depthStencil = addressOf(state);
+        ((void (*)(id, SEL, id))o)(self, @selector(setDepthStencilState:), state);
+      };
     });
     for (int fragment = 0; fragment < 2; fragment++) {
         const SEL sel = fragment ? @selector(setFragmentTexture:atIndex:) : @selector(setVertexTexture:atIndex:);
         wrap(cls, sel, ^id(IMP o) {
-            return ^(id self, id texture, NSUInteger index) {
-                add(gCounters.textureBinds);
-                if (index < 32) {
-                    EncoderState& e = stateOf(self);
-                    const void*& last = fragment ? e.fragmentTexture[index] : e.vertexTexture[index];
-                    if (last == addressOf(texture)) add(gCounters.textureRedundant);
-                    last = addressOf(texture);
-                }
-                ((void (*)(id, SEL, id, NSUInteger))o)(self, sel, texture, index);
-            };
+          return ^(id self, id texture, NSUInteger index) {
+            add(gCounters.textureBinds);
+            if (index < 32) {
+                EncoderState& e = stateOf(self);
+                const void*& last = fragment ? e.fragmentTexture[index] : e.vertexTexture[index];
+                if (last == addressOf(texture)) add(gCounters.textureRedundant);
+                last = addressOf(texture);
+            }
+            ((void (*)(id, SEL, id, NSUInteger))o)(self, sel, texture, index);
+          };
         });
     }
     for (int fragment = 0; fragment < 2; fragment++) {
-        const SEL sel = fragment ? @selector(setFragmentBuffer:offset:atIndex:) : @selector(setVertexBuffer:offset:atIndex:);
+        const SEL sel =
+            fragment ? @selector(setFragmentBuffer:offset:atIndex:) : @selector(setVertexBuffer:offset:atIndex:);
         wrap(cls, sel, ^id(IMP o) {
-            return ^(id self, id buffer, NSUInteger offset, NSUInteger index) {
-                add(gCounters.bufferBinds);
-                if (index < 32) {
-                    EncoderState& e = stateOf(self);
-                    const void*& last = fragment ? e.fragmentBuffer[index] : e.vertexBuffer[index];
-                    NSUInteger& lastOffset = fragment ? e.fragmentOffset[index] : e.vertexOffset[index];
-                    if (last == addressOf(buffer) && lastOffset == offset) add(gCounters.bufferRedundant);
-                    last = addressOf(buffer);
-                    lastOffset = offset;
-                }
-                ((void (*)(id, SEL, id, NSUInteger, NSUInteger))o)(self, sel, buffer, offset, index);
-            };
+          return ^(id self, id buffer, NSUInteger offset, NSUInteger index) {
+            add(gCounters.bufferBinds);
+            if (index < 32) {
+                EncoderState& e = stateOf(self);
+                const void*& last = fragment ? e.fragmentBuffer[index] : e.vertexBuffer[index];
+                NSUInteger& lastOffset = fragment ? e.fragmentOffset[index] : e.vertexOffset[index];
+                if (last == addressOf(buffer) && lastOffset == offset) add(gCounters.bufferRedundant);
+                last = addressOf(buffer);
+                lastOffset = offset;
+            }
+            ((void (*)(id, SEL, id, NSUInteger, NSUInteger))o)(self, sel, buffer, offset, index);
+          };
         });
     }
-    for (SEL sel : {@selector(setVertexBytes:length:atIndex:), @selector(setFragmentBytes:length:atIndex:)}) {
+    for (SEL sel : { @selector(setVertexBytes:length:atIndex:), @selector(setFragmentBytes:length:atIndex:) }) {
         wrap(cls, sel, ^id(IMP o) {
-            return ^(id self, const void* bytes, NSUInteger length, NSUInteger index) {
-                add(gCounters.bytesBinds);
-                ((void (*)(id, SEL, const void*, NSUInteger, NSUInteger))o)(self, sel, bytes, length, index);
-            };
+          return ^(id self, const void* bytes, NSUInteger length, NSUInteger index) {
+            add(gCounters.bytesBinds);
+            ((void (*)(id, SEL, const void*, NSUInteger, NSUInteger))o)(self, sel, bytes, length, index);
+          };
         });
     }
-    for (SEL sel : {@selector(setVertexSamplerState:atIndex:), @selector(setFragmentSamplerState:atIndex:)}) {
+    for (SEL sel : { @selector(setVertexSamplerState:atIndex:), @selector(setFragmentSamplerState:atIndex:) }) {
         wrap(cls, sel, ^id(IMP o) {
-            return ^(id self, id sampler, NSUInteger index) {
-                add(gCounters.samplerBinds);
-                ((void (*)(id, SEL, id, NSUInteger))o)(self, sel, sampler, index);
-            };
+          return ^(id self, id sampler, NSUInteger index) {
+            add(gCounters.samplerBinds);
+            ((void (*)(id, SEL, id, NSUInteger))o)(self, sel, sampler, index);
+          };
         });
     }
 }
 
 void hookComputeEncoder(Class cls) {
     wrap(cls, @selector(dispatchThreadgroups:threadsPerThreadgroup:), ^id(IMP o) {
-        return ^(id self, MTLSize groups, MTLSize threads) {
-            add(gCounters.dispatches);
-            ((void (*)(id, SEL, MTLSize, MTLSize))o)(self, @selector(dispatchThreadgroups:threadsPerThreadgroup:), groups, threads);
-        };
+      return ^(id self, MTLSize groups, MTLSize threads) {
+        add(gCounters.dispatches);
+        ((void (*)(id, SEL, MTLSize, MTLSize))o)(self, @selector(dispatchThreadgroups:threadsPerThreadgroup:), groups,
+                                                 threads);
+      };
     });
     wrap(cls, @selector(dispatchThreads:threadsPerThreadgroup:), ^id(IMP o) {
-        return ^(id self, MTLSize grid, MTLSize threads) {
-            add(gCounters.dispatches);
-            ((void (*)(id, SEL, MTLSize, MTLSize))o)(self, @selector(dispatchThreads:threadsPerThreadgroup:), grid, threads);
-        };
+      return ^(id self, MTLSize grid, MTLSize threads) {
+        add(gCounters.dispatches);
+        ((void (*)(id, SEL, MTLSize, MTLSize))o)(self, @selector(dispatchThreads:threadsPerThreadgroup:), grid,
+                                                 threads);
+      };
     });
 }
 
 void hookDevice(Class cls) {
     wrap(cls, @selector(newBufferWithBytes:length:options:), ^id(IMP o) {
-        return ^id(id self, const void* bytes, NSUInteger length, MTLResourceOptions options) {
-            add(gCounters.bufferCreates);
-            add(gCounters.bufferCreateBytes, length);
-            return ((id(*)(id, SEL, const void*, NSUInteger, MTLResourceOptions))o)(
-                self, @selector(newBufferWithBytes:length:options:), bytes, length, options);
-        };
+      return ^id(id self, const void* bytes, NSUInteger length, MTLResourceOptions options) {
+        add(gCounters.bufferCreates);
+        add(gCounters.bufferCreateBytes, length);
+        return ((id (*)(id, SEL, const void*, NSUInteger, MTLResourceOptions))o)(
+            self, @selector(newBufferWithBytes:length:options:), bytes, length, options);
+      };
     });
     wrap(cls, @selector(newBufferWithLength:options:), ^id(IMP o) {
-        return ^id(id self, NSUInteger length, MTLResourceOptions options) {
-            add(gCounters.bufferCreates);
-            add(gCounters.bufferCreateBytes, length);
-            return ((id(*)(id, SEL, NSUInteger, MTLResourceOptions))o)(self, @selector(newBufferWithLength:options:), length,
-                                                                       options);
-        };
+      return ^id(id self, NSUInteger length, MTLResourceOptions options) {
+        add(gCounters.bufferCreates);
+        add(gCounters.bufferCreateBytes, length);
+        return ((id (*)(id, SEL, NSUInteger, MTLResourceOptions))o)(self, @selector(newBufferWithLength:options:),
+                                                                    length, options);
+      };
     });
     wrap(cls, @selector(newTextureWithDescriptor:), ^id(IMP o) {
-        return ^id(id self, id descriptor) {
-            add(gCounters.textureCreates);
-            return ((id(*)(id, SEL, id))o)(self, @selector(newTextureWithDescriptor:), descriptor);
-        };
+      return ^id(id self, id descriptor) {
+        add(gCounters.textureCreates);
+        return ((id (*)(id, SEL, id))o)(self, @selector(newTextureWithDescriptor:), descriptor);
+      };
     });
 }
 
@@ -318,46 +331,46 @@ void hookOnce(Class cls, void (*hook)(Class)) {
 
 void hookCommandBuffer(Class cls) {
     wrap(cls, @selector(renderCommandEncoderWithDescriptor:), ^id(IMP o) {
-        return ^id(id self, MTLRenderPassDescriptor* d) {
-            id encoder = ((id(*)(id, SEL, id))o)(self, @selector(renderCommandEncoderWithDescriptor:), d);
-            add(gCounters.renderPasses);
-            if (encoder) {  // (a new encoder starts with no state: its address may be an old one's)
-                gState = EncoderState{};
-                gState.encoder = addressOf(encoder);
-            }
-            if (encoder) hookOnce(object_getClass(encoder), hookRenderEncoder);
-            return encoder;
-        };
+      return ^id(id self, MTLRenderPassDescriptor* d) {
+        id encoder = ((id (*)(id, SEL, id))o)(self, @selector(renderCommandEncoderWithDescriptor:), d);
+        add(gCounters.renderPasses);
+        if (encoder) {  // (a new encoder starts with no state: its address may be an old one's)
+            gState = EncoderState{};
+            gState.encoder = addressOf(encoder);
+        }
+        if (encoder) hookOnce(object_getClass(encoder), hookRenderEncoder);
+        return encoder;
+      };
     });
     auto computeStarted = [](id encoder) {
         add(gCounters.computePasses);
         if (encoder) hookOnce(object_getClass(encoder), hookComputeEncoder);
     };
     wrap(cls, @selector(computeCommandEncoder), ^id(IMP o) {
-        return ^id(id self) {
-            id encoder = ((id(*)(id, SEL))o)(self, @selector(computeCommandEncoder));
-            computeStarted(encoder);
-            return encoder;
-        };
+      return ^id(id self) {
+        id encoder = ((id (*)(id, SEL))o)(self, @selector(computeCommandEncoder));
+        computeStarted(encoder);
+        return encoder;
+      };
     });
     wrap(cls, @selector(computeCommandEncoderWithDescriptor:), ^id(IMP o) {
-        return ^id(id self, id d) {
-            id encoder = ((id(*)(id, SEL, id))o)(self, @selector(computeCommandEncoderWithDescriptor:), d);
-            computeStarted(encoder);
-            return encoder;
-        };
+      return ^id(id self, id d) {
+        id encoder = ((id (*)(id, SEL, id))o)(self, @selector(computeCommandEncoderWithDescriptor:), d);
+        computeStarted(encoder);
+        return encoder;
+      };
     });
     wrap(cls, @selector(blitCommandEncoder), ^id(IMP o) {
-        return ^id(id self) {
-            add(gCounters.blitPasses);
-            return ((id(*)(id, SEL))o)(self, @selector(blitCommandEncoder));
-        };
+      return ^id(id self) {
+        add(gCounters.blitPasses);
+        return ((id (*)(id, SEL))o)(self, @selector(blitCommandEncoder));
+      };
     });
     wrap(cls, @selector(blitCommandEncoderWithDescriptor:), ^id(IMP o) {
-        return ^id(id self, id d) {
-            add(gCounters.blitPasses);
-            return ((id(*)(id, SEL, id))o)(self, @selector(blitCommandEncoderWithDescriptor:), d);
-        };
+      return ^id(id self, id d) {
+        add(gCounters.blitPasses);
+        return ((id (*)(id, SEL, id))o)(self, @selector(blitCommandEncoderWithDescriptor:), d);
+      };
     });
 }
 
@@ -399,12 +412,13 @@ Renderer::DrawCounters Renderer::drawCounters() const {
 }
 
 void Renderer::resetDrawCounters() {
-    for (std::atomic<u64>* c : {&gCounters.renderPasses, &gCounters.computePasses, &gCounters.blitPasses, &gCounters.draws,
-                                &gCounters.triangles, &gCounters.dispatches, &gCounters.pipelineStates,
-                                &gCounters.depthStencilStates, &gCounters.textureBinds, &gCounters.bufferBinds,
-                                &gCounters.bytesBinds, &gCounters.samplerBinds, &gCounters.bufferCreates,
-                                &gCounters.bufferCreateBytes, &gCounters.textureCreates, &gCounters.pipelineRedundant,
-                                &gCounters.depthStencilRedundant, &gCounters.textureRedundant, &gCounters.bufferRedundant})
+    for (std::atomic<u64>* c :
+         {&gCounters.renderPasses, &gCounters.computePasses, &gCounters.blitPasses, &gCounters.draws,
+          &gCounters.triangles, &gCounters.dispatches, &gCounters.pipelineStates, &gCounters.depthStencilStates,
+          &gCounters.textureBinds, &gCounters.bufferBinds, &gCounters.bytesBinds, &gCounters.samplerBinds,
+          &gCounters.bufferCreates, &gCounters.bufferCreateBytes, &gCounters.textureCreates,
+          &gCounters.pipelineRedundant, &gCounters.depthStencilRedundant, &gCounters.textureRedundant,
+          &gCounters.bufferRedundant})
         *c = 0;
 }
 

@@ -62,15 +62,16 @@ void EventTransport::seekTrack(size_t trackIndex, f32 seconds) {
         if (track.flags & 0x200) {
             seconds = std::fmod(seconds, duration);
             if (seconds < 0) seconds += duration;
-        } else seconds = std::clamp(seconds, 0.0f, duration);
+        } else
+            seconds = std::clamp(seconds, 0.0f, duration);
     }
     state.cueIndex = 0;
     while (size_t(state.cueIndex) + 2 < track.cues.size() &&
            f32(track.cues[size_t(state.cueIndex) + 1].frame) * timeline_.frameDelay <= seconds)
         ++state.cueIndex;
     state.cueTime = seconds - f32(track.cues[state.cueIndex].frame) * timeline_.frameDelay;
-    const u32 endFrame = size_t(state.cueIndex) + 1 < track.cues.size()
-        ? track.cues[size_t(state.cueIndex) + 1].frame : track.durationFrames;
+    const u32 endFrame = size_t(state.cueIndex) + 1 < track.cues.size() ? track.cues[size_t(state.cueIndex) + 1].frame
+                                                                        : track.durationFrames;
     state.cueDuration = f32(endFrame - track.cues[state.cueIndex].frame) * timeline_.frameDelay;
     state.flags &= ~u16(4); // 0x795490 makes the reached cue eligible to apply
     if ((track.flags & 0x100) && seconds < duration) state.flags |= 1;
@@ -83,7 +84,8 @@ f32 EventTransport::position(size_t trackIndex) const {
     const EventTrackRef& track = timeline_.tracks[trackIndex];
     if (track.cues.empty()) return 0;
     const TrackState& state = states_[trackIndex];
-    const u16 frame = state.cueIndex < track.cues.size() ? u16(track.cues[state.cueIndex].frame) : u16(track.durationFrames);
+    const u16 frame =
+        state.cueIndex < track.cues.size() ? u16(track.cues[state.cueIndex].frame) : u16(track.durationFrames);
     return f32(frame) * timeline_.frameDelay + state.cueTime;
 }
 
@@ -128,12 +130,13 @@ f32 EventTransport::advanceTrack(size_t trackIndex, f32 dt, const ApplyCue& appl
             zd_eventCueScale().fraction = fraction;  // DAT_00DAD3BC
             if (!(cue.flags & 6) && (!(cue.flags & 8) || !(state.flags & 4))) {
                 if (apply) apply(trackIndex, state.cueIndex, fraction);
-                if (state.cueDuration <= state.cueTime && state.cueTime != state.cueDuration) state.cueTime = state.cueDuration;
+                if (state.cueDuration <= state.cueTime && state.cueTime != state.cueDuration)
+                    state.cueTime = state.cueDuration;
                 state.flags |= 4;
             }
             if (state.flags & 2) break;
-            if (left == 0.0f && ((forward && state.cueTime < state.cueDuration - 0.0001f) ||
-                                 (!forward && state.cueTime > 0.0001f)))
+            if (left == 0.0f &&
+                ((forward && state.cueTime < state.cueDuration - 0.0001f) || (!forward && state.cueTime > 0.0001f)))
                 return left;
             if (forward) {
                 if (size_t(state.cueIndex) + 2 < count) {
@@ -194,7 +197,10 @@ void EventTransport::update(f32 dt, const ApplyCue& apply, const StopTrack& stop
         // (0x1014E0B0) watches: they stay in their event state, and their other tracks play
         if (track.cues.empty()) continue;
         // A track with one cue only: [I] it stops without applying it (the exe applies it first); no shipped track has one
-        if (track.cues.size() < 2) { stopTrack(i, stop); continue; }
+        if (track.cues.size() < 2) {
+            stopTrack(i, stop);
+            continue;
+        }
         if (!master_) {
             advanceTrack(i, std::max(dt, 0.0f), apply, stop);
         } else if (i != *master_) {
@@ -212,8 +218,10 @@ void EventTransport::update(f32 dt, const ApplyCue& apply, const StopTrack& stop
             advanceTrack(i, soundPosition - own, apply, stop);
         }
     }
-    if (master_) clock_ = position(*master_);
-    else clock_ += dt;
+    if (master_)
+        clock_ = position(*master_);
+    else
+        clock_ += dt;
 }
 
 }  // namespace eve

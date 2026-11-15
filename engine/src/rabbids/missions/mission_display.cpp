@@ -63,7 +63,8 @@ void MissionManager::entryAdd(i32 kind, i32 phase, i32 missionIndex, i32 objecti
         objectiveEntries_.push_back(e);
         return;
     }
-    if (phase == 0 && !missionEntries_.empty() && missionEntries_[0].phase == 1 && missionEntries_[0].missionIndex == missionIndex)
+    if (phase == 0 && !missionEntries_.empty() && missionEntries_[0].phase == 1 &&
+        missionEntries_[0].missionIndex == missionIndex)
         missionEntries_[0].skip = true;
     showMissions_ = missionEntries_.empty() && phase == 1;
     missionEntries_.push_back(e);
@@ -83,7 +84,8 @@ void MissionManager::missionEntryAdd(i32 phase, i32 missionIndex) {
         // 0x102E82C0: the validation's (+0x6C), superseding the first activation of the mission; +0xAC
         // cleared
         e.duration = missionValidationDuration_;
-        if (!missionEntries_.empty() && missionEntries_[0].phase == 1 && missionEntries_[0].missionIndex == missionIndex)
+        if (!missionEntries_.empty() && missionEntries_[0].phase == 1 &&
+            missionEntries_[0].missionIndex == missionIndex)
             missionEntries_[0].skip = true;
         showMissions_ = false;
     }
@@ -122,7 +124,8 @@ bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool mer
             }
         } else if (e.kind == 1) {
             const s_mission* m = missionAt(u32(e.missionIndex));
-            const s_objective* o = m && u32(e.objectiveIndex) < m->objectives.size() ? &m->objectives[size_t(e.objectiveIndex)] : nullptr;
+            const s_objective* o =
+                m && u32(e.objectiveIndex) < m->objectives.size() ? &m->objectives[size_t(e.objectiveIndex)] : nullptr;
             const std::string ot = o ? missionText(o->oasisRankText) : std::string();
             if (!ot.empty() && hud) {
                 hud->recapObjectiveDisplay(ot, state);
@@ -163,7 +166,8 @@ void MissionManager::treeDisplay() {
     // its number and its line of the mission texts ("%d : %s"). Live on PC in retail whenever the
     // field is set (the data and the class defaults leave it 0); ZD_DEBUG_DISPLAYS=missiontree sets it
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const auto line = [&](const char16_t* style, f32 x, f32 y, const char16_t* tag, i32 number, const std::string& text) {
+    const auto line = [&](const char16_t* style, f32 x, f32 y, const char16_t* tag, i32 number,
+                          const std::string& text) {
         const core::Vec3 at{x, y, 0};
         const i64 index = ai.STR_DisplayViewport_W(style, &at, 0, 0);
         ai.STR_InsText_W(index, -1, tag);
@@ -196,9 +200,12 @@ void MissionManager::treeDisplay() {
             const s_objective& o = m.objectives[j];
             y += 0.06f;
             const std::string otext = missionText(o.oasisRankText);
-            if (o.validated) line(u"/S0.6//CFF00FF00/OBJECTIVE ", 0.15f, y, u"", i32(j), otext);
-            else if (o.active) line(u"/S0.6//CFFFFFFFF/OBJECTIVE ", 0.15f, y, u"", i32(j), otext);
-            else line(u"/S0.6//CFF777777/OBJECTIVE ", 0.15f, y, u"", i32(j), otext);
+            if (o.validated)
+                line(u"/S0.6//CFF00FF00/OBJECTIVE ", 0.15f, y, u"", i32(j), otext);
+            else if (o.active)
+                line(u"/S0.6//CFFFFFFFF/OBJECTIVE ", 0.15f, y, u"", i32(j), otext);
+            else
+                line(u"/S0.6//CFF777777/OBJECTIVE ", 0.15f, y, u"", i32(j), otext);
         }
     }
 }
@@ -232,7 +239,8 @@ void MissionManager::displayUpdate(f32 dt) {
     if (!showMissions_) {
         if (!objectives) return;
         bool merged = missions && missionEntries_[0].missionIndex == objectiveEntries_[0].missionIndex;
-        if (objectiveEntries_.size() > 1) merged = merged || objectiveEntries_[1].missionIndex == objectiveEntries_[0].missionIndex;
+        if (objectiveEntries_.size() > 1)
+            merged = merged || objectiveEntries_[1].missionIndex == objectiveEntries_[0].missionIndex;
         if (entryStep(objectiveEntries_[0], dt, hud, merged)) {
             objectiveEntries_.erase(objectiveEntries_.begin());  // 0x102E9040
             showMissions_ = !showMissions_;
@@ -241,7 +249,8 @@ void MissionManager::displayUpdate(f32 dt) {
         }
     } else if (missions) {
         bool merged = objectives && missionEntries_[0].missionIndex == objectiveEntries_[0].missionIndex;
-        if (missionEntries_.size() > 1) merged = merged || missionEntries_[1].missionIndex == missionEntries_[0].missionIndex;
+        if (missionEntries_.size() > 1)
+            merged = merged || missionEntries_[1].missionIndex == missionEntries_[0].missionIndex;
         if (entryStep(missionEntries_[0], dt, hud, merged)) {
             missionEntries_.erase(missionEntries_.begin());
             showMissions_ = !showMissions_;

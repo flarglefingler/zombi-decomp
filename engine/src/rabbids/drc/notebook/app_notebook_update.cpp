@@ -45,7 +45,8 @@ void APPNotebook::zd_Update(f32 dt) {
     PlayerManager* c = controller_;
     if (on_ || (manager_ && manager_->askedIs(type_))) {  // 0x102ABF60
         // The carousel's slide (0x102AAF80: 1): dps_notebook_application (the manager's +0x6B0) at 0
-        if (fire && manager_) fire->movieElementSetPosXY(kPlayer, manager_->notebookElement(), 0.0f, (1.0f - 1.0f) * 384.0f);
+        if (fire && manager_)
+            fire->movieElementSetPosXY(kPlayer, manager_->notebookElement(), 0.0f, (1.0f - 1.0f) * 384.0f);
         if (command("NotebookPage") == 0 && command("NotebookIsFlipping") == 0 && gotoPage_ == -1) {
             // On the summary: the entries of the sections with pages shown with their touch zones
             summary_->visibleSet(true);
@@ -280,7 +281,8 @@ void APPNotebook::zd_Update(f32 dt) {
             if (frame != scrollFrame_) {
                 scrollbar_->placeKnow();
                 const f32 x0 = (((scrollbar_->x() + 85.0f) - 16.0f) + 213.0f) / 1280.0f;
-                const f32 y0 = (f32(f64(u32(i32(whole))) * 1.6262627) + ((scrollbar_->y() + 99.0f) - 44.5f) + 120.0f) / 720.0f;
+                const f32 y0 =
+                    (f32(f64(u32(i32(whole))) * 1.6262627) + ((scrollbar_->y() + 99.0f) - 44.5f) + 120.0f) / 720.0f;
                 const f32 x1 = (scrollbar_->x() + 85.0f + 16.0f + 213.0f) / 1280.0f;
                 const f32 y1 = 89.0f / 720.0f + y0;
                 if (c) c->zoneMove(scrollbarZone_, x0, y0, x1, y1);  // 0x10197DE0

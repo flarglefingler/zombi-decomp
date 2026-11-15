@@ -29,10 +29,32 @@ std::string lower(const std::string& s) {
 // FIRe's own from its table (0xD05028: forceframerate 22, blendMode 23, fireDPSId 24,
 // fireRenderOptions 25)
 constexpr const char* kProperties[] = {
-    "_x",           "_y",         "_xscale",   "_yscale",      "_currentframe", "_totalframes",      "_alpha",
-    "_visible",     "_width",     "_height",   "_rotation",    "_target",       "_framesloaded",     "_name",
-    "_droptarget",  "_url",       "_highquality", "_focusrect", "_soundbuftime", "_quality",         "_xmouse",
-    "_ymouse",      "_forceframerate", "_blendmode", "_firedpsid", "_firerenderoptions",
+    "_x",
+    "_y",
+    "_xscale",
+    "_yscale",
+    "_currentframe",
+    "_totalframes",
+    "_alpha",
+    "_visible",
+    "_width",
+    "_height",
+    "_rotation",
+    "_target",
+    "_framesloaded",
+    "_name",
+    "_droptarget",
+    "_url",
+    "_highquality",
+    "_focusrect",
+    "_soundbuftime",
+    "_quality",
+    "_xmouse",
+    "_ymouse",
+    "_forceframerate",
+    "_blendmode",
+    "_firedpsid",
+    "_firerenderoptions",
 };
 constexpr u32 kPropertyCount = sizeof(kProperties) / sizeof(kProperties[0]);
 
@@ -90,7 +112,8 @@ void setSize(Runtime& rt, DisplayObject& d, f64 value, bool width) {
     d.setMatrixWords(unitScaleMatrix(d.matrix(), s));
     Rect measured;
     if (!boundsInParent(rt, d, measured)) measured = Rect{};
-    const f64 unitWidth = f64(measured.xMax - measured.xMin) / 20.0, unitHeight = f64(measured.yMax - measured.yMin) / 20.0;
+    const f64 unitWidth = f64(measured.xMax - measured.xMin) / 20.0,
+              unitHeight = f64(measured.yMax - measured.yMin) / 20.0;
     if (width) {
         s.xscale = unitWidth == 0 ? 0.0 : (value / unitWidth) * 100.0;
         s.yscale = unitHeight == 0 ? 0.0 : (oldHeight / unitHeight) * 100.0;
@@ -186,12 +209,24 @@ bool getDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
             out = Value(f64(v) / 20.0);
             break;
         }
-        case 2: out = Value(d.scaleRotation().xscale); break;
-        case 3: out = Value(d.scaleRotation().yscale); break;
-        case 4: out = clip ? Value(f64(clip->currentFrame() + 1)) : Value(); break;
-        case 5: out = clip ? Value(f64(clip->frameCount())) : Value(); break;
-        case 6: out = Value(f64(d.colorTransform().mult[3]) / 256.0 * 100.0); break;
-        case 7: out = Value(d.visible()); break;
+        case 2:
+            out = Value(d.scaleRotation().xscale);
+            break;
+        case 3:
+            out = Value(d.scaleRotation().yscale);
+            break;
+        case 4:
+            out = clip ? Value(f64(clip->currentFrame() + 1)) : Value();
+            break;
+        case 5:
+            out = clip ? Value(f64(clip->frameCount())) : Value();
+            break;
+        case 6:
+            out = Value(f64(d.colorTransform().mult[3]) / 256.0 * 100.0);
+            break;
+        case 7:
+            out = Value(d.visible());
+            break;
         case 8:
         case 9: {
             Rect b;
@@ -210,15 +245,33 @@ bool getDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
             out = Value(degrees);
             break;
         }
-        case 11: out = Value(slashPath(d)); break;
-        case 12: out = clip ? Value(f64(clip->frameCount())) : Value(); break;
-        case 13: out = Value(d.name()); break;
-        case 14: out = Value(""); break;
-        case 15: out = Value(""); break;  // [I] the movie's URL: FIRe's movies have none
-        case 16: out = Value(1); break;
-        case 17: out = Value(true); break;
-        case 18: out = Value(5); break;
-        case 19: out = Value("HIGH"); break;
+        case 11:
+            out = Value(slashPath(d));
+            break;
+        case 12:
+            out = clip ? Value(f64(clip->frameCount())) : Value();
+            break;
+        case 13:
+            out = Value(d.name());
+            break;
+        case 14:
+            out = Value("");
+            break;
+        case 15:
+            out = Value("");
+            break;  // [I] the movie's URL: FIRe's movies have none
+        case 16:
+            out = Value(1);
+            break;
+        case 17:
+            out = Value(true);
+            break;
+        case 18:
+            out = Value(5);
+            break;
+        case 19:
+            out = Value("HIGH");
+            break;
         case 20:
         case 21: {
             // 0xAF79F0 case 0x14 / 0x15: the pointer's position taken into the clip's own space
@@ -232,8 +285,12 @@ bool getDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
             out = Value(arith::made(f64(i == 20 ? lx : ly) / 20.0));
             break;
         }
-        case 24: out = d.fireDPSId().empty() ? Value() : Value(d.fireDPSId()); break;
-        default: out = Value(); break;
+        case 24:
+            out = d.fireDPSId().empty() ? Value() : Value(d.fireDPSId());
+            break;
+        default:
+            out = Value();
+            break;
     }
     return true;
 }

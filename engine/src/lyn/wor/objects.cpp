@@ -78,8 +78,8 @@ Objects::~Objects() {
 u32 Objects::sectorUpdateApply(core::Vec3 point, u32 max, u32* previous, u32 previousCount) {
     if (!sectors_ || !previous) return previousCount;
     const k3d::SectorSystem::Found found = sectors_->applyQuery(point, std::min(max, 10u));
-    if (!sectorRefresh_ && found.size() == previousCount &&
-        std::equal(found.begin(), found.end(), previous)) return previousCount;
+    if (!sectorRefresh_ && found.size() == previousCount && std::equal(found.begin(), found.end(), previous))
+        return previousCount;
     auto adjust = [this](u32 sector, i32 step) {
         if (sector >= activeSectors_.size() || !sectors_->registered(u16(sector))) return;
         auto apply = [this, step](u16 s) {
@@ -171,11 +171,11 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     u32 control = file.controlFlags;
     control = (control & 4) ? (control | 8) : (control & ~8u);
     control = (control & obj::kControlRenderInit) ? (control | obj::GameObject::kControlRender)
-                                                   : (control & ~obj::GameObject::kControlRender);
+                                                  : (control & ~obj::GameObject::kControlRender);
     control = (control & 0x20000) ? (control | 0x40000) : (control & ~0x40000u);
     control &= ~0x1000u;
     control = (control & obj::GameObject::kControlApply) ? (control | obj::GameObject::kControlApplied)
-                                                          : (control & ~obj::GameObject::kControlApplied);
+                                                         : (control & ~obj::GameObject::kControlApplied);
     o->control = control;
     // Its components, in the file's order (zd_OBJ_Load 0x6E9850 loads each with its class's
     // loader), but the references the file marks unresolved (flag 0x10000000, which 0x6E9850
@@ -186,16 +186,16 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
         auto failed = [&](const std::exception& e) {
             // (once per component file: the level's objects share theirs)
             if (failedComponents_.insert(ref.key).second)
-                LOG_WARN("%s: component %08X %s: %s", library_.nameOf(key).c_str(), ref.key, library_.nameOf(ref.key).c_str(),
-                         e.what());
+                LOG_WARN("%s: component %08X %s: %s", library_.nameOf(key).c_str(), ref.key,
+                         library_.nameOf(ref.key).c_str(), e.what());
         };
         switch (ref.role) {
             case obj::kComponentGroup:
                 try {
                     auto bytes = library_.read(ref.key);
                     if (!bytes) throw core::LoadError("group not in the archives");
-                    o->modifierAdd(std::make_unique<obj::GroupModifier>(ref.key, key,
-                        obj::parseGroup(res::Resource(std::move(*bytes)))));
+                    o->modifierAdd(std::make_unique<obj::GroupModifier>(
+                        ref.key, key, obj::parseGroup(res::Resource(std::move(*bytes)))));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
@@ -249,7 +249,9 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
                 break;
-            case cob::kComponent: o->modifierAdd(std::make_unique<cob::Modifier>(ref.key, key)); break;
+            case cob::kComponent:
+                o->modifierAdd(std::make_unique<cob::Modifier>(ref.key, key));
+                break;
             case k3d::kComponentLight:
                 try {
                     o->modifierAdd(k3d::LightModifier::load(library_, ref.key, key));
@@ -392,7 +394,9 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
                 break;
-            default: o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key)); break;
+            default:
+                o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                break;
         }
         o->modifiers().back()->setId(modifierId(library_, ref.key));
     }
@@ -481,8 +485,10 @@ void Objects::initialise(obj::GameObject& o, bool deferInit) {
     // bound skins through TBL (0x69EBC0), including objects added by streaming.
     changed(o, obj::GameObject::kInitChanges);
     for (const auto& m : o.modifiers()) {
-        if (deferInit) m->initReset();
-        else m->init();
+        if (deferInit)
+            m->initReset();
+        else
+            m->init();
     }
     if (deferInit) {
         levelInitFinishes_.push_back(o.zd_serial);
@@ -518,8 +524,10 @@ bool Objects::levelInitStep() {
             if (left.empty()) break;
             std::sort(left.begin(), left.end());
             for (const auto& [index, key] : left) {
-                if (index != SIZE_MAX && placed_) takeIn((*placed_)[index]);
-                else levelAhead_.erase(key);
+                if (index != SIZE_MAX && placed_)
+                    takeIn((*placed_)[index]);
+                else
+                    levelAhead_.erase(key);
             }
         }
         levelAhead_.clear();
@@ -718,21 +726,24 @@ obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
     // Before it enters the world (its instances' reset and init read it): its volume, which
     // places it as the scene did, its COBs linked to the world's instances (the scene's, by its
     // object and .coi), its visuals the scene's draws
-    obj::GameObject* o = enter(std::move(read), &so.transform, [&](obj::GameObject& g) {
-        g.volume = so.volume;
-        g.zd_level = true;
-        g.zd_worldKey = so.worldKey;
-        for (const auto& m : g.modifiers()) {
-            if (auto* c = dynamic_cast<cob::Modifier*>(m.get()); c && collision_) {
-                for (cob::Instance& i : collision_->instances)
-                    if (i.objectKey == so.objectKey && i.coiKey == c->fileKey()) {
-                        c->link(&i);
-                        break;
-                    }
+    obj::GameObject* o = enter(
+        std::move(read), &so.transform,
+        [&](obj::GameObject& g) {
+            g.volume = so.volume;
+            g.zd_level = true;
+            g.zd_worldKey = so.worldKey;
+            for (const auto& m : g.modifiers()) {
+                if (auto* c = dynamic_cast<cob::Modifier*>(m.get()); c && collision_) {
+                    for (cob::Instance& i : collision_->instances)
+                        if (i.objectKey == so.objectKey && i.coiKey == c->fileKey()) {
+                            c->link(&i);
+                            break;
+                        }
+                }
+                if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get())) v->zd_SceneDrawnSet();
             }
-            if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get())) v->zd_SceneDrawnSet();
-        }
-    }, levelLoad_ == LevelLoad::Adding);
+        },
+        levelLoad_ == LevelLoad::Adding);
     if (o) {
         level_.push_back(o);
         lists_.invalidate();
@@ -793,8 +804,7 @@ obj::GameObject* Objects::loadedObjectBySerial(u32 serial) const {
 u32 Objects::scrObjectWord(const obj::GameObject* object) {
     if (!object || object->destroyed) return 0;
     const u32 serial = object->zd_DebugSerialGet();
-    if (const auto found = scrSerialTokens_.find(serial); found != scrSerialTokens_.end())
-        return found->second;
+    if (const auto found = scrSerialTokens_.find(serial); found != scrSerialTokens_.end()) return found->second;
     // These words stand for pointers. Avoid every shipped resource key so a literal object
     // and a resolved object never share a word.
     for (u32 count = 0; count < 0x0FFFFFFFu; ++count) {
@@ -817,9 +827,8 @@ obj::GameObject* Objects::scrObject(u32 word) {
 size_t Objects::listCount(u32 list) const {
     if (!placed_ || list >= 16) return 0;
     const u16 bit = u16(1u << list);
-    return size_t(std::count_if(placed_->begin(), placed_->end(), [bit](const k3d::SceneAiObject& o) {
-        return (o.listFlagInit & bit) != 0;
-    }));
+    return size_t(std::count_if(placed_->begin(), placed_->end(),
+                                [bit](const k3d::SceneAiObject& o) { return (o.listFlagInit & bit) != 0; }));
 }
 
 obj::GameObject* Objects::listObject(u32 list, size_t index) {
@@ -943,7 +952,8 @@ const std::vector<k3d::ObjectPlacement>& Objects::placements() const {
                 if (!kept.valid || std::memcmp(kept.world.m, world->m, sizeof(world->m)) != 0) {
                     kept.world = *world;
                     kept.sectors = k3d::placeObject(*sectors_, child.volume, child.controlFlags, child.sectoMask,
-                                                    child.sectoExceptions, *world).sectors;
+                                                    child.sectoExceptions, *world)
+                                       .sectors;
                     kept.valid = true;
                 }
                 p.sectors = kept.sectors;
@@ -976,7 +986,8 @@ obj::GameObject* Objects::add(std::unique_ptr<obj::GameObject> o) {
 
 size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnly) {
     size_t n = 0;
-    if (std::find(worldOrder_.begin(), worldOrder_.end(), worldKey) == worldOrder_.end()) worldOrder_.push_back(worldKey);
+    if (std::find(worldOrder_.begin(), worldOrder_.end(), worldKey) == worldOrder_.end())
+        worldOrder_.push_back(worldKey);
     // (a world's blocks made once, when a kit world is also one of a state's)
     const bool renderParamsMade = !renderParamsWorlds_.insert(worldKey).second;
     try {
@@ -1021,8 +1032,10 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnl
                     modifier = std::make_unique<scr::Modifier>(library_, *this, m.key, worldKey);
                 }
                 modifier->setId(modifierId(library_, m.key));
-                if (init) modifier->init();
-                else worldModifiersPending_.push_back(modifier.get());
+                if (init)
+                    modifier->init();
+                else
+                    worldModifiersPending_.push_back(modifier.get());
                 modifierTrack(modifier.get());
                 worldModifiers_.push_back(std::move(modifier));
                 n++;
@@ -1045,8 +1058,7 @@ obj::Modifier* Objects::worldModifierByIndex(u32 worldKey, u32 type, i32 index) 
     // world (+0x20), not a lookup across every loaded world.
     if (index < 0) return nullptr;
     for (const auto& modifier : worldModifiers_)
-        if (modifier->objectKey() == worldKey && modifier->type() == type && index-- == 0)
-            return modifier.get();
+        if (modifier->objectKey() == worldKey && modifier->type() == type && index-- == 0) return modifier.get();
     return nullptr;
 }
 
@@ -1258,7 +1270,8 @@ void Objects::worldFrameEnd() {
         // that walk stable; the new copies receive their own init when entering.
         std::vector<obj::GameObject*> retained;
         for (const auto& o : objects_)
-            if (!o->destroyed && !o->duplicated && !(o->flags & obj::GameObject::kFlagTableShape) && !o->zd_appliedByOwner)
+            if (!o->destroyed && !o->duplicated && !(o->flags & obj::GameObject::kFlagTableShape) &&
+                !o->zd_appliedByOwner)
                 retained.push_back(o.get());
         // Each modifier's init starts with its own (0x63EBC0), which frees the callbacks hooked on
         // it (0x63E8F0) before anything of this reinit hooks one: the instances' resets, inits and
@@ -1292,7 +1305,10 @@ void Objects::pass(f32 dt, bool loadingSession) {
     // 0x601010: for the main world (+8 & 1) the AI universe first (0x61DDA0: its modifier's apply),
     // whatever the pause; then (unless the engine's own pause, 0x5FE9D0) every world's own modifiers
     // (0x6A21D0: each applied one's apply, then its after-apply callbacks), then the objects
-    { core::perf::Scope scope(core::perf::Universe); if (universe_) universe_->apply(dt); }
+    {
+        core::perf::Scope scope(core::perf::Universe);
+        if (universe_) universe_->apply(dt);
+    }
     for (const auto& m : worldModifiers_) {
         // 0x601010 skips a world's modifiers while its load flag (+0x58 & 4)
         // is set (0x60E420 / 0x60D9F0). [I, T289] With the host's sliced
@@ -1318,14 +1334,15 @@ void Objects::pass(f32 dt, bool loadingSession) {
         const bool sectorActive = sectorsActive(o.sectors, o.control);
         const bool wasInactive = (o.flags & 0x10000u) != 0;
         if (sectorActive != !wasInactive) {
-            if (sectorActive) o.flags &= ~0x10000u;
-            else o.flags |= 0x10000u;
+            if (sectorActive)
+                o.flags &= ~0x10000u;
+            else
+                o.flags |= 0x10000u;
             soundObjectEvent(sectorActive ? 0x12 : 0x11, o);  // 0x630A10 tells SLib first
             for (const auto& m : o.modifiers())
                 if (m->applied()) m->zd_ApplyChanged(sectorActive, true);
         }
-        return sectorActive && (o.control & obj::GameObject::kControlApplied) &&
-               !(o.control & 0x20000000u);
+        return sectorActive && (o.control & obj::GameObject::kControlApplied) && !(o.control & 0x20000000u);
     };
     // The world's lists by apply rank (+0x423C + rank × 0xC), walked rank after rank with each
     // list's count read live, each object tested when it's reached (0x602FE0: its sectors and its
@@ -1516,11 +1533,13 @@ void Objects::flush() {
     // (out of their hierarchies first: 0x62F1D0's lists keep no deleted object)
     for (const auto& o : objects_)
         if (o->destroyed) o->zd_HierarchyLeave();
-    objects_.erase(std::remove_if(objects_.begin(), objects_.end(), [&](const auto& o) {
-        if (!o->destroyed) return false;
-        serialObjects_.erase(o->zd_serial);
-        return true;
-    }), objects_.end());
+    objects_.erase(std::remove_if(objects_.begin(), objects_.end(),
+                                  [&](const auto& o) {
+                                      if (!o->destroyed) return false;
+                                      serialObjects_.erase(o->zd_serial);
+                                      return true;
+                                  }),
+                   objects_.end());
     if (level_.size() != levelBefore || objects_.size() != objectsBefore) lists_.invalidate();
     // The released modifiers' shape copies are gone now: nothing names them any more
     releasedModifiers_.clear();
@@ -1545,8 +1564,8 @@ void Objects::place(obj::GameObject& o, bool changes) const {
     }
     // A change hands the modifiers 0x101 (registered again in the new sectors). [I] Not at load
     // (the engine's first placement isn't the exe's 0x610030 path)
-    const bool same = before.count == o.sectors.count &&
-                      std::equal(before.sector, before.sector + before.count, o.sectors.sector);
+    const bool same =
+        before.count == o.sectors.count && std::equal(before.sector, before.sector + before.count, o.sectors.sector);
     if (changes && !same) o.stateChange(0x101);
 }
 

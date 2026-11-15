@@ -22,7 +22,7 @@ void zd_PointerInWindow(f32 cursorX, f32 cursorY, i32 windowWidth, i32 windowHei
 namespace {
 Input g_input;     // this frame's
 Input g_previous;  // the last frame's, for the just-pressed and just-released tests
-}
+}  // namespace
 
 void set(const Input& input) {
     g_previous = g_input;

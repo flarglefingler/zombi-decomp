@@ -56,9 +56,8 @@ class Evaluator {
 public:
     // environment: the world the natives act on and the frame's "me" (none: the natives that need
     // it stop the script); baseObject: the frame's own object (+0x2400C)
-    explicit Evaluator(const Variables& locals, const Variables* globals = nullptr,
-                       const Program* program = nullptr, Environment* environment = nullptr,
-                       u32 baseObject = 0, RuleControl* ruleControl = nullptr,
+    explicit Evaluator(const Variables& locals, const Variables* globals = nullptr, const Program* program = nullptr,
+                       Environment* environment = nullptr, u32 baseObject = 0, RuleControl* ruleControl = nullptr,
                        std::vector<u8>* sharedGlobals = nullptr, TrackControl* trackControl = nullptr);
     EvalResult run(std::span<const u32> code, size_t firstWord = 0);
     const std::vector<u8>& locals() const { return localBytes_; }
@@ -72,7 +71,11 @@ public:
 
     // The natives' side (scr/registry.h): the address stack's entries, popped as the handlers
     // read them, and their results pushed as temporaries
-    struct Address { u8* bytes = nullptr; size_t size = 0; bool writable = true; };
+    struct Address {
+        u8* bytes = nullptr;
+        size_t size = 0;
+        bool writable = true;
+    };
     Address popAddress() { return pop(); }
     u32 popWord();
     f32 popFloat();
@@ -134,8 +137,12 @@ private:
     std::deque<std::vector<u8>> bulkTemporary_;
     // [I, T108] The 32-bit tokens standing for the PC's string pointers: a literal's inline
     // bytes (one token per literal, as its pointer is) or an STR slot's text
-    struct StringRef { const u8* bytes = nullptr; size_t size = 0; bool wide = false;
-                       std::optional<i32> strIndex; };
+    struct StringRef {
+        const u8* bytes = nullptr;
+        size_t size = 0;
+        bool wide = false;
+        std::optional<i32> strIndex;
+    };
     std::unordered_map<u32, StringRef> stringRefs_;
     std::map<std::pair<const u8*, i32>, u32> stringTokens_;
     u32 nextStringRef_ = 0xE0000000u;

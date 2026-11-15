@@ -22,10 +22,12 @@ i32 truncated(f32 v) { return i32(v); }
 
 // 0x1021E990: the carousel's names by the table's index (English, in the DLL)
 const char* carouselName(i32 index) {
-    static const char* const kNames[13] = {"LgA1 Pistol",           "P226 Pistol",           "Magnum Pistol",
-                                           "Double-Barrled Shotgun", "Model 870 Shotgun",     "My Tactical Shotgun",
-                                           "Model 4 MK1 Carbine",    "Model 770 Carbine",     "Hunting Crossbow",
-                                           "MP5 SD Sub-Machine Gun", "UMP45 Sub-Machine Gun", "AK-47 Assualt Rifle",
+    static const char* const kNames[13] = {"LgA1 Pistol",           "P226 Pistol",
+                                           "Magnum Pistol",         "Double-Barrled Shotgun",
+                                           "Model 870 Shotgun",     "My Tactical Shotgun",
+                                           "Model 4 MK1 Carbine",   "Model 770 Carbine",
+                                           "Hunting Crossbow",      "MP5 SD Sub-Machine Gun",
+                                           "UMP45 Sub-Machine Gun", "AK-47 Assualt Rifle",
                                            "SA80a2 Assualt Rifle"};
     return 0 <= index && index < 13 ? kNames[index] : "";
 }
@@ -33,19 +35,32 @@ const char* carouselName(i32 index) {
 // 0x1021EBC0: a weapon type's entry of the carousel's table (its icon)
 i32 carouselIndex(i32 type) {
     switch (type) {
-        case 2: return 4;
-        case 4: return 8;
-        case 0xB: return 10;
-        case 0xC: return 9;
-        case 0xD: return 2;
-        case 0xE: return 1;
-        case 0xF: return 3;
-        case 0x10: return 5;
-        case 0x11: return 6;
-        case 0x12: return 7;
-        case 0x13: return 0xB;
-        case 0x14: return 0xC;
-        default: return 0;
+        case 2:
+            return 4;
+        case 4:
+            return 8;
+        case 0xB:
+            return 10;
+        case 0xC:
+            return 9;
+        case 0xD:
+            return 2;
+        case 0xE:
+            return 1;
+        case 0xF:
+            return 3;
+        case 0x10:
+            return 5;
+        case 0x11:
+            return 6;
+        case 0x12:
+            return 7;
+        case 0x13:
+            return 0xB;
+        case 0x14:
+            return 0xC;
+        default:
+            return 0;
     }
 }
 
@@ -282,18 +297,28 @@ void APPWorkbench::carouselSwitch() {
                     titleFar_ = false;
                 }
                 break;
-            default: break;
+            default:
+                break;
         }
         if (fire) fire->movieElementGotoFrame(kPlayer, carouselEl_, frame, false);
         return;
     }
     slide_ = ai.MTH_FloatMin(slide_, 1.0f);
     switch (switching_) {
-        case -2: carouselRight(2); break;
-        case -1: carouselRight(1); break;
-        case 1: carouselLeft(1); break;
-        case 2: carouselLeft(2); break;
-        default: break;
+        case -2:
+            carouselRight(2);
+            break;
+        case -1:
+            carouselRight(1);
+            break;
+        case 1:
+            carouselLeft(1);
+            break;
+        case 2:
+            carouselLeft(2);
+            break;
+        default:
+            break;
     }
     switching_ = 0;
     slide_ = 0;

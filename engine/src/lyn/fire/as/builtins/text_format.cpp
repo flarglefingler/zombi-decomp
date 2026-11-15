@@ -16,17 +16,21 @@
 namespace fire::as {
 
 namespace {
-constexpr const char* kFields[] = {"font",      "size",        "color",  "bold",    "italic",  "underline",     "url",
-                                   "target",    "align",       "leftMargin", "rightMargin", "indent", "leading", "blockIndent",
-                                   "bullet",    "tabStops",    "letterSpacing", "kerning"};
+constexpr const char* kFields[] = {"font",    "size",        "color",  "bold",       "italic",        "underline",
+                                   "url",     "target",      "align",  "leftMargin", "rightMargin",   "indent",
+                                   "leading", "blockIndent", "bullet", "tabStops",   "letterSpacing", "kerning"};
 constexpr size_t kCtorArgs = 13;
 
 const char* alignName(u8 a) {
     switch (a) {
-        case EditTextDef::kRight: return "right";
-        case EditTextDef::kCenter: return "center";
-        case EditTextDef::kJustify: return "justify";
-        default: return "left";
+        case EditTextDef::kRight:
+            return "right";
+        case EditTextDef::kCenter:
+            return "center";
+        case EditTextDef::kJustify:
+            return "justify";
+        default:
+            return "left";
     }
 }
 }  // namespace
@@ -75,14 +79,18 @@ TextField::Format formatOf(Runtime& rt, Object* t) {
         const u32 rgb = toUint32(rt.toNumber(color));
         f.color = Rgba{u8(rgb >> 16), u8(rgb >> 8), u8(rgb), 255};
     }
-    for (auto [name, field] : {std::pair{"bold", &f.bold}, std::pair{"italic", &f.italic}, std::pair{"underline", &f.underline}}) {
+    for (auto [name, field] :
+         {std::pair{"bold", &f.bold}, std::pair{"italic", &f.italic}, std::pair{"underline", &f.underline}}) {
         const Value v = t->get(rt, name);
         if (!v.isNullish()) *field = rt.toBoolean(v);
     }
     const Value align = t->get(rt, "align");
     if (!align.isNullish()) {
         const std::string a = rt.toString(align);
-        f.align = a == "right" ? EditTextDef::kRight : a == "center" ? EditTextDef::kCenter : a == "justify" ? EditTextDef::kJustify : EditTextDef::kLeft;
+        f.align = a == "right"     ? EditTextDef::kRight
+                  : a == "center"  ? EditTextDef::kCenter
+                  : a == "justify" ? EditTextDef::kJustify
+                                   : EditTextDef::kLeft;
     }
     num("leading", f.leading);
     num("letterSpacing", f.letterSpacing);
@@ -96,15 +104,17 @@ void installTextFormatClass(Runtime& rt, Object* global) {
     Runtime::Classes& c = rt.classes();
     Object* proto = rt.makeObject();
     c.textFormatProto = proto;
-    NativeFunction* ctor = rt.makeNative(nullptr,
-                                         [](Runtime& rt, const Value& thisVal, Args args) -> Value {
-                                             Object* o = thisVal.object();
-                                             if (!o) return thisVal;
-                                             for (size_t i = 0; i < sizeof(kFields) / sizeof(kFields[0]); i++)
-                                                 o->define(kFields[i], i < kCtorArgs && i < args.size() && !args[i].isUndefined() ? args[i] : Value::null());
-                                             return thisVal;
-                                         },
-                                         proto);
+    NativeFunction* ctor = rt.makeNative(
+        nullptr,
+        [](Runtime& rt, const Value& thisVal, Args args) -> Value {
+            Object* o = thisVal.object();
+            if (!o) return thisVal;
+            for (size_t i = 0; i < sizeof(kFields) / sizeof(kFields[0]); i++)
+                o->define(kFields[i],
+                          i < kCtorArgs && i < args.size() && !args[i].isUndefined() ? args[i] : Value::null());
+            return thisVal;
+        },
+        proto);
     c.textFormat = ctor;
     global->define("TextFormat", Value(static_cast<Object*>(ctor)), kDontEnum);
 }

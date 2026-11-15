@@ -4,7 +4,9 @@
 
 // The VIS_* natives of the AI function table (abi/ai_function_table.h), on a visual modifier
 // (k3d/visual/visual_modifier.h). A handle that isn't a visual modifier does nothing.
-namespace scr { class Registry; }
+namespace scr {
+class Registry;
+}
 
 namespace k3d {
 

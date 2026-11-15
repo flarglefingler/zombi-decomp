@@ -36,8 +36,8 @@ void Modifier::enterWorld() {
     obj::GameObject* o = owner();
     if (!o || system_) return;
     wor::Objects& world = o->world();
-    system_ = std::make_unique<ParticleSystem>(
-        systemMake(*def_, objectKey(), fileKey(), o->matrix, world.assets(), world.emitterDefs(), false, world.zd_ParticleSeed()));
+    system_ = std::make_unique<ParticleSystem>(systemMake(*def_, objectKey(), fileKey(), o->matrix, world.assets(),
+                                                          world.emitterDefs(), false, world.zd_ParticleSeed()));
 }
 
 void Modifier::stateChange(u32 changes) {
@@ -49,7 +49,8 @@ void Modifier::stateChange(u32 changes) {
         // 0x4DCC80(registered, the object's sectors +0x3C, their count +0x4C)
         const bool show = (o->flags & obj::GameObject::kFlagVisuals) != 0 && rendered();
         registered_ = show && system_ != nullptr;
-        sectors_ = registered_ ? o->sectors : k3d::SectorList{};    }
+        sectors_ = registered_ ? o->sectors : k3d::SectorList{};
+    }
 }
 
 void Modifier::zd_RenderUpdate(f32 dt) {
@@ -95,7 +96,8 @@ i64 Modifier::zd_Geti(u64 key) const {
     const u32 param = u32(key & 0xFFFF);
     const u32 index = u32(key >> 16) & 0xFF;  // (a byte)
     switch (param) {
-        case 0x32: return def_->slotCount;  // +0x198
+        case 0x32:
+            return def_->slotCount;  // +0x198
         case 0x33:                          // +0x2C[index]
             if (system_)
                 for (const Emitter& e : system_->emitters)
@@ -106,11 +108,16 @@ i64 Modifier::zd_Geti(u64 key) const {
                 for (const Emitter& e : system_->emitters)
                     if (e.element.id == index) return i64(reinterpret_cast<intptr_t>(&e));
             return 0;
-        case 0x35: return 0;   // +0x30: no sub-system is selected
-        case 0x36: return -1;  // the selected one's +8, -1 without
-        case 0x37: return -1;  // its slot, -1 without
-        case 0x3B: return 0;   // [I] every sub-system's 0x3B (0x84A030 has no such case: 0)
-        default: break;
+        case 0x35:
+            return 0;   // +0x30: no sub-system is selected
+        case 0x36:
+            return -1;  // the selected one's +8, -1 without
+        case 0x37:
+            return -1;  // its slot, -1 without
+        case 0x3B:
+            return 0;   // [I] every sub-system's 0x3B (0x84A030 has no such case: 0)
+        default:
+            break;
     }
     if (!system_ || system_->emitters.empty()) return 0;
     // (+0x30 null: the first slot's sub-system, when it has one)

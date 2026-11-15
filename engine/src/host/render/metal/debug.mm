@@ -109,7 +109,9 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
             return true;
         };
         auto inTri = [&](const f32* a, const f32* b, const f32* c) {
-            auto e = [&](const f32* p0, const f32* p1) { return (p1[0] - p0[0]) * (py - p0[1]) - (p1[1] - p0[1]) * (px - p0[0]); };
+            auto e = [&](const f32* p0, const f32* p1) {
+                return (p1[0] - p0[0]) * (py - p0[1]) - (p1[1] - p0[1]) * (px - p0[0]);
+            };
             const f32 d0 = e(a, b), d1 = e(b, c), d2 = e(c, a);
             return (d0 >= 0 && d1 >= 0 && d2 >= 0) || (d0 <= 0 && d1 <= 0 && d2 <= 0);
         };
@@ -122,22 +124,27 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
                 if (ok && (inTri(c[0], c[1], c[2]) || inTri(c[0], c[2], c[3]))) covering++;
             }
             if (covering && library)
-                LOG_INFO("  particles              %-40s %-36s %u quads, orientation %u, zList %u", library->nameOf(b.system->objectKey).c_str(),
-                         library->nameOf(b.emitter->element.pamKey).c_str(), covering, b.emitter->def->orientation, b.system->zList);
+                LOG_INFO("  particles              %-40s %-36s %u quads, orientation %u, zList %u",
+                         library->nameOf(b.system->objectKey).c_str(),
+                         library->nameOf(b.emitter->element.pamKey).c_str(), covering, b.emitter->def->orientation,
+                         b.system->zList);
         }
     }
     for (u32 i = 0; i < all.size(); i++) {
         if (!hit[i]) continue;
         const DrawItem& d = *all[i].first;
         const GpuMaterial& m = *d.material;
-        std::string what = m.sfx ? core::format("SplashRabbids blend %u", m.sfx->p.blendMode)
-                                 : core::format("alpha %d blend %u flags %03X", int(m.alpha), m.blendMode, m.forwardFlags);
-        what += d.uniforms.lmScale[3] > 0 ? core::format(", %s x%.2f %.2f %.2f + %.2f %.2f %.2f",
-                                                        d.uniforms.lmScale[3] > 1.5f ? "RNM lightmaps" : "lightmap", d.uniforms.lmScale[0],
-                                                        d.uniforms.lmScale[1], d.uniforms.lmScale[2], d.uniforms.lmOffset[0],
-                                                        d.uniforms.lmOffset[1], d.uniforms.lmOffset[2])
-              : d.uniforms.params[0] > 0 ? core::format(", SH %.2f %.2f %.2f", d.uniforms.sh[0], d.uniforms.sh[1], d.uniforms.sh[2])
-                                         : std::string(", ambient only");
+        std::string what =
+            m.sfx ? core::format("SplashRabbids blend %u", m.sfx->p.blendMode)
+                  : core::format("alpha %d blend %u flags %03X", int(m.alpha), m.blendMode, m.forwardFlags);
+        what += d.uniforms.lmScale[3] > 0
+                    ? core::format(", %s x%.2f %.2f %.2f + %.2f %.2f %.2f",
+                                   d.uniforms.lmScale[3] > 1.5f ? "RNM lightmaps" : "lightmap", d.uniforms.lmScale[0],
+                                   d.uniforms.lmScale[1], d.uniforms.lmScale[2], d.uniforms.lmOffset[0],
+                                   d.uniforms.lmOffset[1], d.uniforms.lmOffset[2])
+                : d.uniforms.params[0] > 0
+                    ? core::format(", SH %.2f %.2f %.2f", d.uniforms.sh[0], d.uniforms.sh[1], d.uniforms.sh[2])
+                    : std::string(", ambient only");
         // its precomputed-light group and the factor this frame scales it by (0x529FF0, 0x5AF630)
         if (d.uniforms.lmScale[3] > 0 || d.uniforms.params[0] > 0)
             what += core::format(" (precomputed group %u x%.2f)", unsigned(d.precompGroup), precompFactor(d));
@@ -169,8 +176,8 @@ bool Renderer::Impl::ensureCollision() {
         if (!vertices.empty()) {
             // A fresh buffer per submitted frame: the GPU may still be reading the previous one.
             dynamicCollisionMesh.vertices = [device newBufferWithBytes:vertices.data()
-                                                length:vertices.size() * sizeof(CollisionVertex)
-                                                options:MTLResourceStorageModeShared];
+                                                                length:vertices.size() * sizeof(CollisionVertex)
+                                                               options:MTLResourceStorageModeShared];
             dynamicCollisionMesh.count = u32(vertices.size());
             copyMatrix(core::Mat4::identity(), dynamicCollisionMesh.model);
         }
@@ -206,13 +213,15 @@ bool Renderer::Impl::ensureCollision() {
                 } else if (std::fabs(n.z) >= wallCos) {
                     rgb[0] = 60, rgb[1] = 220, rgb[2] = 90;  // ground
                 }
-                for (const core::Vec3& p : {a, b, c}) vertices.push_back({{p.x, p.y, p.z}, {rgb[0], rgb[1], rgb[2], 255}});
+                for (const core::Vec3& p : {a, b, c})
+                    vertices.push_back({{p.x, p.y, p.z}, {rgb[0], rgb[1], rgb[2], 255}});
             }
         }
         if (vertices.empty()) continue;
         CollisionMesh m;
         m.instanceIndex = &inst - world->instances.data();
-        m.vertices = [device newBufferWithBytes:vertices.data() length:vertices.size() * sizeof(Vertex)
+        m.vertices = [device newBufferWithBytes:vertices.data()
+                                         length:vertices.size() * sizeof(Vertex)
                                         options:MTLResourceStorageModeShared];
         m.count = u32(vertices.size());
         copyMatrix(inst.matrix.toMat4(), m.model);
@@ -223,8 +232,8 @@ bool Renderer::Impl::ensureCollision() {
         collisionMeshes.clear();
         return false;
     }
-    LOG_INFO("renderer: ZD_SHOW_COLLISION=%u, %zu collision objects, %zu triangles, %u dynamic triangles", debug.collision,
-             collisionMeshes.size(), triangles, dynamicCollisionMesh.count / 3);
+    LOG_INFO("renderer: ZD_SHOW_COLLISION=%u, %zu collision objects, %zu triangles, %u dynamic triangles",
+             debug.collision, collisionMeshes.size(), triangles, dynamicCollisionMesh.count / 3);
     return ready();
 }
 
@@ -293,9 +302,12 @@ bool Renderer::Impl::ensureNavMesh() {
             const pilot::Triangle& t = *m->triangle(u16(i));
             const u8 shade = u8((i * 37u) % 50u);
             u8 rgb[3] = {u8(30 + shade), u8(190 + shade / 2), u8(200 + shade / 2)};
-            if (t.flags & 8) rgb[0] = rgb[1] = rgb[2] = 128;
-            else if (t.areaType != 0) rgb[0] = 170, rgb[1] = 60, rgb[2] = 220;
-            else if (t.mask != 1) rgb[0] = 255, rgb[1] = 150, rgb[2] = 40;
+            if (t.flags & 8)
+                rgb[0] = rgb[1] = rgb[2] = 128;
+            else if (t.areaType != 0)
+                rgb[0] = 170, rgb[1] = 60, rgb[2] = 220;
+            else if (t.mask != 1)
+                rgb[0] = 255, rgb[1] = 150, rgb[2] = 40;
             for (u32 k : t.v) {
                 const pilot::Vec4 p = m->toWorld(m->vertex(k));
                 vertices.push_back({{p.x, p.y, p.z}, {rgb[0], rgb[1], rgb[2], 255}});
@@ -328,7 +340,8 @@ bool Renderer::Impl::ensureNavMesh() {
     auto upload = [&](const std::vector<Vertex>& data, CollisionMesh* out) {
         out->count = u32(data.size());
         out->vertices = data.empty() ? nil
-                                     : [device newBufferWithBytes:data.data() length:data.size() * sizeof(Vertex)
+                                     : [device newBufferWithBytes:data.data()
+                                                           length:data.size() * sizeof(Vertex)
                                                           options:MTLResourceStorageModeShared];
         copyMatrix(identity, out->model);
     };
@@ -407,7 +420,8 @@ void Renderer::Impl::encodeCollision(id<MTLCommandBuffer> cb, MTLRenderPassDescr
                 f32 model[16];
                 copyMatrix(collisionWorld->instances[m.instanceIndex].matrix.toMat4(), model);
                 worldViewProj(model, u.modelViewProj);
-            } else worldViewProj(m.model, u.modelViewProj);
+            } else
+                worldViewProj(m.model, u.modelViewProj);
             u.tint[0] = wire ? 0.0f : 0.22f;
             u.tint[1] = 0.85f;
             [enc setVertexBuffer:m.vertices offset:0 atIndex:0];
@@ -434,9 +448,15 @@ void Renderer::Impl::dumpEnvCaptures(const std::string& prefix) {
             id<MTLCommandBuffer> cb = [queue commandBuffer];
             id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
             for (u32 f = 0; f < 6; f++) {
-                [blit copyFromTexture:envPool[e.pool].texture sourceSlice:f sourceLevel:m sourceOrigin:MTLOriginMake(0, 0, 0)
-                           sourceSize:MTLSizeMake(n, n, 1) toBuffer:buf destinationOffset:size_t(f) * n * n * 4
-                  destinationBytesPerRow:n * 4 destinationBytesPerImage:size_t(n) * n * 4];
+                [blit copyFromTexture:envPool[e.pool].texture
+                                 sourceSlice:f
+                                 sourceLevel:m
+                                sourceOrigin:MTLOriginMake(0, 0, 0)
+                                  sourceSize:MTLSizeMake(n, n, 1)
+                                    toBuffer:buf
+                           destinationOffset:size_t(f) * n * n * 4
+                      destinationBytesPerRow:n * 4
+                    destinationBytesPerImage:size_t(n) * n * 4];
             }
             [blit endEncoding];
             [cb commit];
@@ -449,7 +469,8 @@ void Renderer::Impl::dumpEnvCaptures(const std::string& prefix) {
                                     src + (size_t(f) * n * n + size_t(y >> m) * n + (x >> m)) * 4, 4);
         }
         const std::string path = prefix + std::to_string(e.light) + ".png";
-        if (writePng(path, image.data(), s * 6, s * 5, true)) LOG_INFO("renderer: %s's capture in %s", e.name.c_str(), path.c_str());
+        if (writePng(path, image.data(), s * 6, s * 5, true))
+            LOG_INFO("renderer: %s's capture in %s", e.name.c_str(), path.c_str());
     }
 }
 
@@ -461,15 +482,22 @@ void Renderer::Impl::dumpShadowMaps(const std::string& spec) {
     const std::string prefix = spec.substr(0, colon), filter = colon == std::string::npos ? "" : spec.substr(colon + 1);
     for (size_t i = 0; i < shadowJobs.size(); i++) {
         const ShadowJob& s = shadowJobs[i];
-        const std::string name = library && s.light < lightObjects.size() ? library->nameOf(lightObjects[s.light]) : "?";
+        const std::string name =
+            library && s.light < lightObjects.size() ? library->nameOf(lightObjects[s.light]) : "?";
         if (!s.resolution || (!filter.empty() && name.find(filter) == std::string::npos)) continue;
         const u32 n = s.resolution;
         id<MTLBuffer> buf = [device newBufferWithLength:size_t(n) * n * 4 options:MTLResourceStorageModeShared];
         id<MTLCommandBuffer> cb = [queue commandBuffer];
         id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
-        [blit copyFromTexture:shadowMaps sourceSlice:i sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0)
-                   sourceSize:MTLSizeMake(n, n, 1) toBuffer:buf destinationOffset:0 destinationBytesPerRow:n * 4
-         destinationBytesPerImage:size_t(n) * n * 4];
+        [blit copyFromTexture:shadowMaps
+                         sourceSlice:i
+                         sourceLevel:0
+                        sourceOrigin:MTLOriginMake(0, 0, 0)
+                          sourceSize:MTLSizeMake(n, n, 1)
+                            toBuffer:buf
+                   destinationOffset:0
+              destinationBytesPerRow:n * 4
+            destinationBytesPerImage:size_t(n) * n * 4];
         [blit endEncoding];
         [cb commit];
         [cb waitUntilCompleted];
@@ -479,14 +507,15 @@ void Renderer::Impl::dumpShadowMaps(const std::string& spec) {
             if (d[k] < 1.0f) lo = std::min(lo, d[k]), hi = std::max(hi, d[k]);
         std::vector<u8> image(size_t(n) * n * 4);
         for (size_t k = 0; k < size_t(n) * n; k++) {
-            const u8 v = d[k] >= 1.0f ? 255 : u8(std::clamp((d[k] - lo) / std::max(hi - lo, 1e-9f), 0.0f, 1.0f) * 230.0f);
+            const u8 v =
+                d[k] >= 1.0f ? 255 : u8(std::clamp((d[k] - lo) / std::max(hi - lo, 1e-9f), 0.0f, 1.0f) * 230.0f);
             image[4 * k] = image[4 * k + 1] = image[4 * k + 2] = v;
             image[4 * k + 3] = 255;
         }
         const std::string path = prefix + name + "_" + std::to_string(i) + ".png";
         if (writePng(path, image.data(), n, n, true))
-            LOG_INFO("renderer: %s's shadow map (%u texels, the light at %.2f %.2f %.2f) in %s", name.c_str(), n, s.position.x,
-                     s.position.y, s.position.z, path.c_str());
+            LOG_INFO("renderer: %s's shadow map (%u texels, the light at %.2f %.2f %.2f) in %s", name.c_str(), n,
+                     s.position.x, s.position.y, s.position.z, path.c_str());
     }
 }
 
@@ -506,31 +535,38 @@ void Renderer::Impl::hashShadowMaps(id<MTLCommandBuffer> cb, const char* path) {
         const u32 n = s.resolution;
         id<MTLBuffer> buffer = [device newBufferWithLength:size_t(n) * n * 4 options:MTLResourceStorageModeShared];
         if (!blit) blit = [cb blitCommandEncoder];
-        [blit copyFromTexture:shadowMaps sourceSlice:i sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0)
-                   sourceSize:MTLSizeMake(n, n, 1) toBuffer:buffer destinationOffset:0 destinationBytesPerRow:n * 4
-         destinationBytesPerImage:size_t(n) * n * 4];
+        [blit copyFromTexture:shadowMaps
+                         sourceSlice:i
+                         sourceLevel:0
+                        sourceOrigin:MTLOriginMake(0, 0, 0)
+                          sourceSize:MTLSizeMake(n, n, 1)
+                            toBuffer:buffer
+                   destinationOffset:0
+              destinationBytesPerRow:n * 4
+            destinationBytesPerImage:size_t(n) * n * 4];
         copies->push_back({buffer, i, n});
     }
     if (blit) [blit endEncoding];
     const u64 frame = shFrameStamp;
     const std::string file = path;
     [cb addCompletedHandler:^(id<MTLCommandBuffer>) {
-        static std::mutex mutex;
-        static FILE* out = nullptr;
-        std::lock_guard<std::mutex> lock(mutex);
-        if (!out) out = std::fopen(file.c_str(), "w");
-        if (!out) return;
-        for (const Copy& c : *copies) {
-            const u64* words = static_cast<const u64*>(c.buffer.contents);
-            const size_t count = size_t(c.resolution) * c.resolution / 2;
-            u64 h = 0x9E3779B97F4A7C15ull;
-            for (size_t k = 0; k < count; k++) {
-                h = (h ^ words[k]) * 0xBF58476D1CE4E5B9ull;
-                h ^= h >> 31;
-            }
-            std::fprintf(out, "%llu %zu %u %016llx\n", (unsigned long long)frame, c.slice, c.resolution, (unsigned long long)h);
-        }
-        std::fflush(out);
+      static std::mutex mutex;
+      static FILE* out = nullptr;
+      std::lock_guard<std::mutex> lock(mutex);
+      if (!out) out = std::fopen(file.c_str(), "w");
+      if (!out) return;
+      for (const Copy& c : *copies) {
+          const u64* words = static_cast<const u64*>(c.buffer.contents);
+          const size_t count = size_t(c.resolution) * c.resolution / 2;
+          u64 h = 0x9E3779B97F4A7C15ull;
+          for (size_t k = 0; k < count; k++) {
+              h = (h ^ words[k]) * 0xBF58476D1CE4E5B9ull;
+              h ^= h >> 31;
+          }
+          std::fprintf(out, "%llu %zu %u %016llx\n", (unsigned long long)frame, c.slice, c.resolution,
+                       (unsigned long long)h);
+      }
+      std::fflush(out);
     }];
 }
 

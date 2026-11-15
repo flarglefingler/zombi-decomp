@@ -104,8 +104,8 @@ void addLimitRow(JointRowContext& c, const JointBodies& j, V4 axis, V4 angle, V4
     r.jaA = axis * dir;
 }
 
-void addMotorRow(JointRowContext& c, const JointBodies& j, u32 mode, V4 axis, V4 target, V4 angle,
-                 V4 maxVelocity, V4 maxForce) {
+void addMotorRow(JointRowContext& c, const JointBodies& j, u32 mode, V4 axis, V4 target, V4 angle, V4 maxVelocity,
+                 V4 maxForce) {
     const V4 h = V4::splat(c.h), invH = V4::splat(c.invH);
     V4 v = target;
     if (mode != 2) v = min4(max4((target - angle) * invH, -maxVelocity), maxVelocity);
@@ -130,8 +130,8 @@ void addMotorRow(JointRowContext& c, const JointBodies& j, u32 mode, V4 axis, V4
     r.bias = bias;
 }
 
-void addOrientationMotor(JointRowContext& c, const JointBodies& j, V4 maxVelocity, V4 maxForce,
-                         const Matrix3& target, const Matrix3& rel, const M34& rotationA) {
+void addOrientationMotor(JointRowContext& c, const JointBodies& j, V4 maxVelocity, V4 maxForce, const Matrix3& target,
+                         const Matrix3& rel, const M34& rotationA) {
     const V4 h = V4::splat(c.h), invH = V4::splat(c.invH);
     const M34 identity{V4{1, 0, 0, 0}, V4{0, 1, 0, 0}, V4{0, 0, 1, 0}};
     BlockRow* one = nullptr;

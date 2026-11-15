@@ -86,8 +86,7 @@ void PickableObject::zd_Init() {
             if (zd_MDF* v = ai.OBJ_MDFGet(object, 3, i)) ai.MDF_ControlRenderSet(v, i == variant ? 1 : 0);
     }
     // 0x101BE310: only objects with m_Save and a stable resource key restore their taken bit.
-    picked_ = save_ && Universe::instance() &&
-              Universe::instance()->saves().pickupTaken(object->zd_SaveKeyGet());
+    picked_ = save_ && Universe::instance() && Universe::instance()->saves().pickupTaken(object->zd_SaveKeyGet());
     highlightFind();  // 0x10169690
 }
 
@@ -223,8 +222,10 @@ void PickableObject::highlightFind() {
         const i64 levels = ai.MATANIM_GetInt(inst, 0, kLayerCount);
         for (i64 l = 0; l < levels; l++) {
             const i64 bits = ai.MATANIM_CustomBitsGetInst(visual_, inst, l);
-            if (bits == kGroup34) group34_[s] = {inst, i32(l)};
-            else if (bits == kGroup33) group33_[s] = {inst, i32(l)};
+            if (bits == kGroup34)
+                group34_[s] = {inst, i32(l)};
+            else if (bits == kGroup33)
+                group33_[s] = {inst, i32(l)};
         }
     }
 }

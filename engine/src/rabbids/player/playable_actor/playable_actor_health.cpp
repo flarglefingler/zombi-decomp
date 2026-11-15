@@ -151,8 +151,10 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
                 } else {
                     const core::Vec3 sight = object->zd_SightGet();
                     const f32 dot = sight.y * paf.dir.y + paf.dir.x * sight.x + sight.z * paf.dir.z;
-                    if (dot <= -0.7f) shake = 2;
-                    else if (0.7f <= dot) shake = 1;
+                    if (dot <= -0.7f)
+                        shake = 2;
+                    else if (0.7f <= dot)
+                        shake = 1;
                     else {
                         const core::Vec3 x = object->zd_XAxisGet();
                         const f32 side = paf.dir.y * x.y + paf.dir.x * x.x + paf.dir.z * x.z;
@@ -189,17 +191,27 @@ void PlayableActor::deathStart() {
     bool attached = true;
     switch (a) {
         case 0xF2:
-        case 0x13B: death = 4; break;
-        case 10: death = p->zd_InDeepWater() ? 0xC : 8; break;  // (0x10273F60 != 0) * 4 + 8
+        case 0x13B:
+            death = 4;
+            break;
+        case 10:
+            death = p->zd_InDeepWater() ? 0xC : 8;
+            break;  // (0x10273F60 != 0) * 4 + 8
         case 0xEE:
         case 0xEF:
         case 0xF5:
         case 0xF6:
         case 0xF7:
         case 0xF8:
-        case 0x1AC: death = 3; break;
-        case 0xF3: death = 6; break;
-        case 0xF4: death = 5; break;
+        case 0x1AC:
+            death = 3;
+            break;
+        case 0xF3:
+            death = 6;
+            break;
+        case 0xF4:
+            death = 5;
+            break;
         default:
             // (the game flow's +0xF4 off: +0xCA1 = 1.) +0xC94 ([I] its writer, 0x100DD700, isn't
             // traced: 0): 7; in water deeper than 0.1 (0x10273F90): 11, or 12 killed by a fall

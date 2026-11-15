@@ -23,7 +23,9 @@ namespace rabbids {
 
 class SaveManager {
 public:
-    struct QuestItem { i32 type = -1, count = 0; };
+    struct QuestItem {
+        i32 type = -1, count = 0;
+    };
     // A death's lost mission items (rabbids_save::QuestItemLost, hash 0x4C23AD8F, registration
     // 0x101B6E10, 0x28 bytes: items +0, world +0x10, position +0x18, id +0x24, a u32)
     struct QuestItemLost {
@@ -156,7 +158,9 @@ public:
     void shortcutsSet(std::vector<i32> ids) { shortcuts_ = std::move(ids); }
     // 0x101BFE90, 0x101BB790 and 0x101BFB60: one dead survivor's inventory and identity,
     // replacement from the universe's rebirth template, or Survival's finished profile.
-    struct ZombieItem { i32 type = -1, count = 0; };
+    struct ZombieItem {
+        i32 type = -1, count = 0;
+    };
     struct LastZombie {
         i32 map = 0, backpackLevel = 0;
         core::Vec3 position{};
@@ -217,7 +221,9 @@ public:
     // A loot container's items (rabbids_save::LootInventory, the world's lootInventories at
     // +0x8: {aiRef, inventory} with InventoryContent's {type, count} items) and its dialogues'
     // index (rabbids_save::DialogByMission, dialogsByMission at +0xC8: {aiRef, index})
-    struct LootItem { i32 type = -1, count = 0; };
+    struct LootItem {
+        i32 type = -1, count = 0;
+    };
     // 0x101BFBD0: the record of `key` (0x101B74A0(+8): made on first use) replaced by the items
     // (0x10178310: every entry's {type, count}, type -1 too)
     void lootWrite(u32 key, const std::vector<LootItem>& items);
@@ -320,7 +326,9 @@ private:
     PageLists gameManual_ = PageLists(5);  // +0xDB4
     PageLists notebook_ = PageLists(6);  // +0xE04
     // +0xD90's list and +0xDA4's areas (written to the tree by treeUpdate, read by treeRead)
-    struct Ressource { i32 qty = 0, type = -1, mapId = 0, area = 0; };
+    struct Ressource {
+        i32 qty = 0, type = -1, mapId = 0, area = 0;
+    };
     std::vector<Ressource> ressources_;
     bool deeLettersUnlocked_ = false;  // RessourceDistribution +0x10
     std::vector<i32> scannedHubs_;

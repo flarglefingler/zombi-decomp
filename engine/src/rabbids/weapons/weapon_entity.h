@@ -94,7 +94,9 @@ public:
     virtual i32 shootAction(i32 index) { return (void)index, -1; }
     // vt+0x11C (0x10059110): the speed of the holder's action at its ratio with this strain (−1:
     // unchanged)
-    virtual f32 actionSpeed(i32 action, f32 ratio, f32 strain) { return (void)action, (void)ratio, (void)strain, -1.0f; }
+    virtual f32 actionSpeed(i32 action, f32 ratio, f32 strain) {
+        return (void)action, (void)ratio, (void)strain, -1.0f;
+    }
     // vt+0x120: the hand-to-hand weapon (0x100DF6B0: itself), null for the others (0x1005E910)
     virtual Weapon_Entity* handToHand() { return nullptr; }
     // +0x286, m_DRC_HaveAimApplication (0x1005AD70); both the Crossbow and Remington 770 set it.
@@ -492,76 +494,76 @@ protected:
     std::vector<zd_Stimulus> stimuliAtShootNow_;  // +0x694: the shot's stimuli (the init's copy, the silencer's none)
 
     // State
-    zd_StateMachine machine_;          // +0x480
-    i32 puppetAction_ = -1;            // +0x47C: the weapon puppet's action of the state
-    f32 distanceMax_ = 1;              // +0x4AC: the attack's distance curve's last x, 1 without one
-    i32 clip_ = 0;                     // +0x4B4
-    bool shotStarted_ = false;         // +0x4CD: state 10 was entered (0x10059100)
+    zd_StateMachine machine_;  // +0x480
+    i32 puppetAction_ = -1;  // +0x47C: the weapon puppet's action of the state
+    f32 distanceMax_ = 1;  // +0x4AC: the attack's distance curve's last x, 1 without one
+    i32 clip_ = 0;  // +0x4B4
+    bool shotStarted_ = false;  // +0x4CD: state 10 was entered (0x10059100)
     core::Mat4 matrix_ = core::Mat4::identity();  // +0x4D4: rows X +0x4D4, Y +0x4E4, Z +0x4F4, T +0x504
-    core::Mat4 aim_ = core::Mat4::identity();     // +0x514: rows X, Y +0x524, Z, T +0x544
-    core::Vec3 shotPos_, shotDir_;     // +0x554, +0x560
-    Entity* owner_ = nullptr;          // +0x56C
+    core::Mat4 aim_ = core::Mat4::identity();  // +0x514: rows X, Y +0x524, Z, T +0x544
+    core::Vec3 shotPos_, shotDir_;  // +0x554, +0x560
+    Entity* owner_ = nullptr;  // +0x56C
     // +0x2F0 m_PuppetsContext (rabbids::PuppetsContextData): the puppets' objects, first person and
     // third person (the templates, then their copies)
     zd_OBJ* puppetsContext_[2] = {};
     u32 puppetsContextKeys_[2] = {};
     zd_OBJ* puppetOfContext(int kind);  // 0x10053960 (with the copy, 0x10057440)
     const AttackType* attack_ = nullptr;  // +0x570
-    i32 attackIndex_ = 0;              // +0x574
+    i32 attackIndex_ = 0;  // +0x574
     std::vector<zd_WeaponPafRecord> pafRecords_;  // +0x580 (count +0x584)
-    u32 successfulShots_ = 0;          // +0x58C
+    u32 successfulShots_ = 0;  // +0x58C
     std::vector<Entity*> shotEntities_;  // +0x594 (count +0x598): the entities this shot's pafs reached
-    zd_OBJRef* placedTrap_ = nullptr; // +0x5A0, 0x10051DD0 / 0x10055F40
-    void trapPlace(); // 0x10055620, types 0x12E / 0x12F
-    i32 handlingCategory_ = -1;        // +0x5A4
-    bool moving_ = false;             // +0x5C8
+    zd_OBJRef* placedTrap_ = nullptr;  // +0x5A0, 0x10051DD0 / 0x10055F40
+    void trapPlace();  // 0x10055620, types 0x12E / 0x12F
+    i32 handlingCategory_ = -1;  // +0x5A4
+    bool moving_ = false;  // +0x5C8
     // The crosshair (the constructor 0x1004F100 clears +0x5F0...+0x600; the init sets the frames'
     // range and clears +0x608, +0x60C)
-    f32 crosshairFrame_ = 0;           // +0x5F0
-    f32 crosshairRatio_ = 0;           // +0x5F4: the owner's speed ratio last update
+    f32 crosshairFrame_ = 0;  // +0x5F0
+    f32 crosshairRatio_ = 0;  // +0x5F4: the owner's speed ratio last update
     bool crosshairKickStarted_ = false;  // +0x5F8
-    bool crosshairKick_ = false;       // +0x5F9: a shot's (0x10055620)
-    bool crosshairLowering_ = false;   // +0x5FA: the aim's end
-    i32 crosshairFrameMin_ = 0;        // +0x5FC (m_Crosshair_FrameScaleMin, _WithPerk with the precision perk)
-    i32 crosshairFrameMax_ = 0;        // +0x600 (m_Crosshair_FrameScaleMax, _WithPerk)
-    f32 crosshairAlpha_ = 0;           // +0x60C
-    bool aiming_ = false;              // +0x608
-    bool shotDone_ = false;            // +0x610
-    f32 chargingTime_ = 0;             // +0x614
-    f32 shotTimer_ = 0;                // +0x6A4
-    f32 cartridgeTimer_ = 0;           // +0x4BC
-    bool cartridgeEjected_ = false;    // +0x4C0
+    bool crosshairKick_ = false;  // +0x5F9: a shot's (0x10055620)
+    bool crosshairLowering_ = false;  // +0x5FA: the aim's end
+    i32 crosshairFrameMin_ = 0;  // +0x5FC (m_Crosshair_FrameScaleMin, _WithPerk with the precision perk)
+    i32 crosshairFrameMax_ = 0;  // +0x600 (m_Crosshair_FrameScaleMax, _WithPerk)
+    f32 crosshairAlpha_ = 0;  // +0x60C
+    bool aiming_ = false;  // +0x608
+    bool shotDone_ = false;  // +0x610
+    f32 chargingTime_ = 0;  // +0x614
+    f32 shotTimer_ = 0;  // +0x6A4
+    f32 cartridgeTimer_ = 0;  // +0x4BC
+    bool cartridgeEjected_ = false;  // +0x4C0
     bool cartridgeStopped_ = false;
-    u32 ejectBoneHash_ = u32(-1);       // first word of the 0x1004D870 type table
+    u32 ejectBoneHash_ = u32(-1);  // first word of the 0x1004D870 type table
     // The continuous fire's sounds (the constructor 0x1004F100: the lists one slot 0, item 0; +0x65C −1)
-    bool continuousSoundStarted_ = false;        // +0x630: the looped shot runs
-    zd_SoundInstanceList tailSound_{{0}, 0};     // +0x634: the burst's tail (item 3)
+    bool continuousSoundStarted_ = false;  // +0x630: the looped shot runs
+    zd_SoundInstanceList tailSound_{{0}, 0};  // +0x634: the burst's tail (item 3)
     zd_SoundInstanceList continuousSound_{{0}, 0};  // +0x648: the looped shot (item 0)
-    i32 continuousInstance_ = -1;                // +0x65C: the last continuous play's instance (0x1005EDB0)
+    i32 continuousInstance_ = -1;  // +0x65C: the last continuous play's instance (0x1005EDB0)
     // +0x660 / +0x664: a shot in a door's bind, the second and the first side's
     i32 bindInstances_[2] = {-1, -1};
     zd_SoundInstanceList heldFireSound_{{0}, 0};  // +0x668: Molotov's fire loop, item 10
-    zd_SoundInstanceList heldFireTail_{{0}, 0};   // +0x67C: ignition / extinguish, item 11
-    bool heldFireArmed_ = false;                // +0x690
-    bool heldFirePlaying_ = false;              // +0x691
-    void heldFireStop();                        // shared by 0x10059120 and 0x10051F40
-    u32 boneHash_ = u32(-1);           // the weapon puppet's +0x360 entry: its type's bone (0x1004D870)
+    zd_SoundInstanceList heldFireTail_{{0}, 0};  // +0x67C: ignition / extinguish, item 11
+    bool heldFireArmed_ = false;  // +0x690
+    bool heldFirePlaying_ = false;  // +0x691
+    void heldFireStop();  // shared by 0x10059120 and 0x10051F40
+    u32 boneHash_ = u32(-1);  // the weapon puppet's +0x360 entry: its type's bone (0x1004D870)
     // The fire-arms'
-    f32 criticalBonus_ = 0;            // +0x1F0 (m_Attack_Primary's +0x40): the press's critical
-    bool autoRefire_ = false;          // +0x4B8: weapon types 2, 0x11, 0x12 (the init)
-    bool autoRefireArmed_ = false;     // +0x4B9
-    zd_OBJ* holderObject_ = nullptr;   // +0x4D0: a reference to the holder's first-person puppet object
-    f32 openingAngle_ = 0;             // +0x5CC: the press's cone (degrees)
-    f32 openingAngleIdle_ = 0;         // +0x5D0
-    f32 openingAngleMove_ = 0;         // +0x5D4
+    f32 criticalBonus_ = 0;  // +0x1F0 (m_Attack_Primary's +0x40): the press's critical
+    bool autoRefire_ = false;  // +0x4B8: weapon types 2, 0x11, 0x12 (the init)
+    bool autoRefireArmed_ = false;  // +0x4B9
+    zd_OBJ* holderObject_ = nullptr;  // +0x4D0: a reference to the holder's first-person puppet object
+    f32 openingAngle_ = 0;  // +0x5CC: the press's cone (degrees)
+    f32 openingAngleIdle_ = 0;  // +0x5D0
+    f32 openingAngleMove_ = 0;  // +0x5D4
     f32 openingAngleMoveBeforeScope_ = 0;  // +0x5D8
     f32 openingAngleIdleBeforeScope_ = 0;  // +0x5DC
-    f32 automaticPrecisionX_ = 0;      // +0x5E0
-    core::Vec3 bulletDir_;             // +0x5BC: the last bullet's direction
-    bool throwableShown_ = false;      // +0x5A8, 0x100502C0 / 0x10052CC0 / 0x10059120
-    core::Vec3 aimPoint_;              // +0x61C: the aim ray's point
-    f32 penetratingPower_ = 0;         // +0x6B8
-    zd_Press press_;                   // (tools: the last press, zd_PressesTake)
+    f32 automaticPrecisionX_ = 0;  // +0x5E0
+    core::Vec3 bulletDir_;  // +0x5BC: the last bullet's direction
+    bool throwableShown_ = false;  // +0x5A8, 0x100502C0 / 0x10052CC0 / 0x10059120
+    core::Vec3 aimPoint_;  // +0x61C: the aim ray's point
+    f32 penetratingPower_ = 0;  // +0x6B8
+    zd_Press press_;  // (tools: the last press, zd_PressesTake)
 };
 
 }  // namespace rabbids

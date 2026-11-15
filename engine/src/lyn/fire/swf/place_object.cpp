@@ -7,10 +7,14 @@ namespace {
 // The FILTERLIST's filters' sizes (SWF 8), so the list can be stepped over
 size_t filterSize(u8 id, std::span<const u8> d, size_t pos) {
     switch (id) {
-        case 0: return 23;  // drop shadow
-        case 1: return 9;   // blur
-        case 2: return 15;  // glow
-        case 3: return 27;  // bevel
+        case 0:
+            return 23;  // drop shadow
+        case 1:
+            return 9;   // blur
+        case 2:
+            return 15;  // glow
+        case 3:
+            return 27;  // bevel
         case 4:
         case 7:  // gradient glow / bevel: the colour count, its colours and ratios, then 19 bytes
             if (pos >= d.size()) break;
@@ -18,7 +22,8 @@ size_t filterSize(u8 id, std::span<const u8> d, size_t pos) {
         case 5:  // convolution: u8 x, u8 y, f32 divisor, f32 bias, x * y f32, rgba, flags
             if (pos + 1 >= d.size()) break;
             return 2 + 8 + 4 * size_t(d[pos]) * d[pos + 1] + 5;
-        case 6: return 80;  // colour matrix
+        case 6:
+            return 80;  // colour matrix
     }
     throw core::LoadError(core::format("fire: filter %u", id));
 }

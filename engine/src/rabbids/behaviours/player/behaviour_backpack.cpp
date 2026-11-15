@@ -130,7 +130,8 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
         case 4:
             if (result != kAborted && cam && cam->blend() == 0.0f) return kDone;  // (+0x38)
             break;
-        default: break;
+        default:
+            break;
     }
     return result;
 }

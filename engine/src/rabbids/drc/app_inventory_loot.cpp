@@ -30,8 +30,8 @@ void AppInventory::lootStart(AI_InteractiveObjectCallback* container) {
         lootEnd();
         return;
     }
-    loot_trace::line("inventory looting STARTS: container %08X (serial %u) app on %d", container->object->zd_SaveKeyGet(),
-                     container->object->zd_DebugSerialGet(), on_ ? 1 : 0);
+    loot_trace::line("inventory looting STARTS: container %08X (serial %u) app on %d",
+                     container->object->zd_SaveKeyGet(), container->object->zd_DebugSerialGet(), on_ ? 1 : 0);
     lootRight_ = true;       // +0x9C5
     lootSelection_ = 0;      // +0x868
     lootColumnLast_ = 6;     // +0x864
@@ -118,8 +118,10 @@ void AppInventory::lootList() {
         i32 max = 0, capacity = -1;
         bool hasWeapon = false;
         if (inventory_ && inventory_->templatePickable(s.type, nullptr, &max, &hasWeapon, &capacity)) {
-            if (!weaponType(s.type)) s.countMax = max;
-            else if (hasWeapon) s.countMax = capacity;
+            if (!weaponType(s.type))
+                s.countMax = max;
+            else if (hasWeapon)
+                s.countMax = capacity;
         }
     }
 }

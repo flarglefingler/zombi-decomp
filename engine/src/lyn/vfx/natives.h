@@ -7,7 +7,9 @@
 // sub-systems' setter and getter they and the PAR modifier reach. A sub-FX handle is a
 // sub-system, as MDF_Geti(0x33) gives it (vfx/modifier.h): here its emitter. docs/formats/vfx.md,
 // Systems on run-time objects.
-namespace scr { class Registry; }
+namespace scr {
+class Registry;
+}
 
 namespace vfx {
 

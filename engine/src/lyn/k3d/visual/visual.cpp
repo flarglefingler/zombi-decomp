@@ -61,12 +61,27 @@ VertexLayout layoutFor(u32 fmt) {
         off += l.compressedPosition ? 8 : 12;
     }
     l.halfUv = (fmt & 0x800) != 0;
-    if (fmt & 0x2) { l.uv0 = int(off); off += l.halfUv ? 4 : 8; }
-    if (fmt & 0x4) { l.uv1 = int(off); off += l.halfUv ? 4 : 8; }
-    if (fmt & 0x8) { l.color0 = int(off); off += 4; }  // UBYTE4N
+    if (fmt & 0x2) {
+        l.uv0 = int(off);
+        off += l.halfUv ? 4 : 8;
+    }
+    if (fmt & 0x4) {
+        l.uv1 = int(off);
+        off += l.halfUv ? 4 : 8;
+    }
+    if (fmt & 0x8) {
+        l.color0 = int(off);
+        off += 4;
+    }  // UBYTE4N
     if (fmt & 0x8000) off += 4;  // color1
-    if (fmt & 0x10) { l.normal = int(off); off += 4; }
-    if (fmt & 0x20) { l.tangent = int(off); off += 4; }  // UBYTE4N, * 2 - 1 like the normal
+    if (fmt & 0x10) {
+        l.normal = int(off);
+        off += 4;
+    }
+    if (fmt & 0x20) {
+        l.tangent = int(off);
+        off += 4;
+    }  // UBYTE4N, * 2 - 1 like the normal
     if (fmt & 0x40) {
         // The blend weights (usage BLENDWEIGHT 0: FLOAT4, or UBYTE4N with 0x800) and indices
         // (BLENDWEIGHT 1, UBYTE4: the shader's int4 f4_Geom1). [I] The packed variant (0x40000000:
@@ -506,14 +521,20 @@ RenderMesh buildRenderMesh(const GeometricMesh& m) {
                 if (inserted) {
                     Vertex v{};
                     core::Vec3 pos = m.points[p];
-                    v.position[0] = pos.x; v.position[1] = pos.y; v.position[2] = pos.z;
+                    v.position[0] = pos.x;
+                    v.position[1] = pos.y;
+                    v.position[2] = pos.z;
                     core::Vec3 nrm = m.normals.empty() ? core::Vec3{0, 0, 1} : m.normals[n];
-                    v.normal[0] = nrm.x; v.normal[1] = nrm.y; v.normal[2] = nrm.z;
+                    v.normal[0] = nrm.x;
+                    v.normal[1] = nrm.y;
+                    v.normal[2] = nrm.z;
                     v.tangent[0] = 1;
                     v.tangent[3] = 1;
                     if (tg < m.tangents.size()) {
                         core::Vec3 tv = m.tangents[tg];
-                        v.tangent[0] = tv.x; v.tangent[1] = tv.y; v.tangent[2] = tv.z;
+                        v.tangent[0] = tv.x;
+                        v.tangent[1] = tv.y;
+                        v.tangent[2] = tv.z;
                         if (bn < m.binormals.size()) {
                             v.tangent[3] = core::dot(core::cross(nrm, tv), m.binormals[bn]) < 0 ? -1.0f : 1.0f;
                         }

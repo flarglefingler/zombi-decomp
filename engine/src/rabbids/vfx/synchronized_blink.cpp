@@ -53,7 +53,8 @@ void SynchronizedBlink::zd_Start() {
         zd_MDF* visual = o ? ai.OBJ_MDFGet(o, 3, 0) : nullptr;
         if (!visual) continue;
         for (Layer& l : m.layers)
-            if (const i64 inst = ai.MATANIM_CreateInstanceAnim(visual, l.layer)) l.initAlpha = ai.MATANIM_GetFloat(inst, 0, 0x10006);
+            if (const i64 inst = ai.MATANIM_CreateInstanceAnim(visual, l.layer))
+                l.initAlpha = ai.MATANIM_GetFloat(inst, 0, 0x10006);
     }
     for (u32 key : lenses_)
         if (zd_OBJ* o = referenced(key))
@@ -66,8 +67,10 @@ void SynchronizedBlink::update(f32 dt) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (!curve_) return;
     if (timerBlink_ < time_) {
-        if (timerLoop_) time_ = 0;
-        else ai.MDF_ControlApplySet(modifier, 0);
+        if (timerLoop_)
+            time_ = 0;
+        else
+            ai.MDF_ControlApplySet(modifier, 0);
         return;
     }
     time_ += dt;
@@ -100,7 +103,8 @@ void SynchronizedBlink::update(f32 dt) {
         zd_MDF* visual = o ? ai.OBJ_MDFGet(o, 3, 0) : nullptr;
         if (!visual) continue;
         for (const Layer& l : m.layers)
-            if (const i64 inst = ai.MATANIM_CreateInstanceAnim(visual, l.layer)) ai.MATANIM_SetFloat(inst, 0, 0x10006, l.initAlpha * v);
+            if (const i64 inst = ai.MATANIM_CreateInstanceAnim(visual, l.layer))
+                ai.MATANIM_SetFloat(inst, 0, 0x10006, l.initAlpha * v);
     }
     for (u32 key : lenses_)
         if (zd_OBJ* o = referenced(key))

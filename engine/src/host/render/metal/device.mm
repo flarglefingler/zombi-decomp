@@ -10,7 +10,8 @@ id<MTLLibrary> Renderer::Impl::shaderLibrary(const char* file) {
         NSError* error = nil;
         NSURL* url = [NSURL fileURLWithPath:@((shaderDir + "/" + file + ".metallib").c_str())];
         id<MTLLibrary> lib = [device newLibraryWithURL:url error:&error];
-        if (!lib) throw core::LoadError(core::format("shader library %s: %s", file, error.localizedDescription.UTF8String));
+        if (!lib)
+            throw core::LoadError(core::format("shader library %s: %s", file, error.localizedDescription.UTF8String));
         it = shaderLibraries.emplace(file, lib).first;
     }
     return it->second;
@@ -25,13 +26,16 @@ id<MTLFunction> Renderer::Impl::fn(const char* file, const char* name) {
 id<MTLComputePipelineState> Renderer::Impl::makeCompute(id<MTLFunction> f) {
     NSError* error = nil;
     id<MTLComputePipelineState> p = [device newComputePipelineStateWithFunction:f error:&error];
-    if (!p) throw core::LoadError(core::format("pipeline %s: %s", f.name.UTF8String, error.localizedDescription.UTF8String));
+    if (!p)
+        throw core::LoadError(
+            core::format("pipeline %s: %s", f.name.UTF8String, error.localizedDescription.UTF8String));
     return p;
 }
 
 id<MTLRenderPipelineState> Renderer::Impl::makePipeline(id<MTLFunction> vs, id<MTLFunction> fs,
-                                                        std::initializer_list<MTLPixelFormat> colors, MTLPixelFormat depth,
-                                                        MTLVertexDescriptor* vd, bool blend, MTLPixelFormat stencil) {
+                                                        std::initializer_list<MTLPixelFormat> colors,
+                                                        MTLPixelFormat depth, MTLVertexDescriptor* vd, bool blend,
+                                                        MTLPixelFormat stencil) {
     MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
     pd.vertexFunction = vs;
     pd.fragmentFunction = fs;
@@ -71,16 +75,23 @@ id<MTLRenderPipelineState> Renderer::Impl::makeDecalPipeline(id<MTLFunction> vs,
         auto* c = pd.colorAttachments[i];
         c.pixelFormat = formats[i];
         bool on = targetBit[i] && (targets & targetBit[i]);
-        c.writeMask = on ? (MTLColorWriteMaskRed | MTLColorWriteMaskGreen | MTLColorWriteMaskBlue) : MTLColorWriteMaskNone;
+        c.writeMask =
+            on ? (MTLColorWriteMaskRed | MTLColorWriteMaskGreen | MTLColorWriteMaskBlue) : MTLColorWriteMaskNone;
         if (!on) continue;
         c.blendingEnabled = YES;
         switch (blendMode) {
-            case 0: c.sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
-                    c.destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha; break;
-            case 1: c.sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
-                    c.destinationRGBBlendFactor = MTLBlendFactorOne; break;
-            default: c.sourceRGBBlendFactor = MTLBlendFactorZero;
-                     c.destinationRGBBlendFactor = MTLBlendFactorSourceColor; break;
+            case 0:
+                c.sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
+                c.destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
+                break;
+            case 1:
+                c.sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
+                c.destinationRGBBlendFactor = MTLBlendFactorOne;
+                break;
+            default:
+                c.sourceRGBBlendFactor = MTLBlendFactorZero;
+                c.destinationRGBBlendFactor = MTLBlendFactorSourceColor;
+                break;
         }
     }
     pd.depthAttachmentPixelFormat = kDepthFormatMtl();
@@ -166,8 +177,8 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
 
     MTLVertexDescriptor* vd = [MTLVertexDescriptor vertexDescriptor];
     const NSUInteger offsets[6] = {offsetof(k3d::Vertex, position), offsetof(k3d::Vertex, normal),
-                                   offsetof(k3d::Vertex, uv0), offsetof(k3d::Vertex, uv1),
-                                   offsetof(k3d::Vertex, tangent), offsetof(k3d::Vertex, color)};
+                                   offsetof(k3d::Vertex, uv0),      offsetof(k3d::Vertex, uv1),
+                                   offsetof(k3d::Vertex, tangent),  offsetof(k3d::Vertex, color)};
     const MTLVertexFormat formats[6] = {MTLVertexFormatFloat3, MTLVertexFormatFloat3, MTLVertexFormatFloat2,
                                         MTLVertexFormatFloat2, MTLVertexFormatFloat4, MTLVertexFormatFloat4};
     for (int i = 0; i < 6; i++) {
@@ -182,22 +193,26 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     const MTLPixelFormat noDepth = MTLPixelFormatInvalid;
     id<MTLFunction> quad = fn("core/utils", "vs_Copy");  // the full-screen passes' vertex stage
     id<MTLFunction> basicGM = fn("rabbids/basic", "GM_vs_Main");
-    gbufferOpaque = makePipeline(basicGM, fn("rabbids/basic", "GM_ps_Main"), gbuf, kDepthFormatMtl(), vd, false, kStencilFormat);
+    gbufferOpaque =
+        makePipeline(basicGM, fn("rabbids/basic", "GM_ps_Main"), gbuf, kDepthFormatMtl(), vd, false, kStencilFormat);
     gbufferMask = makePipeline(basicGM, fn("rabbids/basic", "GM_ps_Main_AlphaTest"), gbuf, kDepthFormatMtl(), vd, false,
                                kStencilFormat);
     basicOpaquePass = makePipeline(fn("material/basicOpaque", "GM_vs_Main"), fn("material/basicOpaque", "GM_ps_Main"),
-                                    gbuf, kDepthFormatMtl(), vd, false, kStencilFormat);
+                                   gbuf, kDepthFormatMtl(), vd, false, kStencilFormat);
     for (u32 b = 1; b < 5; b++)
-        forwardBasic[b] = makeSfxPipeline(fn("rabbids/basic", "FW_vs_Main"), fn("rabbids/basic", "FW_ps_Main"), kHdrFormat, b, vd);
-    vertexTransparencyPass = makeSfxPipeline(fn("material/vertexTransparency", "vs_Transparency_Vertex"),
-                                             fn("material/vertexTransparency", "ps_Transparency_Vertex_Scene"), kHdrFormat, 1, vd);
-    vertexNoLightingPass = makeSfxPipeline(fn("material/vertexTransparency", "vs_Transparency_NoLighting_Scene"),
-                                           fn("material/vertexTransparency", "ps_Transparency_Vertex_Scene"), kHdrFormat, 1, vd);
+        forwardBasic[b] =
+            makeSfxPipeline(fn("rabbids/basic", "FW_vs_Main"), fn("rabbids/basic", "FW_ps_Main"), kHdrFormat, b, vd);
+    vertexTransparencyPass =
+        makeSfxPipeline(fn("material/vertexTransparency", "vs_Transparency_Vertex"),
+                        fn("material/vertexTransparency", "ps_Transparency_Vertex_Scene"), kHdrFormat, 1, vd);
+    vertexNoLightingPass =
+        makeSfxPipeline(fn("material/vertexTransparency", "vs_Transparency_NoLighting_Scene"),
+                        fn("material/vertexTransparency", "ps_Transparency_Vertex_Scene"), kHdrFormat, 1, vd);
     selfIllumPass = makeSfxPipeline(fn("material/selfIllumOpaque", "VS_RenderSelfIllum"),
                                     fn("material/selfIllumOpaque", "PS_RenderSelfIllum"), kHdrFormat, 0, vd);
     trailPass = makePipeline(fn("material/vertexTransparency", "vs_Transparency_NoLighting"),
-                             fn("material/vertexTransparency", "ps_Transparency_Vertex"),
-                             {kHdrFormat}, kDepthFormatMtl(), nil, true);
+                             fn("material/vertexTransparency", "ps_Transparency_Vertex"), {kHdrFormat},
+                             kDepthFormatMtl(), nil, true);
     skyPass = makePipeline(fn("material/skyMat", "vs_SkyMatMain"), fn("material/skyMat", "ps_SkyMatMain"), {kHdrFormat},
                            kDepthFormatMtl(), vd);
     lighting = makePipeline(quad, fn("lighting/deferredLight", "ps_Main_Lighting2D"), {kHdrFormat}, noDepth, nil);
@@ -206,10 +221,10 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     // 0x51A6B0 selects tech_AmbientOcclusion16 (+0x2fe0), not its 32-tap variant.
     aoComputePass = makePipeline(quad, fn("lighting/ambientOcclusion", "ps_Main_AmbientOcclusion16"),
                                  {MTLPixelFormatR8Unorm}, noDepth, nil);
-    aoBlurPass = makePipeline(quad, fn("lighting/ambientOcclusion", "ps_Main_AmbientOcclBlur"),
-                              {MTLPixelFormatR8Unorm}, noDepth, nil);
-    aoEdgePass = makePipeline(quad, fn("lighting/ambientOcclusion", "ps_Main_AmbientOcclEdge"),
-                              {MTLPixelFormatR8Unorm}, noDepth, nil);
+    aoBlurPass = makePipeline(quad, fn("lighting/ambientOcclusion", "ps_Main_AmbientOcclBlur"), {MTLPixelFormatR8Unorm},
+                              noDepth, nil);
+    aoEdgePass = makePipeline(quad, fn("lighting/ambientOcclusion", "ps_Main_AmbientOcclEdge"), {MTLPixelFormatR8Unorm},
+                              noDepth, nil);
     aoResolvePass = makePipeline(quad, fn("lighting/ambientOcclusion", "zd_ps_Main_AmbientResolve"),
                                  {MTLPixelFormatR8Unorm}, noDepth, nil);
     {
@@ -226,23 +241,28 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         aoComputeAddPass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
         if (!aoComputeAddPass) LOG_ERROR("ambient AO pipeline: %s", error.localizedDescription.UTF8String);
     }
-    envPackPass = makePipeline(quad, fn("zd/lighting/environmentLight", "fs_env_pack"), {MTLPixelFormatRGB10A2Unorm}, noDepth,
-                               nil);
+    envPackPass = makePipeline(quad, fn("zd/lighting/environmentLight", "fs_env_pack"), {MTLPixelFormatRGB10A2Unorm},
+                               noDepth, nil);
     envFilterPass = makePipeline(quad, fn("lighting/environmentLight", "EnvFilterMainPS"), {MTLPixelFormatRGB10A2Unorm},
                                  noDepth, nil);
-    envCopyPass = makePipeline(quad, fn("lighting/environmentLight", "EnvCopyMainPS"), {MTLPixelFormatRGBA8Unorm}, noDepth, nil);
+    envCopyPass =
+        makePipeline(quad, fn("lighting/environmentLight", "EnvCopyMainPS"), {MTLPixelFormatRGBA8Unorm}, noDepth, nil);
     lightCullPass = makeCompute(fn("zd/lighting/lightCulling", "cs_cull_lights"));
     tileMasks = [device newBufferWithLength:4 options:MTLResourceStorageModePrivate];
     scenePass = makePipeline(quad, fn("postprocess/hdr_Rendering", "ps_FinalRendering"), {kHdrFormat}, noDepth, nil);
-    downscale = makePipeline(quad, fn("postprocess/postprocess_downscale", "PS_Downscale2x2"), {kPackedFormat}, noDepth, nil);
-    bloomBrightpass = makePipeline(quad, fn("postprocess/postprocess_bloom", "PS_BloomBrightpass"), {kLdrFormat}, noDepth, nil);
+    downscale =
+        makePipeline(quad, fn("postprocess/postprocess_downscale", "PS_Downscale2x2"), {kPackedFormat}, noDepth, nil);
+    bloomBrightpass =
+        makePipeline(quad, fn("postprocess/postprocess_bloom", "PS_BloomBrightpass"), {kLdrFormat}, noDepth, nil);
     bloomBlur = makePipeline(quad, fn("postprocess/postprocess_utils", "PS_LogBlur"), {kLdrFormat}, noDepth, nil);
-    zoomBlurPass = makePipeline(quad, fn("postprocess/postprocess_main", "PS_ComputeZoomBlur"), {kLdrFormat}, noDepth, nil);
+    zoomBlurPass =
+        makePipeline(quad, fn("postprocess/postprocess_main", "PS_ComputeZoomBlur"), {kLdrFormat}, noDepth, nil);
     dofFirst = makePipeline(quad, fn("postprocess/postprocess_main", "PS_DOF_FirstPass"), {kLdrFormat}, noDepth, nil);
     {
         // PS_RemanenceCopy into the accumulation buffer (0x5202E0): opaque the frame the buffer is made (blend state 0),
         // else blend state 0x18 (0x4ABA00: BlendFactor / InvBlendFactor, every channel; the factor is set per draw)
-        remanenceFirst = makePipeline(quad, fn("postprocess/postprocess_main", "PS_RemanenceCopy"), {kLdrFormat}, noDepth, nil);
+        remanenceFirst =
+            makePipeline(quad, fn("postprocess/postprocess_main", "PS_RemanenceCopy"), {kLdrFormat}, noDepth, nil);
         MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
         pd.vertexFunction = quad;
         pd.fragmentFunction = fn("postprocess/postprocess_main", "PS_RemanenceCopy");
@@ -253,7 +273,8 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         c.destinationRGBBlendFactor = c.destinationAlphaBlendFactor = MTLBlendFactorOneMinusBlendColor;
         NSError* error = nil;
         remanenceBlend = [device newRenderPipelineStateWithDescriptor:pd error:&error];
-        if (!remanenceBlend) throw core::LoadError(std::string("remanence pipeline: ") + error.localizedDescription.UTF8String);
+        if (!remanenceBlend)
+            throw core::LoadError(std::string("remanence pipeline: ") + error.localizedDescription.UTF8String);
     }
     aaPass = makePipeline(quad, fn("postprocess/postprocess_main", "PS_EdgeSmooth"), {kHdrFormat}, noDepth, nil);
     {
@@ -294,9 +315,12 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
                                  {MTLPixelFormat(kColorFormat)}, noDepth, nil);
     dofBorder = makePipeline(quad, fn("postprocess/postprocess_main", "PS_DOF_BorderPass"), {kLdrFormat}, noDepth, nil);
     dofBlur = makePipeline(quad, fn("postprocess/postprocess_main", "PS_DOF_BlurPass"), {kLdrFormat}, noDepth, nil);
-    postPass = makePipeline(quad, fn("postprocess/postprocess_main", "PS_Main"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
-    gammaPass = makePipeline(quad, fn("zd/core/gamma", "ps_DisplayGamma"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
-    viewportPass = makePipeline(quad, fn("zd/core/gamma", "ps_DisplayViewport"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
+    postPass =
+        makePipeline(quad, fn("postprocess/postprocess_main", "PS_Main"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
+    gammaPass =
+        makePipeline(quad, fn("zd/core/gamma", "ps_DisplayGamma"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
+    viewportPass =
+        makePipeline(quad, fn("zd/core/gamma", "ps_DisplayViewport"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
     {
         // Blend state 14 (0x4ABA00): SrcAlpha / One, into the A8R8G8B8 lens flare buffer (lensRT).
         // A fixed-point target takes the pixel shader's colour and alpha clamped to 0..1 before
@@ -320,7 +344,8 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         qd.fragmentFunction = fn("lighting/lensFlare", "PS_LensFlare_OcclQuery");
         qd.depthAttachmentPixelFormat = kDepthFormatMtl();
         flareQueryPass = [device newRenderPipelineStateWithDescriptor:qd error:&error];
-        if (!flareQueryPass) throw core::LoadError(std::string("flare query pipeline: ") + error.localizedDescription.UTF8String);
+        if (!flareQueryPass)
+            throw core::LoadError(std::string("flare query pipeline: ") + error.localizedDescription.UTF8String);
         flareVisibilityPass = makeCompute(fn("zd/lighting/lensFlare", "cs_flare_visibility"));
         dirtRestorePass = makeCompute(fn("zd/lighting/lensFlare", "cs_restore_lens_dirt"));
     }
@@ -357,18 +382,21 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         psfxOnlyRefract = makeSfxPipeline(psfxVs, sfxOnlyRefractPs, kHdrFormat, 0, pvd);
         psfxCopy = makeSfxPipeline(psfxVs, sfxCopyPs, kHdrFormat, 0, pvd);
         psfxGBuffer = makePipeline(psfxVs, sfxGBufferPs, gbuf, kDepthFormatMtl(), pvd, false, kStencilFormat);
-        refractionParticlePass = makePipeline(fn("postprocess/refraction_3DPass", "vs_Refraction_Particle"),
-                                              fn("postprocess/refraction_3DPass", "ps_Refraction"), {kLdrFormat},
-                                              kDepthFormatMtl(), pvd);
+        refractionParticlePass =
+            makePipeline(fn("postprocess/refraction_3DPass", "vs_Refraction_Particle"),
+                         fn("postprocess/refraction_3DPass", "ps_Refraction"), {kLdrFormat}, kDepthFormatMtl(), pvd);
     }
     // Blend state 0: opaque, every channel written (the list's begin 0x4C9B60)
-    refractionPass = makePipeline(fn("postprocess/refraction_3DPass", "vs_Refraction"),
-                                  fn("postprocess/refraction_3DPass", "ps_Refraction"), {kLdrFormat}, kDepthFormatMtl(), vd);
+    refractionPass =
+        makePipeline(fn("postprocess/refraction_3DPass", "vs_Refraction"),
+                     fn("postprocess/refraction_3DPass", "ps_Refraction"), {kLdrFormat}, kDepthFormatMtl(), vd);
     // The LDR bloom batch buffer (ldr_bloom.mm): the K3D_material_LDRBloom layers added into it, then it is added
     // to the bloom's brightpass result
-    ldrBloomDraw = makePipeline(fn("postprocess/LDRBloom_3DPass", "vs_RenderBloom3D"),
-                                fn("postprocess/LDRBloom_3DPass", "ps_RenderBloom3D"), {kLdrFormat}, kDepthFormatMtl(), vd);
-    ldrBloomComposite = makePipeline(quad, fn("postprocess/LDRBloom_3DPass", "ps_LdrBloomComposite"), {kLdrFormat}, noDepth, nil);
+    ldrBloomDraw =
+        makePipeline(fn("postprocess/LDRBloom_3DPass", "vs_RenderBloom3D"),
+                     fn("postprocess/LDRBloom_3DPass", "ps_RenderBloom3D"), {kLdrFormat}, kDepthFormatMtl(), vd);
+    ldrBloomComposite =
+        makePipeline(quad, fn("postprocess/LDRBloom_3DPass", "ps_LdrBloomComposite"), {kLdrFormat}, noDepth, nil);
     shadow = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB"), nil, {}, kShadowFormat, vd);
     shadowMask = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Mask"),
                               fn("lighting/shadowMap", "ps_Main_ShadowMapDB_Mask"), {}, kShadowFormat, vd);
@@ -376,8 +404,8 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     sunClearPass = makePipeline(fn("lighting/shadowMap", "zd_vs_ClearDepth"), nil, {}, kShadowFormat, nil);
     sunMaskPass = makePipeline(quad, fn("lighting/shadowFiltering", "ps_Main_SunShadow_FilteringMediumDB"),
                                {MTLPixelFormatR8Unorm}, noDepth, nil);
-    shadowSfxPass = makePipeline(fn("rabbids/SfxMat", "ZOnly_vs_Main"), fn("rabbids/SfxMat", "ZOnly_ps_Main"), {}, kShadowFormat,
-                                 vd);
+    shadowSfxPass = makePipeline(fn("rabbids/SfxMat", "ZOnly_vs_Main"), fn("rabbids/SfxMat", "ZOnly_ps_Main"), {},
+                                 kShadowFormat, vd);
     {
         // The skinned draws (visual_items.mm, include/OpGeom.h): k3d::Vertex, then the blend
         // stream (k3d::BlendVertex) in buffer 5, the palette in buffer 6
@@ -391,17 +419,19 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         svd.layouts[5].stride = sizeof(k3d::BlendVertex);
         skinnedVertexDescriptor = svd;
         id<MTLFunction> skinnedGM = fn("rabbids/basic", "GM_vs_Main_Skinning");
-        gbufferOpaqueSkinned = makePipeline(skinnedGM, fn("rabbids/basic", "GM_ps_Main"), gbuf, kDepthFormatMtl(), svd, false,
-                                            kStencilFormat);
-        gbufferMaskSkinned = makePipeline(skinnedGM, fn("rabbids/basic", "GM_ps_Main_AlphaTest"), gbuf, kDepthFormatMtl(), svd,
-                                          false, kStencilFormat);
-        shadowSkinned = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Skinning"), nil, {}, kShadowFormat, svd);
+        gbufferOpaqueSkinned = makePipeline(skinnedGM, fn("rabbids/basic", "GM_ps_Main"), gbuf, kDepthFormatMtl(), svd,
+                                            false, kStencilFormat);
+        gbufferMaskSkinned = makePipeline(skinnedGM, fn("rabbids/basic", "GM_ps_Main_AlphaTest"), gbuf,
+                                          kDepthFormatMtl(), svd, false, kStencilFormat);
+        shadowSkinned =
+            makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Skinning"), nil, {}, kShadowFormat, svd);
         shadowMaskSkinned = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Mask_Skinning"),
                                          fn("lighting/shadowMap", "ps_Main_ShadowMapDB_Mask"), {}, kShadowFormat, svd);
         // The post-process mask's draws (post_process_mask.mm, 0x4F3E90): one blend state per set of channels written, its
         // colour-write mask; the 17th is the +0x17C = 4 layers' own (0x4F3E90's last: DestColor / InvDestColor, B only)
         for (int skinned = 0; skinned < 2; skinned++) {
-            id<MTLFunction> maskVs = fn("postprocess/LDRBloom_3DPass", skinned ? "vs_RenderMask_Skinning" : "vs_RenderMask");
+            id<MTLFunction> maskVs =
+                fn("postprocess/LDRBloom_3DPass", skinned ? "vs_RenderMask_Skinning" : "vs_RenderMask");
             for (u32 state = 0; state < 17; state++) {
                 MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
                 pd.vertexFunction = maskVs;
@@ -423,11 +453,13 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
                 NSError* error = nil;
                 postProcessMaskDraw[skinned][state] = [device newRenderPipelineStateWithDescriptor:pd error:&error];
                 if (!postProcessMaskDraw[skinned][state])
-                    throw core::LoadError(std::string("post-process mask pipeline: ") + error.localizedDescription.UTF8String);
+                    throw core::LoadError(std::string("post-process mask pipeline: ") +
+                                          error.localizedDescription.UTF8String);
             }
         }
         id<MTLFunction> skinnedSfx = fn("rabbids/SfxMat", "FW_vs_Main_Skinning");
-        for (u32 b = 0; b < 5; b++) sfxForwardSkinned[b] = makeSfxPipeline(skinnedSfx, sfxForwardPs, kHdrFormat, b, svd);
+        for (u32 b = 0; b < 5; b++)
+            sfxForwardSkinned[b] = makeSfxPipeline(skinnedSfx, sfxForwardPs, kHdrFormat, b, svd);
         // A run-time object's skinned forward BasicRabbids layers (the zombies' eyes, hair and visors)
         id<MTLFunction> skinnedFw = fn("rabbids/basic", "FW_vs_Main_Skinning");
         for (u32 b = 1; b < 5; b++)
@@ -440,7 +472,8 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
             projForward[b] = makeSfxPipeline(projVs, projPs, kHdrFormat, b, vd);
             projForwardSkinned[b] = makeSfxPipeline(projSkinnedVs, projPs, kHdrFormat, b, svd);
         }
-        gbufferDepthPass = makePipeline(quad, fn("zd/core/gbufferDepth", "fs_gbuffer_depth"), {}, kDepthFormatMtl(), nil);
+        gbufferDepthPass =
+            makePipeline(quad, fn("zd/core/gbufferDepth", "fs_gbuffer_depth"), {}, kDepthFormatMtl(), nil);
     }
     {
         // Shafts: the slices screen-blended (0x10: INVDESTCOLOR / ONE), no culling
@@ -465,10 +498,13 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         NSError* error = nil;
         shaftPass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
         if (!shaftPass) throw core::LoadError(std::string("shaft pipeline: ") + error.localizedDescription.UTF8String);
-        shaftBlurH = makePipeline(quad, fn("lighting/lightShaft", "ps_Main_ShaftBlur"), {MTLPixelFormatRGBA8Unorm}, noDepth, nil);
-        shaftBlurV = makePipeline(quad, fn("lighting/lightShaft", "ps_Main_ShaftBlur"), {MTLPixelFormatRGB10A2Unorm}, noDepth, nil);
+        shaftBlurH = makePipeline(quad, fn("lighting/lightShaft", "ps_Main_ShaftBlur"), {MTLPixelFormatRGBA8Unorm},
+                                  noDepth, nil);
+        shaftBlurV = makePipeline(quad, fn("lighting/lightShaft", "ps_Main_ShaftBlur"), {MTLPixelFormatRGB10A2Unorm},
+                                  noDepth, nil);
         // The composite (0x4C7FA0): core/utils.fx tech_MulConst
-        shaftComposite = makePipeline(quad, fn("core/utils", "ps_MulConst_Shaft"), {kHdrFormat}, kDepthFormatMtl(), nil);
+        shaftComposite =
+            makePipeline(quad, fn("core/utils", "ps_MulConst_Shaft"), {kHdrFormat}, kDepthFormatMtl(), nil);
         buildShaftMesh();
     }
     {
@@ -565,19 +601,26 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     linearWrapSampler = [device newSamplerStateWithDescriptor:lw];
 
     MTLTextureDescriptor* wd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
-                                                                                  width:1 height:1 mipmapped:NO];
+                                                                                  width:1
+                                                                                 height:1
+                                                                              mipmapped:NO];
     white = [device newTextureWithDescriptor:wd];
     const u32 px = 0xFFFFFFFF;
     [white replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:&px bytesPerRow:4];
     fallbackMaterial.diffuse = white;
 
     MTLTextureDescriptor* cd = [MTLTextureDescriptor textureCubeDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
-                                                                                     size:1 mipmapped:NO];
+                                                                                     size:1
+                                                                                mipmapped:NO];
     blackCube = [device newTextureWithDescriptor:cd];
     const u32 black = 0xFF000000;
     for (int f = 0; f < 6; f++) {
-        [blackCube replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 slice:f withBytes:&black
-                     bytesPerRow:4 bytesPerImage:4];
+        [blackCube replaceRegion:MTLRegionMake2D(0, 0, 1, 1)
+                     mipmapLevel:0
+                           slice:f
+                       withBytes:&black
+                     bytesPerRow:4
+                   bytesPerImage:4];
     }
 
     shadowMaps = makeShadowMaps(1);
@@ -588,7 +631,9 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
 
 id<MTLTexture> Renderer::Impl::makeTarget(MTLPixelFormat format, u32 w, u32 h) {
     MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format
-                                                                                 width:w height:h mipmapped:NO];
+                                                                                 width:w
+                                                                                height:h
+                                                                             mipmapped:NO];
     d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     d.storageMode = MTLStorageModePrivate;
     return [device newTextureWithDescriptor:d];

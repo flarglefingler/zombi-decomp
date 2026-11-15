@@ -104,9 +104,15 @@ void MixerVoice::render(const MixerBlock& block) {
     }
     const u32 n = block.frames - first;
     switch (channels_) {
-        case 1: mix<1>(block, first, n); break;
-        case 2: mix<2>(block, first, n); break;
-        default: mix<0>(block, first, n); break;  // the channel count is known only now
+        case 1:
+            mix<1>(block, first, n);
+            break;
+        case 2:
+            mix<2>(block, first, n);
+            break;
+        default:
+            mix<0>(block, first, n);
+            break;  // the channel count is known only now
     }
 }
 
@@ -231,8 +237,10 @@ void MixerVoice::mix(const MixerBlock& block, u32 first, u32 n) {
         for (u32 c = 0; c < ch; c++) {
             o[0] += source[c] * g[size_t(c) * 2];
             o[1] += source[c] * g[size_t(c) * 2 + 1];
-            if (ch == 1) reverb[0] = reverb[1] = source[c];
-            else reverb[c & 1] += source[c];
+            if (ch == 1)
+                reverb[0] = reverb[1] = source[c];
+            else
+                reverb[c & 1] += source[c];
         }
         const size_t dst = size_t(first + f) * 2;
         if (sendsReverb) {

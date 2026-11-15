@@ -91,7 +91,8 @@ void testBody(const ContactQuery& q, Body& b, Collector& out, bool& go) {
             const Vec3 lo{centre.x - r, centre.y - r, centre.z - r}, hi{r + centre.x, centre.y + r, centre.z + r};
             const Vec3 ext{hi.x - (hi.x + lo.x) * 0.5f, hi.y - (hi.y + lo.y) * 0.5f, hi.z - (hi.z + lo.z) * 0.5f};
             contactsSphere(*e.shape, V4{centre.x, centre.y, centre.z, 0.0f}, d.radius,
-                           CastMotion{V4{dir.x, dir.y, dir.z, 0.0f}, d.length, q.maxHits, centre, ext, q.material}, contacts);
+                           CastMotion{V4{dir.x, dir.y, dir.z, 0.0f}, d.length, q.maxHits, centre, ext, q.material},
+                           contacts);
         } else if (q.kind == ContactQuery::Kind::Box) {
             // 0x8E1690: the centre, the axes and the direction into the shape's frame, the box's box
             // again; 0x8DEE60: the five vectors with their w lanes cleared
@@ -100,7 +101,8 @@ void testBody(const ContactQuery& q, Body& b, Collector& out, bool& go) {
                                V4::from(d.halfExtents)};
             const Vec3 ext{d.boxMax.x - (d.boxMax.x + d.boxMin.x) * 0.5f, d.boxMax.y - (d.boxMax.y + d.boxMin.y) * 0.5f,
                            d.boxMax.z - (d.boxMax.z + d.boxMin.z) * 0.5f};
-            contactsBox(*e.shape, cast, CastMotion{V4::from(d.dir), d.length, q.maxHits, d.centre, ext, q.material}, contacts);
+            contactsBox(*e.shape, cast, CastMotion{V4::from(d.dir), d.length, q.maxHits, d.centre, ext, q.material},
+                        contacts);
         } else {
             // 0x8E19F0: the centre, the axis and the direction; 0x8DE410: the axis' ends
             const CapsuleDescriptor& d = q.capsule;
@@ -115,7 +117,8 @@ void testBody(const ContactQuery& q, Body& b, Collector& out, bool& go) {
             const Vec3 ext{hi.x - (hi.x + lo.x) * 0.5f, hi.y - (hi.y + lo.y) * 0.5f, hi.z - (hi.z + lo.z) * 0.5f};
             contactsCapsule(*e.shape, V4{centre.x - ax, centre.y - ay, centre.z - az, 0.0f},
                             V4{centre.x + ax, centre.y + ay, centre.z + az, 0.0f}, d.radius,
-                            CastMotion{V4{dir.x, dir.y, dir.z, 0.0f}, d.length, q.maxHits, centre, ext, q.material}, contacts);
+                            CastMotion{V4{dir.x, dir.y, dir.z, 0.0f}, d.length, q.maxHits, centre, ext, q.material},
+                            contacts);
         }
         appendHits(out, b, i, f, contacts);
         go = !out.full();

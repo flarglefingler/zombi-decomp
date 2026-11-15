@@ -35,7 +35,8 @@ f32 ShapeBox::volume() const {
 
 Matrix3 ShapeBox::unitInertia() const {
     // 0x8799B0: c = V·0.33333334; (hz² + hy²)·c, (hz² + hx²)·c, (hy² + hx²)·c
-    const f32 x2 = halfExtents.x * halfExtents.x, y2 = halfExtents.y * halfExtents.y, z2 = halfExtents.z * halfExtents.z;
+    const f32 x2 = halfExtents.x * halfExtents.x, y2 = halfExtents.y * halfExtents.y,
+              z2 = halfExtents.z * halfExtents.z;
     const f32 c = volume() * 0.33333334f;
     return {{{(z2 + y2) * c, 0, 0}, {0, (z2 + x2) * c, 0}, {0, 0, (y2 + x2) * c}}};
 }

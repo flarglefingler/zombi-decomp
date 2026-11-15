@@ -182,7 +182,8 @@ void mergeCoplanar(std::vector<BuildFace>& faces, std::vector<PolytopeEdge>& edg
         bool flat = true;
         for (u16 i : merged) {
             const Vec3 q = p[i];
-            if (std::fabs(((q.y * plane.normal.y + q.x * plane.normal.x) + q.z * plane.normal.z) - plane.offset) > 5e-4f) {
+            if (std::fabs(((q.y * plane.normal.y + q.x * plane.normal.x) + q.z * plane.normal.z) - plane.offset) >
+                5e-4f) {
                 flat = false;
                 break;
             }
@@ -222,7 +223,8 @@ ConvexPolytope::ConvexPolytope(const Vec3* p, u16 pointCount, const HullTriangle
         indices.insert(indices.end(), built[i].points.begin(), built[i].points.end());
         first += u32(built[i].points.size());
     }
-    view_ = {points.data(), faces.data(), edges.data(), indices.data(), pointCount, u16(faces.size()), u16(edges.size())};
+    view_ = {points.data(), faces.data(),      edges.data(),     indices.data(),
+             pointCount,    u16(faces.size()), u16(edges.size())};
 }
 
 }  // namespace mot

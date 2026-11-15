@@ -81,7 +81,8 @@ std::string formatStatistics(const std::string& format, const std::array<std::st
         while (j < format.size() && std::strchr("lhL", format[j])) j++;
         const bool text = j < format.size() && (format[j] == 's' || format[j] == 'S') && next < texts.size();
         std::string arg = text ? texts[next++] : std::string();
-        if (arg.size() < width) arg = left ? arg + std::string(width - arg.size(), ' ') : std::string(width - arg.size(), ' ') + arg;
+        if (arg.size() < width)
+            arg = left ? arg + std::string(width - arg.size(), ' ') : std::string(width - arg.size(), ' ') + arg;
         out += arg;
         i = j;
     }
@@ -298,8 +299,8 @@ void AppInventory::lootKeys(core::Vec3& stick) {
     if (lootCount_ <= 0) return;
     AI_InteractiveObjectCallback* c = lootContainer();  // 0x101F6CA0
     const bool chest = c && c->lootType() == 6;          // 0x101F89A0
-    if (in && in->menuStick(&stick) &&
-        0.8f < std::sqrt(stick.y * stick.y + stick.x * stick.x + stick.z * stick.z) && 20.0f < lootSelectTimer_) {
+    if (in && in->menuStick(&stick) && 0.8f < std::sqrt(stick.y * stick.y + stick.x * stick.x + stick.z * stick.z) &&
+        20.0f < lootSelectTimer_) {
         i32 to = lootSelection_;
         if (0.7f < stick.x) {
             to = lootSelection_ + 2;
@@ -384,8 +385,8 @@ void AppInventory::itemInfoSend() {
     const std::string descriptionText = StringStruct::textOf(object, 1, description, 0);
     // 0x101F5F60: displayItemInfoEvent("1", icon, title, description, a, b, "PLACEHOLDER EXTRA")
     auto send = [](i32 iconRank, const std::string& t, const std::string& d, i32 a, i32 b) {
-        event("displayItemInfoEvent", {"1", std::to_string(iconRank), t, d, std::to_string(a), std::to_string(b),
-                                       "PLACEHOLDER EXTRA"});
+        event("displayItemInfoEvent",
+              {"1", std::to_string(iconRank), t, d, std::to_string(a), std::to_string(b), "PLACEHOLDER EXTRA"});
     };
     if (title == -1) {
         send(0, "PLACEHOLDER TITLE", "PLACEHOLDER DESCRIPTION", 0, 0);
@@ -400,8 +401,9 @@ void AppInventory::itemInfoSend() {
         send(icon, titleText, descriptionText, 0xB, 0x21);
         return;
     }
-    const std::array<std::string, 4> texts = {firstCharacters(stats.firePowerText(), 7), firstCharacters(stats.firingSpeedText(), 7),
-                                              firstCharacters(stats.precisionText(), 7), firstCharacters(stats.capacityText(), 7)};
+    const std::array<std::string, 4> texts = {
+        firstCharacters(stats.firePowerText(), 7), firstCharacters(stats.firingSpeedText(), 7),
+        firstCharacters(stats.precisionText(), 7), firstCharacters(stats.capacityText(), 7)};
     send(icon, titleText, formatStatistics(descriptionText, texts), 4, 0x4D);
 }
 

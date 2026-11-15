@@ -51,16 +51,23 @@ enum EmitterCurve {
 
 // Phase curve slots (+0x64 + 8 i), baked to 8 samples (0x4E4A40), over the normalised age.
 enum PhaseCurve {
-    kPhaseColorProgress = 0, kPhaseSizeProgress = 1, kPhaseAlphaProgress = 2,
+    kPhaseColorProgress = 0,
+    kPhaseSizeProgress = 1,
+    kPhaseAlphaProgress = 2,
     kPhaseColor = 3,      // palette index 0..7 for the colour
     kPhaseAlpha = 4,      // palette index 0..7 for the alpha
-    kPhaseSizeX = 5, kPhaseSizeY = 6, kPhaseSizeZ = 7,
+    kPhaseSizeX = 5,
+    kPhaseSizeY = 6,
+    kPhaseSizeZ = 7,
     kPhaseSpeed = 8,      // speed multiplier
     kPhaseSpeedRotate0 = 9,   // 9..11: velocity rotation (degrees)
     kPhaseAccel = 12,     // acceleration multiplier
     kPhaseAccelRotate0 = 13,  // 13..15
-    kPhaseAngularSpeed = 16, kPhaseAngularAdd = 17,
-    kPhaseOffsetX = 18, kPhaseOffsetY = 19, kPhaseOffsetZ = 20,
+    kPhaseAngularSpeed = 16,
+    kPhaseAngularAdd = 17,
+    kPhaseOffsetX = 18,
+    kPhaseOffsetY = 19,
+    kPhaseOffsetZ = 20,
     kPhaseLifetime = 21,  // lifetime distribution
     kPhaseCurveCount = 22
 };

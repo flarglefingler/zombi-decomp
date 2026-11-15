@@ -9,7 +9,7 @@
 namespace motion {
 class Modifier;
 class PhysicsBody;
-}
+}  // namespace motion
 namespace obj {
 class GameObject;
 }
@@ -74,7 +74,8 @@ public:
     // its paths without one, as a bare `RagdollMaxCount` option would give)
     u32 zd_RagdollMaxCountGet() const override;
     // vt+0x108 (0x643050): the ballistic solve
-    bool zd_BallisticVelocityGet(f32 speed, core::Vec3 from, core::Vec3 to, f32 gravity, core::Vec3* out) const override;
+    bool zd_BallisticVelocityGet(f32 speed, core::Vec3 from, core::Vec3 to, f32 gravity,
+                                 core::Vec3* out) const override;
     // The world's vt+0x2C, +0xC and +0x10: its gravity and the disabled pairs (motion::PhysicsWorld)
     void zd_WorldGravityGet(zd_World* world, core::Vec3* out) override;
     void zd_WorldCollisionsOff(zd_World* world, zd_Entity* a, zd_Entity* b, bool flag) override;

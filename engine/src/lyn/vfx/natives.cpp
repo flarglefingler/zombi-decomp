@@ -55,23 +55,36 @@ i64 subFxGeti(const Emitter& e, u32 param, i64 index) {
     const EmitterDef& d = *e.def;
     const u32 flags = e.element.flags;
     switch (param) {
-        case 1: return d.speedType;
+        case 1:
+            return d.speedType;
         case 3:
-        case 4: return d.parFlags;
-        case 6: return i64(d.phases.size());
-        case 7: return d.orientation;
-        case 8: return d.burstCount;
-        case 9: return d.renderType;
-        case 0xB: return (flags & 1) != 0;
-        case 0xC: return (flags & 2) != 0;
-        case 0xD: return (flags & 4) != 0;
-        case 0xE: return (e.particles.empty() && e.state == 4) || e.state == 5;
-        case 0xF: return (flags & 0x400) != 0;
+        case 4:
+            return d.parFlags;
+        case 6:
+            return i64(d.phases.size());
+        case 7:
+            return d.orientation;
+        case 8:
+            return d.burstCount;
+        case 9:
+            return d.renderType;
+        case 0xB:
+            return (flags & 1) != 0;
+        case 0xC:
+            return (flags & 2) != 0;
+        case 0xD:
+            return (flags & 4) != 0;
+        case 0xE:
+            return (e.particles.empty() && e.state == 4) || e.state == 5;
+        case 0xF:
+            return (flags & 0x400) != 0;
         // 0x84A030: key 0x3F uses jump-table slot 16 at 0x84A498, which lands at
         // 0x84A422 (the byte at emitter +8). Ghidra's truncated switch labels this
         // as case 0x10, but key 0x10 actually takes the default slot 23.
-        case 0x3F: return e.element.id;
-        default: return 0;  // [I] 0, 2, 5, 10, 0x11..0x16
+        case 0x3F:
+            return e.element.id;
+        default:
+            return 0;  // [I] 0, 2, 5, 10, 0x11..0x16
     }
 }
 

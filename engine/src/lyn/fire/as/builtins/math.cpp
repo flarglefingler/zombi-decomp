@@ -24,15 +24,17 @@ void installMath(Runtime& rt, Object* global) {
     math->define("SQRT2", Value(1.4142135623730951), attrs);
 
     enum Op { Abs, Min, Max, Sin, Cos, Atan2, Tan, Exp, Log, Sqrt, Round, Random, Floor, Ceil, Atan, Asin, Acos, Pow };
-    static constexpr const char* kNames[] = {"abs",   "min",    "max",   "sin",  "cos",  "atan2", "tan",  "exp",  "log",
-                                             "sqrt",  "round",  "random", "floor", "ceil", "atan", "asin", "acos", "pow"};
+    static constexpr const char* kNames[] = {"abs",   "min",  "max",  "sin",  "cos",   "atan2",
+                                             "tan",   "exp",  "log",  "sqrt", "round", "random",
+                                             "floor", "ceil", "atan", "asin", "acos",  "pow"};
     for (int op = Abs; op <= Pow; op++) {
         rt.defineMethod(
             math, kNames[op],
             [op](Runtime& rt, const Value&, Args args) -> Value {
                 const f64 x = rt.toNumber(arg(args, 0)), y = rt.toNumber(arg(args, 1));
                 switch (op) {
-                    case Abs: return Value(std::fabs(x));
+                    case Abs:
+                        return Value(std::fabs(x));
                     case Min:
                         if (args.empty()) return Value(f64(INFINITY));
                         if (std::isnan(x) || std::isnan(y)) return Value(f64(NAN));
@@ -41,22 +43,37 @@ void installMath(Runtime& rt, Object* global) {
                         if (args.empty()) return Value(f64(-INFINITY));
                         if (std::isnan(x) || std::isnan(y)) return Value(f64(NAN));
                         return Value(y < x ? x : y);  // case 2: the first when the second is less, else the second
-                    case Sin: return Value(std::sin(x));
-                    case Cos: return Value(std::cos(x));
-                    case Atan2: return Value(std::atan2(x, y));
-                    case Tan: return Value(std::tan(x));
-                    case Exp: return Value(std::exp(x));
-                    case Log: return Value(std::log(x));
-                    case Sqrt: return Value(std::sqrt(x));
+                    case Sin:
+                        return Value(std::sin(x));
+                    case Cos:
+                        return Value(std::cos(x));
+                    case Atan2:
+                        return Value(std::atan2(x, y));
+                    case Tan:
+                        return Value(std::tan(x));
+                    case Exp:
+                        return Value(std::exp(x));
+                    case Log:
+                        return Value(std::log(x));
+                    case Sqrt:
+                        return Value(std::sqrt(x));
                     // 0xB32D90: x + 0.5 in the registers
-                    case Round: return Value(arith::made(std::floor(arith::add(x, 0.5))));
-                    case Random: return Value(f64(rt.random()) / 2147483648.0);
-                    case Floor: return Value(std::floor(x));
-                    case Ceil: return Value(std::ceil(x));
-                    case Atan: return Value(std::atan(x));
-                    case Asin: return Value(std::asin(x));
-                    case Acos: return Value(std::acos(x));
-                    case Pow: return Value(std::pow(x, y));
+                    case Round:
+                        return Value(arith::made(std::floor(arith::add(x, 0.5))));
+                    case Random:
+                        return Value(f64(rt.random()) / 2147483648.0);
+                    case Floor:
+                        return Value(std::floor(x));
+                    case Ceil:
+                        return Value(std::ceil(x));
+                    case Atan:
+                        return Value(std::atan(x));
+                    case Asin:
+                        return Value(std::asin(x));
+                    case Acos:
+                        return Value(std::acos(x));
+                    case Pow:
+                        return Value(std::pow(x, y));
                 }
                 return Value(f64(NAN));
             },

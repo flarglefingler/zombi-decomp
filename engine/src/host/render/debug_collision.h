@@ -3,7 +3,9 @@
 #include <vector>
 #include "gear/types.h"
 
-namespace mot { class World; }
+namespace mot {
+class World;
+}
 
 namespace render {
 // Host diagnostic triangles from live MOTION shapes, already in world space.

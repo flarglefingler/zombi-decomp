@@ -43,23 +43,17 @@ Sondra::Sondra(const reflx::View& values) {
     safeDistance_ = values.f32Field("m_minDistanceBetweenPlayerAndExplodeItem").value_or(0);
     for (size_t i = 0; i < values.arraySize("m_InterestPoints"); ++i) {
         const auto point = values.element("m_InterestPoints", i);
-        points_.push_back({
-            ai::Trigger(point.structField("m_Trigger_ToCheck")),
-            point.keyField("m_object").value_or(0),
-            point.f32Field("m_timerBefore").value_or(0),
-            point.boolField("m_needExplosion").value_or(false)
-        });
+        points_.push_back({ai::Trigger(point.structField("m_Trigger_ToCheck")), point.keyField("m_object").value_or(0),
+                           point.f32Field("m_timerBefore").value_or(0),
+                           point.boolField("m_needExplosion").value_or(false)});
     }
     for (size_t i = 0; i < values.arraySize("m_InterestPoints_Loop"); ++i) {
         const auto point = values.element("m_InterestPoints_Loop", i);
-        loopPoints_.push_back({point.keyField("m_object").value_or(0),
-                               point.f32Field("m_timerBefore").value_or(0)});
+        loopPoints_.push_back({point.keyField("m_object").value_or(0), point.f32Field("m_timerBefore").value_or(0)});
     }
 }
 
-Sondra::~Sondra() {
-    g_LyNUserManagerInterface->zd_UserRemove(&afterObjects_);
-}
+Sondra::~Sondra() { g_LyNUserManagerInterface->zd_UserRemove(&afterObjects_); }
 
 void Sondra::zd_Init() {
     // 0x10188900: a single current action node on Sondra's own kit.
@@ -133,8 +127,8 @@ void Sondra::actionSet(Action action) {
 bool Sondra::actionFinished() const {
     // 0x101867E0: an absent action or an action with no items counts as finished.
     const auto& ai = *g_AIFunctionTable;
-    return !kit_ || action_ < 0 || !ai.ACT_ActionExists(kit_, action_) ||
-           !ai.ACT_ActionItemsNbGet(kit_, action_) || ai.ACT_NodeActionIsFinished(kit_, 0, node_);
+    return !kit_ || action_ < 0 || !ai.ACT_ActionExists(kit_, action_) || !ai.ACT_ActionItemsNbGet(kit_, action_) ||
+           ai.ACT_NodeActionIsFinished(kit_, 0, node_);
 }
 
 void Sondra::pointAdvance(bool validated) {
@@ -328,8 +322,8 @@ void Sondra::shoot(const InterestPoint& point, zd_OBJ* target) {
         target = zombie->enemyPuppet()->object;
         position = zombieAimPoint(*zombie, true);
     }
-    zd_PafSend(ai.OBJ_MdfByRankGet(target, 0), 0x101, position - muzzle(), 2000.0f, 10.0f,
-               nullptr, position, 3, 0, 0, {}, nullptr);
+    zd_PafSend(ai.OBJ_MdfByRankGet(target, 0), 0x101, position - muzzle(), 2000.0f, 10.0f, nullptr, position, 3, 0, 0,
+               {}, nullptr);
 }
 
 core::Vec3 Sondra::muzzle() const {
@@ -396,33 +390,27 @@ void Sondra::afterAnim(ai::Model* model) {
     core::Vec3 friction;
     ai.DYN_FrictionGet(s.dyn_, &friction);
     const bool horizontalDriven = s.action_ < 0 || (flags & 0x6000);
-    const core::Vec3 traction{horizontalDriven ? friction.x * speed.x : 0,
-                              horizontalDriven ? friction.y * speed.y : 0, friction.z * speed.z};
+    const core::Vec3 traction{horizontalDriven ? friction.x * speed.x : 0, horizontalDriven ? friction.y * speed.y : 0,
+                              friction.z * speed.z};
     ai.DYN_TractionSet(s.dyn_, &traction);
 }
 
 void Sondra::attachmentsRender(bool render) {
     const auto& ai = *g_AIFunctionTable;
     for (zd_OBJRef* ref : {rifle_, laser_})
-        if (zd_OBJ* child = ref ? ai.SCR_ObjRefResolve(ref) : nullptr)
-            child->zd_ControlRenderSet(render);
+        if (zd_OBJ* child = ref ? ai.SCR_ObjRefResolve(ref) : nullptr) child->zd_ControlRenderSet(render);
 }
 
-void Sondra::renderOn(ai::Model* model) {
-    static_cast<Sondra*>(model)->attachmentsRender(true);
-}
+void Sondra::renderOn(ai::Model* model) { static_cast<Sondra*>(model)->attachmentsRender(true); }
 
-void Sondra::renderOff(ai::Model* model) {
-    static_cast<Sondra*>(model)->attachmentsRender(false);
-}
+void Sondra::renderOff(ai::Model* model) { static_cast<Sondra*>(model)->attachmentsRender(false); }
 
 void Sondra::beforeDestroy(ai::Model* model) {
     auto& s = *static_cast<Sondra*>(model);
     const auto& ai = *g_AIFunctionTable;
     g_LyNUserManagerInterface->zd_UserRemove(&s.afterObjects_);
     for (zd_OBJRef* ref : {s.rifle_, s.laser_})
-        if (zd_OBJ* child = ref ? ai.SCR_ObjRefResolve(ref) : nullptr)
-            ai.OBJ_DestroyRequest(child);
+        if (zd_OBJ* child = ref ? ai.SCR_ObjRefResolve(ref) : nullptr) ai.OBJ_DestroyRequest(child);
     s.rifle_ = s.laser_ = nullptr;
     s.laserEffect_ = nullptr;
 }

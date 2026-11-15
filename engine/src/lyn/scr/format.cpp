@@ -132,9 +132,12 @@ Model readModel(const res::Resource& resource) {
         throw core::LoadError("SCR model has an unexpected mask block");
     reader.skip(reader.remaining());  // four 0x80-byte masks, 0x6F0210
     for (const res::Ref& ref : resource.refs()) {
-        if (ref.role == 0xFFFFFFFDu) out.ruleLists.push_back(ref.key);
-        else if (ref.role == 0xFFFFFFFEu) out.libraries.push_back(ref.key);
-        else if (ref.role == 0xFFFFFFFFu) out.functions.push_back(ref.key);
+        if (ref.role == 0xFFFFFFFDu)
+            out.ruleLists.push_back(ref.key);
+        else if (ref.role == 0xFFFFFFFEu)
+            out.libraries.push_back(ref.key);
+        else if (ref.role == 0xFFFFFFFFu)
+            out.functions.push_back(ref.key);
     }
     return out;
 }
@@ -156,8 +159,7 @@ Instance readInstance(const res::Resource& resource) {
 }
 
 ProcedureList readProcedureList(const res::Resource& resource) {
-    if (resource.tag() != "EFG_" && resource.tag() != "EFL_")
-        throw core::LoadError("expected SCR procedure list");
+    if (resource.tag() != "EFG_" && resource.tag() != "EFL_") throw core::LoadError("expected SCR procedure list");
     res::Reader reader(resource.data());
     ProcedureList out;
     out.variables = readVariables(reader);

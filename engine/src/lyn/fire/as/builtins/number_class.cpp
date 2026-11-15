@@ -24,7 +24,9 @@ void installNumberClass(Runtime& rt, Object* global) {
     c.numberProto = proto;
     NativeFunction* ctor = rt.makeNative(
         [](Runtime& rt, const Value&, Args args) -> Value { return Value(args.empty() ? 0.0 : rt.toNumber(args[0])); },
-        [](Runtime& rt, const Value&, Args args) -> Value { return Value(rt.toObject(Value(args.empty() ? 0.0 : rt.toNumber(args[0])))); },
+        [](Runtime& rt, const Value&, Args args) -> Value {
+            return Value(rt.toObject(Value(args.empty() ? 0.0 : rt.toNumber(args[0]))));
+        },
         proto);
     c.number = ctor;
     global->define("Number", Value(static_cast<Object*>(ctor)), kDontEnum);

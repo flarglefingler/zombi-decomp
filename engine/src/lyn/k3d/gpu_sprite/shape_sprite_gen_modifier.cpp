@@ -81,9 +81,9 @@ void ShapeSpriteGenModifier::post(u32 parameter, u32 index, u32 bits) {
     ShapeSpriteGen* g = generatorMake();
     if (!g) return;
     commands_ = &owner()->world().matAnimCommands();
-    commands_->postWords(g, [](void* generator, u32 p, u32 i, u32 b) {
-        static_cast<ShapeSpriteGen*>(generator)->command(p, i, b);
-    }, g, parameter, index, bits);
+    commands_->postWords(
+        g, [](void* generator, u32 p, u32 i, u32 b) { static_cast<ShapeSpriteGen*>(generator)->command(p, i, b); }, g,
+        parameter, index, bits);
 }
 
 void ShapeSpriteGenModifier::zd_Seti(u64 key, i64 value) {
@@ -94,8 +94,10 @@ void ShapeSpriteGenModifier::zd_Seti(u64 key, i64 value) {
 void ShapeSpriteGenModifier::zd_Setf(u64 key, f32 value) {
     // 0x834F70
     const u32 param = u32(key & 0xFFFF);
-    if (param == 1) post(3, u32(key >> 16), std::bit_cast<u32>(value));       // 0xC166D0
-    else if (param == 6) post(5, u32(key >> 16), std::bit_cast<u32>(value));  // 0xC16730
+    if (param == 1)
+        post(3, u32(key >> 16), std::bit_cast<u32>(value));       // 0xC166D0
+    else if (param == 6)
+        post(5, u32(key >> 16), std::bit_cast<u32>(value));  // 0xC16730
 }
 
 i64 ShapeSpriteGenModifier::zd_Geti(u64 key) const {
@@ -104,10 +106,14 @@ i64 ShapeSpriteGenModifier::zd_Geti(u64 key) const {
     if (!g) return 0;
     const u32 index = u32(key >> 16);
     switch (key & 0xFFFF) {
-        case 2: return g->on(index) ? 1 : 0;  // 0xC15700
-        case 3: return g->subsystemCount();   // +0x34
-        case 4: return g->id(index);          // 0xC15810
-        default: return 0;
+        case 2:
+            return g->on(index) ? 1 : 0;  // 0xC15700
+        case 3:
+            return g->subsystemCount();   // +0x34
+        case 4:
+            return g->id(index);          // 0xC15810
+        default:
+            return 0;
     }
 }
 
@@ -117,9 +123,12 @@ f32 ShapeSpriteGenModifier::zd_Getf(u64 key) const {
     if (!g) return 0.0f;
     const u32 index = u32(key >> 16);
     switch (key & 0xFFFF) {
-        case 1: return g->rate(index);      // 0xC157D0
-        case 5: return g->baseRate(index);  // 0xC157F0
-        default: return 0.0f;
+        case 1:
+            return g->rate(index);      // 0xC157D0
+        case 5:
+            return g->baseRate(index);  // 0xC157F0
+        default:
+            return 0.0f;
     }
 }
 

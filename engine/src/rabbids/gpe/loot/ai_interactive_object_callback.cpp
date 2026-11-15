@@ -33,8 +33,7 @@ std::vector<AI_InteractiveObjectCallback*>& all() {
 const std::vector<AI_InteractiveObjectCallback*>& AI_InteractiveObjectCallback::zd_All() { return all(); }
 
 AI_InteractiveObjectCallback::AI_InteractiveObjectCallback(const reflx::View& values)
-    : RessourceSpawner(values),
-      enter_(std::make_unique<InteractiveCallback>(values.structField("m_enterCallback"))),
+    : RessourceSpawner(values), enter_(std::make_unique<InteractiveCallback>(values.structField("m_enterCallback"))),
       exit_(std::make_unique<InteractiveCallback>(values.structField("m_exitCallback"))),
       textEmpty_(values, "m_Text_Empty") {
     lootType_ = values.i32Field("m_lootType").value_or(0);
@@ -114,8 +113,10 @@ void AI_InteractiveObjectCallback::zd_Reset() {
     // its m_randomPercent and it isn't 0x219
     for (auto it = items_.begin(); it != items_.end();) {
         const i32 r = i32(g_zd_Random.step() % 100u);
-        if (r < it->randomPercent && it->type != kNeverDrawn) ++it;
-        else it = items_.erase(it);
+        if (r < it->randomPercent && it->type != kNeverDrawn)
+            ++it;
+        else
+            it = items_.erase(it);
     }
 }
 
@@ -149,7 +150,8 @@ void AI_InteractiveObjectCallback::zd_Update(f32 dt) {
         allowed = drc && drc->hasBackpack();
     }
     enter_->enable(partsState_ == 0 && !open_ && allowed);  // +0x109
-    if (loot_trace::on() && (lootType_ == 2 || lootType_ == 9) && (wasEnterOn != enter_->enabled() || wasExitOn != exit_->enabled()))
+    if (loot_trace::on() && (lootType_ == 2 || lootType_ == 9) &&
+        (wasEnterOn != enter_->enabled() || wasExitOn != exit_->enabled()))
         loot_trace::line("loot callbacks of %08X (serial %u): enter %d -> %d, exit %d -> %d (parts state %d open %d "
                          "items %d)",
                          object->zd_SaveKeyGet(), object->zd_DebugSerialGet(), wasEnterOn ? 1 : 0,
@@ -188,7 +190,8 @@ void AI_InteractiveObjectCallback::partObjectsGet(std::vector<zd_OBJ*>& out) con
     // 0x10177860: room made for them (0x100C6960), then each part's object (its reference m_obj
     // resolved, null when it's gone)
     out.reserve(out.size() + parts_.size());
-    for (const Part& part : parts_) out.push_back(part.key ? g_ai_EngineInterface->zd_LevelObjectGet(part.key) : nullptr);
+    for (const Part& part : parts_)
+        out.push_back(part.key ? g_ai_EngineInterface->zd_LevelObjectGet(part.key) : nullptr);
 }
 
 i32 AI_InteractiveObjectCallback::itemTotal() const {
@@ -247,7 +250,8 @@ bool AI_InteractiveObjectCallback::remove(i32 i) {
     if (items_[size_t(i)].type == 0x68)
         if (BunnyActor* body = instanceOf<BunnyActor>(object)) body->boltLootRemove(items_[size_t(i)].count);
     if (hubKey_ && g_ai_EngineInterface->zd_LevelObjectGet(hubKey_))
-        if (RessourcesManager* m = RessourcesManager::instance()) m->taken(items_[size_t(i)].type, items_[size_t(i)].count);
+        if (RessourcesManager* m = RessourcesManager::instance())
+            m->taken(items_[size_t(i)].type, items_[size_t(i)].count);
     items_.erase(items_.begin() + i);
     return true;
 }
@@ -292,7 +296,8 @@ i32 AI_InteractiveObjectCallback::putIn(i32 type, i32 count, i32 countMax, bool*
     return 0;
 }
 
-void AI_InteractiveObjectCallback::load(const std::vector<Saved>& saved, i32 player, bool noPlayer, bool weaponsCounted) {
+void AI_InteractiveObjectCallback::load(const std::vector<Saved>& saved, i32 player, bool noPlayer,
+                                        bool weaponsCounted) {
     // 0x10178170
     randomGenerated_ = false;
     items_.clear();

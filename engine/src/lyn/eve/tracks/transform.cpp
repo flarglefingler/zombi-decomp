@@ -33,8 +33,8 @@ std::optional<PositionKey> positionKey(std::span<const u8> data, const EventCueR
         const u32 count = core::readU32(p + 4);
         if (count > 64 || cue.payloadSize != 8 + size_t(count) * 12 + 12) return std::nullopt;
         for (u32 i = 0; i < count; ++i)
-            key.controls.push_back({core::readF32(p + 8 + i * 12), core::readF32(p + 12 + i * 12),
-                                    core::readF32(p + 16 + i * 12)});
+            key.controls.push_back(
+                {core::readF32(p + 8 + i * 12), core::readF32(p + 12 + i * 12), core::readF32(p + 16 + i * 12)});
         at = 8 + size_t(count) * 12;
     } else if (cue.payloadSize != 12) {
         return std::nullopt;
@@ -127,8 +127,9 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     // transform for track flag 0x400, the event object's for 0x8000 (the shipped shelter
     // RTCs' tracks), else the identity. [I] A cue's flag 0x8000 (a bone's or an object's
     // current transform) has no shipped use and isn't mirrored.
-    const core::Mat4* base = (ref.flags & 0x400) ? &target->initTransform()
-                           : (ref.flags & 0x8000) ? &event.owner()->initTransform() : nullptr;
+    const core::Mat4* base = (ref.flags & 0x400)    ? &target->initTransform()
+                             : (ref.flags & 0x8000) ? &event.owner()->initTransform()
+                                                    : nullptr;
     core::Mat4 m = target->father ? target->hierarchyLocal : target->matrix;
     if (ref.type == 2) {
         // 0x83DD10: the current value below 1e-7 of the cue, the next above 0.9999999,
@@ -156,7 +157,7 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         const mth::Quat q = !next || t < 0.0001f ? qa : t > 0.9999f ? quatAt(b) : mth::slerp(qa, quatAt(b), t);
         const core::Mat4 rotation = baseRotation(mth::quatMatrix(q), base);
         for (int col = 0; col < 3; ++col)
-            for (int row = 0; row < 3; ++row) m.at(row,col) = rotation.at(row,col);
+            for (int row = 0; row < 3; ++row) m.at(row, col) = rotation.at(row, col);
     } else {
         // 0x83F8B0: the current values below 0.0001 of the cue, the next's above 0.9999,
         // else each channel by its kind (0x6FE7E0): 1 linear, 2 held, 3 the cubic 0x6FE890
@@ -164,8 +165,8 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         // precision; here in float.
         f32 angle[3];
         for (int axis = 0; axis < 3; ++axis) {
-            const u8* ca = a + axis*16;
-            const u8* cb = b + axis*16;
+            const u8* ca = a + axis * 16;
+            const u8* cb = b + axis * 16;
             const u32 kind = core::readU32(ca);
             const f32 va = core::readF32(ca + 4);
             if (!next || t < 0.0001f) {
@@ -173,13 +174,14 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
             } else if (t > 0.9999f) {
                 angle[axis] = core::readF32(cb + 4);
             } else if (kind == 1) {
-                angle[axis] = va*(1-t) + core::readF32(cb + 4)*t;
+                angle[axis] = va * (1 - t) + core::readF32(cb + 4) * t;
             } else if (kind == 2) {
                 angle[axis] = va;
             } else if (kind == 3) {
-                const f32 vb = core::readF32(cb + 4), p0 = core::readF32(ca + 8),
-                          p1 = core::readF32(ca + 12), one = 1.0f - t;
-                angle[axis] = vb*t*t*t + p1*3.0f*t*t*one + p0*3.0f*t*one*one + one*va*one*one;
+                const f32 vb = core::readF32(cb + 4), p0 = core::readF32(ca + 8), p1 = core::readF32(ca + 12),
+                          one = 1.0f - t;
+                angle[axis] =
+                    vb * t * t * t + p1 * 3.0f * t * t * one + p0 * 3.0f * t * one * one + one * va * one * one;
             } else {
                 angle[axis] = 0;
             }
@@ -187,7 +189,7 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         const core::Mat4 rotation =
             baseRotation(mth::quatMatrix(mth::eulerQuaternion({angle[0], angle[1], angle[2]})), base);
         for (int col = 0; col < 3; ++col)
-            for (int row = 0; row < 3; ++row) m.at(row,col) = rotation.at(row,col);
+            for (int row = 0; row < 3; ++row) m.at(row, col) = rotation.at(row, col);
     }
     if (target->father) {
         target->hierarchyLocal = m;

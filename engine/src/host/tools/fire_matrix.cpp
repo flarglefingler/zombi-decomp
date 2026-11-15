@@ -67,7 +67,9 @@ std::string hex32(i32 v) {
 }
 
 fire::as::x87::Precision precisionOf(int pc) {
-    return pc == 24 ? fire::as::x87::Precision::Single : pc == 53 ? fire::as::x87::Precision::Double : fire::as::x87::Precision::Extended;
+    return pc == 24   ? fire::as::x87::Precision::Single
+           : pc == 53 ? fire::as::x87::Precision::Double
+                      : fire::as::x87::Precision::Extended;
 }
 
 }  // namespace
@@ -122,8 +124,8 @@ int fireMatrixCheck(const char* file) {
             fire::Matrix m;
             m.a = word(rq), m.b = word(rq), m.c = word(rq), m.d = word(rq);
             const fire::ScaleRotation s = fire::scaleRotationOf(m);
-            got = bitsOf(s.xscale) + " " + bitsOf(s.yscale) + " " + bitsOf(s.rotation) + " " + hex32(s.rotation16) + " " +
-                  hex32(s.yRotation16);
+            got = bitsOf(s.xscale) + " " + bitsOf(s.yscale) + " " + bitsOf(s.rotation) + " " + hex32(s.rotation16) +
+                  " " + hex32(s.yRotation16);
             counts[5]++;
         } else if (kind == "script") {
             int pc = 0, prop = 0;
@@ -141,7 +143,8 @@ int fireMatrixCheck(const char* file) {
             if (prop == 10) s.rotation = doubleOf(value);
             fire::as::x87::PrecisionScope scope(precisionOf(pc));
             const fire::Matrix m = fire::matrixFromScaleRotation(fire::Matrix{}, s);
-            got = text({m.a, m.b, m.c, m.d}) + " " + bitsOf(s.xscale) + " " + bitsOf(s.yscale) + " " + bitsOf(s.rotation);
+            got =
+                text({m.a, m.b, m.c, m.d}) + " " + bitsOf(s.xscale) + " " + bitsOf(s.yscale) + " " + bitsOf(s.rotation);
             counts[6]++;
         } else {
             continue;
@@ -149,7 +152,8 @@ int fireMatrixCheck(const char* file) {
         cases++;
         if (got != want) {
             failures++;
-            if (failures <= 25) std::printf("FAIL %s: got '%s', exe '%s'\n", request.c_str(), got.c_str(), want.c_str());
+            if (failures <= 25)
+                std::printf("FAIL %s: got '%s', exe '%s'\n", request.c_str(), got.c_str(), want.c_str());
         }
     }
     std::printf("matrix check: %d cases (%d concatenations, %d inverses, %d points, %d vectors, %d stage matrices, "

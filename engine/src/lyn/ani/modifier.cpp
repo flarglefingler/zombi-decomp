@@ -50,7 +50,8 @@ void Modifier::enterWorld() {
     appliedSet((flags_ & 1) != 0);
     // 0x75AFC0: the object's skeleton modifier of ID mu32_DefaultSkl (0x6339A0), when it has an
     // Edge skeleton (+0x2C)
-    skeleton_ = owner() ? static_cast<skl::Modifier*>(owner()->modifierById(skl::kComponent, i32(defaultSkeleton_))) : nullptr;
+    skeleton_ =
+        owner() ? static_cast<skl::Modifier*>(owner()->modifierById(skl::kComponent, i32(defaultSkeleton_))) : nullptr;
     if (skeleton_ && !skeleton_->skeleton().edge()) skeleton_ = nullptr;
     lastMb_ = core::Mat4{};  // +0x190 (DAT_00DB9218)
     for (Slot& s : slots_) s.time = 0.0f;  // 0x75B020 -> 0x7970C0

@@ -140,7 +140,7 @@ void MiniMap::markersUpdate(f32 dt) {
                         }
                     }
                     markerIconPlace(icon, frame, obj, {}, scale);  // 0x101EC3A0
-                    icon->update(dt);                             // vt+0x10
+                    icon->update(dt);  // vt+0x10
                 }
             }
         }

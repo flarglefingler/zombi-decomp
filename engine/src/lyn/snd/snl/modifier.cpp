@@ -434,8 +434,9 @@ void SnlModifier::apply(f32) {
             if (curr_.sound) {
                 currInstanceUpdateFadeOutVolume(*t);
                 // Its fade-out over: silenced (+0x1C -10000) and destroyed (mode 1 would hold it)
-                const bool over = t->fadeOutCurve ? fadeLength(t->fadeOutScale, t->fadeOutCurve) <= clock_ - t->fadeOutDelay
-                                                  : t->fadeOutDelay <= clock_;
+                const bool over = t->fadeOutCurve
+                                      ? fadeLength(t->fadeOutScale, t->fadeOutCurve) <= clock_ - t->fadeOutDelay
+                                      : t->fadeOutDelay <= clock_;
                 if (over) {
                     s->destroy(curr_.sound);
                     curr_.sound = 0;

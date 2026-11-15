@@ -84,8 +84,8 @@ struct Tally {
         }
     }
     void print() const {
-        std::printf("aim-snap %s: %zu cases, %zu bit-identical, %zu outside tolerance, worst %.0e\n", name, cases, exact,
-                    bad, worst > 0 ? std::pow(10.0, std::ceil(std::log10(worst))) : 0.0);
+        std::printf("aim-snap %s: %zu cases, %zu bit-identical, %zu outside tolerance, worst %.0e\n", name, cases,
+                    exact, bad, worst > 0 ? std::pow(10.0, std::ceil(std::log10(worst))) : 0.0);
     }
 };
 
@@ -110,8 +110,10 @@ int aimSnapCheck(PlayerSession& session, const std::string& goldenFile) {
             f64 worst = 0;
             // A world point is the eye plus terms as large as the screen point's distance: a unit in the last place of
             // the scale (the tangent) is that much of the eye's size
-            const f64 floor = c.kind == "V2" ? 1.0 + std::max({std::fabs(f(c.in[10])), std::fabs(f(c.in[11])),
-                                                                std::fabs(f(c.in[12]))}) : 1.0;
+            const f64 floor =
+                c.kind == "V2"
+                    ? 1.0 + std::max({std::fabs(f(c.in[10])), std::fabs(f(c.in[11])), std::fabs(f(c.in[12]))})
+                    : 1.0;
             for (int i = 0; i < 3; i++) worst = std::max(worst, error(got[i], f(c.out[i]), floor));
             // The 2^31 an off-screen point gets is the same number in both
             char what[200];
@@ -142,7 +144,8 @@ int aimSnapCheck(PlayerSession& session, const std::string& goldenFile) {
             for (int i = 0; i < 2; i++) {
                 const f32 want = f(c.out[i]);
                 if (std::isnan(out[i]) && std::isnan(want)) continue;
-                worst = std::max(worst, std::isfinite(out[i]) && std::isfinite(want) ? f64(std::fabs(out[i] - want)) : 1e30);
+                worst = std::max(worst,
+                                 std::isfinite(out[i]) && std::isfinite(want) ? f64(std::fabs(out[i] - want)) : 1e30);
             }
             char what[200];
             std::snprintf(what, sizeof what, "got %g %g want %g %g (point %g %g, case line %zu)", out[0], out[1],

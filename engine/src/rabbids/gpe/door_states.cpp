@@ -40,7 +40,10 @@ void Door::closedEnter() {
     damage_ = 0;
     damageBlocked_ = 0;
     unstick();  // 0x10152730
-    if (saveOnState_ && initialState_ != 0) { initialState_ = 0; saveRecord(); }
+    if (saveOnState_ && initialState_ != 0) {
+        initialState_ = 0;
+        saveRecord();
+    }
 }
 
 void Door::closedExit() {

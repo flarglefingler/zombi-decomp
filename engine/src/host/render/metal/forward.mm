@@ -26,8 +26,8 @@ void Renderer::Impl::setForwardLights(DrawUniforms& u, const ForwardLights& fl, 
     u.forwardCounts[3] = boxEnv ? fl.env[1] : 0;
 }
 
-SfxUniforms Renderer::Impl::sfxUniforms(const SfxMaterial& m, const DrawUniforms& du, const ForwardLights& fl, bool viewFog,
-                                        f32 precomp) const {
+SfxUniforms Renderer::Impl::sfxUniforms(const SfxMaterial& m, const DrawUniforms& du, const ForwardLights& fl,
+                                        bool viewFog, f32 precomp) const {
     SfxUniforms u{};
     std::copy(du.model, du.model + 16, u.model);
     worldViewProj(du.model, u.modelViewProj);
@@ -79,11 +79,12 @@ SfxUniforms Renderer::Impl::sfxUniforms(const SfxMaterial& m, const DrawUniforms
 
 // Binds a SplashRabbids draw's constants and textures. `copy` is what samp_BackBufferCopy
 // reads (the copy target, or the scene for tech_BackBufferCopy).
-void Renderer::Impl::bindSfx(id<MTLRenderCommandEncoder> enc, const SfxMaterial& m, const SfxUniforms& u, id<MTLTexture> lightmap,
-                             id<MTLTexture> copy) {
+void Renderer::Impl::bindSfx(id<MTLRenderCommandEncoder> enc, const SfxMaterial& m, const SfxUniforms& u,
+                             id<MTLTexture> lightmap, id<MTLTexture> copy) {
     [enc setVertexBytes:&u length:sizeof(u) atIndex:2];
     [enc setFragmentBytes:&u length:sizeof(u) atIndex:2];
-    id<MTLTexture> tex[7] = {m.diffuse, m.normal, m.encoded, m.refract1, m.refract2, copy ? copy : white, lightmap ? lightmap : white};
+    id<MTLTexture> tex[7] = {
+        m.diffuse, m.normal, m.encoded, m.refract1, m.refract2, copy ? copy : white, lightmap ? lightmap : white};
     EncoderState& state = EncoderState::of(enc);
     for (int i = 0; i < 7; i++) state.fragmentTexture(tex[i], i);
     // The diffuse's own address modes (0x54D430; the one shipped user is the burner halo's mirrored arc,
@@ -110,8 +111,9 @@ id<MTLTexture> Renderer::Impl::forwardEnvMap(u32 lightPlusOne) const {
 // layers (a material animation instance's, visual_items.mm) sort with the rest, skinned through
 // FW_vs_Main_Skinning and with their depth range (draw mask 0x100) as in the G-buffer, and so do their
 // Projector layers with projections (projector_material.mm).
-void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Camera& cam, const Frustum& frustum,
-                                   id<MTLBuffer> frameLights, const std::vector<DrawItem>& meshBlend,
+void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Camera& cam,
+                                   const Frustum& frustum, id<MTLBuffer> frameLights,
+                                   const std::vector<DrawItem>& meshBlend,
                                    const std::vector<ParticleDraw>& particleDraws, id<MTLBuffer> particleVertices,
                                    const std::vector<TrailDraw>& trailDraws, id<MTLBuffer> trailVertices,
                                    const std::vector<EffectDraw>& effectDraws, id<MTLBuffer> effectVertices,
@@ -211,7 +213,8 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         }
         std::vector<Entry> sorted;
         sorted.reserve(entries.size());
-        static const bool collectionOrder = std::getenv("ZD_LIST_COLLECTION_ORDER") && std::strchr(std::getenv("ZD_LIST_COLLECTION_ORDER"), 'f');
+        static const bool collectionOrder =
+            std::getenv("ZD_LIST_COLLECTION_ORDER") && std::strchr(std::getenv("ZD_LIST_COLLECTION_ORDER"), 'f');
         // diagnostic: this engine's old order, a stable sort of the draws by ZList and exact depth
         if (collectionOrder) {
             std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
@@ -226,8 +229,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
     if (entries.empty() && !shaftsThisFrame) return;
     static const bool logForward = std::getenv("ZD_LOG_FORWARD") != nullptr;
     if (logForward) {  // the sorted transparency list, in draw order (diagnostic)
-        LOG_INFO("forward list: %zu entries, in draw order (zList, view depth of the bounding centre)",
-                 entries.size());
+        LOG_INFO("forward list: %zu entries, in draw order (zList, view depth of the bounding centre)", entries.size());
         auto nameOf = [this](u32 key) { return library ? library->nameOf(key) : std::string(); };
         for (const Entry& en : entries) {
             std::string what;
@@ -343,8 +345,9 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             const u32 b = en.item->material->blendMode;
             const GpuMaterial& mat = *en.item->material;
             st().pipeline(mat.selfIllum ? selfIllumPass
-                : mat.vertexTransparency ? (mat.vertexNoLighting ? vertexNoLightingPass : vertexTransparencyPass)
-                : (en.item->palette ? forwardBasicSkinned[b] : forwardBasic[b]));
+                          : mat.vertexTransparency
+                              ? (mat.vertexNoLighting ? vertexNoLightingPass : vertexTransparencyPass)
+                              : (en.item->palette ? forwardBasicSkinned[b] : forwardBasic[b]));
             DrawItem d = *en.item;
             if (mat.vertexTransparency && !mat.vertexNoLighting)
                 setForwardLights(d.uniforms, pickForwardLightsFor(d), false);
@@ -361,8 +364,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         if (en.item ? debug.noSfx : debug.noParticles) continue;
         const SfxMaterial& m = en.item ? *en.item->material->sfx : *en.particles->material->sfx;
         ForwardLights fl;
-        if (m.lit && en.item)
-            fl = pickForwardLightsFor(*en.item);
+        if (m.lit && en.item) fl = pickForwardLightsFor(*en.item);
         // the system's mask isn't traced
         if (m.lit && en.particles) fl = pickForwardLights(en.particles->batch->center, en.particles->gpu->radius, 0xFF);
         SfxUniforms u = en.item ? sfxUniforms(m, en.item->uniforms, fl, viewFog, precompFactor(*en.item))
@@ -385,7 +387,8 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
                     st().vertexBuffer(d.palette, 0, kSkinPaletteSlot);
                 }
                 drawIndexedCached(enc, d, stats);
-                if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(hdrRT.width), double(hdrRT.height), 0, 1}];
+                if (d.maxZ < 1.0f)
+                    [enc setViewport:(MTLViewport){0, 0, double(hdrRT.width), double(hdrRT.height), 0, 1}];
             } else {
                 drawParticles(enc, *en.particles, particleVertices, stats);
             }

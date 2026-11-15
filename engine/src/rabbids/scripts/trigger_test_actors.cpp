@@ -76,10 +76,14 @@ i32 enemiesNumber(ai::Model*, const reflx::zd_MethodParams* p) {
     if (!em) return 0;
     const i32 count = em->typeCount(type);
     switch (comparison) {
-        case 0: return count == number ? 1 : 0;
-        case 1: return number < count ? 1 : 0;
-        case 2: return count < number ? 1 : 0;
-        default: return 0;
+        case 0:
+            return count == number ? 1 : 0;
+        case 1:
+            return number < count ? 1 : 0;
+        case 2:
+            return count < number ? 1 : 0;
+        default:
+            return 0;
     }
 }
 

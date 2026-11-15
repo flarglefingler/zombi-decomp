@@ -104,7 +104,8 @@ public:
     // bootstrap's ASSetPropFlags)
     void defineMethod(Object* object, const std::string& name, NativeFn fn, u8 attributes = kDontEnum);
     // A native getter / setter pair (ASSetNativeAccessor's)
-    void defineAccessor(Object* object, const std::string& name, NativeFn getter, NativeFn setter, u8 attributes = kDontEnum);
+    void defineAccessor(Object* object, const std::string& name, NativeFn getter, NativeFn setter,
+                        u8 attributes = kDontEnum);
 
     // Conversions (ECMA-262 with Flash 8's differences, SWF 7+)
     f64 toNumber(const Value& v);

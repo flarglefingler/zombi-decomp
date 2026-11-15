@@ -81,7 +81,8 @@ std::vector<const obj::Modifier*> ObjectsCheck::shownVisuals(const Objects& w) {
     for (const auto& o : w.objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers())
-            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_ItemShown()) out.push_back(v);
+            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_ItemShown())
+                out.push_back(v);
     }
     return out;
 }
@@ -101,7 +102,8 @@ std::vector<const obj::Modifier*> ObjectsCheck::registeredTrails(const Objects& 
     for (const auto& o : w.objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers())
-            if (const auto* t = dynamic_cast<const k3d::TrailModifier*>(m.get()); t && t->registered()) out.push_back(t);
+            if (const auto* t = dynamic_cast<const k3d::TrailModifier*>(m.get()); t && t->registered())
+                out.push_back(t);
     }
     return out;
 }
@@ -111,7 +113,8 @@ std::vector<const obj::Modifier*> ObjectsCheck::registeredEffects(const Objects&
     for (const auto& o : w.objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers())
-            if (const auto* e = dynamic_cast<const k3d::EffectModifier*>(m.get()); e && e->registered()) out.push_back(e);
+            if (const auto* e = dynamic_cast<const k3d::EffectModifier*>(m.get()); e && e->registered())
+                out.push_back(e);
     }
     return out;
 }
@@ -134,7 +137,8 @@ std::vector<const obj::Modifier*> ObjectsCheck::renderUpdates(const Objects& w) 
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers()) {
             // (the sweep called every modifier's zd_RenderUpdate: these four classes are the ones that override it)
-            if (dynamic_cast<const k3d::TrailModifier*>(m.get()) || dynamic_cast<const k3d::ShapeSpriteGenModifier*>(m.get()) ||
+            if (dynamic_cast<const k3d::TrailModifier*>(m.get()) ||
+                dynamic_cast<const k3d::ShapeSpriteGenModifier*>(m.get()) ||
                 dynamic_cast<const k3d::VisualModifier*>(m.get()) || dynamic_cast<const vfx::Modifier*>(m.get()))
                 out.push_back(m.get());
         }
@@ -179,7 +183,8 @@ void ObjectsCheck::compareVideoFrames(const std::vector<eve::EventVideoFrame>& g
     for (size_t i = 0; same && i < got.size(); i++)
         same = got[i].textureKey == expected[i].textureKey && got[i].display == expected[i].display &&
                got[i].fullScreen == expected[i].fullScreen && got[i].frame == expected[i].frame;
-    if (!same) fail("eventVideoFrames", core::format("%zu frames where the original gives %zu", got.size(), expected.size()));
+    if (!same)
+        fail("eventVideoFrames", core::format("%zu frames where the original gives %zu", got.size(), expected.size()));
 }
 
 // The original placements(), as it was before the lists
@@ -219,12 +224,13 @@ std::vector<k3d::ObjectPlacement> ObjectsCheck::placements(const Objects& w) {
             if (auto it = cache.find(child.objectKey); it != cache.end()) return it->second;
             if (!visiting.insert(child.objectKey).second) return std::nullopt;
             std::optional<core::Mat4> parent;
-            if (auto it = live.find(child.fatherKey); it != live.end()) parent = it->second->matrix;
+            if (auto it = live.find(child.fatherKey); it != live.end())
+                parent = it->second->matrix;
             else if (auto it = w.placedIndex_.find(child.fatherKey); it != w.placedIndex_.end())
                 parent = followed((*w.placed_)[it->second]);
             visiting.erase(child.objectKey);
-            return cache[child.objectKey] = parent ? std::optional<core::Mat4>(mth::mul(child.hierarchyLocal, *parent))
-                                                    : std::nullopt;
+            return cache[child.objectKey] =
+                       parent ? std::optional<core::Mat4>(mth::mul(child.hierarchyLocal, *parent)) : std::nullopt;
         };
         for (size_t index : w.placedChildren_) {
             const auto& child = (*w.placed_)[index];
@@ -236,7 +242,8 @@ std::vector<k3d::ObjectPlacement> ObjectsCheck::placements(const Objects& w) {
             p.transform = *world;
             if (w.sectors_ && (!w.sectors_->empty() || !child.sectoExceptions.empty()))
                 p.sectors = k3d::placeObject(*w.sectors_, child.volume, child.controlFlags, child.sectoMask,
-                                             child.sectoExceptions, *world).sectors;
+                                             child.sectoExceptions, *world)
+                                .sectors;
             out.push_back(std::move(p));
         }
     }

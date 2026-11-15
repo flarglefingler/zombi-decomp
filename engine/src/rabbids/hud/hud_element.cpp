@@ -48,7 +48,8 @@ void zd_HudElement::visibleSet(bool visible) {
     // 0x10098A80
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     const bool shown = fire && fire->isMovieElementVisible(player_, element_);  // vt+0x90
-    if (shown != visible || (flags_ & 2) || bool(flags_ & 1) != visible) flags_ = (flags_ & ~1u) | (visible ? 1u : 0u) | 2u;
+    if (shown != visible || (flags_ & 2) || bool(flags_ & 1) != visible)
+        flags_ = (flags_ & ~1u) | (visible ? 1u : 0u) | 2u;
 }
 
 void zd_HudElement::placeRead() {
@@ -144,7 +145,8 @@ void zd_HudElement::update(f32) {
 
 void zd_HudElement::elementCreate() {
     // 0x10125980
-    if (element_ == -1 && g_FIRe_FIRe_Interface) element_ = g_FIRe_FIRe_Interface->zd_MovieElementCreate(player_, dpsId_.c_str());
+    if (element_ == -1 && g_FIRe_FIRe_Interface)
+        element_ = g_FIRe_FIRe_Interface->zd_MovieElementCreate(player_, dpsId_.c_str());
 }
 
 }  // namespace rabbids

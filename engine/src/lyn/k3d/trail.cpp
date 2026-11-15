@@ -67,8 +67,8 @@ TrailModifier::TrailModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const T
 std::unique_ptr<TrailModifier> TrailModifier::load(const big::Library& library, u32 key, u32 objectKey) {
     auto bytes = library.read(key);
     if (!bytes) throw core::LoadError(core::format("%08X: not in archives", key));
-    return std::make_unique<TrailModifier>(key, objectKey,
-        std::make_shared<const TrailDef>(parseTrail(res::Resource(std::move(*bytes)))));
+    return std::make_unique<TrailModifier>(
+        key, objectKey, std::make_shared<const TrailDef>(parseTrail(res::Resource(std::move(*bytes)))));
 }
 
 std::unique_ptr<obj::Modifier> TrailModifier::copy() const {
@@ -138,8 +138,7 @@ std::vector<TrailEdge> TrailModifier::smoothedEdges() const {
         for (size_t i = 0; i < count; i += stride) {
             const TrailEdge& a = refined[i];
             const TrailEdge& b = refined[(i + stride) % count];
-            refined[i + half] = {(a.first + b.first) * 0.5f,
-                                 (a.second + b.second) * 0.5f};
+            refined[i + half] = {(a.first + b.first) * 0.5f, (a.second + b.second) * 0.5f};
         }
         for (size_t i = 0; i < count; i += stride) {
             const TrailEdge& left = refined[(i + count - half) % count];

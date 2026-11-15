@@ -26,7 +26,15 @@ enum class AlphaMode : u8 {
 //   SinusRotation (0x549E50): value[0] = amplitude, freq[0] = frequency; center
 //   SinusScale (0x549F60):  not shipped; its six floats are kept in raw
 struct UvModifier {
-    enum Type : u8 { Translation = 1, Scale = 2, Rotation = 3, TileAnimation = 4, Sinus = 5, SinusRotation = 6, SinusScale = 7 };
+    enum Type : u8 {
+        Translation = 1,
+        Scale = 2,
+        Rotation = 3,
+        TileAnimation = 4,
+        Sinus = 5,
+        SinusRotation = 6,
+        SinusScale = 7
+    };
     u8 type = 0;
     u32 version = 0;
     f32 value[2] = {};
@@ -79,62 +87,63 @@ void planarWorldGizmo(const f32 model[16], f32 rows[8]);
 // cards, particles. Load 0x5028F0, defaults 0x5014B0; the draw setup 0x5017C0 and the shader key
 // 0x503250 turn these into defines and constants (docs/formats/material.md).
 struct SplashParams {
-    u32 flags = 0xC;              // +0x58 (see SplashFlags)
-    u32 blendMode = 1;            // +0x60: 0 G-buffer, 1 alpha, 2 premultiplied, 3 additive, 4 One/One
-    u32 spriteLighting = 0;       // +0x64: 1 SPRITE_LIGHTING_HALF_NORMAL, 2 ..._NO_NORMAL (+ HALF_NORMAL)
-    struct Curve {                // 4 x {u32 .crv key, f32 value}: the value is used when there's no curve
+    u32 flags = 0xC;  // +0x58 (see SplashFlags)
+    u32 blendMode = 1;  // +0x60: 0 G-buffer, 1 alpha, 2 premultiplied, 3 additive, 4 One/One
+    u32 spriteLighting = 0;  // +0x64: 1 SPRITE_LIGHTING_HALF_NORMAL, 2 ..._NO_NORMAL (+ HALF_NORMAL)
+    struct Curve {  // 4 x {u32 .crv key, f32 value}: the value is used when there's no curve
         u32 key = 0;
         f32 value = 0;
-    } curves[4] = {{0, 0.5f}, {0, 1}, {0, 0}, {0, 0}};  // threshold (+0xF4), opacity (+0xFC), U speed (+0x104), V speed (+0x10C)
-    f32 period = 1;               // +0x54: clock wrap with flag 0x20, and the sheet animation period
-    f32 depthFactor = 1;          // +0x128: USE_DEPTH_TRANSPARENCY factor (f4_Params[1].w)
-    f32 specIntensity = 0;        // +0x114
-    f32 specPower = 1;            // +0x118
-    f32 selfIllum = 0;            // +0x124
-    f32 animSpeed = 1;            // +0x134
-    f32 animColumns = 16;         // +0x138
-    f32 animLines = 1;            // +0x13C: USE_ANIMATED_LINES when != 1
-    f32 cubeIntensity = 1;        // +0x11C
-    f32 cubeBlur = 0.5f;          // +0x120
-    f32 noiseIntensity[3] = {};   // +0x1C4: USE_GEOM_NOISE_X/Y/Z when non-zero
+    } curves[4] = {
+        {0, 0.5f}, {0, 1}, {0, 0}, {0, 0}};  // threshold (+0xF4), opacity (+0xFC), U speed (+0x104), V speed (+0x10C)
+    f32 period = 1;  // +0x54: clock wrap with flag 0x20, and the sheet animation period
+    f32 depthFactor = 1;  // +0x128: USE_DEPTH_TRANSPARENCY factor (f4_Params[1].w)
+    f32 specIntensity = 0;  // +0x114
+    f32 specPower = 1;  // +0x118
+    f32 selfIllum = 0;  // +0x124
+    f32 animSpeed = 1;  // +0x134
+    f32 animColumns = 16;  // +0x138
+    f32 animLines = 1;  // +0x13C: USE_ANIMATED_LINES when != 1
+    f32 cubeIntensity = 1;  // +0x11C
+    f32 cubeBlur = 0.5f;  // +0x120
+    f32 noiseIntensity[3] = {};  // +0x1C4: USE_GEOM_NOISE_X/Y/Z when non-zero
     f32 noiseScale[3] = {1, 1, 1};  // +0x1D0
-    f32 noiseSpeed[3] = {};       // +0x1DC
+    f32 noiseSpeed[3] = {};  // +0x1DC
     f32 refractionIntensity = 1;  // +0x2A0
-    u32 onlyRefract = 0;          // +0x2A4: tech_OnlyRefract
-    u32 refractionMask = 0;       // +0x2A8: USE_REFRACTIONMASK
-    u32 uv2Details = 0;           // +0x1BC: USE_UV2DETAILS
-    f32 nearFade = 1;             // +0x12C: USE_NEAR_FADE distance
-    f32 angularFade = 1;          // +0x130: USE_ANGULAR_FADE factor
-    UvMapper uv[3];               // +0x160 diffuse/normal/_ENC UVs, +0x1F0 refraction layer 1, +0x248 layer 2
+    u32 onlyRefract = 0;  // +0x2A4: tech_OnlyRefract
+    u32 refractionMask = 0;  // +0x2A8: USE_REFRACTIONMASK
+    u32 uv2Details = 0;  // +0x1BC: USE_UV2DETAILS
+    f32 nearFade = 1;  // +0x12C: USE_NEAR_FADE distance
+    f32 angularFade = 1;  // +0x130: USE_ANGULAR_FADE factor
+    UvMapper uv[3];  // +0x160 diffuse/normal/_ENC UVs, +0x1F0 refraction layer 1, +0x248 layer 2
 };
 
 // SplashRabbids flags (+0x58), from the key builders 0x503250 / 0x5017C0 and the update 0x503580.
 namespace SplashFlags {
-constexpr u32 kSmog = 0x4;                 // allows USE_SMOG
-constexpr u32 kFog = 0x8;                  // allows USE_FOG
-constexpr u32 kClockRuns = 0x10;           // the material clock (+0x50) advances
-constexpr u32 kClockPeriod = 0x20;         // the clock wraps at +0x54 instead of 256 s
-constexpr u32 kAlphaTest = 0x40;           // USE_ALPHATEST
-constexpr u32 kDiffuseLighting = 0x80;     // DO_DIFFUSE_LIGHTING
-constexpr u32 kSpecularLighting = 0x100;   // DO_SPECULAR_LIGHTING
+constexpr u32 kSmog = 0x4;  // allows USE_SMOG
+constexpr u32 kFog = 0x8;  // allows USE_FOG
+constexpr u32 kClockRuns = 0x10;  // the material clock (+0x50) advances
+constexpr u32 kClockPeriod = 0x20;  // the clock wraps at +0x54 instead of 256 s
+constexpr u32 kAlphaTest = 0x40;  // USE_ALPHATEST
+constexpr u32 kDiffuseLighting = 0x80;  // DO_DIFFUSE_LIGHTING
+constexpr u32 kSpecularLighting = 0x100;  // DO_SPECULAR_LIGHTING
 constexpr u32 kDepthTransparency = 0x200;  // USE_DEPTH_TRANSPARENCY (soft edges)
-constexpr u32 kAnimatedTexture = 0x400;    // USE_ANIMATED_TEXTURE
-constexpr u32 kAnimatedBlend = 0x800;      // USE_ANIMATED_BLEND
-constexpr u32 kParticleTime = 0x1000;      // USE_PARTICLE_TIME: curves over the particle's age
-constexpr u32 kBoxEnv = 0x2000;            // allows BOX_ENV0/1
-constexpr u32 kNoiseVertexRed = 0x4000;    // noise weighted by vertex red (f4_NoiseScale.w)
-constexpr u32 kNoisePositive = 0x8000;     // noise only pushes outwards: f4_NoiseIntensity.w = 0 instead of -100000
-constexpr u32 kNearFade = 0x40000;         // USE_NEAR_FADE
-constexpr u32 kAngularFade = 0x80000;      // USE_ANGULAR_FADE
-constexpr u32 kLightingToAlpha = 0x100000; // USE_LIGHTING_TO_ALPHA
-constexpr u32 kInstanceColor = 0x200000;   // USE_INSTANCECOLOR
-constexpr u32 kNoVertexRgb = 0x400000;     // DONT_USE_VERTEX_COLOR_RGB
+constexpr u32 kAnimatedTexture = 0x400;  // USE_ANIMATED_TEXTURE
+constexpr u32 kAnimatedBlend = 0x800;  // USE_ANIMATED_BLEND
+constexpr u32 kParticleTime = 0x1000;  // USE_PARTICLE_TIME: curves over the particle's age
+constexpr u32 kBoxEnv = 0x2000;  // allows BOX_ENV0/1
+constexpr u32 kNoiseVertexRed = 0x4000;  // noise weighted by vertex red (f4_NoiseScale.w)
+constexpr u32 kNoisePositive = 0x8000;  // noise only pushes outwards: f4_NoiseIntensity.w = 0 instead of -100000
+constexpr u32 kNearFade = 0x40000;  // USE_NEAR_FADE
+constexpr u32 kAngularFade = 0x80000;  // USE_ANGULAR_FADE
+constexpr u32 kLightingToAlpha = 0x100000;  // USE_LIGHTING_TO_ALPHA
+constexpr u32 kInstanceColor = 0x200000;  // USE_INSTANCECOLOR
+constexpr u32 kNoVertexRgb = 0x400000;  // DONT_USE_VERTEX_COLOR_RGB
 }  // namespace SplashFlags
 
 struct MaterialLayer {
     std::string className;  // e.g. "BasicRabbids" -> K3D_material_BasicRabbids
     std::string name;
-    u32 headerFlags = 0;    // layer +0x08 (bit 0: inactive)
+    u32 headerFlags = 0;  // layer +0x08 (bit 0: inactive)
     // layer +0x14: 1 LightRain, 2 HeavyRain, 11 Putrefaction, 12 Burning, ... (MAT_ActivateMaterialMask)
     u32 groupId = 0;
     u32 subMaterialKey = 0;
@@ -180,23 +189,23 @@ struct MaterialLayer {
     // 0x4FB760; the draw setup 0x4FB890 and the per-frame update 0x4FC9B0 turn these into defines
     // and constants (docs/formats/gpu_sprite.md). Texture slot 0 the diffuse (+0x60, enable +0x64).
     struct GpuSprite {
-        u32 flags = 0;              // +0x54: see GpuSpriteFlags
-        u32 blend = 0;              // +0x5C: 0..3 the blend states 0x25..0x28, else 0
+        u32 flags = 0;  // +0x54: see GpuSpriteFlags
+        u32 blend = 0;  // +0x5C: 0..3 the blend states 0x25..0x28, else 0
         f32 color[4] = {1, 1, 1, 1};  // +0x68: PS f4_Color (MATANIM_SetFloat 0x10006 its alpha, 0x4FB6F0)
-        f32 selfIllum = 0;          // +0x7C: f4_Params[1].z
+        f32 selfIllum = 0;  // +0x7C: f4_Params[1].z
         f32 depthTransparency = 1;  // +0x80: f4_Params[1].w (USE_DEPTH_TRANSPARENCY)
-        f32 nearFade = 1;           // +0x84: f4_Fades.x = 1 / it
-        u32 extrusion = 7;          // +0x88: 0 camera-facing, 1 planar Z, 2 planar, 3..6 standing or hanging, 7 none
-        u32 subSprites[2] = {1, 1}; // +0x8C, +0x90: USE_SUB_SPRITE's columns and rows
+        f32 nearFade = 1;  // +0x84: f4_Fades.x = 1 / it
+        u32 extrusion = 7;  // +0x88: 0 camera-facing, 1 planar Z, 2 planar, 3..6 standing or hanging, 7 none
+        u32 subSprites[2] = {1, 1};  // +0x8C, +0x90: USE_SUB_SPRITE's columns and rows
         u32 animTiles[2] = {1, 1};  // +0x94, +0x98: USE_TEX_ANIM's columns and rows
-        f32 animSpeed = 1;          // +0x9C: f4_Fades.z
-        f32 lifetime = 10;          // +0xA0: how long a pack keeps a sprite (0x4EBE20), and its lives' scale
+        f32 animSpeed = 1;  // +0x9C: f4_Fades.z
+        f32 lifetime = 10;  // +0xA0: how long a pack keeps a sprite (0x4EBE20), and its lives' scale
         f32 spriteScale[2] = {1, 1};  // +0xA4: f4_SubSprScale.zw
-        f32 scaleSpeed[2] = {0, 0};   // +0xAC: f4_ScaleSpeed.xy
+        f32 scaleSpeed[2] = {0, 0};  // +0xAC: f4_ScaleSpeed.xy
         f32 fadeOut = 0, fadeIn = 0;  // +0xB4, +0xB8: f4_FadeInOut
-        f32 rotationSpeed = 0;      // +0xBC: f4_AccelPosRot.w
+        f32 rotationSpeed = 0;  // +0xBC: f4_AccelPosRot.w
         f32 acceleration[3] = {0, 0, 0};  // +0xC0: f4_AccelPosRot.xyz
-        f32 extent = 1;             // +0xCC: the margin of a pack's box (0x4EBC10 -> +0x134)
+        f32 extent = 1;  // +0xCC: the margin of a pack's box (0x4EBC10 -> +0x134)
     } gpuSprite;
 
     // Per texture slot: colour and intensity (slot 0's give f4_Diffuse1Multiplier) and an
@@ -210,17 +219,17 @@ struct MaterialLayer {
 
     // BasicRabbids fields (defaults from its constructor, 0x4FFBB0); how its shader key
     // builder (0x4FFDC0) uses them is in the comments.
-    u32 blendMode = 0;              // +0x58: 0 G-buffer, 1..4 forward with blend states 0x25..0x28
-                                    // (the same four as SplashRabbids)
-    u32 rgbaoMode = 0;              // +0x5C: slot 3 as 1 USE_AO, 2 USE_SELFILLUM, 3 both
-    f32 rim[4] = {1, 4, 0.5f, 0};   // +0xF0: rim mul, rim power, normal tweening, spec cube intensity
+    u32 blendMode = 0;  // +0x58: 0 G-buffer, 1..4 forward with blend states 0x25..0x28
+    // (the same four as SplashRabbids)
+    u32 rgbaoMode = 0;  // +0x5C: slot 3 as 1 USE_AO, 2 USE_SELFILLUM, 3 both
+    f32 rim[4] = {1, 4, 0.5f, 0};  // +0xF0: rim mul, rim power, normal tweening, spec cube intensity
     f32 params104[4] = {1, 1, 1, 1};  // +0x104, not used by the shader constants
-    f32 alphaThreshold = 0.5f;      // +0x60: f4_AlphaThreshold.x
+    f32 alphaThreshold = 0.5f;  // +0x60: f4_AlphaThreshold.x
 
     // SmogRabbids fields (loader 0x4FD000, defaults 0x4FCCC0); VS c16 = (noise scale / 2 pi,
     // noise speed x the material clock, noise intensity, 0) (0x4FCD90, 0x4FD470).
     struct Smog {
-        u32 mode = 0;                 // +0x54: 1 SMOG_NEGATIVE, 2 SMOG_SPRITE, otherwise normal
+        u32 mode = 0;  // +0x54: 1 SMOG_NEGATIVE, 2 SMOG_SPRITE, otherwise normal
         f32 params60[4] = {1, 1, 1, 1};
         f32 param5C = 0;
         f32 noiseSpeed = 0.5f, noiseIntensity = 0.5f, noiseScale = 1;  // +0x78, +0x7C, +0x80
@@ -231,36 +240,36 @@ struct MaterialLayer {
     // 1 mask (+0x10C), 2 specular (+0x128, an _ENC map), 3 bump (+0x144), 4 noise (+0x114);
     // a slot is on when its key and its enable flag (slotParams[i].enabled) are both set.
     struct CrackDirt {
-        f32 alpha = 1;                // +0x184: f4_Alpha.w
-        u32 blendMode = 0;            // +0x198: 0 alpha blend, 5 additive, 0xB multiply (UNBIAS_ALBEDO)
+        f32 alpha = 1;  // +0x184: f4_Alpha.w
+        u32 blendMode = 0;  // +0x198: 0 alpha blend, 5 additive, 0xB multiply (UNBIAS_ALBEDO)
         f32 fadeNear = 0, fadeFar = 0;  // +0x170, +0x174: f4_FadeNearFar_Env, on view depth
         f32 hardnessCenter = 0.5f, hardnessWidth = 0.5f;  // +0x188, +0x18C: f4_Specular.yz = c -/+ w
         f32 noiseScale = 2, noiseStrength = 0.5f, noiseOffset = 0;  // +0x11C, +0x120, +0x124
-        f32 uvScale[2] = {1, 1};      // K3D_UVModifier_Scale, if the UV mapper has one
+        f32 uvScale[2] = {1, 1};  // K3D_UVModifier_Scale, if the UV mapper has one
     } crackDirt;
 
     // SkyMat fields (K3D_material_SkyMat, Load 0x4D7A00, params reader 0x4D6EB0, defaults
     // 0x4D5F90): an unlit dome, drawn after the lights and the fog (skyMat.fx).
     struct Sky {
-        f32 colorUp[4] = {0.51f, 0.56f, 1.0f, 0};     // +0x50
-        f32 colorDown[4] = {0.9f, 0.9f, 0.9f, 0};     // +0x60
-        f32 sunColor[4] = {1.0f, 0.95f, 0.44f, 0};    // +0x80
-        f32 haloColor[4] = {1.0f, 0.93f, 0.65f, 0};   // +0x90
-        f32 sunPower = 200, haloPower = 3;            // +0xA0, +0xA4
+        f32 colorUp[4] = {0.51f, 0.56f, 1.0f, 0};  // +0x50
+        f32 colorDown[4] = {0.9f, 0.9f, 0.9f, 0};  // +0x60
+        f32 sunColor[4] = {1.0f, 0.95f, 0.44f, 0};  // +0x80
+        f32 haloColor[4] = {1.0f, 0.93f, 0.65f, 0};  // +0x90
+        f32 sunPower = 200, haloPower = 3;  // +0xA0, +0xA4
         f32 sunIntensity = 1, haloIntensity = 0.28f;  // +0xA8, +0xAC
-        f32 slope[2] = {-0.3f, 0.45f};                // +0xB0, +0xB4: the gradient's low and high d.z
-        f32 sunHardness = 0;                          // +0xB8
-        f32 colorBack[4] = {1, 1, 1, 1};              // +0x70
-        f32 backPower = 1;                            // +0xBC
-        struct Layer {                                // +0xC0 + 0x20i
-            f32 speed[2] = {0, 0};                    // scroll per second (only the Dynamic Sky advances it)
-            f32 scale[2] = {1, 1};                    // not used by the shader
+        f32 slope[2] = {-0.3f, 0.45f};  // +0xB0, +0xB4: the gradient's low and high d.z
+        f32 sunHardness = 0;  // +0xB8
+        f32 colorBack[4] = {1, 1, 1, 1};  // +0x70
+        f32 backPower = 1;  // +0xBC
+        struct Layer {  // +0xC0 + 0x20i
+            f32 speed[2] = {0, 0};  // scroll per second (only the Dynamic Sky advances it)
+            f32 scale[2] = {1, 1};  // not used by the shader
             f32 color[4] = {1, 1, 1, 1};
         } layers[4];
-        u32 sunHaloEnable = 0;                        // +0x164
-        u32 backEnable = 0;                           // +0x160
-        u32 textures[4] = {};                         // +0x190
-        u32 textureEnable[4] = {1, 1, 1, 1};          // +0x180
+        u32 sunHaloEnable = 0;  // +0x164
+        u32 backEnable = 0;  // +0x160
+        u32 textures[4] = {};  // +0x190
+        u32 textureEnable[4] = {1, 1, 1, 1};  // +0x180
     } sky;
 
     // SplashRabbids fields. Texture slots: 0 diffuse, 1 normal map, 2 _ENC, 3 refraction layer 1,
@@ -274,13 +283,13 @@ struct MaterialLayer {
     // 0x4F4FD0 turn these into defines and constants. Texture slots: 0 the distortion map
     // (samp_Bump, +0x100, enabled by +0x108), 1 the mask (samp_Mask, +0x104, enabled by +0x10C).
     struct Refraction {
-        u32 alphaMask = 0;             // +0x110: the mask is the distortion map's alpha (USE_DISTO_ALPHA_CHANNEL_MASK)
-        f32 intensity = 0.2f;          // +0x114: f4_BumpParams.x, written into the perturbation's alpha
+        u32 alphaMask = 0;  // +0x110: the mask is the distortion map's alpha (USE_DISTO_ALPHA_CHANNEL_MASK)
+        f32 intensity = 0.2f;  // +0x114: f4_BumpParams.x, written into the perturbation's alpha
         f32 unused[3] = {0.2f, 0, 0};  // +0x118..+0x120: read, never used
-        u32 animFlags = 0;             // +0x124: 1 USE_ANIMATED_TEXTURE, 2 (with 1) USE_ANIMATED_BLEND
-        f32 animColumns = 16;          // +0x128: f4_AtlasParams.x
-        f32 animSpeed = 1;             // +0x12C: f4_AtlasParams.w = speed x the global time
-        UvMapper uv[2];                // +0x50 the distortion map's UVs (mat_UV1), +0xA8 the mask's (mat_UV2)
+        u32 animFlags = 0;  // +0x124: 1 USE_ANIMATED_TEXTURE, 2 (with 1) USE_ANIMATED_BLEND
+        f32 animColumns = 16;  // +0x128: f4_AtlasParams.x
+        f32 animSpeed = 1;  // +0x12C: f4_AtlasParams.w = speed x the global time
+        UvMapper uv[2];  // +0x50 the distortion map's UVs (mat_UV1), +0xA8 the mask's (mat_UV2)
     } refraction;
 
     // K3D_material_Projector (material/ProjectorMaterial.fx, "Projector"; vtable 0xC6E250, 0x450
@@ -291,15 +300,15 @@ struct MaterialLayer {
     // (+0x70, colour +0x78, enable +0x74), in textureSlots / slotParams. Only the zombies' two library
     // materials have one (VFX_Zombies_Generic_Shaders_BloodLight / _BloodHeavy.mta).
     struct Projector {
-        u32 flags = 0;              // +0x50 (bit 2, FORCE_PROJECTION, cleared by the loader): see ProjectorFlags
-        f32 threshold = 0.5f;       // +0x8C: f4_tresholdSelfIllum.x (USE_ALPHATEST)
-        u32 blendState = 0x25;      // +0x3E0: the draw's blend state (0x4AB7F0)
-        f32 specIntensity = 0;      // +0x3E4: f4_specParam.x
-        f32 specPower = 1;          // +0x3E8: f4_specParam.y
-        f32 selfIllum = 0;          // +0x3F4: f4_tresholdSelfIllum.y
-        f32 envBlur = 0.5f;         // +0x3F0: f4_specParam.z
-        f32 envIntensity = 1;       // +0x3EC: f4_specParam.w
-        UvMapper uv;                // +0x3F8: the diffuse's and the normal map's UVs (mat_UV1)
+        u32 flags = 0;  // +0x50 (bit 2, FORCE_PROJECTION, cleared by the loader): see ProjectorFlags
+        f32 threshold = 0.5f;  // +0x8C: f4_tresholdSelfIllum.x (USE_ALPHATEST)
+        u32 blendState = 0x25;  // +0x3E0: the draw's blend state (0x4AB7F0)
+        f32 specIntensity = 0;  // +0x3E4: f4_specParam.x
+        f32 specPower = 1;  // +0x3E8: f4_specParam.y
+        f32 selfIllum = 0;  // +0x3F4: f4_tresholdSelfIllum.y
+        f32 envBlur = 0.5f;  // +0x3F0: f4_specParam.z
+        f32 envIntensity = 1;  // +0x3EC: f4_specParam.w
+        UvMapper uv;  // +0x3F8: the diffuse's and the normal map's UVs (mat_UV1)
     } projector;
 
     // K3D_material_LDRBloom ("LDR Bloom Effect", postprocess/LDRBloom_3DPass.fx tech_RenderBloom3D;
@@ -310,9 +319,9 @@ struct MaterialLayer {
     // the draw's PS_BloomColor is the colour times the intensity.
     struct LdrBloom {
         f32 color[4] = {1, 1, 1, 1};  // +0x174, +0x178, +0x17C, +0x180 (the file order; MATANIM 0xA0001 sets them)
-        f32 intensity = 1;            // +0x184 (version != 0; MATANIM 0xA0002)
-        u32 useTexture = 0;           // +0x188 (version > 1)
-        UvMapper uv;                  // +0xDC (read; the shader has no UV transform)
+        f32 intensity = 1;  // +0x184 (version != 0; MATANIM 0xA0002)
+        u32 useTexture = 0;  // +0x188 (version > 1)
+        UvMapper uv;  // +0xDC (read; the shader has no UV transform)
     } ldrBloom;
 
     // K3D_material_PostProcessMask (the same .fx's tech_RenderMask; vtable 0xC6D578, pass mask 0x80000
@@ -324,11 +333,11 @@ struct MaterialLayer {
     struct PostProcessMask {
         // +0x178: the mask constant's x: 1 -> 1.0, 2 -> 0.0, else 0.5 (version 2 derives it)
         u32 mode178 = 0;
-        u32 mode174 = 0;             // +0x174: its y, the same way
-        u32 mode17C = 0;              // +0x17C (version > 3): its z / w: 1..4, read by the draw setup
-        u32 enabled = 1;              // +0x180: 1 by the constructor (0x4F3BC0), the loader doesn't read it; MATANIM_SetInt
-                                      //   0x1000001 sets it (0x4F3B90); without it the layer's pass mask loses 0x80000
-        UvMapper uv;                  // +0xDC
+        u32 mode174 = 0;  // +0x174: its y, the same way
+        u32 mode17C = 0;  // +0x17C (version > 3): its z / w: 1..4, read by the draw setup
+        u32 enabled = 1;  // +0x180: 1 by the constructor (0x4F3BC0), the loader doesn't read it; MATANIM_SetInt
+        //   0x1000001 sets it (0x4F3B90); without it the layer's pass mask loses 0x80000
+        UvMapper uv;  // +0xDC
     } postProcessMask;
 
     // What the draw setup 0x4F3C20 makes of a PostProcessMask layer: the constants f4_PostProcessMaskParams
@@ -340,7 +349,7 @@ struct MaterialLayer {
         // x: R (colour remap), y: G (box blur), z: B (fullscreen colour), w: A
         f32 params[4] = {0.5f, 0.5f, 0.5f, 0.5f};
         u32 writeBits = 0;
-        bool destColorBlend = false;               // +0x17C == 4 (the state at +0x1C4)
+        bool destColorBlend = false;  // +0x17C == 4 (the state at +0x1C4)
     };
     static MaskDraw maskDraw(const PostProcessMask& p, bool active);
     // The layer's refresh (vt+0x1C, 0x4F42A0 -> 0x4F42C0): the view's mask bits (view80+0x8) as this layer sets them.
@@ -356,8 +365,8 @@ struct MaterialLayer {
     // is the colour (+0x1D0..+0x1DC, the file stores +0x1DC first) times the intensity (+0x1E0): the
     // colour and intensity are in slotParams[0].
     struct SimpleSprite {
-        u32 blendState = 0;           // +0x1E4: the blend state passed to 0x4AB7F0
-        UvMapper uv;                  // +0x168
+        u32 blendState = 0;  // +0x1E4: the blend state passed to 0x4AB7F0
+        UvMapper uv;  // +0x168
     } simpleSprite;
 
     // K3D_material_CastShadowOnly (vtable 0xC6DEA8, 0x70 bytes). Load 0x4FB050 (whatever the
@@ -366,7 +375,7 @@ struct MaterialLayer {
     // enabled by +0x58; five floats +0x5C..+0x6C (default 1); flags +0x50.
     struct CastShadowOnly {
         f32 values[5] = {1, 1, 1, 1, 1};  // +0x5C, +0x60, +0x64, +0x68, +0x6C
-        u32 flags = 0;                    // +0x50 (read last)
+        u32 flags = 0;  // +0x50 (read last)
     } castShadowOnly;
 
     // K3D_material_PixelLitTransparency ("Pixel Lit Transparency", material/pixelTransparency.fx;
@@ -379,10 +388,10 @@ struct MaterialLayer {
         // The six texture groups: key (slot i of textureSlots) and the words read with it
         // (+0x22C: 6, +0x248: 1, +0x250: 1, +0x258: 12, +0x28C: 1, +0x2A8: 1 flags word).
         std::vector<u32> groupWords[6];
-        u32 words294[4] = {};         // +0x2A0, +0x29C, +0x298, +0x294 (in the file's order)
-        u32 words21C[12] = {};        // +0x21C..+0x228, +0x2B4..+0x2D0
-        UvMapper uv[3];               // three mappers, 0x4ED1E0
-        u32 words208[6] = {};         // +0x208, +0x20C, [v > 7] +0x210, +0x214, +0x2D4, [v > 8] +0x218
+        u32 words294[4] = {};  // +0x2A0, +0x29C, +0x298, +0x294 (in the file's order)
+        u32 words21C[12] = {};  // +0x21C..+0x228, +0x2B4..+0x2D0
+        UvMapper uv[3];  // three mappers, 0x4ED1E0
+        u32 words208[6] = {};  // +0x208, +0x20C, [v > 7] +0x210, +0x214, +0x2D4, [v > 8] +0x218
     } pixelLit;
 
     // A texture slot's key when both the key and the slot's enable flag are set, else 0.
@@ -397,57 +406,57 @@ struct MaterialLayer {
 
     // PS_MatConst as the key builder sets it.
     void diffuseMultiplier(f32 out[4]) const;  // slot 0 colour * intensity
-    f32 rimPower() const { return rim[1]; }     // f4_RimParams.x
-    f32 rimMul() const { return rim[0]; }       // f4_RimParams.y
+    f32 rimPower() const { return rim[1]; }  // f4_RimParams.x
+    f32 rimMul() const { return rim[0]; }  // f4_RimParams.y
     f32 specCubeIntensity() const { return rim[3] * 0.25f; }  // f4_RimParams.w
 };
 
 // K3D_material_Projector flags (+0x50), from its draw setup 0x4FDDB0 and pass mask 0x4FE890.
 namespace ProjectorFlags {
-constexpr u32 kDistFade = 0x1;          // USE_DIST_FADE
-constexpr u32 kAngularFade = 0x2;       // USE_ANGULAR_FADE
-constexpr u32 kForce = 0x4;             // FORCE_PROJECTION (drawn without projections; the loader clears it)
-constexpr u32 kAlphaTest = 0x8;         // USE_ALPHATEST
+constexpr u32 kDistFade = 0x1;  // USE_DIST_FADE
+constexpr u32 kAngularFade = 0x2;  // USE_ANGULAR_FADE
+constexpr u32 kForce = 0x4;  // FORCE_PROJECTION (drawn without projections; the loader clears it)
+constexpr u32 kAlphaTest = 0x8;  // USE_ALPHATEST
 constexpr u32 kDiffuseLighting = 0x10;  // DO_DIFFUSE_LIGHTING
-constexpr u32 kSpecularLighting = 0x20; // DO_SPECULAR_LIGHTING
-constexpr u32 kBoxEnv = 0x40;           // without it the draw's BOX_ENV0/1 are masked out
+constexpr u32 kSpecularLighting = 0x20;  // DO_SPECULAR_LIGHTING
+constexpr u32 kBoxEnv = 0x40;  // without it the draw's BOX_ENV0/1 are masked out
 }  // namespace ProjectorFlags
 
 // GPUSprite flags (+0x54), from its draw setup 0x4FB890.
 namespace GpuSpriteFlags {
-constexpr u32 kSmog = 0x1;              // USE_SMOG kept (else masked out of the pixel shader's)
-constexpr u32 kFog = 0x2;               // USE_FOG kept (always masked out of the vertex shader's)
-constexpr u32 kDiffuseLighting = 0x4;   // DO_DIFFUSE_LIGHTING
-constexpr u32 kDepthTransparency = 0x8; // USE_DEPTH_TRANSPARENCY
-constexpr u32 kSubSprite = 0x100;       // USE_SUB_SPRITE (the sprites' random tile, 0xC16A30)
-constexpr u32 kRotation = 0x200;        // USE_ROTATION
-constexpr u32 kRotationMod = 0x400;     // USE_ROTATION_MOD
-constexpr u32 kTexAnim = 0x800;         // USE_TEX_ANIM
-constexpr u32 kTexAnimClamp = 0x1000;   // TEX_ANIM_IS_CLAMP (with kTexAnim)
+constexpr u32 kSmog = 0x1;  // USE_SMOG kept (else masked out of the pixel shader's)
+constexpr u32 kFog = 0x2;  // USE_FOG kept (always masked out of the vertex shader's)
+constexpr u32 kDiffuseLighting = 0x4;  // DO_DIFFUSE_LIGHTING
+constexpr u32 kDepthTransparency = 0x8;  // USE_DEPTH_TRANSPARENCY
+constexpr u32 kSubSprite = 0x100;  // USE_SUB_SPRITE (the sprites' random tile, 0xC16A30)
+constexpr u32 kRotation = 0x200;  // USE_ROTATION
+constexpr u32 kRotationMod = 0x400;  // USE_ROTATION_MOD
+constexpr u32 kTexAnim = 0x800;  // USE_TEX_ANIM
+constexpr u32 kTexAnimClamp = 0x1000;  // TEX_ANIM_IS_CLAMP (with kTexAnim)
 }  // namespace GpuSpriteFlags
 
 // BasicRabbids flags (+0x50) the renderer uses.
 namespace BasicRabbidsFlags {
-constexpr u32 kInstanceColor = 0x1;    // USE_INSTANCECOLOR: vertex colour * the .vii's instanceColor
-constexpr u32 kSmog = 0x4;             // forward: USE_SMOG allowed
-constexpr u32 kFog = 0x8;              // forward: USE_FOG allowed
+constexpr u32 kInstanceColor = 0x1;  // USE_INSTANCECOLOR: vertex colour * the .vii's instanceColor
+constexpr u32 kSmog = 0x4;  // forward: USE_SMOG allowed
+constexpr u32 kFog = 0x8;  // forward: USE_FOG allowed
 constexpr u32 kAlphaTest = 0x40;
-constexpr u32 kDiffuseLighting = 0x80;   // forward: DO_DIFFUSE_LIGHTING (vertex lights, precomputed lighting)
-constexpr u32 kSpecularLighting = 0x100; // forward: DO_SPECULAR_LIGHTING (vertex light specular, cube maps)
-constexpr u32 kBoxEnv = 0x400;         // forward: BOX_ENV0/1 allowed (set by the loader below version 0x12)
-constexpr u32 kUv2Details = 0x800;     // USE_UV2DETAILS: RGBAO sampled with the second UV set
-constexpr u32 kRim = 0x1000;           // USE_RIM
+constexpr u32 kDiffuseLighting = 0x80;  // forward: DO_DIFFUSE_LIGHTING (vertex lights, precomputed lighting)
+constexpr u32 kSpecularLighting = 0x100;  // forward: DO_SPECULAR_LIGHTING (vertex light specular, cube maps)
+constexpr u32 kBoxEnv = 0x400;  // forward: BOX_ENV0/1 allowed (set by the loader below version 0x12)
+constexpr u32 kUv2Details = 0x800;  // USE_UV2DETAILS: RGBAO sampled with the second UV set
+constexpr u32 kRim = 0x1000;  // USE_RIM
 constexpr u32 kRimVertexNormal = 0x2000;  // USE_RIM_VERTEX_NORMAL
-constexpr u32 kInstanceColor2 = 0x8000;   // USE_INSTANCECOLOR2 (instead of kInstanceColor): vertex colour.rgb * extra
+constexpr u32 kInstanceColor2 = 0x8000;  // USE_INSTANCECOLOR2 (instead of kInstanceColor): vertex colour.rgb * extra
 }  // namespace BasicRabbidsFlags
 
 struct Material {
     // Class data has no length, so layers after an undecoded class are missing. Every active
     // layer is drawn, each as its own draw (the layer loop 0x5A6EA0 / 0x5A6580).
     std::vector<MaterialLayer> layers;
-    u16 flags = 0;               // the u16 after the version: 0x80 double-sided (never back-face culled, 0x4D38B0)
+    u16 flags = 0;  // the u16 after the version: 0x80 double-sided (never back-face culled, 0x4D38B0)
     bool doubleSided() const { return (flags & 0x80) != 0; }
-    u32 passFlags = 0;           // +0x18: bit 2 adds the spot shadow-map pass to every layer (0x499AA0)
+    u32 passFlags = 0;  // +0x18: bit 2 adds the spot shadow-map pass to every layer (0x499AA0)
     bool castsSpotShadow() const { return (passFlags & 2) != 0; }
     // +0x20 (data offset 18): the surface's sound id, a value of the Material switch variable
     // (MAT_SoundTypeIdGet, ABI 648; what a ray's hit on a mesh reads, 0x645540)
@@ -459,14 +468,14 @@ struct Material {
     // stay unread). Empty when every layer's class exists (all but PLoPuddle.mta's second layer,
     // "SpecularEnvLight").
     std::string unregisteredClass;
-    size_t trailingBytes = 0;    // bytes left after the last layer read (0 for every shipped material read in full)
+    size_t trailingBytes = 0;  // bytes left after the last layer read (0 for every shipped material read in full)
 
     u32 diffuseKey() const;  // the base layer's slot 0
-    const MaterialLayer* crackDirt() const;     // the base layer when it's a decoded CrackDirt decal
+    const MaterialLayer* crackDirt() const;  // the base layer when it's a decoded CrackDirt decal
     AlphaMode alpha() const { return layers.empty() ? AlphaMode::Opaque : layers[0].alpha; }
 };
 
 std::vector<u32> parseMaterialList(const res::Resource& resource);  // .mat: .mta keys
-Material parseMaterial(const res::Resource& resource);               // .mta
+Material parseMaterial(const res::Resource& resource);  // .mta
 
 }  // namespace k3d

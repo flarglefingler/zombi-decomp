@@ -11,13 +11,10 @@
 
 namespace k3d {
 
-VisualModifier::VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const VisualInstance> vi, std::shared_ptr<const Skin> skin,
-                               const RenderMesh::Volume& volume)
-    : obj::Modifier(kComponentVisual, fileKey, objectKey),
-      vi_(std::move(vi)),
-      skin_(std::move(skin)),
-      storedVolume_(volume),
-      volume_(volume) {  // the loader's (0x7DCB00 -> 0x4D0760: the visual's)
+VisualModifier::VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const VisualInstance> vi,
+                               std::shared_ptr<const Skin> skin, const RenderMesh::Volume& volume)
+    : obj::Modifier(kComponentVisual, fileKey, objectKey), vi_(std::move(vi)), skin_(std::move(skin)),
+      storedVolume_(volume), volume_(volume) {  // the loader's (0x7DCB00 -> 0x4D0760: the visual's)
     drawMask_ = vi_ ? vi_->drawMask : 0;
     viewportVisibility_ = vi_ ? vi_->viewportVisibility : 0xFFFF;
     instanceColor_ = vi_ ? vi_->instanceColor : 0xFFFFFFFF;
@@ -166,7 +163,8 @@ void VisualModifier::boneVolume() {
     for (int k = 0; k < 8; k++) {
         // the corners (+-x, +-y, +-z) + the centre (0x498AD0), through the matrix (0x48D030)
         const core::Vec3 p{((k & 1) ? -h.x : h.x) + c.x, ((k & 2) ? -h.y : h.y) + c.y, ((k & 4) ? -h.z : h.z) + c.z};
-        const core::Vec3 q{((m[4] * p.y + m[0] * p.x) + m[8] * p.z) + m[12], ((m[1] * p.x + m[5] * p.y) + m[9] * p.z) + m[13],
+        const core::Vec3 q{((m[4] * p.y + m[0] * p.x) + m[8] * p.z) + m[12],
+                           ((m[1] * p.x + m[5] * p.y) + m[9] * p.z) + m[13],
                            ((m[2] * p.x + m[6] * p.y) + m[10] * p.z) + m[14]};
         if (k == 0) {
             lo = hi = q;
@@ -253,7 +251,8 @@ void VisualModifier::itemInto(VisualItem& it) const {
         it.skinPosition = binding_->position;
         // 0x519D60 / 0x5199A0, when the frame's render instances are made (the Skin modifier's
         // vt+0x34, 0x51A490): from the skeleton's matrices as they are
-        paletteBuild(binding_->map, binding_->skeleton->skeleton().invBind(), binding_->skeleton->renderOwners(), it.palette);
+        paletteBuild(binding_->map, binding_->skeleton->skeleton().invBind(), binding_->skeleton->renderOwners(),
+                     it.palette);
     }
     // vi +0xD4's instances, in their order (the renderer takes the first of an entry's, 0x4EAAA0)
     it.matAnims.resize(matAnims_.size());

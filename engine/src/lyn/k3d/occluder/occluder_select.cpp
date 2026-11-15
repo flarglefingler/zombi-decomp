@@ -181,7 +181,8 @@ bool groupsHideSphere(const std::vector<PlaneGroup>& groups, core::Vec3 c, f32 r
 bool groupsHideOrientedBox(const std::vector<PlaneGroup>& groups, const core::Mat4& world, core::Vec3 c, core::Vec3 e) {
     if (groups.empty()) return false;
     const f32* m = world.m;
-    const core::Vec3 ctr{((m[0] * c.x + m[12]) + m[4] * c.y) + m[8] * c.z, ((m[1] * c.x + m[13]) + m[5] * c.y) + m[9] * c.z,
+    const core::Vec3 ctr{((m[0] * c.x + m[12]) + m[4] * c.y) + m[8] * c.z,
+                         ((m[1] * c.x + m[13]) + m[5] * c.y) + m[9] * c.z,
                          ((m[2] * c.x + m[14]) + m[6] * c.y) + m[10] * c.z};
     const core::Vec3 a0{m[0] * e.x, m[1] * e.x, m[2] * e.x}, a1{m[4] * e.y, m[5] * e.y, m[6] * e.y},
         a2{m[8] * e.z, m[9] * e.z, m[10] * e.z};
@@ -204,7 +205,8 @@ std::vector<PlaneGroup> enterSector(const OcclusionView& view, const std::vector
         for (size_t i = 0; i < n; i++) {
             PlaneGroup g;
             for (u8 k = 0; k < list[i]->planeCount; k++)
-                g.planes.push_back({list[i]->plane[k][0], list[i]->plane[k][1], list[i]->plane[k][2], list[i]->plane[k][3]});
+                g.planes.push_back(
+                    {list[i]->plane[k][0], list[i]->plane[k][1], list[i]->plane[k][2], list[i]->plane[k][3]});
             groups.push_back(std::move(g));
         }
     }

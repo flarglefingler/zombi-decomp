@@ -80,11 +80,11 @@ void MissionRecap::listUpdate(f32 dt) {
             // 0x10129F30: AddMissionRecapItemEvent(name of the item, "1", the mission's name) and its element
             event("AddMissionRecapItemEvent", {itemName(i), "1", name});
             auto item = std::make_unique<zd_HudElement>(itemName(i), kPlayer);
-            item->elementCreate();                       // vt+0x14
+            item->elementCreate();  // vt+0x14
             item->positionSetRatio(0.0f, 0.0f, 1, true);  // 0x10125570
-            item->visibleSet(true);                       // (inline)
-            item->alphaSetIfChanged(1.0f);                // (inline)
-            item->rotationSet(0.0f);                      // vt+0xC
+            item->visibleSet(true);  // (inline)
+            item->alphaSetIfChanged(1.0f);  // (inline)
+            item->rotationSet(0.0f);  // vt+0xC
             items_.push_back(std::move(item));
             rebuilt_ = true;
             const f32 y = f32(f64(i) * 0.112500004 + 0.36805555);
@@ -94,7 +94,7 @@ void MissionRecap::listUpdate(f32 dt) {
     } else if (count < shown_) {
         // Fewer: the first item removed (only it, whichever mission went)
         event("RemoveMissionRecapItemEvent", {itemName(0)});  // 0x1012AF10(0)
-        if (!items_.empty()) items_.erase(items_.begin());     // (deleted, 0x1020FA60)
+        if (!items_.empty()) items_.erase(items_.begin());  // (deleted, 0x1020FA60)
         rebuilt_ = true;
         heightRead();
     }
@@ -113,7 +113,7 @@ void MissionRecap::listUpdate(f32 dt) {
             if (i == selection_ && rebuilt_) {
                 event("selectRecapItemEvent", {number(i32(i))});
                 const i32 index = mm ? mm->activeIndexAt(selection_) : -1;  // 0x102E6A20
-                s_mission* m = mm ? mm->missionAt(u32(index)) : nullptr;       // 0x102E6B80
+                s_mission* m = mm ? mm->missionAt(u32(index)) : nullptr;  // 0x102E6B80
                 // The objectives' lines, last first, each its text and a line feed into the text
                 // (begun " ", 0x10009CF0), and its updateRecapObjectiveDescriptionEvent (0x1012BE10)
                 std::string text = " ";

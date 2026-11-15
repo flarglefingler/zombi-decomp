@@ -319,8 +319,8 @@ public:
     // them, 0x732A80). vt+0xEC / +0xF0: the box shape's make and release
     virtual zd_Result* zd_OverlapBoxWorld(i32 context, zd_World* world, zd_Box* box, i32 maxHits,
                                           zd_QueryParams* params) = 0;
-    virtual zd_Result* zd_OverlapBoxBodies(i32 context, zd_Body* const* bodies, u32 bodyCount, zd_Box* box,
-                                           i32 maxHits, zd_QueryParams* params) = 0;
+    virtual zd_Result* zd_OverlapBoxBodies(i32 context, zd_Body* const* bodies, u32 bodyCount, zd_Box* box, i32 maxHits,
+                                           zd_QueryParams* params) = 0;
     virtual zd_Box* zd_BoxNew() = 0;
     virtual void zd_BoxRelease(zd_Box* box) = 0;
     virtual void zd_ResultRelease(zd_Result* result) = 0;         // vt+0xB8

@@ -8,8 +8,7 @@ BasicGlobal* g_basicGlobal = nullptr; // 0x1018DB00 / 0x1018DCF0
 }
 
 
-BasicGlobal::BasicGlobal(const reflx::View& values)
-    : fonts_(values.keyField("m_Fonts").value_or(0)) {
+BasicGlobal::BasicGlobal(const reflx::View& values) : fonts_(values.keyField("m_Fonts").value_or(0)) {
     g_basicGlobal = this;
 }
 

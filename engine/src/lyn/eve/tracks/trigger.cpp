@@ -45,11 +45,10 @@ void TriggerTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fra
             // dialogue uses this to let a voice finish beyond its cue.
             const u32 flags = core::readU32(data.data() + ref.metadata + 4);
             const f32 duration = flags & 2 ? 10000.0f : event.transport().state(track).cueDuration;
-            result = classes.eventDialogueRun(data.data() + pos, size, event.owner(), lineKey,
-                                              duration);
+            result = classes.eventDialogueRun(data.data() + pos, size, event.owner(), lineKey, duration);
             if (core::debugTraces().eve)
-                LOG_INFO("EVE %08X dialogue track %zu line %08X duration %.3f",
-                         event.fileKey(), track, lineKey, duration);
+                LOG_INFO("EVE %08X dialogue track %zu line %08X duration %.3f", event.fileKey(), track, lineKey,
+                         duration);
         }
         if (core::debugTraces().eve)
             LOG_INFO("EVE %08X track %zu cue %zu: %s -> %d", event.fileKey(), track, cue,

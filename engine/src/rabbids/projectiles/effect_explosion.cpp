@@ -211,7 +211,8 @@ void Effect_Explosion::waterTest() {
         const u32 m = water->zd_MaterialGet();  // vt+0xC
         if (m == 0x14 || m == 0x12 || m == 0x13) {
             bool under = false;
-            if (q[1].result && q[1].result->zd_CountGet() != 0) under = q[1].result->zd_HitGet(0)->position.z > water->position.z;
+            if (q[1].result && q[1].result->zd_CountGet() != 0)
+                under = q[1].result->zd_HitGet(0)->position.z > water->position.z;
             if (!under) {
                 onWater_ = true;
                 waterSurface_ = water->position;

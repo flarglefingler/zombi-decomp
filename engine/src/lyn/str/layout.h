@@ -26,7 +26,7 @@ struct TextLayout {
 
 // The entry's markup and font sources, in pixels at the current viewport size.
 // This does not mutate the store; STR keeps strings between frames.
-TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>> sources,
-                  u32 viewportWidth, u32 viewportHeight);
+TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>> sources, u32 viewportWidth,
+                  u32 viewportHeight);
 
 }  // namespace str

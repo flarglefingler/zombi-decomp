@@ -198,8 +198,10 @@ void GFX_LightAnim::decayUpdate(f32 dt) {
     // 0x1013C390 uses a per-update 25% decay, not dt. The duration branch in
     // 0x1013BDA0 also runs before curve sampling, which can overwrite its multiplier.
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (stopping_) stopMultiplier_ = -stopMultiplier_ * 0.25f + stopMultiplier_;
-    else if (duration_ <= -1.0f) return;
+    if (stopping_)
+        stopMultiplier_ = -stopMultiplier_ * 0.25f + stopMultiplier_;
+    else if (duration_ <= -1.0f)
+        return;
     auto apply = [&](zd_OBJ* source) {
         if (!source) return;
         zd_MDF* light = ai.OBJ_MDFGet(source, 9, 0);
@@ -214,8 +216,10 @@ void GFX_LightAnim::decayUpdate(f32 dt) {
         ai.MDF_Setf(light, 103, 0, v);
     };
     if (stopping_ || duration_ <= 0) {
-        if (lightIsOnObject_) apply(object);
-        else for (zd_OBJRef* ref : copies_) apply(ai.SCR_ObjRefResolve(ref));
+        if (lightIsOnObject_)
+            apply(object);
+        else
+            for (zd_OBJRef* ref : copies_) apply(ai.SCR_ObjRefResolve(ref));
     }
     if (!stopping_) duration_ -= dt;
 }

@@ -81,7 +81,8 @@ core::Vec3 projectOn(core::Vec3 v, core::Vec3 n) {
 // with the visual away from the door, the dot of the door-to-visual and door-to-viewer vectors
 // projected on the door's sight; with the visual at the door (within 1e-7), the viewer-to-visual
 // direction against the visual's own sight. Returns that value and which case it was.
-f32 sideDot(const core::Vec3& door, const core::Vec3& doorSight, zd_OBJ* blocker, const core::Vec3& viewer, bool& atDoor) {
+f32 sideDot(const core::Vec3& door, const core::Vec3& doorSight, zd_OBJ* blocker, const core::Vec3& viewer,
+            bool& atDoor) {
     const core::Vec3 bp = blocker->zd_PosGet();
     const core::Vec3 toBlocker{bp.x - door.x, bp.y - door.y, bp.z - door.z};
     atDoor = !(1e-07f < std::fabs(toBlocker.x) || 1e-07f < std::fabs(toBlocker.y) || 1e-07f < std::fabs(toBlocker.z));
@@ -160,8 +161,9 @@ void Door::machineBuild() {
     m.stateAdd(kInit, kRoot);
     m.transitionAdd(kInit, kClosed, kIsClosed);
     m.transitionAdd(kInit, kOpened, kIsOpened);
-    m.stateAdd(kClosed, kRoot, [this](f32) { closedEnter(); }, [this](f32) { closedExit(); },
-               [this](f32 dt) { closedUpdate(dt); });
+    m.stateAdd(
+        kClosed, kRoot, [this](f32) { closedEnter(); }, [this](f32) { closedExit(); },
+        [this](f32 dt) { closedUpdate(dt); });
     m.transitionAdd(kClosed, kDestroyed, kDestroy, [this] { return gateOk(); });
     m.stateAdd(kClosedIdle, kClosed, {}, {}, [](f32) {});  // 0x1019F8A0: nothing
     m.transitionAdd(kClosedIdle, kOpening, kOpen, [this] { return gateOk(); });
@@ -172,12 +174,14 @@ void Door::machineBuild() {
     m.stateAdd(kMoving, kRoot, [this](f32) { movingEnter(); }, [this](f32) { movingExit(); });
     m.transitionAdd(kMoving, kClosed, kIsClosed);
     m.transitionAdd(kMoving, kOpened, kIsOpened);
-    m.stateAdd(kOpening, kMoving, [this](f32) { openingEnter(); }, [this](f32) { openingExit(); },
-               [this](f32 dt) { openingUpdate(dt); });
+    m.stateAdd(
+        kOpening, kMoving, [this](f32) { openingEnter(); }, [this](f32) { openingExit(); },
+        [this](f32 dt) { openingUpdate(dt); });
     m.transitionAdd(kOpening, kClosing, kClose);
     m.transitionAdd(kOpening, kClosing, kTick, [this] { return streamingClose(); });
-    m.stateAdd(kClosing, kMoving, [this](f32) { closingEnter(); }, [this](f32) { closingExit(); },
-               [this](f32 dt) { closingUpdate(dt); });
+    m.stateAdd(
+        kClosing, kMoving, [this](f32) { closingEnter(); }, [this](f32) { closingExit(); },
+        [this](f32 dt) { closingUpdate(dt); });
     m.transitionAdd(kClosing, kOpening, kOpen);
     m.stateAdd(kOpened, kRoot, [this](f32) { openedEnter(); }, [this](f32) { openedExit(); });
     m.transitionAdd(kOpened, kClosing, kClose);
@@ -276,16 +280,16 @@ void Door::zd_Init() {
         }
     }
     cb.objectSet(object, modifier);  // +0x298 = +0x20, 0x1015E270
-    cb.zd_Reset();                    // vt+0x10 (0x1015E440)
-    cb.endsAtUseSet(true);            // +0x3D8 (cb+0x160)
-    cb.activationSet([this] { use(); });                                  // cb+0x198: 0x101569C0
-    cb.beginCheckSet([this](zd_Player* p) { return beginCheck(p); });    // cb+0x188: 0x101567B0
+    cb.zd_Reset();  // vt+0x10 (0x1015E440)
+    cb.endsAtUseSet(true);  // +0x3D8 (cb+0x160)
+    cb.activationSet([this] { use(); });  // cb+0x198: 0x101569C0
+    cb.beginCheckSet([this](zd_Player* p) { return beginCheck(p); });  // cb+0x188: 0x101567B0
     savedAllowedAngle_ = cb.allowedAngle();  // vt+0x84
-    if (doorType_ == 2) cb.enable(false);    // a fake door: never enabled
-    callbackEnable();                        // 0x10156D40
+    if (doorType_ == 2) cb.enable(false);  // a fake door: never enabled
+    callbackEnable();  // 0x10156D40
     for (DoorBlocker& l : locks_) {
         l.objectSet(object);  // +0x3D8 (0x1000B810)
-        l.init(modifier);     // vt+0x10 (0x1016E250)
+        l.init(modifier);  // vt+0x10 (0x1016E250)
     }
     // 0x101BDFA0 -> 0x10156330: the state, release bits and the digicode's number.
     bool savedCode = false;
@@ -379,7 +383,10 @@ void Door::zd_Init() {
         event = kIsClosed;
     } else if (initialState_ == 1 || initialState_ == 2) {
         if (openingType_ == 0) {
-            direction_ = rotationDirection_ == 0 ? -1.0f : rotationDirection_ == 1 ? 1.0f : initialState_ == 2 ? -1.0f : 1.0f;
+            direction_ = rotationDirection_ == 0   ? -1.0f
+                         : rotationDirection_ == 1 ? 1.0f
+                         : initialState_ == 2      ? -1.0f
+                                                   : 1.0f;
             const core::Vec3 sight = direction_ < 0.0f ? openSightMinus_ : openSightPlus_;
             object->zd_SightBankingSet(&sight, &axis_);  // vt+0x30
         } else if (openingType_ == 1) {
@@ -394,7 +401,7 @@ void Door::zd_Init() {
     if (event >= 0) machine_.dispatch(event);  // 0x100144F0
     locksMask_ = locksOnMask();
     minimapFloorsFrame_ = -1;  // +0x6AC
-    minimapFloor_ = -1;        // +0x6B0
+    minimapFloor_ = -1;  // +0x6B0
 }
 
 bool Door::minimapFloorShown() {
@@ -451,8 +458,10 @@ void Door::zd_Update1(f32 dt) {
         for (DoorBlocker& l : locks_) {
             if (commodeHere) break;
             if (!(l.active() && l.on())) continue;
-            if (l.type() == 5) commodeHere = lockSideHere(l);
-            else if (l.type() == 6) barHere = lockSideHere(l);
+            if (l.type() == 5)
+                commodeHere = lockSideHere(l);
+            else if (l.type() == 6)
+                barHere = lockSideHere(l);
         }
         // Each lock's update (vt+0x48, 0x1016C0C0) and whether its prompt is offered:
         // active and not used up; a commode's
@@ -665,9 +674,9 @@ void Door::streamingRequest(zd_Player* opener) {
     if (!opener || streamingLoading()) return;
     for (DynLoading* d : dynLoadingObjects_) {
         if (!d) continue;
-        const core::Vec3 p = object->zd_PosGet();       // vt+0x18
+        const core::Vec3 p = object->zd_PosGet();  // vt+0x18
         const core::Vec3 s = d->object->zd_SightGet();  // vt+0x2C
-        const core::Vec3 o = playerPosition(opener);     // 0x1019A150
+        const core::Vec3 o = playerPosition(opener);  // 0x1019A150
         const f32 dot = (o.y - p.y) * (s.y - p.y) + (o.x - p.x) * (s.x - p.x) + (o.z - p.z) * (s.z - p.z);
         if (0.0001f < dot) {
             if (!d->loaded()) d->execLoad();
@@ -953,20 +962,25 @@ void Door::promptClosedSide() {
     if (callback_->allowedAngle() == 360.0f) callback_->allowedAngleSet(savedAllowedAngle_);
 }
 
-f32 Door::openAngle() const {
-    return std::fabs(vecAngle(object->zd_SightGet(), initSight_, axis_)) * kRadToDeg;
-}
+f32 Door::openAngle() const { return std::fabs(vecAngle(object->zd_SightGet(), initSight_, axis_)) * kRadToDeg; }
 
 core::Vec3 Door::translateDirection() const {
     // m_TranslateDirection: 0 +Z, 1 −Z, 2 +Y, 3 −Y, 4 +X, 5 −X of the object's current axes
     switch (translateDirection_) {
-        case 0: return object->zd_BankingGet();
-        case 1: return object->zd_BankingGet() * -1.0f;
-        case 2: return object->zd_SightGet();
-        case 3: return object->zd_SightGet() * -1.0f;
-        case 4: return object->zd_XAxisGet();
-        case 5: return object->zd_XAxisGet() * -1.0f;
-        default: return {};
+        case 0:
+            return object->zd_BankingGet();
+        case 1:
+            return object->zd_BankingGet() * -1.0f;
+        case 2:
+            return object->zd_SightGet();
+        case 3:
+            return object->zd_SightGet() * -1.0f;
+        case 4:
+            return object->zd_XAxisGet();
+        case 5:
+            return object->zd_XAxisGet() * -1.0f;
+        default:
+            return {};
     }
 }
 

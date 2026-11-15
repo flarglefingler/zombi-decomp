@@ -26,8 +26,16 @@ public:
 
     // The types (m_type, +0x30) the code names (docs/gameplay/scanner.md 2)
     enum Type : i32 {
-        kZombie = 1, kDefault = 2, kLoot = 0xB, kCctvHub = 0xC, kCctvHubAnalysed = 0xD, kDoor = 0x1A,
-        kDestructible = 0x50, kDestructibleAlt = 0x51, kDoorHack = 0x52, kMiniMapObjective = 0x56,
+        kZombie = 1,
+        kDefault = 2,
+        kLoot = 0xB,
+        kCctvHub = 0xC,
+        kCctvHubAnalysed = 0xD,
+        kDoor = 0x1A,
+        kDestructible = 0x50,
+        kDestructibleAlt = 0x51,
+        kDoorHack = 0x52,
+        kMiniMapObjective = 0x56,
     };
     // The states (+0xC8): 0 none, 1 detecting, 2 detected, 3 analysing, 4 analysed (not persistent),
     // 5 analysed

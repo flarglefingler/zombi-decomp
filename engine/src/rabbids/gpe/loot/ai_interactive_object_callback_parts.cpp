@@ -82,7 +82,9 @@ void AI_InteractiveObjectCallback::partSet(i32 i, f32 ratio) {
             o->zd_SightBankingSet(&s, &kUp);
             return;
         }
-        case 3: case 4: case 5: {
+        case 3:
+        case 4:
+        case 5: {
             // Moved along the kept X axis, sight, or the current banking
             const core::Vec3 d = p.type == 3 ? p.initX : p.type == 4 ? p.initSight : banking;
             const core::Vec3 to{v * d.x + p.initPosition.x, v * d.y + p.initPosition.y, v * d.z + p.initPosition.z};

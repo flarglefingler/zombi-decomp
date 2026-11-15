@@ -94,7 +94,8 @@ int motionCensus(const big::Library& lib) {
                     x.detects = !(s.flags & 1);
                     all.push_back(x);
                     if (x.ccd && b.type != motion::Body::Static && s.type <= motion::Shape::Capsule) {
-                        counts[std::string("CCD shape (flag 0x4 -> entry 0x10): ") + bodyName(b.type) + " " + shapeName(s.type)]++;
+                        counts[std::string("CCD shape (flag 0x4 -> entry 0x10): ") + bodyName(b.type) + " " +
+                               shapeName(s.type)]++;
                         ccdFiles[std::string(bodyName(b.type)) + " " + shapeName(s.type)].insert(e.name);
                     }
                     if (b.type == motion::Body::Dynamic || b.type == motion::Body::Keyframed)
@@ -150,8 +151,8 @@ int motionCensus(const big::Library& lib) {
     }
     std::printf("classes of round shapes: %zu\n", classes.size());
     for (const auto& [c, n] : classes)
-        std::printf("  %-9s %-7s group %2u rules %#llx: %zu (%s)\n", bodyName(c.bodyType), shapeName(c.shapeType), c.group,
-                    (unsigned long long)c.rules, n.first, n.second.c_str());
+        std::printf("  %-9s %-7s group %2u rules %#llx: %zu (%s)\n", bodyName(c.bodyType), shapeName(c.shapeType),
+                    c.group, (unsigned long long)c.rules, n.first, n.second.c_str());
 
     // Every other shape's class too (anything may stand against a round shape), for the pair test
     std::map<Class, std::pair<size_t, std::string>> others;

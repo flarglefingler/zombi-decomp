@@ -6,9 +6,16 @@
 #include "gear/math.h"
 #include "eve/tracks/track.h"
 
-namespace anim { class TrackList; struct Signal; }
-namespace edge { class Skeleton; }
-namespace obj { class GameObject; }
+namespace anim {
+class TrackList;
+struct Signal;
+}  // namespace anim
+namespace edge {
+class Skeleton;
+}
+namespace obj {
+class GameObject;
+}
 
 // Type 17, an animation (vt+0x38 0x841F30): the cue's track list played on the bound object's
 // skeleton from its start frame at its rate, blended from the previous cue's over its blend frames

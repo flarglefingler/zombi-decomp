@@ -21,14 +21,22 @@ constexpr u32 kSkinSetEnum = 0x38D01994, kTextileEnum = 0x38D01995;
 // 0x1027AB00: m_Channel's bones
 u32 channelBone(i32 channel) {
     switch (channel) {
-        case 0: return 0xDED10611;  // Hips
-        case 1: return 0x07C159A2;  // Head
-        case 2: return 0x8F39FA4E;  // Spine1
-        case 3: return 0x530EC1CB;  // Spine
-        case 4: return 0xF6BB36C7;  // LeftEye_FACE
-        case 5: return 0x2DFB118A;  // RightEye_FACE
-        case 6: return 0x1630ABF4;  // Spine2
-        default: return 0;
+        case 0:
+            return 0xDED10611;  // Hips
+        case 1:
+            return 0x07C159A2;  // Head
+        case 2:
+            return 0x8F39FA4E;  // Spine1
+        case 3:
+            return 0x530EC1CB;  // Spine
+        case 4:
+            return 0xF6BB36C7;  // LeftEye_FACE
+        case 5:
+            return 0x2DFB118A;  // RightEye_FACE
+        case 6:
+            return 0x1630ABF4;  // Spine2
+        default:
+            return 0;
     }
 }
 
@@ -50,10 +58,12 @@ Shape_Manager::Shape_Manager(const reflx::View& values) {
         const Tuning t(d, "rabbids::ObjectDefinition");
         const reflx::View id = d.structField("m_ObjectId");
         const Tuning ti(id, "rabbids::ObjectId");
-        objects_.push_back({t.i("m_BodyPartType"), ti.i("m_Puppet"), ti.i("m_Id"), ti.i("m_Channel"), ti.b("m_DisplayObject"), {}});
+        objects_.push_back(
+            {t.i("m_BodyPartType"), ti.i("m_Puppet"), ti.i("m_Id"), ti.i("m_Channel"), ti.b("m_DisplayObject"), {}});
         for (size_t k = 0, m = d.arraySize("m_SubTab"); k < m; k++) {
             const Tuning ts(d.element("m_SubTab", k), "rabbids::ObjectSubId");
-            objects_.back().subs.emplace_back(ts.i("m_SubEnum"), ts.i("m_SubIndex"));        }
+            objects_.back().subs.emplace_back(ts.i("m_SubEnum"), ts.i("m_SubIndex"));
+        }
     }
     // m_ShapesTab (rabbids::ShapeData)
     for (size_t i = 0, n = values.arraySize("m_ShapesTab"); i < n; i++) {
@@ -203,7 +213,8 @@ void Shape_Manager::release() {
         zd_MDF* table = ai.OBJ_MDFGet(puppet_, 7, 0);
         if (headLink_ != -1 && ai.TBL_LinkExists(table, headLink_) != 0) ai.TBL_LinkDestroy(table, headLink_);
         headLink_ = -1;
-        if (accessoryLink_ != -1 && ai.TBL_LinkExists(table, accessoryLink_) != 0) ai.TBL_LinkDestroy(table, accessoryLink_);
+        if (accessoryLink_ != -1 && ai.TBL_LinkExists(table, accessoryLink_) != 0)
+            ai.TBL_LinkDestroy(table, accessoryLink_);
         accessoryLink_ = -1;
     }
     if (zd_OBJ* o = ai.SCR_ObjRefResolve(head_)) ai.OBJ_DestroyRequest(o);
@@ -263,8 +274,8 @@ zd_OBJ* Shape_Manager::torchObjectGet() const {
     // Casual_Third_H_M_Reg_TEST.shp shape 18 and Casual_Third_H_F_Reg.shp shape 19
     // each link ChCom_H_M_Reg_Accs_flashlight_00.obj at Spine2, id 1. The link
     // is made by TBL_SetShape (0x69EC70); it is not a Shape_Manager body part.
-    return puppet_ ? g_AIFunctionTable->TBL_ObjGetById(g_AIFunctionTable->OBJ_MDFGet(puppet_, kTable, 0),
-                                                       0x1630ABF4, 1) : nullptr;
+    return puppet_ ? g_AIFunctionTable->TBL_ObjGetById(g_AIFunctionTable->OBJ_MDFGet(puppet_, kTable, 0), 0x1630ABF4, 1)
+                   : nullptr;
 }
 
 i32 Shape_Manager::regionOf(zd_OBJ* object, zd_MDF* table) const {
@@ -295,8 +306,7 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                 const EnumMtaManager* mta = ccm ? ccm->mtaManager() : nullptr;
                 const zd_MaterialRef ref = mta ? mta->material(id) : zd_MaterialRef{};
                 if (!part || !ref.key) return;
-                if (zd_MDF* visual = ai.OBJ_MDFGet(part, 3, 0))
-                    ai.MATANIM_CreateInstanceAnimSpec(visual, sub, &ref);
+                if (zd_MDF* visual = ai.OBJ_MDFGet(part, 3, 0)) ai.MATANIM_CreateInstanceAnimSpec(visual, sub, &ref);
             };
             auto colorSet = [&](zd_OBJ* part, i32 id, bool extra) {
                 const EnumColorManager* colors = ccm ? ccm->colorManager() : nullptr;
@@ -305,8 +315,7 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                 if (!visual) return;
                 const u32 rgba = colors->color(id);
                 if (extra) {
-                    ai.VIS_InstanceExtraSet(visual, f32(rgba & 0xFF) / 255.0f,
-                                            f32((rgba >> 8) & 0xFF) / 255.0f,
+                    ai.VIS_InstanceExtraSet(visual, f32(rgba & 0xFF) / 255.0f, f32((rgba >> 8) & 0xFF) / 255.0f,
                                             f32((rgba >> 16) & 0xFF) / 255.0f);
                 } else {
                     ai.VIS_InstanceColorSet(visual, rgba);
@@ -319,7 +328,8 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
             // none yet: the material's colour list (0x102BCE70, m_DependancyId), one draw of the
             // list's (0x102BD180(3, list)). The selected material and colour reach the
             // visual through 0x102BD130, 0x10279F80 and 0x1027A270 below.
-            if (spawn_.lowBodyColor != 0 || spawn_.lowBodyMat != 0 || spawn_.upBodyColor != 0 || spawn_.upBodyMat != 0) {
+            if (spawn_.lowBodyColor != 0 || spawn_.lowBodyMat != 0 || spawn_.upBodyColor != 0 ||
+                spawn_.upBodyMat != 0) {
                 const EnumMtaManager* mta = ccm ? ccm->mtaManager() : nullptr;
                 auto materialColour = [&](i32 material, i32& colour) {
                     if (material == 0) return;

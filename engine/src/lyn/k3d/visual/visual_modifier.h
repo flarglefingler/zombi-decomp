@@ -25,8 +25,8 @@ class VisualModifier final : public obj::Modifier {
 public:
     // skin: the skin of its visual's mesh (the first level of a .lod), null when it isn't skinned;
     // volume: its visual's bounding volume (+0x10; a .lod's is its first level's, 0x4DBA70).
-    VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const VisualInstance> vi, std::shared_ptr<const Skin> skin,
-                   const RenderMesh::Volume& volume);
+    VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const VisualInstance> vi,
+                   std::shared_ptr<const Skin> skin, const RenderMesh::Volume& volume);
     ~VisualModifier() override;
     // Reads the .vii (zd_VIS_LoadCallback 0x7DCEB0) and its visual's skin, elements' materials and
     // .mat. Throws core::LoadError.

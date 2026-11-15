@@ -51,10 +51,14 @@ namespace {
 
 std::string kindOf(const Value& v) {
     switch (v.type()) {
-        case Value::Type::Undefined: return "undefined";
-        case Value::Type::Null: return "null";
-        case Value::Type::Boolean: return "boolean";
-        case Value::Type::String: return v.string().empty() ? "string(empty)" : "string";
+        case Value::Type::Undefined:
+            return "undefined";
+        case Value::Type::Null:
+            return "null";
+        case Value::Type::Boolean:
+            return "boolean";
+        case Value::Type::String:
+            return v.string().empty() ? "string(empty)" : "string";
         case Value::Type::Number: {
             const f64 n = v.number();
             if (n != n) return "NaN";
@@ -63,7 +67,8 @@ std::string kindOf(const Value& v) {
             return n < 0 ? "int<0" : n == 0 ? "int=0" : "int>0";
         }
         case Value::Type::Object: {
-            static const char* names[] = {"Object", "Function", "Array", "String", "Number", "Boolean", "Stage", "Super", "TextFormat"};
+            static const char* names[] = {"Object",  "Function", "Array", "String",    "Number",
+                                          "Boolean", "Stage",    "Super", "TextFormat"};
             return names[size_t(v.object()->cls())];
         }
     }
@@ -81,7 +86,8 @@ void walk(Object* o, const std::string& path, std::set<Object*>& seen, std::map<
     }
     for (const auto& [name, p] : o->properties().entries()) {
         if (p.isVirtual || name == "__proto__" || name == "__constructor__" || name == "constructor") continue;
-        if (Object* c = p.value.object()) walk(c, path.empty() ? name : path + "." + name, seen, out, depth + 1, signatures);
+        if (Object* c = p.value.object())
+            walk(c, path.empty() ? name : path + "." + name, seen, out, depth + 1, signatures);
     }
 }
 
@@ -120,7 +126,8 @@ std::string describeCoverage() {
     const Coverage& c = coverage();
     std::string out = core::format("actions run, over %llu runtimes:\n", (unsigned long long)c.runtimes);
     for (u32 op = 0; op < 256; op++)
-        if (c.actions[op]) out += core::format("    %-18s 0x%02X  %llu\n", actionName(u8(op)), op, (unsigned long long)c.actions[op]);
+        if (c.actions[op])
+            out += core::format("    %-18s 0x%02X  %llu\n", actionName(u8(op)), op, (unsigned long long)c.actions[op]);
     const char* const names[3] = {"24-bit", "53-bit", "64-bit"};
     const std::pair<const char*, const NumberCensus*> censuses[3] = {
         {"arithmetic", &c.arithmetic}, {"number formats", &c.formats}, {"decimal parses", &c.parses}};
@@ -129,7 +136,8 @@ std::string describeCoverage() {
         for (int p = 0; p < 3; p++)
             if (n->total[p])
                 out += core::format("    %-15s %s  %llu  %llu  %llu\n", what, names[p], (unsigned long long)n->total[p],
-                                    (unsigned long long)n->differFromDouble[p], (unsigned long long)n->differFromExtended[p]);
+                                    (unsigned long long)n->differFromDouble[p],
+                                    (unsigned long long)n->differFromExtended[p]);
     out += "natives called:\n";
     for (const auto& [path, n] : c.natives)
         if (n) out += core::format("    %-48s %llu\n", path.c_str(), (unsigned long long)n);
@@ -138,7 +146,8 @@ std::string describeCoverage() {
         if (!n) out += core::format("    %s\n", path.c_str());
     out += "native call shapes:\n";
     for (const auto& [path, sigs] : c.signatures)
-        for (const auto& [sig, n] : sigs) out += core::format("    %-40s %-60s %llu\n", path.c_str(), sig.c_str(), (unsigned long long)n);
+        for (const auto& [sig, n] : sigs)
+            out += core::format("    %-40s %-60s %llu\n", path.c_str(), sig.c_str(), (unsigned long long)n);
     out += "events:\n";
     for (const auto& [what, n] : c.events) out += core::format("    %-48s %llu\n", what.c_str(), (unsigned long long)n);
     return out;

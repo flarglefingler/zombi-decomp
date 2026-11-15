@@ -91,14 +91,16 @@ void gmatCensus(const big::Library& lib, const cob::World& world, const std::vec
         mtnObjects++;
         std::string line;
         for (const auto& [id, count] : n) {
-            line += " gmat " + std::to_string(id) + " x" + std::to_string(count) + " (ray " + std::to_string(hit[id]) + ")";
+            line +=
+                " gmat " + std::to_string(id) + " x" + std::to_string(count) + " (ray " + std::to_string(hit[id]) + ")";
             mtnTotal[id] += count;
             mtnHit[id] += hit[id];
         }
         std::printf("motion %-52s %08X%s\n", lib.nameOf(o.objectKey).c_str(), o.objectKey, line.c_str());
     }
     std::printf("motion totals:");
-    for (u32 id : ids) std::printf(" gmat %u: %zu triangles or shapes, %zu the ground ray meets", id, mtnTotal[id], mtnHit[id]);
+    for (u32 id : ids)
+        std::printf(" gmat %u: %zu triangles or shapes, %zu the ground ray meets", id, mtnTotal[id], mtnHit[id]);
     std::printf(" in %zu of %zu MOTION components\n", mtnObjects, objects.size());
 }
 

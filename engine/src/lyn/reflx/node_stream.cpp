@@ -75,8 +75,7 @@ Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
             if (count && (end - cursor) % count) throw core::LoadError("reflection: invalid array stride");
             node.elementSize = count ? (end - cursor) / count : 0;
             // Empty struct arrays have no packed elements.
-            if (count > length && node.elementSize == 0)
-                throw core::LoadError("reflection: invalid array count");
+            if (count > length && node.elementSize == 0) throw core::LoadError("reflection: invalid array count");
             for (u32 i = 0; i < count; ++i) node.elements.push_back(i * node.elementSize);
             node.value.assign(bytes.begin() + cursor, bytes.begin() + end);
             cursor = end;

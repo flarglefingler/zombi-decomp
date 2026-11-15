@@ -158,8 +158,7 @@ void AppMountedWeapon::closingPhase(f32) {
 void AppMountedWeapon::shownPhase(f32 dt) {
     // 0x1020B4B0: no phase work while paused or after an exit request.
     Universe* universe = Universe::instance();
-    if ((universe && (universe->gameFlow().flags() & zd_GameFlow::kFlagPaused)) || exit_)
-        return;
+    if ((universe && (universe->gameFlow().flags() & zd_GameFlow::kFlagPaused)) || exit_) return;
     if (!weapon_ || !player_ || !controller_) return;
     if (!puppetHidden_ && !reloading_) puppetVisibility(false);
     if (idle_ || firing_) lookUpdate(dt);

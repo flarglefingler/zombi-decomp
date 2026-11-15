@@ -17,18 +17,18 @@ namespace zde {
 constexpr u32 kComponent = 19;
 
 struct Zone {
-    u32 headerFlags = 5;     // the modifier header's mu32_Flags: bit 0 applied from the load, bit 2 rendered (0x63EBC0)
-    u8 layer = 1;            // +0x30: the lowest set bit of the bitfield's low byte (above 4: 1)
-    u8 shape = 0xFF;         // +0x32: 0 sphere, 1..3 box (0x75DBD0)
-    u8 flags = 1;            // +0x34: 1 the object's scale not applied [I], 2 disabled, 8 applied (active)
-    u8 byte35 = 1;           // +0x35 (version 4 and up)
-    u32 designFlags = 0;     // +0x3C m_designFlagsInit, the custom bits' start (+0x38)
-    u32 configIndex = 0;     // m_configIndex, read and discarded on PC (default.cfg's ZDE_Config_*)
+    u32 headerFlags = 5;  // the modifier header's mu32_Flags: bit 0 applied from the load, bit 2 rendered (0x63EBC0)
+    u8 layer = 1;  // +0x30: the lowest set bit of the bitfield's low byte (above 4: 1)
+    u8 shape = 0xFF;  // +0x32: 0 sphere, 1..3 box (0x75DBD0)
+    u8 flags = 1;  // +0x34: 1 the object's scale not applied [I], 2 disabled, 8 applied (active)
+    u8 byte35 = 1;  // +0x35 (version 4 and up)
+    u32 designFlags = 0;  // +0x3C m_designFlagsInit, the custom bits' start (+0x38)
+    u32 configIndex = 0;  // m_configIndex, read and discarded on PC (default.cfg's ZDE_Config_*)
     // The shape (+0x44): a sphere's centre and radius (0x548850), or a box's corners around its
     // centre (0x548740: t_Min, t_Max relative to t_Center)
-    core::Vec3 center;       // t_Center
-    f32 radius = 0;          // sphere
-    core::Vec3 min, max;     // box
+    core::Vec3 center;  // t_Center
+    f32 radius = 0;  // sphere
+    core::Vec3 min, max;  // box
     bool affectsNavmesh = false;  // +0x1AC m_doesAffectNavmesh: such a zone never enters the physics world
 
     // Whether a world-space point is inside the zone carried by an object at `objectWorld` (its

@@ -101,7 +101,8 @@ public:
     // where the original reads the model's instance's fields: the inventory's item templates'
     // pickups (their m_Pickable_CapacityMax, their weapons' clip capacity; docs/gameplay/
     // inventory.md 6.1, docs/deviations.md T71)
-    using ModelValuesFn = void (*)(void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults);
+    using ModelValuesFn = void (*)(void* context, const reflx::zd_Resource* instance,
+                                   const reflx::zd_Resource* defaults);
     virtual bool zd_ModelValuesRead(zd_MDF* aiModifier, ModelValuesFn read, void* context) = 0;
     // An SCR raw stock's object field (0x6688B0's 0x8C-byte struct): on PC the 32-bit field is
     // the OBJ* itself, which a method reads (0x1000B810) or writes (Exec_ZombieInfoGet,

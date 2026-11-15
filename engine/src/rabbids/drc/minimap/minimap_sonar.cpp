@@ -149,7 +149,8 @@ void MiniMap::sonarUpdate(f32 dt) {
                     // the radius or blue (//C000000FF/C) in it: font 8's 'C' centred at its place in view 1
                     ai.CAM_View3Dto2D(1, &d.position, &at);
                     char text[64];
-                    std::snprintf(text, sizeof text, "/jxcyc//F8//A%02X", i32((1.0f - w) * 256.0f)  /* fistp, truncated */);
+                    std::snprintf(text, sizeof text, "/jxcyc//F8//A%02X",
+                                  i32((1.0f - w) * 256.0f) /* fistp, truncated */);
                     std::string s = text;
                     s += shown ? "//C000000FF/C" : "//C00888888/C";
                     const std::u16string u = wide(s);
@@ -194,7 +195,8 @@ void MiniMap::sonarUpdate(f32 dt) {
             wave->scaleSet(scale, scale);  // vt+8
             const f32 fadeStart = 1.0f - greenCircleFadingRatio_;
             if (fadeStart <= progress)
-                greenAlpha_ = 1.0f - (sonarTime_ - sonarDuration_ * fadeStart) / (sonarDuration_ * greenCircleFadingRatio_);
+                greenAlpha_ =
+                    1.0f - (sonarTime_ - sonarDuration_ * fadeStart) / (sonarDuration_ * greenCircleFadingRatio_);
             else
                 greenAlpha_ = 1.0f;
             wave->alphaSetIfChanged(greenAlpha_);

@@ -83,8 +83,8 @@ void APPDigicode::activeSet(bool on) {
         if (!controller_) return;
         if (b.zone != 0x80) controller_->zoneRemove(b.zone);
         // 0x1022D860: the keypad clip's (213,120) offset; layout 2, 1280x720.
-        b.zone = controller_->zoneAdd((e.x() + 213) / 1280, (e.y() + 120) / 720,
-                                     (e.x() + e.width() + 213) / 1280, (e.y() + e.height() + 120) / 720);
+        b.zone = controller_->zoneAdd((e.x() + 213) / 1280, (e.y() + 120) / 720, (e.x() + e.width() + 213) / 1280,
+                                      (e.y() + e.height() + 120) / 720);
     };
     place(valid_);
     place(cancel_);
@@ -104,7 +104,9 @@ void APPDigicode::iconsUpdate() {
     auto label = [&](i32 rank) {
         StringStruct s;
         s.owner = pm ? pm->localizationMenuBank() : 0;
-        s.txtRank = 5; s.txdRank = rank; s.subRank = 0;
+        s.txtRank = 5;
+        s.txdRank = rank;
+        s.subRank = 0;
         return s.text();
     };
     const std::string a = label(0xEA), b = label(0xE9), c = label(0xDF);
@@ -146,8 +148,10 @@ void APPDigicode::erase() {
     cancel_.element->framePlaySet(2, true);
     sound(0);
     sound(1);
-    if (entered_) numbersClear();
-    else flags_ |= 1;
+    if (entered_)
+        numbersClear();
+    else
+        flags_ |= 1;
 }
 
 void APPDigicode::validate() {

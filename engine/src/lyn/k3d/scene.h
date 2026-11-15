@@ -388,17 +388,17 @@ struct Scene {
     std::vector<SceneLensFlare> lensFlares;
     std::vector<SceneOccluder> occluders;
     std::vector<SceneRenderParams> renderParams;
-    std::vector<SceneLight> probeClouds;              // active PointCloud items, in world order (0x4D0570)
-    std::optional<wor::RenderSettings> settings;     // from the first world that has them
+    std::vector<SceneLight> probeClouds;  // active PointCloud items, in world order (0x4D0570)
+    std::optional<wor::RenderSettings> settings;  // from the first world that has them
     // World modifiers: the .rdp files in the worlds' .mdf lists, global render settings that
     // compete by priority (only those applied at start count without scripts).
     std::vector<SceneRenderParams> worldModifiers;
     std::vector<SceneSoundObject> soundObjects;
-    std::vector<ScenePlacement> placements;              // every object, in object order
+    std::vector<ScenePlacement> placements;  // every object, in object order
     std::vector<SceneCollisionObject> collisionObjects;  // every COB component, in object order
-    std::vector<SceneMotionObject> motionObjects;        // every MOTION component, in object order
-    std::vector<SceneAiObject> aiObjects;                // every object with an AI component, in object order
-    std::vector<SceneAiObject> autoEventObjects;         // EVE tracks with the play-on-load flag
+    std::vector<SceneMotionObject> motionObjects;  // every MOTION component, in object order
+    std::vector<SceneAiObject> aiObjects;  // every object with an AI component, in object order
+    std::vector<SceneAiObject> autoEventObjects;  // EVE tracks with the play-on-load flag
     // Every object with a zone (a ZDE component) and no AI component, in object order: the zones
     // the gamecode's zone queries meet (the zombies' crawl zones, ID 14), which the engine's world
     // takes in with the level's objects (wor::Objects::loadLevelZones; [I] docs/deviations.md T22)
@@ -422,9 +422,9 @@ struct Scene {
     core::Vec3 focus;  // median object position, a good place to start the camera
     size_t objectCount = 0;
     size_t objectsWithoutMesh = 0;
-    size_t groups = 0, groupMembers = 0;   // prefab groups followed, and their members
+    size_t groups = 0, groupMembers = 0;  // prefab groups followed, and their members
     size_t hierarchyChildren = 0, fatherlessChildren = 0;
-    size_t helperMeshes = 0;               // sector boxes and material-less meshes, not drawn
+    size_t helperMeshes = 0;  // sector boxes and material-less meshes, not drawn
     // not rendered at load (control flag 0x10 clear, here or up the father chain)
     size_t hiddenObjects = 0;
     size_t objectsFailed = 0;

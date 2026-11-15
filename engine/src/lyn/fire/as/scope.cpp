@@ -7,7 +7,9 @@
 namespace fire::as {
 
 namespace {
-bool removedClip(Object* o) { return o && o->cls() == Object::Class::Stage && !static_cast<StageObject*>(o)->display(); }
+bool removedClip(Object* o) {
+    return o && o->cls() == Object::Class::Stage && !static_cast<StageObject*>(o)->display();
+}
 }  // namespace
 
 Scope* Scope::withTarget(Runtime& rt, Scope* scope, Object* clip) {

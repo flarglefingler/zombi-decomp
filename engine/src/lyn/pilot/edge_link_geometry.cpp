@@ -162,8 +162,8 @@ bool clipEdges(const Vec4& a, const Vec4& b, const Vec4& dir, f32 len, const Vec
 
 // 0x44F100: failing that, a border edge (no neighbour) within 30° of the segment that it
 // overlaps is the sub-segment
-bool borderEdge(const NavMesh& mesh, u16 tri, const Vec4 v[3], const Vec4& a, const Vec4& b, const Vec4& dir,
-                f32 len, Vec4* p0, Vec4* p1) {
+bool borderEdge(const NavMesh& mesh, u16 tri, const Vec4 v[3], const Vec4& a, const Vec4& b, const Vec4& dir, f32 len,
+                Vec4* p0, Vec4* p1) {
     for (int e = 0; e < 3; e++) {
         u16 neighbourMesh = 0xFFFF, neighbourTri = 0xFFFF;
         mesh.neighbour(tri, u32(e), &neighbourMesh, &neighbourTri);  // vt+0x70

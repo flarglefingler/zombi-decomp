@@ -53,35 +53,87 @@ void PlayerManager::readPadActions(f32 dt) {
     for (size_t group = 0; group < 28 && group < padXbox360_.size(); group++) {
         bool down = false;
         switch (group) {
-            case 0: down = button(0x1); break;       // A
-            case 1: down = button(0x2); break;       // B
-            case 2: down = button(0x4); break;       // X
-            case 3: down = button(0x8); break;       // Y
-            case 4: down = button(0x100); break;     // Back
-            case 5: down = button(0x200); break;     // Start
-            case 6: down = button(0x400); break;     // left stick click (0x10004B00)
-            case 7: down = button(0x800); break;     // right stick click
-            case 8: down = button(0x1000); break;    // D-pad up
-            case 9: down = button(0x2000); break;    // right
-            case 10: down = button(0x4000); break;   // down
-            case 11: down = button(0x8000); break;   // left
-            case 12: down = button(0x10000); break;  // Gear button 9, absent on XInput
-            case 13: down = button(0x10); break;     // LB
-            case 14: down = button(0x20); break;     // RB
-            case 15: down = button(0x40); break;     // LT
-            case 16: down = rt; break;               // RT
-            case 17: down = left.x != 0 || left.y != 0; break;
-            case 18: down = right.x != 0 || right.y != 0; break;
-            case 19: down = button(0x10) && button(0x20); break;    // LB + RB (0x10004D50)
-            case 20: case 21:  // the trigger presses: their listeners' state (triggerPressApply)
+            case 0:
+                down = button(0x1);
+                break;       // A
+            case 1:
+                down = button(0x2);
+                break;       // B
+            case 2:
+                down = button(0x4);
+                break;       // X
+            case 3:
+                down = button(0x8);
+                break;       // Y
+            case 4:
+                down = button(0x100);
+                break;     // Back
+            case 5:
+                down = button(0x200);
+                break;     // Start
+            case 6:
+                down = button(0x400);
+                break;     // left stick click (0x10004B00)
+            case 7:
+                down = button(0x800);
+                break;     // right stick click
+            case 8:
+                down = button(0x1000);
+                break;    // D-pad up
+            case 9:
+                down = button(0x2000);
+                break;    // right
+            case 10:
+                down = button(0x4000);
+                break;   // down
+            case 11:
+                down = button(0x8000);
+                break;   // left
+            case 12:
+                down = button(0x10000);
+                break;  // Gear button 9, absent on XInput
+            case 13:
+                down = button(0x10);
+                break;     // LB
+            case 14:
+                down = button(0x20);
+                break;     // RB
+            case 15:
+                down = button(0x40);
+                break;     // LT
+            case 16:
+                down = rt;
+                break;               // RT
+            case 17:
+                down = left.x != 0 || left.y != 0;
+                break;
+            case 18:
+                down = right.x != 0 || right.y != 0;
+                break;
+            case 19:
+                down = button(0x10) && button(0x20);
+                break;    // LB + RB (0x10004D50)
+            case 20:
+            case 21:  // the trigger presses: their listeners' state (triggerPressApply)
                 padGroupHeld_[group] = false;
                 continue;
-            case 22: down = rt || button(0x800); break;             // 0x10004B80's two alternatives
-            case 23: down = doubleHeld[0]; break;
-            case 24: down = doubleHeld[1]; break;
-            case 25: down = button(0x40) && button(0x1000); break; // LT + up
-            case 26: down = button(0x40) && button(0x4000); break; // LT + down
-            case 27: break;                                        // mask 0
+            case 22:
+                down = rt || button(0x800);
+                break;             // 0x10004B80's two alternatives
+            case 23:
+                down = doubleHeld[0];
+                break;
+            case 24:
+                down = doubleHeld[1];
+                break;
+            case 25:
+                down = button(0x40) && button(0x1000);
+                break; // LT + up
+            case 26:
+                down = button(0x40) && button(0x4000);
+                break; // LT + down
+            case 27:
+                break;                                        // mask 0
         }
         bool changed = down != padGroupHeld_[group];
         if (group == 23 || group == 24) changed = doubleChanged[group - 23];  // (0x100057F0)

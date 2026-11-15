@@ -105,9 +105,25 @@ void PlayableActor::weaponPrepare(i32 type, bool select, bool sound) {
         // 0x10051050 on the weapon selected: its HUD state unless an infinite reserve
         if (weaponSelected_->reserveCapacity() != -1) weaponSelected_->hudStateUpdate();
         switch (type) {
-            case 1: case 2: case 3: case 10: case 0xB: case 0xC: case 0xD: case 0xE: case 0xF: case 0x10:
-            case 0x11: case 0x12: case 0x13: case 0x14: case 0x54: held = true; break;
-            default: return;  // (the others: neither the sound nor the selection)
+            case 1:
+            case 2:
+            case 3:
+            case 10:
+            case 0xB:
+            case 0xC:
+            case 0xD:
+            case 0xE:
+            case 0xF:
+            case 0x10:
+            case 0x11:
+            case 0x12:
+            case 0x13:
+            case 0x14:
+            case 0x54:
+                held = true;
+                break;
+            default:
+                return;  // (the others: neither the sound nor the selection)
         }
     }
     if (sound) {
@@ -142,7 +158,8 @@ bool PlayableActor::zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve) {
         if (!c) continue;
         const std::string_view name(c);
         if (name != Weapon_Entity::kClassName && name != "rabbids::Weapon_Entity_HandToHand" &&
-            name != "rabbids::Weapon_Entity_Disposable") continue;
+            name != "rabbids::Weapon_Entity_Disposable")
+            continue;
         g_ai_EngineInterface->zd_ModelValuesRead(
             m,
             [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {

@@ -186,7 +186,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     g_ai_EngineInterface = static_cast<ai::EngineInterface*>(registry.zd_InterfaceGet("ai::EngineInterface"));
     g_io_Interface = static_cast<io::Interface*>(registry.zd_InterfaceGet("io::Interface"));
     g_physics_Interface = static_cast<physics::Interface*>(registry.zd_InterfaceGet("physics::Interface"));
-    g_LyNUserManagerInterface = static_cast<LyNUserManagerInterface*>(registry.zd_InterfaceGet("LyNUserManagerInterface"));
+    g_LyNUserManagerInterface =
+        static_cast<LyNUserManagerInterface*>(registry.zd_InterfaceGet("LyNUserManagerInterface"));
     g_slib_ai = static_cast<slib::ai*>(registry.zd_InterfaceGet("slib::ai"));
     g_snk_Interface = static_cast<snk::Interface*>(registry.zd_InterfaceGet("snk::Interface"));
     g_snf_Interface = static_cast<snf::Interface*>(registry.zd_InterfaceGet("snf::Interface"));
@@ -200,7 +201,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     g_loading_Interface = static_cast<loading::Interface*>(registry.zd_InterfaceGet("loading::Interface"));
     g_lynutils_DisplayInterface =
         static_cast<lynutils::DisplayInterface*>(registry.zd_InterfaceGet("lynutils::DisplayInterface"));
-    g_savegame_SaveInterface = static_cast<savegame::SaveInterface*>(registry.zd_InterfaceGet("savegame::SaveInterface"));
+    g_savegame_SaveInterface =
+        static_cast<savegame::SaveInterface*>(registry.zd_InterfaceGet("savegame::SaveInterface"));
     g_bootEnvironment_Interface =
         static_cast<bootEnvironment::Interface*>(registry.zd_InterfaceGet("bootEnvironment::Interface"));
     // [I] The CRT's rand(), shared with the exe through MSVCR110.DLL in the original (T335)

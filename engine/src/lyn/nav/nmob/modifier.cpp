@@ -100,8 +100,10 @@ void zd_NmobModifier::stateChange(u32 flags) {
 
 void zd_NmobModifier::zd_ApplyChanged(bool on, bool) {
     // 0x76BEA0: deactivate delayed updates; keep the registered actor/frame.
-    if (on && !active_) init();
-    else if (!on) active_ = false;
+    if (on && !active_)
+        init();
+    else if (!on)
+        active_ = false;
 }
 
 }  // namespace nav

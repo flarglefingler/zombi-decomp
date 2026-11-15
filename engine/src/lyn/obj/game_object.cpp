@@ -28,7 +28,8 @@ Modifier* GameObject::modifierById(u32 type, i32 id) const {
 }
 
 size_t GameObject::modifierCount(u32 type) const {
-    return size_t(std::count_if(modifiers_.begin(), modifiers_.end(), [&](const auto& m) { return m->type() == type; }));
+    return size_t(
+        std::count_if(modifiers_.begin(), modifiers_.end(), [&](const auto& m) { return m->type() == type; }));
 }
 
 void GameObject::modifierInsert(size_t at, std::unique_ptr<Modifier> m) {
@@ -89,8 +90,7 @@ zd_OBJ* GameObject::zd_Duplicate(bool) { return duplicate(); }
 void GameObject::zd_MatrixSetM44(const core::Mat4* m) {
     // 0x710F00 -> 0x62F880(1, 1) -> 0x62EC80: retain an explicit world move in father space.
     zd_HierarchyMatrixSet(*m);
-    if (father && (hierarchyFlags & 0x10000) == 0)
-        hierarchyLocal = mth::mul(matrix, mth::invertAffine(father->matrix));
+    if (father && (hierarchyFlags & 0x10000) == 0) hierarchyLocal = mth::mul(matrix, mth::invertAffine(father->matrix));
 }
 
 void GameObject::zd_HierarchyMatrixSet(const core::Mat4& world) {
@@ -114,8 +114,9 @@ void GameObject::zd_HierarchyMatrixSet(const core::Mat4& world) {
 
 void GameObject::zd_FatherSet(GameObject* f) {
     // 0x62F1D0
-    if (father) father->children.erase(std::remove(father->children.begin(), father->children.end(), this),
-                                       father->children.end());
+    if (father)
+        father->children.erase(std::remove(father->children.begin(), father->children.end(), this),
+                               father->children.end());
     father = f;
     if (f) f->children.push_back(this);
 }
@@ -380,7 +381,11 @@ void GameObject::volumeUpdate() {
                     v.add(*c);
                 }
                 break;
-            case 35: case 39: case 53: case 56: case 82:
+            case 35:
+            case 39:
+            case 53:
+            case 56:
+            case 82:
                 // a volume the engine doesn't build (the occluder's, the trail's...)
                 volume.reset();
                 volumeShared_ = nullptr;
@@ -390,8 +395,10 @@ void GameObject::volumeUpdate() {
         }
     }
     volumeShared_ = givers == 1 ? first : nullptr;
-    if (v.kind == k3d::ObjectVolume::Kind::None) volume.reset();
-    else volume = v;
+    if (v.kind == k3d::ObjectVolume::Kind::None)
+        volume.reset();
+    else
+        volume = v;
 }
 
 void GameObject::zd_ModifierVolumeChanged(const Modifier& m) {
@@ -422,9 +429,7 @@ zd_OBJRef* GameObject::ref() {
     return reinterpret_cast<zd_OBJRef*>(ref_);
 }
 
-GameObject* GameObject::resolve(zd_OBJRef* ref) {
-    return ref ? reinterpret_cast<ObjectRef*>(ref)->object : nullptr;
-}
+GameObject* GameObject::resolve(zd_OBJRef* ref) { return ref ? reinterpret_cast<ObjectRef*>(ref)->object : nullptr; }
 
 void GameObject::zd_MdfCopy(zd_OBJ* from, i32 type, i32 id, i32 at) {
     // 0x631CF0: a copy of the other object's modifier (0x633930: by class and ID), inserted at `at`

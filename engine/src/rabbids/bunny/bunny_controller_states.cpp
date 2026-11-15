@@ -324,7 +324,8 @@ void zd_BunnyController::phaseUpdate() {
         }
         // Ended (or cut): on to the next phase once it succeeded, or the puppet is on the ground (0x100B5AB0:
         // vt+0x164), or the phase is cut on a hit
-        if (!handle_.succeeded() && !(body && body->onGround()) && !(phase_ < phases.size() && phases[phase_].cutAnimOnHit))
+        if (!handle_.succeeded() && !(body && body->onGround()) &&
+            !(phase_ < phases.size() && phases[phase_].cutAnimOnHit))
             return;
         phase_ = phase_ + 1;
         if (phases.size() <= phase_ && actor_.phasesLoop()) phase_ = 0;
@@ -488,7 +489,8 @@ void zd_BunnyController::engageDecide() {
         const f32 inv = 1.0f / d;
         const f32 fx = inv * dx, fy = inv * dy;
         f32 facing = 0.0f;
-        if ((1e-07f < std::fabs(s.x) || 1e-07f < std::fabs(s.y)) && (1e-07f < std::fabs(fx) || 1e-07f < std::fabs(fy))) {
+        if ((1e-07f < std::fabs(s.x) || 1e-07f < std::fabs(s.y)) &&
+            (1e-07f < std::fabs(fx) || 1e-07f < std::fabs(fy))) {
             const f32 s2 = s.x * s.x;
             const f32 si = 1.0f / std::sqrt(s.y * s.y + s2);
             const f32 fi = 1.0f / std::sqrt(fy * fy + fx * fx);
@@ -593,7 +595,8 @@ void zd_BunnyController::engageDecide() {
             const f32 health = static_cast<Actor*>(tgt)->health();  // 0x10255200(0)
             const bool lethal = health <= damage;
             const f32 roll = g_zd_RandomTable.next() * 100.0f;
-            const f32 chance = actor_.punchCurve() ? g_AIFunctionTable->MTH_FloatCurve(actor_.punchCurve(), health) : 0.0f;
+            const f32 chance =
+                actor_.punchCurve() ? g_AIFunctionTable->MTH_FloatCurve(actor_.punchCurve(), health) : 0.0f;
             const bool randPunch = roll <= chance;
             const bool punch = !actor_.jammerLethal(lethal) && (actor_.forcePunch(lethal) || behind || randPunch);
             if (actor_.avoidHeightMinGrab() <= std::fabs(dz) || punch)
@@ -696,7 +699,8 @@ void zd_BunnyController::reactEnter() {
     if (visual && alive) {
         const core::Vec3 tp = alive->object->zd_PosGet();
         const f32 far = actor_.distanceFarSee();
-        if (far * far < (tp.y - pos.y) * (tp.y - pos.y) + (tp.x - pos.x) * (tp.x - pos.x) + (tp.z - pos.z) * (tp.z - pos.z))
+        if (far * far <
+            (tp.y - pos.y) * (tp.y - pos.y) + (tp.x - pos.x) * (tp.x - pos.x) + (tp.z - pos.z) * (tp.z - pos.z))
             duration = randomBetween(actor_.visualDetection(0), actor_.visualDetection(1));
     }
     start(genericAction(0x14, generic, command_, false, true, duration));
@@ -842,11 +846,19 @@ void zd_BunnyController::preparePunchEnter() {
     f32 distance = av.distance, angle = av.angle;
     switch (av.type) {
         case 2:
-        case 5: distance = 100.0f; break;
-        case 4: distance = 100.0f; angle = 180.0f; break;
+        case 5:
+            distance = 100.0f;
+            break;
+        case 4:
+            distance = 100.0f;
+            angle = 180.0f;
+            break;
         case 1:
-        case 6: angle = 180.0f; break;
-        default: break;
+        case 6:
+            angle = 180.0f;
+            break;
+        default:
+            break;
     }
     auto b = std::make_unique<zd_BehaviourPrepareAttack>(0x4D);  // (the table's 0x4D, else a fresh one)
     b->configure(t, 0x2000006, 0, av.type, av.window, av.qteStart, distance, angle, av.height, av.debug);
@@ -928,11 +940,19 @@ void zd_BunnyController::prepareGrabEnter() {
     }
     switch (type) {
         case 2:
-        case 5: distance = 100.0f; break;
-        case 4: distance = 100.0f; angle = 180.0f; break;
+        case 5:
+            distance = 100.0f;
+            break;
+        case 4:
+            distance = 100.0f;
+            angle = 180.0f;
+            break;
         case 1:
-        case 6: angle = 180.0f; break;
-        default: break;
+        case 6:
+            angle = 180.0f;
+            break;
+        default:
+            break;
     }
     auto b = std::make_unique<zd_BehaviourPrepareAttack>(0x3B);
     b->configure(t, 0x2000001, variant, type, av.window, av.qteStart, distance, angle, av.height, av.debug);
@@ -995,8 +1015,8 @@ bool zd_BunnyController::tryEnvironmentGrab(PlayableActor& player, bool crawling
         machine_.dispatch(0x22);
         return true;
     }
-    if (playerBottom > limits.middleFromBottom && playerTop > limits.middleFromTop &&
-        distance < limits.middleZombie && delta.z > 0.7f * distance) {
+    if (playerBottom > limits.middleFromBottom && playerTop > limits.middleFromTop && distance < limits.middleZombie &&
+        delta.z > 0.7f * distance) {
         machine_.dispatch(0x23);
         return true;
     }

@@ -46,7 +46,7 @@ obj::GameObject* EventModifier::targetObject(size_t track) const {
     const u32 id = file_->timeline.tracks[track].objectIndex;
     if (id == 0xffff || file_->bindings.empty()) return owner();
     const auto it = std::find_if(file_->bindings.begin(), file_->bindings.end(),
-        [id](const EventComponent::Binding& b) { return b.id == id; });
+                                 [id](const EventComponent::Binding& b) { return b.id == id; });
     if (it == file_->bindings.end()) return nullptr;
     // 0x6FE970 -> 0x6FFBF0: type 1 is a direct OBJ pointer; type 2 is
     // resolved through OBJRef (0x606D50), which may have gone null.
@@ -65,12 +65,16 @@ obj::Modifier* EventModifier::linkedModifier(size_t track) const {
     const i32 v = i32((ref.modifier & 0xFFFF) >> 1);
     wor::Objects& world = owner()->world();
     switch (ref.flags & 0x60) {
-        case 0x00: return target->modifier(type, size_t(v));  // 0x6339A0: its rank of the class
+        case 0x00:
+            return target->modifier(type, size_t(v));  // 0x6339A0: its rank of the class
         // 0x6A2980 on the main world (PTR_DAT_00D32724 +0xC). [I] The host's combined list of the
         // worlds' own modifiers stands in for the main world's, as for SCR's packed references (T108)
-        case 0x40: return world.worldModifierByGlobalIndex(type, v);
-        case 0x20: return target->modifierById(type, v);  // 0x633930
-        default: return world.worldModifierById(type, v);  // 0x6CC350: the loaded worlds', the last first
+        case 0x40:
+            return world.worldModifierByGlobalIndex(type, v);
+        case 0x20:
+            return target->modifierById(type, v);  // 0x633930
+        default:
+            return world.worldModifierById(type, v);  // 0x6CC350: the loaded worlds', the last first
     }
 }
 
@@ -164,9 +168,9 @@ std::unique_ptr<EventModifier> EventModifier::load(const big::Library& library, 
         const u32 stored = core::readU32(data.data() + at + 8);
         bindings.push_back({core::readU32(data.data() + at), type, event.keyAt(at + 8, stored)});
     }
-    auto file = std::make_shared<EventComponent>(EventComponent{trackListKey, std::move(*timeline), std::move(trackList),
-                                                              std::move(sounds), std::move(videos), std::move(scripts),
-                                                              std::move(bindings), obj::readModifierHeader(event).flags});
+    auto file = std::make_shared<EventComponent>(
+        EventComponent{trackListKey, std::move(*timeline), std::move(trackList), std::move(sounds), std::move(videos),
+                       std::move(scripts), std::move(bindings), obj::readModifierHeader(event).flags});
     return std::make_unique<EventModifier>(key, objectKey, std::move(file));
 }
 

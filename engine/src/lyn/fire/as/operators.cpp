@@ -24,11 +24,16 @@ bool equalsImpl(Runtime& rt, const Value& a, const Value& b, int depth) {
     if (a.isNullish() && b.isNullish()) return true;
     if (a.type() == b.type()) {
         switch (a.type()) {
-            case T::Boolean: return a.boolean() == b.boolean();
-            case T::String: return a.string() == b.string();
-            case T::Object: return a.object() == b.object();
-            case T::Number: return a.number() == b.number();  // 0xAF9C10 case 1: NaN is not equal to itself
-            default: return true;
+            case T::Boolean:
+                return a.boolean() == b.boolean();
+            case T::String:
+                return a.string() == b.string();
+            case T::Object:
+                return a.object() == b.object();
+            case T::Number:
+                return a.number() == b.number();  // 0xAF9C10 case 1: NaN is not equal to itself
+            default:
+                return true;
         }
     }
     if (depth > 4) return false;
@@ -56,11 +61,16 @@ bool strictEquals(const Value& a, const Value& b) {
     if (a.type() != b.type()) return false;
     switch (a.type()) {
         case T::Undefined:
-        case T::Null: return true;
-        case T::Boolean: return a.boolean() == b.boolean();
-        case T::Number: return a.number() == b.number();  // 0x66 -> 0xAF9C10 case 1
-        case T::String: return a.string() == b.string();
-        case T::Object: return a.object() == b.object();
+        case T::Null:
+            return true;
+        case T::Boolean:
+            return a.boolean() == b.boolean();
+        case T::Number:
+            return a.number() == b.number();  // 0x66 -> 0xAF9C10 case 1
+        case T::String:
+            return a.string() == b.string();
+        case T::Object:
+            return a.object() == b.object();
     }
     return false;
 }

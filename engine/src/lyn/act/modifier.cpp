@@ -60,12 +60,12 @@ void Modifier::merge(const Modifier& source, u32 flags, u32 from, u32 to) {
     // corpse its death actions.
     const bool modelTable = !source.tableBuilt_ && source.kit_;
     for (u32 i = from; i <= to && i < kActionSlots; i++) {
-        const Action* sourceAction =
-            modelTable ? source.kit_->action(i) : source.table_.actions[i];
+        const Action* sourceAction = modelTable ? source.kit_->action(i) : source.table_.actions[i];
         if (((flags & 1) == 0 || table_.actions[i] == nullptr) && ((flags & 2) == 0 || sourceAction != nullptr))
             table_.actions[i] = sourceAction;
     }
-    if (source.kit_ && std::find(merged_.begin(), merged_.end(), source.kit_) == merged_.end()) merged_.push_back(source.kit_);
+    if (source.kit_ && std::find(merged_.begin(), merged_.end(), source.kit_) == merged_.end())
+        merged_.push_back(source.kit_);
 }
 
 void Modifier::enterWorld() {
@@ -114,8 +114,8 @@ void ownerMagicBoxMove(obj::GameObject& owner, const core::Mat4& box, bool trans
     if (translate) {
         const core::Vec3 move{box.m[12], box.m[13], box.m[14]};
         for (int axis = 0; axis < 3; axis++) {
-            matrix.m[12 + axis] += move.x * owner.matrix.m[axis] + move.y * owner.matrix.m[4 + axis] +
-                                   move.z * owner.matrix.m[8 + axis];
+            matrix.m[12 + axis] +=
+                move.x * owner.matrix.m[axis] + move.y * owner.matrix.m[4 + axis] + move.z * owner.matrix.m[8 + axis];
         }
     }
     if (rotate) {
@@ -148,7 +148,9 @@ void Modifier::apply(f32) {
     // root's magic box moves the owner (the ravens' flights, the quest injector's pickup).
     const bool translate = (flags_ & kRootMotionTranslation) != 0;
     const bool rotate = (flags_ & kRootMotionRotation) != 0;
-    if (translate && getenv("ZD_DBGMB")) fprintf(stderr, "MB %p %f %f %f dt %f\n", (void*)owner(), tree_.mb().m[12], tree_.mb().m[13], tree_.mb().m[14], dt);
+    if (translate && getenv("ZD_DBGMB"))
+        fprintf(stderr, "MB %p %f %f %f dt %f\n", (void*)owner(), tree_.mb().m[12], tree_.mb().m[13], tree_.mb().m[14],
+                dt);
     const bool moveOwnerAfterJob = (translate || rotate) && dt != 0.0f && owner();
     // 0x6E8F70: the job, when there's a leaf and the skeleton has an Edge skeleton; without one
     // the skeleton keeps what it had

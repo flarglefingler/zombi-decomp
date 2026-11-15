@@ -21,10 +21,14 @@ namespace {
 
 u32 vertexSize(fire::VertexFormat f) {  // 0x4BF970
     switch (f) {
-        case fire::VertexFormat::XY: return 8;
-        case fire::VertexFormat::XYUV: return 16;
-        case fire::VertexFormat::XYColor: return 12;
-        case fire::VertexFormat::XYUVColor: return 20;
+        case fire::VertexFormat::XY:
+            return 8;
+        case fire::VertexFormat::XYUV:
+            return 16;
+        case fire::VertexFormat::XYColor:
+            return 12;
+        case fire::VertexFormat::XYUVColor:
+            return 20;
     }
     return 8;
 }
@@ -64,8 +68,10 @@ FirePass::FirePass(id<MTLDevice> device, id<MTLLibrary> library, std::function<i
         stencilStates_[i] = [device_ newDepthStencilStateWithDescriptor:d];
     }
     // the default texture a draw without a bitmap samples (0x4BF700: DAT_00d93cb0 + 0x5C) [I: white]
-    MTLTextureDescriptor* td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:1 height:1
-                                                                             mipmapped:NO];
+    MTLTextureDescriptor* td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
+                                                                                  width:1
+                                                                                 height:1
+                                                                              mipmapped:NO];
     white_ = [device_ newTextureWithDescriptor:td];
     const u8 px[4] = {255, 255, 255, 255};
     [white_ replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:px bytesPerRow:4];
@@ -139,7 +145,8 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
     [cv setConstantValue:&multiply type:MTLDataTypeBool atIndex:4];
     [cv setConstantValue:&bc4 type:MTLDataTypeBool atIndex:5];
     NSError* error = nil;
-    id<MTLFunction> vs = [library_ newFunctionWithName:uvGen ? @"VS_FireBasicTexUVGen" : @"VS_FireBasicTex" constantValues:cv
+    id<MTLFunction> vs = [library_ newFunctionWithName:uvGen ? @"VS_FireBasicTexUVGen" : @"VS_FireBasicTex"
+                                        constantValues:cv
                                                  error:&error];
     id<MTLFunction> fs = vs ? [library_ newFunctionWithName:@"PS_FireBasicTex" constantValues:cv error:&error] : nil;
     if (!vs || !fs) {
@@ -250,8 +257,10 @@ void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32
     // (the whole target here, the viewport's size) is stretched over (flush)
     // (ZD_FIRE_DISPLAY_RATIO=0, diagnostic: the display at the target's size, the engine's old layout)
     static const char* overrideRatio = std::getenv("ZD_FIRE_DISPLAY_RATIO");
-    fire::zd_FireDisplaySize(overrideRatio ? u32(std::atoi(overrideRatio)) : ratio, w, h, w, h, displayWidth_, displayHeight_);
-    if (std::getenv("ZD_LOG_FIRE_DISPLAY")) LOG_INFO("fire display ratio %u: %ux%u over target %ux%u", ratio, displayWidth_, displayHeight_, w, h);
+    fire::zd_FireDisplaySize(overrideRatio ? u32(std::atoi(overrideRatio)) : ratio, w, h, w, h, displayWidth_,
+                             displayHeight_);
+    if (std::getenv("ZD_LOG_FIRE_DISPLAY"))
+        LOG_INFO("fire display ratio %u: %ux%u over target %ux%u", ratio, displayWidth_, displayHeight_, w, h);
     // The view's rectangle in pixels (0x48CDA0: each edge size x r + 0.5 rounded to the nearest, ties to
     // even, as the x87 store does: 0 for 0, kept in the target)
     auto edge = [](f32 r, u32 size) { return u32(std::clamp(std::lrint(f64(size) * r + 0.5), 0l, long(size))); };
@@ -271,8 +280,10 @@ void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32
     }
     smoothAll_ = (player.flags() & 4) != 0;
     if (!stencil_ || stencil_.width != w || stencil_.height != h) {
-        MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatStencil8 width:w
-                                                                                    height:h mipmapped:NO];
+        MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatStencil8
+                                                                                     width:w
+                                                                                    height:h
+                                                                                 mipmapped:NO];
         d.usage = MTLTextureUsageRenderTarget;
         d.storageMode = MTLStorageModePrivate;
         stencil_ = [device_ newTextureWithDescriptor:d];
@@ -433,15 +444,16 @@ void Renderer::Impl::encodeFire(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
                                 const std::vector<fire::Player*>& players, const f32 rect[4], const f32* clip) {
     FirePass& fire = fireDevice();
     for (fire::Player* p : players)
-        fire.encode(cb, output.colorAttachments[0].texture, w, h, k3d::renderGlobals().ratio, *p, rect, clip, shFrameStamp);
+        fire.encode(cb, output.colorAttachments[0].texture, w, h, k3d::renderGlobals().ratio, *p, rect, clip,
+                    shFrameStamp);
     fire.finish();  // (the players' displays share a pass where they can: the next pass starts after it)
 }
 
 FirePass& Renderer::Impl::fireDevice() {
     if (!firePass)
-        firePass = std::make_unique<FirePass>(device, shaderLibrary("material/G0/basic_Rendering"),
-                                              [this](u32 key) -> id<MTLTexture> { return assets ? rawTexture(key, *assets) : nil; },
-                                              frameBuffers);
+        firePass = std::make_unique<FirePass>(
+            device, shaderLibrary("material/G0/basic_Rendering"),
+            [this](u32 key) -> id<MTLTexture> { return assets ? rawTexture(key, *assets) : nil; }, frameBuffers);
     return *firePass;
 }
 

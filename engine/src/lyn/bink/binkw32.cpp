@@ -28,7 +28,10 @@ public:
                         size_t(count) * channels_ * sizeof(i16));
             copied += count;
             offset_ += count;
-            if (offset_ == chunk.samples.size() / channels_) { chunks_.pop_front(); offset_ = 0; }
+            if (offset_ == chunk.samples.size() / channels_) {
+                chunks_.pop_front();
+                offset_ = 0;
+            }
         }
         return copied;
     }
@@ -44,7 +47,10 @@ public:
             chunks_.push_back(std::move(chunk));
         }
     }
-    void finish() { std::lock_guard lock(mutex_); end_ = true; }
+    void finish() {
+        std::lock_guard lock(mutex_);
+        end_ = true;
+    }
 
 private:
     u32 rate_ = 0, channels_ = 0;
@@ -57,8 +63,10 @@ private:
 namespace {
 
 void feedAudio(Bink& bink) {
-    if (bink.audio) bink.audio->append(bink.stream->takeAudio());
-    else bink.stream->takeAudio();
+    if (bink.audio)
+        bink.audio->append(bink.stream->takeAudio());
+    else
+        bink.stream->takeAudio();
 }
 
 // No frame after the current one: the decoder reached the end and every frame was shown
@@ -79,15 +87,18 @@ std::unique_ptr<Bink> BinkOpen(const big::Library& library, u32 key, snd::Mixer*
     bink->Height = bink->stream->height();
     bink->mixer = mixer;
     if (mixer && bink->stream->audioChannels()) {
-        bink->audio = std::make_shared<Bink::AudioSource>(bink->stream->audioSampleRate(),
-                                                          bink->stream->audioChannels());
+        bink->audio =
+            std::make_shared<Bink::AudioSource>(bink->stream->audioSampleRate(), bink->stream->audioChannels());
         bink->voice = mixer->play(bink->audio, 1.0f, 1.0f);
     }
     return bink;
 }
 
 void BinkClose(Bink& bink) {
-    if (bink.voice) { bink.mixer->stop(bink.voice); bink.voice = 0; }
+    if (bink.voice) {
+        bink.mixer->stop(bink.voice);
+        bink.voice = 0;
+    }
     bink.audio.reset();
     bink.stream.reset();
     bink.decoded.clear();

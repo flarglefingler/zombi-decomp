@@ -21,7 +21,8 @@ void notImplemented(const char* call, u64 key) {
 }  // namespace
 
 LightModifier::LightModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Light> light)
-    : obj::Modifier(kComponentLight, fileKey, objectKey), file_(std::move(light)), current_(std::make_shared<Light>(*file_)) {
+    : obj::Modifier(kComponentLight, fileKey, objectKey), file_(std::move(light)),
+      current_(std::make_shared<Light>(*file_)) {
     flags_ = file_->flags;
     multiplier_ = file_->multiplier;
     // 0x7592F0 -> 0x63EBC0 (vt+0x1C, the object's init 0x632250): the render flag (+0xC & 8) the
@@ -33,7 +34,8 @@ LightModifier::LightModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const L
 std::unique_ptr<LightModifier> LightModifier::load(const big::Library& library, u32 ligKey, u32 objectKey) {
     auto bytes = library.read(ligKey);
     if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", ligKey));
-    return std::make_unique<LightModifier>(ligKey, objectKey, std::make_shared<const Light>(parseLight(res::Resource(std::move(*bytes)))));
+    return std::make_unique<LightModifier>(ligKey, objectKey,
+                                           std::make_shared<const Light>(parseLight(res::Resource(std::move(*bytes)))));
 }
 
 std::unique_ptr<obj::Modifier> LightModifier::copy() const {
@@ -182,14 +184,25 @@ void LightModifier::zd_Setf(u64 key, f32 value) {
     if ((type == LightType::Omni && (key == 100 || key == 101)) ||
         (type == LightType::Spot && (key == 102 || key == 103)) ||
         (type == LightType::Direct && (key == 150 || key == 151))) {
-        if (key == 100 || key == 102 || key == 150) current_->nearRadius = value;
-        else current_->farRadius = value;
+        if (key == 100 || key == 102 || key == 150)
+            current_->nearRadius = value;
+        else
+            current_->farRadius = value;
         return;
     }
     if (type == LightType::Spot) {
-        if (key == 104) { current_->littleAlpha = value; return; }
-        if (key == 105) { current_->bigAlpha = value; return; }
-        if (key >= 106 && key <= 108) { current_->shaft[key - 106] = value; return; }
+        if (key == 104) {
+            current_->littleAlpha = value;
+            return;
+        }
+        if (key == 105) {
+            current_->bigAlpha = value;
+            return;
+        }
+        if (key >= 106 && key <= 108) {
+            current_->shaft[key - 106] = value;
+            return;
+        }
     }
     // [I] The key/type/offset pairs are verified at 0x7E7730 and 0x7E8750; the names of the
     // type-struct fields are inferred from the .lig loader's order (deviations.md T67).

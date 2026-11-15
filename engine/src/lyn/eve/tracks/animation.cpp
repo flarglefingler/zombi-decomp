@@ -37,7 +37,8 @@ void animationPose(const anim::TrackList& list, const skl::Skeleton& skeleton, f
     std::vector<edge::Matrix> l, o;
     edge::evaluate({}, std::span<const edge::Leaf>(&leaf, 1), *skeleton.edge(), skeleton.parents(), l, o);
     if (l.size() != skeleton.bones().size() || o.size() != l.size()) return;
-    locals.resize(l.size()); owners.resize(o.size());
+    locals.resize(l.size());
+    owners.resize(o.size());
     for (size_t j = 0; j < l.size(); ++j)
         for (int i = 0; i < 16; ++i) {
             locals[j].m[i] = l[j][size_t(i)];
@@ -55,8 +56,7 @@ void animationBlend(std::vector<core::Mat4>& locals, std::vector<core::Mat4>& ow
         const core::Mat4 rotation =
             mth::quatMatrix(mth::slerp(mth::matrixQuat(previous[j]), mth::matrixQuat(locals[j]), alpha));
         core::Mat4 blended = rotation;
-        for (int i = 0; i < 3; ++i)
-            blended.at(i,3) = previous[j].at(i,3) * (1-alpha) + locals[j].at(i,3) * alpha;
+        for (int i = 0; i < 3; ++i) blended.at(i, 3) = previous[j].at(i, 3) * (1 - alpha) + locals[j].at(i, 3) * alpha;
         locals[j] = blended;
         const i32 father = skeleton.parents()[j];
         owners[j] = father < 0 ? blended : mth::mul(blended, owners[size_t(father)]);
@@ -75,8 +75,8 @@ void animationBlend(std::vector<core::Mat4>& locals, std::vector<core::Mat4>& ow
 // the object's matrix = that move x the object's matrix (0x4B0EE0 twice, 0xB652B0 reading the object's
 // block, 0xB647E0 and 0x62F880(1, 1) setting it).
 void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, obj::GameObject& target,
-                                     const anim::TrackList& list, const edge::Skeleton& skeleton,
-                                     f32 baseTime, f32 poseTime, const core::Mat4& now) {
+                                     const anim::TrackList& list, const edge::Skeleton& skeleton, f32 baseTime,
+                                     f32 poseTime, const core::Mat4& now) {
     const bool first = !(event.transport().state(track).flags & 4);
     const f32 duration = list.duration();
     core::Mat4 held;
@@ -174,7 +174,10 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     f32 baseTime = start;
     const f32 duration = list.duration();
     if (duration > 1e-7f)
-        while (duration + 0.0001f < poseTime) { poseTime -= duration; baseTime = 0.0f; }
+        while (duration + 0.0001f < poseTime) {
+            poseTime -= duration;
+            baseTime = 0.0f;
+        }
     poseTime = std::clamp(poseTime, 0.0f, duration);
     std::vector<core::Mat4> l, o;
     animationPose(list, skel, poseTime, l, o);
@@ -187,7 +190,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         // 0x841F30 reads the prior cue's resource, start frame, duration
         // and frequency. Its advancing old pose continues across the
         // transition until 0x841C70's per-bone blend reaches one.
-        const EventCueRef& previous = ref.cues[cue-1];
+        const EventCueRef& previous = ref.cues[cue - 1];
         if (!(previous.flags & 2) && previous.payloadSize == 17) {
             const size_t q = previous.payload;
             const u32 oldKey = file.trackList.keyAt(q + 5, core::readU32(data.data() + q + 5));
@@ -205,8 +208,8 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                     const f32 oldStart = f32(core::readU16(data.data() + q + 11)) * old.frameDelay();
                     const f32 oldElapsed = f32(core::readU16(data.data() + q + 9)) * file.timeline.frameDelay;
                     std::vector<core::Mat4> oldLocals, oldOwners;
-                    animationPose(old, skel, (oldStart / oldFreq + oldElapsed + cueTime) * oldFreq,
-                                  oldLocals, oldOwners);
+                    animationPose(old, skel, (oldStart / oldFreq + oldElapsed + cueTime) * oldFreq, oldLocals,
+                                  oldOwners);
                     animationBlend(l, o, oldLocals, skel, cueTime / blendDuration);
                 }
             }
@@ -244,20 +247,20 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                             params.position = target->zd_PosGet();
                             params.owner = snd::modifierOwner(kit);
                             for (int col = 0; col < 3; ++col)
-                                params.axes[col] = {target->matrix.at(0,col), target->matrix.at(1,col),
-                                                    target->matrix.at(2,col)};
-                            instance = sound->playKitItem(kit->kit(), signal.soundId, params,
-                                                          signal.soundBank);
+                                params.axes[col] = {target->matrix.at(0, col), target->matrix.at(1, col),
+                                                    target->matrix.at(2, col)};
+                            instance = sound->playKitItem(kit->kit(), signal.soundId, params, signal.soundBank);
                             if (core::debugTraces().eve)
-                                LOG_INFO("EVE %08X animation sound track %zu item %u bank %u -> %u",
-                                         event.fileKey(), track, signal.soundId, signal.soundBank, instance);
+                                LOG_INFO("EVE %08X animation sound track %zu item %u bank %u -> %u", event.fileKey(),
+                                         track, signal.soundId, signal.soundBank, instance);
                         }
                         it = sounds_.emplace(&signal, instance).first;
                     }
                     if (end <= time) {
                         if (signal.flags & 2) sound->stop(it->second);
                         sounds_.erase(it);
-                    } else if (it->second) sound->setPosition(it->second, target->zd_PosGet());
+                    } else if (it->second)
+                        sound->setPosition(it->second, target->zd_PosGet());
                 }
             }
         for (const auto& [signal, instance] : sounds_)

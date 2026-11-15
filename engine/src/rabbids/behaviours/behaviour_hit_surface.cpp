@@ -29,7 +29,8 @@ void zd_BehaviourHitSurface::enter(bool resumed) {
         if (!enemy) return;
         playGeneric(kEnemyHitGeneric, false, false);  // 0x1000EC20
     }
-    if (enemy) enemy->effects().hitEffect(paf_.pos, paf_.dir, paf_.damage, paf_.type, paf_.weaponType, 1, kSpine, false);
+    if (enemy)
+        enemy->effects().hitEffect(paf_.pos, paf_.dir, paf_.damage, paf_.type, paf_.weaponType, 1, kSpine, false);
 }
 
 }  // namespace rabbids

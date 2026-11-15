@@ -60,7 +60,8 @@ size_t compare(const char* what, size_t line, const Tokens& expected, size_t fro
         if (expected[from + i] == "XXXXXXXX") continue;
         if (bitsOf(expected[from + i]) == got[i]) continue;
         if (bad++ < 3)
-            std::printf("  %s line %zu word %zu: engine %08X exe %s\n", what, line, i, got[i], expected[from + i].c_str());
+            std::printf("  %s line %zu word %zu: engine %08X exe %s\n", what, line, i, got[i],
+                        expected[from + i].c_str());
     }
     return bad;
 }
@@ -165,7 +166,8 @@ size_t checkCtor(const Tokens& t, size_t line) {
     // The bodies' serials are their creation order: the lower is the pair's A when both move
     std::unique_ptr<mot::Body> hit, body;
     auto makeHit = [&] {
-        hit = hitMoves ? std::unique_ptr<mot::Body>(new mot::RigidBody()) : std::make_unique<mot::Body>(mot::Body::Static);
+        hit = hitMoves ? std::unique_ptr<mot::Body>(new mot::RigidBody())
+                       : std::make_unique<mot::Body>(mot::Body::Static);
     };
     if (firstIsA) {
         body = std::make_unique<mot::RigidBody>();
@@ -255,7 +257,8 @@ size_t checkTriangle(const Tokens& t, size_t line) {
 }
 
 // The contacts after the bar (the count, then 12 words per contact) against the engine's
-size_t compareContacts(const char* what, size_t line, const Tokens& t, size_t bar, const std::vector<mot::Contact>& out) {
+size_t compareContacts(const char* what, size_t line, const Tokens& t, size_t bar,
+                       const std::vector<mot::Contact>& out) {
     const size_t count = std::strtoul(t[bar + 1].c_str(), nullptr, 10);
     if (count != out.size()) {
         std::printf("  %s line %zu: engine %zu contacts, exe %zu\n", what, line, out.size(), count);
@@ -429,9 +432,8 @@ size_t checkPass(const Tokens& t, size_t line) {
     size_t at = i + 2, bad = 0;
     for (const mot::ContactQuery& q : casts) {
         const char kind = t[at][0];
-        const char mine = q.kind == mot::ContactQuery::Kind::Sphere
-                              ? 's'
-                              : (q.kind == mot::ContactQuery::Kind::Capsule ? 'c' : 'b');
+        const char mine =
+            q.kind == mot::ContactQuery::Kind::Sphere ? 's' : (q.kind == mot::ContactQuery::Kind::Capsule ? 'c' : 'b');
         if (kind != mine) {
             std::printf("  pass line %zu: engine queued a %c, exe a %c\n", line, mine, kind);
             return 1;
@@ -515,10 +517,9 @@ int motionCcdCheck(const char* file) {
         }
         if (bad) failures++;
     }
-    std::printf(
-        "motion ccd: %zu cases (%zu rows, %zu constructors, %zu round-shape contact queries, %zu box casts and "
-        "descriptors, %zu casts against convex hulls, %zu passes over a body), %zu differ\n",
-        cases, rows, ctors, contacts, boxes, hulls, passes, failures);
+    std::printf("motion ccd: %zu cases (%zu rows, %zu constructors, %zu round-shape contact queries, %zu box casts and "
+                "descriptors, %zu casts against convex hulls, %zu passes over a body), %zu differ\n",
+                cases, rows, ctors, contacts, boxes, hulls, passes, failures);
     return failures ? 1 : 0;
 }
 
@@ -548,8 +549,8 @@ ShotResult fire(const Shot& s, bool flagged) {
     mot::Body wall(mot::Body::Static);
     std::shared_ptr<const mot::MeshData> mesh;
     if (s.meshWall) {
-        mesh = std::make_shared<mot::MeshData>(
-            std::vector<mot::Vec3>{{1, -1, -1}, {1, 1, -1}, {1, 1, 1}, {1, -1, 1}}, std::vector<u16>{0, 1, 2, 0, 2, 3});
+        mesh = std::make_shared<mot::MeshData>(std::vector<mot::Vec3>{{1, -1, -1}, {1, 1, -1}, {1, 1, 1}, {1, -1, 1}},
+                                               std::vector<u16>{0, 1, 2, 0, 2, 3});
         wall.addShape(std::make_unique<mot::ShapeMesh>(mesh), mot::Transform{});
     } else {
         wall.addShape(std::make_unique<mot::ShapeBox>(mot::Vec3{0.005f, 1, 1}), mot::Transform{});
@@ -622,7 +623,8 @@ int motionCcdWorld() {
         // box turned 30 degrees into the plane is caught by the ordinary contacts at its centre: it
         // reaches the wall, further than the flagged one's hold)
         const bool held = with.furthest < 1.0f && with.last < 1.0f;
-        const bool through = without.furthest > 1.2f || (s.kind == Shot::Box && without.furthest > with.furthest + 0.05f);
+        const bool through =
+            without.furthest > 1.2f || (s.kind == Shot::Box && without.furthest > with.furthest + 0.05f);
         std::printf("ccd %s: flagged furthest x %.3f (end %.3f) %s; not flagged furthest x %.3f %s\n", s.name,
                     with.furthest, with.last, held ? "held" : "FAIL", without.furthest, through ? "through" : "FAIL");
         if (!held || !through) failures++;

@@ -18,7 +18,11 @@ namespace {
 u32 nextChar(const std::string& s, size_t& i) {
     const auto* b = reinterpret_cast<const unsigned char*>(s.data());
     const unsigned char c = b[i];
-    const size_t n = c < 0x80 ? 1 : (c >= 0xC2 && c <= 0xDF) ? 2 : (c >= 0xE0 && c <= 0xEF) ? 3 : (c >= 0xF0 && c <= 0xF4) ? 4 : 0;
+    const size_t n = c < 0x80                   ? 1
+                     : (c >= 0xC2 && c <= 0xDF) ? 2
+                     : (c >= 0xE0 && c <= 0xEF) ? 3
+                     : (c >= 0xF0 && c <= 0xF4) ? 4
+                                                : 0;
     bool valid = n != 0 && i + n <= s.size();
     for (size_t k = 1; valid && k < n; k++) valid = (b[i + k] & 0xC0) == 0x80;
     if (!valid) {
@@ -36,9 +40,9 @@ std::vector<u32> atlasChars() {
     std::vector<u32> out;
     for (u32 c = 32; c < 127; c++) out.push_back(c);
     for (u32 c = 160; c < 256; c++) out.push_back(c);
-    for (u32 c : {0x2192u, 0x2190u, 0x2191u, 0x2193u, 0x2212u, 0x2026u, 0x2264u, 0x2265u, 0x2260u, 0x2248u, 0x221Au, 0x221Eu,
-                  0x2013u, 0x2014u, 0x2018u, 0x2019u, 0x201Cu, 0x201Du, 0x2022u, 0x03B1u, 0x03B2u, 0x03B8u, 0x03C0u, 0x0394u,
-                  0x2080u, 0x2081u, 0x2082u, 0x00B2u, 0x2070u, 0x25B2u, 0x25BCu, 0x2588u})
+    for (u32 c : {0x2192u, 0x2190u, 0x2191u, 0x2193u, 0x2212u, 0x2026u, 0x2264u, 0x2265u, 0x2260u, 0x2248u, 0x221Au,
+                  0x221Eu, 0x2013u, 0x2014u, 0x2018u, 0x2019u, 0x201Cu, 0x201Du, 0x2022u, 0x03B1u, 0x03B2u, 0x03B8u,
+                  0x03C0u, 0x0394u, 0x2080u, 0x2081u, 0x2082u, 0x00B2u, 0x2070u, 0x25B2u, 0x25BCu, 0x2588u})
         out.push_back(c);
     return out;
 }
@@ -198,7 +202,9 @@ void TextRenderer::Impl::buildAtlas() {
         CTFontDrawGlyphs(ct, &p.glyph, &at, 1, ctx);
     }
     CGContextRelease(ctx);
-    MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR8Unorm width:w height:h
+    MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR8Unorm
+                                                                                 width:w
+                                                                                height:h
                                                                              mipmapped:NO];
     d.usage = MTLTextureUsageShaderRead;
     atlas = [device newTextureWithDescriptor:d];
@@ -255,7 +261,8 @@ void TextRenderer::draw(void* commandBuffer, void* texture) {
     enc.label = @"overlay text";
     [enc setRenderPipelineState:m.pipeline];
     // A buffer of its own per frame: offscreen sequences commit frames back to back without waiting
-    id<MTLBuffer> vb = [m.device newBufferWithBytes:m.vertices.data() length:m.vertices.size() * sizeof(Vertex)
+    id<MTLBuffer> vb = [m.device newBufferWithBytes:m.vertices.data()
+                                             length:m.vertices.size() * sizeof(Vertex)
                                             options:MTLResourceStorageModeShared];
     const f32 size[2] = {f32(m.width), f32(m.height)};
     [enc setVertexBuffer:vb offset:0 atIndex:0];

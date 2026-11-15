@@ -68,7 +68,11 @@ public:
     // TrigTest_Destroy / TrigTest_NotDestroy (0x101433C0 / 0x101433D0)
     bool destroyed() const { return destroyed_; }
     // TrigTest_Paf (0x101433E0): hit since the last test (+0x6B4), cleared
-    bool takePaf() { const bool p = paffed_; paffed_ = false; return p; }
+    bool takePaf() {
+        const bool p = paffed_;
+        paffed_ = false;
+        return p;
+    }
     // TrigTest_PafThreshold (0x10143400): the health below m_Threshold percent of the total (at or
     // above it with m_InvertResult)
     bool threshold(f32 percent, bool invert) const;

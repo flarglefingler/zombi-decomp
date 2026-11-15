@@ -4,7 +4,9 @@
 
 #include "eve/tracks/track.h"
 
-namespace obj { class GameObject; }
+namespace obj {
+class GameObject;
+}
 
 // Type 23, a nested CINA (0x83AF50): the cue's CINA list bound to a child event runner, seeked to
 // its start frame and advanced at the cue's rate; its position, quaternion and scale tracks (2, 3,

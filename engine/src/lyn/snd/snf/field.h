@@ -73,8 +73,8 @@ struct SoundField {
         mutable u32 recordCursor = 0;
     };
     struct Area {
-        u32 uid = 0;              // = the item index in the layer's bank
-        std::string name;         // "Hall", "Toilets"...
+        u32 uid = 0;  // = the item index in the layer's bank
+        std::string name;  // "Hall", "Toilets"...
     };
     struct Layer {
         std::vector<Bind> binds;
@@ -82,16 +82,16 @@ struct SoundField {
         std::vector<u32> sortedBinds;  // m_sortedBindIndex: the order binds are tested in
     };
 
-    u32 dataVersion = 0;          // "version" (3)
+    u32 dataVersion = 0;  // "version" (3)
     u32 linkNewBinds = 0;
     Layer layers[2];
-    u32 meshKey = 0;              // the area mesh (.geo)
+    u32 meshKey = 0;  // the area mesh (.geo)
     f32 matrix[16] = {};
     core::Vec3 offset;
-    u32 banks[2] = {};            // [0] ambience bank (.snk of sets), [1] mix bank (.snk of .smx)
-    f32 activatorZ = 0;           // +0xA3 (not identified)
-    u32 flags = 0;                // m_snfFlags: bit 1 stops the ambience outside every area
-    f32 rayDepth = 0;             // +0xA4: the area ray goes down (0, 0, -depth) from the listener
+    u32 banks[2] = {};  // [0] ambience bank (.snk of sets), [1] mix bank (.snk of .smx)
+    f32 activatorZ = 0;  // +0xA3 (not identified)
+    u32 flags = 0;  // m_snfFlags: bit 1 stops the ambience outside every area
+    f32 rayDepth = 0;  // +0xA4: the area ray goes down (0, 0, -depth) from the listener
 
     const Bind* shapeOf(u32 layer, const Bind& b) const;  // the bind's own shape or the shared one
 };

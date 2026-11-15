@@ -439,13 +439,15 @@ void Steering::measure(f32 dt) {
         // before (+0x200), not the DYN's
 #pragma clang fp contract(off)
         const f32 horizontal = std::sqrt(v.z * v.z + (v.x * v.x + v.y * v.y));
-        const bool calm = !(0.0001f < std::fabs(push_.x) || 0.0001f < std::fabs(push_.y) || 0.0001f < std::fabs(push_.z)) &&
-                          std::fabs(horizontal - speed_) <= 0.05f;
+        const bool calm =
+            !(0.0001f < std::fabs(push_.x) || 0.0001f < std::fabs(push_.y) || 0.0001f < std::fabs(push_.z)) &&
+            std::fabs(horizontal - speed_) <= 0.05f;
         const bool wall = dynOn && g_AIFunctionTable->DYN_HasWallReport(dyn_) != 0;
         if (!calm || wall) {
             disturbance_ = 0.5f;
         } else {
-            if (rootMotionBit16_) v = {dir_.x * speedBeforeRootMotion_, dir_.y * speedBeforeRootMotion_, dir_.z * speedBeforeRootMotion_};
+            if (rootMotionBit16_)
+                v = {dir_.x * speedBeforeRootMotion_, dir_.y * speedBeforeRootMotion_, dir_.z * speedBeforeRootMotion_};
             const f32 t = disturbance_ - dt;
             disturbance_ = -t < 0.0f ? t : 0.0f;
         }
@@ -697,7 +699,8 @@ void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bi
     } else {
         // The up slerped toward the target's at 0.5 rad/s
         const core::Vec3 upT = target.up;
-        const f32 lengths = (upT.y * upT.y + upT.x * upT.x + upT.z * upT.z) * (up0.y * up0.y + up0.x * up0.x + up0.z * up0.z);
+        const f32 lengths =
+            (upT.y * upT.y + upT.x * upT.x + upT.z * upT.z) * (up0.y * up0.y + up0.x * up0.x + up0.z * up0.z);
         f32 a;
         if (-lengths < 0.0f) {
             const f32 c = (upT.y * up0.y + upT.x * up0.x + upT.z * up0.z) / std::sqrt(lengths);

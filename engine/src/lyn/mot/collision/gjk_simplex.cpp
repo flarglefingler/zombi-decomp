@@ -192,9 +192,12 @@ void solve4(Simplex& s) {
 }  // namespace
 
 void solve(Simplex& s) {
-    if (s.count == 2) solve2(s);
-    else if (s.count == 3) solve3(s);
-    else if (s.count == 4) solve4(s);
+    if (s.count == 2)
+        solve2(s);
+    else if (s.count == 3)
+        solve3(s);
+    else if (s.count == 4)
+        solve4(s);
 }
 
 }  // namespace mot::gjk

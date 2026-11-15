@@ -35,8 +35,7 @@ i32 switchPlayerFlashLightMode(ai::Model*, const reflx::zd_MethodParams* p) {
     PlayerManager* pm = PlayerManager::instance();
     zd_Player* first = nullptr;
     for (u32 slot = 0; pm && slot < 4 && !first; ++slot)
-        if (zd_Player* player = pm->player(slot); player && player->state == 0 && player->actor)
-            first = player;
+        if (zd_Player* player = pm->player(slot); player && player->state == 0 && player->actor) first = player;
     if (!first) return 0;
     first->actor->switchFlashLightMode(type);
     return 1;
@@ -121,8 +120,8 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::zd_MethodParams* params) {
         command.sight.object(targeter);
         const core::Vec3 direction = targeter->zd_PosGet() - actor->eye();
         const core::Vec3 sight = actor->object->zd_SightGet();
-        const bool nonzero = std::fabs(direction.x) > 1e-7f || std::fabs(direction.y) > 1e-7f ||
-                             std::fabs(direction.z) > 1e-7f;
+        const bool nonzero =
+            std::fabs(direction.x) > 1e-7f || std::fabs(direction.y) > 1e-7f || std::fabs(direction.z) > 1e-7f;
         if (!onlyInFront || (nonzero && core::dot(sight, direction) > 0.0f)) {
             command.look.direction(vecSlerp(actor->puppet()->look(), direction, 0.1f, true));  // 0x103006B0
         }
@@ -150,8 +149,10 @@ i32 forcePlayerDyn(ai::Model*, const reflx::zd_MethodParams* p) {
     HumanPuppet* puppet = actor ? actor->puppet() : nullptr;
     // (vt+0x94(0), 0x10072400: kind 0 is the puppet itself)
     if (!puppet || puppet->puppetOfKind(0) != puppet) return 0;
-    if (forceTo != 0) puppet->steeringControlSet(0, 1);
-    else puppet->steeringControlSet(1, 0);
+    if (forceTo != 0)
+        puppet->steeringControlSet(0, 1);
+    else
+        puppet->steeringControlSet(1, 0);
     return 1;
 }
 

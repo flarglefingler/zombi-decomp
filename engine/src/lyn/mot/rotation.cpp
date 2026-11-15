@@ -15,7 +15,9 @@ Matrix3 axisAngle(Vec3 axis, f32 angle) {
     const f32 wz = w * z2, wy = w * y2, wx = w * x2;
     const f32 yy = y2 * qy, xx = x2 * qx, zz = qz * z2;
     const f32 yz = z2 * qy, xy = y2 * qx, xz = z2 * qx;
-    return {{{1.0f - (zz + yy), xy + wz, xz - wy}, {xy - wz, 1.0f - (zz + xx), yz + wx}, {xz + wy, yz - wx, 1.0f - (yy + xx)}}};
+    return {{{1.0f - (zz + yy), xy + wz, xz - wy},
+             {xy - wz, 1.0f - (zz + xx), yz + wx},
+             {xz + wy, yz - wx, 1.0f - (yy + xx)}}};
 }
 
 Matrix3 product(const Matrix3& l, const Matrix3& r) {
@@ -70,10 +72,18 @@ Quaternion quaternionOf(const Matrix3& m) {
     const f32 k = 0.25f / s;
     Quaternion q;
     switch (pick) {
-        case 0: q = {(m12 - m21) * k, (m20 - m02) * k, (m01 - m10) * k, s}; break;
-        case 1: q = {s, (m10 + m01) * k, (m20 + m02) * k, (m12 - m21) * k}; break;
-        case 2: q = {(m10 + m01) * k, s, (m21 + m12) * k, (m20 - m02) * k}; break;
-        default: q = {(m20 + m02) * k, (m21 + m12) * k, s, (m01 - m10) * k}; break;
+        case 0:
+            q = {(m12 - m21) * k, (m20 - m02) * k, (m01 - m10) * k, s};
+            break;
+        case 1:
+            q = {s, (m10 + m01) * k, (m20 + m02) * k, (m12 - m21) * k};
+            break;
+        case 2:
+            q = {(m10 + m01) * k, s, (m21 + m12) * k, (m20 - m02) * k};
+            break;
+        default:
+            q = {(m20 + m02) * k, (m21 + m12) * k, s, (m01 - m10) * k};
+            break;
     }
     return q;
 }

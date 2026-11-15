@@ -88,8 +88,8 @@ void Weapon_Entity_HandToHand::animalHit(zd_OBJ* animal, const physics::zd_CastH
     const core::Vec3 reversed{-hit.normal.x, -hit.normal.y, -hit.normal.z};
     zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(animal, 0);
     const f32 kAnimalDamage = 100.0f;  // 0x42C80000
-    zd_PafSend(target, 0, reversed, kAnimalDamage, attackPrimary_.physicsImpulse, this, hit.position, weaponType_, 0,
-               0, zd_PafBodyPart{}, nullptr);
+    zd_PafSend(target, 0, reversed, kAnimalDamage, attackPrimary_.physicsImpulse, this, hit.position, weaponType_, 0, 0,
+               zd_PafBodyPart{}, nullptr);
 }
 
 bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
@@ -232,13 +232,15 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
     ai.ZDE_GetMin(zone_, &lo);
     ai.ZDE_GetMax(zone_, &hi);
     const core::Vec3 mid{(lo.x + hi.x) * 0.5f, (lo.y + hi.y) * 0.5f, (lo.z + hi.z) * 0.5f};
-    const f32 halfDepth = std::fabs(hi.y - mid.y), radius = std::fabs(hi.z - mid.z), halfWidth = std::fabs(hi.x - mid.x);
+    const f32 halfDepth = std::fabs(hi.y - mid.y), radius = std::fabs(hi.z - mid.z),
+              halfWidth = std::fabs(hi.x - mid.x);
     const core::Vec3 local{mid.x + lp.x, (mid.y - halfDepth) + lp.y, mid.z + lp.z};
     core::Mat4 m;
     object->zd_MatrixGetM44(&m);
     core::Vec3 x = row(m, 0), y = row(m, 1), z = row(m, 2);
     const core::Vec3 t = row(m, 3);
-    const core::Vec3 start{y.x * local.y + x.x * local.x + z.x * local.z + t.x, y.y * local.y + x.y * local.x + z.y * local.z + t.y,
+    const core::Vec3 start{y.x * local.y + x.x * local.x + z.x * local.z + t.x,
+                           y.y * local.y + x.y * local.x + z.y * local.z + t.y,
                            y.z * local.y + x.z * local.x + z.z * local.z + t.z};
     // Turned by 90° about Y (X and Z in double, as cos / sin of π/2 rounded to floats), then
     // pitched by the holder's view pitch clamped to ±0.4 about the new X (its puppet's kind 0's

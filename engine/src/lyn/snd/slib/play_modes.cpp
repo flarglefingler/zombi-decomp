@@ -469,9 +469,12 @@ void System::chainStop(SetPlay& sp) {
     sp.seqStopping = true;
     const i32 now = sp.chain->playingSlot();
     if (now != -1) {
-        if (s.loopCount == 0) sp.seqState = 3;
-        else if (u32(now) < s.loopBegin) sp.seqState = 1;
-        else sp.seqState = s.loopEnd < u32(now) ? 3 : 2;
+        if (s.loopCount == 0)
+            sp.seqState = 3;
+        else if (u32(now) < s.loopBegin)
+            sp.seqState = 1;
+        else
+            sp.seqState = s.loopEnd < u32(now) ? 3 : 2;
     }
     std::deque<u32> tail;
     auto range = [&](u32 from, u32 to) {
@@ -515,8 +518,10 @@ void System::chainStop(SetPlay& sp) {
             drawn(s.loopEnd + 1, s.fileCount, true);
         }
     }
-    if (flags & 8) sp.chain->cut();
-    else sp.chain->flush();
+    if (flags & 8)
+        sp.chain->cut();
+    else
+        sp.chain->flush();
     sp.plan.queue = std::move(tail);
     sp.plan.refill = nullptr;
     chainFeed(sp);

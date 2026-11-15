@@ -41,10 +41,13 @@ void installStringClass(Runtime& rt, Object* global) {
     Runtime::Classes& c = rt.classes();
     Object* proto = rt.heap().make<PrimitiveObject>(Object::Class::String, Value(""), Value(c.objectProto));
     c.stringProto = proto;
-    NativeFunction* ctor = rt.makeNative(
-        [](Runtime& rt, const Value&, Args args) -> Value { return Value(args.empty() ? std::string() : rt.toString(args[0])); },
-        [](Runtime& rt, const Value&, Args args) -> Value { return Value(rt.toObject(Value(args.empty() ? std::string() : rt.toString(args[0])))); },
-        proto);
+    NativeFunction* ctor =
+        rt.makeNative([](Runtime& rt, const Value&,
+                         Args args) -> Value { return Value(args.empty() ? std::string() : rt.toString(args[0])); },
+                      [](Runtime& rt, const Value&, Args args) -> Value {
+                          return Value(rt.toObject(Value(args.empty() ? std::string() : rt.toString(args[0]))));
+                      },
+                      proto);
     c.string = ctor;
     global->define("String", Value(static_cast<Object*>(ctor)), kDontEnum);
 
@@ -105,7 +108,8 @@ void installStringClass(Runtime& rt, Object* global) {
         if (args.empty()) return Value();
         const std::u16string s = self(rt, thisVal);
         const size_t a = wrapIndex(rt.toInt32(args[0]), s.size());
-        const size_t b = args.size() > 1 && !args[1].isUndefined() ? wrapIndex(rt.toInt32(args[1]), s.size()) : s.size();
+        const size_t b =
+            args.size() > 1 && !args[1].isUndefined() ? wrapIndex(rt.toInt32(args[1]), s.size()) : s.size();
         return Value(a < b ? toUtf8(s.substr(a, b - a)) : std::string());
     });
     rt.defineMethod(proto, "substring", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
@@ -134,7 +138,8 @@ void installStringClass(Runtime& rt, Object* global) {
         } else {
             const std::u16string d = toUtf16(rt.toString(args[0]));
             if (d.empty()) {
-                for (size_t i = 0; i < s.size() && parts.size() < limit; i++) parts.emplace_back(toUtf8(s.substr(i, 1)));
+                for (size_t i = 0; i < s.size() && parts.size() < limit; i++)
+                    parts.emplace_back(toUtf8(s.substr(i, 1)));
             } else {
                 size_t start = 0;
                 while (parts.size() < limit) {

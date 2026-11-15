@@ -158,8 +158,7 @@ void zd_MatAnimScrRegister(scr::Registry& r) {
         if (!handle) return scr::NativeResult{};  // 0x7D6C20 returns without an instance
         const auto instance = env->anim(handle);
         if (!instance) return scr::NativeResult::stop("SCR material animation handle is unresolved");
-        MATANIM_SetFloat4(reinterpret_cast<i64>(instance.get()), level, param, value[0], value[1], value[2],
-                          value[3]);
+        MATANIM_SetFloat4(reinterpret_cast<i64>(instance.get()), level, param, value[0], value[1], value[2], value[3]);
         return scr::NativeResult{};
     });
 }

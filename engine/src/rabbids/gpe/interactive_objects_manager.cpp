@@ -130,7 +130,8 @@ void InteractiveObjectsManager::update(f32) {
                 // Custom bit 2 with a rabbids::ScannerPickable not analysed (0x1001B0F0, 0x101E0570):
                 // skipped (one without stays a candidate)
                 if (t->object && (g_AIFunctionTable->OBJ_CustomBitsGet(t->object) & 2))
-                    if (const ScannerPickable* s = instanceOf<ScannerPickable>(t->object); s && !s->analysed()) continue;
+                    if (const ScannerPickable* s = instanceOf<ScannerPickable>(t->object); s && !s->analysed())
+                        continue;
                 const f32 r = t->range();
                 const core::Vec3 T = t->point();
                 const bool force = t->forced();
@@ -229,7 +230,8 @@ void InteractiveObjectsManager::update(f32) {
                     bool same = true;
                     for (InteractiveTemplate* u : e.templates) {
                         const core::Vec3 Tt = t->point(), Tu = u->point();
-                        if (std::fabs(Tu.x - Tt.x) > 0.01f || std::fabs(Tu.y - Tt.y) > 0.01f || std::fabs(Tu.z - Tt.z) > 0.01f)
+                        if (std::fabs(Tu.x - Tt.x) > 0.01f || std::fabs(Tu.y - Tt.y) > 0.01f ||
+                            std::fabs(Tu.z - Tt.z) > 0.01f)
                             same = false;
                     }
                     if (same) {

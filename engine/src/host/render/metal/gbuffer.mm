@@ -42,7 +42,8 @@ void Renderer::Impl::drawItems(id<MTLRenderCommandEncoder> enc, const std::vecto
     }
 }
 
-void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats, bool bindTextures) {
+void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats,
+                              bool bindTextures) {
     setCull(enc, d);
     {
         EncoderState& state = EncoderState::of(enc);
@@ -64,8 +65,7 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
                 u.features[3] = m.selfIllumOpacityMask;
                 std::copy(m.selfIllumMaskColor, m.selfIllumMaskColor + 4, u.decalDiffuse);
             }
-            if (m.vertexTransparency)
-                std::copy(m.vertexSelfIllum, m.vertexSelfIllum + 3, u.decalDiffuse);
+            if (m.vertexTransparency) std::copy(m.vertexSelfIllum, m.vertexSelfIllum + 3, u.decalDiffuse);
             if (m.basicOpaque) {
                 k3d::uvMatrix(m.basicUv, globalTime, &u.materialUv[0][0]);
                 if (m.basicUv.planarWorld()) k3d::planarWorldGizmo(u.model, &u.materialUv[0][0]);
@@ -106,7 +106,8 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
             } else {
                 state.fragmentSampler(sampler, 0);
             }
-            state.fragmentTexture(m.selfIllum ? (m.selfIllumMaskTexture ? m.selfIllumMaskTexture : white) : d.lightmap, 1);
+            state.fragmentTexture(m.selfIllum ? (m.selfIllumMaskTexture ? m.selfIllumMaskTexture : white) : d.lightmap,
+                                  1);
             state.fragmentTexture(d.material->uv1Params ? d.material->uv1Params : white, 2);
             state.fragmentTexture(d.material->rgbao ? d.material->rgbao : white, 3);
             state.fragmentTexture(d.material->normalMap ? d.material->normalMap : white, 4);

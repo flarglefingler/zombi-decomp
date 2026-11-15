@@ -196,10 +196,14 @@ u32 polytopeContacts(Contact* out, u32 max, const Frame& fa, const Polytope& a, 
                      const SatResult& axis, bool reduce) {
     // 0x893B30
     switch (axis.type) {
-        case 0: return faceContacts(out, max, fa, a, fb, b, u32(axis.a), reduce, false);
-        case 1: return faceContacts(out, max, fb, b, fa, a, u32(axis.b), reduce, true);
-        case 2: return edgeContact(out, max, fa, a, fb, b, axis);
-        default: return 0;
+        case 0:
+            return faceContacts(out, max, fa, a, fb, b, u32(axis.a), reduce, false);
+        case 1:
+            return faceContacts(out, max, fb, b, fa, a, u32(axis.b), reduce, true);
+        case 2:
+            return edgeContact(out, max, fa, a, fb, b, axis);
+        default:
+            return 0;
     }
 }
 

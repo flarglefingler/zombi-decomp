@@ -96,8 +96,10 @@ void Mixer::submit(const MixerCommand& command, std::span<const f32> matrix) {
         return;
     }
     std::lock_guard<std::mutex> lock(mutex_);
-    if (command.kind == MixerCommand::Kind::Matrix) queued_.addMatrix(command, matrix);
-    else queued_.add(command);
+    if (command.kind == MixerCommand::Kind::Matrix)
+        queued_.addMatrix(command, matrix);
+    else
+        queued_.add(command);
 }
 
 // What each setter does to its voice
@@ -121,16 +123,26 @@ void Mixer::apply(const MixerCommand& command, std::span<const f32> matrix) {
             if (!v->stopping && matrix.size() == v->target.size())
                 std::copy(matrix.begin(), matrix.end(), v->target.begin());
             break;
-        case MixerCommand::Kind::Pitch: v->applyPitch(command.a, outputRate_); break;
+        case MixerCommand::Kind::Pitch:
+            v->applyPitch(command.a, outputRate_);
+            break;
         case MixerCommand::Kind::Filter:
             v->lowpassHz = command.a;
             v->highpassHz = command.b;
             v->oneOverQ = command.c;
             break;
-        case MixerCommand::Kind::ReverbSend: v->reverbSend = command.a; break;
-        case MixerCommand::Kind::EchoSend: v->echoSend = command.a; break;
-        case MixerCommand::Kind::Stop: v->stopping = true; break;
-        case MixerCommand::Kind::Pause: v->paused = command.flag; break;
+        case MixerCommand::Kind::ReverbSend:
+            v->reverbSend = command.a;
+            break;
+        case MixerCommand::Kind::EchoSend:
+            v->echoSend = command.a;
+            break;
+        case MixerCommand::Kind::Stop:
+            v->stopping = true;
+            break;
+        case MixerCommand::Kind::Pause:
+            v->paused = command.flag;
+            break;
     }
 }
 
@@ -278,9 +290,10 @@ void Mixer::takeQueued(MixerStats::Clock::duration& lockWait) {
     if (reverbChanged) reverb_.set(reverb);
     if (echoChanged) echo_.set(echo);
     for (const MixerCommand& command : batch_.commands) {
-        const std::span<const f32> matrix = command.kind == MixerCommand::Kind::Matrix
-            ? std::span<const f32>(batch_.matrices.data() + command.matrixAt, command.matrixCount)
-            : std::span<const f32>();
+        const std::span<const f32> matrix =
+            command.kind == MixerCommand::Kind::Matrix
+                ? std::span<const f32>(batch_.matrices.data() + command.matrixAt, command.matrixCount)
+                : std::span<const f32>();
         apply(command, matrix);
     }
     batch_.clear();
@@ -317,16 +330,18 @@ void Mixer::render(f32* out, u32 frames) {
     if (echoSends_.size() < size_t(frames) * 2) echoSends_.resize(size_t(frames) * 2);
     std::fill_n(reverbSends_.begin(), size_t(frames) * 2, 0.0f);
     std::fill_n(echoSends_.begin(), size_t(frames) * 2, 0.0f);
-    MixerBlock block{out, reverbSends_.data(), echoSends_.data(), frames, outputRate_,
-                     1.0f / (kStopSeconds * outputRate_)};
+    MixerBlock block{out,    reverbSends_.data(), echoSends_.data(),
+                     frames, outputRate_,         1.0f / (kStopSeconds * outputRate_)};
     for (auto& vp : voices_) vp->render(block);
     // Finished voices are dropped here; the game thread sees them as not playing. On the audio thread they are
     // handed over to be freed there (a free can take the allocator's lock).
     size_t kept = 0;
     for (size_t i = 0; i < voices_.size(); i++) {
         if (voices_[i]->done) {
-            if (onAudio) retiring_.push_back(std::move(voices_[i]));
-            else voices_[i].reset();
+            if (onAudio)
+                retiring_.push_back(std::move(voices_[i]));
+            else
+                voices_[i].reset();
         } else {
             if (kept != i) voices_[kept] = std::move(voices_[i]);
             kept++;

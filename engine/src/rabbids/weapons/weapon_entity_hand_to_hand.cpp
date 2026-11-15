@@ -103,7 +103,8 @@ i32 Weapon_Entity_HandToHand::shootAction(i32 index) {
     if (!((human ? human->pitch() : 0.0f) < -0.5f)) return kStrike;
     ai.SCR_AddFilter(0x10000, 0x13, 0, 0, 0);
     ai.SCR_AddFilter(0x90001, 0xD, 0, 0, 0);
-    ai.SCR_AddFilter(0xA0000, i64(reinterpret_cast<intptr_t>(object)), i64(reinterpret_cast<intptr_t>(p->object)), 0, 0);
+    ai.SCR_AddFilter(0xA0000, i64(reinterpret_cast<intptr_t>(object)), i64(reinterpret_cast<intptr_t>(p->object)), 0,
+                     0);
     zd_OBJ* found[5] = {};
     const i64 n = zone_ ? ai.ZDE_OverlapSnPBvBvGetAllObj(zone_, found, 5) : 0;
     for (i64 i = 0; i < n; i++) {
@@ -194,8 +195,8 @@ bool Weapon_Entity_HandToHand::pafSend(const zd_WeaponPafRecord& record) {
     // 0x10010780: the projectile type, the owner's sight (its object's vt+0x2C), the damage, the
     // primary attack's impulse (+0x1E0), the owner, where, the weapon type
     const core::Vec3 dir = owner_ ? owner_->object->zd_SightGet() : core::Vec3{};
-    zd_PafSend(mdf, projectileType_, dir, damage, attackPrimary_.physicsImpulse, owner_, record.position, weaponType_, 0, 0,
-               part, nullptr);
+    zd_PafSend(mdf, projectileType_, dir, damage, attackPrimary_.physicsImpulse, owner_, record.position, weaponType_,
+               0, 0, part, nullptr);
     return true;
 }
 

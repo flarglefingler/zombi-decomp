@@ -17,8 +17,8 @@ GMatManager::GMatManager(const reflx::View& manager) {
     // m_ListPenetratingCoefByGMat (+0x30: a fixed array of 24 rabbids::GMat_Paramaters, 8 bytes
     // each: m_PenetratingCoef, m_LookThrough)
     for (size_t i = 0, n = manager.arraySize("m_ListPenetratingCoefByGMat"); i < n && i < penetratingCoef_.size(); i++)
-        penetratingCoef_[i] =
-            Tuning(manager.element("m_ListPenetratingCoefByGMat", i), "rabbids::GMat_Paramaters").f("m_PenetratingCoef");
+        penetratingCoef_[i] = Tuning(manager.element("m_ListPenetratingCoefByGMat", i), "rabbids::GMat_Paramaters")
+                                  .f("m_PenetratingCoef");
     for (size_t i = 0, n = manager.arraySize("m_ListPenetratingCoefByGMat"); i < n && i < lookThrough_.size(); i++)
         lookThrough_[i] =
             Tuning(manager.element("m_ListPenetratingCoefByGMat", i), "rabbids::GMat_Paramaters").b("m_LookThrough");
@@ -86,8 +86,7 @@ u32 GMatManager::groundRay(const core::Vec3& start, const core::Vec3& dir, zd_OB
     return material;
 }
 
-i32 GMatManager::materialRay(const core::Vec3& start, const core::Vec3& dir, zd_OBJ* ignore,
-                             zd_OBJ** hitObject) const {
+i32 GMatManager::materialRay(const core::Vec3& start, const core::Vec3& dir, zd_OBJ* ignore, zd_OBJ** hitObject) const {
     // 0x102A8CF0: the ground ray's cast (0x102A9050) with the query mask 0x801 and the hit's game
     // material (vt+0x10) instead of its sound id (vt+0xC)
     physics::Interface& physics = *g_physics_Interface;

@@ -120,7 +120,8 @@ i32 zd_BehaviourSlide::walkIn() {
     if (!arrived || !p) return kRunning;
     // The weapon: the lowering still asked for, or done, or past 0.7 of it (0x100E6DC0, 0x100E6D30,
     // 0x100E6D90 and 0x10273260)
-    if (!a.lowerPending() && !a.loweredOrNone() && !(a.lowering() && 0.7f < p->actions().nodeRatio(-1))) return kRunning;
+    if (!a.lowerPending() && !a.loweredOrNone() && !(a.lowering() && 0.7f < p->actions().nodeRatio(-1)))
+        return kRunning;
     if (!a.facing(f, 0.0174533f)) {
         // More than 1° off: the actor object's sight and banking set (vt+0x30); the puppet's +0xD4
         // too ([I] its reader isn't traced, as CrouchIn's)

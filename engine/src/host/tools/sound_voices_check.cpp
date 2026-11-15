@@ -45,7 +45,9 @@ u32 keyOf(const big::Library& lib, const std::string& name) {
 
 // The seconds of the set's first file, 0 when it plays no wave first
 float firstFileSeconds(snd::System& system, const snd::SoundSet& set, u32* channels = nullptr) {
-    if (set.fileCount == 0 || set.files.empty() || set.fileTypes.empty() || set.fileTypes[0] != u32(snd::SlibType::Wave)) return 0;
+    if (set.fileCount == 0 || set.files.empty() || set.fileTypes.empty() ||
+        set.fileTypes[0] != u32(snd::SlibType::Wave))
+        return 0;
     const snd::WaveFormat* f = system.waveFormat(set.files[0]);
     if (!f || f->sampleRate == 0) return 0;
     if (channels) *channels = f->channels;
@@ -58,7 +60,8 @@ std::pair<std::string, u32> pickPlain(const big::Library& lib, snd::System& syst
                                       float atMostSeconds = 1.0e9f) {
     for (const auto& [name, key] : shippedSets(lib)) {
         const auto set = system.set(key);
-        if (!set || set->playingLimitation != 0 || set->category != 0 || set->playMode > 1 || (set->flags & 0x2000)) continue;
+        if (!set || set->playingLimitation != 0 || set->category != 0 || set->playMode > 1 || (set->flags & 0x2000))
+            continue;
         // (a set that plays out its one file at once)
         if (atMostSeconds < 1.0e8f && (set->fileCount != 1 || set->fileDescs.empty() || set->fileDescs[0].loop() ||
                                        set->fileDescs[0].delay != 0.0f || set->fileDescs[0].deltaDelay != 0.0f))
@@ -75,7 +78,8 @@ std::pair<std::string, u32> pickPlain(const big::Library& lib, snd::System& syst
 std::pair<std::string, u32> pickStealing(const big::Library& lib, snd::System& system) {
     for (const auto& [name, key] : shippedSets(lib)) {
         const auto set = system.set(key);
-        if (!set || set->playingLimitation != 2 || set->playingMax != 1 || set->category != 0 || set->playMode > 1) continue;
+        if (!set || set->playingLimitation != 2 || set->playingMax != 1 || set->category != 0 || set->playMode > 1)
+            continue;
         if (firstFileSeconds(system, *set) < 2.0f) continue;
         return {name, key};
     }
@@ -115,16 +119,20 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
         c.expect(k.memorySizeTotal == 40000000 && k.memorySizePrefetch == 0x400000,
                  "default.cfg: SND_MemorySize[Total][PC] 40000000; [Prefetch][PC] is not in the file: the exe's 4 MB");
         const snd::Config d = snd::parseConfig("");
-        c.expect(d.urgentFadeOutFrames == 4 && d.polyphonyThreshold == 96 && d.maxStreams == 8 && d.emulationThreshold == -9000 &&
-                     d.occlusionInitFreq == 800 && d.occlusionInitUpdatePeriod == 20 && d.virtualizationTime == 1.0f &&
-                     d.micAccMax == 10.0f && d.rolloff == 1.0f && d.doppler == 1.0f && d.filterResonanceFactor == 1.0f &&
-                     d.memorySizeTotal == 0xA00000 && d.memorySizePrefetch == 0x400000 && d.projectOptions == 0,
-                 "no keys: the exe's defaults (0x5D0C70: 4 frames, 96 channels, 8 streams, -9000 mB, 800 Hz / 20, 10 m/s2, 10 MB / 4 MB)");
-        const snd::Config s = snd::parseConfig("SND_Rolloff = 150\nSND_Doppler = 25\nSND_VirtualizationTime = 250\nSND_MicAccMax = 2000\n"
-                                               "SND_FilterResonanceFactor = 5\nSND_UrgentFadeOutFrames = 0\nSND_OcclusionInitFreq = 10\n");
-        c.expect(s.rolloff == 1.5f && s.doppler == 0.25f && s.virtualizationTime == 2.5f && s.micAccMax == 20.0f &&
-                     s.filterResonanceFactor == 0.7f && s.urgentFadeOutFrames == 0 && s.occlusionInitFreq == 50,
-                 "the scaled keys read as hundredths, the resonance clamped to 0.7..10, the frequency to 50..: 1.5, 0.25, 2.5 s, 20, 0.7");
+        c.expect(
+            d.urgentFadeOutFrames == 4 && d.polyphonyThreshold == 96 && d.maxStreams == 8 &&
+                d.emulationThreshold == -9000 && d.occlusionInitFreq == 800 && d.occlusionInitUpdatePeriod == 20 &&
+                d.virtualizationTime == 1.0f && d.micAccMax == 10.0f && d.rolloff == 1.0f && d.doppler == 1.0f &&
+                d.filterResonanceFactor == 1.0f && d.memorySizeTotal == 0xA00000 && d.memorySizePrefetch == 0x400000 &&
+                d.projectOptions == 0,
+            "no keys: the exe's defaults (0x5D0C70: 4 frames, 96 channels, 8 streams, -9000 mB, 800 Hz / 20, 10 m/s2, 10 MB / 4 MB)");
+        const snd::Config s = snd::parseConfig(
+            "SND_Rolloff = 150\nSND_Doppler = 25\nSND_VirtualizationTime = 250\nSND_MicAccMax = 2000\n"
+            "SND_FilterResonanceFactor = 5\nSND_UrgentFadeOutFrames = 0\nSND_OcclusionInitFreq = 10\n");
+        c.expect(
+            s.rolloff == 1.5f && s.doppler == 0.25f && s.virtualizationTime == 2.5f && s.micAccMax == 20.0f &&
+                s.filterResonanceFactor == 0.7f && s.urgentFadeOutFrames == 0 && s.occlusionInitFreq == 50,
+            "the scaled keys read as hundredths, the resonance clamped to 0.7..10, the frequency to 50..: 1.5, 0.25, 2.5 s, 20, 0.7");
     }
 
     // ---- SA-023: the urgent fade of a stolen set (0x5C8500, 0x5C8A20's end) ----
@@ -148,14 +156,15 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
                 alive.push_back(system.playing(a));
             }
             c.expect(b != 0 && system.playing(b), "the stealing play starts");
-            c.expect(alive[0] && alive[1] && alive[2], "the stolen set is not cut: it plays on for three updates (0x5C8500)");
+            c.expect(alive[0] && alive[1] && alive[2],
+                     "the stolen set is not cut: it plays on for three updates (0x5C8500)");
             c.expect(!alive[3], "and ends on the fourth, when its register is below -10000 (0x5C8A20)");
             const bool steps = levels[0] == snd::clampMb(i64(before) + step) &&
                                levels[1] == snd::clampMb(i64(before) + 2 * step) &&
                                levels[2] == snd::clampMb(i64(before) + 4 * step);
             c.expect(steps, "its level takes one, two and four times the step: " + std::to_string(before) + " mB, " +
-                                std::to_string(levels[0]) + ", " + std::to_string(levels[1]) + ", " + std::to_string(levels[2]) +
-                                " (step " + std::to_string(step) + ")");
+                                std::to_string(levels[0]) + ", " + std::to_string(levels[1]) + ", " +
+                                std::to_string(levels[2]) + " (step " + std::to_string(step) + ")");
             // another steal while the first fades: the fading set no longer counts, so the new one steals the live one
             system.stop(b);
             for (int i = 0; i < 3; i++) frame(system);
@@ -173,14 +182,17 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
             int refused = 0;
             for (int i = 0; i < 120; i++) {
                 const auto id = system.play(key, u32(snd::SlibType::Set));
-                if (id) ids.push_back(id);
-                else refused++;
+                if (id)
+                    ids.push_back(id);
+                else
+                    refused++;
             }
             frame(system);
             const u32 limit = system.config().polyphonyThreshold;
-            c.expect(ids.size() == limit, "of 120 plays of a mono set " + std::to_string(ids.size()) + " get a voice: the budget is " +
-                                              std::to_string(limit) + " channels");
-            c.expect(refused == int(120 - limit), "the others are refused, none steals (a set's voice carries priority 0)");
+            c.expect(ids.size() == limit, "of 120 plays of a mono set " + std::to_string(ids.size()) +
+                                              " get a voice: the budget is " + std::to_string(limit) + " channels");
+            c.expect(refused == int(120 - limit),
+                     "the others are refused, none steals (a set's voice carries priority 0)");
             // one set let go frees its channel: stopped, and its voice played out the ramp
             system.stop(ids.front());
             for (int i = 0; i < 3; i++) frame(system);
@@ -199,7 +211,8 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
         std::pair<std::string, u32> streamed{"", 0};
         for (const auto& [name, key] : shippedSets(lib)) {
             const auto set = system.set(key);
-            if (!set || set->playingLimitation != 0 || set->category != 0 || set->playMode > 1 || set->fileCount == 0) continue;
+            if (!set || set->playingLimitation != 0 || set->category != 0 || set->playMode > 1 || set->fileCount == 0)
+                continue;
             if (set->files.empty() || set->fileTypes.empty() || set->fileTypes[0] != u32(snd::SlibType::Wave)) continue;
             const auto loc = lib.find(set->files[0]);
             if (!loc || loc->archive->path().filename().string().rfind("SndStream_", 0) != 0) continue;
@@ -216,7 +229,8 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
                 if (const auto id = system.play(streamed.second, u32(snd::SlibType::Set))) ids.push_back(id);
             frame(system);
             c.expect(ids.size() == 14 && system.streamCount() == 14,
-                     "14 streams at once, past SND_MaxStream[PC] = 10: all play (" + std::to_string(system.streamCount()) + " streams)");
+                     "14 streams at once, past SND_MaxStream[PC] = 10: all play (" +
+                         std::to_string(system.streamCount()) + " streams)");
             for (auto id : ids) system.stop(id);
             for (int i = 0; i < 6; i++) frame(system);
         }
@@ -243,7 +257,8 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
             const float early = gain();
             for (int i = 0; i < 50; i++) frame(system);
             const float late = gain();
-            c.expect(early > 0.0f, "below the threshold the set still plays for the first second (the timer runs, 0x5C8CC0)");
+            c.expect(early > 0.0f,
+                     "below the threshold the set still plays for the first second (the timer runs, 0x5C8CC0)");
             c.expect(late == 0.0f, "past SND_VirtualizationTime (1 s) it is emulated: its voice is silent");
             system.setVolume(id, 0);
             for (int i = 0; i < 3; i++) frame(system);
@@ -258,7 +273,9 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
         std::pair<std::string, u32> flagged{"", 0};
         for (const auto& [name, key] : shippedSets(lib)) {
             const auto set = system.set(key);
-            if (!set || set->playingLimitation != 0 || set->category != 0 || set->playMode > 1 || !(set->flags & 0x2000)) continue;
+            if (!set || set->playingLimitation != 0 || set->category != 0 || set->playMode > 1 ||
+                !(set->flags & 0x2000))
+                continue;
             if (firstFileSeconds(system, *set) < 4.0f) continue;
             flagged = {name, key};
             break;
@@ -275,7 +292,8 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
             float gain = -1.0f;
             for (const auto& v : system.voices(id))
                 if (!v.snapshot) gain = v.left + v.right;
-            c.expect(gain > 0.0f, "flagged 0x2000 it is never emulated: still heard after 80 updates under the threshold");
+            c.expect(gain > 0.0f,
+                     "flagged 0x2000 it is never emulated: still heard after 80 updates under the threshold");
             system.stop(id);
             for (int i = 0; i < 6; i++) frame(system);
         }
@@ -302,15 +320,18 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
             };
             const int steady = updatesToStart(-1.0f);
             const int slow = updatesToStart(0.1f);
-            c.expect(steady >= 30 && steady <= 32, "a start delay of 0.5 s at 60 updates a second starts after " + std::to_string(steady) +
-                                                       " updates (the wall clock is the frame time when none is given)");
-            c.expect(slow >= 5 && slow <= 7, "the same delay on frames of 0.1 s of wall clock starts after " + std::to_string(slow) +
+            c.expect(steady >= 30 && steady <= 32,
+                     "a start delay of 0.5 s at 60 updates a second starts after " + std::to_string(steady) +
+                         " updates (the wall clock is the frame time when none is given)");
+            c.expect(slow >= 5 && slow <= 7, "the same delay on frames of 0.1 s of wall clock starts after " +
+                                                 std::to_string(slow) +
                                                  " updates: the delay is a wall-clock time, not a count of frames");
             system.update(kFrame, 0.25f);
             c.expect(system.frameTime() == kFrame && system.wallTime() == 0.25f,
                      "SLib's frame time (+0x182C) and its wall-clock time (+0x1834) are kept apart");
             system.update(kFrame);
-            c.expect(system.wallTime() == kFrame, "without a wall clock the engine's time is SLib's (the headless runs stay repeatable)");
+            c.expect(system.wallTime() == kFrame,
+                     "without a wall clock the engine's time is SLib's (the headless runs stay repeatable)");
         }
     }
 
@@ -327,8 +348,9 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
                 system.render(pcm.data(), u32(pcm.size() / 2));
             }
             const auto playing = system.playPosition(id);
-            c.expect(playing && std::fabs(*playing - 1.0f) < 0.02f, "one second of audio pulled: the clock reads 1.00 s (" +
-                                                                         std::to_string(playing ? *playing : -1.0f) + ")");
+            c.expect(playing && std::fabs(*playing - 1.0f) < 0.02f,
+                     "one second of audio pulled: the clock reads 1.00 s (" +
+                         std::to_string(playing ? *playing : -1.0f) + ")");
             system.pause(id);
             system.update(kFrame);
             for (int i = 0; i < 30; i++) {
@@ -356,15 +378,18 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
                 system.render(pcm.data(), u32(pcm.size() / 2));
             }
             const auto played = system.playPosition(id);
-            c.expect(played && *played > 0.4f, "a played-out voice reads the wave's length before the instance is let go: " +
-                                                    shortName + " " + std::to_string(played ? *played : -1.0f) + " s");
+            c.expect(played && *played > 0.4f,
+                     "a played-out voice reads the wave's length before the instance is let go: " + shortName + " " +
+                         std::to_string(played ? *played : -1.0f) + " s");
             system.update(kFrame);
-            c.expect(!system.playing(id) && !system.playPosition(id), "and nothing once the update has let the instance go");
+            c.expect(!system.playing(id) && !system.playPosition(id),
+                     "and nothing once the update has let the instance go");
         }
         const u32 mix = keyOf(lib, "SMX_CINE.smx");
         if (mix) {
             const auto id = system.play(mix, u32(snd::SlibType::SceneMix));
-            c.expect(id != 0 && !system.playPosition(id), "a scene mix has no clock (0x404A30): the tracks that play one run by dt");
+            c.expect(id != 0 && !system.playPosition(id),
+                     "a scene mix has no clock (0x404A30): the tracks that play one run by dt");
             system.stop(id);
             for (int i = 0; i < 400; i++) frame(system);
         }

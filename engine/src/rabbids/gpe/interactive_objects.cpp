@@ -14,8 +14,7 @@ InteractiveObjects::Panel::Panel(const reflx::View& v) : text(v, "m_Text") {
     connector = v.i32Field("m_LogicalConnector").value_or(0);
     for (size_t i = 0, n = v.arraySize("m_TriggersNeeded"); i < n; ++i)
         needed.emplace_back(v.element("m_TriggersNeeded", i));
-    for (size_t i = 0, n = v.arraySize("m_Triggers"); i < n; ++i)
-        triggers.emplace_back(v.element("m_Triggers", i));
+    for (size_t i = 0, n = v.arraySize("m_Triggers"); i < n; ++i) triggers.emplace_back(v.element("m_Triggers", i));
 }
 
 void InteractiveObjects::Panel::bind(zd_MDF* owner) {
@@ -40,9 +39,9 @@ void InteractiveObjects::Panel::execute() const {
 }
 
 InteractiveObjects::InteractiveObjects(const reflx::View& values)
-    : InteractiveTemplate(values, kClassName),
-      oneShot_(values.structField("m_Oneshot_Panel")), timer_(values.structField("m_Timer_Panel")),
-      on_(values.structField("m_On_Panel")), off_(values.structField("m_Off_Panel")) {
+    : InteractiveTemplate(values, kClassName), oneShot_(values.structField("m_Oneshot_Panel")),
+      timer_(values.structField("m_Timer_Panel")), on_(values.structField("m_On_Panel")),
+      off_(values.structField("m_Off_Panel")) {
     // 0x101603A0's reflected fields; absent instance values come from the shipped .rflxi.
     Tuning t(values, kClassName);
     range_ = t.f("m_Range");
@@ -71,8 +70,7 @@ InteractiveObjects::InteractiveObjects(const reflx::View& values)
 void InteractiveObjects::panelSelect() {
     // 0x10160160: the active panel is copied from the mode's reflected panel on reset.
     toggle_ = mode_ == 2 && initialMode_ == 0;
-    active_ = mode_ == 0 ? &oneShot_ : mode_ == 1 ? &timer_ : mode_ == 2 ?
-              (toggle_ ? &on_ : &off_) : nullptr;
+    active_ = mode_ == 0 ? &oneShot_ : mode_ == 1 ? &timer_ : mode_ == 2 ? (toggle_ ? &on_ : &off_) : nullptr;
 }
 
 void InteractiveObjects::zd_Reset() {
@@ -113,8 +111,14 @@ void InteractiveObjects::directionUpdate() const {
     direction_ = rotateCW(object->zd_SightGet(), directionAngle_ * 0.01745329252f, {0, 0, 1});
 }
 
-const core::Vec3& InteractiveObjects::point() const { pointUpdate(); return point_; }
-const core::Vec3& InteractiveObjects::direction() const { directionUpdate(); return direction_; }
+const core::Vec3& InteractiveObjects::point() const {
+    pointUpdate();
+    return point_;
+}
+const core::Vec3& InteractiveObjects::direction() const {
+    directionUpdate();
+    return direction_;
+}
 
 void InteractiveObjects::zd_Update(f32 dt) {
     // 0x1015F960: base input, then a selected/ready timer panel counts down and executes.

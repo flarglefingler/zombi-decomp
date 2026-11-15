@@ -46,8 +46,8 @@ std::optional<size_t> eventCameraNextKey(const EventTrackRef& track, size_t cue)
     return next;
 }
 
-void cameraOrderApply(const res::Resource& file, const EventTrackRef& track,
-                      size_t cueIndex, f32 fraction, obj::GameObject& target) {
+void cameraOrderApply(const res::Resource& file, const EventTrackRef& track, size_t cueIndex, f32 fraction,
+                      obj::GameObject& target) {
     // 0x845900: neither an off cue (2) nor the terminal one
     if (cueIndex + 1 >= track.cues.size() || track.cues[cueIndex].flags & 2) return;
     auto current = eventCameraValue(file, track.cues[cueIndex]);
@@ -56,16 +56,15 @@ void cameraOrderApply(const res::Resource& file, const EventTrackRef& track,
     // holds (0x10: a cut) or that one is off (eventCameraNextKey). The shipped lists end in a
     // type-zero terminal order at their last key's frame, so the wrap takes no time there.
     if (const auto nextKey = eventCameraNextKey(track, cueIndex)) {
-        if (auto next = eventCameraValue(file, track.cues[*nextKey]);
-            next && next->flags == 0) {
+        if (auto next = eventCameraValue(file, track.cues[*nextKey]); next && next->flags == 0) {
             const f32 t = std::clamp(fraction, 0.0f, 1.0f);
             if (current->translationSplineType == 2 && current->translationControls.size() == 2) {
                 // 0x845900 -> 0x858630, type 2: two stored Bezier handles
                 // between this cue and the next camera order.
                 const f32 one = 1.0f - t;
-                current->position = current->position*(one*one*one) +
-                    current->translationControls[0]*(3.0f*t*one*one) +
-                    current->translationControls[1]*(3.0f*t*t*one) + next->position*(t*t*t);
+                current->position =
+                    current->position * (one * one * one) + current->translationControls[0] * (3.0f * t * one * one) +
+                    current->translationControls[1] * (3.0f * t * t * one) + next->position * (t * t * t);
             } else {
                 current->position = current->position * (1.0f - t) + next->position * t;
             }
@@ -75,20 +74,17 @@ void cameraOrderApply(const res::Resource& file, const EventTrackRef& track,
                 if (kind == 2) return a;
                 if (kind == 3) {
                     const f32 one = 1.0f - t;
-                    return b*t*t*t + p1*3.0f*t*t*one + p0*3.0f*t*one*one + a*one*one*one;
+                    return b * t * t * t + p1 * 3.0f * t * t * one + p0 * 3.0f * t * one * one + a * one * one * one;
                 }
-                return a*(1.0f-t) + b*t;
+                return a * (1.0f - t) + b * t;
             };
-            f32* angles[] = {&current->rotationDegrees.x, &current->rotationDegrees.y,
-                             &current->rotationDegrees.z};
-            const f32 nextAngles[] = {next->rotationDegrees.x, next->rotationDegrees.y,
-                                      next->rotationDegrees.z};
+            f32* angles[] = {&current->rotationDegrees.x, &current->rotationDegrees.y, &current->rotationDegrees.z};
+            const f32 nextAngles[] = {next->rotationDegrees.x, next->rotationDegrees.y, next->rotationDegrees.z};
             for (size_t axis = 0; axis < 3; ++axis)
-                *angles[axis] = channel(current->rotationType[axis], *angles[axis],
-                                        nextAngles[axis], current->rotationParam0[axis],
-                                        current->rotationParam1[axis]);
-            current->focal = channel(current->focalType, current->focal, next->focal,
-                                     current->focalParam0, current->focalParam1);
+                *angles[axis] = channel(current->rotationType[axis], *angles[axis], nextAngles[axis],
+                                        current->rotationParam0[axis], current->rotationParam1[axis]);
+            current->focal =
+                channel(current->focalType, current->focal, next->focal, current->focalParam0, current->focalParam1);
         }
     }
     // 0x844ED0's base is identity for the shipped zero-flag orders.
@@ -103,8 +99,7 @@ void cameraOrderApply(const res::Resource& file, const EventTrackRef& track,
         m = mth::mul(m, target.father->matrix);
     }
     target.zd_MatrixSetM44(&m);
-    if (auto* camera = dynamic_cast<cam::Modifier*>(target.modifier(0x34, 0)))
-        camera->focalSet(current->focal);
+    if (auto* camera = dynamic_cast<cam::Modifier*>(target.modifier(0x34, 0))) camera->focalSet(current->focal);
 }
 
 void CameraOrderTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fraction) {
@@ -112,13 +107,12 @@ void CameraOrderTrack::apply(EventModifier& event, size_t track, size_t cue, f32
     const EventTrackRef& ref = event.component().timeline.tracks[track];
     obj::GameObject* target = event.targetObject(track);
     if (core::debugTraces().eve && fraction < 0.02f)
-        LOG_INFO("EVE camera %08X track %zu cue %zu target %08X",
-                 event.component().trackListKey, track, cue, target ? target->key() : 0);
+        LOG_INFO("EVE camera %08X track %zu cue %zu target %08X", event.component().trackListKey, track, cue,
+                 target ? target->key() : 0);
     // The camera handler is selected by the track's type-one byte.
     // 0x200 is the independent looping flag: CineEVT_CAM01($9CD)
     // carries 0x300 and must still apply its camera keys.
-    if (target && (ref.flags & 0x100))
-        cameraOrderApply(event.component().trackList, ref, cue, fraction, *target);
+    if (target && (ref.flags & 0x100)) cameraOrderApply(event.component().trackList, ref, cue, fraction, *target);
 }
 
 }  // namespace eve

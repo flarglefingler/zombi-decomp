@@ -55,10 +55,14 @@ public:
     // other → 8 (its shapes' group, and their rules from the groups' table, motion/collision_group.h)
     u32 collisionGroup() const {
         switch (zone_.layer) {
-            case 2: return 9;
-            case 3: return 10;
-            case 4: return 17;
-            default: return 8;
+            case 2:
+                return 9;
+            case 3:
+                return 10;
+            case 4:
+                return 17;
+            default:
+                return 8;
         }
     }
     // ZDE_GlobalPosGet (0x809F00 -> 0x75CFA0): the shape's centre in the world

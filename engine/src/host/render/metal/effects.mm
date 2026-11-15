@@ -65,8 +65,12 @@ void Renderer::Impl::buildShaftMesh() {
             vn[0] = n.x, vn[1] = n.y, vn[2] = n.z;
         }
     }
-    shaftVertices = [device newBufferWithBytes:v.data() length:v.size() * sizeof(f32) options:MTLResourceStorageModeShared];
-    shaftIndices = [device newBufferWithBytes:idx.data() length:idx.size() * sizeof(u32) options:MTLResourceStorageModeShared];
+    shaftVertices = [device newBufferWithBytes:v.data()
+                                        length:v.size() * sizeof(f32)
+                                       options:MTLResourceStorageModeShared];
+    shaftIndices = [device newBufferWithBytes:idx.data()
+                                       length:idx.size() * sizeof(u32)
+                                      options:MTLResourceStorageModeShared];
     shaftIndexCount = u32(idx.size());
 }
 
@@ -190,9 +194,9 @@ void Renderer::Impl::encodeLensFlareQueries(id<MTLCommandBuffer> cb, const Frame
         if (debug.logFlareVolumes && g.registered && g.flare && viewSees(g.flare->viewports)) {  // ZD_LOG_FLARE_VOLUMES
             const bool box = sectorView.acceptsBox(flareSectors[fi], g.boundsMin, g.boundsMax);
             if (box != seen)
-                LOG_INFO("flare %zu (%s, light at %.2f %.2f %.2f): the oriented volume %s it, the world box %s",
-                         fi, library ? library->nameOf(g.objectKey).c_str() : "?", g.position.x, g.position.y,
-                         g.position.z, seen ? "keeps" : "drops", box ? "keeps" : "drops");
+                LOG_INFO("flare %zu (%s, light at %.2f %.2f %.2f): the oriented volume %s it, the world box %s", fi,
+                         library ? library->nameOf(g.objectKey).c_str() : "?", g.position.x, g.position.y, g.position.z,
+                         seen ? "keeps" : "drops", box ? "keeps" : "drops");
         }
         any |= flareSeen[fi] != 0;
     }
@@ -209,7 +213,7 @@ void Renderer::Impl::encodeLensFlareQueries(id<MTLCommandBuffer> cb, const Frame
     id<MTLRenderCommandEncoder> qe = beginPass(cb, qp, "lens flare queries");
     [qe setRenderPipelineState:flareQueryPass];
     [qe setDepthStencilState:depthDecal];  // less-equal, no depth writes
-    [qe setCullMode:MTLCullModeNone];      // 0xC13AC0: D3DRS_CULLMODE = D3DCULL_NONE
+    [qe setCullMode:MTLCullModeNone];  // 0xC13AC0: D3DRS_CULLMODE = D3DCULL_NONE
     [qe setVertexBytes:&fu length:sizeof(fu) atIndex:1];
     [qe setFragmentBuffer:flareHits offset:0 atIndex:3];
     for (size_t fi = 0; fi < flares.size(); fi++) {
@@ -226,8 +230,8 @@ void Renderer::Impl::encodeLensFlareQueries(id<MTLCommandBuffer> cb, const Frame
 
 // 0xC13C60 for every flare the view collected (encodeLensFlareQueries), into the half-size lens
 // flare buffer. Returns false when nothing was drawn.
-bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const core::Mat4& vp, const Camera& cam,
-                                      u32 w, u32 h) {
+bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const core::Mat4& vp,
+                                      const Camera& cam, u32 w, u32 h) {
     if (flares.empty() || flareSeen.size() != flares.size()) return false;
     const f32 screenAspect = f32(w) / f32(std::max(h, 1u));
     const f32 tanHalfFov = std::tan(cam.fovY * 0.5f);
@@ -289,7 +293,9 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
         for (size_t i = 0; i < f.elements.size(); i++) {
             const k3d::LensFlare::Element& el = f.elements[i];
             if (!g.sprites[i]) continue;
-            auto lerpBy = [&](const f32 v[2], u32 flag) { return (el.flags & flag) ? (1 - dist) * v[0] + v[1] * dist : v[0]; };
+            auto lerpBy = [&](const f32 v[2], u32 flag) {
+                return (el.flags & flag) ? (1 - dist) * v[0] + v[1] * dist : v[0];
+            };
             f32 size = lerpBy(el.size, 2);
             const f32 alpha = lerpBy(el.alpha, 8);
             const f32 aspect = lerpBy(el.aspect, 4);
@@ -350,8 +356,9 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
 // without the depth buffer, read bilinear) isn't done: no shipped settings use it. Returns
 // whether the list had anything.
 bool Renderer::Impl::encodeRefraction(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Frustum& frustum,
-                                      const std::vector<DrawItem>& meshItems, const std::vector<ParticleDraw>& particleDraws,
-                                      id<MTLBuffer> particleVertices, FrameStats& stats) {
+                                      const std::vector<DrawItem>& meshItems,
+                                      const std::vector<ParticleDraw>& particleDraws, id<MTLBuffer> particleVertices,
+                                      FrameStats& stats) {
     std::vector<const DrawItem*> items;
     const std::vector<DrawItem>* lists[2] = {&refractionItems, &meshItems};
     for (const std::vector<DrawItem>* list : lists)

@@ -31,13 +31,20 @@ struct Face {
 template <typename F>
 auto& faceSlot(F& f, u32 index) {
     switch (index) {
-        case 0: return f.v[0];
-        case 1: return f.v[1];
-        case 2: return f.v[2];
-        case 3: return f.n[0];
-        case 4: return f.n[1];
-        case 5: return f.n[2];
-        default: return f.flags;
+        case 0:
+            return f.v[0];
+        case 1:
+            return f.v[1];
+        case 2:
+            return f.v[2];
+        case 3:
+            return f.n[0];
+        case 4:
+            return f.n[1];
+        case 5:
+            return f.n[2];
+        default:
+            return f.flags;
     }
 }
 
@@ -46,7 +53,8 @@ auto& faceSlot(F& f, u32 index) {
 // further (faceSlot): n[k]; with no vertex u the u32 wraps round to v2, with two to the flags
 // (neither happens on a closed hull)
 u32 edgeFrom(const Face& f, u16 u) {
-    const u32 e0 = f.v[0] == u ? 0xFFFFFFFFu : 0u, e1 = f.v[1] == u ? 0xFFFFFFFFu : 0u, e2 = f.v[2] == u ? 0xFFFFFFFFu : 0u;
+    const u32 e0 = f.v[0] == u ? 0xFFFFFFFFu : 0u, e1 = f.v[1] == u ? 0xFFFFFFFFu : 0u,
+              e2 = f.v[2] == u ? 0xFFFFFFFFu : 0u;
     return (~e2 & ~e1 & ~e0) | (e2 & 2u) | (e1 & 1u);
 }
 
@@ -292,7 +300,8 @@ void QuickHull::extendVisible(Vec3 p, u16 flag) {
                         auto parallel = [](Vec3 v) {
                             return std::fabs(v.x) <= 1e-7f && std::fabs(v.y) <= 1e-7f && std::fabs(v.z) <= 1e-7f;
                         };
-                        degenerate = parallel(mot::cross(a, b)) || parallel(mot::cross(b, c)) || parallel(mot::cross(c, a));
+                        degenerate =
+                            parallel(mot::cross(a, b)) || parallel(mot::cross(b, c)) || parallel(mot::cross(c, a));
                     }
                 }
             }

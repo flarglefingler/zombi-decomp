@@ -103,7 +103,8 @@ u32 PlayerManager::zoneAdd(f32 x0, f32 y0, f32 x1, f32 y1) {
     // reaches none of the GamePad applications). A controller made afresh with each actor (below)
     // can't run out; this says so if one ever does. [diagnostic, not the exe's; docs/known-bugs.md]
     static u32 reported = 0;
-    if (reported++ < 3) LOG_WARN("rabbids::PlayerManager: all %u touch zones are in use: the mouse won't answer", kZones);
+    if (reported++ < 3)
+        LOG_WARN("rabbids::PlayerManager: all %u touch zones are in use: the mouse won't answer", kZones);
     return 0xFFFF;
 }
 
@@ -259,7 +260,8 @@ void PlayerManager::pointerUpdate(f32 dt) {
     };
     const i32 aimGroup = padGroupOf(padXbox360_, 7);
     const bool aimBound = aimGroup >= 0;
-    const bool aimHeld = padThere && aimBound && aimGroup < i32(padGroupHeld_.size()) && padGroupHeld_[size_t(aimGroup)];
+    const bool aimHeld =
+        padThere && aimBound && aimGroup < i32(padGroupHeld_.size()) && padGroupHeld_[size_t(aimGroup)];
     const core::Vec3 pos = t.position;
     const core::Vec3 last0 = t.last;
     bool released = false, pressed = false, held = false;
@@ -322,8 +324,10 @@ void PlayerManager::pointerUpdate(f32 dt) {
                     const core::Vec3 d{t.start.x - t.last.x, t.start.y - t.last.y, t.start.z - t.last.z};
                     if (!(t.flags & 0x40) && touchLength(d) < click) t.flags |= 4;
                     t.flags |= 0x100;
-                    if (!(t.flags & 0x80000)) t.flags |= 0x80000;
-                    else t.flags = (t.flags & ~0x80000u) | 0x100100;
+                    if (!(t.flags & 0x80000))
+                        t.flags |= 0x80000;
+                    else
+                        t.flags = (t.flags & ~0x80000u) | 0x100100;
                     t.tapTime = 0;
                 }
                 t.flags &= ~0x8000u;
@@ -333,8 +337,10 @@ void PlayerManager::pointerUpdate(f32 dt) {
     }
     // (LAB_101986fe) The double tap's window: 0.35 s
     if (t.flags & 0x80000) {
-        if (t.tapTime <= 0.35f) t.tapTime += dt;
-        else t.flags &= ~0x80000u;
+        if (t.tapTime <= 0.35f)
+            t.tapTime += dt;
+        else
+            t.flags &= ~0x80000u;
     }
     // The pointer: shown once a hover or a move came (0xC0) until the pad's menu input is used
     // (0x10197080); none while the current GamePad application is the sniper's or 0x13 (0x102ABE70)
@@ -373,8 +379,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
         if (zd_Player* p = player(u32(viewPlayer)); p && p->controller) p->controller->touch_.flags |= 0x100;
     }
     const bool marked = (t.flags & 0x10) || (t.flags & 8) || (t.flags & 0x20);
-    if (draw)
-        g_AIFunctionTable->STR_DisplayViewport_W(marked ? u"/CFF0000FF/+" : u"/CFFFFFFFF/+", &at, 0x3727C5AC, 3);
+    if (draw) g_AIFunctionTable->STR_DisplayViewport_W(marked ? u"/CFF0000FF/+" : u"/CFFFFFFFF/+", &at, 0x3727C5AC, 3);
 }
 
 void PlayerManager::zonesUpdate() {

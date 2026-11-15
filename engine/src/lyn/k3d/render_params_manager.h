@@ -21,7 +21,9 @@
 // header from them (0x6AC490: its groups, its priority, its viewports, each group's coverage at
 // +0x24 + g * 4) and registers it in the list after the world blocks (0x6A68C0), so a volume's groups win
 // and lose against the world blocks' by priority and cross-fade like theirs.
-namespace wor { struct RenderSettings; }
+namespace wor {
+struct RenderSettings;
+}
 
 namespace k3d {
 

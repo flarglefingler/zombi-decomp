@@ -10,7 +10,8 @@ constexpr u32 kLevelEnable = 0x10000001;  // SetInt / GetInt: the layer's activi
 constexpr u32 kLevelCount = 0x10000002;   // GetInt: the instance's layer count
 
 // The copies of the layers of an .mta (each layer's vt+0x4C)
-void copyLayers(std::vector<MatAnimLayer>& out, const std::shared_ptr<const Material>& mta, u32 mtaKey, Assets& assets) {
+void copyLayers(std::vector<MatAnimLayer>& out, const std::shared_ptr<const Material>& mta, u32 mtaKey,
+                Assets& assets) {
     for (size_t i = 0; i < mta->layers.size(); i++) {
         const MaterialLayer& l = mta->layers[i];
         std::shared_ptr<const Curve> curves[4];

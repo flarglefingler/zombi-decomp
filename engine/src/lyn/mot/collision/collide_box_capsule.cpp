@@ -25,8 +25,10 @@ u32 boxFaceAlong(const Frame& f, V4 n) {
     const V4 l = rowDots(f.rotation(), n);
     const f32 ax = std::fabs(l.x), ay = std::fabs(l.y), az = std::fabs(l.z);
     u32 axis;
-    if (ax < ay) axis = ay < az ? 2 : 1;
-    else axis = ax < az ? 2 : 0;
+    if (ax < ay)
+        axis = ay < az ? 2 : 1;
+    else
+        axis = ax < az ? 2 : 0;
     const f32 s = axis == 0 ? l.x : axis == 1 ? l.y : l.z;
     return axis * 2 + (s < 0.0f ? 1 : 0);
 }
@@ -69,7 +71,8 @@ u32 collideBoxCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const V4 radius = V4::splat(capsule.radius);
     // 0x92A530: the capsule's core segment in the world, the GJK distance to the box (0x8CEF10's
     // support object, at most 16 steps)
-    const V4 seg[2] = {fc.apply(V4{0.0f, -capsule.halfLength, 0.0f, 0.0f}), fc.apply(V4{0.0f, capsule.halfLength, 0.0f, 0.0f})};
+    const V4 seg[2] = {fc.apply(V4{0.0f, -capsule.halfLength, 0.0f, 0.0f}),
+                       fc.apply(V4{0.0f, capsule.halfLength, 0.0f, 0.0f})};
     const GjkResult g = gjkBoxSegment(fb, he, seg, 0x10);
     if (!(kApart < g.distance.x)) {
         // 0x92B24F: touching or crossing: the box as a polytope against the segment
@@ -90,7 +93,8 @@ u32 collideBoxCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
         // and none otherwise, without the closest points' (known-bugs.md #100)
         V4 planes[4];
         boxFaceSidePlanes(planes, fb, he, face);
-        SegmentPoint a[2] = {{seg[0].masked(), 0x80000000u | (face & 0xFFF)}, {seg[1].masked(), 0x81000000u | (face & 0xFFF)}};
+        SegmentPoint a[2] = {{seg[0].masked(), 0x80000000u | (face & 0xFFF)},
+                             {seg[1].masked(), 0x81000000u | (face & 0xFFF)}};
         SegmentPoint b[2];
         u32 count = clipSegment(b, a, planes[0].masked(), planes[0].w);
         if (count == 2) count = clipSegment(a, b, planes[1].masked(), planes[1].w);

@@ -30,11 +30,34 @@ class zd_GameFlow {
 public:
     // The states (campaign.md 2)
     enum State : i32 {
-        kRoot = 4, kOutgame = 5, kBootScreens = 6, kLogos = 7, kOutgameLoad = 8, kUserWait = 9, kStartScreen = 0xA,
-        kMainMenu = 0xB, kSessionSetUp = 0xC, kLoading = 0xD, kLoadingCine = 0xE, kLoadingEnd = 0xF, kSetUp = 0x10,
-        kDirectStart = 0x11, kInSession = 0x12, kStart = 0x13, kPlay = 0x14, kPause = 0x15, kBackpackPause = 0x16,
-        kInGameMenu = 0x17, kState18 = 0x18, kOverlay = 0x19, kLifeEnd = 0x1A, kDeathScreen = 0x1B, kCredits = 0x1C,
-        kRoundEnd = 0x1D, kFrontEndLoad = 0x1E, kStepOut = 0x1F
+        kRoot = 4,
+        kOutgame = 5,
+        kBootScreens = 6,
+        kLogos = 7,
+        kOutgameLoad = 8,
+        kUserWait = 9,
+        kStartScreen = 0xA,
+        kMainMenu = 0xB,
+        kSessionSetUp = 0xC,
+        kLoading = 0xD,
+        kLoadingCine = 0xE,
+        kLoadingEnd = 0xF,
+        kSetUp = 0x10,
+        kDirectStart = 0x11,
+        kInSession = 0x12,
+        kStart = 0x13,
+        kPlay = 0x14,
+        kPause = 0x15,
+        kBackpackPause = 0x16,
+        kInGameMenu = 0x17,
+        kState18 = 0x18,
+        kOverlay = 0x19,
+        kLifeEnd = 0x1A,
+        kDeathScreen = 0x1B,
+        kCredits = 0x1C,
+        kRoundEnd = 0x1D,
+        kFrontEndLoad = 0x1E,
+        kStepOut = 0x1F
     };
     // GF+0x84's bits read here. 0x10 is the pause (or in-game menu) bit; 0x200 is set while a
     // script's cinematic camera holds a screen (Exec_StartCinematicCamera 0x10022B80) and cleared by
