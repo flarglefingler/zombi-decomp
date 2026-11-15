@@ -4,7 +4,7 @@ Written 2026-11-14 for the user's refactor list (`todo for zombi decompilation.m
 
 This is an audit and a plan only. No source file was changed. Every number below comes from a script in `tools/` that anyone can rerun (the last section says how), so the same numbers can be compared after each wave.
 
-Contents: 0 the summary and the decisions needed, 1 measurements, 2 the problems ranked, 3 where original names come from, 4 the proposed conventions, 5 the hierarchy, 6 tool entanglement, 7 tooling, 8 the waves, 9 quick wins, 10 what not to change, 11 how to rerun the scripts.
+Contents: 0 the summary and the decisions needed, 1 measurements, 2 the problems ranked, 3 where original names come from, 4 the proposed conventions, 5 the hierarchy, 6 tool entanglement, 7 tooling, 8 the waves, 9 quick wins, 10 what not to change, 11 how to rerun the scripts, 12 wave status.
 
 ## 0. Summary and decisions
 
@@ -712,3 +712,80 @@ python3 tools/check_comment_preservation.py compare before.json --docs
 ```
 
 Each takes 1 to 7 seconds. The original-name inputs used here were made with `strings` over `ZOMBI.exe`, `Rabbids.win32.f.dll`, the Wii U executables (decompressed by `tools/wiiu_rpx_to_elf.py`) and a symbol-table reader for the JD4 ELF; they stay outside the repo (the register keeps plain names and their source only). `compile_commands.json` for clangd comes from the CMake configure above (in `engine/build`, git-ignored).
+
+## 12. Wave status
+
+### Wave 0 (2026-11-14): done
+
+The tooling ([facelift-tools.md](facelift-tools.md)) and the `rabbids/music/` dry run; merged.
+
+### Wave 1 (2026-11-14): the mechanical top-level moves: done, merged-ready (full regress result below)
+
+Four commits on the branch, one top-level folder each (the hashes are in `.git-blame-ignore-revs`). Nothing was renamed but folders and files: no namespace, symbol, CMake target, `ZD_*` variable or regress case changed.
+
+| commit | move | files | `#include` lines rewritten | build |
+|---|---|---|---|---|
+| 1 | the `core` folder becomes `engine/src/gear` | 16 | 596 in 549 files (the `core` include prefix becomes `gear`) | 1,112 steps |
+| 2 | the engine's `<system>/<module>` folders become `engine/src/lyn/<module>` (the 11 system folders vanish) | 909 in 40 module folders | 0 (module-relative includes keep their text) | 574 steps |
+| 3 | the `anim` and `edge` modules merge into `engine/src/lyn/edgeanim` | 10 | 30 in 23 files | 61 steps |
+| 4 | the gamecode's `rabbids` folder becomes `engine/src/rabbids`, its `reflx` reader becomes `engine/src/rabbids/reflx` | 827 | 135 in 135 files (`"reflx/reflection.h"` becomes `"rabbids/reflx/reflection.h"`) | 728 steps |
+
+In all, `git diff -M --stat` against the wave's start: 1,752 renames (a file moved twice counts once) and 141 modified files, 3,323 insertions and 3,309 deletions: the lines are includes, CMake paths, doc paths and the hand edits listed below. Beyond the sources, the moves rewrote the CMake source lists (about 1,900 path edits), `tools/regress.sh`, `tools/abi_table.py` (the generated `ai_function_table.h` include), the comments of `tools/zombi/light.py` and `rendersettings.py`, `tools/check_crt_rand.py`, 3 data tables under `docs/sound_audit/`, about 1,000 path mentions in 60 docs and 9 source comments.
+
+#### What I decided (the plan left it open)
+
+1. **Per-module and per-file move rows, never a folder row for `core`, `engine`, `anim`, `edge` or a system.** `tools/cleanup_move.py` spells a moved folder also relative to every include root, which for a folder named `core`, `engine` or `anim` is the bare word: a folder row for `core` found 7,268 mentions (every `core::Vec3`) and would have rewritten them. Commit 1 used 16 file rows, commit 3 10 file rows, commit 2 40 module-folder rows through a wrapper that drops the root-relative spellings of a moved module; the wrapper is not committed (it was a 60-line script around the tool).
+2. **`lyn/` is flat by module in one commit** (core, engine/flatten, edgeanim, rabbids: four commits, as the plan's "4 or 5"). The flatten did not go system by system: the middle state (`lyn/<system>/<module>`) has no value and every commit costs a rebuild.
+3. **`anim` and `edge` merged into `edgeanim` in wave 1** (the plan's 5.2 lists it among the folder moves; JD4 has `edgeanim*` files; no file name clashes; the namespaces `anim::` and `edge::` stay).
+4. **The gamecode's `reflx` include alias is gone.** The gamecode's reflection reader becomes `rabbids/reflx/` (N10), and the gamecode now includes `abi/`, `gear/` and `rabbids/` only (`"rabbids/reflx/reflection.h"`). That also ends the double meaning of `"reflx/..."` (the engine's `lyn/reflx` module against the gamecode's reader). `tools/regress.sh`'s boundary regex is `(abi|gear|rabbids)`, and `ZD_GAMECODE_INCLUDE` links only those three folders. The three include roots on the old gamecode folder (`zd_play`, `zd_dump`, `ZOMBI`) are removed (`src` serves them).
+5. **Kept for later waves:** the namespace `core::` (its folder is `gear/` now; wave 2 decides the namespace with the rest of the names), the CMake targets (`zd_core`, `zd_engine`, `zd_reflx`: build target names keep `zd_` until the separate step of D1), the shader folder `engine/shaders/zd/` (wave 2), `rabbids/tools.cpp` and `abi/tools.h` (wave 3), file names inside the moved folders (snake_case: wave 2 and 4).
+6. **The old system grouping lives in `docs/engine.md` (Layout)**, as the plan said it would until `docs/architecture.md` (wave 7); `tools/cleanup_measure.py` keeps its area names (engine: physics, ...) through a table, so wave-to-wave numbers compare.
+7. **Tools changed as a side effect of the moves** (committed with them): `tools/cleanup_fingerprint.py snapshot --like BEFORE.json --map MAP` (see below), the default include roots of `cleanup_move.py` and `check_doc_paths.py`, the area names of `cleanup_measure.py` and `cleanup_hunt.py`, `tools/test_cleanup_tools.py` (the fake repository uses the new layout), and a real find: `tools/check_player_ui.py`'s `dps` census read the old gamecode folder (its count in the `player_ui_census` baseline would have changed silently) and now reads `engine/src/rabbids`.
+
+#### A finding about the fingerprint tool
+
+A function that several objects define (a template instantiation, an inline function) takes the structural hash of the first definition seen, and the objects are processed in sorted key order, which contains the source path. Moving files re-sorted the objects, a different instantiation came first, and 22 objects `DIFFERED` falsely (only weak `std::` templates, `core::nanTraceCheck`, `wor::World`'s copy constructor and their callers). `snapshot --like BEFORE.json --map MAP` processes the objects in the order of an earlier snapshot, through the move map; with it the same build is `IDENTICAL`. A future wave that moves files must snapshot with `--like`. A better fix (an order-independent choice, such as the smallest hash) would invalidate the wave-0 baseline format, so it was not done.
+
+#### The final tree (`engine/src`, 3 levels)
+
+```
+engine/src/
+  abi/                   25 files   the AI function table and the interfaces (header-only; ai_function_table.h is generated)
+  gear/                  16 files   LyN's base library: types, math, log, random, fatal, debug switches, ...
+  lyn/                              ZOMBI.exe's LyN: one flat folder per LyN module (40)
+    act/ ai/ ani/ big/ bink/ boot_environment/ cam/ cob/ crt/ dyn/ edgeanim/ eve/ fire/ io/ k3d/ lyn/ mot/ motion/ mth/
+    nav/ navigation/ net/ obj/ physics/ pilot/ rdp/ reflx/ res/ savegame/ scr/ skl/ snd/ str/ tbl/ time/ txt/ vfx/ wor/ zde/
+      k3d/     gpu_sprite/ material_anim/ occluder/ visual/ + 36 files    mot/  collision/ joints/ shapes/ solver/ + files
+      snd/     slib/ snf/ snk/ + files      fire/  as/ display_list/ swf/ + files      eve/  tracks/ + files   act/  tree/ + files
+  rabbids/                          the gamecode (the DLL's namespace), 22 files at its root, 23 folders
+    behaviours/ bunny/ camera/ dialog/ drc/ entity/ flow/ gpe/ hud/ inventory/ managers/ missions/ music/ player/
+    projectiles/ puppet/ reflx/ save/ scripts/ sondra/ sound/ vfx/ weapons/
+  host/                             platform, Metal, the app, our tools (unchanged)
+    app/ debugfeatures/ overlay/ platform/ render/ tools/
+```
+
+#### The 10 files to spot-check (this wave's list from 8.2)
+
+1. `engine/src/lyn/k3d/` (a listing: the flat module folder) and `engine/src/lyn/edgeanim/` (the merged one, 10 files).
+2. `engine/src/rabbids/player/` (a listing: the gamecode keeps its folders; only its address changed).
+3. `engine/CMakeLists.txt`, the first 60 lines (`zd_core` on `src/gear`, the gamecode include root with three links) and lines 500 to 515 (`src` and `src/lyn` as the engine's roots).
+4. `tools/regress.sh`, lines 50 to 65 (the boundary check; it fails when a planted `#include "k3d/x.h"` sits in `src/rabbids`: tried).
+5. `docs/engine.md`, the Layout section (the new tree and the old system grouping).
+6. `engine/src/gear/types.h` and the first lines of `engine/src/abi/ai_function_table.h` (`#include "gear/math.h"`; the file is generated: `tools/abi_table.py` was changed, not the header).
+7. `engine/src/rabbids/player/playable_actor/playable_actor.h` (includes: `gear/`, `rabbids/reflx/reflection.h`; a hub file whose include lines changed).
+8. `engine/src/rabbids/save/` listing and one of its files (135 `reflx` include lines in the whole gamecode changed; the save records use it most).
+9. `engine/src/host/app/main.cpp` (untouched in content: `host/` does not move; its includes `gear/...`, `rabbids/...` and `lyn` modules still read the same, which is the point).
+10. `docs/conventions.md` section 1 (Folders) and one moved doc's links, for example `docs/formats/physics.md` (its `src/lyn/mot/...` paths).
+
+#### Gates, per commit
+
+| gate | commit 1 (gear) | commit 2 (lyn) | commit 3 (edgeanim) | commit 4 (rabbids) |
+|---|---|---|---|---|
+| full build, new warnings | none | none | none | none (one existing warning prints a new path) |
+| object-code fingerprint against the pre-wave snapshot (1,092 objects, 29,123 functions) | IDENTICAL | IDENTICAL (with `--like`) | IDENTICAL | IDENTICAL |
+| comment preservation (`--docs`) | nothing lost | nothing lost | nothing lost | nothing lost |
+| doc paths (119 accepted misses) | 0 new | 0 new (14 fixed) | 0 new | 0 new (11 fixed) |
+| include boundary | ok | ok | ok | ok (a planted violation fails) |
+| regress subset | 5 text cases identical | 12 text and 3 render cases identical | 6 text and 1 render case identical | 13 text and 3 render cases identical |
+
+Full regress (`ZD_BIN=engine/build`, isolated `ZD_SAVE_DIR` and `ZD_CONFIG_DIR`, `-j 2`, baselines `out/regress/base`, never `--update`): see the result below.
