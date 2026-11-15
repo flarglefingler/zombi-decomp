@@ -677,6 +677,11 @@ Needs: M13/M14: the Circus (`M14_ChurchCircustoChurchCatacombs` for the church a
   Look at: (a) whether the crowd of the arena (a murmur and shouts, thrown bottles: `Amb_Sfx_ChurchArena_Crowd`, `Amb_Sfx_TrashesThrow`) is audible from the sewer, at the ladder and in the arena; (b) whether the Prepper talks as if you had just taken the bag ("I don't know how the hell you got out of there alive", "There's a shitload of gear past that door"); (c) whether any wave or cage starts again.
   Same: (b) and (c) never happen (ours: the arena's scripts are off, `SEQSAV_Kill_M14`) and (a): note what you hear and where, to settle whether the crowd's emitters are left on in retail's mission 14 states (ours: they are). Differs: (a) silent in retail: send where you stood; (b) or (c) happen in retail: the Kill sequencer's apply is wrong.
 
+- [ ] **10.7 Boris's gate line in a fast Circus run.** Settles the circus_campaign check's one loosened assertion (2026-11-14).
+  Do: in the Circus arena, play the gate sequence at normal pace (finish the first wave, open the gate to the second), and listen to the dialogue lines around Boris at the gate (`VO_ACT2_M14_FD_24_KINGB_MEG_0009713`, "the gate line") between the dialogue before it (FD_28 and FD_34 are the neighbours).
+  Look at: whether Boris's gate line (FD_24) is audible in full, or is cut at once by the next line (FD_35) as in our compressed headless route (our run starts FD_24 at the gate's full rise but its voice is cut one frame later by the next line, because `SEQSAV_M14Dials_FIN2emeVague` step 0 plays the frame FD_34 ends and the WolfTraps sequence's step 2 runs one update later; the DLL's sequence update `0x102488C0` mirrors that as written).
+  Same: the line is cut in retail as well, or never heard in a normal run: ours is right and the check's loosening is justified. Differs: the line plays in full in retail: a timing rule of the sequence update (priority 0 stop of the previous line, the one-update delay of a validated step) is wrong: reopen the trace.
+
 ---
 
 ## Sitting 11. M15 Front Gates yard, the bunker's vault and the Palace (25 min)
