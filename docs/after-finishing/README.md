@@ -21,6 +21,8 @@ Plans for work after the [faithful-game milestone](../roadmap.md). These are pro
 | [modding-suite.md](modding-suite.md) | Mounting mod content, a browser for the archives, editors, new content in standard formats | main |
 | [cleanup.md](cleanup.md) | An uplift for the code and the docs with parity untouched: class folders, catch-all files split, test hooks out of the game, readable code that speaks for itself, big docs split by topic | main |
 | [cleanup-plan.md](cleanup-plan.md) | The facelift's audit and plan: measurements, ranked problems, name sources, naming conventions, the rename tooling and the waves | main, before the `pc-base` freeze |
+| [facelift-tools.md](facelift-tools.md) | The facelift's tooling (wave 0): the rename map and its validator, the clangd rename applier, the file mover, the object-code fingerprint, the doc path checker, the output contract; how to use them, what they cannot see, the dry-run results | main |
+| [output-contract.md](output-contract.md) | Generated: which check scripts read which printed lines of the app (the lines a facelift may not change) | main |
 | [enhancements.md](enhancements.md) | The backlog of things left out of the faithful line: lens dirt, vignette and normal maps, scanner closing, `Test_LockPickUnlockLevel`; the pc-base / enhancements branch plan | the `enhancements` branch |
 | [performance.md](performance.md) | Performance and memory work, held back until the port is in a good state | main |
 

@@ -29,6 +29,7 @@ How the code is organised and how work gets done, so the project stays readable 
 
 - Module prefixes, class names and field names mirror the original (LyN modules, `rabbids::` classes, reflection field names).
 - Names we invent for unnamed functions get the `zd_` prefix. Names taken from the Just Dance 4 ELF are for structure only, never byte layouts.
+- **FACELIFT NOTE (2026-11-14):** the user approved dropping the `zd_` prefix and the rest of the facelift's conventions (decisions D1 to D8, [after-finishing/cleanup-plan.md](after-finishing/cleanup-plan.md) sections 4 and 4.8). The rule above still stands until wave 2 removes the prefix; that wave changes this section and CLAUDE.md in the same commit. Provenance then moves to `docs/names.csv` and the class header comments.
 - No leaked Ubisoft source, and no game files in the repo (see the top of [fidelity.md](fidelity.md)).
 - **Write for a reader.** Mirroring a decompiled function means its logic and order, not packing it onto as few lines as possible. So:
   - one statement per line;
