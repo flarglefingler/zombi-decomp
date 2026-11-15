@@ -210,6 +210,7 @@ The current case lists contain 225 renders and 457 headless checks. Inspect the 
 rather than relying on a copied inventory. Text must match; renders allow at most
 `ZD_REGRESS_PIXELS` pixels (default 300) to differ by more than two channel values.
 Run only the checks the change can affect, as [roadmap.md](roadmap.md) requires.
+A text case whose output holds a failed Python check (a traceback, or an `AssertionError` line) is a FAIL whatever its baseline says, and `tools/regress.sh --update` refuses to store it (its output goes to `out/regress/base_rejected`, the old baseline stays and the run exits 1; `--allow-failing` stores it anyway). A baseline that holds one is reported as BAD BASELINE, in subset runs too (`tools/regress_compare.py`, tested by `tools/test_regress_compare.py`). A check never blesses its own failure: ten cases had their traceback stored as the baseline until 2026-11-14 (their causes are in the commits that fixed each check: a shifted random sequence, a stale expectation, a measurement that skipped the cross-fades, a dialogue arbitration in the Circus route).
 
 `tools/regress.sh` gives each render and text case fresh temporary `ZD_SAVE_DIR` and `ZD_CONFIG_DIR` directories and removes them after the case. Game-flow cases can write save files; they must never use the player's normal save folder. In a managed worktree, the script also finds the main checkout's Python environment when the worktree has none.
 

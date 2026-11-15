@@ -76,12 +76,23 @@ def spree(folder):
 
 def knockdown(folder):
     # A zombie knocked down by four 65-damage hits holds a slot while it lies and has given it back when it
-    # sleeps, before it gets up (0x34)
-    log = run(folder, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--start", "3.99,9,55.5,270",
-              "--local-second", "4", "--zombie", "Roaming_00", "--zpaf", "0x100032,65,6,6,9,0.55,4",
-              "--input", "1500 .", "--every", "100000", "--ragdoll-slots")
-    rows, commands = rows_of(log), commands_of(log)
-    downs = [c for c in commands if "0x32" in c[4]]
+    # sleeps, before it gets up (0x34). The ragdoll's hold is the length of one of the knockdown's variants (0x33's
+    # value: genericDuration, 0x10273300, whose lookup draws the variant at random and keeps no pick, so it is the
+    # length of one of the variants and not always of the one that plays): when the draw lands on a variant with no
+    # length the puppet's own signal sends 0x34 ten frames after the fall, before any body can sleep (0.4 s under
+    # the velocity limits), and the count is still 1 at the get-up whatever the slot's rules are. The scenario
+    # needs the draw with a length, found by the run's seed (--local-second; the draw moved with the survivor
+    # puppet's, 2026-11-14: seed 4 had it before).
+    for seed in range(0, 16):
+        log = run(folder / f"seed{seed}", "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--start", "3.99,9,55.5,270",
+                  "--local-second", str(seed), "--zombie", "Roaming_00", "--zpaf", "0x100032,65,6,6,9,0.55,4",
+                  "--input", "1500 .", "--every", "100000", "--ragdoll-slots")
+        rows, commands = rows_of(log), commands_of(log)
+        downs = [c for c in commands if "0x32" in c[4]]
+        if downs and not re.search(r"0x33\(0\.000\)", downs[0][4]):
+            break
+    else:
+        raise AssertionError("no seed in 0..15 drew a knockdown variant with a length")
     ups = [c for c in commands if "0x34" in c[4] and c[0] > 9]
     assert downs and ups, (downs, ups)
     down, up = downs[0], ups[0]

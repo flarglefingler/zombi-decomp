@@ -9,24 +9,32 @@ import tempfile
 from check_saves import run
 
 
-def counter(folder, crawler):
+def counter(folder, crawler, prompt):
     # A shin hit turns the same shipped roamer into a crawler. Its counter
     # window opens later, after the crawl to the player and the paired entry.
     hit = ("--zpaf", "0x100,150,1,1,2,0.5,1") if crawler else ()
     # The prompt is up for about 100 frames (the counter window); the press is 20 frames into it. The roamer's
     # arrival and its choice between the punch and the grab ride on the run's random draws (on the ragdolls'
-    # physics too: the CCD pass moved the dead zombies of the Safe House, prompt 417 / 922, was 503 / 1040). The
-    # first-person puppet's base reset (0x10276570, its vtable's vt+0x10) gives it the category tree, so its
-    # generic actions resolve through the parents and the arms play one more action (38) at the start, whose
-    # pick steps the generator once more (PuppetActions::pick): the draws shifted by one. With seed 0 the
-    # roamer then arrives at 527 and the crawler only punches, never grabs (no counter prompt in 2,400
-    # frames, the player dead by its punches: the punch-or-grab choice is a draw, zombies.md 4.4). Seed 1:
-    # prompt 318 / 714.
-    before_press = 734 if crawler else 338
-    return run(folder, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
-               "--start", "3.99,5,55.5,-90", "--give-item", "507,1,1", *hit, "--local-second", "1",
-               "--input", f"{before_press} .;1 LMB;510 .", "--every", "15",
-               "--zombie", "Roaming_00", "--melee", "--drc", "--hud")
+    # physics too), so the frame of the prompt is not a constant of the check: it moved from 503 / 1040 to 417 /
+    # 922 (the CCD pass), to 318 / 714 (the first-person puppet's base reset, seed 1) and to 398 / 630 (the
+    # survivor puppet's draws in the DLL's SetupPuppets order, 2026-11-14). A first run without the press finds the
+    # frame the prompt shows at (the run is the same up to the press), then the real run presses 20 frames into it.
+    # With some seeds the crawler only punches and never grabs (the punch-or-grab choice is a draw, zombies.md
+    # 4.4): the seeds are tried in order, 1 first.
+    def start(seed, *input_args):
+        return run(folder / f"seed{seed}", "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
+                   "--start", "3.99,5,55.5,-90", "--give-item", "507,1,1", *hit, "--local-second", str(seed),
+                   *input_args, "--every", "15", "--zombie", "Roaming_00", "--melee", "--drc", "--hud")
+
+    for seed in (1, 0, 2, 3, 4, 5, 6, 7):
+        probe = run(folder / f"probe{seed}", "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
+                    "--start", "3.99,5,55.5,-90", "--give-item", "507,1,1", *hit, "--local-second", str(seed),
+                    "--input", "1400 .", "--every", "1", "--zombie", "Roaming_00", "--melee", "--drc", "--hud")
+        shown = re.search(rf'^\s*(\d+)\s+.*?displayActiveText2Event\("1", "{prompt}"', probe, re.M)
+        if shown:
+            return start(seed, "--input", f"{int(shown.group(1)) + 20} .;1 LMB;510 .")
+
+    raise AssertionError(f"no seed in 1..7 showed the '{prompt}' prompt")
 
 
 def expect_actions(log, *actions):
@@ -81,11 +89,13 @@ def ladder_grab(folder, top):
 def ladder_middle(folder):
     # The second zombie starts far enough away for the player to reach the middle
     # of the ladder before they are within grabbing distance.
+    # (the tail is 700 frames: the get-up that returns the player's control ended at the run's last rows with the
+    # 540 the draws of 2026-11-13 allowed, and the draw of 2026-11-14 puts it 40 frames later)
     spawner = "Spawn_Mission2_BackgroundZombi05"
     log = run(folder, "--wog", "M02_SupermarketEXTtoSupermarketSAS1", "--start", "-29.03,106.65,0.08,0",
               "--zplace", f"{spawner},-34.6,106.66,0.08,0", "--zapply", spawner,
               "--zombie", spawner, "--omniscient", spawner, "--zevolved", spawner,
-              "--input", "5 .;2 E;180 W;540 .", "--every", "10", "--interact", "--anim", "--melee")
+              "--input", "5 .;2 E;180 W;700 .", "--every", "10", "--interact", "--anim", "--melee")
     assert "beh 0x5C" in log
     after = expect_actions(log, 310, 425, 426, 427)
     assert re.search(r"melee hp 100\.000/100.0 dead 0 .*beh \[(?:3C 12|12 3C)\]", after), "short fall did not release the player"
@@ -101,7 +111,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="zd-grab-counter-") as temp:
         folder = Path(temp)
         for crawler, prompt in ((False, "USE VIRUCIDE SHOT"), (True, "COUNTER")):
-            log = counter(folder / prompt.lower().replace(" ", "-"), crawler)
+            log = counter(folder / prompt.lower().replace(" ", "-"), crawler, prompt)
             assert f'displayActiveText2Event("1", "{prompt}"' in log
             assert re.search(r"zombie .*Roaming_00.* st 1 at", log), "counter did not kill the zombie"
             assert "dead 1 heart" not in log, "counter killed the player"

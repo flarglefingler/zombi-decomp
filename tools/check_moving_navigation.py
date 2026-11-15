@@ -52,10 +52,12 @@ def main():
                        for frame, height, action in re.findall(
                            rf"^\s*(\d+)\s+\S+ zombie AI_ZombSpawner_AscShaft_A1_{name}\.obj st 0 at "
                            r"[^,]+,[^,]+,(\S+) .*? act (\d+)", log, re.M)]
-            # The drop plays one of two random variants (a 516 or 518 start, then the fall loop 512 or
+            # The drop plays one of the kit's three variants (a 516, 517 or 518 start, then the fall loop 512, 513 or
             # 514: the draw rides on the gamecode's random stream, which a landing's stop timer
-            # (signal list 1003, rabbids/puppet/puppet_signals.cpp) also takes from), then the landing.
-            fall = [frame for frame, _, action in zombies if action in (512, 514)]
+            # (signal list 1003, rabbids/puppet/puppet_signals.cpp) also takes from), then the landing. Until the
+            # survivor puppet's draws moved (2026-11-14) the runs drew 516/512 and 518/514 only, and this check listed
+            # those two loops; tools/check_lift_arrival.py always took all three.
+            fall = [frame for frame, _, action in zombies if action in (512, 513, 514)]
             landing = [frame for frame, _, action in zombies if action == 515]
             assert fall and landing and min(fall) < min(landing), zombies
             # A zombie that grounds on the car (its COB has the modifier flag 0x20000) becomes the car
@@ -63,7 +65,7 @@ def main():
             # rest on the car's top frame, to the car's top (17.63)
             assert any(frame >= 2220 and height > 14.99 for frame, height, _ in zombies), zombies
         print("ok  lift actor 31349: layers 0/6, projections and ABI paths rise 24 metres")
-        print("ok  shaft zombies play the drop (512 or 514) and landing 515, then ride the lift to floor 15 or the car's top")
+        print("ok  shaft zombies play the drop (512 to 514) and landing 515, then ride the lift to floor 15 or the car's top")
 
         returned = run(folder / "return", *ARGS, "--input", "100 .;2 E;360 .;2 E;2356 .",
                        "--area-change", "M01M02_SafeHouseRoomSASS,1,34",
