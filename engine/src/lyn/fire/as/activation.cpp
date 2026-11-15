@@ -124,6 +124,7 @@ Value Activation::runFunction(Runtime& rt, ScriptFunction& fn, const Value& this
     Object* locals = rt.heap().make<Object>();
     Scope* scope = rt.heap().make<Scope>(fn.scope(), Scope::Kind::Local, locals);
     std::vector<Value> registers(code.registerCount);
+
     // A function that preloads or suppresses `this` reads its caller's by name (Ruffle's
     // is_this_inherited, MIT; [I] with no script running, _global, as Ruffle's from_nothing)
     const u16 f = code.flags;
@@ -1003,6 +1004,7 @@ Value Activation::run(std::span<const u8> code) {
                 const std::string name = rt_.toString(pop());
                 const u32 n = u32(std::max(0, rt_.toInt32(pop())));
                 const std::vector<Value> args = popArgs(n);
+
                 // `this` is the object the function was found on (a scope's), else the target
                 // clip (Ruffle's call_with_default_this)
                 Object* holder = nullptr;

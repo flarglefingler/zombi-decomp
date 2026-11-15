@@ -25,6 +25,7 @@ struct KeyByMission {
     // objective (0: any) is too; entry 0 with no mission always counts. -1 for none (or without the
     // mission manager)
     i32 pick(bool activeOnly) const;
+
     // 0x101B1F40: the state of the pick (any progression), else entry 0's, else none (0)
     u32 key() const;
 

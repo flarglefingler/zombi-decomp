@@ -25,6 +25,7 @@ core::Vec3 lerp(const core::Vec3& from, const core::Vec3& to, f32 w) {
 void MiniMap::cameraUpdate(f32 dt) {
     // 0x101EC570
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // The zoom's transition (2): its time over m_cameraZoomDuration; at its end the distance switched
     // (1 toggled, 2 cleared), else the distance's difference so far
     f32 zoom = 0.0f;

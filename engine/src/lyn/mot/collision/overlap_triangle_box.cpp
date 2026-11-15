@@ -48,27 +48,32 @@ bool overlapTriangleBox(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 half) {
         return Vec3{e.z * ux.y - e.y * ux.z, e.x * ux.z - e.z * ux.x, e.y * ux.x - e.x * ux.y};
     };
     auto reachYZ = [&](Vec3 a) { return half.y * std::fabs(a.y) + half.z * std::fabs(a.z); };
+
     // 1: e0 × X, with the first and last point (the first edge is perpendicular to the axis)
     {
         const Vec3 a = edgeAcrossX(e0);
         const f32 d0 = project(p0, a), d2 = project(p2, a);
         if (separates(reachYZ(a), minps(d0, d2), maxps(d0, d2))) return false;
     }
+
     // 2, 3: e1 × X, e2 × X
     for (const Vec3& e : {e1, e2}) {
         const Vec3 a = edgeAcrossX(e);
         if (separatesThree(p0, p1, p2, a, reachYZ(a))) return false;
     }
+
     // 4: e0 × Y, written out
     {
         const Vec3 a = {e0.z * 1.0f - e0.y * 0.0f, e0.x * 0.0f - e0.z * 0.0f, e0.y * 0.0f - e0.x * 1.0f};
         if (separatesThree(p0, p1, p2, a, reach(half, a))) return false;
     }
+
     // 5, 6: Y × e1, Y × e2 (0x8D0B10)
     for (const Vec3& e : {e1, e2}) {
         const Vec3 a = crossBA(uy, e);
         if (separatesThree(p0, p1, p2, a, reach(half, a))) return false;
     }
+
     // 7, 8, 9: Z × e0, Z × e1, Z × e2
     for (const Vec3& e : {e0, e1, e2}) {
         const Vec3 a = crossBA(uz, e);

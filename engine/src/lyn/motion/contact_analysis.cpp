@@ -30,6 +30,7 @@ void ContactAnalysis::analyze(PhysicsEntity& entity, f32 dt) {
         if (bodies[i] >= entity.bodyCount()) continue;  // vt+0x24
         PhysicsBody& b = entity.body(bodies[i]);         // vt+0x28
         if (!b.enabled()) continue;                      // vt+0xE0
+
         // The first listed body with a report gives this frame's contact (0x72EFA0)
         if (!contact && b.contactCount() != 0) {
             contact = true;
@@ -38,6 +39,7 @@ void ContactAnalysis::analyze(PhysicsEntity& entity, f32 dt) {
         const core::Vec3 v = b.linearVelocity();  // vt+0x24
         current = {current.x + v.x, current.y + v.y, current.z + v.z};
     }
+
     // The average over every listed body (the disabled ones count)
     if (n != 0) {
         const f32 count = f32(n);
@@ -46,6 +48,7 @@ void ContactAnalysis::analyze(PhysicsEntity& entity, f32 dt) {
     bool impact = false;
     if (contact)
         impact = norm3({current.x - previous.x, current.y - previous.y, current.z - previous.z}) > impactThreshold;
+
     // Moving: above the threshold less the hysteresis to stay, plus it to start
     const f32 limit = moving ? movementThreshold - hysteresis : movementThreshold + hysteresis;
     moving = norm3(current) > limit;
@@ -87,8 +90,10 @@ void ContactAnalysis::playSounds(PhysicsEntity& entity) {
     const bool isMoving = (state & 0xC0) != 0;
     const bool contactMoving = inContact && isMoving;
     const bool stopSlide = ((state & 4) == 0 && (state & 0x40) == 0) && !contactMoving;
+
     // Nothing in the first 20 physics frames after the activation
     const bool settled = physics && !(physics->frame() < entity.activationFrame + 20);
+
     // 0x72ED60 (motion/sound_play.h), following the modifier's object
     auto play = [&](int slot, u32 surface) { return soundPlay(m->contactSound(slot), surface, m->owner(), *m); };
     if ((state & 0x104) != 0 && !active(0) && settled) {

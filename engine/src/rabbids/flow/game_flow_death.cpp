@@ -75,6 +75,7 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
         core::Vec3 position = actor->object->zd_PosGet();
         if (GameManager* game = GameManager::instance()) game->prohibitedZoneMove(position);
         inventoryHotkeysReset();  // after 0x10288EA0, before bits 3/4
+
         // The GamePad's macro map (0x102AAE70; bit 1's 0x102AABF0(0x18), the same application)
         DRCManager* drc = DRCManager::instance();
         APPMacroMap* map = drc ? drc->macroMap() : nullptr;
@@ -86,14 +87,17 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
             if (map) map->zombiePlaceSet(true);  // 0x10215980(1): none
         }
         if ((rule_ & 2) && map) map->shelterSet(0);  // 0x10215A10(0): the Safe House
+
         // The quest items' application (0x102AAF70): the mission items lost at the death's position,
         // kept as a bag with rule bit 5 (0x10210D20)
         if (drc)
             if (APPQuestItems* q = drc->questItems()) q->missionItemsLost(position, ((rule_ >> 5) & 1) != 0);
+
         // The resources dealt again, the CCTV log 4 s later for 2 s, after the rebirth's map
         // (0x102C3140(4, 2, 1) on the AI manager's +0x9C, unchecked in the DLL)
         if (RessourcesManager* m = RessourcesManager::instance()) m->death(4.0f, 2.0f, true);
     }
+
     // The snapshot is after the old survivor's zombie record and before the new player's state.
     saves->snapshot();  // 0x101C0020
     if (rule_ & 1) {
@@ -119,6 +123,7 @@ void zd_GameFlow::deathEnter() {
     deathTime_ = 0.0f;
     flags_ = (flags_ & ~0x6000u) | (loadFlagD8_ ? 0u : 0x2000u);
     if (rule_ & 0x40) note("death: GamePad jamming on");
+
     // (the kind and the infection from the player's actor: vt+0x158, vt+0x154 on its +0x358)
     const PlayerManager* players = PlayerManager::instance();
     const PlayableActor* actor = players ? players->actor() : nullptr;
@@ -130,6 +135,7 @@ void zd_GameFlow::deathEnter() {
             const char* jamming[] = {"1"};
             g_FIRe_FIRe_Interface->zd_EventCall(7, "displayJammingEvent", 1, jamming);
         }
+
         // 0x102ABFE0(10): the DRC manager's sound helper (+0x468) plays its kit's item 10, tracked
         if (DRCManager* drc = DRCManager::instance())
             drc->sounds().playItem(10, true, nullptr, 0, false, i64(0xFFFFFFFFu));
@@ -218,6 +224,7 @@ void zd_GameFlow::deathUpdate(f32 dt) {
         flags_ |= 0x4000u;
         if (SaveManager* saves = &Universe::instance()->saves()) saves->deathRecap();  // 0x101A3D30
         deathScreen(true);
+
         // 0x1019EA85: the music 2 (Mus_Gen_Screen_Scores_Lp.set with GameOver.smx), priority 5000,
         // 5000, at the zero vector (0x102BBA80 on the AI manager's +0x88)
         if (MusicManager* mm = MusicManager::instance()) mm->play(2, 5000, 5000, core::Vec3{});

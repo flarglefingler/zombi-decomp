@@ -64,6 +64,7 @@ void Section_LD::LD_Path::apply(bool on, u32 sectionKey) {
         const i32 lo = random.minMax[size_t(mapType)].nbMin;
         const i32 hi = random.minMax[size_t(mapType)].nbMax;
         const i32 count = i32(random.objectsList.size());
+
         // A pair that is empty, negative or bigger than the list draws nothing
         if (!(lo <= hi && 0 <= lo && 0 < hi && hi <= count)) continue;
 

@@ -24,15 +24,18 @@ const Native* Registry::find(u32 word) const {
 const Registry& natives() {
     static const Registry table = [] {
         Registry r;
+
         // 0x657520's natives
         scr::zd_ScrRegister(r);
         time_::zd_ScrRegister(r);
         str::zd_ScrRegister(r);
         mth::zd_ScrRegister(r);
         cam::zd_ScrRegister(r);
+
         // 0xB7E6E0's AI native wrappers
         obj::zd_ScrRegister(r);
         wor::zd_ScrRegister(r);
+
         // the components' interfaces: visual 3 (0x7D7630), particles 10 (0x7EEA90), sound kits
         // 22 (0x80CDC0)
         k3d::zd_VisScrRegister(r);

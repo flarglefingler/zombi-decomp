@@ -18,17 +18,21 @@ class Entity;
 class zd_BehaviourSpit final : public zd_Behaviour {
 public:
     i32 id() const override { return 0x55; }  // 0x100ADFE0
+
     // 0x100AE6F0 (shared with the grab): the target (its object's reference; none for a dead one)
     void configure(const Entity* target);
+
     // 0x100ADFF0: no sub-behaviour, not launched; resumed, the target dropped; else the menace
     // played (the table's 0x3E, 0x10092E90; 0x10091DB0(0x200020, 0, 0, −1), started at once
     // 0x10253F60), phase 1
     void enter(bool resumed) override;
+
     // 0x100AE1E0: 3 aborted; 2 without the target or its entity; phase 1: the menace ended, the
     // vomit started (phase 2), or 2 when it failed; phase 2: ended, 1 (2 when it failed), else the
     // launch once the puppet's list 1001 is live (+0x14); every frame, a command facing and
     // looking at the target (0x1025B880)
     i32 update(f32 dt, bool abort) override;
+
     // 0x100AE0F0: a sub-behaviour still running killed (0x10097990 with 0), released
     void exit(bool aborted) override;
 

@@ -41,11 +41,13 @@ zd_OBJ* PlayableActor::itemThrow(const core::Vec3& from, const core::Vec3& along
     zd_OBJ* model = inventory_ ? inventory_->itemTemplate(type) : nullptr;  // +0xDB0, 0x1024A530
     if (!model) return nullptr;
     (void)ai.OBJ_IsDuplicated(model);  // (asked, unused)
+
     // 0x100D9000: the model's PickableObject. [I] The templates' instances aren't made, their
     // values are read off the models' reflection (Inventory::templatePickable, docs/deviations.md
     // T71 (3))
     if (!inventory_->templatePickable(type, nullptr, nullptr, nullptr, nullptr)) return nullptr;
     core::Vec3 at{along.x + from.x, along.y + from.y, along.z + from.z};
+
     // A ray from `from` along `along` (the physics' new ray and query parameters, vt+0xF4 / +0xBC),
     // the puppet's bodies ignored (its vt+0x94(0)'s object), the mask's bits 0x2000, 0x4000 and
     // 0x40000 off (+0x10 &= 0xFFFB9FFF, the default 0x52801), world 0, one hit
@@ -64,6 +66,7 @@ zd_OBJ* PlayableActor::itemThrow(const core::Vec3& from, const core::Vec3& along
     core::Vec3 normal{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
     if (result && result->zd_CountGet() != 0) {
         const physics::zd_CastHit* hit = result->zd_HitGet(0);
+
         // The hit's position (+0x1C), 1 cm back along the throw (0.01, 0x103199F4), and its normal
         // (+0x28)
         at = {hit->position.x - along.x * 0.01f, hit->position.y - along.y * 0.01f, hit->position.z - along.z * 0.01f};
@@ -78,6 +81,7 @@ zd_OBJ* PlayableActor::itemThrow(const core::Vec3& from, const core::Vec3& along
     }
     ai.OBJ_ControlApplySet(copy, 1);
     ai.OBJ_ControlRenderSet(copy, 1);
+
     // (0x1003C1F0: the result, the ray and the parameters released)
     if (result) physics.zd_ResultRelease(result);
     physics.zd_QueryParamsRelease(params);
@@ -91,6 +95,7 @@ zd_OBJ* PlayableActor::itemLeftover(i32 type, i32 count, i32 countMax, const cor
     zd_OBJ* model = inventory_ ? inventory_->itemTemplate(type) : nullptr;  // 0x1024A530
     if (!model) return nullptr;
     (void)ai.OBJ_IsDuplicated(model);
+
     // 0x100D9000 [I] the template's reflection (as itemThrow)
     if (!inventory_->templatePickable(type, nullptr, nullptr, nullptr, nullptr)) return nullptr;
     zd_OBJ* copy = ai.OBJ_Duplicate(model);
@@ -120,6 +125,7 @@ void PlayableActor::itemLay(i32 type, core::Vec3 normal, zd_OBJ* copy) {
         const core::Vec3 x{s * normal.x, s * normal.y, normal.z * s};
         copy->zd_XAxisBankingSet(&x, &sight);
     }
+
     // 3 cm off along the normal (0x10327018)
     const core::Vec3 lift{normal.x * 0.03f, normal.y * 0.03f, normal.z * 0.03f};
     const core::Vec3 pos = copy->zd_PosGet();

@@ -43,6 +43,7 @@ MicAngleResult micAngle(core::Vec3 source, std::span<const MicAngleMicro> micros
     f32 weightedSum = 0.0f;   // [EBP-0xC]
     for (const MicAngleMicro& m : micros) {
         if (!m.inMask || !m.configured) continue;
+
         // The vector from the micro to the source (the source's own offset, 0x5C7030, is none)
         const f32 x = (0.0f + source.x) - m.position.x;
         const f32 y = (0.0f + source.y) - m.position.y;
@@ -50,12 +51,14 @@ MicAngleResult micAngle(core::Vec3 source, std::span<const MicAngleMicro> micros
         const f32 distanceSq = (y * y + x * x) + z * z;
         const f32 distance = std::sqrt(distanceSq);
         f32 weight = 1.0e-7f < std::fabs(distance) ? 1.0f / distance : 100000.0f;
+
         // 0x5E0830: the micro's level scales the weight
         weight = mbToLinear(m.level) * weight;
         if (weight < 1.0e-7f)
             weight = 0.0f;
         else if (1.0e6f < weight)
             weight = 1.0e6f;
+
         // The angle against the micro's forward axis, in degrees
         const f32 forwardSq = (m.forward.y * m.forward.y + m.forward.x * m.forward.x) + m.forward.z * m.forward.z;
         const f32 dot = (m.forward.y * y + m.forward.x * x) + m.forward.z * z;
@@ -89,6 +92,7 @@ MicAngleResult micAngle(core::Vec3 source, std::span<const MicAngleMicro> micros
     }
     if (out.levels.empty()) return out;
     out.applied = true;
+
     // The mean cutoff, truncated by the exe's FISTP (toward zero); with no cutoff curve it is 0 / 0, which that
     // instruction stores as 0
     const f32 mean = weightedSum / weightSum;

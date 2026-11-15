@@ -66,6 +66,7 @@ void World::addEntity(Entity& entity) {
             if (b->ccd()) ccdBodies_.insert(b);  // 0x892AE0
         }
     }
+
     // Its joints into the islands
     for (const auto& c : entity.constraints())
         if (joinsIslands(*c)) islands_.addConstraint(*c);
@@ -74,6 +75,7 @@ void World::addEntity(Entity& entity) {
 void World::removeEntity(Entity& entity) {
     auto it = std::find(entities_.begin(), entities_.end(), &entity);
     if (it == entities_.end()) return;
+
     // 0x893050 then 0x88F220: the joints of its enabled bodies (those to other entities taken out
     // of the world's list, 0x892CC0; those with a disabled body freed) and its own, the ones in an
     // island first (0x891970), those out of their islands; the ones to other entities freed
@@ -96,6 +98,7 @@ void World::removeEntity(Entity& entity) {
     }
     for (const auto& c : entity.constraints())
         if (c->bodyA->enabled() && (!c->bodyB || c->bodyB->enabled())) joints.push_back(c.get());
+
     // 0x891970: the joints in an island first, in place. p walks up over the ones in an island, q
     // down over the ones in none; where both stop, p < q, the two swap and the walk goes on; the
     // result is p, the count in an island
@@ -212,6 +215,7 @@ void World::wakeBody(Body& body) {
 
 void World::bodyKeyframed(Body& body, bool on) {
     if (body.world() != this) return;
+
     // [I] the move-to actions (0x90DA30, 0x892380) aren't run (docs/deviations.md T54)
     const std::vector<Constraint*> joints = body.constraints;
     if (on) {
@@ -251,6 +255,7 @@ void World::bodyEnabled(Body& body, bool on) {
         }
         return;
     }
+
     // 0x891220: its joints to another entity's enabled bodies out of their islands
     wakeBody(body);
     for (Constraint* c : joints) {

@@ -25,6 +25,7 @@ FaceQuery queryFaces(const Frame& fa, const Polytope& a, const Frame& fb, const 
         const Vec3 n = rotate3(fa, face.normal);
         const f32 d = ((fa.t.y * n.y + fa.t.x * n.x) + fa.t.z * n.z) + face.offset;
         const Vec3 m{-n.x, -n.y, -n.z};
+
         // The direction in B's frame: each of B's rows dotted with it
         const Vec3 dl{(m.y * fb.r0.y + m.x * fb.r0.x) + m.z * fb.r0.z, (m.y * fb.r1.y + m.x * fb.r1.x) + m.z * fb.r1.z,
                       (m.y * fb.r2.y + m.x * fb.r2.x) + m.z * fb.r2.z};
@@ -38,6 +39,7 @@ FaceQuery queryFaces(const Frame& fa, const Polytope& a, const Frame& fb, const 
                 support = i32(j);
             }
         }
+
         // No point beats −FLT_MAX only when the direction is NaN (a degenerate face's normal): the
         // exe reads the point before B's first (index −1, whatever lies there), and the
         // separation is NaN whichever it is; here the origin stands in
@@ -81,6 +83,7 @@ EdgeQuery queryEdges(const Frame& fa, const Polytope& a, const Frame& fb, const 
             const Vec3 e{q0.x - q1.x, q0.y - q1.y, q0.z - q1.z};
             const f32 inv1 = 1.0f / std::sqrt((e.y * e.y + e.x * e.x) + e.z * e.z);
             const Vec3 en{inv1 * e.x, inv1 * e.y, inv1 * e.z};
+
             // The arcs: A's (−na, −nb) and B's (c, d), the test of 0x8CBC80's three products
             const Vec3 ma{-na.x, -na.y, -na.z}, mb{-nb.x, -nb.y, -nb.z};
             const Vec3 bxa{ma.z * mb.y - ma.y * mb.z, ma.x * mb.z - ma.z * mb.x, ma.y * mb.x - ma.x * mb.y};
@@ -91,6 +94,7 @@ EdgeQuery queryEdges(const Frame& fa, const Polytope& a, const Frame& fb, const 
             if (!(1e-6f < cba * bdc)) continue;
             if (!(dba * cba < -1e-6f)) continue;
             if (!(adc * bdc < -1e-6f)) continue;
+
             // The axis: A's edge × B's (in B's frame), out of A
             const Vec3 p1 = apply3(rel, a.points[ea.v1]);
             const Vec3 ab{p0.x - p1.x, p0.y - p1.y, p0.z - p1.z};

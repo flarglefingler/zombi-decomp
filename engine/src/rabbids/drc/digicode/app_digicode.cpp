@@ -82,6 +82,7 @@ void APPDigicode::activeSet(bool on) {
         e.visibleSet(true);
         if (!controller_) return;
         if (b.zone != 0x80) controller_->zoneRemove(b.zone);
+
         // 0x1022D860: the keypad clip's (213,120) offset; layout 2, 1280x720.
         b.zone = controller_->zoneAdd((e.x() + 213) / 1280, (e.y() + 120) / 720, (e.x() + e.width() + 213) / 1280,
                                       (e.y() + e.height() + 120) / 720);

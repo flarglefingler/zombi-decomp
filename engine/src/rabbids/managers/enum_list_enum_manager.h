@@ -22,6 +22,7 @@ public:
         i32 id = 0;
         f32 weight = 0;
     };
+
     // rabbids::EnumListEnumManager::ListEnumId (0x18 bytes in m_List, +0x38: data +0x3C, count
     // +0x40): m_Id +0, m_EnumList +8 (data +0xC, count +0x10)
     struct List {
@@ -30,6 +31,7 @@ public:
     };
 
     explicit EnumListEnumManager(const reflx::View& values);
+
     // vt+0x14 (0x102C69C0): registered with the characters manager (the AI manager's +0x8C,
     // 0x102BC860)
     void zd_Init() override;

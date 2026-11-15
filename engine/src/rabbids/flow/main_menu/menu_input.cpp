@@ -191,6 +191,7 @@ void rows(Record& r, const MainMenu& menu) {
         if (!valid || r.mouseY < y || r.mouseY >= y + h) continue;
         hit = u32(start) + row;
         if (!r.zones) continue;
+
         // The zones from the row's right edge: its label (0) from 1.045 left of it to 0.03 right
         // of it, its value (1) from there to 1.105 right
         const f32 right = x + w;
@@ -239,6 +240,7 @@ i32 zd_MenuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask
     g_AIFunctionTable->IO_MouseMove(&move);
     r.moved = move.x != 0 || move.y != 0;
     r.zones = zones;
+
     // 0x10001BB0: the game's display the active window (GetActiveWindow), and the timer past 0.05 s
     const bool active = !g_io_Interface || g_io_Interface->zd_WindowActive();
     if (active && r.timer >= 0.05f) {

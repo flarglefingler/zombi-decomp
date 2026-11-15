@@ -193,6 +193,7 @@ bool readSplashRabbids(res::Reader& r, MaterialLayer& l) {
     }
     if (s.blendMode == 0) s.flags &= ~(SplashFlags::kSmog | SplashFlags::kFog | SplashFlags::kDepthTransparency);
     l.classFlags = s.flags;
+
     // Blend mode 0 is tech_GBuffer (alpha-tested with flag 0x40); the others are forward
     // (USE_ALPHABLEND, 0x501F4E).
     l.alpha = s.blendMode != 0                      ? AlphaMode::Blend
@@ -255,6 +256,7 @@ bool readProjector(res::Reader& r, MaterialLayer& l) {
     p.selfIllum = r.readF32();      // +0x3F4
     p.envBlur = r.readF32();        // +0x3F0
     p.envIntensity = r.readF32();   // +0x3EC
+
     // (the draw is the forward pass's, its alpha the projections': Blend)
     l.alpha = AlphaMode::Blend;
     return readUvMapper(r, p.uv);   // +0x3F8
@@ -383,6 +385,7 @@ bool readVertexTransparency(res::Reader& r, MaterialLayer& l) {
     l.slotParams.assign(3, MaterialLayer::SlotParams{});
     l.textureSlots[0] = r.readU32();  // +0x1AC
     l.slotParams[0].enabled = r.readU32();  // +0x1B0
+
     // 0x4F6E00 reads B, G, R, A (+0x1C0..+0x1B4), then intensity (+0x1C4).
     // The omitted alpha was the parser's four-byte stop before the next layer.
     const f32 b = r.readF32(), g = r.readF32(), red = r.readF32(), a = r.readF32(), intensity = r.readF32();
@@ -593,6 +596,7 @@ bool readPixelLit(res::Reader& r, MaterialLayer& l) {
     l.slotParams.assign(6, MaterialLayer::SlotParams{});
     for (auto& s : l.slotParams) s.enabled = 0;
     if (v < 7) return true;
+
     // {key, words}: +0x22C {+0x230, +0x240, +0x23C, +0x238, +0x234, +0x244}, +0x248 {+0x24C},
     // +0x250 {+0x254}, +0x258 {+0x25C, +0x26C, +0x268, +0x264, +0x260, +0x270..+0x288}, +0x28C {+0x290}
     static const int kCounts[5] = {6, 1, 1, 12, 1};
@@ -655,6 +659,7 @@ void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
         const f32 e2 = e * na + f * nc + ne, f2 = e * nb + f * nd + nf;
         a = a2, b = b2, c = c2, d = d2, e = e2, f = f2;
     };
+
     // Rotation by `angle` about (cu, cv) (0x5A4820): [[cos, -sin], [sin, cos]]
     auto rotate = [&](f32 angle, f32 cu, f32 cv) {
         const f32 cs = std::cos(angle), sn = std::sin(angle);
@@ -699,6 +704,7 @@ void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
         std::copy(m, m + 8, out);
         return;
     }
+
     // Planar (0x5A4BC0 with a gizmo): the plane's projection P (0x5A5340, here on the identity
     // gizmo) gives (s, t) from the position, then the modifiers; the rows uploaded are the columns
     // of G x P x M (0xB6B1C0), which the shader dots with (x, y, z, 1) (ComputeSourceUV). The world

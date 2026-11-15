@@ -71,6 +71,7 @@ void Actor::pafQueue(const zd_Paf& in) {
         p.dir = {p.dir.x * p.damage, p.dir.y * p.damage, p.dir.z * p.damage};
         p.pos = {p.pos.x * p.damage, p.pos.y * p.damage, p.pos.z * p.damage};
     }
+
     // The last of the queue with the same type takes it in
     zd_Paf* same = nullptr;
     for (zd_Paf& q : pafs_)
@@ -118,6 +119,7 @@ void Actor::pafsDispatch() {
         }
         pafReceive(p);  // vt+0x160
     }
+
     // 0x10253210: +0x308 records a nonempty batch; vt+0x168 receives +0x30C's maximum.
     if (pafFrame_) zd_PafBatchEnd(pafMax_);
 }
@@ -130,6 +132,7 @@ void Actor::actorUpdate(f32 dt) {
         if (burn_.ended()) burn_.release();
         groundMaterialUpdate(dt);  // 0x10255B50 ([I] the electrified handle +0x318 remains unmirrored)
         pafsDispatch();
+
         // The death: dead (vt+0x114) with a behaviour 2 whose channels the mask has, not running
         // yet and allowed (0x1025DA60 forced): the time dead (+0x2F4) 0, started directly
         // (0x1019AF50), then vt+0x1C4 (nothing for the player); once it runs, the time dead
@@ -145,6 +148,7 @@ void Actor::actorUpdate(f32 dt) {
                 }
             } else {
                 if (deathCounting()) timeDead_ = dt + timeDead_;
+
                 // 0x102538DC..10253942: only after death, no revival, released and
                 // allowed by the behaviour table. Behaviour 3 is resumable.
                 // vt+0x178 is false for Actor and BunnyActor (0x1000B910).
@@ -157,6 +161,7 @@ void Actor::actorUpdate(f32 dt) {
         }
     }
     fallUpdate(dt);
+
     // (0x10255AC0, the effects' timers: not mirrored.) The combo's timers
     if (0.0f < comboTime_) {
         comboTime_ = comboTime_ - dt;
@@ -344,6 +349,7 @@ i32 Actor::comboGrade(f32 damage, bool fatal, bool& down, bool& animate) {
             comboCount_ = 0;
         }
     }
+
     // The timers by the level now held
     switch (comboLevel_) {
         case 1:

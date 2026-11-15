@@ -82,6 +82,7 @@ void tracks(const big::Library& lib, std::string_view name) {
                 std::cout << "  frame " << cue.frame << " type " << cue.slibType << " sound "
                           << lib.nameOf(cue.resourceKey) << "\n";
     }
+
     // The parameter tracks (types 7, 8, 9: a float, a colour, a vector set on a modifier of the
     // bound object, 0x83C3F0): their header words as serialized
     if (const auto timeline = eve::parseEventTimeline(resource))
@@ -285,6 +286,7 @@ void workerCheck(const big::Library& lib, std::string_view name) {
 
 void startupCheck(const big::Library& lib) {
     bootEnvironment::BootSequence startup(lib);
+
     // 0xD920F0's entries by what they show
     auto name = [](size_t entry) {
         constexpr const char* names[] = {"", "Ubisoft", "SteelSeries", "LaunchImage", "Done"};
@@ -320,6 +322,7 @@ void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& da
     for (int frame = 0; frame < 60; ++frame) {
         event->advance(1.0f / 60.0f);
         sound.update(1.0f / 60.0f);
+
         // The frame's audio pulled (discarded): the sound tracks follow the playback position (SA-020)
         std::vector<f32> pcm(size_t(sound.outputRate() / 60) * 2);
         sound.render(pcm.data(), u32(pcm.size() / 2));
@@ -329,6 +332,7 @@ void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& da
                   << video.display << " frame " << (video.frame ? video.frame->time : -1.0) << " hash " << std::hex
                   << (video.frame ? frameHash(*video.frame) : 0) << std::dec << '\n';
     std::cout << name << " sound instances " << sound.instanceCount() << '\n';
+
     // Where each sound track's sounds play: at the track's object (0x839CD0 -> slib::ai vt+0x90),
     // the event's own for an unbound track
     if (positions) {
@@ -382,6 +386,7 @@ void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dat
             event->advance(1.0f / 60.0f);
             if (sound) {
                 sound->update(1.0f / 60.0f);
+
                 // The frame's audio pulled from the mixer (discarded): the sound tracks follow the playback position (SA-020)
                 std::vector<f32> pcm(size_t(sound->outputRate() / 60) * 2);
                 if (audioDelay < 0 || frame >= audioDelay) sound->render(pcm.data(), u32(pcm.size() / 2));

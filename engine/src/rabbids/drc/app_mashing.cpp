@@ -105,11 +105,13 @@ void APPMashing::activeSet(bool on) {
     area_ = std::make_unique<zd_HudElement>("dps_mashing_area", kPlayer);
     area_->elementCreate();  // vt+0x14
     area_->placeRead();      // 0x101258C0: its size and place read (FIRe vt+0x94, vt+0x9C)
+
     // 0x10196AF0
     if (1 <= mode_ && mode_ <= 5 && in) zone_ = in->zoneAdd(0.29099998f, 0.36099997f, 0.73799998f, 0.60299999f);
     area_->visibleSet(true);
     frameSet(*bar_, 1, false);
     bar_->visibleSet(true);
+
     // The message at frame 1, played (flags 4 and 8 set)
     if (message_->frame() != 1 || !(message_->flags() & 4)) {
         message_->flagsSet(message_->flags() | 0xC);
@@ -156,6 +158,7 @@ void APPMashing::zd_Update(f32 dt) {
         } else {
             const f32 before = gauge_;
             const f32 step = 50.0f / f32(f64(presses_));
+
             // Action 0x103's binding in the menus' set (the controller's +0xBC, with the pad's slot,
             // the sequence check 0x10288D60 and the set's mask), a key and pad button binding
             // (vtable 0x103194D0, made by 0x10005210): its keyboard source, the key held (vt+0x8,
@@ -170,6 +173,7 @@ void APPMashing::zd_Update(f32 dt) {
                 if (padLast_ == gauge_) gauge_ = step + gauge_;
                 padLast_ = gauge_;
             }
+
             // The touch's: pressed (+0x33A8's 8) in the area's zone (0x101CEFE0)
             if (in && (in->touchFlags() & 8) && zone_ < 0x80 && in->zonePressed(zone_)) {
                 if (touchLast_ == gauge_) gauge_ = step + gauge_;
@@ -197,6 +201,7 @@ void APPMashing::zd_Update(f32 dt) {
                     timer_ = 0.0f;
                     if (mode_ == 1 && manager_) manager_->soundPlay(0x28);
                 }
+
                 // Each rise: its kit's item by the mode at the game player's actor (SND_Play)
                 if (player_) {
                     static const i32 kItems[6] = {-1, 1, 4, 5, 3, 2};
@@ -205,11 +210,13 @@ void APPMashing::zd_Update(f32 dt) {
                         g_AIFunctionTable->SND_Play(kit_, item, player_->actor->object, 0);
                 }
             }
+
             // The bar's frame: the gauge rounded (away from 0)
             const f32 g = gauge_ <= 0.0f ? gauge_ - 0.5f : gauge_ + 0.5f;
             frameSet(*bar_, i32(g), false);
         }
     }
+
     // (LAB_1023026B) The elements' updates, then the give-up
     if (area_) area_->update(dt);
     bar_->update(dt);
@@ -226,6 +233,7 @@ void APPMashing::giveUpInput(f32 dt) {
         result_ = 2;
         closingStart(dt);  // vt+0xA0
     }
+
     // The close button (the manager's 0x102ABEA0(0, 0): the X, zone +0x5D0, released on it)
     if (manager_ && manager_->buttonReleased(0, 0)) {
         result_ = 2;

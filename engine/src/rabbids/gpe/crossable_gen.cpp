@@ -71,6 +71,7 @@ Crossable_Gen::Crossable_Gen(const reflx::View& values) {
     crossOverHorizon_ = t.b("m_NavLink_CrossOverHorizon");
     invertDirection_ = t.b("m_NavLink_InvertDirection");
     enable_ = t.b("m_NavLink_Enable");
+
     // 0x1014B6E0: the descriptor's type 1, nothing built; the client id from the navigation
     desc_.type = 1;
     if (g_navigation_Interface) clientId_ = g_navigation_Interface->zd_LinkIdNext();  // vt+0x34
@@ -119,6 +120,7 @@ void Crossable_Gen::build() {
         dir = placedSight_;
     else
         dir = crossOverHorizon_ ? object->zd_SightGet() : object->zd_XAxisGet();  // vt+0x2C / vt+0x24
+
     // h: the direction × m_NavLink_Distance, or the direction itself unless the distance may be
     // edited or the link is on the sound layer (7)
     core::Vec3 h{dir.x * distance_, dir.y * distance_, dir.z * distance_};
@@ -145,6 +147,7 @@ void Crossable_Gen::build() {
     built_ = true;
     g_navigation_Interface->zd_LinkEnable(clientId_, enable_);  // vt+0x20
     registry()[clientId_] = this;
+
     // 0x1014BAA0: each NET node whose object has custom bit 1 (all nodes if fewer than 3) goes
     // on the nearer end's list, preserving rank order.
     if (net_) {

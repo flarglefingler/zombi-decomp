@@ -28,12 +28,15 @@ void PuppetActions::init(zd_OBJ* object, GenericMapGet genericMap, i32 firstActi
     // 0x10275DC0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     kit_ = ai.OBJ_MDFGet(object, kActionKit, 0);
+
     // vt+0x144: the generic-action map
     if (genericMap) genericMap_ = genericMap(kit_);
+
     // vt+0x114 (0x10271DE0)
     if (kit_) {
         ai.ACT_TreeClear(kit_);
         node_ = ai.ACT_NodeAdd(kit_, 0, kNodeAction, 0);
+
         // (0x100864C0: the compass rose's init, 0x1026CD30, then the node's first action)
         if (firstAction >= 0) ai.ACT_NodeActionSet(kit_, 0, node_, firstAction, 0);
     }
@@ -125,11 +128,13 @@ void PuppetActions::request(f32 dt, zd_OBJ* object) {
     const i32 want = kitAction_;
     const bool changed = !(i32(current) == want || (transition != 0 && i32(next) == want));
     const bool exists = want != -1 && ai.ACT_ActionExists(kit_, want) != 0;
+
     // The action set on the node, and where its magic box ends (the object's axes applied)
     auto set = [&] {
         ai.ACT_NodeActionSet(kit_, 0, node_, want, flags_);
         core::Mat4 m;
         object->zd_MatrixGetM44(&m);
+
         // [I] Left as the DLL's stack had it for an item with a tree, for which the native writes
         // nothing: zero here
         core::Vec3 p;
@@ -237,6 +242,7 @@ void PuppetActions::variablesSet(const PuppetAnimationInputs& in) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.ACT_ActionExists(kit_, kitAction_) == 0) return;
     if (ai.ACT_NodeActionIsTransition(kit_, 0, node_) != 0) return;
+
     // +0x82C is the armed variation's: the weights stay as they were while it is the kit action
     if (-1 < variationArmed_ && variationArmed_ == kitAction_) return;
     std::vector<f32> values;

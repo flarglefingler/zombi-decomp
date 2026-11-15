@@ -49,6 +49,7 @@ Config parseConfig(const std::string& text) {
         };
         const std::string key = trim(line.substr(0, eq)), value = trim(line.substr(eq + 1));
         const long long v = std::strtoll(value.c_str(), nullptr, 0);
+
         // (the integers the exe reads with 0x460A90: hundredths for the scaled ones)
         const f32 hundredths = f32(v) * 0.01f;
         if (key == "SND_SceneMix")
@@ -135,6 +136,7 @@ System::System(const big::Library& library, const std::filesystem::path& dataDir
             LOG_WARN("propagation config: %s", ex.what());
         }
     }
+
     // The first (FPS A) micro in the shipped MIC_ v0x1008 has two pairs of
     // angular thresholds at file +0x34..+0x40. 0x5F3310 reads these from the
     // active micro at +0x10/+0x18 for the two listener axes.
@@ -211,6 +213,7 @@ std::shared_ptr<const SoundSet> System::set(u32 key) {
     if (auto it = sets_.find(key); it != sets_.end()) return it->second;
     auto parsed = cached<SoundSet>(sets_, key, "sound set", parseSet);
     if (!parsed || !parsed->parentKey) return parsed;
+
     // Inherit from the parent (resolved first, so chains work). A missing parent leaves the
     // set's own fields.
     SoundSet resolved = *parsed;
@@ -240,6 +243,7 @@ const WaveFormat* System::waveFormat(u32 key) {
     if (const WaveFormat* f = headers_.find(key)) return f;
     if (auto it = waveFormats_.find(key); it != waveFormats_.end()) return &it->second;
     if (failed_.count(key)) return nullptr;
+
     // Not indexed: read the start of the file for its header.
     if (auto loc = lib_.find(key)) {
         try {
@@ -345,6 +349,7 @@ void System::addChild(Instance& inst, u32 key, u32 type, int depth) {
                         firstSnapshotEnd = inst.snapshots.size();
                     }
                 }
+
                 // 0x5EB350 masks the serialized flags with 0x3F9C.  With bit
                 // 0x80 clear, 0x5DB380 watches child zero; 0x5DB2F0 stops all
                 // children after it ends.  A nested group is inserted first,
@@ -398,12 +403,14 @@ bool System::startTrack(SetPlay& sp, u32 slot, bool withDelay) {
     }
     const WaveFormat* format = waveFormat(waveKey);
     if (!format) return false;  // cut content: the key isn't in the data
+
     // 0x5E7AE0 -> 0x5D18B0: the wave's channels are added to the platform voices' budget (SND_PolyphonyThreshold[PC]). Past it
     // the exe looks for sets to cut (0x5D18E0), but a voice made by a set carries the priority 0 (0x5C3860's fifth argument), no
     // set is lower, and the new voice is refused: the set plays nothing of this file
     if (voiceChannelsInUse() + format->channels > config_.polyphonyThreshold) return false;
     auto source = streamer_.open(waveKey, *format, fd.loop());
     if (!source) return false;
+
     // Start delay (0x5C9510): f_Delay +- f_DeltaDelay, at least 0.
     f32 delay = 0;
     if (withDelay) delay = startDelayDraw(fd, core::randomTable());
@@ -416,6 +423,7 @@ bool System::startTrack(SetPlay& sp, u32 slot, bool withDelay) {
     t.frames = format->frames();
     t.loops = fd.loop();
     t.voice = mixer_.play(std::move(source), 0, 0, delay);
+
     // The file volume is added for every mode except the chains (0x5C6EB0).
     if (sp.set && sp.set->playMode != 2 && sp.set->playMode != 3) t.fileVolume = roundAway(fd.volume * 100.0f);
     if (!t.voice) return false;
@@ -429,6 +437,7 @@ bool System::startTrack(SetPlay& sp, u32 slot, bool withDelay) {
 bool System::admitSet(Instance& inst, SetPlay& sp) {
     if (!sp.set || sp.set->playingLimitation == 0) return true;
     const SoundSet& set = *sp.set;
+
     // Deviation T323 [I]: a limitation of 1 to 4 with a maximum of 0 is admitted. The exe refuses it
     // (0x5C9030: the count 0 is already "full" and there is nothing to steal from), but the only such set
     // in the data is the armored zombie's helmet pop (Zmb_Armo_Sfx_Hit_Helmet_Explo.set, which 0x1008CA20
@@ -453,6 +462,7 @@ bool System::admitSet(Instance& inst, SetPlay& sp) {
         if (!other->ended) collect(*other);
     collect(inst);
     Candidate victim{};
+
     // 0x5C9260 clamps the resource's u16 priority into [0, 255] on the instance.
     auto priority = [](const SetPlay& play) -> u16 { return std::min<u16>(play.set->priority, 255); };
     if (set.playingLimitation == 5) {
@@ -482,6 +492,7 @@ bool System::admitSet(Instance& inst, SetPlay& sp) {
         if (!full) return true;
         for (const Candidate& a : active) {
             if (a.set->set->playingLimitation != 5 || a.set->set->category != set.category) continue;
+
             // 0x5C90D0 treats a zero owner as an unfiltered candidate search.
             if (full->perOwner && inst.params.owner && a.instance->params.owner != inst.params.owner) continue;
             const u16 p = priority(*a.set);
@@ -757,11 +768,13 @@ void System::registerPropagation(const Instance& inst, SetPlay& sp) {
     if (live >= kMaxProbes) return;
     sp.propagationRegistered = true;
     sp.propagation = Propagation::Probe{};  // the probe's reset, 0x5E7860: state 1, no cutoff yet
+
     // 0x5CFBA0: the probe stands at the instance's place (its +0x3C) and is put on the list of those that step
     sp.propagation.source = sp.propagation.perceived = inst.params.position;
     sp.probeListed = true;
     ++instanceProbes_;
     probes_.push_back(&sp.propagation);
+
     // 0x5F5250 then writes 0xFFFFD8F0 (-10000 mB) to the insert instance's +0xC: until the probe
     // has its first cutoff the voice is silent
     sp.propagationMb = -10000;
@@ -781,6 +794,7 @@ System::InstanceId System::play(u32 key, u32 type, const PlayParams& params) {
     } else {
         startInstance(*inst);
     }
+
     // Preserve the flattened child slots: multi-player groups refer to their
     // ranges, including a first child that was refused or ended at start.
     if (std::none_of(inst->sets.begin(), inst->sets.end(), [](const SetPlay& sp) { return !sp.finished; }) &&
@@ -788,6 +802,7 @@ System::InstanceId System::play(u32 key, u32 type, const PlayParams& params) {
         return 0;
     inst->id = nextId_++;
     if (nextId_ == 0) nextId_ = 1;
+
     // 0x5C3860: started while a level is paused (+0x68), held at once (0x5D5470), unless exempt
     if (pausedLevels_) {
         for (SetPlay& sp : inst->sets) pauseFlagsSet(sp, pausedLevels_);
@@ -869,6 +884,7 @@ void System::stop(InstanceId id) {
     inst->pending = false;  // a deferred one's start request replaced by the stop's (0x5D5560(2))
     for (SetPlay& sp : inst->sets) {
         if (sp.finished) continue;
+
         // The set instance's stop (0x5C85F0) by its play mode: a sequence goes on to the file its stop
         // flags give (0x5E3E20 / 0x5E3CB0, 0x5E41B0 / 0x5E40D0), a chain to its tail (0x5E2790, 0x5E35B0);
         // the others' files are stopped
@@ -1043,6 +1059,7 @@ void System::pauseStep(f32 dt) {
 
 void System::worldReinit() {
     streamer_.levelChanged();  // (the resident waves the new state doesn't open again are let go later)
+
     // 0x5C0D60 (SLib's reset, unless SLib runs without its engine: the command line's soundnoengine,
     // flag 1 of DAT_00D9B7C0). 0x5C3E60: per level, a fade-in's instances lose its fade, the fades
     // stop and their levels are 0; the paused levels (+0x68 & 0xE) unpaused and every instance
@@ -1062,6 +1079,7 @@ void System::worldReinit() {
                 pauseFlags &= ~mask;
         });
     }
+
     // 0x5C32E0: every instance of the four lists destroyed at once (0x5C3160, 0x5C31C0, 0x5C3280,
     // 0x5C3220: its vt+0x40, then 0x5D5380's vt+0x64 and its state 4), whoever started it: the
     // level's kits and fields start theirs again with their own reinit (snd/world.h), the gamecode
@@ -1069,6 +1087,7 @@ void System::worldReinit() {
     // playing, ends with the world's reinit at the front end's commit.
     for (const auto& ip : instances_)
         if (!ip->ended) destroy(ip->id);
+
     // 0x5CACD0 (0x5CAC40): the switch manager's values freed, its variables kept: every owner's value,
     // and the global ones (MC_State, Weapon_Level...), are back at their variable's first value
     switches_.clear();
@@ -1139,6 +1158,7 @@ std::optional<f32> System::playPosition(InstanceId id) const {
         for (const Track& t : sp.tracks) {
             if (!t.voice) continue;
             f64 frames = mixer_.playedFrames(t.voice);
+
             // [I] A voice that has played out and that SLib has not yet let go (the instance ends at the next update): its
             // samples played stay at the wave's length. The mixer drops the finished voice (playedFrames then reads 0), which
             // would put an event's sound track back to its start for the frame between the end and the update: the track
@@ -1174,6 +1194,7 @@ Owner System::owner(InstanceId id) const {
 void System::setPosition(InstanceId id, core::Vec3 position) {
     Instance* inst = find(id);
     if (!inst) return;
+
     // 0x5C8370 (vt+0x1C) first lets go of the keyed probe the set shares (0x5D01C0 with no object: the set's own probe
     // runs again), then 0x5D58A0 stores the position and clears the position object (+0x9C = 0, bone 0xFF)
     if (inst->positionObject)
@@ -1291,6 +1312,7 @@ void System::userApply(SetPlay& sp, const UserState& u) {
         case 1: {
             const Millibel change = roundAway(u.y * 100.0f);
             const u32 mask = u.in->insertFlag & 0x1FFu;
+
             // 0x5CB710: channel count >= 2 and a nonzero insert mask sends
             // the gain to 0x5E1B70 once per selected channel. The unmasked
             // branch adds to the set's common +0x24 instead.
@@ -1346,6 +1368,7 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
     auto cit = curves_.find(in.curveKey);
     if (cit == curves_.end() || !cit->second) return;
     const k3d::Curve& c = *cit->second;
+
     // 0x5CC650: y from v (smoothed) within the curve's x range; out of range by the flags.
     auto evaluate = [&](f32& v) {
         const f32 lo = c.minX, hi = c.maxX, span = hi - lo;
@@ -1645,6 +1668,7 @@ void System::updateSnapshot(Instance& inst, Snapshot& s, f32 dt) {
             ending = done;
             break;
     }
+
     // 0x5DBF40: the weight is the linear gain of the instance's level register (+0x24: what the callers added to it
     // this update, a sound field's progression through its bind, 0x6DBDC0, among them) plus its volume (+0x1C), and
     // the fade is added to the register first
@@ -1672,6 +1696,7 @@ void System::updateSnapshot(Instance& inst, Snapshot& s, f32 dt) {
         } else if (!(g.flags & 1)) {
             busOffsets_[g.id] += clampMb(roundAway(f32(g.level) * s.weight));
         }
+
         // 0x5DBF40 writes the snapshot weight into every group insert's +8 before
         // 0x5DFB20 registers it. A higher-priority insert of the same type replaces an
         // active one; an equal-priority insert leaves the first one in place.
@@ -1741,6 +1766,7 @@ void System::applyGains(Instance& inst) {
         i64 mb = i64(sp.volume) + inst.params.volume + inst.frameVolume + fade(inst, sp) +
                  clampMb(sp.userMb + sp.urgentMb) + pauseFade(sp.levelBits);
         if (sp.set) mb += setBusLevel(sp.set->group, sp.key);
+
         // 0x5CA040: a group send cannot introduce a slot absent from the set. Override replaces the set send;
         // otherwise their levels add in mB. Slot 0 feeds the room reverb, slot 1 the echo.
         auto auxSend = [&](u32 slot, const AuxBus& bus) -> f32 {
@@ -1774,6 +1800,7 @@ void System::applyGains(Instance& inst) {
                 held[axis] = curve(v3->volume3d.curves[axis]);
                 axisCurves[axis] = held[axis].get();
             }
+
             // 0x5F3DC0: the set's bus's type-2 group insert scales the distances (0x5E0430 finds it)
             Volume3dScale scale;
             bool scaled = false;
@@ -1787,6 +1814,7 @@ void System::applyGains(Instance& inst) {
                               scaled ? &scale : nullptr);
         }
         const bool matrixPan = panInsert != nullptr;
+
         // 0x5F26E0: the set's bus's type-0 group insert moves the pan bounds
         PanBoundsOverride panOverride;
         bool panOverridden = false;
@@ -1843,6 +1871,7 @@ void System::applyGains(Instance& inst) {
                 lowpass = std::min(lowpass, angleCutoff);
             }
         }
+
         // The user inserts' cutoffs (0x5CB710 into +0x30 / +0x34): the lowest low-pass and the
         // highest high-pass win (0x5F52A0); a zombie's helmet (instance parameter 10) muffles its
         // voice this way (docs/formats/sound.md, User inserts)
@@ -1881,6 +1910,7 @@ void System::applyGains(Instance& inst) {
                 const Millibel channel = clampMb(common + (c < sp.userChannelMb.size() ? sp.userChannelMb[c] : 0));
                 t.level = std::max(t.level, channel);
                 const f32 g = sp.emulated ? 0.0f : mbToLinear(channel);
+
                 // A user insert's pan coordinate (target 3) on a set with no pan insert: every shipped set that has
                 // one is such a set (the pan insert's own values would win over it)
                 const std::optional<f32> userPan =
@@ -1902,6 +1932,7 @@ void System::applyGains(Instance& inst) {
             t.left = matrix.size() >= 2 ? matrix[0] : 0.0f;
             t.right = matrix.size() >= 2 ? matrix[1] : 0.0f;
             mixer_.setPitch(t.voice, sp.pitch);
+
             // 0x5D5390 writes the pitched integer frequency to the instance's +0x128,
             // which limitation 3 compares on the next admission (0x5C8F60).
             t.rate = u32(roundAway(f32(t.formatRate) * std::clamp(sp.pitch, 0.001f, 20.0f)));
@@ -1917,6 +1948,7 @@ void System::applyGains(Instance& inst) {
 void System::update(f32 dt, f32 wallDt) {
     dt_ = dt;
     wallDt_ = wallDt < 0 ? dt : wallDt;
+
     // 0x5E0880: the micro's velocity from its position, held to SND_MicAccMax per second of change
     {
         const f32 limit = dt * config_.micAccMax;
@@ -1930,11 +1962,13 @@ void System::update(f32 dt, f32 wallDt) {
                         follow(listener_.position.z, micLastPosition_.z, micVelocity_.z)};
         micLastPosition_ = listener_.position;
     }
+
     // 0x5C1EC0 runs the propagation update (0x5CD310: every probe takes its state) before the instances'
     // update (0x5C24E0), which starts a deferred instance and runs the filters (0x5F52A0): a voice's probe
     // has its first step on the update after the one its filter insert registered it in, and a voice
     // started by the gamecode before this call has it on this one
     propagationUpdate(dt);
+
     // 0x5C24E0's start requests: a deferred instance (play flag 0x20) starts on an update after its
     // play, the first its start delay (+0xD0) is over at; a held one (pause flags) waits
     for (auto& ip : instances_) {
@@ -1952,6 +1986,7 @@ void System::update(f32 dt, f32 wallDt) {
         inst.startDelay = 0;
         startInstance(inst);
     }
+
     // Snapshots first, so every voice this frame hears the buses they set.
     busOffsets_.clear();
     exclusionOffsets_.clear();
@@ -1982,6 +2017,7 @@ void System::update(f32 dt, f32 wallDt) {
             inst.frameVolume = 0;
             continue;
         }
+
         // 0x5C24E0 updates only the instances without pause flags (+0x18): held, an instance whose
         // live sets and snapshots are all held isn't (one with none left still ends below)
         const bool anyHeld = std::any_of(inst.sets.begin(), inst.sets.end(),
@@ -2007,6 +2043,7 @@ void System::update(f32 dt, f32 wallDt) {
                 inst.hole.playing = false;
             }
         }
+
         // 0x5D5CE0 (SLib +0x1830 taken as 1 / frame time), per set instance, from the place it has (its probe's perceived
         // point once it has one).
         for (SetPlay& sp : inst.sets) {
@@ -2022,6 +2059,7 @@ void System::update(f32 dt, f32 wallDt) {
         if (inst.params.positioned)
             for (SetPlay& sp : inst.sets) {
                 if (sp.finished || !sp.propagationRegistered) continue;
+
                 // 0x5F52A0, once the probe has a cutoff (its step is above, 0x5CD310 runs first): the
                 // insert instance's +0xC >>= 2 (an arithmetic shift: -10000, -2500, -625, -157, -40,
                 // -10, -3, then -1 for good), then the level register adds it
@@ -2090,6 +2128,7 @@ void System::update(f32 dt, f32 wallDt) {
                 firstAlive |= inst.snapshots[i].state != 0;
             if (firstAlive) continue;
             group.stopSent = true;
+
             // 0x5DB2F0 calls 0x5D5560(2) on each child.  Sets receive
             // their stop inserts, while snapshots take 0x5DBED0's fade-out.
             for (size_t i = group.setBegin; i < group.setEnd; ++i) {
@@ -2116,6 +2155,7 @@ void System::update(f32 dt, f32 wallDt) {
             continue;
         }
         applyGains(inst);
+
         // 0x5D5390's commit: +0x128 = +0x1C + +0x24, then +0x24 cleared
         if (!inst.sets.empty())
             inst.committed = clampMb(i64(inst.sets.front().volume) + inst.params.volume + inst.frameVolume +
@@ -2126,6 +2166,7 @@ void System::update(f32 dt, f32 wallDt) {
         for (SetPlay& sp : inst->sets)
             if (sp.finished || inst->ended) {
                 signalsEnd(sp);
+
                 // 0x5C72C9 / 0x5C74E8 -> 0x5D0630: the instance's probe goes, a keyed one is let go of
                 probeRelease(sp);
             }
@@ -2156,6 +2197,7 @@ void System::commitGroupStates() {
 bool System::customLimitHolds(u32 kitKey, u16 playCount, u16 playLimit) {
     u32 total = playCount;
     if (const auto it = customLimits_.find(kitKey); it != customLimits_.end()) total += it->second;  // 0x00B7E870
+
     // 0x6E1690's register
     customLimits_[kitKey] = total;
     return total <= playLimit;
@@ -2258,6 +2300,7 @@ System::InstanceId ItemPlayer::play(InstanceList& list, const SoundKit& kit, u32
     if (!list.untracked && !list.ids.empty() && !force && snd::playing(system_, list) && list.item == i32(item)) {
         return list.ids.front();
     }
+
     // FUN_1003A1C0
     if (switchVariable >= 0 && switchValue >= 0) system_.setSwitch(params.owner, u32(switchVariable), u32(switchValue));
     System::InstanceId id = 0;

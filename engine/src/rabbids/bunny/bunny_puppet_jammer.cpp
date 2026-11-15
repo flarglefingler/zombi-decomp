@@ -20,6 +20,7 @@ void BunnyPuppet::jammerMapSet() {
             categoryHasChildren_[c] = 0;
         }
     }
+
     // Made once (0x100D1490) as a copy of map 0 (0x100D1200) with her actions (0x100D1650): the
     // lethal bite 585 JAMMER_CRUNCH_FINISH; in Rage the detections 593..597, the turns 588..592,
     // the waits 598 / 599 and the moves 586 / 587 JAMMER_STD_RAGE; the prepare punch 600 and the

@@ -31,11 +31,14 @@ public:
 
     // Called with `this` (any value) and the prototype depth the method was found at (`super`)
     virtual Value call(Runtime& rt, const Value& thisVal, Args args, u8 depth = 0) = 0;
+
     // `new`: an object whose __proto__ is `prototype`, with __constructor__ (DontEnum), the
     // function run on it (a native constructor's result is the result)
     Value construct(Runtime& rt, Args args);
+
     // The constructor run on an existing object (a registered class on a clip)
     void constructOn(Runtime& rt, Object* object, Args args, u8 depth = 1);
+
     // As a constructor (`super()`): the native constructor if there's one, else the function
     virtual Value callConstructor(Runtime& rt, const Value& thisVal, Args args, u8 depth) {
         return call(rt, thisVal, args, depth);
@@ -55,6 +58,7 @@ public:
     Value call(Runtime& rt, const Value& thisVal, Args args, u8 depth = 0) override;
     Value callConstructor(Runtime& rt, const Value& thisVal, Args args, u8 depth) override;
     u64 calls() const { return calls_; }  // how often it ran (as/coverage.h)
+
     // Per call shape (`this` and the arguments' types, as/coverage.h), kept only while the coverage is on
     const std::map<std::string, u64>& signatures() const { return signatures_; }
 

@@ -133,6 +133,7 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
         c->visibleSet(true);
         c->positionSet(crosshairX_, crosshairY_);
     }
+
     // 0x10052220 -> 0x102AABF0(7): while the sniper application is in its shown phase
     // (+0xD0 bit 4) and m_currentType (+0xD8) is 1, hide the ordinary crosshair. The
     // scope movie remains visible; the rest of the HUD is unaffected.
@@ -186,6 +187,7 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
             crosshairFrame_ = (f32(crosshairFrameMax_) - crosshairFrame_) * k + crosshairFrame_;
     }
     crosshairRatio_ = ratio;
+
     // vt+0x10 with the frame truncated (fistp, the rounding control's chop)
     if (zd_Crosshair* cur = hud->crosshair()) cur->frameSet(i32(crosshairFrame_));
 }

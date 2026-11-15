@@ -136,6 +136,7 @@ void PhysicsEntity::extractFrom(u32 index, bool clear, core::Vec3 ref, f32 facto
                 }
                 const core::Vec3 end{cc.x + push.x, cc.y + push.y, cc.z + push.z};
                 const core::Vec3 d{end.x - c.x, end.y - c.y, end.z - c.z};
+
                 // The world from this body's centre to the child's (mask 2: the LD surfaces); both
                 // ways agreeing, or one way clear
                 const bool there = worldRayHits(*q, c, d, 2);

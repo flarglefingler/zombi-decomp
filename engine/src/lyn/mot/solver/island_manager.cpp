@@ -38,6 +38,7 @@ bool IslandManager::still(const Body& body) const {
 
 bool IslandManager::stillKeyframed(const Body& body) const {
     if (!body.keyframed() || !still(body)) return false;
+
     // 0x8E5190: no joint, and no contact record in an island (0x8E5090)
     if (!body.constraints.empty()) return false;
     for (const ContactRecord* rec : body.records)
@@ -341,6 +342,7 @@ sorted:
 
 void IslandManager::solve(f32 h) {
     sortIslands();
+
     // 0x8907D0, island after island
     for (Island* island : active_) {
         if (!desc_.skipSolve && island->rows() != 0) {

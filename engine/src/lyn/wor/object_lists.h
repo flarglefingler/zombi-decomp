@@ -65,12 +65,14 @@ public:
         obj::GameObject* object;
         T* modifier;
     };
+
     // A modifier with a render update (zd_RenderUpdate), with its trail view when it is one
     struct RenderUpdateEntry {
         obj::GameObject* object;
         obj::Modifier* modifier;
         k3d::TrailModifier* trail;
     };
+
     // A level object's modifiers by kind, as placements() reads them: [begin, end) into the flat lists
     struct LevelEntry {
         obj::GameObject* object;
@@ -84,6 +86,7 @@ public:
 
     void invalidate() { valid_ = false; }
     bool valid() const { return valid_; }
+
     // Brings the lists up to date (a no-op while nothing changed): `objects` the world's, in order, `level` the
     // level objects loadLevel and levelObject took in
     void update(const std::vector<std::unique_ptr<obj::GameObject>>& objects,
@@ -93,6 +96,7 @@ public:
     const std::vector<Entry<vfx::Modifier>>& particles() const { return particles_; }
     const std::vector<Entry<k3d::TrailModifier>>& trails() const { return trails_; }
     const std::vector<Entry<k3d::EffectModifier>>& effects() const { return effects_; }
+
     // The event modifiers whose list has video tracks (the others give no frames)
     const std::vector<Entry<eve::EventModifier>>& videoEvents() const { return videoEvents_; }
     const std::vector<Entry<k3d::LightModifier>>& lights() const { return lights_; }
@@ -102,8 +106,10 @@ public:
     const std::vector<k3d::LightModifier*>& levelLights() const { return levelLights_; }
     const std::vector<k3d::LensFlareModifier*>& levelFlares() const { return levelFlares_; }
     const std::vector<k3d::VisualModifier*>& levelVisuals() const { return levelVisuals_; }
+
     // The level objects with a skeleton: their indices into level(), in level order
     const std::vector<u32>& levelSkeletons() const { return levelSkeletons_; }
+
     // The first level object of that key that isn't destroyed (placements() finds a hierarchy's father by it); null for
     // none
     const obj::GameObject* levelObjectByKey(u32 key) const;

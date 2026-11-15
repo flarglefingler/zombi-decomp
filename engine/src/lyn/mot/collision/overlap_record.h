@@ -29,6 +29,7 @@ struct OverlapRecord {
 
     // The shape pair's index in the list, or −1
     i32 find(u16 a, u16 b) const;
+
     // The pair taken out by moving the last one into its place (count−1, pairs[i] = pairs[count])
     void removeAt(u32 i);
 };
@@ -37,6 +38,7 @@ struct OverlapRecord {
 // record joins an empty ring as its head, else right after the head. As a list from the head:
 // [head, newest, ..., oldest]
 void linkOverlap(OverlapRecord& r);
+
 // 0x903310(0): out of both rings; a body whose head it was gets the record before it (in the list,
 // the last one moves to the front)
 void unlinkOverlap(OverlapRecord& r);

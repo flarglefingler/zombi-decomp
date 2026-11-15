@@ -156,6 +156,7 @@ ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKe
         em.particles.reserve(em.capacity);
         sys.emitters.push_back(std::move(em));
     }
+
     // Transfer targets (FUN_007E9940): the element with the slot's mu8_ID in the same system
     // (every transfer names modifier 0, the system itself). A target that doesn't start on its
     // own (element flag 0x4) would never spawn in the game either.
@@ -194,6 +195,7 @@ void systemPrewarm(ParticleSystem& sys, f32 step) {
 
 void systemStep(ParticleSystem& sys, f32 dt) {
     for (Emitter& e : sys.emitters) emitterStep(sys, e, dt);
+
     // 0x4E6D60, after the update: the .par's global size reaches the generators (quads only),
     // so the first step runs at 1
     if (!sys.stepped)
@@ -216,6 +218,7 @@ core::Vec3 itemCentre(const ParticleSystem& sys) {
 
 core::Vec3 meshItemCentre(const ParticleSystem& sys, const Emitter& emitter) {
     if (oldOrder()) return sys.position;
+
     // 0x4E6330's tail gives the mesh item the emitter's matrix (+0x214) for an emitter-space emitter; the
     // item's own is the identity (0x490850: DAT_00DB9260)
     if (emitter.element.flags & ElementFlags::kEmitterSpace) return k3d::volumeCenter(sys.volume, emitter.matrix);
@@ -234,6 +237,7 @@ ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
             auto bytes = lib.read(sp.parKey);
             if (!bytes) throw core::LoadError("not in any archive");
             const ParticleSystemDef def = parseParticleSystem(res::Resource(std::move(*bytes)));
+
             // 0x759960: a PAR without its apply flag is not self-starting.
             // A script that later applies it resolves the level object and runs
             // its Modifier; do not also start a permanent scene copy here.
@@ -251,6 +255,7 @@ ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
                 systemMake(def, sp.objectKey, sp.parKey, sp.transform, assets, defs, true, sp.objectKey);
             if (sys.emitters.empty()) continue;
             attached_ |= sp.fatherKey != 0;
+
             // The item's volume object: as made (0xB6EF90) unless the object was prepared before its first flush
             // (k3d::BuildActivity), then the item's box (0x538730, 0x538C70)
             Prepared prep;
@@ -338,6 +343,7 @@ namespace {
 // is spawned in the same step, to an earlier one in the next.
 void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt) {
     const EmitterDef& d = *e.def;
+
     // 0x4E6FD0: PAM 0x1000 follows translation; with 0x40 it follows rotation too.
     // Newly spawned particles are already at the current emitter position.
     // 0x4E6FD0 -> 0xB64930 compares the old and new emitter matrices at 1e-6.
@@ -357,6 +363,7 @@ void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt) {
         }
     }
     e.steppedMatrix = e.matrix;
+
     // The spawn driver takes every queued record. With ParFlags::kTransferOnly the emitter never
     // emits on its own; InTransfert 2 (all shipped receivers) spawns one particle per record, the
     // oldest first. Records sent to other emitters are dropped.
@@ -375,6 +382,7 @@ void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt) {
         if (d.inTransfer == 2) {
             for (const TransferRecord& r : records) {
                 if (e.particles.size() >= e.capacity) break;
+
                 // 0x4E12A0 with the record: an emitter whose emission is over spawns nothing (and
                 // is dead without particles)
                 if (e.state >= 4) {
@@ -456,6 +464,7 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
     auto emitterCurve = [&](int c, f32 fallback) {
         return e.curves[c] ? e.curves[c]->evaluate(emitterTime) : fallback;
     };
+
     // ParFlags::kAtParent: the emitter's position (gen+0x294) is the parent's for this spawn
     core::Mat4 matrix = e.matrix;
     if (record && (d.parFlags & ParFlags::kAtParent)) {
@@ -468,6 +477,7 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
     for (u32 k = 0; k < count; k++) {
         Particle p;
         e.spawned++;
+
         // FUN_004E60A0: lifetime and palette
         f32 life = rnd(e, ph.timeMin, ph.timeMax);
         if (ph.curves[kPhaseLifetime].valid) {
@@ -693,6 +703,7 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
         }
         p.acc = p.acc * emitterCurve(kCurveAccelSpawn, 1);
         if (record && (d.parFlags & ParFlags::kParentAcceleration) && d.speedType != 0xE) p.acc = record->parent.acc;
+
         // 0x4E12A0, element +0x524 & 0x200: the quad builder applies the live
         // emitter matrix at draw time. Position, velocity and direction are stored local.
         if (e.element.flags & ElementFlags::kEmitterSpace) {
@@ -773,6 +784,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
         }
         return false;
     }
+
     // FUN_004E9030: continuous transfers, before the motion (one record per whole unit)
     if (transfers) {
         const f32 age01 = p.elapsed * p.invLife;
@@ -796,6 +808,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
     const f32 t = (ph.flags & 0x40) ? p.elapsed / ph.timeMax : p.elapsed * p.invLife;
     auto slot = [&](int s, f32 fallback) { return ph.curves[s].valid ? ph.curves[s].eval(t) : fallback; };
     const f32 scale = e.scale;  // the generator's +0x94: the .par's global size
+
     // 0x4E6FD0 rotates +0x40 and +0x7C before the motion, only on a matrix change
     // and only for particles which existed before this step.
     if (movement && !p.fresh && (d.parFlags & ParFlags::kLocalSpace)) {
@@ -821,14 +834,17 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
             p.pos = p.pos + move * (scale * dt);
         }
     }
+
     // FUN_004E84F0: position offsets
     if (ph.curves[kPhaseOffsetX].valid) p.pos.x += ph.curves[kPhaseOffsetX].eval(t);
     if (ph.curves[kPhaseOffsetY].valid) p.pos.y += ph.curves[kPhaseOffsetY].eval(t);
     if (ph.curves[kPhaseOffsetZ].valid) p.pos.z += ph.curves[kPhaseOffsetZ].eval(t);
+
     // 0x4E6FD0, +0x274 & 0x1040: after the motion and phase offsets, move the
     // existing particle from the old emitter frame to the current one.
     if (movement && !p.fresh) p.pos = movement->transformPoint(p.pos);
     p.fresh = false;
+
     // FUN_004E7EB0: rotation
     if (p.angularSpeed != 0) {
         f32 w = p.angularSpeed;
@@ -841,6 +857,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
         p.tumble[0] += p.tumbleSpeed[0] * dt;
         p.tumble[1] += p.tumbleSpeed[1] * dt;
     }
+
     // FUN_004E35E0: appearance over the normalised age
     const f32 age01 = p.elapsed * p.invLife;
     auto paletteAt = [&](const BakedCurve& c, f32& f) {
@@ -867,6 +884,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
         const BakedCurve& c = ph.curves[kPhaseSizeX + k];
         p.size[k] = p.startSize[k] * (c.valid ? c.eval(age01) : 1.0f);
     }
+
     // FUN_004E9700: UV over life, tile range mode
     if (ph.uvMode == 1) {
         const f32 u = d.uvAnimRate != 0 ? p.age * d.uvAnimRate * 0.016666668f : age01;
@@ -883,6 +901,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
         if (mirrorU) std::swap(p.uv[0], p.uv[2]);
         if (mirrorV) std::swap(p.uv[1], p.uv[3]);
     }
+
     // FUN_004E0500: constraints (slots on in PARFlags bits 24+, off in the phase's bits 8+). The
     // fields are around the object's position, in world axes, and push once per update (no dt).
     if (d.parFlags & ParFlags::kConstraintSlots) {
@@ -970,6 +989,7 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
                 core::Vec3 camUp, core::Vec3 camForward, std::vector<ParticleVertex>& vertices,
                 std::vector<ParticleBatch>& batches) {
     const core::Vec3 toCamera = camForward * -1.0f;
+
     // (the vertices this call adds, counted first: the list grows once instead of by doubling)
     size_t quads = 0;
     for (const ParticleSystem* sp : systems)
@@ -980,6 +1000,7 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
             quads += e.particles.size() * (multi ? d.quadPoints.size() : 1);
         }
     if (quads) vertices.reserve(vertices.size() + 4 * quads);
+
     // (the particles of one emitter in drawing order: kept between calls)
     static thread_local std::vector<const Particle*> order;
     for (const ParticleSystem* sp : systems) {
@@ -992,6 +1013,7 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
             b.system = &sys;
             b.mtaKey = e.materialKey;
             b.firstVertex = u32(vertices.size());
+
             // Each emitter is its own render instance, walked in element order (0x5381E0), all of the system's
             // item; the sort keys the item (itemCentre), the batches share it, which keeps the elements' order
             // inside a system. The centre kept here is the system's position, where the forward lights are picked
@@ -1009,6 +1031,7 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
                 });
             }
             const core::Vec3 X = e.axes[0], Y = e.axes[1], Z = e.axes[2];
+
             // Multi-point quads (0x492830): several quads per particle, offset in world axes
             static const QuadPoint kSingle;
             const bool multi = d.quadPoints.size() >= 2 && !(d.parFlags & ParFlags::kSinglePoint);
@@ -1016,6 +1039,7 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
             const size_t pointCount = multi ? d.quadPoints.size() : 1;
             for (const Particle* pp : order) {
                 const Particle& p = *pp;
+
                 // The .par's global colour, per byte (0x492859)
                 u32 color = p.color;
                 if (sys.globalColor != 0xFFFFFFFF) {
@@ -1095,6 +1119,7 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
                     const f32 px = d.localPivot[0], py = d.localPivot[1];
                     pos = pos + n * d.localPivot[2];
                     const f32 l = -(1.0f + px), r = 1.0f - px, bo = -(1.0f + py), t = 1.0f - py;
+
                     // Corners and their UVs as the builder writes them: (-r, +u) u0 v1, (-r, -u) u0 v0,
                     // (+r, -u) u1 v0, (+r, +u) u1 v1.
                     const core::Vec3 corners[4] = {pos + right * l + up * t, pos + right * l + up * bo,

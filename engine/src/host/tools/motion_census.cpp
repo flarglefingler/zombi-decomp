@@ -100,6 +100,7 @@ int motionCensus(const big::Library& lib) {
                     }
                     if (b.type == motion::Body::Dynamic || b.type == motion::Body::Keyframed)
                         counts[std::string("moving ") + shapeName(s.type) + " (" + bodyName(b.type) + ")"]++;
+
                     // the group swap 4 <-> 5 (0x7A0320) of a body that is keyframed at creation and
                     // dynamic later; the files' own group is the first
                     if (b.type == motion::Body::Keyframed && s.collisionGroup == 5) {

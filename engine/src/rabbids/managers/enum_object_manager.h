@@ -29,9 +29,11 @@ public:
     };
 
     explicit EnumObjectManager(const reflx::View& values);
+
     // [I] Out of the characters manager's tables when its world goes (the exe's commit resets them
     // before anything asks: the area change drops the old kit's worlds, then WOR_Reinit)
     ~EnumObjectManager() override;
+
     // vt+0x14 (0x102C7AA0): registered with the characters manager (the AI manager's +0x8C,
     // 0x102BC8B0)
     void zd_Init() override;
@@ -42,10 +44,12 @@ public:
 
     // 0x102C7850: the object of the entry with that id (its m_Object), null without one
     zd_OBJ* objectById(i32 id) const;
+
     // 0x102C78A0 -> 0x102C78B0: an entry picked by weight with the gamecode's random table (one
     // draw × the weights' sum; the first whose running remainder falls to 0.0001 or below), its id
     // into `id`; its object, null when none or its object is
     zd_OBJ* pick(i32* id) const;
+
     // 0x102C7800 / 0x102C77B0: the entry's m_DependancyId / m_HeadAccessoryList, 0 without one
     i32 dependancy(i32 id) const;
     i32 headAccessoryList(i32 id) const;

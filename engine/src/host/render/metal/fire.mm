@@ -67,6 +67,7 @@ FirePass::FirePass(id<MTLDevice> device, id<MTLLibrary> library, std::function<i
         }
         stencilStates_[i] = [device_ newDepthStencilStateWithDescriptor:d];
     }
+
     // the default texture a draw without a bitmap samples (0x4BF700: DAT_00d93cb0 + 0x5C) [I: white]
     MTLTextureDescriptor* td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
                                                                                   width:1
@@ -253,6 +254,7 @@ void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32
     target_ = target;
     width_ = w;
     height_ = h;
+
     // The display: the render device's size for the game's ratio (0x4C1620), which the view's rectangle
     // (the whole target here, the viewport's size) is stretched over (flush)
     // (ZD_FIRE_DISPLAY_RATIO=0, diagnostic: the display at the target's size, the engine's old layout)
@@ -261,6 +263,7 @@ void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32
                              displayHeight_);
     if (std::getenv("ZD_LOG_FIRE_DISPLAY"))
         LOG_INFO("fire display ratio %u: %ux%u over target %ux%u", ratio, displayWidth_, displayHeight_, w, h);
+
     // The view's rectangle in pixels (0x48CDA0: each edge size x r + 0.5 rounded to the nearest, ties to
     // even, as the x87 store does: 0 for 0, kept in the target)
     auto edge = [](f32 r, u32 size) { return u32(std::clamp(std::lrint(f64(size) * r + 0.5), 0l, long(size))); };
@@ -323,6 +326,7 @@ void FirePass::drawTriangles(const fire::DrawState& s, fire::VertexFormat format
     const size_t offset = vertices_.size();
     vertices_.resize(offset + bytes);
     std::memcpy(vertices_.data() + offset, vertices, bytes);
+
     // a further mask's triangles test the reference NextNestedMask had before it raised it
     const u8 ref = u8(stencilMode_ == kIncrement ? reference_ - 1 : reference_);
     commands_.push_back({s, format, offset, count, stencilMode_, ref, std::exchange(clearPending_, false)});
@@ -359,6 +363,7 @@ void FirePass::flush() {
     if (commands_.empty() || !cb_) return;
     buffers_.attach(frame_, cb_);
     id<MTLBuffer> vb = buffers_.take(device_, frame_, vertices_.data(), vertices_.size());
+
     // A pass with its stencil cleared at the start
     auto begin = [&](bool clear) {
         finish();
@@ -373,11 +378,13 @@ void FirePass::flush() {
         encoder_ = [cb_ renderCommandEncoderWithDescriptor:p];
         encoderTarget_ = target_;
         encoder_.label = @"fire";
+
         // the view's rectangle: K3D keeps the viewport the whole target and scissors to it (0x4772B0)
         [encoder_ setScissorRect:scissor_];
         EncoderState::of(encoder_).cullMode(MTLCullModeNone);             // CULLMODE NONE (0x4AB820)
         [encoder_ setBlendColorRed:1 green:127.0f / 255 blue:0 alpha:1];  // D3DRS_BLENDFACTOR 0xFFFF7F00
     };
+
     // The display's pass is the one still open from the frame's previous display when this display's first
     // draws (up to its first stencil clear) use no stencil: the clear at the start of a pass can't then be seen,
     // so the draws go on in the open pass. The colour is loaded from and stored to the same target either way,
@@ -394,6 +401,7 @@ void FirePass::flush() {
         begin(true);
         cleanPass = true;
     }
+
     // the display's pixels to clip space: an orthographic projection of the display (0xB63A40;
     // its half-pixel offset is D3D9's pixel centres, none on Metal) into the view's rectangle
     // (0x4C0800 from the display entry's rectangle: a display pixel p at the rectangle's left + p x

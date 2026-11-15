@@ -67,9 +67,11 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
 #pragma clang fp contract(off)
     Puppet* first = owner_->puppet();  // its vt+0x94(0)
     auto* enemy = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet());  // vt+0xA4
+
     // 0x10049490: the rabbids::BunnyActor of the actor's object (this class is the zombie's)
     auto* zombie = dynamic_cast<BunnyActor*>(owner_);
     if (!zombie) return;
+
     // Hit on the ground (category 6): it sees everything (vt+0x150(1, −1))
     if (first && first->category(6)) zombie->omniscientSet(1, -1.0f);
     const bool explosion = (paf_.type >> 12) & 1;  // local_30
@@ -95,6 +97,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     }
     head_ = bone_ == kHead;
     leg_ = (bone_ == kLeftLeg || bone_ == kRightLeg) && first && first->category(0);
+
     // The armour (m_Armored +0x4F8: 1 the head, 2 the spine, 4 the forearms, 8 the legs)
     const u32 armour = zombie->armoured();
     if (armour && armourCheck_) {
@@ -139,8 +142,10 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
         if (level == 2) level = (i32(g_zd_Random.step()) % 2 != 0) ? 3 : 1;
         decap = head_ && !armourHit_;
     }
+
     // A cut (local_10)
     bool cut = !armourHit_ && (decap || (level == 3 && bone_ != kSpine) || (head_ && comboAnimate_));
+
     // A player (a sender of type 0x15) that killed it by the head or hit it with a 0x100000 type,
     // within its m_Headshot_ProjectionDistance (+0xB68; the objects' positions, 3D): the player's
     // blood (0x100DC660)
@@ -168,6 +173,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
             u32 part = bone_;  // local_c
             if (head_) {
                 if (!deadNow) part = kHeadDeform1;
+
                 // 0x1008CA20(dir, pos, 0)
                 if (auto* bp = dynamic_cast<BunnyPuppet*>(enemy)) bp->hatEject(paf_.dir, paf_.pos, false);
             }
@@ -183,6 +189,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
             }
         }
     }
+
     // The turn to the attacker (+0x8B, with the init's b): not on a dead one, and on a standing
     // one only for a push (9), a kick (0x8020), a medium or heavy hit or a leg's
     bool turn = false;
@@ -202,6 +209,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
             const f32 d = paf_.dir.x * sight.x + paf_.dir.y * sight.y + paf_.dir.z * sight.z;
             front = d < 0.0f;
             const f32 f = 0.0f <= d ? 1.0f : -1.0f;
+
             // 0x10011680: the horizontal of f × dir, normalised (the sight without one)
             const f32 x = f * paf_.dir.x, y = f * paf_.dir.y;
             const f32 len = std::sqrt(x * x + y * y);
@@ -222,6 +230,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
         } else {
             paf_.dir = {paf_.dir.x - sight.x * 1.5f, paf_.dir.y - sight.y * 1.5f, paf_.dir.z - sight.z * 1.5f};
         }
+
         // 0x10011680: the horizontal of f × dir, normalised (the sight without one)
         const f32 x = f * paf_.dir.x, y = f * paf_.dir.y;
         const f32 len = std::sqrt(x * x + y * y);
@@ -232,6 +241,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
         }
         if (auto* e = dynamic_cast<BaseEnemy_Puppet*>(first)) e->pendingSightSet(v);  // +0xD4
     }
+
     // The fall (local_c): an armour's 2, a jammer's 2 / 3, or a leg's (1) by the generator against
     // m_DamageHitLegFallProbability (+0x1D0)
     i32 fall = 0;
@@ -253,6 +263,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
         const f32 r = randomFloat(0.0f, 1.0f);  // 0x10116070(0, 1)
         if (owner_->legFallProbability() <= r && r != owner_->legFallProbability()) fall = 1;
     }
+
     // The reaction (vt+0x140)
     zd_HitReaction r;
     r.level = level;
@@ -273,6 +284,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
             if (melee(paf_.weaponType) && !zombie->jammer()) {
                 const i32 c = zombie->meleeComboCategory();  // 0x10096E90
                 if (c != -1) enemy->categorySet(c);  // vt+0x120
+
                 // The third combo action (0x70) of a medium generic: sometimes the other one
                 if (first && first->actions().genericMap() && first->genericLookup(generic) == 0x70) {
                     if (first->zd_InDeepWater() || zd_RandomRange(0, 5) == 0) generic = 0x80044;
@@ -309,6 +321,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
         }
     }
     b2_ = true;  // +0x19
+
     // The sound: alive, or a melee hit, or an armoured zombie
     if ((!wasDead || melee(paf_.weaponType) || armour != 0) && r.sound != -1) {
         zd_SoundInstanceList tmp{{0}, 0};
@@ -317,6 +330,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
         else
             owner_->playSoundAt(r.sound, tmp, owner_->object, r.switchVariable, r.switchValue, 0);  // vt+0x94
     }
+
     // Killed now by anything but a melee weapon or a push, not by the head (or +0xD2E): item 0x15
     if (deadNow && (!head_ || zombie->d2e()) && !wasDead && !melee(paf_.weaponType) && paf_.weaponType != 9) {
         zd_SoundInstanceList tmp{{0}, 0};

@@ -19,6 +19,7 @@ void MiniMap::dangersUpdate(f32 dt) {
     if (!pm || !hudDrc()) return;
     const auto list = pm->minimapDangers();
     const u32 n = u32(list.size());
+
     // The icons to the count: past it removed from the last (0x1012AE10 with the count, #181), short of
     // it made (0x10129DD0: shown, opaque, scale 1)
     while (n < dangerIcons_.size()) {
@@ -44,6 +45,7 @@ void MiniMap::dangersUpdate(f32 dt) {
         }
         const core::Vec3 pos = obj->zd_PosGet();
         f32 scale = 1.0f;
+
         // Shown while its object's first AI modifier applies (OBJ_MDFGet, MDF_IsApply) and its circle's
         // edge toward the player is within the map (0.13..0.87, 0.02..0.98): its icon's state (+0x3C) as
         // the frame, at its centre, of m_UI_DangerCircleScale × its radius
@@ -64,6 +66,7 @@ void MiniMap::dangersUpdate(f32 dt) {
                 vz = radius * (k * 0.0f);
             }
             core::Vec3 edge{vx + pos.x, vy + pos.y, pos.z + vz};
+
             // (MTH_VecDotProduct of the offset with itself, below 0: the edge at the centre; never)
             if ((vx * vx + vy * vy) + vz * vz < 0.0f) edge = pos;
             core::Vec3 at{};

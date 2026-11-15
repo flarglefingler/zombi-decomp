@@ -20,6 +20,7 @@ u32 collideTriangleBox(const ShapeBox& box, const Frame& frame, Vec3 a, Vec3 b, 
                        bool reduce, bool edges) {
     // 0x8B8830: the box
     const BoxPolytope boxPoly(box.halfExtents);
+
     // The triangle: its normal (b − a) × (c − a) normalised, its two faces
     Vec3 n{(c.z - a.z) * (b.y - a.y) - (c.y - a.y) * (b.z - a.z), (c.x - a.x) * (b.z - a.z) - (c.z - a.z) * (b.x - a.x),
            (c.y - a.y) * (b.x - a.x) - (c.x - a.x) * (b.y - a.y)};

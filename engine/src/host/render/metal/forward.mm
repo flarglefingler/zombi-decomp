@@ -40,6 +40,7 @@ SfxUniforms Renderer::Impl::sfxUniforms(const SfxMaterial& m, const DrawUniforms
     std::copy(m.fades, m.fades + 4, u.fades);
     std::copy(&m.curveTables[0][0], &m.curveTables[0][0] + 48, &u.curveTables[0][0]);
     std::copy(&m.uvMat[0][0], &m.uvMat[0][0] + 24, &u.uvMat[0][0]);
+
     // A planar mapper with the world gizmo (0x5A51E0 case 3) takes the draw's world matrix
     // (0x5A7E40 passes the render instance to 0x5A49D0), so its UVs follow world space.
     for (int i = 0; i < 3; i++)
@@ -50,15 +51,19 @@ SfxUniforms Renderer::Impl::sfxUniforms(const SfxMaterial& m, const DrawUniforms
     std::copy(du.instanceColor, du.instanceColor + 4, u.instanceColor);
     const bool gbuffer = m.p.blendMode == 0;
     u.features[0] = m.features;
+
     // USE_FOG: the material allows it and the view has fog on (0x4C96C0)
     if (!gbuffer && viewFog && (m.p.flags & k3d::SplashFlags::kFog)) u.features[0] |= Sfx::kFog;
+
     // USE_SMOG: the layer allows it (0x5017C0, flag 4), and the pass keeps it while the smog buffer
     // exists (0x4C96C0: the shader reads FrameUniforms.smog.z)
     if (!gbuffer && (m.p.flags & k3d::SplashFlags::kSmog)) u.features[3] = Sfx::kSmog;
+
     // The fog colour follows the draw's blend state (0x5AFA10: its bits 26-28, set by the 5th
     // argument of 0x5AAFE0): 1 (black) for the additive states 0x27 / 0x28, 0 (the settings'
     // colour) for blend state 0, which a refracting draw uses even in blend mode 3 (0x5017C0)
     if ((m.p.blendMode == 3 || m.p.blendMode == 4) && !m.refraction) u.features[0] |= Sfx::kFogToBlack;
+
     // Precomputed lighting only for the G-buffer and lit forward draws (USE_SH is masked out
     // of unlit ones).
     if (gbuffer || m.lit) {
@@ -87,6 +92,7 @@ void Renderer::Impl::bindSfx(id<MTLRenderCommandEncoder> enc, const SfxMaterial&
         m.diffuse, m.normal, m.encoded, m.refract1, m.refract2, copy ? copy : white, lightmap ? lightmap : white};
     EncoderState& state = EncoderState::of(enc);
     for (int i = 0; i < 7; i++) state.fragmentTexture(tex[i], i);
+
     // The diffuse's own address modes (0x54D430; the one shipped user is the burner halo's mirrored arc,
     // VFX_Fire_GazFlameHalo_01_DA): every draw sets its state, as the next draw may not have one
     state.fragmentSampler(m.diffuseSampler ? m.diffuseSampler : sampler, 0);
@@ -138,6 +144,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
     std::vector<Entry> entries;
     entries.reserve(blend.size() + particleDraws.size() + trailDraws.size() + effectDraws.size());
     bool anySfx = !particleDraws.empty() || !effectDraws.empty();
+
     // The entries in the order this engine collects them (the exe's, 0x4A93C0, is the sector
     // traversal's: deviations.md T312); each is a part or layer of a render item
     constexpr u64 kInstance = 1ull << 62, kSystem = 2ull << 62, kMeshItem = 3ull << 62;
@@ -147,6 +154,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             if (!visible(frustum, d)) continue;
             Entry e{&d, nullptr, nullptr, nullptr, nullptr, d.zList};
             e.centre = d.center;
+
             // a mesh particle: its emitter's mesh item (0x490470), a child of its system's item (0x4DCAA0)
             if (d.system) {
                 const vfx::Emitter& emitter = d.system->emitters[d.emitterIndex];
@@ -215,6 +223,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         sorted.reserve(entries.size());
         static const bool collectionOrder =
             std::getenv("ZD_LIST_COLLECTION_ORDER") && std::strchr(std::getenv("ZD_LIST_COLLECTION_ORDER"), 'f');
+
         // diagnostic: this engine's old order, a stable sort of the draws by ZList and exact depth
         if (collectionOrder) {
             std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
@@ -281,11 +290,13 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         state.fragmentSampler(sampler, 0);
         state.fragmentSampler(clampSampler, 1);  // samp_BackBufferCopy (mgr+0x141C, bilinear)
         state.fragmentTexture(sceneDepthRT, 7);
+
         // samp_SmogBuffer (sampler 12, 0x4BE060): the smog volumes' buffer, read by the draws that keep USE_SMOG
         // (rabbids/smog.h applySmog); a frame without smog binds a placeholder the shaders don't read
         state.fragmentTexture(fu.smog[2] > 0 ? smogRT : white, 12);
     };
     begin(hdrRT, MTLLoadActionLoad);
+
     // The list's depth state for a draw (0x5A6200): the pass's state 1 (LESSEQUAL, no writes, 0x4C96C0) for a
     // draw record whose mask has 0x4000, else its state 0 (compares ALWAYS, no writes)
     // The encoder's remembered state (a new pass, `begin`, is a new encoder: the cache starts empty)
@@ -333,6 +344,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         }
         if (en.item && en.item->material->projector) {  // a run-time item's Projector layer
             drawProjector(enc, *en.item, cam, stats);
+
             // (it sets the pipeline, depth state and textures on the encoder itself: projector_material.mm)
             st().forgetPipeline();
             st().forgetFragmentBindings();
@@ -341,6 +353,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         }
         if (en.item && !en.item->material->sfx) {  // BasicRabbids, VertexTransparency, SelfIllum
             st().depthStencil(depthStateOf(en.item));  // the list's default (0x4C96C0): LESSEQUAL, no depth writes
+
             // (a run-time item's skinned layer through FW_vs_Main_Skinning, visual_items.mm)
             const u32 b = en.item->material->blendMode;
             const GpuMaterial& mat = *en.item->material;
@@ -354,8 +367,10 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             else if (litForward(d))
                 setForwardLights(d.uniforms, pickForwardLightsFor(d),
                                  d.material->forwardFlags & k3d::BasicRabbidsFlags::kBoxEnv);
+
             // BOX_ENV0/1
             for (int k = 0; k < 2; k++) st().fragmentTexture(forwardEnvMap(d.uniforms.forwardCounts[2 + k]), 8 + k);
+
             // a run-time item's: its depth range and its skinning (drawVisualItem); the scene's
             // draws have neither
             drawVisualItem(enc, d, stats, true, u32(hdrRT.width), u32(hdrRT.height));
@@ -365,6 +380,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         const SfxMaterial& m = en.item ? *en.item->material->sfx : *en.particles->material->sfx;
         ForwardLights fl;
         if (m.lit && en.item) fl = pickForwardLightsFor(*en.item);
+
         // the system's mask isn't traced
         if (m.lit && en.particles) fl = pickForwardLights(en.particles->batch->center, en.particles->gpu->radius, 0xFF);
         SfxUniforms u = en.item ? sfxUniforms(m, en.item->uniforms, fl, viewFog, precompFactor(*en.item))
@@ -420,6 +436,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         bindSfx(enc, m, u, lightmap, nil);
         draw();
     }
+
     // The shafts' render instance, appended after the sort so it draws last (0x4C8DC0)
     if (shaftsThisFrame) {
         st().pipeline(shaftComposite);

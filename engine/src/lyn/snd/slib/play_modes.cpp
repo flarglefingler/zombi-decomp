@@ -141,6 +141,7 @@ void System::sequenceAdvance(SetPlay& sp) {
         sequenceFilePlay(sp, i32(slot));
         return;
     }
+
     // 0x5E41F0 (modes 6, 9): the next slot drawn by weight
     const i32 old = sp.seqSlot;
     i32 slot = old;
@@ -300,6 +301,7 @@ void System::chainSlotPush(SetPlay& sp, u32 slot) {
 // for a run that goes on for ever, and refills one when it's played: 0x5E2A90 / 0x5E39B0)
 void System::chainFeed(SetPlay& sp) {
     if (!sp.chain) return;
+
     // the voice's file is the one under the playhead (what the tools list)
     const i32 now = sp.chain->playingSlot();
     if (now != -1 && !sp.tracks.empty() && size_t(now) < sp.set->files.size()) {
@@ -356,6 +358,7 @@ void System::chainPlanRandom(SetPlay& sp) {
     sp.seqSlot = cur;
     if (cur == -1) return;
     queue.push_back(u32(cur));
+
     // The entries a slot adds to the queue (0x5C7EC0): its file, and a silence before it for a delay
     auto nodes = [&s](u32 slot) {
         const bool delayed = slotHasWave(s, slot) && slot < s.fileDescs.size() && s.fileDescs[slot].delay != 0.0f;
@@ -375,6 +378,7 @@ void System::chainPlanRandom(SetPlay& sp) {
         }
         return;
     }
+
     // One pick from the region, with the weights as 0x5E2BC0 keeps them between picks
     auto pick = [this, &s, &sp](i32& prev) -> i32 {
         std::vector<f32>& weights = sp.seqWeights;
@@ -435,6 +439,7 @@ void System::chainStart(SetPlay& sp) {
         sp.chain.reset();
         return;
     }
+
     // 0x5CA2F0(first slot, 1): the file instance's start delay
     const u32 first = sp.plan.queue.empty() ? 0 : sp.plan.queue.front();
     const FileDesc fd = first < s.fileDescs.size() ? s.fileDescs[first] : FileDesc{};
@@ -446,6 +451,7 @@ void System::chainStart(SetPlay& sp) {
     t.channels = format->channels;
     t.formatRate = format->sampleRate;
     t.rate = format->sampleRate;
+
     // 0x5E7AE0: the platform voice's channels against the budget (SND_PolyphonyThreshold[PC]), as a file's (System::startTrack)
     if (voiceChannelsInUse() + format->channels > config_.polyphonyThreshold) {
         sp.finished = true;

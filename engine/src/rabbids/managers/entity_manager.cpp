@@ -81,6 +81,7 @@ void EntityManager::entityRemove(Entity* entity) {
         requests_.erase(it);
         break;
     }
+
     // (0x102A7A80, 0x102A7910) the map's entry, then the destroy list's
     map_.erase(entity);
     std::erase(destroy_, entity);
@@ -143,6 +144,7 @@ u32 EntityManager::callbacksRun(Request& r) {
 void EntityManager::update(f32) {
     // 0x102A7180
     lock_ = false;
+
     // 0x102A71F0: a budget of 5 per update; making an entity costs 2, each callback 1. A request
     // with nothing ready makes its next entity (then visits it again at once: its callback runs in
     // the same update when the budget allows); one with ready entities runs their callbacks, and
@@ -171,6 +173,7 @@ void EntityManager::update(f32) {
         }
         it = next;
     }
+
     // 0x102A71A0: the destroy list's objects destroyed (OBJ_DestroyRequest)
     for (Entity* e : destroy_) g_AIFunctionTable->OBJ_DestroyRequest(e->object);
     destroy_.clear();

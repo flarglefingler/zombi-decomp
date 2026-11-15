@@ -74,6 +74,7 @@ void Renderer::Impl::encodeBootImage(id<MTLCommandBuffer> cb, MTLRenderPassDescr
     pass.colorAttachments[0].storeAction = MTLStoreActionStore;
     id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:pass];
     enc.label = @"BootSequence LaunchScreen.tex";
+
     // 0xBC1F10 fits the 16:9 image in the window and leaves black around it. [I, T114] The
     // flipped V and the fit at other aspect ratios aren't traced past 0x480D90/0x48DB00.
     constexpr double aspect = 16.0 / 9.0;

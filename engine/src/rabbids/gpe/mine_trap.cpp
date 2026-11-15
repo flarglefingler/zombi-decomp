@@ -24,6 +24,7 @@ namespace {
 f32 distance2(core::Vec3 a, core::Vec3 b) {
     return (a.y - b.y) * (a.y - b.y) + (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z);
 }
+
 // 0x101661B0: 0x1002DCE0 finds a BunnyPuppet, whose +0xBC must be a live BunnyActor.
 bool liveEnemy(zd_OBJ* o) {
     const auto* p = instanceOf<BunnyPuppet>(o);

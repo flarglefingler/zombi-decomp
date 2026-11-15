@@ -60,6 +60,7 @@ void ObstacleAvoidance::contrib(core::Vec3 p, f32 near, bool* flag) {
     const f32 qx = m[0] * dx + m[1] * dy + m[2] * dz;
     const f32 qy = m[4] * dx + m[5] * dy + m[6] * dz;
     const f32 qz = m[8] * dx + m[9] * dy + m[10] * dz;
+
     // The angle from the sight toward the left (atan2(−x, y), __libm_sse2_atan2 in double), wrapped
     f32 a = f32(std::atan2(double(-qx), double(qy)));
     a = a - f32(int(a * 0.15915494f)) * 6.2831855f;
@@ -91,18 +92,21 @@ f32 ObstacleAvoidance::compute(f32 distance, f32 k) {
     object->zd_MatrixGetM44(&matrix_);
     f32 near = immediate_;
     bothRaysHit_ = actorNear_ = false;
+
     // The range: the distance to the target, at least 1.1 × the immediate distance, at most the
     // maximum
     f32 range = near * 1.1f;
     if (0.0f <= distance - near * 1.1f) range = distance;
     if (distanceMax_ - distance < 0.0f) range = distanceMax_;
     if (range - near < 0.0f) near = range;
+
     // The other actors (0x10291D10: the enemy manager's alive rabbids::Actors within the range)
     std::vector<Entity*> actors;
     if (EnemyManager* em = EnemyManager::instance()) em->actorsWithin(pos_, range, actors);
     weights_ = angles_ = 0.0f;
     for (Entity* a : actors)
         if (a != puppet_->entity()) contrib(a->object->zd_PosGet(), near, &actorNear_);
+
     // The two rays (left, right), from 0.5 m above the feet along the sight × the range, query mask
     // 0x1002, world 0, one hit, queued in context 1: each frame the last frame's results are read
     // first

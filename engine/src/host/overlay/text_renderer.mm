@@ -195,6 +195,7 @@ void TextRenderer::Impl::buildAtlas() {
     CGContextSetGrayFillColor(ctx, 1, 1);
     CGContextSetShouldSmoothFonts(ctx, false);
     CGContextSetShouldAntialias(ctx, !crisp);
+
     // (CoreGraphics' y goes up from the image's last row)
     CGContextFillRect(ctx, CGRectMake(0, f32(h) - cellH, cellW, cellH));
     for (const Placed& p : placed) {
@@ -260,6 +261,7 @@ void TextRenderer::draw(void* commandBuffer, void* texture) {
     id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:p];
     enc.label = @"overlay text";
     [enc setRenderPipelineState:m.pipeline];
+
     // A buffer of its own per frame: offscreen sequences commit frames back to back without waiting
     id<MTLBuffer> vb = [m.device newBufferWithBytes:m.vertices.data()
                                              length:m.vertices.size() * sizeof(Vertex)

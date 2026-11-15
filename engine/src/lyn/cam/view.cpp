@@ -102,6 +102,7 @@ void CAM_View3Dto2D(i64 viewport, const core::Vec3* position, core::Vec3* out) {
     const f32 xx = m.at(0, 0), xy = m.at(1, 0), xz = m.at(2, 0);  // +0x30: X
     const f32 bx = -m.at(0, 2), by = -m.at(1, 2), bz = -m.at(2, 2);  // +0x40: -Z (the banking's negative)
     const f32 sx = m.at(0, 1), sy = m.at(1, 1), sz = m.at(2, 1);  // +0x50: Y (the sight)
+
     // 0x478360: the translation row of the inverse, from the negated eye (+0x60)
     const f32 n0 = -m.at(0, 3), n1 = -m.at(1, 3), n2 = -m.at(2, 3);
     const f32 t0 = (xx * n0 + n1 * xy) + xz * n2;
@@ -115,6 +116,7 @@ void CAM_View3Dto2D(i64 viewport, const core::Vec3* position, core::Vec3* out) {
         *out = {2147483648.0f, 2147483648.0f, depth};
         return;
     }
+
     // 0x48C7A0: scaled by the projection, divided by the depth (the scale first), the centre (+0x20, +0x24) added,
     // the viewport's own offset (+0x18, +0x1C: [I] 0) taken off, divided by the pixel width and height
     const ScreenSize screen = screenSize(viewport, *v);
@@ -138,13 +140,16 @@ void CAM_View2Dto3D(i64 viewport, const core::Vec3* in, core::Vec3* out) {
     }
     const core::Vec3 p = *in;  // 0x48C510 reads the point before it writes (out may be in)
     const ScreenSize screen = screenSize(viewport, *v);
+
     // 0x48C513..0x48C53E: the scale's inverse (0xD250C0 is 1.0), times the depth
     const f32 depthOverScale = p.z * (1.0f / screen.scale);
+
     // 0x48C541..0x48C5F1: the pixels (the width and height times x and y; the viewport's own offset +0x18 and
     // +0x1C is [I] 0 here as in CAM_View3Dto2D), the centre (+0x20, +0x24: half the size) off them, times it
     const f32 x = (screen.width * p.x - screen.width * 0.5f) * depthOverScale;
     const f32 y = (screen.height * p.y - screen.height * 0.5f) * depthOverScale;
     const f32 depth = p.z;
+
     // 0x48C61D..0x48C6A7: through the view's frame (+0x30..+0x6F: rows X, then -Z (CAM_ViewBankingGet takes
     // its negative), Y and the eye), the first row's product with y, then x's, the third's, the eye
     const core::Mat4& m = v->matrix;
@@ -159,6 +164,7 @@ bool View3Dto2DRect(i64 viewport, core::Vec3 lo, core::Vec3 hi, const core::Mat4
     const core::Vec3 c{lo.x + half.x, lo.y + half.y, lo.z + half.z};
     const f32 x0 = c.x - half.x, x1 = c.x + half.x, y0 = c.y - half.y, y1 = c.y + half.y;
     const f32 z0 = c.z - half.z, z1 = c.z + half.z;
+
     // The original's eight: its sixth takes x0 where x1 was meant, so (x0, y0, z1) comes twice and
     // (x1, y1, z0) never (known-bugs #112)
     const core::Vec3 corners[8] = {{x0, y0, z0}, {x0, y0, z1}, {x0, y1, z1}, {x0, y1, z0},

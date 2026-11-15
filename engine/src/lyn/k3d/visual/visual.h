@@ -29,10 +29,12 @@ struct Element {
     u16 flags = 0;       // element+6
     std::string name;    // "elementName"
     std::vector<Triangle> triangles;
+
     // The last 4 bytes of each triangle's 18-byte record (skipped by the PC K3D loader):
     // u16 low, u16 high. Sound-field meshes (SNF, docs/formats/sound.md) keep the triangle's
     // area UID for layer 0 in the low half and layer 1 in the high half.
     std::vector<u32> faceTags;
+
     // Per-triangle face normals (element+0xC), stored when the mesh flags have 0x4000: collision
     // meshes (COB, docs/formats/physics.md 1.3). Empty otherwise.
     std::vector<core::Vec3> faceNormals;
@@ -77,6 +79,7 @@ struct GpuMesh {
     core::Vec3 boundsCenter;     // type-1 bounding volume (positions decode against the points' box instead)
     core::Vec3 boundsHalf;
     f32 boundsRadius = 0;        // type 0
+
     // The merged depth batch (bytes +0x90..+0x93 after the bounding volume, 0x528190; used by
     // 0x529D70): the first depthBatchGroups groups are also stored as one more group, the last,
     // which spot shadow maps draw material-less (0x5A6580). That last group isn't a part.
@@ -88,6 +91,7 @@ struct GeometricMesh {
     u16 visFlags = 0;
     u32 version = 0;
     u32 flags = 0;
+
     // Its Skin mesh modifier (the only mesh modifier read; k3d/visual/skin.h), when it's skinned: 267
     // meshes, all with the vertex format 0x487B (docs/formats/visual.md, Skinned meshes).
     std::shared_ptr<const Skin> skin;
@@ -98,6 +102,7 @@ struct GeometricMesh {
     std::vector<VertexStream> streams;
     bool hasGpu = false;
     GpuMesh gpu;
+
     // Per-triangle game-material ids (geo+0x8C; read by 0x511E00): per element, per triangle,
     // {layer 0, layer 1}. Empty when the file has none.
     std::vector<std::vector<std::pair<u16, u16>>> triangleMaterials;
@@ -146,9 +151,11 @@ struct VisualInstance {
     u32 visualKey = 0;         // .geo / .lod
     u32 materialListKey = 0;   // .mat
     u32 drawMask = 0;          // fileDrawMask
+
     // +0xAC: with draw mask 0x100, the render instance's viewport MaxZ is 1 - min(0.05 x this,
     // 0.999), the camera's +0x120 when it's 0 (0x4D3E70, 0x497E30; render/metal/visual_items.mm)
     f32 depthFactor = 0;
+
     // +0xA8: mf32_AutoFarCullDistFactor, the render instance's own view distance factor
     // (cullDistance below). 1 for 25,278 of the 27,446 .vii, up to 20 for the rest; the item
     // constructor's default is 1 (0x4D0790) for a version without the field.
@@ -197,6 +204,7 @@ struct RenderMesh {
     std::vector<MeshPart> parts;
     core::Vec3 boundsMin, boundsMax;
     bool hasColor = false;  // the vertex format has colour 0: shaders get USE_RLI1 (0x4D4070)
+
     // The visual's bounding volume (+0x10), which its instances share (+0x60) and objects are
     // placed in sectors by (0x63DB30 flag 4): a box for nearly every mesh, a few spheres.
     struct Volume {
@@ -218,9 +226,11 @@ f32 cullDistance(const RenderMesh::Volume* volume, const core::Mat4& itemMatrix,
 // A mesh's bounding volume (its +0x10, 0x528190): the stored box or sphere, else the box around
 // its points (0xB6FCF0); a mesh without stored volume or kept points gets an empty box.
 RenderMesh::Volume meshVolume(const GeometricMesh& mesh);
+
 // Uses the GPU data when present (exact, with lightmap UVs), otherwise unwelds the CPU mesh. A
 // skinned mesh gets its CPU mesh (its bind pose, as an unbound skin draws).
 RenderMesh buildRenderMesh(const GeometricMesh& mesh);
+
 // A skinned mesh's GPU vertices with their blend data, for the draws a skeleton poses; empty when
 // the mesh has no skin or its GPU data isn't read.
 RenderMesh buildSkinnedRenderMesh(const GeometricMesh& mesh);

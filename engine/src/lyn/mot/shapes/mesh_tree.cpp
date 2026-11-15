@@ -147,6 +147,7 @@ private:
 
 Builder::Split Builder::sah(u32 start, u32 end) {
     const u32 n = end - start;
+
     // The prefixes: pre[i] the volume of the box of perm[start .. i]
     {
         const TriBox& f = box(start);
@@ -160,6 +161,7 @@ Builder::Split Builder::sah(u32 start, u32 end) {
             pre_[i] = volume(lo, hi);
         }
     }
+
     // The suffixes: suf[i] the volume of the box of perm[i + 1 .. end)
     {
         const TriBox& l = box(end - 1);
@@ -219,6 +221,7 @@ void writeNode(MeshTreeNode& node, const Box6& a, const Box6& b, const Box6& par
     u8 flags = 0;
     for (int k = 0; k < 3; k++) {
         const f32 pmin = parent.lo[k], pmax = parent.hi[k];
+
         // The lower bound (0x902850): the higher of the two minima, less 1/510, not below the parent's
         {
             const bool firstHigher = b.lo[k] < a.lo[k];
@@ -228,6 +231,7 @@ void writeNode(MeshTreeNode& node, const Box6& a, const Box6& b, const Box6& par
             if (firstHigher) flags = u8(flags + (4 << k));
             node.low[k] = pmax - pmin == 0.0f ? 0 : truncatedByte(((t - pmin) * 255.0f) / (pmax - pmin));
         }
+
         // The upper bound: the lower of the two maxima, plus 1/510, not above the parent's, counted
         // from the parent's maximum
         {
@@ -271,6 +275,7 @@ void Builder::build(const f32 sizeIn[3], const f32 originIn[3], std::vector<Mesh
             start = e.start, end = e.end, slot = e.node;
             for (int k = 0; k < 3; k++) size[k] = e.size[k], origin[k] = e.origin[k];
         }
+
         // The node's box: the origin and size added (local_70, local_58, local_54 and the copies)
         Box6 parent;
         for (int k = 0; k < 3; k++) parent.lo[k] = origin[k], parent.hi[k] = origin[k] + size[k];
@@ -345,6 +350,7 @@ void Builder::build(const f32 sizeIn[3], const f32 originIn[3], std::vector<Mesh
                                  leftIndex});
             }
         }
+
         // The right child likewise
         bool takeRight = false;
         if (rightCount == 1) {
@@ -381,6 +387,7 @@ void Builder::build(const f32 sizeIn[3], const f32 originIn[3], std::vector<Mesh
 
 MeshTree::MeshTree(const std::vector<Vec3>& points, const std::vector<std::array<u16, 3>>& triangles) {
     Builder builder(points, triangles);
+
     // 0x886A30: the triangles' boxes' box (0x902A90): its size grown by 1.000001 and its minimum
     const Box6 all = builder.unionBox(0, builder.count());
     f32 size[3], origin[3];

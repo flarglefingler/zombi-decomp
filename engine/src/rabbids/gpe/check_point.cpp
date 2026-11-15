@@ -34,6 +34,7 @@ void CheckPoint::zd_Update(f32) {
 
             // 0x1000B810: this object becomes the player spawn
             level->spawnSet(0, object);
+
             // Tools: ZD_CHECKPOINT_TRACE prints each checkpoint taken ("checkpoint t=<clock> at x,y,z")
             static const bool trace = std::getenv("ZD_CHECKPOINT_TRACE") != nullptr;
             if (trace) {

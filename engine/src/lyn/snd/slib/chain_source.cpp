@@ -7,6 +7,7 @@ namespace snd {
 
 void ChainSource::push(std::shared_ptr<Source> wave, u32 slot) {
     std::lock_guard<std::mutex> lock(mutex_);
+
     // A file of another format isn't part of the chain: SLib builds the voice from the first file's
     // (0x5CA270) and queues the others' data as it is, so the chain's sets share one
     if (!wave || wave->channels() != channels_) return;

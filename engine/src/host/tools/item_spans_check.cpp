@@ -49,6 +49,7 @@ int itemSpansCheck(const big::Library& lib) {
                 sub++;
                 std::printf("item %s #%zu byte %u: span %.4f .. %.4f of %.4f s\n", entry.name.c_str(), i, item.byte10,
                             double(span.start), double(span.end), double(whole));
+
                 // the span is the named signal's time and length
                 bool found = false;
                 for (const anim::SignalList& list : item.trl->signalLists()) {

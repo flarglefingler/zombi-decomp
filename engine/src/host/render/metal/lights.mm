@@ -219,6 +219,7 @@ GpuLight Renderer::Impl::makeLight(const k3d::Light& l, core::Vec3 position, cor
     g.color[1] = rgb.y * intensity;
     g.color[2] = rgb.z * intensity;
     g.color[3] = 1.0f;  // shadow distance fade: computed per frame by the engine, not decoded
+
     // Distance attenuation: full up to near, zero at far.
     f32 farR = std::max(l.nearRadius + 0.0001f, l.farRadius);
     g.info[0] = -1.0f / (farR - l.nearRadius);
@@ -262,6 +263,7 @@ void Renderer::Impl::collectForwardLights(const std::vector<GpuLight>& frameList
         }
         viewForward.push_back({i, b, lightMaskOf[i]});
     }
+
     // The list is filled sector pair by pair in the order the traversal recorded them (0x47DDD0 -> 0x47D820), a
     // light joining at the first pair that holds it. [I] Within one pair, the sector's array order is the scene's
     // (its items sit sorted by view distance, equal ones in the order they were registered, 0x4A1CC0); a draw
@@ -423,6 +425,7 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
             return core::normalize(
                 core::Vec3{sl.transform.m[r * 4], sl.transform.m[r * 4 + 1], sl.transform.m[r * 4 + 2]});
         };
+
         // The shadow camera (0x49D6C0, 0x4B4290): the light's X, Z and Y axes (0x506E10), so it
         // looks down the light's Y axis with its Z axis up; a square frustum of 2 x bigAlpha
         // (0xB63BA0) from far / 100 to far (the raw +0x1C, not far').
@@ -444,6 +447,7 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
         shadowJobs.push_back(sj);
         g.misc[2] = u32(shadowJobs.size());
         g.normalAtt[1] = 0.0f;  // the resolution, per frame
+
         // USE_SHADOW_MASK (0x4B5060): flag 0x400 and a first texture (+0xD4) project it
         // through the shadow term
         if ((l.flags & 0x400) && l.textures[0] && spotMasks.size() < kMaxSpotMasks) {
@@ -452,11 +456,13 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
                 g.normalAtt[2] = f32(spotMasks.size());
             }
         }
+
         // A deferred spot with shadows and a shaft (0x4AEF60 gate: flags 0x240)
         if ((l.flags & (k3d::LightFlags::kCastShadows | k3d::LightFlags::kLightShaft)) ==
                 (k3d::LightFlags::kCastShadows | k3d::LightFlags::kLightShaft) &&
             (l.editableRenderMask & 0x4000)) {
             ShaftJob j{};
+
             // 0x5063D0: the light's X and Z axes x tan(1.05 bigAlpha) x 1.05 far, Y x 1.05 far
             const f32 length = l.farRadius * 1.05f, width = std::tan(l.bigAlpha * 1.05f) * length;
             const core::Vec3 axes[3] = {axis(0) * width, axis(1) * length, axis(2) * width};
@@ -469,9 +475,11 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
             j.lightPos[0] = sl.position.x, j.lightPos[1] = sl.position.y, j.lightPos[2] = sl.position.z;
             j.distFade[0] = -1.0f / (farR - l.nearRadius);
             j.distFade[1] = farR / (farR - l.nearRadius);
+
             // f4_Color: colour x luminance x |multiplier| x the shadow distance fade (+0x98, set
             // per frame) x f_ShaftIntensity x 0.05; no world light factor
             const core::Vec3 c = l.rgb();
+
             // (per |multiplier|, so a light that loads at 0 can be raised: T167)
             const f32 perMultiplier = (0.299f * c.x + 0.587f * c.y + 0.114f * c.z) * l.shaft[2] * 0.05f;
             const f32 k = perMultiplier * std::fabs(l.multiplier);
@@ -483,12 +491,14 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
             s.shaftPerMultiplier[3] = f32(l.color >> 24) / 255.0f * perMultiplier;
             s.shaft = i32(shaftJobs.size());
             j.misc[0] = u32(shadowJobs.size() - 1);
+
             // The shape texture (+0xD4, samp_Attenuation) picks the variant without NO_SHAPE,
             // the modulation texture (+0xD8, samp_ShaftMod) the one without NO_MODUL
             id<MTLTexture> shape = l.textures[0] ? texture(l.textures[0], assets) : nil;
             id<MTLTexture> mod = l.textures[1] ? texture(l.textures[1], assets) : nil;
             j.misc[1] = shape ? 1 : 0;
             j.misc[2] = mod ? 1 : 0;
+
             // f4_ModParam (0x4C8510): (clock x f_ShaftSpeedModulator (+0x2C), f_ShaftScaleModulator (+0x28) x 4)
             j.modParam[0] = l.shaft[1];
             j.modParam[1] = l.shaft[0] * 4.0f;
@@ -542,12 +552,14 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
     std::vector<size_t> darkKept;  // lights in the list that the collection leaves out until they are raised
     for (const k3d::SceneLight& sl : scene.lights) {
         const k3d::Light& l = *sl.light;
+
         // A sun is collected every frame (sun.mm pickSun), whatever its multiplier at load: the
         // view takes the one it draws as it collects them (0x505A40)
         if (l.type == k3d::LightType::Sun) {
             sceneSuns.push_back({sl, l.multiplier, l.flags, true});
             continue;
         }
+
         // The exe's list holds every light with a render mask and tests 0x506EB0 each frame, so a
         // light too dark at load stays in the list (collected only while its multiplier is
         // raised, T167): it is kept with its mask off until the object's placement lights it
@@ -591,6 +603,7 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
 
     size_t deferred = 0, forward = 0, captured = 0;
     for (u32 m : lightRenderMask) deferred += (m & 0x4000) != 0, forward += (m & 0x8000) != 0;
+
     // The forward list's lights by the kinds 0x4CF280 takes (omni 3, spot 6, box environment 2 per draw): the
     // forward pick's order matters only for a draw that more of one kind reach (ZD_LOG_FORWARD_FULL)
     size_t forwardOmni = 0, forwardSpot = 0;
@@ -693,6 +706,7 @@ void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam
         if (e.pool >= 0 && envPool[e.pool].serial == e.serial) return envPool[e.pool].texture;
         return nil;
     };
+
     // The view's deferred list (0x4A93C0): the lights that reach the view: in a reached sector
     // (lightHidden, updateSectors), then the light's volume against the frustum. The order the
     // game collects them in (sector by sector) isn't mirrored.
@@ -712,6 +726,7 @@ void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam
         for (const EnvLight* e : list) names += " " + e->name;
         LOG_INFO("environment lights:%s", names.c_str());
     }
+
     // 0x4B1980: the listed lights' captures that are still there are kept (0x4C41B0), the
     // others are drawn (0x4B13C0)
     for (EnvLight* e : list) {
@@ -798,6 +813,7 @@ void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e,
                           makeTarget(MTLPixelFormat(kDepthFormat), s, s),
                           makeTarget(kStencilFormat, s, s)};
     }
+
     // 0x4B2C90: the view's background colour is the light's (+0x24, view +0x290), its object
     // distance the light's (+0x20, view +0x358), and no environment lights draw in it
     // (renderer +0x3034 = 0). The projection is 90 degrees, square, between the camera's clip
@@ -833,6 +849,7 @@ void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e,
         [enc endEncoding];
     }
     swapSceneTargets(captureTargets);
+
     // 0x4B1CC0: levels 1-4 blurred from the level above, tech_EnvFilter with f4_Offset.x =
     // 2^level x 0.02 x the light's filter (+0x04); then each level into the pool cube with
     // tech_EnvCopy (and EnvBlend2/3 along the edges): f4_EnvColor = colour x multiplier (x 4

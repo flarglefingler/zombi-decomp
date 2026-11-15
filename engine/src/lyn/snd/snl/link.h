@@ -21,6 +21,7 @@ public:
         u32 sound = 0;       // +0: the sound (loaded as soundType, 0x5C4880)
         u32 mix = 0;         // +4 (version 5 on): a scene mix (SLib type 5) played with it
         u32 name = 0;        // +0xC u_Name (version 0: the index)
+
         // +8 au_TransitionIdx: the transition (an index into the transitions) to each entry
         std::vector<u32> transitionIdx;
     };
@@ -53,6 +54,7 @@ public:
     // SNL_Link::pu_GetEntryIdx (0x81AE90): the entry of that name (the lookup at +0xC, 0xB7E870), -1
     // for none
     i32 entryIdx(u32 name) const;
+
     // SNL_Link::pt_GetTransition (0x81AE20): the transition from entry `from` to entry `to`: none
     // for the same entry or one past the last; an index past the transitions gives none
     const Transition* transition(u32 from, u32 to) const;

@@ -49,6 +49,7 @@ bool zd_CheatFlyHeld(const PlayerManager* controller) {
     // 0x100DD180: the pad's slot isn't -1 ([I] always on PC, as the other pad tests) and the binding of
     // action 1 (the controller's +0x30) is held; then 0x101242A0
     if (!controller || !zd_CheatFly()) return false;
+
     // (the host's key stands for LB + RB on a keyboard: T346 (10))
     return controller->held(1) || DebugInput::pressed(DebugInput::kFlyCombo);
 }

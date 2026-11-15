@@ -23,27 +23,36 @@ public:
     // 0x101B1E50: the loader's current state (loading::Interface vt+0x20(0)) taken as wanted and
     // loaded, with mode 3 (+0x1C, +0x24, +0x2C = +0x30 = 3)
     void loadedTake();
+
     // 0x101B23C0: `state` wanted to be preloaded with `mode` (loaded already: only 0x101B1E90; else,
     // unless it's the one wanted with its load asked, or the loaded one, the wanted one given up
     // (0x101B1E90) and this one wanted, +0x28 cleared, 0x101B2100(1))
     void preload(u32 state, i32 mode);
+
     // 0x101B2310: `state` wanted to be loaded with `mode`; `keep`: no WOR_Reinit after its commit
     // (+0x29 = !keep). Loaded already: 0x101B1E90, and without `keep` WOR_Reinit
     void request(u32 state, i32 mode, bool keep);
+
     // 0x101B24D0: `state` is the loaded one
     bool isLoaded(u32 state) const;
+
     // 0x101B2540: `state` is the wanted one, preloaded only (+0x28 clear), not the loaded one, and the
     // loader holds it loaded (status 2) or committed (4)
     bool isPreloaded(u32 state) const;
+
     // 0x101B25C0: `state` is wanted, preloaded only, not the loaded one
     bool isWantedPreload(u32 state) const;
+
     // 0x101B2500: `state` is wanted to be loaded, not the loaded one
     bool isWantedLoad(u32 state) const;
+
     // 0x101B1E30: no kits waiting (+0x48) or loading (+0x49)
     bool idle() const { return !kitsPending_ && !kitsLoading_; }
+
     // 0x101B24A0: the session's kits for the next request (+0x38, 0x101B1D40), +0x48 set (and +0x49
     // cleared: the u16 write)
     void kitsSet(const std::vector<u32>& kits);
+
     // 0x101B24C0 (the universe's update): 0x101B2100(1)
     void update() { step(true); }
 
@@ -54,9 +63,11 @@ public:
     u32 loaded() const { return loaded_; }  // +0x24
     i32 loadedMode() const { return loadedMode_; }  // +0x34 (the universe's +0x8C)
     u32 wanted() const { return wanted_; }  // +0x1C
+
     // +0x29: the wanted state's commit followed by WOR_Reinit (a whole-session load: the request without
     // `keep`), which rabbids::DynLoading waits out (the universe's +0x81)
     bool reinitAfter() const { return reinit_; }
+
     // 0x101B1FD0: the loader has a load (+0x20 or its status) and it's committing (3) or committed (4):
     // a door's streaming gate waits (0x10153CD0)
     bool committing() const;
@@ -65,12 +76,15 @@ private:
     // 0x101B2100: the wanted state handed to the loader when it's free, the commit allowed, the
     // loaded state taken at the loader's commit
     void step(bool hold);
+
     // 0x101B1E90: the wanted state given up when it's `state` and not the loaded one (the loader's
     // load cancelled when it's that one and not yet committing): the loaded one wanted again
     void giveUp(u32 state);
+
     // 0x101B1F90: the loader's load cancelled (vt+0x14(!force)), none handed (+0x20, +0x30), the kits
     // pending again if they were loading
     void cancel(bool force);
+
     // 0x101B2040: the loader asked for the state and the kits (vt+0x10), +0x20 = the state, +0x30
     // the mode, the kits loading (+0x49 = +0x48, +0x48 = 0)
     void hand(u32 state, i32 mode);

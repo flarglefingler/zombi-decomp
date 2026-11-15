@@ -21,6 +21,7 @@ LightmapList parseLightmapList(const res::Resource& resource) {
         if (entry.type != 1 && entry.type != 3) {
             throw core::LoadError(core::format("lightmap entry %u: %u textures", i, entry.type));
         }
+
         // The slot is the visual instance's lightmap table index (0x4D2360): 0 for a plain lightmap, 1 to 3
         // for the RNM set, listed in the file in either order of the first two
         u32 seen = 0;

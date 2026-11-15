@@ -52,6 +52,7 @@ i32 zd_BehaviourSlide::update(f32 dt, bool abort) {
 i32 zd_BehaviourSlide::walkIn() {
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
+
     // The point brought down by 0.6 (vt+0x70 − vt+0x60); f, through the area (−Y), and its frame
     core::Vec3 t = area_->point();
     t.z = t.z - area_->pointHeight();
@@ -68,8 +69,10 @@ i32 zd_BehaviourSlide::walkIn() {
         x = {n * f.y, n * mx, n * 0.0f};
     }
     const core::Vec3 up{x.y * f.z - x.z * f.y, x.z * f.x - x.x * f.z, x.x * f.y - x.y * f.x};
+
     // The stand point: 1 m back from it
     const core::Vec3 s{t.x - f.x, t.y - f.y, t.z - f.z};
+
     // The look: toward 6 m beyond the area's object (from the eye, PA vt+0x5C), slerped from the
     // kept one by the weapon's lowering (0 while it's asked for, its ratio while it plays, 1 after)
     const core::Vec3 o = area_->object->zd_PosGet();
@@ -95,6 +98,7 @@ i32 zd_BehaviourSlide::walkIn() {
             look = vecSlerp(lookStart_, v, k, true);  // FUN_10300CA0
         }
     }
+
     // The command: to the stand point within 1e-4, arriving at the current speed's share of the
     // maximum (vt+0x64 is −1), cruising at the maximum; facing f with the frame's up; the look
     f32 ratio = area_->approachSpeedRatio();
@@ -108,6 +112,7 @@ i32 zd_BehaviourSlide::walkIn() {
     c.sight.up = up;  // 0x1025A4A0
     c.look.direction(look);
     a.commandSubmit(c);
+
     // Arrived (within 0.2 × the ratio on the path through it, and facing f within 0.2 rad; at once
     // within 1e-3 when standing)
     bool arrived;
@@ -118,6 +123,7 @@ i32 zd_BehaviourSlide::walkIn() {
         arrived = a.reachedOnPath(prev, s, next, up, ratio * 0.2f) && a.facing(f, 0.2f);
     }
     if (!arrived || !p) return kRunning;
+
     // The weapon: the lowering still asked for, or done, or past 0.7 of it (0x100E6DC0, 0x100E6D30,
     // 0x100E6D90 and 0x10273260)
     if (!a.lowerPending() && !a.loweredOrNone() && !(a.lowering() && 0.7f < p->actions().nodeRatio(-1)))
@@ -127,6 +133,7 @@ i32 zd_BehaviourSlide::walkIn() {
         // too ([I] its reader isn't traced, as CrouchIn's)
         a.object->zd_SightBankingSet(&f, &up);
     }
+
     // The slide's action (0x1025BF90(0x100000A, 0, 1)), the area used (vt+0xC8: locked to the
     // player), the head sphere off (0x102723F0(1))
     p->playGenericAction(kSlideUnder, false, true, 0);
@@ -140,6 +147,7 @@ i32 zd_BehaviourSlide::slide(f32 dt) {
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
     if (!p) return kRunning;
+
     // The look's pitch back to the body's sight's at most π/2 rad/s, about the actor's X
     core::Mat4 m;
     a.object->zd_MatrixGetM44(&m);
@@ -153,6 +161,7 @@ i32 zd_BehaviourSlide::slide(f32 dt) {
     zd_EntityCommand c;
     c.look.direction(look);
     a.commandSubmit(c);
+
     // Done once the action the generic one maps to (0x100D14C0, −1 without a map) has played
     const i32 act = p->genericLookup(kSlideUnder);
     if (!p->actions().pending(act) && p->actions().zd_NotPlaying(act)) return kDone;

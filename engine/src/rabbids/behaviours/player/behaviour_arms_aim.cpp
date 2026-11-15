@@ -7,6 +7,7 @@ namespace rabbids {
 
 namespace {
 constexpr i32 kIronSightWait = 42, kIronSightMove = 43;
+
 // The actions it doesn't cut while they play or are pending: 47 NeutreToAim, 62 RushToAim, 93
 // ReloadToAim, 94, 51 TakeOutToAim, 40 IronSight_Shoot (not 41, IronSight_ShootBlank:
 // docs/known-bugs.md #70)
@@ -21,6 +22,7 @@ i32 zd_BehaviourArmsAim::update(f32, bool abort) {
     if (!p) return kRunning;
     const PuppetActions& acts = p->actions();
     const i32 cur = acts.action();  // +0xE8
+
     // 0x1025BE80 (it has played) / 0x1025BEC0 (pending)
     if ((!acts.zd_NotPlaying(cur) || acts.pending(cur)) && kept(cur)) return kRunning;
     if (cur == a && !acts.zd_NotPlaying(a)) return kRunning;

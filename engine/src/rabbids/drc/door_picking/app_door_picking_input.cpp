@@ -25,6 +25,7 @@ f32 angleFrom(const core::Vec3& v) {
 void AppDoorPicking::inputUpdate(f32 dt) {
     if (!player_ || !controller_) return;
     bool moving;
+
     // +0x33AA bit 0 is the high word of the controller's touch flags.
     if (!(controller_->touchFlags() & 0x10000)) {
         core::Vec3 stick{};
@@ -79,6 +80,7 @@ void AppDoorPicking::pinUpdate(f32 dt) {
     holdTime_ += dt;
     feedback(1);
     shake_ = 1;
+
     // The PC branch uses a literal second, not m_resultValidationDuration.
     if (holdTime_ > 1.0f) {
         holdTime_ = 0;
@@ -95,6 +97,7 @@ void AppDoorPicking::pinUpdate(f32 dt) {
 void AppDoorPicking::displayUpdate() {
     if (pin_ >= goals_.size()) return;
     const f32 angle = std::clamp(angle_, -ranges[pin_], ranges[pin_]);
+
     // All three RNG draws occur even when the shake strength is zero (0x10209350).
     const f32 x = (f32(g_zd_Random.step()) * 1.5258905e-05f - 1.0f) * 3.0f * shake_ + 430.0f;
     const f32 y = (f32(g_zd_Random.step()) * 1.5258905e-05f - 1.0f) * 3.0f * shake_ + 137.0f;

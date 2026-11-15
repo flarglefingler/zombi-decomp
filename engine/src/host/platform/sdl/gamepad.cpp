@@ -73,6 +73,7 @@ Gamepads::~Gamepads() {
 void Gamepads::added(SDL_JoystickID id) {
     for (SDL_Gamepad* g : slots_)
         if (g && SDL_GetGamepadID(g) == id) return;
+
     // The user index: the pad's player index when it has a free one, else the first free (XInput
     // has four)
     i32 slot = SDL_GetGamepadPlayerIndexForID(id);
@@ -118,6 +119,7 @@ void Gamepads::read(XInputPad (&pads)[4]) {
             p.thumbRX = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTX);
             p.thumbRY = thumbY(SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTY));
         }
+
         // XInput's packet number changes with the state (the exe's device reads a state only when
         // it does, 0x567340)
         p.packet = same(p, last_[i]) ? last_[i].packet : last_[i].packet + 1;
@@ -132,6 +134,7 @@ void Gamepads::read(XInputPad (&pads)[4]) {
 
 void Gamepads::rumble(i32 pad, u16 low, u16 high, u32 durationMs) {
     if (pad < 0 || pad >= 4 || !slots_[pad]) return;
+
     // [I] SDL's timed motor pulse is the macOS equivalent of the PC's XInputSetState.
     if (log_) LOG_INFO("pad %d: rumble low %u high %u duration %u ms", pad, low, high, durationMs);
     if (!SDL_RumbleGamepad(slots_[pad], low, high, durationMs))

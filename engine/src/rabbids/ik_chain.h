@@ -50,6 +50,7 @@ inline void chainSolve(core::Mat4* chain, int n, const core::Mat4& target, int i
             const f32 k = 1.0f / s;
             const core::Mat4 rotation = axisRotation({ax * k, ay * k, az * k}, std::asin(s));
             const f32* R = rotation.m;
+
             // The joint's axes through R; its position (zeroed for the product, R has none) kept
             for (int row = 0; row < 3; row++) {
                 f32* r = J + row * 4;
@@ -60,6 +61,7 @@ inline void chainSolve(core::Mat4* chain, int n, const core::Mat4& target, int i
             }
             J[3] = J[7] = J[11] = 0.0f;
             J[15] = 1.0f;
+
             // The joints after it: their positions about the joint's and their axes through R
             for (int c = j + 1; c < n; c++) {
                 f32* C = chain[c].m;

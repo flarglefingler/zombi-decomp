@@ -31,6 +31,7 @@ public:
     // elements made (vt+0x14), 3 presses (+0xF4), no wait (+0xF8 −1), its object's sound kit (+0x124,
     // OBJ_MDFGet class 0x16)
     bool ready() override;
+
     // vt+0x70 (0x1022F5B0): the base's (0x101CF350); on: the manager's elements (0x102AF880), not
     // done (+0xF0), no wait, no result (+0xE8), displayMashEvent("1", the mode, "5", "4", the menu
     // bank's file 5 entry 0xDF), the area's element made (dps_mashing_area, its place and size read,
@@ -39,9 +40,11 @@ public:
     // three hidden, displayMashEvent("0", …), the area's element deleted, its zone freed, no mode
     // (+0xE4), 3 presses
     void activeSet(bool on) override;
+
     // vt+0x64 (0x1022F930): while on, the key guide hidden (0x101CF510(0): displayIconsEvent "0"
     // and seven empty pairs; the mash's own icons are displayMashEvent's)
     void iconsUpdate() override;
+
     // vt+0x1C (0x1022FB10): the base's (0x101CF6E0) and its key guide (vt+0x64); off, nothing.
     // Unless asked (0x102ABF60): during the wait (+0xF8), past 0.7 s the result 1 (success) and the
     // close (vt+0xA0), the mode 1's object's 0x101B3AB0, mode 2 / 3 an item added (0x217 / 0x1FB);
@@ -53,6 +56,7 @@ public:
     // mode (1: 1, 2: 4, 3: 5, 4: 3, 5: 2) at the game player's actor; the bar's frame the gauge
     // rounded; the elements' updates; the give-up's input (0x1022F950)
     void zd_Update(f32 dt) override;
+
     // vt+0x94 (0x1022F3A0), each update of the closing phase: not done, the manager's current
     // application none if it's this (0x102ACD50); a barricade or bar (4, 5): its result flag (+0xB8)
     // the success, done (+0xD0's 1). Modes 1–3 give the result to the target's generic action
@@ -70,6 +74,7 @@ private:
     // (IO_KeyboardKeyJustPressed(0x1B)), then the close button (the manager's 0x102ABEA0(0, 0): the
     // X released on): each given up (+0xE8 2) and the close (vt+0xA0)
     void giveUpInput(f32 dt);
+
     // displayMashEvent on FIRe's player 1 with "1" (on) or "0" (off)
     void displayMashEvent(bool on);
 

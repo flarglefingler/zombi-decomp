@@ -40,11 +40,13 @@ bool APPMacroMap::ready() {
     if (!actor || !actor->inventory()) return false;  // (vt+0x12C's +0xDB0)
     zd_Hud* hud = zd_GameHud();                        // 0x100241F0
     if (!hud) return false;
+
     // (0x102DB5C0: the first game player of state 1 with an actor, unused)
     hudDrc_ = hud->drcPart();  // (its +0xD8, +0x758)
     if (!hudDrc_) return false;
     DRCManager* drc = DRCManager::instance();  // (the AI manager's +0x5C, kept at +0x94)
     if (!drc || drc->macroMapElement() == -1) return false;
+
     // The game player 0's controller (+0x34, +0xA0: the player manager stands in, T10); the map's size
     // (dps_macro_map, FIRe vt+0x94)
     controller_ = PlayerManager::instance();
@@ -123,6 +125,7 @@ void APPMacroMap::screenUpdate(f32 dt) {
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     DRCManager* drc = manager_;
     f32 x = scrollX_, y = scrollY_;
+
     // Outside the travel and the quick view the carousel's ratio (0x102AAF80: 1) × 384 + the scroll − 384
     if (!travel_ && !quickView_) y = 1.0f * 384.0f + (scrollY_ - 384.0f);
     if (fire && drc) fire->movieElementSetPosXY(kPlayer, drc->macroMapContentElement(), x + 85.0f, y + 48.0f);
@@ -192,6 +195,7 @@ void APPMacroMap::screenUpdate(f32 dt) {
         } else {
             show(popupEl_.get(), true);
             show(content_.get(), true);
+
             // Its content's frame the destination + 2
             if (content_->frame() != destination_ + 2 || (content_->flags() & 4)) {
                 content_->frameSet(destination_ + 2);
@@ -200,6 +204,7 @@ void APPMacroMap::screenUpdate(f32 dt) {
             show(text_.get(), true);
             show(yes_.get(), true);
             show(no_.get(), true);
+
             // Yes at frame 2 and no at 1 while yes is chosen, else the other way
             auto frameAt = [](zd_HudElement* e, i32 f) {
                 if (e->frame() != f || (e->flags() & 4)) {

@@ -33,6 +33,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const u32 reference = e.popWord();  // 0x66E140 pops the camera MDF first
         const i32 index = i32(e.popWord());
         const auto selected = env->modifierRef(reference, e.selectedObject());
+
         // The camera MDF's vt+0x3C (0x767AE0) first refreshes its view block from its owner
         // (0x4B5B40); 0x4B5A30 then copies that block, the clamped focal, the ratio and flag
         // bit 0 into the target view.
@@ -45,6 +46,7 @@ void zd_ScrRegister(scr::Registry& r) {
         target->cameraFlags = (target->cameraFlags & ~1u) | (camera->cameraFlags() & 1u);
         return NativeResult{};
     });
+
     // CAM_ViewHorizonGet (0x64A280), CAM_ViewSightGet (0x64AA40), CAM_ViewPosGet (0x64A5A0)
     for (const auto [word, get] :
          {std::pair{0x1C8D0000u, &CAM_ViewHorizonGet}, std::pair{0x1C8E0000u, &CAM_ViewSightGet},

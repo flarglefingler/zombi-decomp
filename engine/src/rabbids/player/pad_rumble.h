@@ -31,8 +31,10 @@ class PadRumble {
 public:
     // 0x102BE6B0
     static void queue(const PadRumbleDescriptor& descriptor);
+
     // 0x102BE720
     static void update(f32 dt);
+
     // 0x102BE470: the queue emptied, no current descriptor
     static void reset();
 

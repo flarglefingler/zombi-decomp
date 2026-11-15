@@ -127,6 +127,7 @@ void PlayableActor::hudUpdate(f32 dt) {
             healthBarTimer_ = kGaugeTime;
             const bool alive = gamePlayerAlive();
             bar->visibleSet(alive);
+
             // 100 − ratio × 99 in floats, truncated (fistp with the rounding control's chop)
             const f32 f = 100.0f - ratio * 99.0f;
             const i32 frame = i32(f);

@@ -14,6 +14,7 @@ f32 vecAngle(const core::Vec3& a, const core::Vec3& b, const core::Vec3& axis) {
     const f32 cy = a.z * b.x - b.z * a.x;
     const f32 cz = a.x * b.y - b.x * a.y;
     const f32 tx = cx * axis.x, ty = cy * axis.y, tz = cz * axis.z;
+
     // The four horizontal sums, each (x + y) + z
     const f32 triple = (tx + ty) + tz;
     const f32 dot = (a.x * b.x + a.y * b.y) + a.z * b.z;
@@ -30,6 +31,7 @@ f32 vecAngle(const core::Vec3& a, const core::Vec3& b, const core::Vec3& axis) {
     const f32 s = sqrtOneMinus(x);
     const f32 pi = std::bit_cast<f32>(0x40490FDBu);
     const f32 theta = std::signbit(c) ? pi - s * p : p * s;  // PSRAD 31 picks
+
     // XORPS with the triple product's sign bit
     return std::bit_cast<f32>(std::bit_cast<u32>(theta) ^ (std::bit_cast<u32>(triple) & 0x80000000u));
 }
@@ -41,6 +43,7 @@ f32 vecSignedAngle(const core::Vec3& a, const core::Vec3& b, const core::Vec3& a
     const f32 p = aa * bb;
     const f32 dot = (a.y * b.y + a.x * b.x) + a.z * b.z;
     const f32 sq = std::sqrt(p);
+
     // COMISS: a NaN takes the "less" branch
     const f32 c0 = !(-p >= 0.0f) ? dot / sq : 0.0f;
     const f32 lo = !(c0 - -1.0f >= 0.0f) ? -1.0f : c0;

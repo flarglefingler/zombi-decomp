@@ -57,6 +57,7 @@ void zd_BunnyController::stuckUpdate() {
             d = std::sqrt(x * x + y * y + z * z);
         }
     }
+
     // Each step's generic replaces the last: a stay, then behaviour 0, resumable into +0x58
     const auto play = [this](i32 generic, u32 step) {
         commandStay();

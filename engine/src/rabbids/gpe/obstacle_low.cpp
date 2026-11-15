@@ -91,6 +91,7 @@ void ObstacleLow::frame() {
     if (halfW - a < 0.0f) a = halfW;
     lat = a * sign;
     const f32 feetZ = player_->actor->object->zd_PosGet().z;
+
     // The eye: the head joint's world position the puppet cached at the end of its last after-apply
     // (PA vt+0x5C -> the puppet's +0x708)
     const HumanPuppet* puppet = player_->actor->puppet();

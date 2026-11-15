@@ -79,6 +79,7 @@ Value addTimer(Runtime& rt, Args args, bool once) {
     if (arg(args, at).isUndefined()) return Value();
     const i32 ms = rt.toInt32(args[at]);
     std::vector<Value> extra(args.begin() + std::min(args.size(), at + 1), args.end());
+
     // [I] setTimeout's single shot isn't separate: no movie uses it
     (void)once;
     return Value(rt.intervals().add(fn, target, method, u32(std::max(ms, 1)), std::move(extra), rt.host().timer()));
@@ -110,11 +111,13 @@ void installGlobalFunctions(Runtime& rt, Object* global) {
     rt.defineMethod(global, "unescape", [](Runtime& rt, const Value&, Args args) -> Value {
         return args.empty() ? Value() : Value(unescape(rt.toString(args[0])));
     });
+
     // trace() called as a function (ASnative 100, 4) [I: like the Trace action, nothing printed]
     rt.defineMethod(global, "trace", [](Runtime& rt, const Value&, Args args) -> Value {
         if (rt.traceLevel() >= 1 && !args.empty()) rt.traceOutput(args[0].isString() ? args[0].string() : "(trace)");
         return Value();
     });
+
     // ASSetPropFlags(object, names (comma-separated) or null for all, set, clear)
     rt.defineMethod(global, "ASSetPropFlags", [](Runtime& rt, const Value&, Args args) -> Value {
         Object* o = arg(args, 0).object();

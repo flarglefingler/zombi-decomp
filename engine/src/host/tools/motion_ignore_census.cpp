@@ -44,6 +44,7 @@ int motionIgnoreCensus(const big::Library& lib) {
     std::vector<Reached> reached;
     std::map<std::string, size_t> asks;               // by body type and mask
     std::map<std::string, std::set<std::string>> files;  // the files by their kind of body
+
     // The shapes a query can find: those whose query flags (as the loader gives them) share a bit with a
     // mask, by their body's type and group
     std::map<std::string, size_t> found1000, found21000;

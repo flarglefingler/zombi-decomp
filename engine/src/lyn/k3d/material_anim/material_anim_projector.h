@@ -22,6 +22,7 @@ struct MatAnimProjectorDraw {
         u32 texture = 0;              // +0x98: the .tex key (0: none, Internal/White)
         f32 distFadeFraction = 0;     // +0x9C
         f32 fade = 0;                 // +0x124: f4_globalFade's component
+
         // +0x2E0 + 0x30 k: world to the projector's texture space, the columns 0..2 of T (one register
         // each: (x, y, z, 1) · column j is the texture coordinate j)
         f32 worldToTexture[3][4] = {};
@@ -44,12 +45,14 @@ public:
     // times its matrix +0x00, 0x4B0EE0) or for a negative rank the render instance's matrix (+0x20), by
     // its inverse (0x4B0A90). Returns the slot.
     i32 addProjDesc(const zd_TextureProjectorDesc& desc, i32 rank, bool attach, const VisualModifier* renderInstance);
+
     // vt+0x1C (0x4FE8D0), once a frame: nothing without a projection (and without FORCE_PROJECTION,
     // `force`); else, with a render instance, each slot's world matrix W, the slot's matrix times the
     // bone's (+0x58 [rank]) and then the binding's matrix (or the render instance's for a negative
     // rank), f4_ProjDirection = −W's Z axis and mat_worldToTexture = the inverse of W (0x4B0A90) times
     // the slot's box and bias, uploaded as VS c17..c32 (0x5B0490)
     void update(bool force, const VisualModifier* renderInstance);
+
     // +0x90: GetInt 0xB0101 (0x4FD740)
     u32 count() const { return count_; }
     const MatAnimProjectorDraw& draw() const { return draw_; }

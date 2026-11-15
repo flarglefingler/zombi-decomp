@@ -16,6 +16,7 @@ Skin Skin::read(res::Reader& r) {
     s.maxInfluences = r.readU8();
     if (s.maxInfluences == 0 || s.maxInfluences > 4) s.maxInfluences = 4;
     s.bones.resize(r.readU16());  // the list (+0x30): count, then the hashes (16-byte aligned)
+
     // 0x51A110: the bones, the file's first is the list's last (the index counts down). Each: the
     // hash (a u16 below version 9), then a u16 count of {f32, u16} pairs the PC skips (with the
     // per-version matrices before them: the bind pose comes from the skeleton, skl/skeleton.h)

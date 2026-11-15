@@ -65,6 +65,7 @@ void MovieClip::applyPlace(DisplayObject& target, const PlaceObject& p) {
     if (p.matrix && target.alphaScripted() && as::coverageOn())
         as::noteEvent("place: a move applied to an object whose _alpha a script set (deviation 13)");
     if (p.matrix) target.setMatrix(*p.matrix);
+
     // [I] a script's _alpha keeps the colour transform only (DisplayObject::markAlphaScripted, deviation 13)
     if (p.colorTransform && !target.alphaScripted()) target.setColorTransform(*p.colorTransform);
     if (p.ratio) target.setRatio(*p.ratio);
@@ -153,6 +154,7 @@ void MovieClip::erase(i32 depth) {
 void MovieClip::runFrame(u32 frame, bool scripts) {
     if (frame >= def_.frames.size()) return;
     const auto& tags = def_.frames[frame];
+
     // the frame's init actions before its other tags (the classes before the clips they're
     // registered for) [I: FIRe queues them on the player's init list, 0xAE4670]
     if (host_ && scripts)
@@ -241,6 +243,7 @@ void MovieClip::gotoFrame(u32 target) {
         for (const ControlTag& t : def_.frames[f]) {
             if (const PlaceObject* p = std::get_if<PlaceObject>(&t)) {
                 GotoPlace g{*p, f, ++index};
+
                 // a rewind's new placement resets what it doesn't give
                 if (rewind && p->character && !p->move) {
                     if (!g.place.matrix) g.place.matrix = Matrix{};
@@ -320,6 +323,7 @@ void MovieClip::gotoFrame(u32 target) {
             frame_ = saved;
         }
     };
+
     // the children placed before the target frame, then the target frame's scripts, then its
     // own placements (the order a normal playhead would queue their actions in)
     frame_ = target;

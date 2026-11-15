@@ -27,8 +27,10 @@ public:
     static constexpr const char* kClassName = "rabbids::AimingHelpManager";
 
     explicit AimingHelpManager(const reflx::View& values);
+
     // 0x102B41D0: the AI manager's slot cleared, the list freed
     ~AimingHelpManager() override;
+
     // vt+0x0C (0x102B4720): the AI manager's +0x78 (Model::zd_Init stands for it, as the interest manager's)
     void zd_Init() override;
 
@@ -37,6 +39,7 @@ public:
 
     // vt+0x48 (0x102B4660, from the AI manager's init, 0x10284DB0): the list emptied
     void reset();
+
     // 0x102B4240: a helper listed (its init, 0x102B39C0). 0x102B46D0 takes it out (its destructor and its
     // object's BeforeDestroy_CB), shifting the others up
     void add(AimingHelper* helper) { helpers_.push_back(helper); }
@@ -55,6 +58,7 @@ public:
 
     // 0x102B4590: m_RotationStickFactorCurve at the look stick's squared length
     f32 rotationStickFactor(f32 lengthSquared) const;
+
     // 0x102B45C0: the strafe tracking's factor, m_StrafeShapeFactorCurve(shape) × m_StrafeSpeedFactorCurve(speed) ×
     // m_StrafeDistanceFactorCurve(distance) (the curves read in the order the DLL reads them: shape, speed,
     // distance; the product's operands multiplied in the reverse)

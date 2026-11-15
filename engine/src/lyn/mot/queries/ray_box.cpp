@@ -21,6 +21,7 @@ struct Slabs {
 
     bool run(const Vec3& h, const QueryRecord& q) {
         const Vec3 o = q.ray.origin, d = q.ray.dir;
+
         // the extent's largest half (y against x, then z) sets the epsilons
         f32 m = h.y;
         if (!(h.y - h.x >= 0.0f)) m = h.x;
@@ -65,6 +66,7 @@ struct Slabs {
         if (nearZ - tNear >= 0.0f) tNear = nearZ;
         tFar = farY - farX >= 0.0f ? farX : farY;
         if (!(farZ - tFar >= 0.0f)) tFar = farZ;
+
         // apart, unless the direction is (nearly) zero on every axis
         if (!(tFar - tNear >= 0.0f) && (!(ex >= 0.0f) || !(ey >= 0.0f) || !(ez >= 0.0f))) return false;
         return true;
@@ -83,6 +85,7 @@ bool ShapeBox::castRay(const QueryRecord& q, ShapeHits& hits) const {
     if (startsInside(halfExtents, q)) return false;
     Slabs s;
     if (!s.run(halfExtents, q)) return false;
+
     // an entry ahead on an axis the ray isn't parallel to: the entering hit
     const f32 cx = s.nearX - s.eps >= 0.0f ? s.ex : 1.0f;
     const f32 cy = s.nearY - s.eps >= 0.0f ? s.ey : 1.0f;
@@ -95,6 +98,7 @@ bool ShapeBox::castRay(const QueryRecord& q, ShapeHits& hits) const {
         const Vec3 p{o.x + d.x * s.tNear, d.y * s.tNear + o.y, o.z + d.z * s.tNear};
         ShapeHit h;
         h.distance = s.tNear;
+
         // the faces whose entry is the hit's (within the epsilon), signed against the direction
         f32 nx = s.dx >= 0.0f ? 1.0f : -1.0f;
         f32 ny = s.dy >= 0.0f ? 1.0f : -1.0f;
@@ -109,6 +113,7 @@ bool ShapeBox::castRay(const QueryRecord& q, ShapeHits& hits) const {
         h.subIndex = ~0u;
         hits.push_back(h);
     }
+
     // (the exit, with the flags' 0x2: 0x8EE1BF)
     return !hits.empty();
 }
@@ -118,12 +123,14 @@ bool ShapeBox::anyRayHit(const QueryRecord& q) const {
     if (startsInside(halfExtents, q)) return false;
     Slabs s;
     if (!s.run(halfExtents, q)) return false;
+
     // the exit before the end on an axis the ray isn't parallel to
     const f32 Le = q.ray.length - s.eps;
     const f32 gx = s.farX - Le >= 0.0f ? 1.0f : s.ex;
     const f32 gy = s.farY - Le >= 0.0f ? 1.0f : s.ey;
     const f32 gz = s.farZ - Le >= 0.0f ? 1.0f : s.ez;
     if (!(gx >= 0.0f) || !(gy >= 0.0f) || !(gz >= 0.0f)) return true;
+
     // or the entry ahead (as the cast's)
     const f32 cx = s.nearX - s.eps >= 0.0f ? s.ex : 1.0f;
     const f32 cy = s.nearY - s.eps >= 0.0f ? s.ey : 1.0f;

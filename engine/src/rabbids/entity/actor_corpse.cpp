@@ -51,6 +51,7 @@ void Actor::corpseSet(bool cheap) {
 bool Actor::cheapAllowed() const {
     // 0x10254F20
     const Puppet* p = puppet_;
+
     // vt+0x74 (0x10054340): the puppet's vt+0xB4(0), or without one its speed (vt+0x6C, 0) at
     // most 1e−7
     const bool still = cheap_ || (p ? p->atRest() : true);

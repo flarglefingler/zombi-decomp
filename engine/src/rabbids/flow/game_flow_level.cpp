@@ -73,6 +73,7 @@ void zd_GameFlow::levelChange(u32 state, i32 mapId, i32 mode, bool postIt) {
         post(9);
     else
         dispatch(9);
+
     // 0x10298CC0: the dialogues ended, their subtitles, voice and cinematic line
     if (DialogManager* dialogs = DialogManager::instance()) dialogs->cineEnd();
 }
@@ -163,6 +164,7 @@ void zd_GameFlow::loadingCineUpdate() {
         if (skipPressed()) {
             skipShown_ = false;
             zd_SkipButtonShow(false);
+
             // [I] The PC's player-manager skip path (0x10289910 -> 0x10289730)
             // dispatches event 6 to the activator; the flow's own
             // 0x1019D710 only posts 0x19. Our loading cinematic is not in

@@ -31,11 +31,13 @@ struct Material;
 struct ContactQuery {
     enum class Kind { Sphere, Capsule, Box };
     Kind kind = Kind::Sphere;
+
     // The block 0x90E760 copies to record +0x10: the flags (0x80000004), the cast shape's entry's
     // group, rules, local group and local rules (+0x18 ...) and, at +0x48, the entity of the cast
     // body (the "same entity" test of the rules)
     FilterMasks masks;
     const Entity* entity = nullptr;
+
     // The cast shape's material (the record's +0x30 / +0x38: its group and rules, which every target
     // shape's material and each mesh triangle's own must meet, 0x8E1020)
     const Material* material = nullptr;

@@ -70,16 +70,20 @@ public:
     // DLL runs it when the object is made, before the spawner's take (0x100994A0), and when a world
     // is reinitialised; `ZOMBI --headless --zreset` runs it on a live zombie (tools)
     void zd_Reset() override;
+
     // vt+0x14 (0x102562C0, the Actor's): the Entity's init (0x1025CAA0), vt+0x104 (0x10097960: the
     // zombies' table, mask 0xBF), +0x2B0..+0x2B8 = −1
     void zd_Init() override;
+
     // vt+0x18 (0x1009B4D0)
     void zd_Start() override;
 
     // 0x100994A0: the spawner's tuning (rabbids/bunny/zombi_tunning.h)
     void tuningTake(const zd_ZombiTunning& t);
+
     // +0xEDC m_ItemPolicy (0x1023CF20)
     void itemPolicySet(i32 policy) { itemPolicy_ = policy; }
+
     // 0x10260BAF: one recoverable crossbow round (inventory type 104) added to the corpse's
     // AI_InteractiveObjectCallback (+0xE5C's vt+0x54, 0x10177000) per successfully attached bolt;
     // +0xE90 counts them
@@ -88,8 +92,10 @@ public:
     i32 boltLootCount() const { return boltLootCount_; }
     bool zd_Hanging() const { return tuning_.constraint != 0; }
     zd_OBJ* zd_RopeObject() const { return ropeObject_; }
+
     // 0x10095380: `count` of `type` added to its loot (+0xE5C's vt+0x54), the spawner's items
     void lootAdd(i32 type, i32 count);
+
     // +0xE5C: the object's rabbids::AI_InteractiveObjectCallback (0x10093150 at the reset)
     AI_InteractiveObjectCallback* loot() const { return loot_; }
     bool decayAllowed() const override; // 0x10095C40
@@ -100,16 +106,19 @@ public:
     void zd_PafBatchEnd(f32 damage) override;  // vt+0x168, 0x100974E0
     bool decaying() const { return decaying_; } // +0xE8B
     void smellSoundUpdate();  // 0x100957C0: proximity smell sound, after perception and interaction callbacks
+
     // +0xD18 (a screamer's spawn)
     void screamerSpawnedSet() { screamerSpawned_ = true; }
 
     // --- What the brain and the behaviours read (docs/gameplay/zombies.md 4) ---
     zd_BunnyController* controller() const { return controller_.get(); }  // +0x2F0
+
     // 0x10097A00: attacking, its controller holding the player's grabber slot (C+0x157), unless
     // m_WhichController (+0x658) is 3 (0 in every zombie: the default controller)
     bool attacking() const;
     BaseEnemy_Puppet* body() const;                        // vt+0xA4
     bool hitReceived() const { return hitReceived_; }      // +0xEA8
+
     // --- Damage (bunny_actor_damage.cpp; docs/gameplay/melee.md 5.3) ---
     // vt+0x160 (0x10097F20): a sleeper's (or a jammer's) player attacker kept (+0x410), the
     // explosive's trigger (+0xD26, bunny_actor_explosive.cpp) and the tank's weak point (+0xE94,
@@ -118,16 +127,21 @@ public:
     // (bunny_actor_damage.cpp; docs/gameplay/melee.md 5.3)
     void pafReceive(const zd_Paf& paf) override;
     void burnStart(const zd_Paf& paf, bool quiet) override; // 0x10095920
+
     // vt+0x120 (0x10095BF0): +0xEA8 set, then the Actor's 0x10254630, which picks the hit behaviour
     // (7 standing and alive, 8 dead or down, 9 when a ragdoll may run)
     std::unique_ptr<zd_Behaviour> hitBehaviour(const zd_Paf& paf) override;
+
     // vt+0x140 (0x10096850): the generic action and the sound a hit plays (bunny_actor_damage.cpp)
     void hitAction(const zd_Paf& paf, zd_HitReaction& r) override;
+
     // 0x10096E90: a melee hit's stance on a standing zombie: 0x23 below m_Melee_HitCombo_PercentLife
     // [0] of its health, 0x22 below [1] (unless it's in one already); −1
     i32 meleeComboCategory() const;
+
     // 0x10098340: a headshot's rage, 1 / m_RageSettings[the speed category − 1].m_HeadshotsToEnrage
     void rageHeadshot();
+
     // The armour (the armored zombies', docs/gameplay/zombie_types.md 4): m_Armored (+0x4F8: 1
     // head, 2 spine, 4 forearms, 8 legs; the reset clears it and the helmet's damage, the take sets it),
     // m_Armored_ArmorFactor (+0x4E8), the helmet's damage (+0x4F4) and its maximum
@@ -138,25 +152,31 @@ public:
     f32 helmetDamage() const { return helmetDamage_; }
     void helmetDamageAdd(f32 d) { helmetDamage_ = d + helmetDamage_; }
     f32 helmetMax() const;  // 0x10260200
+
     // +0xD2E, the doctor (the tuning's m_bIsDoctor)
     bool d2e() const { return doctor_; }
+
     // --- The special types (bunny_actor_specials.cpp; docs/gameplay/zombie_types.md) ---
     bool explosive() const { return explosive_; }      // +0xD26
+
     // The explosive's (bunny_actor_explosive.cpp; docs/gameplay/zombie_types.md 6). 0x10096150:
     // once, its zone object's copy (+0xD28) moved to the zombie and its Effect_Explosion applied
     // and started; exploded (+0xD27)
     void explode();
     bool spitter() const { return spitter_; }          // +0xCD8
+
     // The spitter's (bunny_actor_spitter.cpp; docs/gameplay/zombie_types.md 5). 0x10098FF0: in
     // spitting range at the distance `d`: the close-range latch (+0xCE4) set under
     // m_Spitter_CloseRangeAttackRadius, cleared from m_Spitter_LongRangeSpitRadius on; true when
     // clear, under m_Spitter_TooFarToSpitRadius and not crossing a link
     bool spitRange(f32 d);
+
     // 0x10098DB0: the clock (+0xCDC) past its time (+0xCE0), a target, not crossing, the puppet
     // neither crawling, eating, lying nor on a ladder (categories 4, 7, 2, 3), the target's eye in
     // front of the object's sight and a clear ray between the eyes (world 0, one hit, both
     // puppets' objects left out)
     bool canSpit(Entity* target);
+
     // State 0x1D's enter (0x100B8A30): the clock back to 0 and its next time m_Spitter_
     // TimeBetweenTwoSpits + a draw × the random one
     void spitRearm();
@@ -166,29 +186,35 @@ public:
     f32 spitDamage() const { return spitDamage_; }            // +0x52C m_Spitter_DamageInYourFace
     bool evolved() const { return evolved_; }          // +0xD25
     bool superZombie() const { return superZombie_; }  // +0xD24
+
     // 0x100960D0 / 0x100993E0: the previous survivor's score promotes the newly made
     // zombie after its ordinary tuning is taken (PlayerZombieSpawner 0x102373B0).
     void evolvedSet(bool on);
     void superZombieSet(bool on);
     bool screamer() const { return screamer_; }        // +0xCEC
+
     // Exec_Screamer_ForceScream's part (0x1023CD30): his attacker (+0x410) and the scream forced
     // (+0xCED), which his scream's test takes at once (0x100B29B0)
     void screamForcedSet(zd_OBJRef* attacker) {
         attacker_ = attacker;
         screamForced_ = true;
     }
+
     // The stuck zombie (bunny_actor_stuck.cpp; docs/gameplay/zombie_types.md 10): +0xE78, its type
     // (+0xE74: 1 and 3 under a counter, 2 under a shutter) and +0xE79, the fake player zombie's
     // (0x10098870, the PlayerZombieSpawner's: not mirrored, never set)
     bool stuck() const { return stuck_; }
     i32 stuckType() const { return stuckType_; }
     bool fakePlayerZombie() const { return fakePlayerZombie_; }
+
     // +0xE7A: a previous survivor's zombie (0x102373B0 sets it, real or fake), which the scanner
     // names and tags as such (0x101DA670, 0x101D5BD0, 0x101DAB00)
     bool playerZombie() const { return playerZombie_; }
     bool deadStance() const { return deadStance_; }  // +0xE8A
+
     // The virucide (bunny_actor_virucide.cpp): 0x100974D0, it carries it (+0xEB0)
     bool virucide() const { return virucide_; }
+
     // 0x10097840: once a local player's actor has an inventory (then +0xEE0 set), a plain zombie
     // (not 0x10054120's special) carries it when the quest items hold the auto-injector (0x1FB) and
     // the random table's next value is below m_StartProbaIfAutoInjectorFull while the auto-injector
@@ -196,46 +222,60 @@ public:
     // registrations since the last carrier (+0x278, reset by a carrier)
     void virucideRoll();
     void virucideExtractionResult(bool success);  // 0x10096050 / 0x10096090
+
     // 0x102373B0 / 0x10178170: the previous survivor's inventory on the loot callback.
     struct PlayerZombieLootItem {
         i32 type = -1, count = 0;
     };
+
     // `id` (the spawner's request index: 0 offline), `score` and `name` become the name tag's (+0xE7C,
     // +0xE80, +0xE84), as the spawner stores them before the loot
     void playerZombieRecordSet(bool fake, const std::vector<PlayerZombieLootItem>& items, i32 id, i32 score,
                                const std::string& name);
+
     // 0x1012FBC0's: the HUD deleted the tag's element (+0xEB4 cleared)
     void gamerTagForget() { gamerTag_ = nullptr; }
+
     // Tools: the tag (--player-zombie)
     i32 gamerTagId() const { return gamerTagId_; }
     i32 gamerTagScore() const { return gamerTagScore_; }
     const std::string& gamerTagName() const { return gamerTagName_; }
     const zd_HudElement* gamerTag() const { return gamerTag_; }
     i32 playerZombieLootTake();  // 0x10097C80: John Doe's handover from his loot (the tools' for a real one)
+
     // 0x10099340 (the take's): the flag and the type; on, walking, no rage, no ragdoll and its
     // puppet's map for the type
     void stuckSet(bool on, i32 type);
+
     // The screamer (bunny_actor_screamer.cpp; docs/gameplay/zombie_types.md 9)
     // 0x100B29B0: he may scream now, `distance` his target's
     bool screamDue(f32 distance) const;
+
     // 0x100B68F0 (the brain's state 0x1E's exit): the clock rearmed
     void screamRearm();
+
     // 0x100AD8C0: his listed spawners' objects (+0xCF8); false when one is gone
     bool screamerSpawners(std::vector<zd_OBJ*>& out) const;
+
     // 0x100AD830: a copy of a spawner kept (+0xD0C)
     void screamerCopyAdd(zd_OBJ* copy);
     u32 screamerCopyCount() const { return u32(screamerCopies_.size()); }  // +0xD10
     u32 screamerMax() const { return screamerMax_; }                     // +0xD20
     u32 screamerSpawnCount() const { return screamerSpawnCount_; }       // +0x56C
     f32 screamerAwakeRadius() const { return screamerAwakeRadius_; }     // +0x570
+
     // 0x10094AC0's end: his clock, his copies pruned, the aura's time
     void screamerUpdate(f32 dt);
+
     // 0x100963E0: a sleeper woken by a scream (its brain's part)
     bool sleeperWake();
+
     // vt+0xA4 (0x101A69D0): its puppet
     Puppet* enemyPuppet() const override { return puppet_; }
+
     // vt+0x144 (0x100967A0): 0x100011
     i32 deathGeneric() const override { return 0x100011; }
+
     // Tools: the last hit's reaction (its bone, the damage after the headshot's multiplier, the
     // combo's grade, dead or knocked down, the generic action, the fall, the side) and how many
     struct zd_LastHit {
@@ -252,6 +292,7 @@ public:
     };
     const zd_LastHit& zd_lastHit() const { return lastHit_; }
     void zd_HitRecord(const zd_BehaviourHitReaction& b);
+
     // --- The finishing blow (bunny_actor_finish_him.cpp; docs/gameplay/melee.md 6) ---
     // m_finishHimCallback (+0x660, an InteractiveCallback of template type 6) offered to the player
     // (its +0xA1, the eye-point update's)
@@ -261,10 +302,13 @@ public:
     // State, for the tools
     i32 speedCategory() const { return speedCategory_; }  // +0x46C m_SpeedCategory
     f32 roamingRadius() const { return roamingRadius_; }  // +0xC10 m_RoamingRadius
+
     // The engage state's: m_RoamingRadius = m_RoamingRadiusAfterAttack (+0xC14)
     void roamingRadiusAfterAttack() { roamingRadius_ = roamingRadiusAfterAttack_; }
+
     // 0x10097810: m_RoamingCenter (+0xC1C) at the actor's position
     void roamingCenterReset();
+
     // 0x10096480: a roaming destination for the detector (+0x428 / +0x463)
     void roam();
     f32 aggressiveRadius() const { return aggressiveRadius_; }  // +0x588 m_AggressiveRadius
@@ -272,26 +316,33 @@ public:
     f32 distanceFarSee() const { return distanceFarSee_; }      // +0xC28 m_DistanceFarSee
     f32 idleExtra() const { return idleExtra_; }                // +0xE54
     void idleExtraSet(f32 t) { idleExtra_ = t; }
+
     // 0x10098400: +0xE44, the target within the speed category's m_RageSettings radius
     void rageRadiusSet(f32 distance);
+
     // 0x100983C0: the rage full, or the puppet in the run's category (0x1B)
     bool runningRage() const;
     f32 rage() const { return rage_; }  // +0xE40
+
     // 0x100972A0(direction, alerted, &turn, &angle): the generic action that turns the body toward
     // `direction` (0x6000001, or 0x5000002 alerted; + 1 / 3 by 90°, + 2 / 4 by 180° past 60° / 150°
     // when the puppet has it), the turn it makes (±π/2, ±π, 0) and the angle; −1 without one
     i32 turnGeneric(core::Vec3 direction, bool alerted, f32* turn, f32* angle) const;
+
     // --- The navigation links' crossing (bunny_actor_links.cpp) ---
     // vt+0xF8 (0x10096F80): the kit action of a link type's step `sub`, −1 for none: a door
     // (0x200) DOOR_LOOP_1, _2, _END; 0x10 / 0x20 the ladder-like 0x1EA / 0x1EB; 2, 4, 8, 0x40,
     // 0x80 from 0x10097020 (the climbs' random variant, +0xE60)
     i32 linkAction(i32 type, i32 sub);
+
     // vt+0xFC (0x1009AF80): a step ends early: its action has custom flag 8 and signal list 1008
     // now, and the puppet touches the ground (vt+0xCC -> the puppet's vt+0x164)
     bool linkActionDone();
+
     // vt+0xE4 (0x100967B0): the door bash's damage rate, m_Evolve_DoorBreakCoeff for an evolved
     // zombie (+0xD25), else 1
     f32 doorBreakRate() const;
+
     // The attack's decision's values (0x100B3160)
     struct EnvironmentGrabDistances {
         f32 crouch;
@@ -306,21 +357,27 @@ public:
     f32 forbiddenGrabAngle() const { return forbiddenGrabAngle_; }    // +0xBA8 m_ForbiddenGrabAngle
     f32 distanceToLaunch() const { return distanceToLaunch_; }        // +0x5B0 m_DistanceToLaunchFirstattack
     f32 margeToLaunch() const { return margeToLaunch_; }              // +0x5B4 m_MargeToLaunchFirstattack
+
     // 0x100967E0: the health's coefficient of the profile's difficulty (0x101BD080 / 0x101BD280):
     // m_Health_EasyCoef (+0xBE0) in Easy, m_Health_SurvivorCoef (+0xBF4) in Survivor, else 1
     f32 healthCoefficient() const;
+
     // 0x10096730: m_DamageFirstattack_Punch (+0xBC8) × the difficulty's coefficient: Easy
     // m_DamageFirstAttack_Punch_EasyCoef (+0xBE4), Survivor ..._SurvivorCoef (+0xBF8), else 1
     f32 punchDamage() const;
+
     // The punch's chance by the target's health (0x100B3160): +0xBD0 m_CurveToPunchFromPlayerHealth,
     // in Easy ..._Easy (+0xBD8), in Survivor ..._Survivor (+0xBEC)
     zd_MTH_tt_Curve* punchCurve() const;
+
     // 0x100B2D30: the attack must be a punch (the first one, +0xD2C, unless Survivor without
     // m_ForceFirstPunch_Survivor; a jammer's that wouldn't kill; an explosive or armored zombie
     // that can't grab)
     bool forcePunch(bool lethal) const;
+
     // 0x100B2D10: a jammer's lethal punch (+0x478)
     bool jammerLethal(bool lethal) const { return jammer_ && lethal; }
+
     // The prepares' dodge settings: the type (1 distance, 2 angle, 3 both, 4..7 with the push), the
     // distance, the angle (degrees), the height, the window, the dodge prompt's start and the
     // debug display. The grab's m_AvoidGrabType, m_AvoidDistanceMin, m_AvoidAngleMin,
@@ -336,23 +393,29 @@ public:
     f32 prepareGrabCoolDown() const { return prepareGrabCoolDown_; }        // +0xB74 m_PrepareGrabCoolDownTime
     f32 repelCoolDown() const { return repelCoolDown_; }                    // +0xB78 m_PrepareGrab_RepelCooldown
     f32 biteDamage() const { return biteDamage_; }                          // +0x59C m_DamageFirstattack
+
     // +0xBA0 m_PrepareGrab_RotationSpeedCoeffCurve
     zd_MTH_tt_Curve* prepareTurnCurve() const { return prepareTurnCurve_; }
     f32 jammerPunchDamage() const { return jammerPunchDamage_; }            // +0x49C m_JammerDamageFirstattack_Punch
     bool jammer() const { return jammer_; }                                  // +0x478 m_RadarJammer_Enabled
+
     // 0x10054120: an explosive, radar jammer, armoured, spitter, screamer or super zombie (+0xD26,
     // +0x478, +0x4F8, +0xCD8, +0xCEC, +0xD24): the weapons' critical spares it
     bool special() const { return explosive_ || jammer_ || armour_ != 0 || spitter_ || screamer_ || superZombie_; }
+
     // The radar jammer (bunny_actor_jammer.cpp; docs/gameplay/zombie_types.md 8)
     // vt+0xE0 (0x10097500): a jammer's losses that don't kill added up (+0xCBC), then the Actor's
     void healthSet(f32 value, bool head, bool notify) override;
+
     // 0x100B2540: alive with m_JammerDamageBeforeTeleport (+0x484) taken since the last teleport
     bool jammerTeleportDue() const;
     void jammerDamageReset() { jammerDamage_ = 0.0f; }  // (state 0x1C's enter)
     f32 jammerDamageTaken() const { return jammerDamage_; }  // +0xCBC (tools)
+
     // +0xCA8: the brain's teleport state (0x1C) active, as its tick last wrote it
     void jammerTeleportingSet(bool on) { jammerTeleporting_ = on; }
     bool jammerTeleporting() const { return jammerTeleporting_; }  // +0xCA8, 0x1004BC40
+
     // 0x100A5E40: her teleport points' objects (+0xCB0)
     std::vector<zd_OBJ*> jammerPointObjects() const;
     f32 jammerPointsRadiusMin() const { return jammerPointsRadiusMin_; }  // +0x498
@@ -360,10 +423,13 @@ public:
     f32 jammerReappearIn() const { return jammerReappearIn_; }            // +0xCC8
     f32 jammerReattackTime() const { return jammerReattack_[0]; }         // +0x490
     f32 jammerReattackIn() const { return jammerReattackIn_; }            // +0xCCC
+
     // 0x100A5F00's draws: +0xCC8 and +0xCCC anew
     void jammerDrawsAfterTeleport();
+
     // 0x10098320 (the enemy manager's): a jammer whose death isn't handled (+0xCC3)
     bool jammerAlive() const;
+
     // +0xCC1 / +0xCC2 / +0xCC3: her death finished (the scripts' scan), searched, handled; +0xCC4
     bool jammerFinished() const { return cc1_; }
     bool jammerSearched() const { return jammerSearched_; }
@@ -374,14 +440,18 @@ public:
     core::Vec3 jammerTorchOffset() const { return jammerTorchOffset_; }
     core::Vec3 jammerTorchRotations() const { return jammerTorchRotations_; }
     bool jammerNeedBooh() const { return jammerNeedBooh_; }
+
     // +0xD2C: the next attack is the first (cleared by the punch state's exit, 0x100B68D0)
     void firstAttackClear() { firstAttackPunch_ = false; }
+
     // +0xD2D: a jammer's punch found the player's health under its damage (0x100A0500)
     bool lethalPunch() const { return lethalPunch_; }
     void lethalPunchSet(bool on) { lethalPunch_ = on; }
+
     // +0xE58: a missed grab's cool-down over (0x100AAD00)
     bool grabCoolDownOver() const { return grabCoolDownOver_; }
     void grabCoolDownOverSet(bool on) { grabCoolDownOver_ = on; }
+
     // 0x10098380: a missed grab's rage, 1 / m_MissedGrabsToEnrage of the speed category's settings
     void rageMissedGrab();
     const std::vector<zd_ScriptPhase>& phases() const { return phases_; }  // +0x5C4
@@ -398,15 +468,18 @@ public:
 
     // Entity's and Actor's virtuals
     core::Vec3 eye() const override;  // vt+0x5C (0x100534E0 -> the puppet's vt+0xF0)
+
     // vt+0x184 (0x10095CC0): a jammer's +0xCC1; a dead stance's (+0xE8A) once its puppet is fully
     // ragdolled (+0x282; without a puppet at once); else at once
     bool deathClockOn() const override;
     bool deathCounting() const override;  // 0x10096010: retain the former survivor while loot remains
+
     // vt+0x1A0 (0x10095FD0): the Actor's (0x10254CC0), then, made cheap, its puppet's sound list
     // +0xA84 stopped when +0xAAC (0x1008D770, 0x1008D9F0)
     void corpseSet(bool cheap) override;
     f32 maxSpeed() const override;  // vt+0x64 (0x10097490 -> the puppet's vt+0xA4)
     bool blocked(bool walls, bool actors, bool strict) const override;  // vt+0x17C (0x100974B0)
+
     // vt+0xF0 (0x10097450): the link types its paths may use (the Actor's, 0x10255110), only the
     // default and drop links (9) once its puppet has lost a leg (0x10266E60)
     u32 pathLinkTypes() const override;
@@ -419,8 +492,10 @@ public:
 
 protected:
     i32 rank() const override { return 30; }  // vt+0xC4 (0x100A09B0)
+
     // vt+0x48 (0x10094AC0)
     void zd_Update1(f32 dt) override;
+
     // vt+0x4C (0x10257C80 -> 0x10253CB0): when the AI may think (vt+0x130), the controller's tick,
     // then the behaviour manager
     void zd_Update2(f32 dt) override;
@@ -437,6 +512,7 @@ protected:
     // (+0xE7A, bunny_actor_gamer_tag.cpp)
     void zd_Update3(f32 dt) override;
     void controllerForget() override;
+
     // vt+0xBC (0x10097D80, bunny_actor_decay.cpp): the Actor's (0x10255420: its paf record taken
     // out), then a zombie with no health left whose death's clock counts (vt+0x188, deathCounting)
     // is out of the enemy manager's lists (0x10292B70) and its sonar entry out of the players list's
@@ -444,6 +520,7 @@ protected:
     // applying is destroyed, not kept (m_KeepCadaver zombies and a former survivor's with loot left
     // are kept: their clock doesn't count)
     void deactivated() override;
+
     // vt+0x1A8 (0x10095D50), the death behaviour's start: the Entity's (0x10254C90: the +0x18
     // gate's vt+8, none here), the stimuli meant for this zombie only dropped (0x102959F0), the
     // super zombie's look and the spitter's smoke off (0x1026AA80, 0x1026A250), the run-time control
@@ -451,11 +528,13 @@ protected:
     // spawn's) aura and burst let go (0x10269D90, 0x10269D20). [I] Not mirrored: the puppet's
     // effects (0x10266250) and the hanged one's rope (+0xE7A without +0xE8A, 0x10098600)
     void deathStart() override;
+
     // vt+0xB4 (0x10097E10), its object's BeforeDestroy_CB's last step: out of the enemy manager's
     // lists (0x10292B70), its sonar entry out of the players list's (0x101F12C0), then the puppet let
     // go and destroyed (0x1025C270). A former survivor's name tag removed (0x1012FBC0).
     // [I] Not mirrored: the +0xEE8 object's destruction (never made here)
     void teardown() override;
+
     // Its sonar entry (+0xEB8, docs/gameplay/minimap.md 3), which the minimap's sonar finds
     const zd_SonarActor& sonarEntry() const { return sonar_; }
 
@@ -463,8 +542,10 @@ private:
     // 0x10098940: the sleeper's perception switched on (detector type 0, m_sleeperDetectionDistance,
     // vision and hearing only, m_SleeeperDetection_TargetLifeTime) or back
     void sleeperSet(bool on);
+
     // 0x10098430: the rage by the speed category, and the run's start at full rage
     void rageUpdate(f32 dt);
+
     // The special types (bunny_actor_specials.cpp): their reflected fields (the constructor's
     // part), the take's armored block (0x100994A0, before the perception), its blocks of the
     // jammer, the explosive, the spitter, the evolved, the super zombie, the screamer and the
@@ -473,20 +554,25 @@ private:
     void armouredTake(const zd_ZombiTunning& t);
     void specialsTake(const zd_ZombiTunning& t);
     void linkTypesSet();
+
     // The explosive (bunny_actor_explosive.cpp): its zone object's copy (the take's and the
     // start's), the paf receiver's trigger (true when it exploded: the paf is now a kill, 0x80000)
     // and the gas leak (vt+0x50's part)
     void explosiveZoneMake();
     bool explosiveTrigger(zd_Paf& paf);
     void gasLeakUpdate(f32 playerDistance);
+
     // vt+0x50's jammer part (0x10094640): every other zombie clears the player's jammer curve; a
     // jammer beyond m_JammerRadiusNotToFlick starts one every m_JammerTimeBetween2Flick + a draw
     void jammerTorchUpdate(PlayableActor& player, f32 distance, f32 dt);
+
     // vt+0x50's tail (0x10094640, bunny_actor_gamer_tag.cpp): the former survivor's name tag, made once and
     // put at the zombie's head every frame it is in front of the player and the camera
     void gamerTagUpdate(PlayableActor& player, f32 dt);
+
     // 0x10097E10's part: the tag removed from the HUD (gamerTagRemoverEvent)
     void gamerTagRemove();
+
     // The finishing blow's callback (bunny_actor_finish_him.cpp): its part of the reset (0x1009B940:
     // the modifier and object, 0x1015E270; its reset, vt+0x10; its five delegates), of the eye-point
     // update (0x1009A930: its base point and direction, its enable), and the delegates: the test
@@ -494,6 +580,7 @@ private:
     // use (+0x198, 0x10099080) and the end (+0x1A8, 0x100991A0: the kill)
     void finishHimReset();
     void finishHimRefresh();
+
     // 0x1009A930's loot part (bunny_actor_loot.cpp; docs/gameplay/loot.md 6): its container's
     // callbacks' bases (0x10098800: the object's position, or the finishing blow's point for the
     // fake player zombie; the sight), its AI modifier applied only on a corpse that may be searched
@@ -507,6 +594,7 @@ private:
     bool finishHimBegin();
     void finishHimUse();
     void finishHimEnd();
+
     // 0x100953D0 (bunny_actor_push.cpp): during a push reaction's window (the puppet's pushed id
     // `id`), each zombie whose body zone the puppet's soft collision zone overlaps, once, gets a
     // paf: 0x8002 in the id-1 part with the velocity toward it above 0.9, else 0x8004
@@ -559,6 +647,7 @@ private:
     bool lethalPunch_ = false;  // +0xD2D
     bool grabCoolDownOver_ = false;  // +0xE58
     bool jammer_ = false;  // +0x478 m_RadarJammer_Enabled
+
     // State
     std::unique_ptr<zd_BunnyController> controller_;  // +0x2F0
     i32 speedCategory_ = 0;  // +0x46C
@@ -585,9 +674,11 @@ private:
     AI_InteractiveObjectCallback* loot_ = nullptr;  // +0xE5C
     bool screamerSpawned_ = false;  // +0xD18
     bool registered_ = false;
+
     // +0x5C4: the data's own list (m_ScriptPhases) from the creation; the take replaces it
     std::vector<zd_ScriptPhase> phases_;
     zd_ZombiTunning tuning_;  // +0xD30: the spawner's, copied (0x10094350)
+
     // The special types' values (0x1009BF30): health, headshot multiplier, punch
     struct zd_SpecialStats {
         f32 health = 0, headshot = 0, punch = 0;
@@ -624,6 +715,7 @@ private:
     f32 screamerTimer_[2] = {};  // +0x560 / +0x564 m_Screamer_TimerToScream (RandMax)
     f32 spawnedFromScreamerVfx_ = 0;  // +0x584 m_SpawnedFromScreamer_TimeWithVFX
     f32 screamerVfx_ = 0;  // +0x580 m_Screamer_TimeWithVFX
+
     // Their state (the take's)
     i32 jammerType_ = 0;  // +0x47C m_JammerType (the tuning's)
     f32 jammerRadius_ = 0;  // +0x480 m_RadarJammer_Radius (the tuning's m_JamRadius)
@@ -646,6 +738,7 @@ private:
     bool screamForced_ = false;  // +0xCED
     f32 screamClock_ = 0;  // +0xCF0
     f32 screamIn_ = 0;  // +0xCF4: m_Screamer_TimerToScream + a draw × RandMax
+
     // +0xCF8..+0xD04: the spawners it copies (a tag, begin, size, capacity; the tuning's)
     std::vector<u32> screamerList_;
     u32 screamerMax_ = 0;  // +0xD20
@@ -660,6 +753,7 @@ private:
     bool fakePlayerZombie_ = false;  // +0xE79
     bool playerZombie_ = false;  // +0xE7A
     bool playerZombieKilled_ = false;  // +0xE7B, 0x10098600
+
     // The former survivor's name tag (bunny_actor_gamer_tag.cpp): the survivor's index (+0xE7C, −1 from
     // the constructor, 0x100933C0), score (+0xE80) and name (+0xE84, a copy of the localised string,
     // 0x10009CF0) the spawner stores (0x102373B0), the latch of the tag's first frame play (+0xE88) and
@@ -669,6 +763,7 @@ private:
     std::string gamerTagName_;
     bool gamerTagShown_ = false;
     zd_HudElement* gamerTag_ = nullptr;
+
     // +0xEB8: its sonar entry, registered at its start (0x1009B4D0 -> 0x101F10D0), kept at its place and
     // detectable while alive and its puppet not in category 6 by its command update (0x1009AFF0), out
     // when it's killed (0x10097500), at its teardown (0x10097E10) and its end (0x10093C00)
@@ -694,6 +789,7 @@ private:
     StringStruct serumText_;
     StringStruct eyeText_;  // m_Text_ExtractDoctorEye
     std::unique_ptr<InteractiveCallback> finishHim_;  // +0x660 m_finishHimCallback
+
     // +0xE64..+0xE70: the objects a push window has pushed (a tag, begin, size, capacity)
     std::vector<zd_OBJRef*> pushed_;
 

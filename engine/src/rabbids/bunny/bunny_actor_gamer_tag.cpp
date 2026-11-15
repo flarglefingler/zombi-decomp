@@ -28,6 +28,7 @@ void BunnyActor::gamerTagUpdate(PlayableActor& player, f32 dt) {
     if (!playerZombie_) return;
     zd_Hud* hud = zd_GameHud();
     if (!hud || !g_FIRe_FIRe_Interface || !g_FIRe_FIRe_Interface->zd_PlayerDrawnGet(hud->firePlayer())) return;
+
     // Made once: the survivor's name (empty when none), score and whether a network identity is held
     // (0x10097A70: never offline, T93), the element's own movie element made (vt+0x14)
     if (!gamerTag_) {
@@ -36,6 +37,7 @@ void BunnyActor::gamerTagUpdate(PlayableActor& player, f32 dt) {
                                      g_AIFunctionTable->OBJ_ObjRefGet(object));  // 0x1012D2F0
         gamerTag_->elementCreate();
     }
+
     // The zombie in front of the player (its vector from the player's object along the player's sight)
     const core::Vec3 zombie = object->zd_PosGet();
     const core::Vec3 at = player.object->zd_PosGet();
@@ -43,6 +45,7 @@ void BunnyActor::gamerTagUpdate(PlayableActor& player, f32 dt) {
     const f32 ahead = sight.y * (zombie.y - at.y) + sight.x * (zombie.x - at.x) + sight.z * (zombie.z - at.z);
     zd_Player* owner = player.player();
     bool shown = false;
+
     // ... that it sees (the line of sight with no angle, 0x10097AB0(π)), the player's view known
     if (0.0f < ahead && lineOfSight(player, 3.1415927f) && owner && owner->view) {
         // Its point at its eye (vt+0x5C), 0.2 above, in the HUD's view (0 or 2, 0x1000E540)

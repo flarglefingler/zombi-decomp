@@ -18,8 +18,10 @@ namespace {
 // The puppet's actions (+0x47C): begin, right, left, end; the expert's
 constexpr i32 kBegin = 9, kRight = 0xA, kLeft = 0xB, kEnd = 0xC;
 constexpr i32 kBeginExpert = 0xE, kRightExpert = 0xF, kLeftExpert = 0x10, kEndExpert = 0x11;
+
 // The arms' 76, the begin from the aim (0x100E64C0 plays it after 48 AimToNeutre)
 constexpr i32 kArmsBeginFromAim = 0x4C;
+
 // The begin's time at which the fired shells are thrown out (0x10320594)
 constexpr f32 kEjectTime = 0.58f;
 }  // namespace

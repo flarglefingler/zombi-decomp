@@ -20,6 +20,7 @@ using namespace ModifierKind;
 
 u32 ObjectLists::kindsOf(const obj::Modifier& modifier) {
     if (const u32 known = modifier.zd_kinds()) return known;
+
     // The classes the sweeps asked for, each as the dynamic_cast they did (every one is a final class: no class is
     // two kinds, but the sweeps' else-if chains are kept where they were, in the lists' building)
     u32 kinds = kKnown;
@@ -85,6 +86,7 @@ void ObjectLists::update(const std::vector<std::unique_ptr<obj::GameObject>>& ob
         for (const auto& m : object->modifiers()) {
             const u32 kinds = kindsOf(*m);
             obj::Modifier* modifier = m.get();
+
             // (placements() asked light, then lens flare, then render parameters of each modifier: the first that fits)
             if (kinds & kLight)
                 levelLights_.push_back(static_cast<k3d::LightModifier*>(modifier));

@@ -230,6 +230,7 @@ void APPAim::scannerLightPage(i32 page, bool force) {
     if (!player_) return;
     textsLoad();
     if (!hudPart()) return;
+
     // Page 0 hides the button (state 1); 1 and 2 show it at state 2 and 3; another page hides it at 0
     i32 visible = 0, state = 0;
     if (page == 0)
@@ -387,12 +388,14 @@ void APPAim::targetInfo(const Target& t, std::string* name, std::string* details
             t.pickable->typeSet(type);  // (+0x30, its own)
             return;
         }
+
         // A container: its type by its m_lootType (0x101D5B10) and that type's name; the pickable's
         // type becomes it
         type = ScannerPickable::lootScannerType(loot->lootType());
         *name = entityName(type, true);
         t.pickable->typeSet(type);
     }
+
     // The contents (LAB_101DA93B): the loot's entries ({type, count}, vt+0x58)
     if (!loot) return;
     const i32 n = loot->entryCount();
@@ -464,6 +467,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
     std::string name, line1, line2, details, text;
     i32 icon = 0, count = 0, lineIcon = 0;
     bool flag = false;
+
     // 0x1012A650
     auto send = [&]() { part->scannerDisplay(shown, progress, name, line1, line2, icon, levelClass_, last); };
     if (!shown || !t) return send();
@@ -693,6 +697,7 @@ i32 APPAim::iconOf(const Target& t, i32 count) {
         default:
             break;
     }
+
     // 0x101D5F30
     // A minimap objective's: 0x1B off the minimap's floor (0x101EBAA0(its object, 0)), else 0x1A
     if (type == ScannerPickable::kMiniMapObjective)

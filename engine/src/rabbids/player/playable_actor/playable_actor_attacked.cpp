@@ -21,6 +21,7 @@ void PlayableActor::attackedLoad(const reflx::View& actor) {
     Tuning t(actor, kClassName);
     grabInvincibility_ = t.f("m_TimeAfterGrab_Invicibility");
     sinceGrab_ = grabInvincibility_;
+
     // m_grabBiteParams (+0x934)
     const size_t n = actor.arraySize("m_grabBiteParams");
     for (size_t i = 0; i < n; ++i) {

@@ -105,6 +105,7 @@ void solve4(Simplex& s) {
         s.v[0].lambda = kOne;
         return;
     }
+
     // 0x89A657: the faces' normals and weights
     const V4 n0 = cross4(c - a, b - a);  // ABC
     const f32 abcA = dot3(n0, cross4(c, b)), abcC = dot3(n0, cross4(b, a)), abcB = dot3(n0, cross4(a, c));
@@ -143,6 +144,7 @@ void solve4(Simplex& s) {
         s.v[1].lambda = inv * V4::splat(dbD);
         return;
     }
+
     // 0x89AE34: the signed volumes, turned positive by the tetrahedron's orientation
     const f32 volume = dot3(b - a, cross4(c - a, d - a));
     const f32 sign = volume < 0.0f ? -1.0f : 1.0f;

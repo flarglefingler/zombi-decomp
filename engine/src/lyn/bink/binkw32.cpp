@@ -107,6 +107,7 @@ void BinkClose(Bink& bink) {
 
 void zd_BinkAdvance(Bink& bink, double dt) {
     bink.time += std::max(0.0, dt);
+
     // [I] This host queues a quarter-second ahead to keep the audio thread fed without
     // changing the time at which a decoded frame becomes visible (T111).
     while (!bink.endSeen && (bink.decoded.empty() || bink.decoded.back().time < bink.time + 0.25)) {

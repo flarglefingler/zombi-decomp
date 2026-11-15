@@ -49,6 +49,7 @@ void ActionQueue::runOne(Runtime& rt, QueuedAction& a) {
         case QueuedAction::Kind::Construct: {
             Function* ctor = a.function.object() ? a.function.object()->asFunction() : nullptr;
             if (!ctor) break;
+
             // the class's prototype again (it may have changed since the clip was made)
             a.clip->define("__proto__", ctor->get(rt, "prototype"), kDontEnum | kDontDelete);
             if (rt.traceLevel() >= 2 && a.clip->display())

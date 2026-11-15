@@ -57,6 +57,7 @@ void World::pairs(const Modifier& zone, F f) {
         Modifier* other = report.other->entity().zone;
         if (!other || !other->owner()) continue;
         obj::GameObject& o = *other->owner();
+
         // 0x602FE0, 0x63CDB0, 0x63CBF0
         if (!(o.control & obj::GameObject::kControlApplied) || (o.control & 0x20000000u)) continue;
         if (!filters.objectPasses(o) || !filters.modifierPasses(*other)) continue;

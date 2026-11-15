@@ -76,6 +76,7 @@ void APPNotebook::zd_Update(f32 dt) {
                 }
             }
         }
+
         // Action 0x110's vector in the menus' set (the left stick, W / S / D / A over it)
         core::Vec3 stick{};
         if (c) c->menuStick(&stick);
@@ -206,6 +207,7 @@ void APPNotebook::zd_Update(f32 dt) {
                         scrollDrag_ = false;
                         scroll_ = f32(f64(u32(scrollFrame_ - 1)) * 1.6262627);
                     }
+
                     // A short touch closes the popup
                     if (popupTime_ < popupTimeToClick_) {
                         popupShow(false);
@@ -258,6 +260,7 @@ void APPNotebook::zd_Update(f32 dt) {
                 scroll_ = clampScroll(right.y * dt * 200.0f + scroll_);
                 scrolled = true;
             }
+
             // W (0x202) up and S (0x203) down
             if (c && c->bindingHeld(0x202)) {
                 scroll_ = clampScroll(scroll_ - dt * 200.0f);

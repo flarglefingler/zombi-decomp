@@ -41,9 +41,11 @@ APPAim::APPAim(const reflx::View& values) : DRCApplication(values) {
     modelOffsetMax_ = values.f32Field("m_Model_OffsetY_MaxZoom").value_or(0);
     ironSightKey_ = values.keyField("m_Model_IronSight").value_or(0);
     duration_ = -1.0f;  // 0x101D4900 (+0x90): the aim application has no timed close
+
     // 0x101D4900 makes both player-4 FIRe elements for the sniper's two zoom indicators.
     zoom2Hud_ = std::make_unique<zd_HudElement>("dps_sniper_x2", 4);
     zoom4Hud_ = std::make_unique<zd_HudElement>("dps_sniper_x4", 4);
+
     // 0x101DD630's lists (s_scannedEntity {m_scannerPickableType, m_oasisRank}, s_scannedItem
     // {m_InventoryItemType, m_oasisRank}, s_matchup_ScannerPickable_InventoryItem
     // {m_scannerPickableType, m_InventoryItemType}); the scanner's own fields aren't read
@@ -57,6 +59,7 @@ APPAim::APPAim(const reflx::View& values) : DRCApplication(values) {
         blockers_.push_back({e.i32Field("m_blockerType").value_or(-1), e.i32Field("m_unblockerType").value_or(-1),
                              e.i32Field("m_helpOasisRank").value_or(-1)});
     }
+
     // The scanner's fields (mode 3; docs/gameplay/scanner.md 3)
     Tuning tu(values, kClassName);
     scannerFocal_ = tu.f("m_ScannerFocal");
@@ -100,6 +103,7 @@ void APPAim::zd_Reset() {
     // 0x101DD3D0: base reset, the scope's state and elements reset.
     scopeEnd();
     DRCApplication::zd_Reset();
+
     // Its sound helper on its object (0x10039B30), the scan's list untracked (0x10039B10, +0x514)
     sounds_.init(object);
     oneShots_ = {{-1}, -1};
@@ -119,6 +123,7 @@ void APPAim::zd_Update(f32 dt) {
     // 0x101DD0F0 first runs the base phase update, then tests actions 0x104 / 0x105. The shipped
     // Mng_Player keyboard map binds those to slots 106 / 107: mouse wheel masks 8 / 16.
     DRCApplication::zd_Update(dt);
+
     // Ready (+0xD0's 2) and on: the time on (+0x3A0) counted and, the scanner's, its scan (0x101DBA40)
     if (isReady() && on_) {
         scanTime_ = scanTime_ + dt;
@@ -148,6 +153,7 @@ std::string APPAim::name() const {
 void APPAim::activeSet(bool on) {
     // 0x101DB490: turn the base application on/off, then begin/clear the sniper's scope state.
     DRCApplication::activeSet(on);
+
     // Its last call, in every mode: the weather's DRC rain gate (0x102B8A60), the rain around the
     // slot-1 camera (docs/gameplay/weather.md 3.1); nothing else here touches the weather, so it's
     // made here, before the modes' returns
@@ -160,15 +166,18 @@ void APPAim::activeSet(bool on) {
     }
     if (currentType_ == 3) {
         scannerActiveSet(on);
+
         // Off: the closing phase at once (vt+0xA0(0) -> vt+0x94, 0x101D74B0)
         if (!on) closingStart(0.0f);
         return;
     }
     if (currentType_ != 1) return;
+
     // Off: the closing phase at once (vt+0xA0(0), 0x101CF070 -> 0x101D74B0: the scope's end and its
     // camera out of the game player's slot 1)
     if (!on) closingStart(0.0f);
     if (on) sightViews();  // 0x101DB490 -> 0x101D8090
+
     // 0x101DB490 clears the visible bit and queues a visibility update for both elements
     // when mode 1 is activated. They exist for the DRC interface, but the PC scope movie
     // leaves them hidden; 0x101D7A80 changes their frames without showing them.
@@ -201,15 +210,18 @@ void APPAim::openingPhase(f32 dt) {
     if (!scopeOpened_) {
         zoom_ = std::ldexp(1.0f, -zoomMin_);
         zoomAtMin_ = true;
+
         // +0x124 is the reference to the kit object already in the world. 0x101D6100 toggles
         // that object directly; 0x101D74B0 hides it, without destroying a copy.
         if (ironSightKey_ && g_ai_EngineInterface) ironSight_ = g_ai_EngineInterface->zd_KitObjectGet(ironSightKey_);
         viewOpen();  // the common part
+
         // 0x101D6CF0: the actor's vt+0x98, voice kit 1 item 0x12 on opening.
         if (player_->actor) {
             zd_SoundInstanceList list{{0}, 0};
             player_->actor->playSound(0x12, list, -1, -1, 1);
         }
+
         // The player camera's third person (the actor's vt+0x12C's camera, 0x10193630(0): its
         // context 1, which the puppets' set-up turns into the third-person puppet; docs/player.md,
         // The swap). [I] Not mirrored: the game flags' 0xA5 (0x101A0850)
@@ -219,6 +231,7 @@ void APPAim::openingPhase(f32 dt) {
         if (camera_) camera_->zoom = openingZoom_;
         if (ViewportManager* views = ViewportManager::instance()) views->layout();
         if (camera_) camera_->CAM_BaseCamera::contextSet(6);  // 0x10190A00
+
         // The controller's action set 1 (0x10196A90(1), not for the scanner's mode 3): the scope's
         // keys (RMB 0x10A the aim, LMB 0x10B the shot, R 0x10C the reload, T 0x10D), the move none
         if (controller_) controller_->actionSetSet(1);
@@ -238,6 +251,7 @@ void APPAim::shownPhase(f32 dt) {
     if (currentType_ == 3) {
         sightViews();  // 0x101D8090
         viewUpdate(dt);  // 0x101D6100
+
         // 0x101D7A80: the zoom m_ScannerFocal (+0x2B8), the game player's camera slot 1's +0x34
         openingZoom_ = scannerFocal_;
         if (player_ && player_->cameras[1]) player_->cameras[1]->zoom = scannerFocal_;
@@ -255,9 +269,11 @@ void APPAim::scopeZoomUpdate() {
     // approaches the max endpoint by 70% of the remaining distance per shown frame; min uses 30%.
     const f32 min = std::ldexp(1.0f, -zoomMin_), max = std::ldexp(1.0f, -zoomMax_);
     zoom_ = zoomAtMin_ ? zoom_ + (min - zoom_) * 0.3f : max + (zoom_ - max) * 0.7f;
+
     // The game player's camera slot 1's +0x34, whose focal the views manager gives its view
     // (0x102E0A60)
     if (player_ && player_->cameras[1]) player_->cameras[1]->zoom = zoom_;
+
     // 0x101D7A80 writes opposite frame pairs to the two indicators as the zoom endpoint changes.
     if (zoom2Hud_ && zoom4Hud_) {
         zoom2Hud_->frameSet(zoomAtMin_ ? 2 : 1);
@@ -300,6 +316,7 @@ void APPAim::closingPhase(f32 dt) {
     }
     if (controller_) controller_->actionSetSet(0);  // 0x10196A90(0)
     flags_ |= 1;  // base phase done
+
     // The worlds' modifiers 0xCB..0xCD of class 0x28 off (WOR_MDFGetByID, MDF_ControlApplySet)
     for (i64 id : {0xCB, 0xCC, 0xCD})
         if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, id)) g_AIFunctionTable->MDF_ControlApplySet(m, 0);

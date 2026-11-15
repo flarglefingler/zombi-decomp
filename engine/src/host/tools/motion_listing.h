@@ -24,13 +24,16 @@ namespace tools {
 // --motion-check: every .mtn in the archives read (motion/mtn/file.h); how many read to their last
 // byte, with the counts by body, shape and constraint type. Returns the exit code.
 int motionCheck(const big::Library& library);
+
 // --motion-hulls: every hull shape's points (its .geo's, unscaled) of every .mtn in the archives,
 // one line each as hex floats ("hull <mtn> <body> <shape> <count> <x y z>..."): the input of the
 // hull checks against the exe's quickhull (0x8F5BC0) under the emulator
 void motionHulls(const big::Library& library);
+
 // --motion <file>: one .mtn as read, then as the engine makes it (its entity's bodies in a
 // manager of their own, at the identity: their library kind, mass, inertia, groups and rules)
 void motionListFile(const big::Library& library, u32 mtnKey);
+
 // --motion-level: the level's MOTION components made as the level's entities (each in world 0 at
 // its object's matrix): per body its object, kind, mass, transform and shapes' groups
 void motionListLevel(const big::Library& library, const std::vector<k3d::SceneMotionObject>& objects,

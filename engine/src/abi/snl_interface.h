@@ -16,10 +16,13 @@ public:
     // vt+0xC (0x6E5920 -> 0x778D20, SNL::i_StartRq): the entry of that name started, or changed to;
     // true when an instance started
     virtual bool zd_Start(zd_MDF* snl, u32 name) = 0;
+
     // vt+0x10 (0x6E5960 -> 0x779090, SNL::i_StopRq): everything stopped
     virtual void zd_Stop(zd_MDF* snl) = 0;
+
     // vt+0x14 (0x6E58F0, SNL::i_GetStatus): 1 while it has a current or a next sound, else 0
     virtual i32 zd_StatusGet(zd_MDF* snl) = 0;
+
     // vt+0x18 (0x6E5980 -> 0x762DC0, SNL::SetSoundPosition): the position its sounds play at
     virtual void zd_PosSet(zd_MDF* snl, const core::Vec3* position) = 0;
 

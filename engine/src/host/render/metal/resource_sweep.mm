@@ -67,6 +67,7 @@ void Renderer::Impl::sweepRun() {
     noteAll(shadowMasked);
     noteAll(smogItems);
     for (const SfxCaster& c : shadowSfx) note(c.item);
+
     // (the last frame's run-time items, which collectVisualItems makes again every frame)
     noteAll(itemOpaque);
     noteAll(itemMask);
@@ -108,6 +109,7 @@ void Renderer::Impl::sweepRun() {
     for (u32 key : sweepCandidates.textures) {
         const auto it = textures.find(key);
         if (it == textures.end()) continue;
+
         // Only the cache holds it: no material, light, flare or draw has its id
         if (it->second && CFGetRetainCount((__bridge CFTypeRef)it->second) > 1) continue;
         textures.erase(it);

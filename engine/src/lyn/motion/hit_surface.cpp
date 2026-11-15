@@ -51,6 +51,7 @@ u32 hitSurface(PhysicsBody& body, u32 entry, u32 triangle) {
     const std::shared_ptr<const MeshGeometry> g = m->meshGeometry(s->data().geoKey);  // the shape's +0x90
     const std::shared_ptr<const std::vector<u32>> sounds = m->surfaceSounds();         // the modifier's +0x48
     if (!g || !sounds) return 0;
+
     // 0x6457C0: the element's material slot (0 when the triangle isn't found)
     u32 slot = 0, element = 0, local = 0;
     if (elementOf(*g, triangle, element, local)) slot = g->elementMaterials[element];
@@ -65,6 +66,7 @@ u32 hitGameMaterial(PhysicsBody& body, u32 entry, u32 triangle) {
     if (s->type() != 5) return s->data().gameMaterialId;  // the shape's own (+0x10)
     const Modifier* m = body.entity().owner;
     if (!m) return 0;
+
     // 0x645280: the triangle's layer-0 id in the .geo's per-triangle game materials (0 without)
     const std::shared_ptr<const MeshGeometry> g = m->meshGeometry(s->data().geoKey);
     u32 element = 0, local = 0;

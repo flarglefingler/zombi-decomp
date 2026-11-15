@@ -14,6 +14,7 @@ i32 zd_BehaviourAfterRaise::update(f32, bool) {
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
     if (!p) return kDone;
+
     // 0x100E6AC0: done unless the action is a lowering (49, 54) or the TakeOut still asked or
     // playing
     const PuppetActions& acts = p->actions();
@@ -26,8 +27,10 @@ i32 zd_BehaviourAfterRaise::update(f32, bool) {
     else
         done = !acts.pending(kTakeOut) && acts.zd_NotPlaying(kTakeOut);
     if (done) return kDone;
+
     // A run waiting (its record pending, 0x1025D940 / 0x1025D730): its command meanwhile
     if (a.behaviours().pendingNow(0x2D)) a.runCommand();
+
     // (the aim held, 0x100DC4B0, with the TakeOut playing: 0x32 next; no weapon to aim)
     return kRunning;
 }

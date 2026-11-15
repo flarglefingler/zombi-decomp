@@ -47,6 +47,7 @@ MainMenu::MainMenu() {
     m.stateAdd(kPause, kRoot, h(&MainMenu::pauseEnter), h(&MainMenu::pauseExit), h(&MainMenu::pauseUpdate));
     m.transitionAdd(kPause, kOptions, 0xA);
     m.transitionAdd(kRoot, kPause, 0x18);
+
     // [I] 0x101AF790, the multiplayer's (not reached in single player)
     m.stateAdd(kMultiplayer, kRoot);
     m.transitionAdd(kMultiplayer, kStartScreen, 0x1E);
@@ -71,6 +72,7 @@ MainMenu::MainMenu() {
     m.stateAdd(kSlotErase, kSlotsRoot, {}, {}, h(&MainMenu::slotEraseUpdate));
     m.transitionAdd(kSlotErase, kSlotsRefresh, 7);
     m.transitionAdd(kSlotErase, kSlotsRefresh, 6);
+
     // 0x101ACAA0 / 0x101ACC20 / 0x101AC930: the developer's level list (the top menu's action 4 with the
     // universe's +0x113A debug flag, off in retail; ZD_MAP_LAUNCHER)
     m.stateAdd(
@@ -80,6 +82,7 @@ MainMenu::MainMenu() {
     m.transitionAdd(kMapLauncher, kReadyRoot, 6);
     m.stateAdd(kReadyRoot, kRoot);
     m.stateAdd(kReady, kReadyRoot, h(&MainMenu::readyEnter));
+
     // [I] 0x101AB7B0... the developer pages (no retail path posts 0xB)
     m.stateAdd(kDebug, kRoot);
     m.transitionAdd(kDebug, kTop, 7);
@@ -87,9 +90,11 @@ MainMenu::MainMenu() {
     m.transitionAdd(kDebugList, kDebugPage, 6);
     m.transitionAdd(kDebugList, kTop, 6);
     m.stateAdd(kDebugPage, kDebug);
+
     // 0x101AAA90
     m.stateAdd(kOptionsRoot, kRoot, h(&MainMenu::optionsRootEnter), [this](f32) { optionsSnapshot_.clear(); });
     m.stateAdd(kOptions, kOptionsRoot, h(&MainMenu::optionsEnter), {}, h(&MainMenu::optionsUpdate));
+
     // 0x101A6CA0 / 0x101A6CC0: back to the pause in session, else to the top menu
     m.transitionAdd(kOptions, kPause, 7, [] { return inSession(); });
     m.transitionAdd(kOptions, kTop, 7, [] { return !inSession(); });
@@ -124,6 +129,7 @@ MainMenu::MainMenu() {
     m.transitionAdd(kCredits, kOptions, 7);
     m.stateAdd(kRewards, kOptionsRoot, h(&MainMenu::rewardsEnter), {}, h(&MainMenu::rewardsUpdate));
     m.transitionAdd(kRewards, kOptions, 7);
+
     // 0x101A7800 / 0x101A7890 / 0x101A7690: the start screen's idle movie (event 0x1D after 30 s,
     // docs/gameplay/flow/front_end.md); any input or its end posts 0x1E, back to the start screen
     m.stateAdd(kAttract, kRoot, h(&MainMenu::attractEnter), h(&MainMenu::attractExit), h(&MainMenu::attractUpdate));
@@ -155,6 +161,7 @@ void MainMenu::reset(bool start) {
     // 0x101AFF50
     selection_ = 0;
     optionsSelection_ = pauseSelection_ = topSelection_ = 0;
+
     // The views manager's +0x8C: 4 cleared, 2 set (as DRCApplication::ready does), then its layout
     // (0x102DF440)
     if (ViewportManager* views = ViewportManager::instance()) {
@@ -168,6 +175,7 @@ void MainMenu::reset(bool start) {
         const GameManager* gm = GameManager::instance();
         flow->firePlayersSet(gm && !gm->zd_HudGaugesShown() ? 0x240u : 0x180u);  // 0x101A0990
     }
+
     // (io::Interface vt+0x18 / +0x20 and the menu's controller, 0x102D90A0: [I] T122)
     resetting_ = !firstReset_;
     machine_.reset();
@@ -177,6 +185,7 @@ void MainMenu::reset(bool start) {
     else
         firstReset_ = false;
     resetting_ = false;
+
     // (the two movies' player objects, +0x214 / +0x218 vt+0x14: [I] not mirrored, FIRe's players are
     // the game flow's mask)
     zd_MenuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
@@ -227,6 +236,7 @@ void MainMenu::update(f32 dt) {
 void MainMenu::overlayUpdate(f32 dt) {
     // 0x101B0190
     if (transitionTime_ > 0.0f) return;
+
     // (the game manager's gate 0x10288D00: docs/deviations.md T117)
     // (the menu's pad, +0xC8, is -1 here: no lost pad's 0x19)
     overlayClock_ += dt;
@@ -279,6 +289,7 @@ void MainMenu::startScreenEnter() {
     topEntered_ = false;
     idle_ = 0;
     attract_ = false;
+
     // Every world's render-parameter blocks (class 0x28) of ID 10, FadeBlack, switched off
     // (WOR_CountGet / WOR_MDFGetByIndex). (The profile interface's: not mirrored.)
     // Unless the reset runs it (+0x255) the menu's pad (+0xC8) is -1 (io vt+0x60(1), the controller: T122)
@@ -288,15 +299,18 @@ void MainMenu::startScreenEnter() {
             for (i64 i = 0; zd_MDF* m = ai.WOR_MDFGetByIndex(w, 0x28, i); ++i)
                 if (ai.MDF_IDGet(m) == 10) ai.MDF_ControlApplySet(m, 0);
     }
+
     // 0x101990B0 (the menu controller's): the movies' glyph set, sent before the prompt shows, so
     // that a pad connected and untouched has "Press <8>" drawn as the pad's button
     if (PlayerManager* pm = PlayerManager::instance()) pm->initializeEventSend();
+
     // The prompt: the menu bank's rank 0x9D ("Press <8> to start"; '<' becomes '4' when the pad's
     // buttons are swapped, never on PC)
     const std::string prompt = zd_MenuText(0x9D);
     zd_MenuEvent(8, "displayStartScreenEvent", {"1", "0", prompt.c_str()});
     zd_MenuEvent(7, "displayStartScreenEvent", {"1", "0", prompt.c_str()});
     if (g_AIFunctionTable) g_AIFunctionTable->SND_InstanceParamSet(0, 0xA9, 0.0f);  // slib::ai vt+0x88(0, 0xA9, 0)
+
     // (+0xC4 = 0x80: the controller's; the first time (+0x9C) the error interface's or the tracking's
     // start: not mirrored)
     startScreenShown_ = true;
@@ -584,6 +598,7 @@ void MainMenu::topUpdate() {
         zd_MenuTransitionShow(shown);
         return;
     }
+
     // The exit popup: Yes quits (DisplayInterface vt+0x48), No or back closes it, the arrows toggle it
     const i32 code = zd_MenuInputRead(&selection_, zd_MenuListCount(), &timer_, false, 0xFFFF);
     switch (code) {

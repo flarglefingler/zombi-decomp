@@ -10,6 +10,7 @@ u32 collideTriangleSphere(V4 centre, f32 radius, V4 a, V4 b, V4 c, const Frame& 
     const V4 dist2 = dot4(d, d);
     const f32 r2 = radius * radius;
     if (r2 < dist2.x && r2 < dist2.y && r2 < dist2.z) return 0;
+
     // The direction from the triangle to the centre, or the face's normal when the centre is on it
     const V4 face = cross4(b - c, c - a);
     V4 n = selectLess(-dist2, V4::splat(0.0f), d, face);

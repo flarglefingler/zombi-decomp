@@ -116,6 +116,7 @@ u8 windowsKey(SDL_Scancode code) {
 void setKey(Input& input, const SDL_KeyboardEvent& key, bool down) {
     bool* vk = input.vk;
     if (const u8 code = windowsKey(key.scancode)) vk[code] = down;
+
     // The generic codes follow their left and right keys
     vk[0x10] = vk[0xA0] || vk[0xA1];
     vk[0x11] = vk[0xA2] || vk[0xA3];

@@ -44,6 +44,7 @@ void zd_BehaviourAction::enter(bool) {
         p->stopAction(p->actions().action());
         play(action_, b1_, b2_);
     }
+
     // (+0x14, a sound played again through the puppet, 0x10274E90: none of the mirrored
     // behaviours carry one)
     (void)sound_;

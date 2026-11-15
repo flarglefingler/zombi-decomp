@@ -71,6 +71,7 @@ bool Propagation::rayBlocked(core::Vec3 from, core::Vec3 to) const {
     auto* params = physics_->zd_QueryParamsNew();
     const core::Vec3 delta = to - from;
     ray->zd_Set(&from, &delta);
+
     // 0x5CF860: reset, any-mask 0x10/0, both faces, world 0, context 2, maxHits 1.
     params->zd_Reset();
     params->zd_QueryMaskSet(0x10, 0);
@@ -104,6 +105,7 @@ Propagation::Probe::Path Propagation::findPath(core::Vec3 from, core::Vec3 to, f
     if (!navigation_) return out;
     navigation::zd_Path* path = navigation_->zd_PathNew();
     if (!path) return out;
+
     // 0x5CF760: both points projected on layer 7 within the config's +0x2C radius, surface
     // 1; path request surface -1, same layer, no partial result (0x5CCB30's defaults).
     navigation::zd_ProjectionRequest projection;
@@ -274,6 +276,7 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
                 clearLine(p);
                 return;
             }
+
             // State 4: the line offset either side by +0x2C along the plane's normal to it (a vertical line: along x),
             // none when the source is nearer than twice that
             const core::Vec3 d = p.source - p.listener;
@@ -288,6 +291,7 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
             f32 offset = config_.offset;
             if (p.distance - offset * 2.0f < 0.0f) offset = 0.0f;
             side = side * offset;
+
             // (the spacing 0x5CD990 thins by is the one state 5 computes)
             const f32 spacing = p.distance - config_.sampleSpacing < 0.0f ? p.distance * 0.1f : config_.sampleSpacing;
             p.paths[0] = findPath(p.listener + side, p.source + side, spacing);
@@ -364,6 +368,7 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
                     return;
                 }
             }
+
             // One path, or the shorter of two that differ: the point is its direction at its length
             p.target = {p.listener.x + lengths[best] * directions[best].x,
                         p.listener.y + lengths[best] * directions[best].y, p.source.z};
@@ -420,6 +425,7 @@ void Propagation::perceive(core::Vec3& perceived, core::Vec3 target, core::Vec3 
     const f32 scale = ((bb - aa) * config_.perceivedDistance + aa) / aa;
     const f32 x = c * a.x + s * a.y, y = c * a.y + s * -a.x;
     const core::Vec3 result{listener.x + x * scale, listener.y + y * scale, source.z};
+
     // [I] With the point straight above or below the listener (A of length 0) the exe's scale is 0 / 0 or x / 0 and its
     // point not a number; the engine keeps the previous point (and takes the source's height), T334
     if (std::isfinite(result.x) && std::isfinite(result.y))
@@ -453,6 +459,7 @@ void Propagation::follow(Probe& p, const Probe& leader, f32 dt) const {
     p.perceived = {p.listener.x + theirs.x * ownLength, p.listener.y + theirs.y * ownLength,
                    theirs.z * ownLength + p.listener.z};
     p.result = leader.result;
+
     // 0x5E7800: the leader's paths come with it
     auto copy = [&](int i) {
         p.paths[i].count = leader.paths[i].count;

@@ -36,6 +36,7 @@ struct Player::Host : as::Host {
     u32 timer() override { return player.timerMs(); }
     MovieClip& root() override { return *player.root_; }
     const Movie& movie() override { return *player.movie_; }
+
     // fscommand2 (0xB1EC10 -> 0xB00FC0): the command is looked up in Flash Lite's table of names
     // (fire/fscommand2.h). `Send` (id 0x30) with arguments goes to the host (0xB07E50 -> 0xC3A270
     // -> the host callback 0x70F460 -> the interface's listeners 0x6E5350, T35) and answers 1; the
@@ -135,6 +136,7 @@ void Player::advance(f32 dt) {
             root_->advance();
         }
     }
+
     // 0xAC0F80: the player's step (0xABFC30 -> 0xAD51B0 -> 0xAF5620) runs first, then the native
     // tweens (0xAC5310), every update whether or not a frame was due. A tween a frame's script just
     // made (the credits' labels and logos: LaunchNextEntry's FireTween) is queued by that step and
@@ -182,6 +184,7 @@ bool Player::pointerInto(const DisplayObject& d, i32& x, i32& y) const {
 
 bool Player::event(const std::string& name, const std::vector<std::string>& args) {
     if (!runtime_) return false;
+
     // 0xAD27A0 refuses an event while the player runs one (its +0xD44 count, up by one around the
     // dispatch, 0xAD27EB / 0xB00AE0): the call is dropped and its status, 0, isn't negative, so the
     // interface answers as accepted
@@ -231,6 +234,7 @@ void Player::collectGarbage() {
 void Player::draw(RenderDevice& device) {
     displays_++;
     drawPlayer(*this, device);
+
     // the layouts of the fields that are gone
     std::erase_if(layouts_, [this](const auto& e) { return e.second.drawn != displays_; });
 }

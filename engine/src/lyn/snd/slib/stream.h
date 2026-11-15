@@ -30,10 +30,12 @@ public:
     std::shared_ptr<Source> open(u32 waveKey, const WaveFormat& format, bool loop);
 
     size_t activeStreams() const;
+
     // A level state changed (SLib's reset, System::worldReinit): the resident waves the new state
     // doesn't open again within kTrimDelay, and no voice plays, are let go (they load again from the
     // archive, the same samples, when something opens them). Nothing is dropped when no thread runs.
     void levelChanged();
+
     // Loads every pending resident wave and fills every stream before returning. Only for a
     // Streamer without its background thread (offline rendering and tests).
     void flush();
@@ -44,12 +46,14 @@ public:
 private:
     void run();
     bool work();  // one pass over the jobs and streams; true if anything was done
+
     // Sleeps until something wakes the thread (open, a stream read that made room, quit) or, while waves are
     // waiting to be let go, until that time
     void sleep();
 
     const big::Library& lib_;
     mutable std::mutex mutex_;
+
     // The thread's wake-up: the audio thread's reads release it (a stream read that left room for a block), so
     // it sleeps until there is something to refill and no longer polls every 5 ms. A semaphore, not a condition
     // variable, because a release before the thread waits is not lost and needs no lock in the audio callback;

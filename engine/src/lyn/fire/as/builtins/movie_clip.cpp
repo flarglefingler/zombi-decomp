@@ -28,6 +28,7 @@ namespace {
 
 // 2^31 - 16777220: the deepest a script can place (Ruffle's AVM_MAX_DEPTH)
 constexpr i32 kMaxDepth = 2130706428;
+
 // What removeMovieClip can remove below (Ruffle's AVM_MAX_REMOVE_DEPTH)
 constexpr i32 kMaxRemoveDepth = 2130706416;
 
@@ -173,6 +174,7 @@ void installMovieClipClass(Runtime& rt, Object* global) {
     Runtime::Classes& c = rt.classes();
     Object* proto = rt.makeObject();
     c.movieClipProto = proto;
+
     // `MovieClip` is an empty function in the bootstrap (a clip isn't made with new)
     NativeFunction* ctor = rt.makeNative(nullptr, nullptr, proto);
     global->define("MovieClip", Value(static_cast<Object*>(ctor)), kDontEnum);
@@ -219,6 +221,7 @@ void installMovieClipClass(Runtime& rt, Object* global) {
     });
     clipMethod(rt, proto, "getSWFVersion",
                [](Runtime& rt, MovieClip& clip, Args args) -> Value { return Value(i32(clip.movie().version())); });
+
     // [I] the movie's size for both: a FIRe movie is in memory whole
     clipMethod(rt, proto, "getBytesLoaded",
                [](Runtime& rt, MovieClip& clip, Args args) -> Value { return Value(f64(clip.movie().byteSize())); });
@@ -262,6 +265,7 @@ void installMovieClipClass(Runtime& rt, Object* global) {
         if (DisplayObject* d = displayOf(thisVal)) removeClip(rt, *d);
         return Value();
     });
+
     // swapDepths(depth or clip): moves the clip, taking the other's place
     clipMethod(rt, proto, "swapDepths", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
         MovieClip* parent = clip.parent();
@@ -283,6 +287,7 @@ void installMovieClipClass(Runtime& rt, Object* global) {
         clip.setPlacedByScript(true);
         return Value();
     });
+
     // setMask(mask) [V 0xB2E8F0 case 0xB]: with no argument nothing (undefined); undefined or null
     // unlinks this node and its partner and answers true; otherwise the argument is turned to a
     // path string (0xAFF990: a clip's own path) and found from the root (0xAF70A0), and when that
@@ -304,6 +309,7 @@ void installMovieClipClass(Runtime& rt, Object* global) {
     });
     for (const char* name : {"startDrag", "stopDrag", "attachAudio", "attachVideo"})
         rt.defineMethod(proto, name, [](Runtime&, const Value&, Args) -> Value { return Value(); });
+
     // what no movie calls
     for (const char* name : {"localToGlobal", "globalToLocal", "hitTest", "getBounds", "attachBitmap", "beginFill",
                              "beginGradientFill", "moveTo", "lineTo", "curveTo", "lineStyle", "endFill", "clear",

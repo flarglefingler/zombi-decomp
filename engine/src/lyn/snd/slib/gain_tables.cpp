@@ -146,6 +146,7 @@ struct GainTable {
             gain[k] = i32(f64(k) * 781.25);
             if (k) level[k] = i32(2000000.0 * std::log10(f64(k) / 128.0));
         }
+
         // The exe's tables are followed by other data: the entry past the last gain is never read, since a
         // gain of 199,218 (index 255) or more answers +600 first
         gain[256] = level[256] = 0;
@@ -173,6 +174,7 @@ Millibel linearToMb(f32 gain) {
     if (table.gain[255] <= scaled) return kMaxVolume;
     if (scaled <= table.gain[0]) return kSilence;
     const u32 step = u32(roundAwayFromZero(gain * kStepsPerUnit));
+
     // The step whose gain is below the value, by a mask the exe computes without a branch
     const u32 below = u32((table.gain[step] - scaled) >> 31);
     const u32 k = ((step - 1) & ~below) | (step & below);

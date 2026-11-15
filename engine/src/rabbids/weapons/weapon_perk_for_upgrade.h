@@ -32,6 +32,7 @@ struct WeaponPerkForUpdagrade {
     };
 
     bool forceUpgrade = false;           // +0x00 m_DEBUG_ForceUpgrade (WE+0x3D4)
+
     // +0x04.. fire power (+0x04 m_FirePower_DisplayNameForWorkBench, a text the statistics keep,
     // +0x08 can have, +0x0C on, +0x10 the fake name), +0x20.. firing speed, +0x3C.. clip capacity,
     // +0x58.. precision, +0x74.. scope, +0x90 / +0x94 the silencer's can have and on
@@ -43,8 +44,10 @@ struct WeaponPerkForUpdagrade {
     // The statistics' test (0x10054750, 0x10054950, 0x10054630, 0x10054E40): the perk can be had
     // and is on, or the upgrade is forced
     bool statActive(u32 perk) const { return (perks[perk].canHave != 0 && perks[perk].onWeapon) || forceUpgrade; }
+
     // The perks' pass's (0x10054F80, perks 0..3): the perk can be had, and is on or forced
     bool passActive(u32 perk) const { return perks[perk].canHave != 0 && (perks[perk].onWeapon || forceUpgrade); }
+
     // 0x10054CB0(perk): the perk counts. 0 and 1: can be had and (on, or forced); 2 and 3 the same,
     // but a weapon that can't have it answers for the next perk (the jump table's cases fall
     // through: 2 into 3, 3 into 4); 4 and 5: can be had, or forced; 7 (every perk): forced, or 0..3

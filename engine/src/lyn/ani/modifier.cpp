@@ -24,6 +24,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aniKey
     if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", aniKey));
     const res::Resource ani(std::move(*bytes));
     ani.expectTag("ANI");
+
     // 0x7F5350
     const obj::ModifierHeader header = obj::readModifierHeader(ani);
     res::Reader r(ani.data());
@@ -36,9 +37,11 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aniKey
         if (!trl) throw core::LoadError(core::format("%08X: its track list %08X isn't in the archives", aniKey, key));
         a = std::make_shared<const anim::TrackList>(anim::TrackList::load(res::Resource(std::move(*trl))));
     }
+
     // The event track lists (0x75ADE0's players, 0x7706F0): [I] none in the data, not read
     if (ani.version() >= 3) r.skip(12);
     const u32 defaultSkeleton = r.readU32();
+
     // 0x6ECC80 sets 2 and 8 (applied and rendered) after reading mu32_Flags; the init derives them
     // again from bits 0 and 2 (0x63EBC0)
     return std::make_unique<Modifier>(aniKey, objectKey, header.flags | 2 | 8, std::move(anims), defaultSkeleton);
@@ -48,6 +51,7 @@ void Modifier::enterWorld() {
     // 0x75AEE0. 0x63EBC0: applied with bit 0 (the shipped files: the ghost's 0x10025 and five
     // props' 0x5 start playing, the eleven 0x4 wait for a script to apply them)
     appliedSet((flags_ & 1) != 0);
+
     // 0x75AFC0: the object's skeleton modifier of ID mu32_DefaultSkl (0x6339A0), when it has an
     // Edge skeleton (+0x2C)
     skeleton_ =
@@ -72,6 +76,7 @@ void Modifier::apply(f32) {
     while (!done) {
         Slot& s = slots_[current_];
         const anim::TrackList& trl = *s.trl;
+
         // The player (DAT_00DAC90C, 0x6E92F0 -> 0x6E3940 with flags 1: no signals): its time on by
         // what's left, clamped to the duration; what's past the end comes back
         if (left != 0.0f) {
@@ -83,6 +88,7 @@ void Modifier::apply(f32) {
             }
             left = past;
         }
+
         // 0x6E9410 -> 0x6E3AA0 on the skeleton: past the end, the magic box alone (0x6E2C40, the
         // skeleton's joint 0); else the whole pose (0x6E2B90: a job of one leaf, run by 0x638D90)
         core::Mat4 mb;
@@ -105,6 +111,7 @@ void Modifier::apply(f32) {
                 }
             }
         }
+
         // The move since the last sample: the new sample (+0x190) times the last one's inverse
         // (0x4B0A90, 0x4B0EE0), added to this frame's (0x4B0D20 on the 3x3, the translations summed)
         const core::Mat4 inverse = mth::invertAffine(lastMb_);
@@ -124,6 +131,7 @@ void Modifier::apply(f32) {
             slots_[current_].time = 0.0f;
         }
     }
+
     // The flags 0x30000 (0x10000 the translation, 0x20000 the rotation), with a dt: the object moved
     if ((flags_ & 0x30000) != 0 && dt != 0.0f) objectMove(move_);
 }
@@ -136,6 +144,7 @@ void Modifier::objectMove(const core::Mat4& move) const {
     if (!o || (flags_ & 0x10000) == 0) return;
     core::Mat4 m;
     o->zd_MatrixGetM44(&m);
+
     // 0x479230: the move's translation through the object's axes; 0x498AD0: added to its position
     const f32 tx = move.m[12], ty = move.m[13], tz = move.m[14];
     const f32 dx = (m.m[4] * ty + tx * m.m[0]) + m.m[8] * tz;

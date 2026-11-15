@@ -88,6 +88,7 @@ void eachTriangle(const ShapeMesh& mesh, const CastMotion& motion, std::vector<C
     bool done = false;
     sweptCandidates(mesh, motion.boxCentre, motion.dir.xyz(), motion.length, motion.halfExtent, [&](u32 k) {
         if (done) return;
+
         // A mesh with a material per triangle: the triangle's own material meets the cast shape's
         // (0x8C1C50: its group and rules against the record's +0x30 / +0x38), else it is skipped
         if (motion.castMaterial && !mesh.triangleMaterial.empty()) {

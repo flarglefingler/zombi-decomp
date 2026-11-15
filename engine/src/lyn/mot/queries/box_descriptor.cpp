@@ -12,6 +12,7 @@ void setAabb(BoxDescriptor& d) {
     const Vec3 ay = {std::fabs(d.y.x), std::fabs(d.y.y), std::fabs(d.y.z)};
     const Vec3 az = {std::fabs(d.z.x), std::fabs(d.z.y), std::fabs(d.z.z)};
     const Vec3& he = d.halfExtents;
+
     // z + (x + y), each product |axis_j.i| · he_j
     const Vec3 e = {(az.x * he.z) + ((ax.x * he.x) + (ay.x * he.y)), (az.y * he.z) + ((ax.y * he.x) + (ay.y * he.y)),
                     (az.z * he.z) + ((ax.z * he.x) + (ay.z * he.y))};

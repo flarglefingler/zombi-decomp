@@ -15,6 +15,7 @@ VideoTrack::~VideoTrack() = default;
 
 void VideoTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fraction) {
     (void)fraction;
+
     // 0x796900 advances the active clip until the cue changes; 0x796ED0
     // closes it on track stop. Full-screen and texture tracks share this.
     const EventComponent& file = event.component();

@@ -110,6 +110,7 @@ void NodeAnim::signalsCross(const anim::SignalList& list, f32 from, f32 to) {
             }
             continue;
         }
+
         // 0x776B00: it begins (1), and ends in the same step (| 2); one that goes on is kept in the
         // map, one that ended has no anim
         if (!signalOwner_) continue;  // (the exe would write through a null list: never happens)

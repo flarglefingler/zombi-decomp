@@ -18,6 +18,7 @@ public:
     i32 id() const override { return 0x2F; }
     void enter(bool resumed) override;        // 0x100F8410
     i32 update(f32 dt, bool abort) override;  // 0x10104300
+
     // 0x100FA450: the steering's scale back to 1 (the base's exit, 0x1019F8A0, does nothing)
     i32 stop(i32 reason) override;
 
@@ -31,6 +32,7 @@ private:
     LookStick lookStick() const;
 
     core::Vec3 target_;    // +8: the player's sight turned by pi about its up (the way round)
+
     // +0x14: the first update's dot product of the sight and the way round, stored and never read
     // (it pairs the sight's x with the target's y; its third factor is an uninitialised local)
     f32 angle_ = 0;        // +0x18: the angle turned so far, signed, up to pi

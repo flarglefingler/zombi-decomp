@@ -9,6 +9,7 @@ namespace render {
 namespace {
 
 constexpr size_t kMinCapacity = 256;  // the smallest buffer (and Metal's constant-buffer offset alignment)
+
 // what the free list holds at most; a returned buffer past it is let go
 constexpr size_t kMaxPooledBytes = 96u << 20;
 

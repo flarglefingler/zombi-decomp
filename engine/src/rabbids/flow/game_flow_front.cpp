@@ -22,6 +22,7 @@ void zd_GameFlow::startScreenEnter() {
     // when the save manager's machine isn't in its state 6 (0x1019F660); the PC's start screen is
     // otherwise the menu's own (state 5, 0x101AEB30)
     mainMenu_.reset(false);
+
     // 0x1019F530 sends player 8 and 7 the same three strings. The third
     // comes from TXT rank 5 / TXD rank 0x9D of the PlayerManager's current
     // menu bank. 0x1037B1C4 is the unused TextGet argument; 0x10006150

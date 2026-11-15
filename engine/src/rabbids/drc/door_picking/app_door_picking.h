@@ -59,6 +59,7 @@ private:
     size_t pin_ = 0;  // +0x200
     i32 unlockLevel_ = 0;  // +0x234: zero from the allocator, -1 from the first reset
     zd_OBJ* lockTarget_ = nullptr;  // +0x298: cleared by the constructor, released by the destructor
+
     // 0x704520 zeroes the entire AI instance before 0x10206F70 constructs it.
     // The PC update reads +0x224 without changing that initial zero.
     f32 speed_ = 0, holdTime_ = 0, shake_ = 0;  // +0x224, +0x22C, +0x230

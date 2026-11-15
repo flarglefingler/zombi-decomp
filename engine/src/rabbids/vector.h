@@ -85,6 +85,7 @@ inline core::Vec3 vecSlerp(core::Vec3 from, core::Vec3 to, f32 t, bool clamp) {
             d = d < -1.0f ? -1.0f : (1.0f < d ? 1.0f : d);
             f32 angle = std::acos(d);
             if (c.y * n.y + c.x * n.x + c.z * n.z < 0.0f) angle = -angle;
+
             // FUN_102FF480: the quaternion (n sin(a/2), cos(a/2))'s matrix, from as a row times it
             const f32 h = angle * t * 0.5f;
             const f32 sn = std::sin(h), w = std::cos(h);
@@ -97,6 +98,7 @@ inline core::Vec3 vecSlerp(core::Vec3 from, core::Vec3 to, f32 t, bool clamp) {
                  from.x * m2 + from.y * m6 + from.z * m10};
         }
     }
+
     // The length: |from| to |to| by t (clamped)
     if (isNull(r, 1e-07f)) return {};
     const f32 lf = std::sqrt(from.y * from.y + from.x * from.x + from.z * from.z);

@@ -62,6 +62,7 @@ struct RotationTweakData {
     f32 blendIncrease[2]{};
     f32 blendDecrease[2]{};
     f32 runningCoef = 1;
+
     // The rest 0x100EFA70 reads (the profile's, else element 0's: only element 0 is read here, [I] T24 (2))
     zd_MTH_tt_Curve* accelerationHor[2]{};  // rotationAccelerationFromAccelerationTime_Hor (+0x44), IS_ (+0x90)
     zd_MTH_tt_Curve* accelerationVer[2]{};  // ..._Ver (+0x4C), IS_ (+0x98)
@@ -80,6 +81,7 @@ struct ControlInput {
     core::Vec2 mouse;           // IO_MouseMove after the invert and mouseMul (FUN_10196E70)
     f32 padSensitivity = 1;     // (pad sensitivity - 50) · 0.012 + 1
     core::Vec2 padLook;         // the right stick, after Gear's dead zone and unit-length clamp
+
     // The pad's aim button (action 7's binding, +0x48, vt+4: the pad's mask 0x40 held, not the key) while the game's
     // window is active, whatever the controller's set: the aim assist's snap asks for it (0x100EFA70)
     bool aimPadHeld = false;
@@ -90,9 +92,11 @@ public:
     static constexpr const char* kClassName = "rabbids::PlayableActor";
 
     explicit PlayableActor(const reflx::View& actor);
+
     // The instance's end: its manager's game player forgets it and the torch's listener leaves the
     // user manager (vt+0xB4, 0x100E11A0, does the latter earlier, below, when the object is destroyed)
     ~PlayableActor() override;
+
     // vt+0xB4 (0x100E11A0): the BeforeDestroy_CB the Entity's reset hooks (0x1025B930) calls it
     // after the object's apply and render are off: the torch's copy destroyed (when its
     // reference still holds one) and its lights forgotten, the forced move deleted, the
@@ -105,13 +109,16 @@ public:
     // vt+0x218 = 0x100E66E0, the references let go), then the Actor's reset (0x10256AC0, which
     // runs the Entity's, 0x1025CE00). The fields the campaign has no user for are listed there.
     void zd_Reset() override;
+
     // vt+0x14 (0x100E72C0): the torch (flashLightCreate); the behaviour manager's mask (vt+0x104,
     // 0x100E00A0: 0xBF); the rest of the init isn't mirrored.
     void zd_Init() override;
+
     // vt+0x18 (0x100E7280): the base's (rabbids::Entity 0x10256290 -> 0x1025CA20: AfterPhysics_CB
     // hooked on the world's event 1), then its listener (+0x378) registered with the user manager
     // for the end of the object pass (event 0x2000), where the torch updates.
     void zd_Start() override;
+
     // vt+0x1C (0x10251910, rank 10, before its puppet): vt+0x48, vt+0x4C, vt+0x50.
     void zd_Update(f32 dt) override;
 
@@ -129,6 +136,7 @@ public:
     // vt+0x60 (0x100E1670): the puppet's (vt+0x94(0): itself) look at the actor's sight
     // (OBJ_SightGet), Z up, the pitch 0 (vt+0x108)
     void lookReset(bool on) override;
+
     // vt+0x12C (0x100DF6B0): itself
     Entity* zd_PlayableGet() override { return this; }
 
@@ -139,25 +147,31 @@ public:
     // (0x100E26C0); the hit screen's time (+0xD74, m_HitScreen_Duration). [I] Not mirrored: the
     // hit indicator (0x100DF6C0). The burn timer +0xF80 drives third-person FX item 0 (0x100E1260).
     void pafReceive(const zd_Paf& paf) override;
+
     // vt+0x140 (0x100DF5C0): the generic 0x80000 (80 Weapon_Hit), no sound
     void hitAction(const zd_Paf&, zd_HitReaction& r) override {
         r.generic = 0x80000;
         r.sound = -1;
     }
+
     // vt+0x144 (0x100F69D0): none
     i32 deathGeneric() const override { return -1; }
+
     // vt+0x114 (0x100E2810): the health 0, or +0xCDC at 1 ([I] its writer isn't traced: 0)
     bool dead() const override { return healthOf(false) == 0.0f; }
+
     // vt+0x1A8 (0x100DD790): the death action by what the puppet plays (2 standing; 7 with +0xC94;
     // 3 to 6, 8 / 12 for the special actions; 9 / 11 / 12 in water); the view mode 2 over 0.2 s
     // (vt+0x1C8). [I] The game flow's part (the HUD, the music, the death camera, the weapon's
     // drop, the respawn) isn't mirrored
     void deathStart() override;
+
     // vt+0x1AC (0x100DDCC0), the dead update's first part: the death's one-second timer (+0xCA8,
     // armed with +0xCAC by the death's HUD part) and, when it runs out outside the Nightmare (the
     // game flow's map +0xA8 isn't 0x68), the score manager's remark (the AI manager's +0x64,
     // 0x102A8290). [I] The rest (the multiplayer's views and respawn, game flag bit 6) isn't mirrored
     void deadUpdate(f32 dt) override;
+
     // 0x1019AF50: the table's death (behaviour 2)
     std::unique_ptr<zd_Behaviour> deathBehaviour() override;
 
@@ -168,6 +182,7 @@ public:
     f32 hitScreenTimer() const { return hitScreenTimer_; }
     f32 healthBarHealth() const { return healthShown_; }
     f32 healthBarTimer() const { return healthBarTimer_; }
+
     // The exe's area load discards the actor copy (WOR_Reinit 0x601BC0) and makes a fresh one
     // (0x102D93A0). Until the host mirrors that whole copy lifecycle, reset its fresh-HUD cache.
     void zd_HudNewActor() {
@@ -177,20 +192,25 @@ public:
     }
     f32 batteryGaugeTimer() const { return batteryTimer_; }
     bool batteryGaugeHeld() const { return batteryHeld_; }
+
     // The heartbeat's list (+0xD2C, its item +0xD3C), for the tools
     const zd_SoundInstanceList& heartbeatSounds() const { return heartbeat_; }
+
     // The first-person puppet (+0xBC, rabbids::Entity's), the camera (+0xBC4) and the manager
     // whose bindings the controller reads, set when the player is made (PlayerManager).
     HumanPuppet* puppet() const { return static_cast<HumanPuppet*>(puppet_); }
     void setCamera(CAM_PlayableActorCamera* camera) { camera_ = camera; }
     void shakeAdd(i32 action, i32 channel, f32 duration, bool unique);  // 0x100E31B0
     void shakeUpdate();  // 0x100E34D0
+
     // 0x100AAD90 (the zombie's avoided grab, 0x100AAC50): the camera's shake by where the zombie is
     // against the player's sight and right (1 in front, 2 behind, 3 / 4 the sides), channel 1
     void grabNearlyShake(core::Vec3 zombiePosition);
+
     // (tools) the list's size and its first entry's action, 0 without one
     size_t shakeCount() const { return shakes_.size(); }
     i32 shakeFront() const { return shakes_.empty() ? 0 : shakes_.front().action; }
+
     // (tools) the hit marks kept, their copies, and the vomit screen's flag and time
     size_t hitMarkCount() const { return hitIndicators_.size(); }
     size_t hitMarkCopyCount() const { return hitIndicatorCopies_.size(); }
@@ -200,6 +220,7 @@ public:
     CAM_PlayableActorCamera* camera() const { return camera_; }  // +0xBC4
     void setManager(PlayerManager* manager) { manager_ = manager; }
     PlayerManager* manager() const { return manager_; }
+
     // The water on the lens (playable_actor_water_screen.cpp; docs/gameplay/water.md 4), which the
     // camera asks for while its view is under the puppet's water or the actor is under a water
     // curtain (0x10195AC0). 0x100E5130: m_Water_OnScreen's copy made (+0xF78) or its clock brought
@@ -207,12 +228,15 @@ public:
     // its clock on to the fade out
     void waterScreenStart(bool immediate);
     void waterScreenStop(bool now);
+
     // The copy (tools): alive, its clock
     bool zd_WaterScreenOn() const;
     f32 zd_WaterScreenTime() const { return waterScreenTime_; }
+
     // +0x328: its player (the PlayerManager's slot), which the interactions pass around
     void setPlayer(zd_Player* player) { player_ = player; }
     zd_Player* player() const { return player_; }
+
     // 0x1026DED0: the player's chosen DNA copied into this actor at creation (+0xFB4).
     // The cached other puppet may first be shown during death, after the profile has advanced.
     void survivorAppearanceSet(i32 family, i32 outfit, const Shape_Manager::SpawnData& look) {
@@ -229,11 +253,14 @@ public:
     // --- The controller's input and the locomotion behaviours' work (playable_actor_explore.cpp) ---
     // 0x100EEBC0: the move input (+0x864), the run key and the U-turn
     void moveInput(f32 dt, const ControlInput& in);
+
     // 0x100EEBC0's last argument: the stick as the move input leaves it (calibrated, dead-zoned, its angle
     // remapped, blended: the strafe tracking asks whether it's null)
     core::Vec3 blendedStick() const { return blendedStick_; }
+
     // 0x100E3290 / 0x100E33B0: the tweaks' calibration curve at the stick's direction (1 without a curve)
     static f32 calibrationFactor(zd_MTH_tt_Curve* curve, const core::Vec3& stick);
+
     // 0x100DD0E0 (called by the move input's full-stick branch with start = 1): the shot's latch on
     // the puppet's signal list 6012 (0x177C): once it has been live (+0xBC0) and is not now (+0xBC1)
     // the continuous attack's release (behaviour 0x21) is started once per latch (+0xBC2).
@@ -244,6 +271,7 @@ public:
         shotLatchNow_ = false;
         shotLatchReleased_ = false;
     }
+
     // The look input is the controller's (zd_PlayerController::lookInput, 0x100EFA70). These are what it gives
     // the actor and reads of it: +0x880 yaw and +0x894 pitch (the turn input), +0xC14 the pad's last non-zero
     // smoothed yaw
@@ -251,21 +279,26 @@ public:
     // mask +0x87C / +0x890, 0xFF from the constructor until the first write makes it from the kind, 0x1009FB80);
     // lookSet and the reset (0x100E7C70) make them, as the DLL's writes do
     void lookSet(f32 yaw, f32 pitch);
+
     // 0x1009FB80: the byte mask of a serializer kind (0 none, 1..7 the low 1..7 bits, 8 all but the first, else all)
     static u8 serializerMask(u32 kind);
     u8 yawMask() const { return yawMask_; }  // +0x87C
     u8 pitchMask() const { return pitchMask_; }  // +0x890
     void lastPadYawSet(f32 yaw) { lastPadYaw_ = yaw; }
+
     // +0xC24: the pad's look as the controller last read it (its +0x180, copied at the end of the
     // explore's and the locked state's updates, 0x100ED5D1 / 0x100EE523): the stick (the game
     // player's controller vt+0x18 in 0x100EFA70) times 0x100E33B0's calibration curve (the view
     // tweaks' CalibrationCurve, none in PC_Actor's data: 1). The player camera's lag reads it.
     void rawLookSet(const core::Vec3& look) { rawLook_ = look; }
     core::Vec3 rawLook() const { return rawLook_; }
+
     // The rotation tweaks (+0x4C0, element 0), the view tweaks' curves and the assist's numbers 0x100EFA70 reads
     const RotationTweakData& rotationTweak() const { return rotationTweak_; }
+
     // m_ViewTweaks[0].CalibrationCurve (+0x6F4)
     zd_MTH_tt_Curve* viewCalibration() const { return viewCalibration_; }
+
     // ...aimingHelperSnapSpeed (+0x6E4)
     zd_MTH_tt_Curve* aimingHelperSnapSpeed() const { return aimingHelperSnapSpeed_; }
     f32 aimingHelperBlendSpeed() const { return aimingHelperBlendSpeed_; }  // +0x8AC
@@ -274,21 +307,26 @@ public:
     f32 aimingHelperNoAimStrafeFactor() const { return noAimStrafeFactor_; }  // +0x8B8
     f32 aimingHelperSnapTime() const { return snapTime_; }  // +0x8BC
     f32 aimingHelperSnapDistance() const { return snapDistance_; }  // +0x8C0
+
     // +0x82C..+0x834: the front kick's pitch limits (degrees) and blend speed (rad/s), read when it's out (+0xE20)
     f32 footkickMinPitch() const { return footkickMinPitch_; }
     f32 footkickMaxPitch() const { return footkickMaxPitch_; }
     f32 footkickBlendSpeed() const { return footkickBlendSpeed_; }
     bool kickOut() const { return kickOut_; }
+
     // vt+0x1CC's weapon in use's m_AimRotationCoef (+0x2E8; 1 without a weapon: 0x100F0D46, 0x100F1065)
     f32 aimRotationCoef() const;
+
     // The product of the controller's turn factors (+0x68's list: the shove's), 1 for none (0x100EFA70)
     f32 rotationModifier() const {
         f32 product = 1.0f;
         for (f32 f : rotationModifiers_) product = product * f;
         return product;
     }
+
     // 0x100F5A50: the walk's command (the move ×0.5 while Crouched 0x46 runs, the turn and the look)
     void walkCommand();
+
     // 0x10024290 / +0x1010: event tracks merge a command for this frame;
     // behaviour 0x19 submits it, then frees it (0x10100E90).
     void zd_ForcedMoveSet(const zd_EntityCommand& command) {
@@ -302,15 +340,19 @@ public:
         commandSubmit(forcedMove_ ? *forcedMove_ : zd_EntityCommand{});
         forcedMove_.reset();
     }
+
     // 0x100F6020: the run's command
     void runCommand();
+
     // 0x100E0780: the gait (the running zoom's curve follows it)
     void setGait(int gait);
+
     // 0x100E0870: 0 running, 1 push-back (the shove), 2 hand-to-hand bash (the swing), 3 refill
     void updateStamina(int kind, f32 dt);
 
     // vt+0x5C (0x100534E0): the eye, the puppet's cached CamProp1 position (vt+0xF0)
     core::Vec3 eye() const override;
+
     // vt+0x64 (0x10053A20): the puppet's maximum speed (vt+0xA4)
     f32 maxSpeed() const override;
 
@@ -320,13 +362,17 @@ public:
     // view, the first person's; else the third person's), the other kind's its other puppet while a
     // view needs it; after a change, set up (its outfit, its views, its weapon, what it takes over)
     void setupPuppets();
+
     // 0x100DF330: the game player's camera (its slots, +0x38, +0x3C) of the screen (4: any), none
     CAM_BaseCamera* gamePlayerCamera(i32 screen) const;
+
     // vt+0xC8 (0x100E12F0)
     void puppetChanged(Puppet* old) override;
+
     // The puppets' objects it made (m_PuppetsContext's copies, 0 first person, 1 third person),
     // null before (the session's teardown)
     zd_OBJ* puppetContextObject(int i) const;
+
     // 0x100E35F0: the backpack part of the puppet's outfit while the quest items hold one
     void backpackShow();
 
@@ -334,84 +380,108 @@ public:
     // 0x100E2BD0's part: the front kick's weapon (m_Weapon_FrontKick_Template's copy, +0xE10 /
     // +0xE18), made with the player
     void frontKickCreate();
+
     // vt+0x1D4 (0x100E5A00): the weapon in hand
     Weapon_Entity* weaponInHand() const;
     Weapon_Entity* weaponInUse() const { return weaponInUse_; }  // +0xDE0
+
     // 0x100E1EC0 / 0x100E1EF0: rain channels and emitters on the held weapon.
     void weatherWeaponSet(bool exposed, i32 weatherState);
+
     // 0x100E1EF0(+0xF89): the held weapon's puppet given the stored state again (the swap's end,
     // 0x100E47B0, for the weapon puppet the new main puppet holds)
     void weatherWeaponApply(bool exposed);
     Weapon_Entity* frontKick() const { return frontKick_; }  // +0xE18
+
     // 0x100E6890: the weapon in use lowered, then the weapon in hand taken out
     void switchWeapon();
+
     // 0x100E6170: the weapon in hand in use, held and drawn (30 Weapon_TakeOut unless `how` is 2)
     void takeOut(i32 action, i32 how);
+
     // 0x100E5E00: the weapon in use armed by the actor and held by the puppet
     void reEquip();
     void throwableFinished(i32 type, i32 count, bool forced);  // 0x100E5060
+
     // 0x100E5A40: lowered (49 Weapon_TakeIn, 54 from the aim, 52 Weapon_StandToCrouch in a crouch
     // area) at `speed`
     void lowerWeapon(f32 speed);
+
     // 0x100E5870: raised (30 Weapon_TakeOut); with `wait`, behaviour 0x48 started
     void raiseWeapon(bool wait);
+
     // 0x100E62B0, the lowering's end: the weapon put away, +0xE0C = 4 and the body's depth range off
     void weaponLowered();
+
     // vt+0x1D8 (0x100E6760 -> 0x10255FD0): a shot of the weapon in hand's attack with the hits found
     // at the press
     void shoot(i32 attack, const zd_WeaponHits& hits);
+
     // 0x100DC4B0: the aim asked for (action 7 held, a weapon in hand, not in a crouch area or deep
     // water)
     bool aimWanted() const;
+
     // 0x100DC1F0: aiming (+0xCAD), the behaviours' channel 0x40 with it, the HUD's crosshair
     // hidden (unless m_Aiming_CrosshairActivate), the sound global 22, the weapon's aim sound and
     // its zoom curve into the running zoom's slot at the handling level's speed
     void aimSet(bool on);
     bool aiming() const { return aiming_; }  // vt+0x1CC (0x100E7BE0)
+
     // The running zoom's slot (+0xBB4 / +0xBB8): its curve's time over its last x (0x100DCDC0), 1
     // without a curve; the aim behaviour waits for it
     f32 zoomDone() const;
     zd_MTH_tt_Curve* zoomCurve() const { return zoomCurve_; }
+
     // A weapon's handling modifiers at the game player's level in its category (0x1019ABE0 on
     // +0x328, then the game manager's 0x10289D90), null for none (the melee weapons)
     const zd_WeaponModifiers* handlingModifiers(const Weapon_Entity* weapon) const;
+
     // The invincibility's timer (+0xE64): the push's and the swing's enters raise it to
     // m_TimePushBack_Invicibility / m_TimeMeleeAttack_Invicibility; 0x100DB340 counts it down;
     // nothing reads it (docs/gameplay/melee.md 7.1)
     void invincibilityRaise(f32 t) { invincibility_ = invincibility_ - t < 0.0f ? t : invincibility_; }
     f32 pushInvincibility() const { return pushInvincibility_; }  // +0x948
     f32 meleeInvincibility() const { return meleeInvincibility_; }  // +0x94C
+
     // --- What the zombies' attacks use (playable_actor_attacked.cpp; docs/gameplay/zombies.md 4.4) ---
     // 0x100DCF70: `zombie` may grab or punch it: not held already (+0xE4F), its grabber (+0xE50)
     // and puncher (+0xE54), when it has one, `zombie` itself, the time since the last grab (+0xE60)
     // at least m_TimeAfterGrab_Invicibility (+0x944), and its first-person puppet open to pafs
     // (0x10273FC0)
     bool attackable(zd_OBJ* zombie) const;
+
     // +0xE4F, written every frame by the human puppets' signals (0x10071D10): signal list 6002 live
     // (the shove, the melee swing's loose part, the weapon's select-out and the throwables' shot)
     void heldSet(bool held) { held_ = held; }
+
     // +0xE58: signal list 1013 is live (0x10071D10): the throw's and the mine's release windows. The
     // update (0x100DB340) shows the weapon in hand's object only while it's clear
     void weaponHiddenSet(bool hidden) { weaponHidden_ = hidden; }
+
     // 0x100DB340's step after the spoolable timers: the weapon in hand's puppet's object not rendered
     // while +0xE58 is set (and rendered again when it's clear)
     void weaponRenderFollow();
+
     // 0x100DB340's step after that: the arms follow the weapon in use's depth range every frame
     // (0x100DBFC7..0x100DC0B4; playable_actor_weapon.cpp)
     void armsDepthRangeFollow();
+
     // +0xE50 / +0xE54: the zombie that holds its grabber / puncher slot (0x1000B810's handle; null
     // for none)
     zd_OBJ* grabber() const;
     zd_OBJ* puncher() const;
     void grabberSet(zd_OBJ* zombie);
     void puncherSet(zd_OBJ* zombie);
+
     // 0x100E3130 / 0x100DF170: the dodge's window opened / closed (+0xE4C as a word: +0xE4D the
     // window, +0xE4C its success cleared) and the HUD's "Avoid" text shown / hidden (0x1012E530,
     // icon 4 for the device type 1, else 5)
     void avoidWindowOpen();
     void avoidWindowClose();
+
     // 0x100DF320 then 0x100E2460(0): the dodge's success (+0xE4C) taken
     bool avoidTake();
+
     // 0x100F9B20's part, when the player's paired action lets a grab go: the grabber released
     // (+0xE50), the grab's level (+0xE5C) up, at most the last of m_grabBiteParams, the time since
     // the last grab (+0xE60) 0 (and +0xE4E = 1, which nothing reads)
@@ -421,17 +491,22 @@ public:
     // 0x100DF1E0: the push's speed without a weapon's curve: (m_Footkick_AnimSpeedRatioCurve(ratio)
     // − 1) × strain + 1
     f32 footkickSpeed(f32 ratio, f32 strain) const;
+
     // hthCoefFromTime_Move / _Rotate (+0x4B0 / +0x6AC): the push's move and turn factors by its time
     zd_MTH_tt_Curve* hthCoefMove() const { return hthMove_; }
+
     // m_UturnCurveAngularSpeed (+0x4B8): the U-turn's angular speed (rad/s) by the angle turned
     zd_MTH_tt_Curve* uturnCurve() const { return uturnCurve_; }
+
     // +0xC14: the pad's last non-zero smoothed yaw (0x100EFA70 writes it when it isn't 0, the
     // U-turn's behaviour 0x2F turns the way it points, left when positive, right otherwise)
     f32 lastPadYaw() const { return lastPadYaw_; }
+
     // +0xC4C: the angle the U-turn turned this frame (0x10104300)
     void uturnStepSet(f32 step) { uturnStep_ = step; }
     f32 uturnStep() const { return uturnStep_; }
     zd_MTH_tt_Curve* hthCoefRotate() const { return hthRotate_; }
+
     // The controller's per-frame factors (its +0x78 move list, +0x68 turn list), which the push
     // fills and the explore's update empties after the weapon's part
     void moveModifierPush(f32 f) { speedModifiers_.push_back(f); }
@@ -440,71 +515,90 @@ public:
         speedModifiers_.clear();
         rotationModifiers_.clear();
     }
+
     // m_Shoot_MaxInputTimeWhenInteraction (+0x828), m_Footkick_MaxInputTimeWhenInteraction (+0x84C)
     f32 shootMaxInputInteraction() const { return shootMaxInputInteraction_; }
     f32 footkickMaxInputInteraction() const { return footkickMaxInputInteraction_; }
+
     // 0x100E5C30(0): the weapon in hand's action for the attack (its vt+0x118: −1 for a
     // Weapon_Entity, so 40 IronSight_Shoot; 41 IronSight_ShootBlank with an empty clip), −1 without
     i32 attackAction() const;
+
     // 0x100E0690: the puppet plays the attack action (−1 without a weapon in hand)
     bool attackActionPlaying() const;
+
     // vt+0x1F8 (0x10255E70): no weapon in hand, or it may chain into its next shot (its vt+0x134)
     bool chainReady() const;
+
     // 0x100E19E0, behaviour 0x5F's enter: unless the attack action plays already, it played again
     // from 0.15 of it (weapon types 0x11, 0x12) or 0.3 (type 2), and the weapon in use's puppet's 1
     // Shoot from the same ratio: their chambering part
     void refireStart();
+
     // --- The inventory (playable_actor_inventory.cpp; docs/gameplay/inventory.md 3, 4) ---
     // 0x100E2BD0's start: the inventory (m_BackPack_Inventory_Template's copy, +0xDAC / +0xDB0) and
     // its game player (Inventory 0x1024A5F0)
     void inventoryCreate();
     Inventory* inventory() const { return inventory_; }  // +0xDB0
+
     // 0x100E2BD0's part after the front kick: the save's state applied (the save manager's
     // 0x101BE380: its inventory part, Inventory 0x1024A7A0), then after the placement behaviour 0x26
     // with the Browning when the inventory has one. [I] The save manager isn't mirrored: the tools
     // hand the state (docs/deviations.md T71)
     void inventoryLoad(const zd_InventoryLayout& layout);
     void inventorySpawned();
+
     // --- The dropped items (playable_actor_drop.cpp; docs/gameplay/inventory.md 7.3) ---
     // 0x100DEA90(type, count, countMax): an item put on the ground: thrown from the DYN's first
     // shape (its world centre) along the puppet's sight turned 45° about the actor's X axis and a
     // random turn about its banking (the random table), 2 m long (straight down 1 m without a DYN)
     zd_OBJ* itemDrop(i32 type, i32 count, i32 countMax);
+
     // 0x100DECD0(from, along, type, count, countMax): the type's pickup (the inventory's template,
     // 0x1024A530) copied (OBJ_DuplicatePosSet) where a ray from `from` along `along` meets the world
     // (1 cm back), else at its end, laid on the surface (0x100DEFC0), its count and, when not
     // negative, its maximum set, its drop sound, applied and rendered; null without a template pickup
     zd_OBJ* itemThrow(const core::Vec3& from, const core::Vec3& along, i32 type, i32 count, i32 countMax);
+
     // 0x100DEC20(type, count, countMax, matrix): an add's leftover (0x101F77A0) as its pickup at the
     // matrix (OBJ_Duplicate and the copy's matrix), its count and maximum, its drop sound, applied
     // and rendered
     zd_OBJ* itemLeftover(i32 type, i32 count, i32 countMax, const core::Mat4& matrix);
+
     // 0x100DEFC0(type, normal, object): a weapon (1..0x16) laid: the crossbow (4) with its X axis
     // the puppet's sight and its banking the normal, the others with their X axis the normal (or its
     // opposite, at the random table's draw) and their banking the sight; 3 cm off the surface
     void itemLay(i32 type, core::Vec3 normal, zd_OBJ* object);
+
     // 0x100E6BE0: a type's weapon selected (its instance's weapon, the clip from its slot, the
     // current type, PA+0xDD0 / +0xDCC / +0xDDC / +0xDD8), then the switch (0x100E6890)
     void selectWeapon(i32 type, bool forward);
+
     // 0x100E66C0: lower the selected weapon before its inventory instance is removed.
     void weaponRemove(i32 index);
+
     // vt+0x208 (0x100DF670): the characters manager's player fixed part of a puppet kind (the AI
     // manager's +0x8C: +0x88 the third person's for kind 2, +0x90 the first person's for any other),
     // null when unset. The first-person puppet's kit merge takes its unarmed actions from it.
     // [I, T292] A copy of it, kept (the engine's models never enter the world, so their
     // action tables are empty: docs/deviations.md T42 (1); a copy does, with its kit's actions).
     zd_OBJ* puppetFixedPart(i32 kind);
+
     // 0x100E6B20 / 0x100E6B80: the next melee weapon's / previous gun's selection (the first weapon
     // first, 0x1024A320, when none was ever selected)
     void selectNextMelee();
     void selectPreviousGun();
+
     // 0x100E5740(type, select, sound): the weapon in hand's slot holding `type`: its HUD state
     // (0x10051050), a gun kept; else with `select` its selection; with `sound` the effects kit's 0x14
     void weaponPrepare(i32 type, bool select, bool sound);
+
     // 0x100E6AC0: the switch is over (neither 49 nor 54 playing; 30 neither pending nor playing)
     bool switchOver() const;
+
     // +0xDF8: the weapon type in use when behaviour 0x25 entered
     void lastWeaponTypeSet(i32 type) { lastWeaponType_ = type; }
+
     // m_SpoolableActions (+0xB7C, 3 x rabbids::PlayableActor::SpoolableAction, registration
     // 0x100EB130: delay +0, timer +4): a press kept for its delay while what it asks for can't
     // start; [1] the wheel up's (action 23: +0xB84 / +0xB88), [2] the wheel down's (action 30:
@@ -515,6 +609,7 @@ public:
         f32 timer = 0;
     };
     SpoolableAction& spoolableAction(size_t i) { return spoolableActions_[i]; }
+
     // The load's torch (0x101F9610): on (503) or off (502) without the drain (0x100E2470) and its
     // battery (+0xEC0)
     // 0x10263490: override one torch update with this world frame (its only caller is the death
@@ -524,22 +619,27 @@ public:
         overrideMatrix_ = true;
     }
     void flashLightLoad(bool on, f32 battery);
+
     // 0x100E2650: `count` the count of the torch's slots in the GamePad's inventory (application
     // 0xC): its type on (0x1F7) when a slot holds it (0x101F6B20 forward), else off (0x1F6); every
     // slot of the type (0x101FA410)
     void torchCountSet(i32 count);
+
     // 0x1001E290 (the bed's sleep, 0x100F5150): the health its maximum (vt+0xE0 with
     // 0x10255240(0), 0, 0), the battery (+0xEC0) 99 and the torch's slots' count 99 (0x100E2650);
     // the torch stays as it is
     void refill();
+
     // 0x100E2470: the torch on or off (its sound), the drain while off (+0xECD), the battery shown
     // (the inventory's use of a torch slot, 0x101F8B30, too)
     void flashLightSetOn(bool on, bool drain);
+
     // Tools only (docs/deviations.md 7): a weapon given through the inventory, as a save's layout
     // loaded would hold it (the headless mode / ZOMBI --give): its type's slot with `clip` rounds (−1:
     // full) and `reserve` rounds of its ammunition after it, the weapon selected and taken out at
     // once (the selection and the switch, 0x100E6BE0)
     bool zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve);
+
     // 0x100E6DC0 / 0x100E6D90 / 0x100E6D30: the lowering asked for and not set yet, being lowered,
     // lowered (or never)
     bool lowerPending() const;
@@ -550,14 +650,18 @@ public:
     // 0x100E0190: the use of a template starts the actor's interaction behaviour for its type (2 the
     // crouch area's 0x34, 4 the obstacle's 0x4B), and the template is the current one (+0xE40)
     void startInteraction(InteractiveTemplate* t);
+
     // 0x100E00D0: the current template (+0xE40) while its behaviour (+0xE44) hasn't ended, else none
     // (the handle forgotten)
     InteractiveTemplate* currentInteraction();
+
     // 0x100DD070: the interaction manager may select for the actor: no DRC app 7 up, behaviours 0x3D
     // and 0x43 not running, interactions allowed (+0xF60), no current interaction
     bool canSelectInteraction();
+
     // vt+0x134 (0x100E0680): in a crouch area's interaction (+0xC90)
     bool inCrouchArea() const { return crouchArea_ != nullptr; }
+
     // 0x100DD6C0 / 0x100DD6E0: +0xC90 and +0xC98 set to the area / cleared
     void crouchAreaSet(CrouchArea* area) { crouchArea_ = crouchAreaIn_ = area; }
     void crouchAreaClear() { crouchArea_ = crouchAreaIn_ = nullptr; }
@@ -565,17 +669,21 @@ public:
     CrouchArea* crouchArea() const { return crouchArea_; }  // +0xC90
     CrouchArea* crouchAreaIn() const { return crouchAreaIn_; }  // +0xC98: the area whose volume the player is in
     const InteractiveTemplate* currentTemplate() const { return currentTemplate_; }  // +0xE40 as it is
+
     // Tools: +0xE40's template still exists (the original keeps the pointer after a pickup's
     // template is gone, and reads it only behind its interaction's handle)
     bool zd_CurrentTemplateAlive() const { return currentTemplate_ && !zd_currentTemplateLife_.expired(); }
     void interactionsAllow(bool on) { interactionsAllowed_ = on; }  // +0xF60
+
     // +0xCAE: the scanner raised (behaviour 0x47's enter and exit, docs/gameplay/scanner.md 3)
     bool scannerRaised() const { return scannerRaised_; }
     void scannerRaisedSet(bool on) { scannerRaised_ = on; }
+
     // +0xC70: the landing's reactions (shake, sound, the puppet's landing IK); the vault and the
     // ladder turn them off, the next landing turns them back on
     bool landingReactions() const { return landingReactions_; }
     void landingReactionsSet(bool on) { landingReactions_ = on; }
+
     // --- The reload (playable_actor_reload.cpp; docs/gameplay/firearms.md 6, 9.2) ---
     void weaponFlagsSet(u32 bits);  // 0x100594B0: and the prompt refreshed when they block it
     void weaponFlagsClear(u32 bits);  // 0x100594F0: and the prompt refreshed when they no longer do
@@ -583,6 +691,7 @@ public:
     u32 weaponFlags() const { return weaponDisabled_; }  // +0xDE8 (6.5)
     void reloadPromptUpdate();  // 0x100E6330: the RELOAD prompt
     void reloadStart(f32 length, f32 speed);  // vt+0x1DC (0x100E64C0): the arms' reload, the weapon's
+
     // 0x100E5F50: the end callback of a one-by-one reload's arms actions (34 / 64 / 81 / 82, then
     // each 35 / 83): the next round (35, 83 expert) or the end (36, 84)
     void reloadRoundEnded(i32 action, i32 reason);
@@ -596,12 +705,16 @@ public:
         reloadRequested_ = false;
         emptyClip_ = false;
     }  // 0x100E6AB0
+
     // 0x10105E50: the pad's rumble m_Rumble_ClimbObstacle.
     void rumbleClimbObstacle() { PadRumble::queue(rumbleClimbObstacle_); }
+
     // 0x10194510: the third-person camera transition's m_Rumble_Decorpo.
     void rumbleDecorpo() { PadRumble::queue(rumbleDecorpo_); }
+
     // 0x100E7890: the first-person puppet's effect signal 0 gets m_Rumble_Default.
     void rumbleDefault() { PadRumble::queue(rumbleDefault_); }
+
     // Entry points for the actor/zombie call sites owned by the concurrent AI work.
     void rumbleHit() { PadRumble::queue(rumbleHit_); }  // 0x102558A0
     void rumbleGrabEnter() { PadRumble::queue(rumbleGrabEnter_); }  // 0x100A3300
@@ -613,6 +726,7 @@ public:
     f32 ladderGrabFallDamage(f32 bottomZ) const;
     bool fatalFall() const;  // 0x100E7BF0 / 0x100ED9B0: airborne height and lethal curve damage
     void ladderSet(Ladder* l) { ladder_ = l; }
+
     // +0xC74: the move stick on a ladder after its dead zone; +0xC80: the look offsets (yaw, pitch
     // in rad, through the view tweaks' ladder curves); both from the controller's state 7
     core::Vec3 ladderMove() const { return ladderMove_; }
@@ -621,6 +735,7 @@ public:
         ladderMove_ = move;
         ladderLook_ = look;
     }
+
     // The view tweaks' ladder curves (m_ViewTweaks[0]: ladder_Climb{Up,Down}_Input_Offset_{Hor,Ver})
     zd_MTH_tt_Curve* ladderCurve(bool down, bool vertical) const {
         return ladderCurves_[down ? 1 : 0][vertical ? 1 : 0];
@@ -642,10 +757,12 @@ public:
     f32 crouchSpeedFactor() const { return crouchSpeedFactor_; }  // +0x8E4 m_Crouch_SpeedFactor
     f32 firstMoveSpeed() const { return firstMoveSpeed_; }  // +0x8A4 m_FoleyWalkFirstMoveSpeed
     f32 firstMoveTime() const { return firstMoveTime_; }  // +0x8A8 m_FoleyWalkFirstMoveTime
+
     // The breath's instance list (+0xC38: the run or recovery breath) and the wall bump's latch
     // (+0xC50), for the tools
     const zd_SoundInstanceList& breathSounds() const { return breath_; }
     bool wallBumped() const { return wallBumped_; }
+
     // 0x100B2DA0, from a chasing zombie's engage decision (0x100B3160): the anxious voice asked for
     // (+0xCC4) when that enemy is within m_Stimuli_EnemyAttackFeedbackDistance; its list (+0xCB0),
     // for the tools
@@ -662,11 +779,13 @@ public:
     // weapon in hand's blood group 0xE (its weapon puppet's first visual)
     void headshotBlood();
     f32 headshotProjectionDistance() const { return headshotProjectionDistance_; }  // +0xB68
+
     // An explosion's knock-back (behaviour 0x57) by m_Hit_MoveAnim (+0xB6C, Paf_MoveAnim.crv):
     // 0x100DF5E0, its length (MTH_FloatCurveMaxXGet; 0 without one); 0x100DF610, its speed at the
     // time left (MTH_FloatCurve; 0 without one)
     f32 hitMoveTime() const;
     f32 hitMoveSpeed(f32 t) const;
+
     // The blood's state, for the tools: on (+0xF88), the zero reads left (+0xF84), the channel (+0xF90)
     bool bloodOn() const { return bloodOn_; }
     i32 bloodCount() const { return bloodCount_; }
@@ -683,6 +802,7 @@ public:
     bool flashLightHighBeam() const { return highBeam_; }  // +0xEA0
     f32 flashLightBattery() const { return battery_; }  // +0xEC0, 0..99
     f32 sleepTime() const { return sleepTime_; }  // +0x384 m_SleepTime
+
     // +0xA70 m_flashLight_BatterieMinToBlink, +0xA74 m_flashLight_BatterieMinToOrange (the inventory
     // screen's torch counts, 0x101FCFD0)
     f32 batteryMinToBlink() const { return minToBlink_; }
@@ -694,6 +814,7 @@ public:
     // the curve modes, 1 fades in, 2 fades out, 3..12 blink curve 0..9, 13..22 cinematic curve
     // 0..9, 23 switches it off.
     void switchFlashLightMode(int mode);
+
     // The radar jammer's torch curves (playable_actor_flash_light.cpp; docs/gameplay/zombie_types.md
     // 8.3): 0x100962C0 starts curve `i` of m_flashLight_JammerCurve (the other modes off, +0xEB8 = i,
     // its clock +0xEBC 0); 0x10096300 clears it (+0xEB8 −1, the clock 0 when one was set);
@@ -708,6 +829,7 @@ protected:
 
 private:
     std::unique_ptr<zd_EntityCommand> forcedMove_;  // +0x1010
+
     // The listener the actor registers with the user manager (+0x378, vtable 0x10329508): its
     // event 0x2000 (vt+0x40, 0x100E7C30) runs the torch's update with TIME's dt.
     struct FlashLightUser final : zd_LyNUser {
@@ -735,6 +857,7 @@ private:
     zd_OBJRef* grabber_ = nullptr;  // +0xE50
     zd_OBJRef* puncher_ = nullptr;  // +0xE54
     f32 sinceGrab_ = 0;  // +0xE60: the time since the last grab (0x100DB340 adds dt)
+
     // m_grabBiteParams (+0x934: +0x938 the data, +0x93C the count), GrabBiteParams of 0x3C bytes
     // (registration 0x100E8440): m_timeToReturnToPreviousLevel (+0x34), m_displayBloodScreen
     // (+0x38); m_delayStrugglingTime (+0) and m_repelZombieParam (+4) are the struggle's (not read)
@@ -744,6 +867,7 @@ private:
     };
     std::vector<zd_GrabBiteParams> grabBiteParams_;
     u32 grabLevel_ = 0;  // +0xE5C: the grabs survived lately (0 from the constructor 0x100E7E7E)
+
     // 0x100DB340's part after the invincibility: the level down once the time since the last grab
     // passes its m_timeToReturnToPreviousLevel (while attackable), the blood screen (the hit screen's
     // time 10) held at a level with m_displayBloodScreen
@@ -751,6 +875,7 @@ private:
 
     // vt+0x218 (0x100E66E0): the weapon state the reset clears (playable_actor_reset.cpp)
     void weaponsReset();
+
     // 0x100DB340's end (playable_actor_reset.cpp): the frames of +0xC08 counted, the actor placed
     // at the kept frame
     void interactionFrameUpdate();
@@ -761,29 +886,37 @@ private:
     core::Mat4 flashLightFrame() const;  // the frame the torch follows
 
     void applyStamina(f32 delta);  // 0x100E09F0
+
     // playable_actor_breath.cpp: 0x100E0D60, from vt+0x48 after the Entity's update: the run and
     // recovery breaths with the stamina as their instance parameter 5, and the voice of running
     // into a wall
     void breathe();
     void runCollision();
+
     // 0x100DB340's anxious voice (after the noise): voice item 4 while asked for, else stopped
     void anxiousVoice();
     void updateRunningZoom(f32 dt);  // vt+0x204 (0x100DCE10)
+
     // playable_actor_behaviours.cpp: vt+0x48's end, the arms' behaviour (0x12) started when it may
     void armsStart();
+
     // playable_actor_landing.cpp: 0x100DB340's landing (the air time, the ground ray, the fall's
     // height as sound global 10, the Land_SWITCH item) and 0x10253210's fall reference
     void landing(f32 dt);
+
     // playable_actor_health.cpp: 0x100DB340's heartbeat (the start of every frame) and its fall's
     // damage (after the landing)
     void heartbeat();
     void fallDamage();
+
     // 0x100E77D0: the damage of a fall from that height (m_Fall_DamageFromHeight, 0 below 0). [I]
     // The game flow's flags (DAT_10379DEC +0x40's protections, +0x106C's at least 1) are taken as 0
     f32 fallDamageOf(f32 height) const;
+
     // playable_actor_hud.cpp: 0x100DB340's HUD part, after the breath (with no network replica at
     // +0x18): the hit screen (0x100DFFD0), then the gauges (0x100E4220)
     void hitScreenUpdate(f32 dt);  // 0x100DFFD0
+
     // playable_actor_hit_indicators.cpp (0x100DB340's hit part, before the hit screen): the
     // directional marks of the last hits, copies of m_HitIndicators_TemplateObject (HIT_DIR.obj)
     // on the view, and the vomit screen's time (+0xD78) with its flag (+0x32C)
@@ -813,14 +946,17 @@ private:
     bool shotLatchReleased_ = false;  // +0xBC2
     f32 lastPadYaw_ = 0;  // +0xC14
     f32 uturnStep_ = 0;  // +0xC4C
+
     // 0x100DC8B0 (vt+0x50's, 0x100DB2E0): the listed blood effects fathered to the camera's object,
     // 0.15 m along its sight, and switched on; the arms' blood read until it has been 0 four times,
     // then the arms' and the weapon's channels off
     void headshotBloodUpdate();
+
     // 0x100E5300 (vt+0x50's): the copy fathered to the camera's object 0.15 m along its sight,
     // switched on and faded by its clock (in, held, out: +0xB54..+0xB5C) on its visual's material
     // animations, destroyed past it (and this update then ends); then the water curtain's part
     void waterScreenUpdate(f32 dt);
+
     // 0x100E5300's end: the third-person puppet (the puppet's vt+0x94(2)) whose water curtain item
     // (FX item 2, +0x664) differs from the actor's +0x310 started (0x1007E9E0(2)) or stopped
     // (0x1007EAB0(2))
@@ -831,6 +967,7 @@ private:
     f32 waterFadeOut_ = 0;  // +0xB5C m_Water_FadeOutTime
     zd_OBJRef* waterScreenFx_ = nullptr;  // +0xF78
     f32 waterScreenTime_ = 0;  // +0xF7C
+
     // The spitter's slime on the view (playable_actor_spit_screen.cpp; docs/gameplay/
     // zombie_types.md 5.3). 0x100E2DF0 (a paf 0x10001): with m_SpitterScreen loaded, the previous
     // copy destroyed and a new one kept (+0xF74), in the viewports 0x200020 / 0x300070; 0x100E2EE0
@@ -857,6 +994,7 @@ private:
     zd_MTH_tt_Curve* fallDamageCurve_ = nullptr;  // +0x8E8 m_Fall_DamageFromHeight
     zd_SoundInstanceList heartbeat_;  // +0xD2C (its item +0xD3C)
     f32 crouchSpeedFactor_ = 0;  // m_Crouch_SpeedFactor
+
     // Stamina (normal, easy)
     f32 staminaLowThreshold_[2]{}, staminaNormalThreshold_[2]{}, staminaDrainRunning_[2]{};
     f32 staminaDrainBash_[2]{}, staminaDrainPush_[2]{};  // the swing's and the shove's (0x100E0B50, 0x100E0BA0)
@@ -869,13 +1007,16 @@ private:
     CAM_PlayableActorCamera* camera_ = nullptr;
     PlayerManager* manager_ = nullptr;
     zd_Player* player_ = nullptr;  // +0x328
+
     // The controller (+0x2F0, rabbids::Actor's slot)
     zd_PlayerController controller_{*this};
     ControlInput input_;  // this frame's (the controller's reads)
+
     // The interactions
     InteractiveTemplate* currentTemplate_ = nullptr;  // +0xE40
     std::weak_ptr<const char> zd_currentTemplateLife_;  // (tools, zd_CurrentTemplateAlive)
     zd_BehaviourHandle interaction_;  // +0xE44: its behaviour
+
     // The frame a corpse's loot action 0x1000008 started at (+0xBC8, the actor's object matrix,
     // 0x100F6900 from the interaction's enter 0x100F8520), and the frames left (+0xC08) before the
     // exit puts the actor back there (0x100E0770 from 0x100FA480 arms 6; 0x100DB340's end)
@@ -885,9 +1026,11 @@ private:
     CrouchArea* crouchAreaIn_ = nullptr;  // +0xC98
     bool interactionsAllowed_ = true;  // +0xF60
     bool scannerRaised_ = false;  // +0xCAE
+
     // +0xDE8: the reasons the weapon can't be used (docs/gameplay/firearms.md 6.5: 1 no reserve, 4
     // crouched, 8 deep water, 0x10 reloading, 0x40 the clip full, 0x100 no weapon, 0x200 a ladder)
     u32 weaponDisabled_ = 0;  // +0xDE8
+
     // +0xE0C: the weapon in use's handling level (0x100E5E00), 4 once lowered (0x100E62B0)
     i32 weaponState_ = 0;
 
@@ -898,8 +1041,10 @@ private:
     f32 blendX_ = 0, blendY_ = 0;  // +0xAC, +0xB0: the stick blended toward the input
     f32 timerSinceMoved_ = 0;  // +0x44
     std::vector<f32> speedModifiers_;  // the controller's +0x78: per-frame move factors (the push's)
+
     // the controller's +0x68: per-frame turn factors (the push's; the pad's look reads them)
     std::vector<f32> rotationModifiers_;
+
     // The weapons
     void weaponAimUpdate(f32 dt);  // 0x100E6DF0
     void reloadRequestUpdate(f32 dt);  // 0x100E6DF0's reload part
@@ -914,6 +1059,7 @@ private:
     Weapon_Entity* frontKick_ = nullptr;  // +0xE14 / +0xE18
     bool kickOut_ = false;  // +0xE20 ([I] its writer isn't traced: never)
     Weapon_Entity* weaponInUse_ = nullptr;  // +0xDE0
+
     // +0x924 m_PuppetsContext (rabbids::PuppetsContextData): the survivor's puppets' objects, the
     // first person's (+0x924) and the third person's (+0x92C), templates then the copies made
     // (PC_Actor: Puppet_HM_First.obj, Puppet_Daren_Third.obj)
@@ -929,10 +1075,12 @@ private:
     i32 weaponPickedIndex_ = -1;  // +0xDD0
     i32 lastWeaponType_ = -1;  // +0xDF8
     SpoolableAction spoolableActions_[3] = {};  // +0xB7C m_SpoolableActions
+
     // +0xDB8 (count +0xDBC) and +0xDC4: the respawn's weapon list (0x100E13A0 → 0x100E5E90, the
     // versus modes'), empty in the campaign
     std::vector<Weapon_Entity*> weaponList_;
     i32 weaponListIndex_ = -1;
+
     // The inventory (0x100E2BD0)
     u32 inventoryTemplate_ = 0;  // +0x914 m_BackPack_Inventory_Template (PlayerInventory.obj)
     zd_OBJ* inventoryObject_ = nullptr;  // +0xDAC
@@ -953,6 +1101,7 @@ private:
     zd_MTH_tt_Curve* hthRotate_ = nullptr;  // +0x6AC hthCoefFromTime_Rotate
     zd_MTH_tt_Curve* uturnCurve_ = nullptr;  // +0x4B8 m_UturnCurveAngularSpeed (Uturn.crv)
     f32 shootMaxInputInteraction_ = 0, footkickMaxInputInteraction_ = 0;  // +0x828, +0x84C
+
     // Actor state
     core::Vec3 moveVelocity_;  // +0x864
     f32 yaw_ = 0, pitch_ = 0;  // +0x880, +0x894
@@ -962,16 +1111,20 @@ private:
     f32 stamina_ = 1;  // +0xC34
     bool staminaLow_ = false;  // +0xC30
     f32 refillDelay_ = 0;  // +0xC54: time left before the refill
+
     // The breath (0x100E0D60): its list (+0xC38, empty with item −1 from the constructor 0x100D92A0)
     // and the wall bump's latch (+0xC50: bumped, until the DYN has no wall report)
     zd_SoundInstanceList breath_;
     bool wallBumped_ = false;
+
     // The anxious voice: asked for this frame (+0xCC4, by 0x100B2DA0) and its list (+0xCB0)
     bool anxious_ = false;
     zd_SoundInstanceList anxiousSounds_;
+
     // The walk's first-move foley's tuning (m_FoleyWalkFirstMoveSpeed +0x8A4,
     // m_FoleyWalkFirstMoveTime +0x8A8; the walk behaviour keeps its clock)
     f32 firstMoveSpeed_ = 0, firstMoveTime_ = 0;
+
     // The landing (0x100DB340); the fall reference (rabbids::Actor +0x304) is kept by 0x10253210
     bool inAir_ = false;  // +0xC68
     f32 airTime_ = 0;  // +0xC6C
@@ -979,6 +1132,7 @@ private:
     i32 landingMaterial_ = -1;  // +0xC5C: the landing ray's surface, −1 on other frames
     std::array<u32, 8> applySectors_{};  // +0xD7C in the PC object: actor's last applied sectors
     u32 applySectorCount_ = 0;  // +0xD9C, DLL 0x100DB340
+
     // The running zoom's curve and clock (+0xBB4, +0xBB8, +0xBBC)
     zd_MTH_tt_Curve* zoomCurve_ = nullptr;
     f32 zoomT_ = 0;
@@ -1003,11 +1157,13 @@ private:
     f32 minToBlink_ = 0;  // +0xA70 m_flashLight_BatterieMinToBlink
     f32 minToOrange_ = 0;  // +0xA74 m_flashLight_BatterieMinToOrange
     zd_MTH_tt_Curve* batteryBlinkCurve_ = nullptr;  // +0xA78 m_flashLight_BatterieBlink
+
     // State (the constructor 0x100D92A0 and the spawn 0x100E72C0)
     zd_OBJRef* torchHalo_ = nullptr;  // +0xF5C
     zd_OBJRef* torchFlare_ = nullptr;  // +0xF58
     zd_OBJ* flashLight_ = nullptr;  // +0xE68: the torch, a copy of the template
     zd_OBJRef* flashLightRef_ = nullptr;  // +0xE68's reference (valid while the copy lives)
+
     // The lights of the two beams and their base intensities (MDF_Getf param 1 at the spawn): the
     // spot, the third-person fill and the first-person fill. High: components 0, 1, 2 (+0xE88..,
     // bases +0xE70..); low: 4, 5, 6 (+0xE94.., bases +0xE7C..). Component 3, the specular-only
@@ -1037,6 +1193,7 @@ private:
     f32 hitScreenDuration_ = 0;  // +0x900 m_HitScreen_Duration (2)
     f32 ammoLowPercentage_ = 0;  // +0xBAC m_ammoIndicator_lowPercentage (0.25)
     f32 healthBarLowPercentage_ = 0;  // +0xBB0 m_healthbar_lowPercentage (0.999)
+
     // State (the constructor 0x100D92A0 sets +0xD74, +0xDA0, +0xE00, +0xE08 / +0xE09, +0xE0A,
     // +0xEA8, +0xEAC; [I] +0xDA4, +0xDA9 and +0xE04 are never set before they're read: the
     // allocator's memory, taken as 0)

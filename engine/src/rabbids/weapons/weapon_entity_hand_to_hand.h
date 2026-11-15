@@ -29,8 +29,10 @@ public:
 
     // vt+0x14C (0x10065A90): +0x56C, event 7, and +0x790 the owner
     void armedBy(Entity* owner) override;
+
     // vt+0x150 (0x10065AC0): event 8, no owner (+0x56C, +0x790)
     void disarmed() override;
+
     // vt+0x12C (0x10068360): held: the entity's object joins the holder's actor's object
     // (OBJ_RejoinAndOrient) and follows it (OBJ_HieSetFather), follow mode 3 (2 without an actor);
     // let go: OBJ_HieResetFather and vt+0xD4
@@ -38,26 +40,33 @@ public:
 
     // vt+0x110 (0x10065EE0): attack 1 is m_Attack_Push (+0x6F8)
     const AttackType& attack(i32 index) const override;
+
     // vt+0x118 (0x10065F00): attack 0's action for the holder: 40 (Strike_Loose), or 55 (the
     // downward strike) when the holder looks down (pitch < −0.5) at a zombie on the ground in the
     // zone (ZDE_OverlapSnPBvBvGetAllObj with the filters 0x10000 / 0x90001 / 0xA0000, 5 at most: a
     // rabbids::BunnyPuppet, 0x1002DCE0, not in category 0); −1 for the other attacks. (vt+0x134,
     // 0x10065A80, is false: the random 55 / 57 / 59 branch is dead.)
     i32 shootAction(i32 index) override;
+
     // vt+0x11C (0x10068270): the swing's speed: actions 40 / 41 with m_Strain_AnimSpeedRatioCurve[0],
     // 55 / 56 with [1]: (F(strain) × (C(ratio) − 1)) + 1, F the stamina factor curve (else strain
     // itself); −1 for the others
     f32 actionSpeed(i32 action, f32 ratio, f32 strain) override;
+
     // vt+0x120 (0x100DF6B0): itself
     Weapon_Entity* handToHand() override { return this; }
+
     // vt+0x144 (0x10066100): the hits at the press. [I] Not mirrored: neither the bat nor the push
     // computes its pafs at the press (m_ComputePafOnShoot 0)
     void pressHits(i32 index, zd_WeaponHits& hits) override { (void)index, (void)hits; }
+
     // vt+0x134 (0x10065A80): false (a swing never chains)
     bool chainReady() const override { return false; }
+
     // vt+0x148 (0x100676D0): the primary attack's capsule along the bat (0x10066970), the push's
     // capsule from the zone (0x100676F0)
     bool shotHits(zd_WeaponHits& hits) override;
+
     // vt+0x10C (0x10065AF0)
     bool pafSend(const zd_WeaponPafRecord& record) override;
 
@@ -79,6 +88,7 @@ protected:
         lastSweep_.valid = false;  // (the tools': the sweep of this frame's shooting update)
         Weapon_Entity::zd_Update1(dt);
     }
+
     // vt+0xE4 (0x100660D0): the Weapon_Entity's (0x10055620), one miss and one wall allowed (+0x785,
     // +0x786), no entity hit (+0x788)
     void shootingEnter(f32 dt) override;
@@ -87,9 +97,11 @@ private:
     // 0x10066970, 0x100676F0
     bool capsuleHits(zd_WeaponHits& hits);
     bool pushHits(zd_WeaponHits& hits);
+
     // 0x100673F2..0x100674AC: the capsule's hit on a crow or rat (a GPE_Raven object, no entity): the
     // paf of type 0 and 100 damage sent to it at once
     void animalHit(zd_OBJ* animal, const physics::zd_CastHit& hit);
+
     // The line of sight from an entity to the holder (the capsule's, 0x10066970; the push's,
     // 0x100676F0): a ray of world 0 (one hit, the mask's low word `mask`) ignoring the weapon
     // puppet, the holder's puppet and the entity's puppet; clear when it hits nothing

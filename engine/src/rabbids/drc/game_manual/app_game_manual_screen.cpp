@@ -153,6 +153,7 @@ void APPGameManual::activeSet(bool on) {
     event("displayNotebookEvent", {"1"});
     pageAdd("start");
     pageAdd("guidpage_base");
+
     // The sections after the controls' (the first list isn't the book's)
     sectionAdd(0, lists_[kSurvivalRules]);
     sectionAdd(1, lists_[kPrepperPad]);
@@ -167,9 +168,11 @@ void APPGameManual::activeSet(bool on) {
         zoneFree(rightZone_);
         rightZone_ = c->zoneAdd(0.5f, 0.229f, 0.927f, 0.966f);
         zoneFree(summaryZone_);
+
         // 0x101CF2A0 / 0x101CF2E0 (…, 2)
         summaryZone_ = c->zoneAdd(307.0f / 1280.0f, 213.0f / 720.0f, 349.0f / 1280.0f, 299.0f / 720.0f);
     }
+
     // The menus' stick as the input reads it (action 0x110's vector in set 1)
     lastStick_ = {};
     if (c) c->menuStick(&lastStick_);

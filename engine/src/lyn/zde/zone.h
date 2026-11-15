@@ -24,6 +24,7 @@ struct Zone {
     u8 byte35 = 1;  // +0x35 (version 4 and up)
     u32 designFlags = 0;  // +0x3C m_designFlagsInit, the custom bits' start (+0x38)
     u32 configIndex = 0;  // m_configIndex, read and discarded on PC (default.cfg's ZDE_Config_*)
+
     // The shape (+0x44): a sphere's centre and radius (0x548850), or a box's corners around its
     // centre (0x548740: t_Min, t_Max relative to t_Center)
     core::Vec3 center;  // t_Center
@@ -37,14 +38,17 @@ struct Zone {
     // body sits at the object's matrix, scaled by it unless flag 1 is set; the library's test is
     // taken as inclusive.
     bool contains(const core::Mat4& objectWorld, core::Vec3 point) const;
+
     // 0x775940: a point of the zone in the world for three draws of [0, 1) (physics/zde/zone_point.cpp): a sphere's
     // by angles and a fraction of its radius, a box's between its two corners, through the object's matrix. The sound
     // kits' localizer mode 1 places a sound at one (0x6E0D70).
     core::Vec3 randomPoint(const core::Mat4& objectWorld, core::Vec3 draw) const;
     core::Vec3 randomPoint(const mth::TrMatrix& block, core::Vec3 draw) const;  // from the object's transform block
+
     // ZDE_GlobalPosGet (0x75CFA0): the shape's centre (0x75D090: t_Center for both shapes) through
     // the object's matrix (0x75CEA0's: with its scale unless flag 1 is set, as `contains`)
     core::Vec3 worldCenter(const core::Mat4& objectWorld) const;
+
     // ZDE_SizeGet (0x75D390): a sphere's radius; a box's largest extent (max − min), unscaled; 0
     // without a shape
     f32 size() const;

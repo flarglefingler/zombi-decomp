@@ -27,6 +27,7 @@ void zd_BehaviourScriptedMove::enter(bool resumed) {
     BaseEnemy_Puppet* p = puppet();
     if (p) {
         p->categorySet(stance_);  // vt+0x120
+
         // Crawling with no leg missing (0x10266E60): a leg cut off (0x102663C0), drawn with the
         // generator: the right one when its value is even, else the left
         if (p->category(4) && !p->effects().legCut()) {

@@ -29,15 +29,18 @@ public:
     f32 charWidth() const;
     f32 lineHeight() const;
     void rect(f32 x, f32 y, f32 w, f32 h, Color color);
+
     // A line of text with its top at y; UTF-8 (a byte that isn't is read as Latin-1, as the game's
     // names are), characters the atlas lacks as '?'. At most maxColumns characters; the x after it.
     f32 text(f32 x, f32 y, const std::string& s, Color color, size_t maxColumns = size_t(-1));
+
     // Encodes the batch over the texture (commandBuffer: id<MTLCommandBuffer>, texture:
     // id<MTLTexture>); nothing when it's empty
     void draw(void* commandBuffer, void* texture);
 
     // How many characters a UTF-8 string holds (as text() reads it)
     static size_t columns(const std::string& s);
+
     // The byte offset of character `column` in s (s.size() past the end)
     static size_t byteOffset(const std::string& s, size_t column);
 

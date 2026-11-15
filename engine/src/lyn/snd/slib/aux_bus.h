@@ -28,6 +28,7 @@ public:
     SceneMix::Group::AuxSend groupSend(const SceneMix& base, u32 group) const;
 
     const SceneMix::ReverbPreset& preset() const { return output_; }
+
     // The type-0 echo the last update left (disabled for another effect class)
     EchoSettings echo() const;
 
@@ -44,6 +45,7 @@ private:
     u32 priority_ = 0;
     u32 count_ = 0;
     f32 weight_ = 0;
+
     // The slot's transition (the state function +0x120): 0x5DE5A0 fades the effect in, 0x5DE6B0 blends it
     // into another of its class, and 0x5DE620 -> 0x5DE520 -> 0x5DE5A0 fades it out, swaps it for one of
     // another class (the room reverb for the project's no-effect class, or back) and fades that in

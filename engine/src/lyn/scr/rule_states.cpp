@@ -25,6 +25,7 @@ void RuleStates::reset() {
 
 void RuleStates::restart(size_t index) {
     if (index >= entries_.size()) throw std::out_of_range("SCR rule index out of range");
+
     // 0x63A560 clears active, resets the PC, and re-pauses rules with file flag 1.
     State& state = entries_[index];
     state.flags &= ~1u;

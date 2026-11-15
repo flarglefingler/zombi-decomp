@@ -9,6 +9,7 @@ namespace snd {
 namespace {
 // The scale of a 16-bit sample
 constexpr f32 kPcmScale = 1.0f / 32768.0f;
+
 // A stopping voice's gains fade by this scale at least (so a gain that is nearly zero still ends)
 constexpr f32 kStopFloor = 1e-3f;
 }  // namespace
@@ -45,6 +46,7 @@ MixerVoice::MixerVoice(std::shared_ptr<Source> source, f32 gainLeft, f32 gainRig
 void MixerVoice::applyPitch(f32 newPitch, u32 outputRate) {
     if (pitch == newPitch) return;
     pitch = newPitch;
+
     // The voice's frequency in whole Hz, like SLib's (+0x12C).
     const f64 hz = std::floor(f64(rate_) * pitch + 0.5);
     step_ = std::max(1.0, hz) / outputRate;

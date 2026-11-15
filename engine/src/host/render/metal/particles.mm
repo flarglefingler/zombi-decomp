@@ -40,6 +40,7 @@ id<MTLBuffer> Renderer::Impl::buildParticles(const Camera& cam, std::vector<vfx:
     const core::Vec3 forward = cam.forward(), right = cam.right();
     const core::Vec3 up = core::cross(right, forward);
     if (particleWorld) particleWorld->build(cam.position, right, up, forward, vertices, batches);
+
     // The run-time objects' systems after the scene's (the effects the gamecode duplicated)
     std::vector<const vfx::ParticleSystem*> runtime;
     for (const vfx::ParticleItem& item : runtimeParticles) runtime.push_back(item.system);
@@ -50,6 +51,7 @@ id<MTLBuffer> Renderer::Impl::buildParticles(const Camera& cam, std::vector<vfx:
         maxQuads = std::max(maxQuads, b.vertexCount / 4);
         const EmitterGpu* g = emitterGpuFind(b.emitter);
         if (!g) continue;
+
         // The system's item, in its object's sectors (0x4DCC80), collected by the view's traversal (0x47D820)
         if (!particleItemSeen(*b.system, g->sectors)) continue;
         for (const GpuMaterial* m : g->layers) draws.push_back({&b, m, g});
@@ -125,6 +127,7 @@ void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::v
             d.system = m.system;  // its emitter's mesh item, a child of the system's
             d.emitterIndex = u32(m.emitter - m.system->emitters.data());
             d.meshItem = m.mesh + 1;
+
             // The mesh items are children of the system's item, which the lists add with it (0x4A93C0): they are
             // collected when the system's item is, whatever their particles' own bounds
             auto seen = itemSeen.find(m.system);

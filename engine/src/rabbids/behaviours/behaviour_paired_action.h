@@ -25,6 +25,7 @@ class Entity;
 class zd_BehaviourPairedAction : public zd_Behaviour {
 public:
     i32 id() const override { return 0x3D; }
+
     // 0x100A3360(generic, partner, update, reference, align, frame, done)
     void configure(i32 generic, const Entity* partner, u32 update, i32 reference, i32 align, bool done,
                    const core::Mat4& fixedFrame = {}, f32 verticalScale = 1.0f);
@@ -41,6 +42,7 @@ protected:
     // generic action has (0x1025BEA0); played, done with +0xA0; the steering's root motion scale
     // (+0x220) set to +0xA4, (1, 1, 1), its per-frame default. Aborted: 3.
     i32 pairedUpdate(bool abort, bool player, void (*hook)(void*));
+
     // vt+0x38 (the zombie's 0x10091530, the player's 0x100F66D0, the same through its own puppet):
     // the reference bone's transform in the generic action's kit action (0x100D14C0 on the
     // puppet's map with its category, whose pick among variations steps the random numbers) at
@@ -48,6 +50,7 @@ protected:
     // 0x02DF9E11, 0x75D8AE87 or 0x9D9EEAFF by +0x58 (0x10273050); false without a puppet, a map or
     // the action
     bool reference(core::Mat4& out) const;
+
     // vt+0x34 (0x1025EC20): from two updates after the start, while both actors still ask for their
     // generic actions, the frame +0x10 this side's reference is to reach, by +0x5C (signal list 8000
     // on either puppet turns both sides' modes to 0, off); both actors' object matrices made upright
@@ -57,6 +60,7 @@ protected:
     // ground under the puppet (signal list 8001) or, without signal list 8002 on either, by the
     // slope between the two. False when it has nothing to aim at.
     bool align();
+
     // The placement hooks' common part (0x10091EB0 / 0x101061E0 up to the new matrix): the object's
     // matrix; when the alignment has a frame and the reference is there, moved so that its
     // reference (the reference × the matrix) turns toward the frame by 8·dt (0x102FEFB0) and moves

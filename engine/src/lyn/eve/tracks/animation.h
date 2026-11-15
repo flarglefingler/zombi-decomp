@@ -40,6 +40,7 @@ private:
     u32 previousKey_ = 0;
     std::shared_ptr<const anim::TrackList> previousList_;
     f32 time_ = 0;
+
     // The magic box (joint 0) of the last pose, which the exe keeps in the skeleton's local 0 between
     // frames, and the animation player's time (0x841F30's local_8 +0x14): the root motion's base
     core::Mat4 magicBox_;

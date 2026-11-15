@@ -31,13 +31,17 @@ public:
     void absorb(Island& other);                // 0x8FBEE0: its bodies, pairs and joints appended
     void activateBodies();                     // 0x8FB6D0: each body awake, the island too
     void deactivateBodies();                   // 0x8FBC70: each body asleep, the island too
+
     // 0x8FBA40: the bodies whose label isn't this island moved to theirs (each removal moving the
     // last body and its label into the gap), then the pairs and joints whose body A left
     void redistribute(std::vector<Island*>& labels);
+
     // 0x8FC350: every body's still timer; when all are ready, each is put to sleep and the island too
     void trySleep(f32 h, f32 duration, f32 linear, f32 angular);
+
     // 0x8FB7E0: the sleep test (with deactivation on), then, awake, each body's integration and box
     void finish(f32 h, bool deactivation, f32 duration, f32 linear, f32 angular);
+
     // 0x8FB880: an island without rows: gravity and damping into its bodies' velocities, as the
     // solver's 0x90D210 does, in scalar form
     void integrateVelocities(f32 h, Vec3 gravity);

@@ -18,6 +18,7 @@ u64 queryFlags(const Shape& shape);
 // table at 0xDA7838: bit c when the cell (min(g, c), max(g, c)) is 1; 0x6451C0 reads them;
 // docs/formats/motion.md 3). Groups past 19: none.
 u64 groupRules(u32 group);
+
 // A shape's rules: the group's with m_flags 0x8 (0x7A82A0 at the load, 0x7A7BE0), else the file's
 u64 collisionRules(const Shape& shape);
 

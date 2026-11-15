@@ -12,10 +12,12 @@ namespace k3d {
 
 // 1692 (0x7DA590): the instance's draw mask (vi +0x18); 0 for a handle that isn't a visual modifier
 u32 VIS_DrawMaskGet(zd_MDF* visual);
+
 // 1693 (0x7DA740 -> 0x4C2E50): the instance's draw mask (vi +0x18) |= set, &= ~clear
 void VIS_DrawMaskSet(zd_MDF* visual, i64 set, i64 clear);
 void VIS_InstanceColorSet(zd_MDF* visual, u32 rgba);
 void VIS_InstanceExtraSet(zd_MDF* visual, f32 x, f32 y, f32 z);
+
 // 1758 (0x7DB960): the .mat its parts' materials come from: the .vii's own (vi +0x94), else its
 // visual's (+0x98's +0x14); null without one
 zd_MAT* VIS_MaterialGet(zd_MDF* visual);

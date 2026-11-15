@@ -22,6 +22,7 @@ public:
     f32 goForward(f32 dt, u32 flags) override;            // 0x77F220
     f32 goForwardRatio(f32 dRatio, u32 flags) override;   // 0x77F430
     u16 generateEdgeTree() override;                      // 0x77E810
+
     // 0x77DCC0 with the weight visitor (0x7800F0): each child gets the node's share × its weight
     // over the total weight (0 when the total isn't positive)
     void weightsVisit() override;
@@ -38,6 +39,7 @@ private:
     f32 timedWeight();         // 0x77F1A0
     f32 goForwardInStep(f32 dt, u32 flags);  // 0x77F850 (mode 0)
     void magicBoxCombine();                  // 0x77DE00
+
     // 0x77E9D0: the live children [first, first + count) split in halves, `share` the part of the
     // whole the range weighs.
     u16 generate(u32 first, u32 count, const std::vector<u32>& live, f32 share);

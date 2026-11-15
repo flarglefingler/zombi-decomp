@@ -18,6 +18,7 @@ int locateEnds(const NavMeshManager& meshes, const PathRequest& req, PathResult*
     result->corridor.clear();
     start->posLocal = req.start.pos;
     start->tri = req.start.hint;
+
     // the start whatever its triangle's area type and mask (+0xA1, set by the constructor)
     PathEndpoint from = req.start;
     if (req.startAnyArea) from.patchType = from.areaType = 0xFF;
@@ -73,6 +74,7 @@ bool Pathfinder::extract(const PathResult& result, std::vector<PathPoint>* point
         points->clear();
         return false;
     }
+
     // a moving mesh's points carry its actor and kind
     for (PathPoint& p : *points) {
         if (u16(p.tri) == 0xFFFF || (p.tri >> 16) == 0xFFFF) continue;

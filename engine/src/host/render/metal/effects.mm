@@ -176,6 +176,7 @@ void Renderer::Impl::setLensFlares(const k3d::Scene& scene, k3d::Assets& assets)
 // visible. The flares' pass reads the results later in the frame (0xC13C60 -> 0x5A96B0).
 void Renderer::Impl::encodeLensFlareQueries(id<MTLCommandBuffer> cb, const FrameUniforms& fu) {
     if (flares.empty()) return;
+
     // A flare is an item of its object's sectors while its render instance is registered (0x63F550):
     // one the view doesn't collect isn't queried, eased or drawn, and keeps its visibility (+0x84)
     // until it's collected again. The collection tests the instance's bounding volume (0x47D820 ->
@@ -270,6 +271,7 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
     d.colorAttachments[0].storeAction = MTLStoreActionStore;
     d.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0);
     id<MTLRenderCommandEncoder> e = beginPass(cb, d, "lens flares");
+
     // (every set of the pass's pipeline, vertex slot 3, sampler 0 and textures goes through the encoder's
     // state cache: a flare's sprite or dirt texture that the last element bound isn't bound again)
     EncoderState& state = EncoderState::of(e);
@@ -312,6 +314,7 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
                 angle += a;
             }
             const f32 edge = inFront ? std::clamp(el.edgeFade * (1 - dist * 1.4142135f), 0.0f, 1.0f) : 0.0f;
+
             // The original skips elements whose alpha (with the visibility) is under 1/255;
             // the visibility is applied on the GPU here.
             const f32 a = alpha * edge;
@@ -321,6 +324,7 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
             u.centerHalf[2] = size * aspect * 0.5f, u.centerHalf[3] = size * 0.5f;
             u.rotation[0] = std::cos(angle), u.rotation[1] = std::sin(angle), u.rotation[2] = flip ? 1.0f : 0.0f;
             u.rotation[3] = screenAspect;
+
             // 0.25 because the lens buffer is merged in packed RGB10A2 units like the bloom
             const f32 k = el.intensity * 0.25f / 255.0f;
             u.color[0] = f32(el.color & 0xFF) * k;
@@ -366,6 +370,7 @@ bool Renderer::Impl::encodeRefraction(id<MTLCommandBuffer> cb, const FrameUnifor
             if (visible(frustum, d)) items.push_back(&d);
     const bool particles = !particleDraws.empty() && !debug.noParticles;
     if (items.empty() && !particles) return false;
+
     // The post chain reads the G-buffer's depth (GBufferZRead), which these writes don't reach
     if (postDepth == depthRT) {
         id<MTLBlitCommandEncoder> be = beginBlit(cb, "refraction: opaque depth copy");
@@ -385,6 +390,7 @@ bool Renderer::Impl::encodeRefraction(id<MTLCommandBuffer> cb, const FrameUnifor
     [enc setDepthStencilState:depthLessEqualWrite];
     [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
     [enc setFragmentSamplerState:sampler atIndex:0];
+
     // VS_UVConst (0x4D4020, the UV clock), VS_RefElement (0x4F4FD0, once a frame), PS_RefElement
     auto bind = [&](const RefractionMaterial& m, const f32 model[16], bool vertexColours) {
         RefractionUniforms u{};

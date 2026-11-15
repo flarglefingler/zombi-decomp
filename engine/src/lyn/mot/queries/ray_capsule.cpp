@@ -66,6 +66,7 @@ bool ShapeCapsule::castRay(const QueryRecord& q, ShapeHits& hits) const {
     const bool topFirst = 0.0f > d.y;
     capHit(*this, r, hits, topFirst, offset);
     if (hits.size() == need) return true;
+
     // the cylinder: p = (0, h, 0) to q = (0, −h, 0), the segment from o along d·L
     const f32 L = r.length;
     const f32 my = o.y - h;

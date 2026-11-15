@@ -14,6 +14,7 @@ namespace rabbids {
 class zd_BehaviourHitReactionRagdoll final : public zd_BehaviourHitReaction {
 public:
     i32 id() const override { return 9; }
+
     // 0x10262730(paf, b): +0x7C the paf's kill bit, +0x7D / +0x7E = 0, the paf copied, +0x88 = b,
     // +0x8B, +0x7D, +0x89 cleared
     void initRagdoll(const zd_Paf& paf, bool b) {
@@ -25,8 +26,10 @@ public:
         b8B_ = false;
         armourHit_ = false;
     }
+
     // 0x10261440
     void enter(bool resumed) override;
+
     // 0x10261ED0: both timers counted down; done once the enemy puppet's ragdoll rests (vt+0xB4(0))
     // with the first out, or the second out; 3 when aborted
     i32 update(f32 dt, bool abort) override;

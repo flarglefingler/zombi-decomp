@@ -65,6 +65,7 @@ public:
         } else {
             disagree_ = 0;
         }
+
         // 2) a free cursor whose pointer doesn't follow the mouse
         const bool moved =
             std::fabs(s.pointerX - last_.pointerX) > 1e-6f || std::fabs(s.pointerY - last_.pointerY) > 1e-6f;
@@ -73,6 +74,7 @@ public:
         } else if (moved || s.captured) {
             frozen_ = 0;
         }
+
         // 3) a button down for a long time with no event
         if (s.buttons != 0 && s.seconds - lastButtonEvent_ > 30.0) {
             if (!buttonStuck_) stuck(s, "a button has been down for 30 s without an event");
@@ -80,6 +82,7 @@ public:
         } else if (s.buttons == 0) {
             buttonStuck_ = false;
         }
+
         // 4) a button down in a window without focus
         if (s.buttons != 0 && !s.focus) {
             if (!unfocusedDown_)

@@ -5,6 +5,7 @@
 
 namespace rabbids {
 class ScannerPickable;
+
 // AI_MineTrap (0x10167CE0, hash 0x2B9BD7AF): a placed mine or an unarmed pickup, using the
 // same AI_Trap machine. docs/gameplay/throwables.md, Mines.
 class AI_MineTrap final : public AI_Trap {

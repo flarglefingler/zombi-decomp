@@ -11,6 +11,7 @@ namespace rabbids {
 class zd_BehaviourAimEnd final : public zd_Behaviour {
 public:
     i32 id() const override { return 0x33; }
+
     // 0x1000E9D0
     i32 update(f32, bool) override { return kDone; }
 };

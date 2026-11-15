@@ -27,6 +27,7 @@ public:
     };
 
     explicit EnumTextileSetManager(const reflx::View& values);
+
     // vt+0x14 (0x102C8520): the characters manager's +0xE8
     void zd_Init() override;
 

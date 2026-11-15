@@ -300,6 +300,7 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
         if (iter == p.maxIterations - 1) curTri = nullptr;
         if (!curTri || p.maxIterations <= iter) break;
     }
+
     // The end (LAB_006B948E)
     if (!curTri && lastTri) {
         const auto& tri = *lastTri;

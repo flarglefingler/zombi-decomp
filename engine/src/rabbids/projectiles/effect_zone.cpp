@@ -13,6 +13,7 @@ Effect_Zone::Effect_Zone(const reflx::View& values, const char* className)
     damageByDistance_ = curveGet(t.key("m_Zone_DamageByDistance"));
     damageByDistancePC_ = curveGet(t.key("m_Zone_DamageByDistancePC"));
     damageByDistanceTurret_ = curveGet(t.key("m_Zone_DamageByDistanceTurret"));
+
     // vt+0xC (0x1003D6E0 -> 0x1003D6F0): the machine. [I] Where the engine calls vt+0xC isn't
     // traced: here, at the instance's creation (as Projectile_Base's). The thunks reach the
     // states' vtable slots

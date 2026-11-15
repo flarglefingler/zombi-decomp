@@ -56,6 +56,7 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
                     const u32 value = r.readU32();
                     if (i < 8) {
                         in.pan.channelFlags[i] = value;
+
                         // 0x5FB740 accumulates these per-channel bits in the insert flag.
                         in.flags |= value & 0xB0000u;
                     }
@@ -149,11 +150,13 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
                     r.skip(4 + 0x200);
                     in.flags &= 0xF9FFFFFFu;
                 }
+
                 // Version 0x1001 converted older per-channel targets into mu_InsertFlag bits (and
                 // a per-channel pitch into a per-channel volume); every shipped user insert is
                 // 0x1005, so that branch isn't reproduced.
                 if (version >= 0x1003) {
                     in.insertFlag = r.readU32();  // mu_InsertFlag
+
                     // Distance (0x33) always clamps; otherwise clamping is the default when no
                     // out-of-range behaviour is set.
                     if ((in.flags & 0xFF) == 0x33)
@@ -316,6 +319,7 @@ SoundSet parseSet(const res::Resource& resource) {
                 throw core::LoadError(core::format("unknown set tag %u at %#zx", tag, r.pos() - 2));
         }
     }
+
     // Files come from the reference table, not the tag stream (0x5E9560): every reference
     // the loader resolves whose role (its SLib type) isn't 3 is the next file slot.
     for (const res::Ref& ref : resource.refs()) {
@@ -351,6 +355,7 @@ void inheritSet(SoundSet& c, const SoundSet& p) {
     for (const Insert& in : p.inserts) {
         if (!c.insert(in.type)) c.inserts.push_back(in);
     }
+
     // The aux sends (+0xD4..+0xE0): a slot without the child's own send takes the parent's copy
     // unless tag 21 removed it, which leaves none (0x5E9040: 0x5E1130 / 0x5E1050)
     for (size_t slot = 0; slot < c.auxSends.size(); slot++) {

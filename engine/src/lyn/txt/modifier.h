@@ -18,6 +18,7 @@ class Modifier final : public obj::Modifier {
 public:
     Modifier(std::vector<u32> files, u32 fileKey, u32 objectKey)
         : obj::Modifier(kComponent, fileKey, objectKey), files_(std::move(files)) {}
+
     // Reads the .txt: after the modifier header, its text files are its references with flag
     // 0x10000001, in the order of their place in the data [I: the loader isn't traced]. Throws
     // core::LoadError.

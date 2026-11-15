@@ -81,6 +81,7 @@ void MainMenu::mapLauncherUpdate() {
             zd_MenuSound(2);
             if (selection_ < 0 || selection_ >= count) return;
             const Universe::MapLauncherEntry& entry = entries()[size_t(selection_)];
+
             // The name holds "M0" or "M1" (every shipped entry does) -> a single-player start; else the
             // versus flag (GF+0x84 bit 6) would be set. 0x101AFEE0(&{wogKey}, 0, versus, !versus): the state
             // to load (+0xA8), no map (+0xAC), the flag, and +0xB4 = the developer's list

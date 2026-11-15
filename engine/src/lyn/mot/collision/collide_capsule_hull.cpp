@@ -67,6 +67,7 @@ u32 collideCapsuleHull(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const Frame fc = masked(pair.frameA), fh = masked(pair.frameB);  // 0x92F1A0
     const V4 r = V4::splat(capsule.radius);
     const V4 h = V4::splat(capsule.halfLength);
+
     // 0x92E840: the capsule's core segment ((0, −1, 0) and (0, 1, 0) times the half length, 0xCB2270
     // and 0xD25160), the GJK distance to the hull; none beyond the radius
     const V4 seg[2] = {fc.apply(V4{0.0f, -1.0f, 0.0f, 0.0f} * h), fc.apply(V4{0.0f, 1.0f, 0.0f, 0.0f} * h)};
@@ -80,6 +81,7 @@ u32 collideCapsuleHull(const CollisionPair& pair, Contact* out, u32 /*max*/) {
         if (axis.type == 2) return segmentEdgeContact(out, fh, poly, seg, r, u32(axis.a), true);
         return 0;
     }
+
     // 0x92E9CA: apart: the normal from the segment's point to the hull's, the hull's face facing it
     const V4 d = g.onA - g.onB;
     const V4 n = (kOne / sqrt4(dot4(d, d))) * d;
@@ -111,6 +113,7 @@ u32 collideCapsuleHull(const CollisionPair& pair, Contact* out, u32 /*max*/) {
             return made;
         }
     }
+
     // 0x92ED8C: one contact from the closest points
     Contact& c = out[0];
     c.normal = n.xyz();

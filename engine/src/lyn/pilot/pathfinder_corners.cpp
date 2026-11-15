@@ -65,6 +65,7 @@ void Pathfinder::portals(const PathResult& result, u32 first, u32 last, const Ve
     const std::vector<CorridorEntry>& c = result.corridor;
     out->push_back(make(c[first].tri, c[first].tri, start, start));
     out->back().pointIndex = i32(points.size()) - 1;
+
     // which side of a link a triangle is (0x418640: 0 side 0, 1 side 1, −1 neither)
     auto sideOf = [](const NavLink& l, u32 tri) { return l.side[0].tri == tri ? 0 : (l.side[1].tri == tri ? 1 : -1); };
     for (u32 i = first; i < last; i++) {
@@ -137,6 +138,7 @@ void Pathfinder::funnel(const Vec4& startWorld, const Vec4& startLocal, const Ve
             i = aIdx;
             continue;
         }
+
         // the a side, with this portal's a
         const Vec4 da = A - apex;
         const int ra = dot(da, da) <= kSame ? 0 : side(p[apexIdx].normal, apex, A, B, p[i].a);
@@ -159,6 +161,7 @@ void Pathfinder::funnel(const Vec4& startWorld, const Vec4& startLocal, const Ve
             continue;
         }
     }
+
     // the end, unless the last point is it (within 1e-6, in the same triangle)
     const u32 tri = result.corridor[last].tri;
     PathPoint& lp = points->back();
@@ -225,12 +228,14 @@ void Pathfinder::linkPoints(std::vector<Portal>* portals, std::vector<PathPoint>
         };
         const Vec4 from = worldOf((*points)[size_t(previous)]);
         const Vec4 to = worldOf((*points)[size_t(previous) + 1]);
+
         // the normal of the portal's triangle (the identity frame leaves it)
         const NavMesh* tm = meshes_.meshOf(p.tri);
         const Vec4 n = tm ? (tm->isMoving() ? tm->directionToWorld(tm->normal(u16(p.tri))) : tm->normal(u16(p.tri)))
                           : Vec4{0, 0, 1, 0};
         const Vec4 d = to - from;
         const Vec4 side = normalizeNewton(cross(n, d));
+
         // 0x4077A0: where the portal's segment meets that plane
         f32 t = 0.0f;
         const f32 num = dot(from - p.a, side), den = dot(p.b - p.a, side);
@@ -301,11 +306,13 @@ bool Pathfinder::corners(const PathResult& result, f32* length, std::vector<Path
             linkExit(result, i, points);
         }
         i++;
+
         // 0x405460: the next run starts at the last point through its mesh frame.
         startLocal = points->back().pos;
         const NavMesh* mesh = meshes_.meshOf(points->back().tri);
         startWorld = mesh ? mesh->toWorld(startLocal) : startLocal;
     }
+
     // 0x4181D0: the length, segment by segment
     f32 sum = 0;
     for (size_t k = 0; k + 1 < points->size(); k++) {

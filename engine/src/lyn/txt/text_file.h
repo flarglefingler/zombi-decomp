@@ -23,11 +23,13 @@ struct TextFile {
         u32 rank = 0;        // +0x20 mu_Rank (equal to the entry's place in the shipped files)
         u32 attribute = 0;   // +0x28 mu_Attribute
         u32 lineKey = 0;     // +0 mat_TextEntries[0].h_Key: the .oli
+
         // +0..+0xC mat_TextEntries[0..3].h_Key: the entry's lines (0x709550 takes them up to the first
         // empty one), [0] its lineKey
         std::array<u32, 4> lines{};
         u16 user0 = 0;       // +0x3C mu16_User0 (1: a message, shown without a button)
         u16 user1 = 0;       // +0x3E mu16_User1
+
         // +0x1C (mu_VariantsCount +0x30): mat_VariantsItems' u_RefId, the ids of the entries its
         // sub-entries are (0x6E2950 reads them as entries: [I] the ids' resolution isn't traced)
         std::vector<u32> variants;
@@ -65,6 +67,7 @@ struct Line {
     std::vector<Attribute> attributes;
     std::vector<Language> languages;
 };
+
 // Throws core::LoadError.
 Line parseLine(const res::Resource& resource);
 

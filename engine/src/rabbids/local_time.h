@@ -10,6 +10,7 @@ namespace rabbids {
 
 // tm_sec of the local time now, or the second the tools set
 i32 zd_LocalSecond();
+
 // The tools' second (-1: the clock's)
 void zd_LocalSecondSet(i32 second);
 

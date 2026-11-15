@@ -49,6 +49,7 @@ void GameObject::apply(f32 dt) {
 
 GameObject* GameObject::duplicate(const core::Mat4* transform) {
     GameObject* o = world_.add(std::make_unique<GameObject>(world_, key_, true));
+
     // 0x633320 copies the model's +0x18 (the pause bits 0x300000 and the 0xC000 bits among them) and
     // sets the copy's control flag 0x4000000 before its initialisation (0x632250), which then leaves
     // those bits as copied instead of setting them from the world's pauses (add() did)
@@ -65,16 +66,19 @@ GameObject* GameObject::duplicate(const core::Mat4* transform) {
     o->dynamicState = dynamicState;
     o->sectoMask = sectoMask;
     o->sectoExceptions = sectoExceptions;
+
     // The initialisation (0x632250) starts it in sector 0 (+0x3C zeroed, +0x4C = 1: 0x6323DD,
     // 0x632400) until the flush places it; a table's shape objects made before then (its outfit,
     // tbl::Modifier::objectCopy) take that
     o->sectors = k3d::SectorList{};
     o->control = control;
+
     // The copy's initialisation (0x632560 -> 0x632250) ends its control flags' set-up with
     // 0x632D10: its rendered bit (0x40) from its own render bit (0x20), whatever the model's said
     o->zd_RenderedUpdate();
     for (const auto& m : modifiers_) o->modifierAdd(m->copy());
     for (const auto& m : o->modifiers_) m->enterWorld();
+
     // OBJ_Duplicate (0x6CE3F0): the copy (0x633320, which leaves +0x18's 0x100 and 0x200 clear:
     // no table link), then the initialisation of the objects made since (0x632560 -> 0x632250),
     // which queues every change flag but 0x80 for the flush (+0x6C) before its modifiers' init
@@ -96,8 +100,10 @@ void GameObject::zd_MatrixSetM44(const core::Mat4* m) {
 void GameObject::zd_HierarchyMatrixSet(const core::Mat4& world) {
     core::nanTraceCheck("GameObject matrix", world.m, 16);
     matrix = world;
+
     // 0x62F880 -> 0x62F3F0(0): pending flag 2, the object queued for the flush (0x60CEB0).
     if (inWorld_) world_.changed(*this, 2);
+
     // 0x62F880's last argument (vt+0x40 0x710F00, zd_OBJ_SetPosition and 0x62FA40 pass 1) ->
     // 0x62F250(1): each child's block out of date (+0x18 | 0x8000000) and its matrix change
     // queued (0x62F3F0(0)), down the hierarchy. The flush's reads bring it up to date from its
@@ -261,6 +267,7 @@ void GameObject::zd_ControlRenderSet(bool render) {
 void GameObject::zd_RenderedUpdate() {
     // 0x632D10
     bool rendered = (control & kControlRender) != 0;
+
     // +0x60 follows containing GRP modifiers, not transform fathers.
     for (const Modifier* g = group; g && rendered; g = g->owner()->group)
         rendered = g->rendered() && (g->owner()->control & kControlRendered);
@@ -273,6 +280,7 @@ void GameObject::zd_RenderedUpdate() {
     const u32 before = control;
     control = rendered ? (control | kControlRendered) : (control & ~kControlRendered);
     if ((before & kControlRendered) == (control & kControlRendered)) return;
+
     // 0x630B40: 0x63DB30(1), then vt+0xA0 on each modifier with its render flag (+0xC & 8)
     stateChange(1);
     for (const auto& m : modifiers_)
@@ -291,6 +299,7 @@ void GameObject::zd_AppliedUpdate() {
     bool applies = (control & kControlApply) != 0;
     for (const Modifier* g = group; g && applies; g = g->owner()->group)
         applies = g->applied() && (g->owner()->control & kControlApplied);
+
     // 0x632BA0: shape copies also follow their table owner's effective apply bit and,
     // when that owner is itself linked, its skeleton's apply flag.
     for (const GameObject* o = this; o && (o->flags & kFlagTableShape) && applies;) {
@@ -317,11 +326,13 @@ void GameObject::stateChange(u32 changes) {
         // containing GRP (+0x60) or a table's owner that doesn't show them (below).
         // [I] The show-all bit is taken as clear; the world's (+0x54) hide flag isn't mirrored.
         bool lights = (control & kControlRender) != 0, visuals = lights;
+
         // 0x63DB30: the containing GRP's owner supplies the lights/visuals gates.
         if (group && group->owner()) {
             if (!group->rendered() || !(group->owner()->flags & kFlagLights)) lights = false;
             if (!group->rendered() || !(group->owner()->flags & kFlagVisuals)) visuals = false;
         }
+
         // A table's shape object (+0x18 & 0x200): its owner's (+0x58[0]) lights and visuals bits,
         // and its link's skeleton modifier (+0x58[1]) rendered (+0xC & 8)
         if ((flags & kFlagTableShape) && zd_tableLink && zd_tableLink->owner) {
@@ -411,6 +422,7 @@ void GameObject::zd_ControlSet(u32 set, u32 clear) {
     // 0x6CD790
     control = (control & ~clear) | set;
     zd_AppliedUpdate();
+
     // 0x632D10
     zd_RenderedUpdate();
 }
@@ -471,6 +483,7 @@ void GameObject::zd_Reinit() {
     // transform, 0x62F470, and the father's initialisation) isn't mirrored here
     sectors = k3d::SectorList{};
     world_.changed(*this, kInitChanges);
+
     // vt+0x1C of each modifier, then vt+0xCC (0x6E9680): the first init of a new one, the world's
     // reinit pair for an AI or event modifier initialised before (the start screen's idle movie
     // starts its cinematic over each time, 0x101A7800)

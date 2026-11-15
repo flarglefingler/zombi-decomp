@@ -13,6 +13,7 @@ namespace {
 // interface's vt+0x18 when it isn't: [I] the engine's model object by its key here, docs/
 // deviations.md T9)
 constexpr u32 kCartridge = 0x5AD069FC;  // W02_Cartridge_DBS.obj
+
 // The shells' bones (W02_DBS.skn) and the turn about the bone's Z its link's offset takes out:
 // +0x36C B_W02_DBS_CartridgeLeft, +0x370 _CartridgeLeFfx, +0x378 _CartridgeRight, +0x37C
 // _CartridgeRightfx

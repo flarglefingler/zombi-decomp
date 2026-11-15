@@ -38,6 +38,7 @@ void HumanPuppetFPS::lowerBodyUpdate() {
         }
     }
     if (!show && !hide) return;
+
     // vt+0x94(0) is this puppet; its object's Shape_Manager (0x100717C0)
     Shape_Manager* shapes = instanceOf<Shape_Manager>(object);
     if (!shapes) return;

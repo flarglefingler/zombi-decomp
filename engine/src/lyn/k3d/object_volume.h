@@ -58,6 +58,7 @@ WorldBox worldBox(const ObjectVolume& v, const core::Mat4& m);
 // its half-size), spheric ones a sphere, types 2 and 8 an infinite volume (0x50A3D0). The other
 // types aren't drawn.
 struct LensFlare;
+
 // A lens flare's volume (component class 83, vt+0x4C 0x76D370: the modifier's render instance's +0x60, the
 // box 0x8342A0 fills from the file's two vec3, object space)
 ObjectVolume lensFlareVolume(const LensFlare& flare);

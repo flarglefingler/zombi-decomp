@@ -116,6 +116,7 @@ bool PlayerSession::levelSwap(u32 state) {
     const auto begun = Clock::now();
     auto mark = [&]() { return std::chrono::duration<double, std::milli>(Clock::now() - begun).count(); };
     const big::Library& library = objects_.library();
+
     // The new state's worlds: its slot 0, which the load creates (0x611920), and every slot's, which
     // the commit keeps (0x613670); [I] the kit groups left out as the boot's load leaves them (the
     // tools' kits, docs/deviations.md T10)
@@ -126,6 +127,7 @@ bool PlayerSession::levelSwap(u32 state) {
         return false;
     }
     std::unordered_set<u32> keep(named.begin(), named.end());
+
     // MAP_kit is a fixed set of worlds outside the area's streamed slot-0
     // list. _kit_outgame happens to name _kit_fixe directly; entering M00
     // must retain its already live managers when that menu world goes away.
@@ -164,6 +166,7 @@ bool PlayerSession::levelSwap(u32 state) {
         if (obj::GameObject* viewport = objects_.kitObject(library.keyByName("Mng_Viewport.obj")))
             for (const auto& modifier : viewport->modifiers())
                 if (ai::Model* model = modifier->model()) model->zd_Reset();
+
     // The unload (0x610FD0): the dropped worlds' objects and own modifiers, their navigation meshes and
     // MOTION's level statics
     const size_t copies = objects_.copiesDropped();
@@ -186,6 +189,7 @@ bool PlayerSession::levelSwap(u32 state) {
         }
     }
     std::erase_if(levelBodies_, [&](const k3d::SceneAiObject& b) { return dropped.count(b.worldKey) != 0; });
+
     // The engine's world's assets follow the level state: what the new state's objects ask for in this
     // commit is the new generation's, and what no object holds and nothing asked for goes at its end
     objects_.assets().beginGeneration();
@@ -206,6 +210,7 @@ bool PlayerSession::levelSwap(u32 state) {
     preparedLevel_.reset();
     const double collisionMs = mark();
     objects_.levelSet(objects_.collision() ? collision.get() : nullptr, &scene->sectors, &scene->placedObjects);
+
     // [I] The loader's table as the commit leaves it: the new state's objects (the exe's loading
     // thread made them before the commit, which drops the old worlds' then: both are found meanwhile)
     objects_.loadedObjectsSet(wor::loadedObjects(library, state));
@@ -214,6 +219,7 @@ bool PlayerSession::levelSwap(u32 state) {
     levelZones_ = &scene->zoneObjects;
     levelEvents_ = &scene->autoEventObjects;
     levelPlaced_ = &scene->placedObjects;
+
     // The session's kit (_kit_interne's managers) exists in the exe from the boot, before any level
     // object initialises: an entity's init (0x1025CAA0) queues its spawn with the entity manager and
     // without one never enters the world (a door then neither lists, updates nor offers its prompt).
@@ -226,8 +232,10 @@ bool PlayerSession::levelSwap(u32 state) {
         kitLoad(sessionKitsAsked_);
     }
     if (!kitLoaded_) outgameCommitted_ = true;
+
     // The zombie kit this state names, and the previous one's let go (the front end's state names none)
     if (kitLoaded_) zombieKitsLoad(state);
+
     // The kit's prefab groups (the Safe House chest: wor::kitGroups) come in with the kit, here when
     // it did: their objects and MOTION as a new world's (kitLoad took the gamecode ones in already)
     if (!kitGroupsBefore && kitLoaded_)
@@ -244,6 +252,7 @@ bool PlayerSession::levelSwap(u32 state) {
         }
     }
     const double navMs = mark();
+
     // The new objects added first, then initialised by the walk (wor::Objects::levelLoadBegin: the
     // load step 0x60EF60's adds, then 0x601CF0); the MOTION's statics made and its props listed
     // before (setLevelMotion), then every object taken in at its turn of the scene's order (levelTakes)
@@ -321,6 +330,7 @@ PlayerSession::levelTakes(const std::vector<k3d::SceneAiObject>& placed, const s
     mark(zones, LevelTake::Zone);
     mark(events, LevelTake::Components);
     mark(&props, LevelTake::Prop);
+
     // 0x60D560 adds every world object. In the host's selective walk (T22),
     // GRP installs its members; ANI drives placed skeleton/table figures.
     // Both need initialization even with their apply/render bits initially off.
@@ -335,6 +345,7 @@ PlayerSession::levelTakes(const std::vector<k3d::SceneAiObject>& placed, const s
         out.push_back({o, it->second});
     };
     for (const k3d::SceneAiObject& o : placed) take(o);
+
     // ([I] a prop the scene didn't place, from its MOTION object's transform, after the placed ones)
     for (const k3d::SceneAiObject& o : props) take(o);
     return out;

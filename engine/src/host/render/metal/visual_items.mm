@@ -84,6 +84,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         auto mesh = vi.visualKey ? assets->mesh(vi.visualKey) : nullptr;
         logSlow("mesh", vi.visualKey, meshStart);
         if (!mesh) continue;
+
         // Helper geometry (no material list at all) isn't drawn, as the scene's (k3d/scene.cpp).
         // [I] A .lod's other levels aren't picked: the first is drawn (every first-person part's
         // set has one level).
@@ -105,6 +106,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         du.features2[0] = rm.hasColor ? 1 : 0;  // USE_RLI1
         for (int c = 0; c < 4; ++c) du.instanceColor[c] = f32((it.instanceColor >> (8 * c)) & 0xFF) / 255.0f;
         std::copy(it.extra, it.extra + 3, du.extraParam);
+
         // The culling volume: the visual instance's (+0x60, which the visual modifier's vt+0x4C
         // returns, 0x7DDE10) through the item's own matrix (vi +0x20), not the skinned draw's. A
         // sector's items are kept when that box is inside the volume the sector was seen through
@@ -121,6 +123,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         // front of the camera.
         const core::Mat4& cullMatrix = visual;
         const k3d::RenderMesh::Volume& vol = it.volume;
+
         // ([I] A mesh without a stored volume, none of the first-person parts, takes its vertices'
         // bounds.)
         const bool stored =
@@ -129,6 +132,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         const core::Vec3 lo = !stored ? rm.boundsMin : vol.sphere ? vol.center - r3 : vol.center - vol.half;
         const core::Vec3 hi = !stored ? rm.boundsMax : vol.sphere ? vol.center + r3 : vol.center + vol.half;
         const core::Vec3 center = cullMatrix.transformPoint((lo + hi) * 0.5f);
+
         // The item's view distance (+0x64, 0x4D1D70): its volume's radius and its matrix's scale
         // ([I] a mesh without a stored volume takes the box around its vertices)
         k3d::RenderMesh::Volume boundsVolume;
@@ -140,6 +144,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
             const core::Vec3 corner{(c & 1) ? hi.x : lo.x, (c & 2) ? hi.y : lo.y, (c & 4) ? hi.z : lo.z};
             radius = std::max(radius, core::length(cullMatrix.transformPoint(corner) - center));
         }
+
         // 0x5297C0, the render instance made: a visual instance that isn't dynamic (+0x70 < 3) with
         // a lightmap (+0xC0, from its world's .lml) is lightmapped (0x5AE120's lightmap type and
         // flag, then 0x529FF0's +0x58 bit 2), whether a skeleton bound it or not (the skin's vt+0x40
@@ -154,6 +159,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 if (lms.lightmap) precompGroup = vi.lightmapGroup;
             }
         const id<MTLTexture> lightmap = lms.lightmap;
+
         // 0x529FF0 -> 0x4D04E0: a dynamic, unlightmapped instance has USE_SH on either a hit
         // or a miss. 0x5AE200 zeros the block at creation; 0x4D0570 changes it only on a hit.
         // Its +0x44 frame stamp and +0xC flag 0x80000 skip a second successful lookup in the
@@ -175,6 +181,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 k3d::sampleProbeClouds(probeClouds, p, du.sh, &precompGroup);
             }
         }
+
         // The depth range (draw mask 0x100, 0x4D3E70 / 0x497E30): +0xBC = 1 - min(0.05 x f, 0.999),
         // f the .vii's +0xAC, or the camera's +0x120 when that's 0; the draw sets it as the
         // viewport's MaxZ (0x5A5B80 / 0x5A5EC0 / 0x5A6200 -> 0x5A24D0, SetViewport)
@@ -204,6 +211,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         const u8 maskCull = (it.drawMask & 0x4) ? ((std::popcount(vi.instanceFlags & 7u) & 1) ? 2 : 1) : 0;
         const bool castsShadow = (it.drawMask & 0x400000) != 0;
         const u32 itemId = ++itemCounter;  // this visual's render item
+
         // The parts' materials: the .vii's own list, else the mesh's (scene.cpp)
         const u32 listKey = vi.materialListKey ? vi.materialListKey : mesh->materialListKey;
         auto list = listKey ? assets->materialList(listKey) : nullptr;
@@ -229,6 +237,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         }
         for (size_t p = 0; p < gm->parts.size(); p++) {
             const k3d::MeshPart& part = gm->parts[p];
+
             // 0x4EAAA0: the part's entry, past the list's end its last (the ghost's one-entry
             // CINE material over the nurse's two-part bodies); 0xFFFF, the default material: [I] not drawn
             const u32 mtaKey = list && !list->empty() && part.materialId != 0xFFFF
@@ -239,6 +248,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 continue;
             }
             auto mta = mtaKey ? assets->material(mtaKey) : nullptr;
+
             // The layers drawn: the material's (drawnLayers), or its instance's active ones (0x4EAAA0:
             // each its own draw, by the same rules; the source .mta and layer give the renderer's
             // material, the instance its SplashRabbids values)
@@ -267,6 +277,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                     if (neverInSceneColour(ml)) continue;
                     if (!ml.classDecoded && i != 0) continue;
                     if (ml.isClass("Refraction")) continue;
+
                     // A Projector layer draws only with a projection (its pass mask, 0x4FE890: none
                     // without, unless FORCE_PROJECTION, which the loader clears)
                     if (ml.isClass("Projector") && !l.projector && !(ml.projector.flags & k3d::ProjectorFlags::kForce))
@@ -280,6 +291,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 for (int layer : postProcessMaskLayers(mtaKey, *assets))
                     drawn.push_back({mtaKey, layer, nullptr, false, true});
             }
+
             // Each part of the depth batch casts once (its layers share the draw), as the scene's
             // (scene.mm, addInstance): together they are the batch's merged range, which the game
             // draws in one call (0x5A6580)
@@ -304,6 +316,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 item.sectors = sectors;
                 item.viewDistance = viewDistance;
                 item.farCullFactor = vi.farCullFactor;
+
                 // The forward light pick tests the render instance's volume (item +0x60) through the item's own
                 // matrix, a box's world box when the volume is a box (0x4CF280, vt+0x38): the visual's, or the
                 // box moved into a bone's space (0x63EDD0); a sphere volume keeps the sphere path
@@ -318,6 +331,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                     itemPostProcessMask.push_back(item);
                     continue;
                 }
+
                 // pass mask 2 only (0x4FB2E0): the shadow pass's shader, solid or through the texture (flags 1)
                 if (dl.shadowOnly) {
                     if (castsShadow) {
@@ -326,6 +340,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                     }
                     continue;
                 }
+
                 // The spot shadow maps (pass 2), as addInstance: the depth batch once, material-less,
                 // or a part whose .mta casts (+0x18 bit 2), solid or through its mask
                 const char* shadowRoute = "no shadow: the draw mask lacks 0x400000";
@@ -356,9 +371,11 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 const bool projector = mat->projector != nullptr;
                 const bool basic = !projector && !mat->sfx && !mat->decal && !mat->sky && !mat->smog;
                 const bool gbuffer = basic && mat->alpha != k3d::AlphaMode::Blend;
+
                 // A forward BasicRabbids layer (a transparency, +0x58: tech_Forward): the transparency
                 // list's, as the scene's
                 const bool forwardBasic = basic && mat->alpha == k3d::AlphaMode::Blend;
+
                 // A SplashRabbids layer (an instance's with the instance's values): blend mode 0 in the
                 // G-buffer (tech_GBuffer), the others in the forward pass (encodeForward), one that
                 // refracts with its copy pass as the scene's (a pickup's shimmer, the weapons' library's
@@ -366,6 +383,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 // skinned; no skinned run-time object's material refracts)
                 const bool sfxGBuffer = mat->sfx && mat->sfx->p.blendMode == 0;
                 const bool forward = mat->sfx && mat->sfx->p.blendMode != 0 && (!mat->sfx->refraction || !palette);
+
                 // A CrackDirt layer: the G-buffer's decals (tech_CrackDirt_GM), after the scene's
                 const bool decal = mat->decal;
                 if (log)

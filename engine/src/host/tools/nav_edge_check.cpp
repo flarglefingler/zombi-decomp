@@ -34,6 +34,7 @@ Vec4 vec(const std::vector<u32>& w, size_t at) {
 void put(std::vector<u32>* out, const Vec4& v) {
     for (f32 f : {v.x, v.y, v.z, v.w}) out->push_back(toBits(f));
 }
+
 // a zero's sign is not compared (the exe's SSE code and the engine's can disagree on it)
 bool same(u32 a, u32 b) { return a == b || ((a & 0x7FFFFFFF) == 0 && (b & 0x7FFFFFFF) == 0); }
 

@@ -13,6 +13,7 @@ u32 viewMask(const RenderParamsManager::Block& b) { return (b.groups & 1) ? b.vi
 
 // The groups whose volumes raise the composite's priority (0x6AC490's colours, fog, bloom and grade branches)
 constexpr u32 kColoursGroup = 0x2, kFogGroup = 0x4, kBloomGroup = 0x80, kGradeGroup = 0x400;
+
 // The effect switches that bloom's and the grade's branches test on each volume (settings +0x518)
 constexpr u32 kBloomEffect = 0x1, kGradeEffect = 0x10;
 }  // namespace
@@ -152,9 +153,11 @@ void RenderParamsManager::viewUpdate(u32 index, f32 now, core::Vec3 camera) {
     // 0x6A6940
     View& v = views_[index];
     const u32 viewBit = 1u << index;
+
     // The output the view showed at the last update, which a switch now copies (0x6A7C50): the composite as it was
     const Composite before = v.composite;
     const f32 before_now = v.now;
+
     // The composite, registered after the world blocks (0x6A68C0) like any block
     buildComposite(index, camera);
     Block& composite = compositeBlocks_[index];
@@ -165,6 +168,7 @@ void RenderParamsManager::viewUpdate(u32 index, f32 now, core::Vec3 camera) {
     composite.fadeIn = composite.fadeOut = 0;  // (the reset's: 0x48A7A0)
     std::vector<const Block*> list = globals_;
     list.push_back(&composite);
+
     // The highest priority of each group among the blocks this view sees
     std::array<u8, kGroups> best{};
     for (const Block* b : list) {
@@ -172,12 +176,14 @@ void RenderParamsManager::viewUpdate(u32 index, f32 now, core::Vec3 camera) {
         for (u32 g = 0; g < kGroups; ++g)
             if ((b->groups & (1u << g)) && best[g] <= b->priority) best[g] = b->priority;
     }
+
     // Rose or held (the incoming block's fade-in) or fell (the outgoing one's fade-out)
     std::array<bool, kGroups> rising{};
     for (u32 g = 0; g < kGroups; ++g) {
         rising[g] = best[g] >= v.priority[g];
         v.priority[g] = best[g];
     }
+
     // The defaults first, then the list. [I] The blocks' per-view "changed" bits (+0x14 + view * 4,
     // all set when a block is made, a group's cleared when it takes it) aren't kept: they would only
     // start a fade again for a block that already shows the group, which no block does before its
@@ -188,6 +194,7 @@ void RenderParamsManager::viewUpdate(u32 index, f32 now, core::Vec3 camera) {
             if (!(b->groups & (1u << g)) || b->priority != best[g] || v.source[g] == b) continue;
             const Block* old = v.source[g] ? v.source[g] : &defaults_;
             Fade& f = v.fades[g];
+
             // 0x6A7C50: what the group showed at the last update is what the new blend starts from: the block it
             // was going to, in as far as its own blend had got, over the origin that one started from
             if (v.source[g]) {

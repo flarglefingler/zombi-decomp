@@ -41,6 +41,7 @@ void Puppet::waterRay() {
     waterDepth_ = 0.0f;   // +0x294
     waterLevel_ = 0.0f;   // +0x298
     inWater_ = false;     // +0x28C
+
     // A 2 m ray straight down from 2 m above the puppet's object (its position, vt+0x18) for the
     // water (query mask 0x40000: only the floating zones' boxes answer it, group 15), one hit
     physics::Interface& phys = *g_physics_Interface;
@@ -81,11 +82,13 @@ void Puppet::waterUpdate() {
         deepExitPlayed_ = true;
         return;
     }
+
     // The actor (+0xBC vt+0xAC): a player (vt+0x12C), dead (its +0x1B4 not above 0)
     Entity* actorEntity = actor_ ? actor_->zd_ActorGet() : nullptr;
     const bool isPlayer = actorEntity && actorEntity->zd_PlayableGet();
     const auto* asActor = dynamic_cast<const Actor*>(actorEntity);
     const bool dead = asActor && !(0.0f < asActor->health());
+
     // Its ripple: the living one (+0x2A0), or the dead body's (+0x2A4), the living one destroyed
     // first
     zd_OBJRef** slot = &ripple_;
@@ -110,6 +113,7 @@ void Puppet::waterUpdate() {
             object->zd_MatrixGetM44(&m);
             *slot = effectSpawn(sfxTemplate(type), 0, &m, false);
         }
+
         // Off the ground (vt+0x164): the splash on the surface (0x6F water, 0x72 mud; at the
         // object's matrix moved to its x, y and the level, destroyable, not kept) and the fall's
         // sound on the Material switch Water_Medium (0x12) whatever the water (0x10274DE0: the
@@ -131,6 +135,7 @@ void Puppet::waterUpdate() {
             playSound(isPlayer ? 5 : 0xE, stepSounds_, kMaterialSwitch, 0x12, 0);
         }
     }
+
     // The ripple on the surface under the object, every frame (SCR_ObjRefResolve, vt+0x1C)
     if (zd_OBJ* r = *slot ? g_AIFunctionTable->SCR_ObjRefResolve(*slot) : nullptr) {
         const core::Vec3 p{pos.x, pos.y, waterLevel_};
@@ -170,6 +175,7 @@ void Puppet::waterUpdate() {
     } else if (!isPlayer) {
         return;  // a dead or airborne zombie: nothing more
     }
+
     // The player: deeper than 1.2 m its deep-water entry's sound once (item 7, PC_Fs_Male_Walk_
     // WtrDeep_Enter, into +0x18C; the word +0x290 then 1); between 1.14 and 1.2 nothing; shallower,
     // after an entry, the exit's (item 8, WtrDeep_Exit) once (the word +0x290 back to 0x100)

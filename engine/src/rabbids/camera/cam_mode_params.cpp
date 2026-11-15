@@ -16,6 +16,7 @@ zd_CamModeParams zd_CamModeParamsCustom(zd_OBJ* object, i32 actionSet, const cor
     q.focal = focal;
     q.collide = collide;
     q.actions.clear();
+
     // The action sets: 0, 100, ..., 1000 the four actions after 20 times the hundreds (0x100F55EE's
     // range), 1 to 4 above them one of the four (0x100F5650)
     if (actionSet >= 0 && actionSet <= 1004) {

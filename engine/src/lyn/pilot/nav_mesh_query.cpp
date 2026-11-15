@@ -57,6 +57,7 @@ void NavMesh::queryBox(const BoxQuery& q, std::vector<u32>* hits) const {
             vb = toWorld(b);
             vc = toWorld(c);
         }
+
         // the triangle's bounds against the box's, then the box test
         const f32 minX = std::min({va.x, vb.x, vc.x}), maxX = std::max({va.x, vb.x, vc.x});
         const f32 minY = std::min({va.y, vb.y, vc.y}), maxY = std::max({va.y, vb.y, vc.y});

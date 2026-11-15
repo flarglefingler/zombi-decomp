@@ -34,8 +34,10 @@ public:
         family_ = managerId;
         outfit_ = outfit;
     }
+
     // A special zombie's (0x102BCC80): the family manager id (+0xB4) only
     void familyManagerSet(i32 managerId) { family_ = managerId; }
+
     // rabbids::Entity_ChoosenSpawnData (+0x58): enums' values
     struct SpawnData {
         i32 shape = -1;       // +0x58 m_ShapeIdx
@@ -49,12 +51,15 @@ public:
         i32 accessory = 0;    // +0x94 m_AccessoryIdx
         bool hasHat = false;  // +0x98 m_bHasHat (the part of body part 0x40 shown)
     };
+
     // 0x1027B0D0(data, 0) -> 0x1026DE50: a spawn data's values (a DNA's chosen ones, 0x1026E7C0)
     // into +0x58..+0x98, without the picks (the player's survivor's puppets, SetupPuppets; the
     // previous survivor's zombie, 0x102BD4A0)
     void spawnDataSet(const SpawnData& d) { spawn_ = d; }
+
     // 0x1027B930 -> 0x1026DF60 copies the preview's resolved fields into the DNA.
     const SpawnData& spawnDataGet() const { return spawn_; }
+
     // A DNA's m_SpawnData (rabbids::Entity_ChoosenSpawnData_Extended) as 0x1026E7C0 copies it
     static SpawnData spawnDataOf(const reflx::View& spawn);
 
@@ -94,28 +99,37 @@ public:
     // table on Neck (TBL_LinkCreate, +0xBC) and rendered unless in first person. Last, in first
     // person the lower body's parts hidden (0x1027B7F0(2, 0)).
     void zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool accessories);
+
     // +0xAC is assigned by 0x10278FD0. +0xF0 is only a two-update channel-map latch
     // (0x10278D90 clears it), so it cannot answer whether this outfit has been set up.
     bool puppetAssigned() const { return puppet_ != nullptr; }
+
     // 0x1027B7F0: the first of m_Objects whose body part has a bit of `bodyParts` and whose puppet
     // kind is the puppet's (+0xB0): its object on the puppet's table (TBL_ObjGetById with its
     // channel's bone, 0x1027AB00, and its id) renders and applies, or neither
     // (OBJ_ControlRenderSet, OBJ_ControlApplySet).
     void zd_PartsShow(u32 bodyParts, bool show);
+
     // 0x1027B660: choose the material-animation level of the first matching part.
     void zd_PartMaterialLevelSet(u32 bodyParts, i32 sub, i32 level);
+
     // 0x1027AAC0: the channel (+0xC) and id (+8) of the first of m_Objects of that body part and the
     // puppet's kind (0x1027A9A0), −1 and −1 without one
     void partSlot(i32 bodyPart, i32* channel, i32* id) const;
+
     // 0x1027AB00: a channel's bone (Hips, Head, Spine1, Spine, the eyes, Spine2), 0 for another
     static u32 channelBoneGet(i32 channel);
+
     // 0x1027AE30: the object of body part `bodyPart` on the puppet's table (partObject, below)
     zd_OBJ* partObjectGet(i32 bodyPart) const { return partObject(bodyPart); }
+
     // tools: partSub (0x1027AA10 on 0x1027A9A0's definition)
     i32 partSubGet(i32 bodyPart, i32 subEnum) const { return partSub(bodyPart, subEnum); }
+
     // The human third-person .shp's flashlight is a separate Spine2/id-1 table object,
     // outside m_Objects. The zombie groups have no such entry (shipped .grp/.shp data).
     zd_OBJ* torchObjectGet() const;
+
     // 0x1027A8C0(object, table): the region of one of the table's shape objects, the body part of the
     // first of m_Objects (whatever its puppet kind) that the table links to that object
     // (TBL_ObjGetById with its channel's bone, 0x1027AB00, and its id); 0 for none. The channel map
@@ -142,21 +156,26 @@ public:
     // level's group (MATANIM_CustomBitsGetInst).
     // 0x1027A4B0(puppet): the map emptied and made again
     void channelMapBuild(zd_OBJ* puppet);
+
     // 0x1027B550(channel, on, regions): when the channel's state isn't `on` already, the state set and
     // each of its entries of a region in `regions` switched (MATANIM_SetInt 0x10000001); a channel the
     // map doesn't have, while the map is empty and +0xF1 is clear, queued (+0xD4) for the update
     void channelSet(i32 channel, bool on, u32 regions);
+
     // 0x1027B490(channel, param, value): MATANIM_SetFloat on every entry of the channel
     void channelFloatSet(i32 channel, i32 param, f32 value);
+
     // 0x1027AB70(channel, param): MATANIM_GetFloat of the channel's first entry whose object renders
     // and whose level is on; 0 for none
     f32 channelFloatGet(i32 channel, i32 param) const;
+
     // 0x10279FF0(region, channel, desc, rank, attach), the hit effect's wound (docs/gameplay/gore.md
     // 7.2): for each of the channel's entries of exactly that region with a visual (+4; its object isn't
     // asked), the level switched on (MATANIM_SetInt 0x10000001, 1) and the projection added to it
     // (MATANIM_AddProjDesc with the bone's rank and attach). The channel's state (+0x14) stays; nothing
     // is queued before the map. Returns how many entries it reached (tools)
     i32 channelProjectionAdd(i32 region, i32 channel, const zd_TextureProjectorDesc* desc, i32 rank, bool attach);
+
     // Tools only: how many of the channel's entries are of a region in `regions`, and its state (+0x14)
     i32 zd_ChannelEntries(i32 channel, u32 regions) const;
     bool zd_ChannelOn(i32 channel) const;
@@ -166,6 +185,7 @@ public:
     i32 headId() const { return spawn_.head; }        // +0x5C
     i32 variantIndex() const;                         // the shape's +0x14
     i32 accessoryId() const { return spawn_.accessory; }  // +0x94
+
     // Tools only: the rest of m_SpawnData (+0x64, +0x6C, +0x74, +0x7C, +0x84, +0x8C, +0x98)
     void zd_LookGet(i32* skinSet, i32* skinColor, i32* upBodyMat, i32* upBodyColor, i32* lowBodyMat, i32* lowBodyColor,
                     bool* hat) const {
@@ -180,6 +200,7 @@ public:
     i32 family() const { return family_; }            // +0xB4
     i32 outfit() const { return outfit_; }            // +0xB8
     zd_OBJ* headObject() const;                       // +0xC0 resolved
+
     // 0x1027AF40 (the actor's puppet release, 0x1025C270): with a third-person head (+0xC0), the
     // head's and the accessory's links undone on the puppet's table (TBL_LinkExists /
     // TBL_LinkDestroy, +0xBC and +0xE8 to −1), both objects destroyed (OBJ_DestroyRequest), the head
@@ -187,11 +208,14 @@ public:
     // MATANIM_DeclareNeededMaterial), isn't mirrored: the list isn't kept
     void release();
     zd_OBJ* accessoryObject() const;                  // +0xE4 resolved
+
     // 0x10278EB0 (the survivors' puppets' vt+0x84, 0x10071BF0): the head's and the accessory's
     // objects (+0xC0, +0xE4) applied and rendered with the puppet, or not
     void zd_PartsControlSet(bool apply, bool render);
+
     // 0x102D9470 sets +0xF1 on the cinematic survivor's manager: no channel call queued, no rain
     void zd_NoChannelsSet() { noChannels_ = true; }
+
     // RenderControlChange_CB (0x102788D0 -> 0x1027B090, registered by 0x1027D410): its object's
     // applied (vt+0x68) and render (vt+0x70) bits given to the head and accessory (0x10278EB0)
     static void renderControlChanged(ai::Model* model);
@@ -204,10 +228,12 @@ private:
         i32 id = 0;            // +0x08 m_ObjectId.m_Id: the table link's id
         i32 channel = 0;       // +0x0C m_ObjectId.m_Channel: the bone, 0x1027AB00's index
         bool display = false;  // +0x10 m_ObjectId.m_DisplayObject
+
         // +0x14 m_SubTab (rabbids::ObjectSubId, 8 bytes: m_SubEnum +0, m_SubIndex +4): which
         // sub-material of the part's visual takes the skin (0) and the garment (1)
         std::vector<std::pair<i32, i32>> subs;
     };
+
     // rabbids::TextileVariation (0x20 bytes): m_VariationId (+0 its value, +4 its enum key),
     // m_BodyParts (+8), m_MaterialSetId (+0x18) and m_ColorId (+0x1C), which the picks overwrite
     struct Variation {
@@ -217,6 +243,7 @@ private:
         i32 materialSet = 0;
         i32 color = 0;
     };
+
     // rabbids::ShapeData (0x18 bytes in m_ShapesTab, +0x48: data +0x4C, count +0x50): m_Weight +0,
     // m_VariantsList +4 (rabbids::ShapeVariant, 0x10 bytes: m_VariationTab), m_VariantIndex +0x14
     struct ShapeData {
@@ -228,6 +255,7 @@ private:
     // 0x1027A9A0: the first of m_Objects whose body part is `bodyPart` and whose puppet kind is the
     // puppet's (+0xB0); 0x1027AE30: its object on the table (0x1027ADC0) unless it's the accessory
     zd_OBJ* partObject(i32 bodyPart) const;
+
     // 0x1027A9A0 then 0x1027AA10(definition, subEnum): the m_SubIndex of the first m_SubTab entry
     // with that m_SubEnum, -1 without one (or without the definition)
     i32 partSub(i32 bodyPart, i32 subEnum) const;
@@ -249,6 +277,7 @@ private:
     bool drawMaskOn_ = false;      // +0xA0
     bool drawMaskShapes_ = false;  // +0xA1
     bool drawMaskPending_ = false;  // +0xA2
+
     // 0x1027B950: with the puppet's table (type 7) and +0xA1, the draw mask 0x100 set (+0xA0) or
     // cleared on the first visual (type 3) of every shape object of the table, on each of their
     // visuals, and on the head's (+0xC0) and the accessory's (+0xE4) first visual
@@ -268,6 +297,7 @@ private:
         std::vector<ChannelEntry> entries;
     };
     std::map<i32, Channel> channels_;  // +0xA4 (its size +0xA8)
+
     // +0xD4 (data +0xD8, count +0xDC): the channel calls made before the map, 12 bytes each
     struct QueuedChannelSet {
         i32 channel = 0;

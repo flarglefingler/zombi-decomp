@@ -19,6 +19,7 @@ void frame(f32 dt);
 
 f32 TIME_GetDT();  // 0x6773F0
 f32 TIME_Get();    // 0x677430
+
 // 1613, 0x6771C0: the clock is at least `duration` past `since` (duration <= clock − since)
 i64 TIME_Elapsed(f32 since, f32 duration);
 

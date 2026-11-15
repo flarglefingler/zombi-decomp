@@ -70,6 +70,7 @@ void OutgameManager::eventStop() {
 void OutgameManager::eventStart(u32 key) {
     eventStop();
     if (!key || !g_ai_EngineInterface) return;
+
     // The reflected object reference points into the loaded menu cine world.
     // LevelObjectGet takes it in if that scene object has not been taken yet.
     zd_OBJ* target = g_ai_EngineInterface->zd_LevelObjectGet(key);

@@ -49,9 +49,11 @@ public:
     // change) m_Save without m_Reinit or any sequence's m_Save; then all re-armed (0x10248BA0(1, 0): a
     // second draw), the cursor (+0x74) and +0x40 cleared
     void zd_Reset() override;
+
     // vt+0x14 (0x10248F40): with +0x78, the save's record restored (0x101BE640 -> 0x10248CA0: [I] no
     // saves). [I] The triggers bound here (ai::Trigger::bind: the original binds them at the load)
     void zd_Init() override;
+
     // vt+0x1C (0x10251910, rabbids::AIRoot's): vt+0x48 (0x102488C0, update) with the frame's dt; vt+0x4C
     // and vt+0x50 do nothing for the sequencer
     void zd_Update(f32 dt) override;
@@ -60,6 +62,7 @@ public:
     // 0x101C0190: [I] no saves), then switched off: its AI modifier (MDF_ControlApplySet) or, with
     // m_DeactivateObjectWhenComplete, its object (OBJ_ControlApplySet)
     void completeAll(bool save);
+
     // 0x10248BA0: every sequence re-armed (delays back, flags cleared; with `random` the activation
     // delay drawn), +0x40 cleared; with `apply` the modifier or object applied again (and saved: [I])
     void rearm(bool random, bool apply);
@@ -71,6 +74,7 @@ private:
     // 0x10248A00: how many activation triggers with a method return non-zero; AND (0): every one (an
     // empty or unbound trigger in the list: never, known-bugs #101), OR (1): one at least, else never
     static bool activationTest(const Sequence& s);
+
     // 0x10248B10: with `run` every execution trigger with a method run in order; the sequence complete;
     // (with `run`, +0x78 and its m_Save: the save, [I] no saves)
     void execute(Sequence& s, bool run);

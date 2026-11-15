@@ -22,6 +22,7 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
     // 0x10264C00: the fields' defaults (the ids −1, the bones 0, m_bCanGetDismembered 1, ...), then
     // one value of the table: the rain's check's first period (0x1026AF90)
     specialTimer_ = (g_zd_RandomTable.next() + 1.0f) * 0.4f;  // +0x33C
+
     // The registration's fields (0x1026BB30) over the defaults
     visualNormal_ = v.i32Field("m_VisualId_Normal").value_or(-1);
     normalDecay_ = v.keyField("m_Normal_Decay_SFXTemplate").value_or(0);
@@ -68,6 +69,7 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
     pendulumProbability_ = v.f32Field("m_Pendulum_Probability").value_or(0.0f);
     finishHim_ = v.keyField("m_FinishHim_SFXTemplate").value_or(0);
     finishHimJapan_ = v.keyField("m_FinishHim_SFXTemplate_JAPAN").value_or(0);
+
     // (each element an ai::TextureRef: its m_key, the .tex)
     for (size_t i = 0; i < v.arraySize("m_ProjectedTexture"); i++)
         projectedTextures_.push_back(v.element("m_ProjectedTexture", i).keyField("m_key").value_or(0));
@@ -245,8 +247,10 @@ void CharacterVFX::hook(const char* what) {
 
 void CharacterVFX::clear(bool start) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // 0x10269930: burn stop precedes the other effect cleanup.
     burnStop();
+
     // [I] Electrified cleanup remains unmirrored (T65).
     if (headOff_) {
         headOff_ = false;
@@ -265,6 +269,7 @@ void CharacterVFX::clear(bool start) {
         exploded_ = false;
         Puppet::effectDestroy(explodedFx_);
     }
+
     // 0x10267F10, 0x10265A00: the hits' and the splashes' effects
     for (zd_OBJRef*& r : hitFx_) Puppet::effectDestroy(r);
     hitFx_.clear();
@@ -275,16 +280,19 @@ void CharacterVFX::clear(bool start) {
         Puppet::effectDestroy(mouthSpreadFx_);
         mouthOn_ = false;
     }
+
     // The puddle's effect destroyed and its trigger cleared (0x10269A70): never made, as nothing
     // arms it (known-bugs.md #52). The decay start does the same, 0x10265E56..0x10265E73.
     if (puddleFx_) Puppet::effectDestroy(puddleFx_);
     puddleArmed_ = false;
     decayStop(); // 0x10266160, including retained projectiles (0x102697F0)
+
     // 0x10266DF0: the cut and stuck sets emptied, the cut limbs' effects destroyed
     cut_.clear();
     stuck_.clear();
     for (zd_OBJRef*& r : cutFx_) Puppet::effectDestroy(r);
     cutFx_.clear();
+
     // The jammer's ghost ended (0x10268930). Channel 0x3D off for regions 0x30 (0x102742D0); the
     // super zombie's and the spitter's body smoke let go, their flags off (+0x1B5, +0x1B4; their
     // arms' smoke goes at the next update), the screamer's aura (+0x1F8) and burst (+0x1F4)
@@ -296,6 +304,7 @@ void CharacterVFX::clear(bool start) {
     spitter_ = false;
     if (screamerAuraFx_) Puppet::effectDestroy(screamerAuraFx_);
     if (screamBurstFx_) Puppet::effectDestroy(screamBurstFx_);
+
     // Every visual of the object hidden by its id (0x102753E0), and for each the channels 0xC, 0xD,
     // 0xB (the putrefaction), 2 and 1 (the rain) off for regions 0x7F; the wounds' 0xE and 0xF stay
     zd_OBJ* o = puppet_->object;
@@ -325,6 +334,7 @@ bool CharacterVFX::projectileStick(zd_OBJRef* projectile, u32 bone, core::Vec3 h
     ai.SKL_GlobalGet(skeleton_, i64(u64(bone)), &boneMatrix);
     const core::Vec3 origin{boneMatrix.m[12], boneMatrix.m[13], boneMatrix.m[14]};
     core::Vec3 pos = origin;
+
     // 0x10269250: Neck uses the bone origin directly; the other bones project the hit.
     if (bone != 0x8023796Du) {
         core::Vec3 horizon;
@@ -337,6 +347,7 @@ bool CharacterVFX::projectileStick(zd_OBJRef* projectile, u32 bone, core::Vec3 h
         const f32 back = -(delta.x * sight.x + delta.y * sight.y + delta.z * sight.z);
         const core::Vec3 plane{hit.x + sight.x * back, hit.y + sight.y * back, hit.z + sight.z * back};
         f32 projectedWeight = 0.55f, hitWeight = 0.45f, tip = 0.1f;
+
         // 0x1026946F / 0x10269533 / 0x102694D6: limb, shoulder and torso groups.
         switch (bone) {
             case 0x060DF401u:
@@ -402,12 +413,15 @@ void CharacterVFX::update(f32 dt) {
     shrink();       // 0x10266F00
     burnArms();     // 0x10265C10
     mouthUpdate(dt);  // 0x10265540
+
     // (0x10269DF0 on +0x318's object: [I] not mirrored, as the header says)
     puddle();       // 0x10265610: unreachable, nothing arms its trigger (known-bugs.md #52)
     deathShaderUpdate(dt);  // (the jammer's Death channel, character_vfx_jammer.cpp)
+
     // (+0x31C's channel 0x17: [I] not mirrored, as the header says)
     rainUpdate(dt);  // 0x1026AF90
     superArms();    // 0x1026AAC0
+
     // The water curtains: the puppet's actor (+0x358's +0xBC) under one (+0x310) or not
     const auto* actor = puppet_ ? dynamic_cast<const Actor*>(puppet_->entity()) : nullptr;
     const bool under = actor && actor->underWaterCurtain();

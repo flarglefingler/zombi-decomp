@@ -143,6 +143,7 @@ void addOrientationMotor(JointRowContext& c, const JointBodies& j, V4 maxVelocit
         two->jaB = {V4{-1, 0, 0, 0}, V4{0, -1, 0, 0}, V4{0, 0, -1, 0}};  // 0xCB2260
     }
     const u32 slot = nextSlot(c);
+
     // The rotation still to go: q2 ⊗ conj(q1), q1 the relative rotation's, q2 the target's (its
     // sign turned to q1's side)
     const Quaternion q1 = unitQuaternion(rel);

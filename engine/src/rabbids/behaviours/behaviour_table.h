@@ -26,11 +26,13 @@ class zd_BehaviourTable {
 public:
     using Factory = std::unique_ptr<zd_Behaviour> (*)();
     explicit zd_BehaviourTable(size_t count) : slots_(count) {}
+
     // 0x1025D380: a slot registered (its factory null when the behaviour isn't mirrored)
     void add(i32 id, Factory factory, i32 priority, u32 channels, u32 blocked);
 
     // The slot of `id`, null when the table has none (0x1025D360 / 340 / 320 give 0 past the end)
     const zd_BehaviourSlot* slot(i32 id) const;
+
     // 0x1025D300: a new behaviour of `id` from its slot's factory, null without one
     std::unique_ptr<zd_Behaviour> create(i32 id) const;
 
@@ -40,6 +42,7 @@ private:
 
 // The player's table (*(0x1036DC98), 0x1000CF80: 0x60 slots)
 const zd_BehaviourTable& zd_PlayerBehaviourTable();
+
 // The zombies' (DAT_10366930, 0x10090620; rabbids/behaviours/bunny/bunny_behaviour_table.cpp)
 const zd_BehaviourTable& zd_BunnyBehaviourTable();
 

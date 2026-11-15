@@ -34,23 +34,29 @@ public:
 
     explicit AIDirector(const reflx::View& values);
     ~AIDirector() override;
+
     // vt+0x0C (0x102A05D0): the AI manager's +0x60
     void zd_Init() override;
+
     // vt+0x48 (0x1029F3C0), the AI manager's init runs it between the interest manager's and the
     // sound manager's: MTH_RandSeedSet(MTH_IntRand(0, 100000))
     void start();
 
     // 0x10246DE0's id: +0x418, or +0x41C when the byte +0x424 is set (by Exec_AIDirector_MissionSet)
     i32 datasetId() const { return missionSet_ ? missionForced_ : dataset_; }
+
     // 0x1029F730 (the MapOverwriter's init): +0x418 the dataset id, +0x420 the priority
     void datasetSet(i32 dataset, i32 priority) {
         dataset_ = dataset;
         priority_ = priority;
     }
+
     // 0x1029F290 (the MapOverwriter's init without m_AIDirector_IsUsed): +0x428's bit 0 from the argument, bit 1 set
     void usedSet(bool used) { flags_ = (flags_ & ~1u) | (used ? 1u : 0u) | 2u; }
+
     // Exec_AIDirector_MissionSet (0x1029F360): +0x424 set, +0x41C the mission, the world reinitialised
     void missionSet(i32 mission);
+
     // Test_AIDirector_MissionGet (0x1029FDB0): the dataset id is the mission (or, with the inverse, isn't)
     bool missionIs(i32 mission, bool inverse) const { return dataset_ == mission ? !inverse : inverse; }
 

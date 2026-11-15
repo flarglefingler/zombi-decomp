@@ -234,6 +234,7 @@ AIFunctionTable build() {
     t.ACT_CurSignalSoundChannelGet = act::ACT_CurSignalSoundChannelGet;
     t.ACT_CurSignalSoundBankGet = act::ACT_CurSignalSoundBankGet;
     t.SND_InstanceParamSet = snd::SND_InstanceParamSet;
+
     // The doors (docs/gpe/doors.md, stage 1)
     t.DYN_FlagsGet = dyn::DYN_FlagsGet;
     t.MDF_ControlRenderSet = obj::MDF_ControlRenderSet;
@@ -255,10 +256,12 @@ AIFunctionTable build() {
     t.OBJ_RenderRankSet = obj::OBJ_RenderRankSet;
     t.OBJ_SightInitGet = obj::OBJ_SightInitGet;
     t.OBJ_SightGet = obj::OBJ_SightGet;
+
     // The zombies' perception (docs/gameplay/zombies.md 5)
     t.OBJ_IsDying = obj::OBJ_IsDying;
     t.OBJ_PosGet = obj::OBJ_PosGet;
     t.MTH_VecNorm = mth::MTH_VecNorm;
+
     // The minimap (docs/gameplay/minimap.md)
     t.MTH_VecNullEpsilon = mth::MTH_VecNullEpsilon;
     t.MTH_IntMax = mth::MTH_IntMax;
@@ -269,6 +272,7 @@ AIFunctionTable build() {
     t.SCR_AddFilter = scr::SCR_AddFilter;
     t.ZDE_OverlapSnPBvBvGetAllObj = zde::ZDE_OverlapSnPBvBvGetAllObj;
     t.ZDE_OverlapSnPBvPosGetAllObj = zde::ZDE_OverlapSnPBvPosGetAllObj;
+
     // The zombies' locomotion and steering (docs/gameplay/zombies.md 6.4, 6.5, 7.4)
     t.ACT_CurIsBlending = act::ACT_CurIsBlending;
     t.ACT_ItemSpeedGet = act::ACT_ItemSpeedGet;
@@ -286,6 +290,7 @@ AIFunctionTable build() {
     t.ZDE_OverlapSnPBvBvGetAllMdf = zde::ZDE_OverlapSnPBvBvGetAllMdf;
     t.ZDE_SizeGet = zde::ZDE_SizeGet;
     t.ZDE_SizeSet = zde::ZDE_SizeSet;
+
     // Melee (docs/gameplay/melee.md, stage 1)
     t.ACT_KitMerge = act::ACT_KitMerge;
     t.ACT_ActionDurationGet = act::ACT_ActionDurationGet;

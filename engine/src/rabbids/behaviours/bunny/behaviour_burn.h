@@ -11,6 +11,7 @@ public:
     void init(const zd_Paf& paf) { paf_ = paf; } // 0x10262470
     void enter(bool resumed) override;
     i32 update(f32 dt, bool abort) override;
+
     // The DLL's exit (0x1019F8A0) is empty, including on abort.
 private:
     zd_Paf paf_; // +8

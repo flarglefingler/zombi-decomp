@@ -80,6 +80,7 @@ bool inSector(const V3& p, const V3& c, const V3& e, f32 radius, f32 angle) {
         inside = 0;
         sign = -1.0f;
     }
+
     // [I] sinf / cosf are the system's (the exe's __libm_sse2_sinf / cosf, 0xAA2080 / 0xAA20CC,
     // may differ in the last bit)
     const f32 sn = std::sin(angle), cs = std::cos(angle);
@@ -177,6 +178,7 @@ void quadCoordinates(const V3& a, const V3& b, const V3& c, const V3& d, const V
         t = (f0 - s * e1x) / denom;
         return;
     }
+
     // the degenerate column: the ratio of the lengths along the quad's other direction
     const V3 q1{a.x + e1x * s, a.y + e1y * s, a.z + e1z * s};
     const V3 q2{d.x + wx * s, d.y + wy * s, d.z + wz * s};
@@ -206,9 +208,11 @@ bool zeroSegment(const SoundField::Bind& s, const V3& p, V3& a, V3& b) {
     std::vector<Key> keys;
     for (size_t i = 0; i < pairs; i++) {
         const V3 m = mid(i);
+
         // 0x499390
         keys.push_back({(p.y - m.y) * (p.y - m.y) + (p.x - m.x) * (p.x - m.x) + (p.z - m.z) * (p.z - m.z), i});
     }
+
     // qsort with 0x84CAA0 (within 1e-7: equal). [I] MSVC's qsort isn't stable: equal keys keep
     // their order here
     std::stable_sort(keys.begin(), keys.end(), [](const Key& l, const Key& r) {
@@ -225,6 +229,7 @@ bool zeroSegment(const SoundField::Bind& s, const V3& p, V3& a, V3& b) {
         if (!(0.0f <= d0.x * dj.x + d0.y * dj.y + d0.z * dj.z)) continue;
         const f32 f = alongFraction(p, m0, mid(j));
         if (!(0.0f <= f)) continue;
+
         // 0x4BC970: the nearest pair's points times 1 − f, plus the other's times f
         const f32 g = 1.0f - f;
         a = {n0.x * g + j0.x * f, n0.y * g + j0.y * f, n0.z * g + j0.z * f};

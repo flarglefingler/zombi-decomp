@@ -29,6 +29,7 @@ HumanPuppetThird::HumanPuppetThird(const reflx::View& puppet) {
     ragdollFieldRead(puppet.base("rabbids::Puppet"));
     footstepEffectLoad(puppet.base("rabbids::Puppet"));
     humanFieldsRead(puppet.base("rabbids::HumanPuppet"));
+
     // The aiming IK's curves and speeds (+0x580..+0x5D8)
     Tuning t(puppet, kClassName);
     static constexpr const char* kVertical[3] = {"m_VerticalAiming_Spine0", "m_VerticalAiming_Spine1",
@@ -49,6 +50,7 @@ HumanPuppetThird::HumanPuppetThird(const reflx::View& puppet) {
     aimingBlendSpeedHead_ = t.f("m_Aiming_BlendSpeed_Head");
     steering_.load(puppet.structField("m_Steering"));
     softCol_.load(puppet.structField("m_SoftCol"));
+
     // m_FXItemsList (+0x5F0): its three items' channel (mat) and spawners {obj, bone, autokill}
     for (size_t i = 0; i < fxItems_.size() && i < puppet.arraySize("m_FXItemsList"); i++) {
         const reflx::View item = puppet.element("m_FXItemsList", i);
@@ -80,11 +82,13 @@ void HumanPuppetThird::zd_Init() {
     humanInit();  // 0x10072C50's own part
     skeleton_ = ai.OBJ_MDFGet(object, kSkeleton, 0);  // +0x1FC
     dyn_ = ai.OBJ_MDFGet(object, kDyn, 0);            // +0x1F8
+
     // 0x102827D0: the steering's links and its variations' draws; its puppet's vt+0xB8 (0x10072500)
     // makes the DYN cross the "player only" COBs and materials (DYN_CrossableSet 0x40000002)
     if (dyn_) ai.DYN_CrossableSet(dyn_, 0x40000002, 0);
     steering_.bind(this, dyn_);
     steering_.initVariations();
+
     // 0x1000B810 and 0x100130E0 on +0x55C: the soft collision's object and zone
     softCol_.init(object);
     if (skeleton_) {
@@ -96,6 +100,7 @@ void HumanPuppetThird::zd_Init() {
     look_ = object->zd_SightGet();     // vt+0x2C
     lookUp_ = object->zd_BankingGet();  // vt+0x34
     viewMode_ = 0;                      // +0xB3C
+
     // The aiming IK's table (+0x70C..+0x790): its bones (human_puppet_third_ik.cpp's), the
     // fields' curves and speeds, the turns 0
     for (auto& a : spineAngles_) a[0] = a[1] = 0.0f;
@@ -132,6 +137,7 @@ void HumanPuppetThird::callbackAfterAction(ai::Model* puppet) {
 void HumanPuppetThird::zd_Update(f32 dt) {
     // vt+0x48 (0x10071BE0 -> 0x10272E20): the delegate
     delegateRun();
+
     // vt+0x4C (0x10271390): the kit merge when asked (+0x2A8 -> vt+0x190), the ground timer
     // (vt+0x160, 0x10272690), vt+0x6C, vt+0x78
     if (kitMergeRequested_) kitMerge();
@@ -157,6 +163,7 @@ void HumanPuppetThird::movementStep(f32 dt) {
     pitchSpeed_ = (p - oldPitch) / dt;  // +0x26C
     core::Vec3 push{};  // DAT_1039A3B0
     if (softCol_.applied()) push = softCol_.compute(1.0f);  // 0x10012C60, 0x10012D00
+
     // The target's sight (+0x74) kept on the object's while it's within 0.8 rad of it (MTH_VecAngle
     // about the object's banking, 0x10300540); past it followed (slerp, 0x10300CA0) from the
     // object's at 1 / s the first frame, then 40 / s until within 0.3 rad
@@ -175,6 +182,7 @@ void HumanPuppetThird::movementStep(f32 dt) {
     }
     target_.dir = vecSlerp(object->zd_SightGet(), to, rate * dt, true);
     frameLook_ = vecSlerp(frameLook_, target_.look, dt * 15.0f, true);  // +0xB2C toward +0x8C
+
     // 0x1027F1E0: the object turned by the sight steering (its own rates, +0x204)
     core::Mat4 m;
     object->zd_MatrixGetM44(&m);  // vt+0x3C
@@ -188,6 +196,7 @@ void HumanPuppetThird::movementStep(f32 dt) {
 void HumanPuppetThird::animationStep(f32 dt) {
     // 0x1007F2B0: the action request (0x102751A0 -> vt+0x134)
     actions_.request(dt, object);
+
     // The hammer (vt+0x1C0)
     if (!hammer_) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -195,11 +204,13 @@ void HumanPuppetThird::animationStep(f32 dt) {
     if (kit && ai.ACT_CurNumSignalsGet(kit, 0x177A) > 0) {
         if (hammer_->zd_ControlRenderGet()) return;  // vt+0x70
         hammer_->zd_ControlRenderSet(true);          // vt+0x74(1)
+
         // Linked to RightProp1 (0x10272150) with the identity (0x1000C8C0) turned −π/2 about its
         // X then its Z rows (the cos / sin of −π/2 applied to rows 1 / 2, then 0 / 1)
         core::Mat4 o = core::Mat4::identity();
         const f32 c = std::cos(-1.5707964f), s = std::sin(-1.5707964f);
         f32* r = o.m;
+
         // rows 1 and 0 (the decompile's local_34 / local_44 pairs, then their cross terms)
         const f32 r0x = r[0], r0y = r[1], r0z = r[2], r1x = r[4], r1y = r[5], r1z = r[6];
         r[4] = r1x * c - r0x * s;
@@ -264,6 +275,7 @@ void HumanPuppetThird::setGait(int gait) {
     // 0x1007F080
     if (gait == 1) {
         steering_.running = true;  // +0x512
+
         // (+0xB40 = 0)
         gait_ = 1;
         return;

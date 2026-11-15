@@ -50,6 +50,7 @@ f32 AimingHelpManager::update(core::Vec2 point, i32 view, const PlayableActor& a
     // 0x102B4280
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     f32 bestScore = 0.0f;
+
     // The view's world matrix from its horizon, sight, banking and position (MTH_M44HorizonSet,
     // SightSet, BankingSet, TranslationSet on the identity at 0x1035C090): its rows X, Y, Z and T
     core::Vec3 horizon, sight, banking, position;
@@ -69,9 +70,11 @@ f32 AimingHelpManager::update(core::Vec2 point, i32 view, const PlayableActor& a
     snap_ = nullptr;
     f32 bestDistance = 3.4028235e+38f;
     f32 snapScore = 0.0f;
+
     // The list can't change while it's walked (a helper registers at its init, leaves at its destruction)
     for (AimingHelper* helper : helpers_) {
         if (!helper->record(point, frame, view, aiming)) continue;
+
         // A record with a score above 0 and a distance under the best's takes its place
         if (helper->distance() < bestDistance && 0.0f < helper->score()) {
             best_ = helper;
@@ -85,6 +88,7 @@ f32 AimingHelpManager::update(core::Vec2 point, i32 view, const PlayableActor& a
     }
     AimingHelper* const firstBest = best_;
     AimingHelper* const firstSnap = snap_;
+
     // The best must pass the line of sight (else score 0, no best), then the snap target, unless it's the best
     if (firstBest && !firstBest->lineOfSight(view, actor)) {
         bestScore = 0.0f;

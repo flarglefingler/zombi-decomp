@@ -48,6 +48,7 @@ i32 zd_BehaviourObstacle::walkIn(f32 dt) {
     (void)dt;
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
+
     // The stand point: the obstacle's point brought down to its object (vt+0x70 − vt+0x60), half a
     // metre back along its approach axis; facing it (d = −Y)
     core::Vec3 t = obstacle_->point();
@@ -66,6 +67,7 @@ i32 zd_BehaviourObstacle::walkIn(f32 dt) {
     }
     const core::Vec3 z{x.y * d.z - x.z * d.y, x.z * d.x - x.x * d.z, x.x * d.y - x.y * d.x};
     const core::Vec3 s{t.x - d.x * 0.5f, t.y - d.y * 0.5f, t.z - d.z * 0.5f};
+
     // The turn follows the weapon's lowering: 1.25 × its ratio (0 while it's asked, 1 when none)
     f32 ratio = 0.0f;
     if (!a.lowerPending()) {
@@ -75,6 +77,7 @@ i32 zd_BehaviourObstacle::walkIn(f32 dt) {
             if (0.0f <= 1.0f - rr) ratio = rr;
         }
     }
+
     // The look slerped from the start's toward d (when their pitches differ), the sight from the
     // start's toward d (FUN_10300CA0, clamped)
     core::Vec3 lookT = p ? p->look() : core::Vec3{};
@@ -84,6 +87,7 @@ i32 zd_BehaviourObstacle::walkIn(f32 dt) {
         if (1e-07f < std::fabs(std::asin(lookT.z) - std::asin(dn.z))) lookT = vecSlerp(lookStart_, dn, ratio, true);
     }
     const core::Vec3 sightT = vecSlerp(sightStart_, d, ratio, true);
+
     // The command: to the stand point within 1e-4, arriving at the obstacle's speed ratio (1),
     // cruising at the maximum; the sight exact, with the frame's up; the look
     f32 v = obstacle_->approachSpeedRatio();  // vt+0x64
@@ -104,6 +108,7 @@ i32 zd_BehaviourObstacle::walkIn(f32 dt) {
         const core::Vec3 prev{s.x - d.x, s.y - d.y, s.z - d.z}, next{d.x + s.x, d.y + s.y, d.z + s.z};
         arrived = a.reachedOnPath(prev, s, next, z, v * 0.2f);
     }
+
     // There, with the weapon down (or nearly: 0.9 of its lowering): the vault
     if (arrived && !a.lowerPending() && p &&
         (a.loweredOrNone() || (a.lowering() && 0.9f < p->actions().nodeRatio(-1)))) {
@@ -123,10 +128,12 @@ i32 zd_BehaviourObstacle::vault(f32 dt) {
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
     if (!p) return kRunning;
+
     // The action the generic one maps to (0x100D14C0 without a kept pick: a random pick when it has
     // variations)
     const i32 act = p->genericLookup(obstacle_->genericAction());
     zd_EntityCommand c;
+
     // In the action's signal list 6005 (its last part) the move input moves the player; the blend
     // +0x28 follows it, read by nothing
     if (p->signalNow(kSignalWalk)) {
@@ -142,6 +149,7 @@ i32 zd_BehaviourObstacle::vault(f32 dt) {
     } else {
         moveBlend_ = 0.0f;
     }
+
     // The yaw input comes back after 20 % of the action (0 until 0.2, 1 at its end); the head
     // sphere back on past 0.76; at once when the wanted action isn't the vault any more
     core::Mat4 m;

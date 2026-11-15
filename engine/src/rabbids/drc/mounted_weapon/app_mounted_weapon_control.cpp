@@ -61,6 +61,7 @@ void AppMountedWeapon::reloadUpdate() {
     const Inventory* inventory = player_->actor ? player_->actor->inventory() : nullptr;
     if (!reloading_ && weapon_->ammunition_ < weapon_->magazineSize_ && inventory && inventory->has(110)) {
         if (puppetHidden_) puppetVisibility(true);
+
         // 0x1015B170
         weapon_->reloadRequested_ = weapon_->reloading_ = weapon_->reloadCamera_ = true;
     }

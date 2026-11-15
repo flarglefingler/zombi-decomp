@@ -111,6 +111,7 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     }
     const u8* a = bytes.data() + key.payload;
     const u8* b = a;
+
     // The position and quaternion tracks move toward eventNextKey's key (0x83E2F0,
     // 0x83FF60): none when this cue holds (flag 0x10, a camera cut) or the next is off,
     // cue zero's from the last active cue. The Euler track (0x83F8B0) takes the next cue
@@ -123,6 +124,7 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     }
     if (next) b = bytes.data() + ref.cues[*next].payload;
     const f32 t = std::clamp(fraction, 0.0f, 1.0f);
+
     // The keys' base (vt+0x58, 0x78B970, the three tracks'): the bound object's initial
     // transform for track flag 0x400, the event object's for 0x8000 (the shipped shelter
     // RTCs' tracks), else the identity. [I] A cue's flag 0x8000 (a bone's or an object's

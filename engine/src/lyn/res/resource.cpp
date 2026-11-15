@@ -16,6 +16,7 @@ Resource::Resource(std::vector<u8> file) : bytes_(std::move(file)) {
     u32 size2 = core::readU32(h + 8);
     tag_.assign(reinterpret_cast<const char*>(h + 0x14), strnlen(reinterpret_cast<const char*>(h + 0x14), 4));
     version_ = core::readU32(h + 0x18);
+
     // Bytes after the two sections are allowed: the game reads a resource by its header's sizes
     // (1,661 shipped files carry spare bytes: .oli mostly, three curves, two sound sets, two .mat)
     if (size1 != size1b || kHeaderSize + u64(size1) + size2 > bytes_.size() || size2 % 12 != 0) {

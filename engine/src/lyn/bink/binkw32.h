@@ -40,21 +40,29 @@ struct Bink {
 // mixer's left and right outputs, as 0x6AED50's BinkSetSoundTrack / BinkSetSpeakerVolumes route
 // track 0 (no shipped clip has tracks 1-3)
 std::unique_ptr<Bink> BinkOpen(const big::Library& library, u32 key, snd::Mixer* mixer);
+
 // BinkClose (0x6AE040)
 void BinkClose(Bink& bink);
+
 // [I, T111] The clip's clock advanced by `dt` and the frames and sound decoded ahead of it
 void zd_BinkAdvance(Bink& bink, double dt);
+
 // Lets Bink read on past the last frame (the worker still ends there)
 void BinkSetWillLoop(Bink& bink, bool loop);
+
 // Decodes frame FrameNum into the frame buffers
 void BinkDoFrame(Bink& bink);
+
 // Moves on to the next frame
 void BinkNextFrame(Bink& bink);
+
 // True while it's too early to move on: the next frame's time hasn't come, or for the last frame
 // the clip's end
 bool BinkWait(const Bink& bink);
+
 // True when the next frame's time has already come: the current one is late
 bool BinkShouldSkip(const Bink& bink);
+
 // BinkPause (0x6AF270): the sound paused with the frames
 void BinkPause(Bink& bink, bool pause);
 

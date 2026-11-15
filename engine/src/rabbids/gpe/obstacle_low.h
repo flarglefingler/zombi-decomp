@@ -36,8 +36,10 @@ public:
     i32 primaryAction() const override { return 10; }            // +0x98 (0x1017B820): E
     i32 secondaryAction() const override { return -1; }
     i32 genericAction() const override { return i32(animation_); }  // +0xB0 (0x1016AD20)
+
     // +0xBC (0x1016AD30): the user kept (+0x110), the base's refresh, the frame for that player
     void refresh(zd_Player* player) override;
+
     // +0xC0 (0x1016A9D0)
     bool canInteract(zd_Player* player) override;
 

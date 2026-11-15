@@ -56,6 +56,7 @@ DRCManager::~DRCManager() {
 
 void DRCManager::zd_Reset() {
     tutorials_ = {};  // +0x6C4..+0x6D4
+
     // 0x102AFD30's mirrored part
     sounds_.init(object);  // 0x10039B30 (its list +0x454 untracked, 0x10039B10)
     ready_ = false;
@@ -67,6 +68,7 @@ void DRCManager::zd_Reset() {
     travelAsked_ = quickViewAsked_ = false;  // (+0x6C1, +0x6C2: one word)
     jamMask_ = 0;  // (+0x670)
     zones_.fill(~0u);  // (+0x5C8..+0x5D8, +0x610: −1, the controller's zones not freed)
+
     // The carousel's (0x102AFD30)
     fadeOn_ = false;
     switchSkip_ = sliding_ = false;
@@ -126,10 +128,12 @@ void DRCManager::appsInit() {
         if (!o) continue;
         if (DRCApplication* app = instanceOf<DRCApplication>(o)) app->managerSet(this, app->type());
     }
+
     // The table, in the order of its fills (the campaign's first; 21, 22, 24, 25 and 32 are the
     // same fill written out)
     for (i32 t : {11, 17, 16, 21, 22, 31, 26, 28, 29, 30, 10, 24, 25, 27, 19, 32}) entryFill(t);
     for (i32 t : {12, 7, 18, 20, 23}) entryFill(t);
+
     // The FIRe elements (vt+0x58 on their players). (The game manager's +0x1083 = 1 and +0x6E0's
     // flags: [I] not mirrored)
     struct Made {
@@ -189,9 +193,11 @@ void DRCManager::elementsShow(const DRCApplication* app) {
     show(1, kNotebookApp, false);
     show(2, kMcNotebook, false);
     show(2, kCharacterId, false);
+
     // The HUD's GamePad part's mission recap (+0x6DC's +0x18, dps_missionRecap), when it has one
     const zd_HudElement* recap = hudDrc_ ? hudDrc_->element(4) : nullptr;
     if (recap) fire->movieElementSetVisible(2, recap->element(), false);
+
     // The table's entries are 0x1C apart from +0x54 (type 9's at +0x150); a null app matches none
     auto at = [&](i32 type) { return 0 <= type && type < kTypes ? entries_[size_t(type)].app : nullptr; };
     if (!app) return;
@@ -219,6 +225,7 @@ void DRCManager::elementsShow(const DRCApplication* app) {
     } else if (app == at(22)) {  // +0x2BC
         show(2, kCharacterId, true);
     }
+
     // Then by themselves: 17 (+0x230) the minimap's element hidden; 26 (+0x32C) the same and the
     // workbench's two shown; 27 (+0x348) the CCTV's and the back workbench's; 28 (+0x364) the tags';
     // 29 (+0x380) the digicode's and the back workbench's; the mashing's (30, +0x39C) its own; 32
@@ -293,12 +300,14 @@ void DRCManager::entryFill(i32 type) {
     }
     e.present = true;
     e.type = listed->type;
+
     // Its AI instance (OBJ_MDFGet(object, 0x45, 0)). [I] One the world doesn't have, or that isn't a
     // mirrored DRC application (the sniper's, 10's, …), leaves no instance (zd_Entry)
     zd_OBJ* o = g_ai_EngineInterface->zd_KitObjectGet(listed->object);
     zd_MDF* m = o ? g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0) : nullptr;
     e.app = m ? dynamic_cast<DRCApplication*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
     if (e.app) e.app->managerSet(this, listed->type);
+
     // A group-1 application's carousel icon (+0x0C) by its type: the inventory "1", 0x15 "3", 0x17
     // "4", the quest items (0x14) "9", the macro map (0x18) "6", 0x19 "7", 0x16 "8", 0x20 "10", any
     // other "2"
@@ -362,6 +371,7 @@ void DRCManager::update(f32 dt) {
         tutorialsUpdate();  // 0x102AE110
         tabInput();
     }
+
     // (else, in the versus modes, the switch alone: [I] not mirrored.) The events moved on: each
     // pair set during the frame seen the next (0x20 / 0x40 → 0x80 / 0x100, the inventory's 0x800 /
     // 0x1000 → 0x200 / 0x400, 0x2000 / 0x4000 → 0x8000 / 0x10000, 0x20000 / 0x40000 → 0x80000 /
@@ -385,6 +395,7 @@ bool DRCManager::readyTest() {
     if (!hud || !hud->drcPart()) return false;
     controller_ = player_->controller;
     if (!controller_) return false;
+
     // The touch zones, each made while it's none (0x10196AF0 on the controller)
     static constexpr f32 kRects[kZoneCount][4] = {
         {0.4f, 0.0f, 0.6f, 0.2f},        // +0x5C8
@@ -396,6 +407,7 @@ bool DRCManager::readyTest() {
     };
     for (u32 z = 0; z < kZoneCount; z++)
         if (zones_[z] == ~0u) zones_[z] = controller_->zoneAdd(kRects[z][0], kRects[z][1], kRects[z][2], kRects[z][3]);
+
     // The call buttons', the carousel's and the fade's elements on FIRe's player 2 (vt+0x58), dps_call
     // shown (vt+0x74)
     if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) {
@@ -410,6 +422,7 @@ bool DRCManager::readyTest() {
     current_ = -1;
     asked_ = 12;
     pm->zd_MouseHeldSet(true);  // the keyboard input's +0x428 (DAT_1035C184, 0x100044E0(1))
+
     // Each GamePad tutorial's state (+0x6C4 + slot × 4): 0, or 6 when the tutorial manager's tutorial
     // 10 + slot can't be triggered again (0x102AAF90 gives the id, 0x102F1890 the answer)
     const TutorialManager* tutorials = TutorialManager::instance();
@@ -454,6 +467,7 @@ void DRCManager::close(i32 type) {
     close_ = true;
     if (type == kInventory)
         if (AppInventory* inv = inventory(); inv && inv->looting()) inv->lootEnd();  // 0x101FA320(0)
+
     // The macro map travelling (its +0x8B4): the travel's close (0x102ACCF0)
     if (type == kMacroMap)
         if (const APPMacroMap* map = macroMap(); map && map->travel()) macroMapTravelClose();
@@ -608,6 +622,7 @@ void DRCManager::requests() {
         return;
     }
     const bool mayOpen = groupOneMayOpen();  // local_5
+
     // local_6: the current application of group 1 (the macro map not travelling, its +0x8B4)
     bool shown = current_ != -1 && entries_[size_t(current_)].group == 1;
     if (shown && current_ == kMacroMap) shown = macroMap() && !macroMap()->travel();
@@ -623,6 +638,7 @@ void DRCManager::requests() {
         zd_LootTrace("open request taken");
         current_ = asked_;
         close_ = open_ = false;
+
         // The first GamePad tutorial (+0x6C4) on the TV (5) from the states 1 to 4: unless 5, 6, 0 or
         // the byte +0x6D8, which nothing sets (the reset and the mission recap's opening clear it)
         if (tutorials_[0] != 5 && tutorials_[0] != 6 && tutorials_[0] != 0) tutorials_[0] = 5;
@@ -631,6 +647,7 @@ void DRCManager::requests() {
         close_ = open_ = false;
         elementsShow(applicationAt(current_));  // 0x102AF880
     }
+
     // (Neither: the swipe's switch +0x62C / +0x62D, the touch zones' pulls +0x628 / +0x629 and their
     // gestures' history: [I] not mirrored, docs/deviations.md T77)
     carouselInput();
@@ -643,6 +660,7 @@ void DRCManager::switchUpdate(f32 dt) {
         entries_[kMiniMap].activeSet(true);  // (+0x188's vt+0x70(1))
         next = kMiniMap;
     }
+
     // The inventory current (its entry's type not the macro map's, +0x1B8) and the travel asked (+0x6C1):
     // the macro map current, nothing else this frame
     if (current_ == kInventory && entries_[kInventory].type != kMacroMap && travelAsked_) {
@@ -684,6 +702,7 @@ void DRCManager::groupOneStart(i32 type) {
     if (!actor) return;
     const CAM_PlayableActorCamera* cam = player_->camera();  // (0x100DF330(4): the game player's camera)
     sounds_.playItem(9, false, cam ? cam->object : nullptr, 0, false, i64(0xFFFFFFFFu));  // 0x1003A180
+
     // The macro map with the travel asked (+0x6C1): no behaviour (the manhole's interaction holds the
     // player)
     if (entries_[size_t(type)].type == kMacroMap && travelAsked_) return;

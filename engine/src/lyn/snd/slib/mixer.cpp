@@ -9,6 +9,7 @@ namespace snd {
 
 namespace {
 constexpr f32 kStopSeconds = 0.006f;     // de-click ramp when a voice is cut
+
 // What the audio thread's lists hold before they would have to grow (the first block is the largest allocation)
 constexpr size_t kVoiceReserve = 512;
 constexpr size_t kRetiredReserve = 256;
@@ -42,6 +43,7 @@ void Mixer::setRenderOnAudioThread(bool on) {
         audioThread_.store(true, std::memory_order_relaxed);
         return;
     }
+
     // Back to the game thread's own calls: what is queued goes in first, as the next block would take it
     audioThread_.store(false, std::memory_order_relaxed);
     MixerStats::Clock::duration lockWait{};
@@ -325,6 +327,7 @@ void Mixer::render(f32* out, u32 frames) {
     const bool onAudio = onAudioThread();
     std::fill_n(out, size_t(frames) * 2, 0.0f);
     if (onAudio) takeQueued(lockWait);
+
     // (a block longer than the reserve grows the buffers once)
     if (reverbSends_.size() < size_t(frames) * 2) reverbSends_.resize(size_t(frames) * 2);
     if (echoSends_.size() < size_t(frames) * 2) echoSends_.resize(size_t(frames) * 2);
@@ -333,6 +336,7 @@ void Mixer::render(f32* out, u32 frames) {
     MixerBlock block{out,    reverbSends_.data(), echoSends_.data(),
                      frames, outputRate_,         1.0f / (kStopSeconds * outputRate_)};
     for (auto& vp : voices_) vp->render(block);
+
     // Finished voices are dropped here; the game thread sees them as not playing. On the audio thread they are
     // handed over to be freed there (a free can take the allocator's lock).
     size_t kept = 0;

@@ -27,6 +27,7 @@ public:
         u32 layer = 0;
         f32 listenerHeight = 0;                // +0x0C: added to the listener's height for the rays
         f32 probeInterval = 0, maxDistance = 0, blendStart = 0, sampleSpacing = 0;
+
         // +0x20: the share of the angle to the target the perceived point keeps (0x5D0310)
         f32 perceivedAngle = 0;
         f32 perceivedDistance = 0;             // +0x24: the share of the distance change it takes
@@ -46,6 +47,7 @@ public:
     struct Probe {
         u32 state = 1;  // 0x5CE550's states 1..6 (+0x00)
         f32 timer = 0;  // +0x04
+
         // The point the sound is heard from (+0x10): the source until the probe has completed a cycle, then smoothed
         // towards `target` (0x5D0310)
         core::Vec3 perceived;
@@ -53,11 +55,13 @@ public:
         core::Vec3 listener;  // +0x28: the listener when the cycle began
         core::Vec3 source;  // +0x34: the instance's position, taken each update (0x5D0790)
         bool blocked = false;  // +0x1E4
+
         // The reset (0x5E7860) leaves +0x1D0 at 0: no result yet, which 0x5CF1F0 hands on as "none".
         // The first completed cycle (state 6) blends from it: 0.9 of the target at the config's 0.1.
         u32 targetCutoff = 20000;  // +0x1D4
         u32 cutoff = 0;  // +0x1D0
         f32 distance = 0;  // +0x1D8
+
         // +0x1DC: what the cycle found: 0 the first path, 1 the second, 2 both, 3 a clear line (or out of range), 4 no path
         u32 result = 4;
         bool completed = false;  // +0x1E8: a cycle has been completed
@@ -65,6 +69,7 @@ public:
         bool leading = false;  // +0x1F0: on the leader list
         Probe* leader = nullptr;  // +0x1E0: the probe whose direction it follows, none: it steps itself
         bool holder = false;  // +0x200: it holds one of the 16 query holders (state 3 gives it back)
+
         // +0x1F4 / +0x1F8 (0x5D01C0): the object and bone whose keyed probe this one follows (it is then on the followers'
         // list and steps no more), none / 0xFF
         const void* keyObject = nullptr;
@@ -85,15 +90,20 @@ public:
         physics_ = physics;
         navigation_ = navigation;
     }
+
     // 0x5CE550: one update of a probe that steps itself. `listener` is the listener's position without the config's
     // height. A probe that completes a cycle looks for a leader (0x5CF960) among `leaders`.
     void step(Probe& probe, core::Vec3 listener, f32 dt, std::vector<Probe*>& leaders);
+
     // 0x5CD610: a probe that follows `leader` takes its direction
     void follow(Probe& probe, const Probe& leader, f32 dt) const;
+
     // 0x5CF960: the probe follows the first leader in a direction within the config's angle, else it leads
     void join(Probe& probe, std::vector<Probe*>& leaders);
+
     // 0x5CE1D0 / 0x5CEE90: a probe released gives its query holder back
     void release(Probe& probe);
+
     // 0x5D0310: `perceived` turned towards `target` about `listener` by the share of the angle the config does not keep
     // and moved in distance by its share; its height is the source's
     void perceive(core::Vec3& perceived, core::Vec3 target, core::Vec3 source, core::Vec3 listener) const;

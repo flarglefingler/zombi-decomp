@@ -56,6 +56,7 @@ void ShortcutLoading::startUse(zd_Player* player) {
     InteractiveCallback::startUse(player);              // 0x1015E300
     zd_OBJ* waypoint = reachWaypoint();                 // vt+0xD8
     if (!player || !waypoint || !reachTeleport() || !object) return;  // (vt+0xDC)
+
     // The player's puppet's object's place (its actor +0x44, the puppet +0xBC's vt+0x94(0))
     const PlayableActor* actor = player->actor;
     const zd_OBJ* body = actor && actor->puppet() ? actor->puppet()->object : nullptr;
@@ -67,6 +68,7 @@ void ShortcutLoading::startUse(zd_Player* player) {
     if (!(1e-07f < std::fabs(d.x)) && !(1e-07f < std::fabs(d.y))) return;
     const f32 inv = 1.0f / std::sqrt(d.y * d.y + d.x * d.x);
     d = {inv * d.x, inv * d.y, inv * 0.0f};
+
     // The frame of that direction under the manhole's banking (vt+0x34, 0x102FF6F0), at its distance
     // back toward the player, set on the waypoint (vt+0x40)
     core::Vec3 rows[3];

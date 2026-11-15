@@ -36,6 +36,7 @@ Program Program::load(const big::Library& library, u32 key) {
     out.instance = readInstance(resource(library, key));
     out.model = readModel(resource(library, out.instance.modelKey));
     out.globals = out.model.variables;
+
     // 0x6ECEF0 builds the model's initial buffer, then 0x6EF080 resolves every instance
     // descriptor against model descriptors with 0x6EE340 (_stricmp) and copies its bytes.
     // All shipped instance fields have the same size and flat shape as their matched model
@@ -64,6 +65,7 @@ Program Program::load(const big::Library& library, u32 key) {
             functionKeys.push_back(functionKey);
     for (u32 functionKey : functionKeys)
         out.functions.emplace_back(functionKey, readScriptFunction(resource(library, functionKey)));
+
     // 0x6F4020 / 0x6F46C0 / 0x6F3630: the loader resolves each compiled call site to a
     // procedure in this model. Keep the code immutable and reject an unresolved target.
     for (const auto& [_, list] : out.rules)

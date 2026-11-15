@@ -29,6 +29,7 @@ void GameManager::zd_Init() {
     // 0x10289E20
     if (!hud_) hud_ = std::make_unique<zd_Hud>(0, 4);
     if (AIManager* m = AIManager::instance()) m->gameSet(this);
+
     // 0x1028A130: m_IngameMenuSoundBank resolves to the kit-bearing object;
     // its sound helper at +0x470 is reinitialised on every world reset.
     zd_OBJ* bank = ingameMenuSoundBank_ && g_ai_EngineInterface
@@ -41,6 +42,7 @@ void GameManager::worldInit() {
     // 0x10289080
     // The cinematics' background list emptied (0x10289E70) and the current one (+0x518) dropped
     if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicReset();
+
     // 0x101B3320: the save manager's shortcuts (+0xD50) restored (0x101BE6B0 -> 0x101B3430), then the
     // two discovered
     if (const Universe* u = Universe::instance()) shortcutsRestore(u->saves().shortcuts());

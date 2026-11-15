@@ -86,6 +86,7 @@ void ScannerPickable::zd_Update(f32 dt) {
         firstUpdate_ = false;
         if (object->zd_SaveKeyGet() != kGeneratorKey) gm->scannableAdd(object);
     }
+
     // Nothing more until the DRC manager has its application 18, the scanner's (0x102AABF0(0x12))
     if (!hasScanner_) {
         DRCManager* drc = DRCManager::instance();
@@ -94,6 +95,7 @@ void ScannerPickable::zd_Update(f32 dt) {
     }
     time_ = time_ + dt;
     classify();  // 0x101E08D0
+
     // 0x101DF590 -> 0x101BE5D0 -> 0x101E0770. A saved zero also overrides the LD default.
     if (!restoreRead_) {
         bool saved = false;
@@ -167,6 +169,7 @@ core::Vec3 ScannerPickable::point(bool local, const core::Vec3& from) const {
     if (local && 0.01f < std::sqrt(o.x * o.x + o.y * o.y + o.z * o.z)) {
         return {p.x + x.x * o.x + y.x * o.y, p.y + x.y * o.x + y.y * o.y, p.z + o.z + x.z * o.x + y.z * o.y};
     }
+
     // A door's point is mirrored to the side `from` (the player's position) is on
     f32 sign = 1.0f;
     if (door_ && (from.x != 0.0f || from.y != 0.0f || from.z != 0.0f)) {

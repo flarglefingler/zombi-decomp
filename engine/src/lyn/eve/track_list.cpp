@@ -52,6 +52,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
         pos += bytes;
         return true;
     };
+
     // 0x7AC550 reads a CHUK archive: 16-byte header and the low 31 bits of
     // its size word at +8. The high bit is the archive's storage flag.
     auto chunk = [&]() -> bool {
@@ -63,6 +64,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
         const size_t start = pos;
         const u16 count = core::readU16(data.data() + pos + 4);
         const u8 type = data[pos + 6];
+
         // 0x70C200 serializes this as u16_NumEvents with no 256-cue cap;
         // the evacuation's Shot55 CINA alone has 294 camera cues.
         headers.push_back({start, count, type, {}});
@@ -102,6 +104,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                         const u32 pointType = core::readU32(data.data() + pos);
                         const u32 points = core::readU32(data.data() + pos + 4);
                         if (pointType > 4 || points > 4096) return {};
+
                         // 0x858B80: type, point count, Vec3 points, then one
                         // time key per three interior points (0x8588E0).
                         const u32 timeKeys = points < 3 ? 0 : (points - 2) / 3;
@@ -147,6 +150,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                             // camera mark/version, inter flags, rotation, translation,
                             // focal value/type and focal interpolation parameters
                             if (!skip(4 + 4 + 1 + 48 + 12 + 4 + 4 + 8)) return {};
+
                             // Version >= 0x21 reads interpolation points and
                             // optional channel reference after the fixed block.
                             // 0x844160 -> 0x858B80 / 0x8588E0.
@@ -257,6 +261,7 @@ std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, cons
     if (p > data.size() || cue.payloadSize > data.size() - p || cue.payloadSize < 9 ||
         core::readU16(data.data() + p) != 0xffff || core::readU32(data.data() + p + 2) != 1)
         return std::nullopt;
+
     // 0x845750: type zero has no order payload; the last key of each of the
     // nine shipped camera CINA tracks is this terminal cue.
     if (core::readU16(data.data() + p + 6) == 0) return std::nullopt;
@@ -266,6 +271,7 @@ std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, cons
         return std::nullopt;
     EventCameraValue value;
     value.flags = data[p + 8];
+
     // 0x844160 reads each m_Rot*.m_type followed by its value and two
     // interpolation parameters. 0x6FE7E0 evaluates type 1 linearly, type
     // 2 as a hold and type 3 as a cubic (0x6FE890). The outgame menu's
@@ -424,6 +430,7 @@ std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& resour
             const u16 delay = core::readU16(data.data() + cursor + 2);
             const u32 words = core::readU32(data.data() + cursor + 4);
             cursor += 8;
+
             // 0x839340 stores the count as the first word of a run-time array
             // and reads count-1 bytecode words. A zero count is an empty cue.
             const size_t serialized = words ? size_t(words - 1) * 4 : 0;
@@ -458,6 +465,7 @@ std::optional<EventSpin> parseEventSpin(const res::Resource& resource) {
     const u32 trackCount = r.readU32();  // u32_NumTracks
     const u32 listFlags = r.readU32();   // m_Flags
     const f32 frameDelay = r.readF32();  // m_FrameDelay: seconds per event frame
+
     // One track only: the editor fields after a track's events aren't decoded, so a second
     // track can't be reached.
     if (trackCount != 1 || (listFlags & 2) || !(frameDelay > 0)) return std::nullopt;
@@ -489,6 +497,7 @@ std::optional<EventSpin> parseEventSpin(const res::Resource& resource) {
         if (e + 1 == eventCount) break;
         frames += delay;
         if (words.empty()) continue;
+
         // OBJ_RotateLocal(me, vector(x, y, z)): push the owner (0x190000), build a vector
         // (0x80C0000) from three float constants (0x150000 + value), call 0x1BBCFFFF. The
         // Nursery's ceiling-star lights (OMNI_10, OMNI_12) call OBJ_RotateLocalY(me, angle)

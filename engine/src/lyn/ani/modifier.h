@@ -26,6 +26,7 @@ public:
     Modifier(u32 fileKey, u32 objectKey, u32 flags, std::array<std::shared_ptr<const anim::TrackList>, 3> anims,
              u32 defaultSkeleton);
     Modifier(const Modifier& o) = default;
+
     // 0x7F5350: the 18-byte modifier header (mu32_Flags +0xC, with 2 and 8 set by 0x6ECC80), the
     // three track lists (+0x2C + 0x20 i), from version 3 three event track lists (+0xA0 + 0x3C i:
     // none in the data, not kept), u32 mu32_DefaultSkl (+0x144). Throws core::LoadError.
@@ -37,6 +38,7 @@ public:
     // (0x75AFC0), each track list's player from its start (0x7970C0), the current one the first,
     // the last magic box sample (+0x190) and the move (+0x148) the identity
     void enterWorld() override;
+
     // vt+0x38 (0x75A900 -> 0x75A9E0 -> 0x75AA20), with TIME's dt
     void apply(f32 dt) override;
 
@@ -47,6 +49,7 @@ private:
         std::shared_ptr<const anim::TrackList> trl;  // +0x2C + 0x20 i
         f32 time = 0;                                // the player state's +0x14
     };
+
     // 0x7F56F0(object, move, translate, rotate): the move's translation through the object's
     // 3x3 added to its position, the matrix set (0x62F880)
     void objectMove(const core::Mat4& move) const;

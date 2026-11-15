@@ -112,6 +112,7 @@ u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) 
                 const V4 v1 = c1p - s1;
                 const V4 len1v = dot4(v1, v1);
                 const f32 len0 = std::sqrt(len0v.x), len1 = std::sqrt(len1v.x);
+
                 // The normals: each direction over its length, a tiny one taking the other's, both
                 // tiny a unit vector perpendicular to D (0x90FC20)
                 V4 n0, n1;
@@ -170,6 +171,7 @@ u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) 
         }
     }
     f32 sc, tc;
+
     // [the end of B's segment reached: s from the projection of that end on A's, clamped]
     auto clampedS = [&](f32 n) { return n < 0.0f ? 0.0f : (a < n ? 1.0f : n / a); };
     if (tN < 0.0f) {

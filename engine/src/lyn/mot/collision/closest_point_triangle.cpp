@@ -21,6 +21,7 @@ V4 closestPointOnTriangle(V4 p, V4 a, V4 b, V4 c) {
     if (va <= 0.0f && 0.0f <= e1 && 0.0f <= e2) return b + (bc * V4::splat(e1)) / V4::splat(e2 + e1);
     const f32 vb = dot3(cross4(cp, ap), n);
     if (vb <= 0.0f && 0.0f <= d2 && 0.0f <= e6) return a + (ac * V4::splat(d2)) / V4::splat(e6 + d2);
+
     // The face: a, b and c weighed by va, vb and the rest of 1
     const V4 inv = (V4::splat(1.0f) / V4::splat((va + vb) + vc)).masked();
     const V4 v = V4::splat(va) * inv, w = inv * V4::splat(vb);

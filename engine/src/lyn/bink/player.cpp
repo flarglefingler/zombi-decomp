@@ -30,6 +30,7 @@ bool Player::update(double dt) {
         pass();
         changed = true;
     }
+
     // The thread runs the passes back to back: BinkWait holds the shown frame until the next
     // one's time (here: until a later update); at the last frame (FrameNum == Frames) the worker
     // returns 0, else BinkNextFrame and the next pass

@@ -37,6 +37,7 @@ void Shape_Manager::zd_Update(f32) {
             }
         }
     }
+
     // 0x10278D90's end: with +0xA2 and a live puppet, the parts' draw masks, the flag cleared
     if (drawMaskPending_ && puppet_) {
         drawMasksApply();
@@ -86,11 +87,13 @@ void Shape_Manager::channelMapBuild(zd_OBJ* puppet) {
     // 0x1027A4B0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     channels_.clear();
+
     // One object's first visual: each .mat entry's instance and each of its levels
     auto add = [&](zd_OBJ* o, zd_MDF* table, bool shape) {
         zd_MDF* mdf = o ? ai.OBJ_MDFGet(o, kVisual, 0) : nullptr;
         if (!mdf) return;
         const i64 subs = ai.MAT_SubCountGet(ai.VIS_MaterialGet(mdf));
+
         // the shape objects' region (0x1027A8C0), the head's and the accessory's 1
         const i32 region = shape ? regionOf(o, table) : 1;
         for (i64 sub = 0; sub < subs; sub++) {

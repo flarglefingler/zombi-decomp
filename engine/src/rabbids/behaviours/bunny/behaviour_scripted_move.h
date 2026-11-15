@@ -20,8 +20,10 @@ public:
 
     // 0x100ADA60
     void enter(bool resumed) override;
+
     // 0x100ADD30
     i32 update(f32 dt, bool abort) override;
+
     // 0x100ADC50: the move-and-play's exit, the channel 4 back (unless the phase cuts on a hit),
     // the steering's +0x1B4 cleared
     void exit(bool aborted) override;

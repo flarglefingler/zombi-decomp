@@ -17,8 +17,10 @@ public:
     static constexpr u32 kHash = 0x307F8C2F;
 
     explicit SonarActorMdl(const reflx::View& values);
+
     // 0x101F13D0: registered, out of the players list's (0x101F12C0); the reference released
     ~SonarActorMdl() override;
+
     // 0x101F1570's methods (vt+0x28): ApplyOn_CB (0x101F13A0 -> 0x101F1450) and ApplyOff_CB
     // (0x101F1370 -> 0x101F1440)
     static void methodsRegister();
@@ -26,8 +28,10 @@ public:
     // vt+0x10 (0x101F1500): ApplyOn_CB and ApplyOff_CB hooked on its AI modifier's apply events
     // (0x14FFFF, 0x15FFFF; 0x1000B280); its entry reset (0x101F12E0)
     void zd_Reset() override;
+
     // vt+0x14 (0x101F1470): its entry registered as its object (0x101F10D0)
     void zd_Init() override;
+
     // vt+0x1C (0x101F1490): registered, its entry at its object's position (OBJ_PosGet), detectable
     void zd_Update(f32 dt) override;
 

@@ -72,6 +72,7 @@ void MtnConstraint::targetLost() {
 void MtnConstraint::createJoint() {
     PhysicsBody* base = wrapperOf(&own, info.baseBodyIndex);
     PhysicsBody* attached = wrapperOf(target, attachedIndex);
+
     // 0x7C2E20
     if (!base || !attached || joint) return;
     if (!base->entity().inWorld() || !attached->entity().inWorld()) return;

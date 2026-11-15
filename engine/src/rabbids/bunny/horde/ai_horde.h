@@ -21,6 +21,7 @@ public:
 
     // 0x101703D0 with the reflected fields (0x10173320)
     explicit AI_Horde(const reflx::View& values);
+
     // 0x10173320's methods (vt+0x28; ai_horde_methods.cpp): Exec_OnOffWave, Exec_KillWave,
     // Exec_OnOffPersistant, Test_WaveIsInProgress, Test_WaveCountSpawned, Test_WaveIsFinishSpawned,
     // Test_WaveThreshold, Test_HordeAllIsDead
@@ -31,6 +32,7 @@ public:
     // manager's hordeRead / hordeWrite). [I] The
     // waves' triggers bound here (ai::Trigger::bind; the original binds them at the load)
     void zd_Init() override;
+
     // vt+0x1C (0x10251910): vt+0x48 (0x101709D0) with dt; vt+0x4C and vt+0x50 nothing (0x1019F8A0)
     void zd_Update(f32 dt) override;
 
@@ -40,12 +42,14 @@ private:
     // 0x10171690: every wave reset with the horde's spawn objects and its object, the first able to
     // run with m_Horde_AutomaticStartFirstWave
     void wavesReset();
+
     // (tools) a line of the horde's log
     void zd_Log(i32 wave, i32 what, i32 enemy, const char* text) const;
 
     bool automaticStartFirstWave_ = false;  // +0x30 m_Horde_AutomaticStartFirstWave
     bool loopAtEnd_ = false;                // +0x31 m_Horde_LoopAtEnd
     bool save_ = false;                     // +0x32 m_Horde_Save
+
     // (+0x33 m_DEBUG_TraceLog, +0x34 m_DEBUG_DisplaySpawnPoint: the debug output, unread)
     std::vector<u32> objectSpawn_;          // +0x38 m_Horde_ListObjectSpawn (keys)
     std::vector<Wave> waves_;               // +0x48

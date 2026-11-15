@@ -57,6 +57,7 @@ void PadRumble::send(const Event& e) {
 void PadRumble::update(f32 dt) {
     // 0x102BE720: (nothing while +0x44 is set: [I] clear) the pick, the time, the expiry
     PadRumble& m = instance();
+
     // 0x102BE600: without a current descriptor the last one queued; with one, the last one queued
     // whose priority is above the current's, or the last one when the current has run its time (never
     // here: the expiry below removes those in the same update); none: nothing sent. Mode 1 is sent
@@ -83,12 +84,14 @@ void PadRumble::update(f32 dt) {
             send(e);
         }
     }
+
     // 0x102BE750: each one's time + dt; a mode-0 one's force (+0x10) its curve at that time (0x10011490)
     for (Event& e : m.events_) {
         e.elapsed = e.elapsed + dt;
         if (e.descriptor.mode == 0)
             e.descriptor.force = g_AIFunctionTable->MTH_FloatCurve(e.descriptor.curve, e.elapsed);
     }
+
     // 0x102BE330: from the last, each one whose time has run (+0x14 <= +0x18) removed, the current
     // index lowered by one when it was at or after it: an ended current one leaves the one queued
     // before it as the current one (without sending it), or none

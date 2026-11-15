@@ -35,6 +35,7 @@ void CharacterVFX::decayStart() {
     Puppet::effectDestroy(puddleFx_);
     puddleArmed_ = false;
     burnStop();
+
     // Electrified/skeleton variants remain in T65; no such state is produced here.
     if (headOff_) {
         headOff_ = false;

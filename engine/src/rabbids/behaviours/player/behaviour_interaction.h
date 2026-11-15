@@ -21,6 +21,7 @@ class zd_BehaviourInteraction : public zd_Behaviour {
 public:
     explicit zd_BehaviourInteraction(InteractiveTemplate* t = nullptr);
     i32 id() const override { return 0x34; }
+
     // 0x100E27C0: the template (+0x10) and its object's reference (+0xC)
     void templateSet(InteractiveTemplate* t);
     void enter(bool resumed) override;        // 0x100F8520
@@ -32,11 +33,14 @@ protected:
 
 private:
     void viewMode(bool on);  // 0x100F6450
+
     // 0x100F8520's part for a template with the third-person view (+0x34): the camera's request
     void thirdPersonEnter();
+
     // 0x101049C0's walk-in (state 0 while the time left is above 0): walks to the interaction's
     // point or waypoint, or is placed there at once with m_Reach_Teleport; true once it stands there
     bool walkIn(f32 dt);
+
     // The walk-in's teleport branch: the sweeps and the placement at the frame's point
     void teleport(core::Mat4& frame);
 

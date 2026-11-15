@@ -63,6 +63,7 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
             kept = true;
         }
     }
+
     // 0x20B (the badge): the DRC manager's GamePad tutorial of slot 4 (+0x6D4) goes to the TV (5) unless
     // it already is or was (5, 6)
     if (type == 0x20B && manager_ && !manager_->tutorialShown(4)) manager_->tutorialStateSet(4, 5);
@@ -77,13 +78,16 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
         place(0x1F6, 1, 99, true, false, identity);
         if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->specificRebirthCancel();
     }
+
     // A letter of Dee (0x218): the timer Test_LetterOfDee_JustPicked reads (+0x9FC = 1)
     if (type == 0x218) letterTimer_ = 1;
+
     // The loot log's line (the game manager's HUD, +0x508:
     // 0x1012D4C0 with no text, the kind 2, or 4 for a quest item, the type and the count as
     // clamped) unless a map piece (docs/gameplay/inventory.md 8)
     if (!mapPiece && type != 0x218)
         if (zd_Hud* hud = zd_GameHud()) hud->lootAdd(std::string(), quest ? 4 : 2, type, count);
+
     // A letter of Dee or a piece of the Queen's letters, not naked: its notebook page acquired (the
     // DRC manager's +0x310, 0x102AAF10: the notebook; 0x1021A0E0, 0x10219560; docs/gameplay/notebook.md)
     // and rabbids::TrackingGlobalManager's counter 0x1C (0x102E1280: the rendezvous tracking's,
@@ -105,6 +109,7 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
         if (!mapPiece) {
             placed = place(type, count, countMax, false, true, matrix);
             if (0 < placed) notice(1);  // 0x101CF150 (the campaign's)
+
             // A weapon with nothing equipped: behaviour 0x25 (mode 2, the type) started resumably,
             // unless the puppet's signal list 0x177C is live (0x100D8920, 0x10253DA0)
             if (((-1 < type && type < 0x56) || type == 0x12E || type == 0x12F) && equipped_ == -1) {  // 0x100E0630
@@ -134,6 +139,7 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
             }
             const bool added = q->add(t, n);  // 0x10210870
             notice(1);  // 0x101CF150 (the campaign's)
+
             // Added and gear (0x101FFDE0: 0x1F8, 0x1FB, 0x1FF, 0x200, 0x208, 0x209, 0x20A, 0x20B, the
             // backpacks, 0x218; the type as given, a letter's 0x260.. none): the score's event 6 for
             // the game player (+0x98's +0x1C, 0x10024280 -> 0x102A80E0). (On (+0xA4): FIRe vt+0x84(2,
@@ -143,16 +149,19 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
                     s->award(player_->index, ScoreManager::kGear);
         }
     }
+
     // A backpack, not naked: the players list's 0x102DCA50(0) ([I] its stats, not mirrored) and
     // the DRC manager's "has a backpack" (0x102AE950)
     if (!naked_ && (type == 0x214 || type == 0x215 || type == 0x216))
         if (DRCManager* drc = DRCManager::instance()) drc->backpackUpdate();
     emptyCount();  // 0x101F91E0
+
     // Ammunition of the weapon in hand's type: its HUD state (0x10053DB0)
     if (u32(type - 100) < 0xC) {
         if (PlayableActor* a = playerActor())
             if (Weapon_Entity* w = a->weaponInHand(); w && w->ammunitionType() == type) w->hudStateUpdate();
     }
+
     // A weapon perk (0x1C3..0x1C8) outside the versus modes (the game flags' bit 6, [I] 0: T18),
     // whatever was placed: the score's event 5 for the game player (+0x98's +0x1C; the AI manager's
     // +0x64 inlined, 0x102A80E0)
@@ -236,8 +245,10 @@ i32 AppInventory::place(i32 type, i32 count, i32 countMax, bool holsterFirst, bo
         holsterFirst = true;
     }
     i32 n = count;
+
     // Holster first unless a backpack and dressed (0x102AC010)
     if (naked_ || !backpack()) holsterFirst = true;
+
     // Campaign ammunition (100..110): the pickup's stack size (0x1024A450)
     if (u32(type - 100) < 0xB && inventory_) inventory_->pickableCapacity(type, nullptr, &countMax);
     bool taken = false;  // param_5's high byte: a new slot or holster taken
@@ -272,8 +283,10 @@ i32 AppInventory::place(i32 type, i32 count, i32 countMax, bool holsterFirst, bo
             any = taken;
         }
     }
+
     // The item's instance when anything was placed or a slot taken (0x10249EC0(type, flag))
     if ((n < count || any) && inventory_) inventory_->itemInstance(type, flag);
+
     // Left over: the matrix's three axes turned 30° about the world's Z (the double 0.5235987901687622's
     // cosine and sine as floats, __libm_sse2_cos / _sin) and the actor's 0x100DEC20(type, left,
     // countMax, matrix): its pickup there (docs/gameplay/inventory.md 7.3)
@@ -344,6 +357,7 @@ bool AppInventory::fits(i32 type, i32 count) const {
         }
         return full();
     }
+
     // Anything else: a free entry (dressed: among the slots in use and the holsters; naked: the
     // first 12 slots, or the holsters)
     if (!naked_) {

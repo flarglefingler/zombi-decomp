@@ -12,6 +12,7 @@ namespace eve {
 
 void TriggerTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fraction) {
     (void)fraction;
+
     // Type 22's 0x83B340 calls 0x700CD0 with the cue's reflected
     // ai::Trigger stock. Type 21's 0x841960 uses the optional trigger
     // in its metadata, after 0x463890 delivers the OLI dialogue cue.
@@ -40,6 +41,7 @@ void TriggerTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fra
             const size_t cuePos = ref.cues[cue].payload;
             const u32 stored = core::readU32(data.data() + cuePos);
             const u32 lineKey = file.trackList.keyAt(cuePos, stored);
+
             // 0x841960: metadata flags +0x3C bit 2 replaces the cue's
             // duration with 10000 seconds (0x461C4000). The doctor's
             // dialogue uses this to let a voice finish beyond its cue.

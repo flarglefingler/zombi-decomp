@@ -27,15 +27,18 @@ struct TreeData {
         u32 type = 0;     // 2..10 (factory 0x6E8C10)
         u32 handle = 0;
         i32 parent = -1;  // the parent's handle, -1 for the root
+
         // anim (type 4, 0x782400)
         u32 trlKey = 0;
         const anim::TrackList* trl = nullptr;
+
         // mix (type 5, 0x77FAC0)
         std::vector<f32> weights;
         i32 lead = -1;       // m_leadHandle
         u32 mixFlags = 0;    // m_MixFlags
         i8 mode = 0;
         std::vector<std::pair<u32, u32>> bindings;  // (weight slot, variable key)
+
         // speed mix (type 8, 0x784160)
         f32 mixSpeed = 0;
         bool hasCtrlVar = false;

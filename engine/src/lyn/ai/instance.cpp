@@ -17,6 +17,7 @@ Component readComponent(const big::Library& library, u32 aiKey) {
     const res::Resource resource(readFile(library, aiKey));
     resource.expectTag("AI");
     res::Reader r(resource.data());
+
     // The modifier header (0x6ECC80, like the .dyn's): magic, version (3: two more bytes),
     // flags, type, id, prefab key
     if (r.readU32() != 0xC0DEC0DEu) throw core::LoadError(".ai: no modifier header");

@@ -88,6 +88,7 @@ int AStarWithFanning::pushStart(const PathRequest& req, const NavIndex& start, P
 int AStarWithFanning::step(const PathRequest& req, PathResult* result) {
     // 0x4192D0: the head expanded
     AStarNode* node = open_.pop();
+
     // A link node's mesh: its first triangle ancestor's (0x413D80; none, 0xFFFF)
     u16 meshIndex = u16(node->tri >> 16);
     if (node->flags & kLinkNode) {
@@ -128,6 +129,7 @@ bool AStarWithFanning::canEnter(const AStarNode* node, const NavMesh& mesh, cons
     const Triangle* to = meshes_.triangle(next);
     if (!to || (to->flags & 8)) return false;
     if (!areaAllows(tri, *to, req)) return false;
+
     // not back into the parent's triangle
     if (node->parent && !(node->parent->flags & kLinkNode) && next == node->parent->tri) return false;
     return true;
@@ -193,6 +195,7 @@ int AStarWithFanning::turnAt(AStarNode* existing, AStarNode* parent, const NavMe
     const f32 c = filter_->cost(parent->pos, point);
     const f32 h = filter_->estimate(point, goalLocal_);
     const f32 f = (c + parent->g) + h;
+
     // the exe tests the parent's f here, not the new one
     if (existing && !better(parent->f, parent, existing)) return 0;
     AStarNode* n = nodeFor(existing, next);
@@ -331,6 +334,7 @@ int AStarWithFanning::expandTriangle(AStarNode* node, const NavMesh& mesh, const
         result->cost = node->f;
         return buildPath(result, node) ? 1 : 4;
     }
+
     // 0x41A320: the goal in this mesh's frame (a static mesh: the world's)
     const u16 frame = mesh.isMoving() ? mesh.index() : 0xFFFF;
     if (frame != frameMesh_) {
@@ -402,6 +406,7 @@ int AStarWithFanning::expandLinks(AStarNode* node, const NavMesh& mesh, const Pa
         const u64 rt = req.start.navlinkType;
         if (((u32(rt) & link->typeLo) | (u32(rt >> 32) & link->typeHi)) == 0) continue;
         if ((link->state & req.start.navLinkState) != req.start.navLinkState) continue;
+
         // (+0xB4, the links to avoid: always empty)
         const int side = link->side[0].tri == tri ? 0 : (link->side[1].tri == tri ? 1 : -1);
         if (side < 0) continue;  // (its list holds only its own triangles' links)
@@ -411,8 +416,10 @@ int AStarWithFanning::expandLinks(AStarNode* node, const NavMesh& mesh, const Pa
         const NavMesh* farMesh = meshes_.meshOf(farSide.tri);
         if (!farMesh) continue;
         if ((req.start.surface & u32(farMesh->kind())) == 0) continue;
+
         // ([I] every loaded mesh is active, vt+0)
         if (avoided(req, farSide.tri)) continue;
+
         // 0x435BE0: the near end in this mesh, both ends through their own frames. A point link
         // (kind 0) has them as its sides' points; a segment link's near end is the point of the
         // near segment nearest this node's apex, its far end the point of the far segment nearest

@@ -35,6 +35,7 @@ void zd_Player::itemSeen(i32 item, bool notice) {
             const bool first = !seenItems[slot].seen;
             seenItems[slot].seen = true;
             seenItems[slot].item = item;
+
             // The first time with the notice, outside multiplayer (GF+0x84 bit 6): the players list's line
             // for the item (0x102DC330), which the dialogue manager plays
             if (first && notice) {
@@ -44,6 +45,7 @@ void zd_Player::itemSeen(i32 item, bool notice) {
                     if (PlayerManager* manager = PlayerManager::instance()) manager->itemDiscoveryPlay(item);
             }
         }
+
         // A weapon (1..0x16): its ammunition seen too, without the notice
         if (u32(item - 1) > 0x15) return;
         const i32 ammo = Inventory::ammunitionTypeOf(item);  // 0x10053670

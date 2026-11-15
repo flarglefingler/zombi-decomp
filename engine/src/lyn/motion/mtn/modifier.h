@@ -34,11 +34,14 @@ struct MeshGeometry;
 class Modifier final : public obj::Modifier {
 public:
     Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const File> file, const big::Library* library);
+
     // A copy has the file, not the physics side, which it makes when it enters the world
     Modifier(const Modifier& o);
     ~Modifier() override;
+
     // Reads the .mtn (motion/mtn/file.h). Throws core::LoadError.
     static std::unique_ptr<Modifier> load(const big::Library& library, u32 mtnKey, u32 objectKey);
+
     // [I] A level object's MOTION component when the engine's world doesn't run its object (the
     // scene's objects, k3d::Scene::motionObjects; docs/deviations.md T22): no object, `world` its
     // object's world matrix. Its physics side is made at once and put in the world (as the level's
@@ -53,23 +56,29 @@ public:
     // skeleton (0x752120), the bodies made with the entity's lists frozen (0x750C90(1)), then
     // thawed
     void enterWorld() override;
+
     // vt+0x1C (0x7506C0): the activation at its object's init: the skeleton, the entity's
     // activation frame, each body on its target (0x740350), then into the world (0x750780)
     void init() override;
+
     // vt+0x9C (0x7503F0): apply changes gate each library body and wake sleepers on activation.
     void zd_ApplyChanged(bool applies, bool flag) override;
 
     PhysicsEntity* entity() const { return entity_.get(); }  // +0x40
     size_t bodyCount() const { return bodies_.size(); }
     MotionBody& body(size_t i) { return *bodies_[i]; }
+
     // 0x7508E0 (the entity's vt+0x40): each body on its target (0x740350), its velocities zeroed
     void resetBodiesToTargets();
     skl::Modifier* skeleton() const { return skeleton_; }  // +0x2C
+
     // Its constraints (motion/mtn/mtn_constraint.h), in the file's order
     size_t constraintCount() const { return constraints_.size(); }
     MtnConstraint& constraint(size_t i) { return *constraints_[i]; }
+
     // 0x7A8990: the first of its constraints whose attached body (0x7C3AF0) is `body`
     MtnConstraint* constraintOfAttached(const MotionBody& body) const;
+
     // +0x70: the constraints (its own or another modifier's) whose attached body is one of its
     // (0x7C48C0 adds and takes out), whose joints its entry into the world tries again (0x750780)
     void attachedAdd(MtnConstraint* c) { attached_.push_back(c); }
@@ -77,14 +86,18 @@ public:
 
     // 0x7521D0: each body's drive (0x741220) with the frame dt
     void prePhysics(f32 dt);
+
     // 0x752260: the post-frame write-back, body by body (MotionBody::writeBack)
     void writeBack();
+
     // 0x7A0DA0 (entity vt+0x48): an effector command: the effector of that id triggered with the
     // value (motion/mtn/effector.h)
     void command(i32 id, f32 value);
+
     // Its effectors (+0x90 / +0x94 / +0x98), in the file's order
     size_t effectorCount() const { return effectors_.size(); }
     MtnEffector& effector(size_t i) { return *effectors_[i]; }
+
     // +0x64 / +0x68: the contact sounds (the impact's, the slide's: the file's keys and types as
     // SLib's sounds), null without one
     const zd_SLIB_Sound* contactSound(int slot) const;
@@ -96,11 +109,14 @@ public:
     core::Mat4 objectMatrix() const;
     core::Mat4 objectRotationMatrix() const;
     core::Vec3 objectScale() const;
+
     // A .geo's mesh data for its shapes, with its triangles' game materials (motion/geometry.h)
     std::shared_ptr<const mot::MeshData> meshData(u32 geoKey) const;
     std::shared_ptr<const MeshGeometry> meshGeometry(u32 geoKey) const;
+
     // Its .gml's materials (the header's key, +0x44; motion/game_materials.h), null without one
     std::shared_ptr<const GameMaterials> gameMaterials() const;
+
     // Its .mat's materials' sound ids by slot (+0x48, the .mta's +0x20; motion/hit_surface.h), null
     // without a .mat
     std::shared_ptr<const std::vector<u32>> surfaceSounds() const;

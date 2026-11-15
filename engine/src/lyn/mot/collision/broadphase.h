@@ -33,17 +33,21 @@ public:
 
     // vt+0x4C (0x913230), with the step stamp the world left (+4)
     void update();
+
     // vt+0x20 / +0x24: this update's pairs; vt+0x30 / +0x34 the ones it lost; +0xAC the new ones
     const std::vector<PairEntry>& pairs() const { return current_; }
     const std::vector<PairEntry>& removed() const { return removed_; }
     const std::vector<PairEntry>& added() const { return added_; }
+
     // vt+0x50 (0x911FB0): a pair appended to this update's list, unsorted (the island manager's
     // re-validated pairs, so the next difference keeps them)
     void append(const PairEntry& e) { current_.push_back(e); }
+
     // vt+0x10 / +0x14 (0x911FF0 / 0x915450): a pair kept apart (the canonical entry's serials), and
     // allowed again
     void exclude(Body& a, Body& b);
     void include(Body& a, Body& b);
+
     // vt+0x18 (0x914930): the pair is kept apart (its key in the set +0x6E0, 0x9131A0)
     bool excluded(Body& a, Body& b) const;
 
@@ -55,6 +59,7 @@ public:
 
     // 0x914970: whether a and b pair at this step (before their boxes)
     static bool test(const Body& a, const Body& b, u32 step);
+
     // 0x8E30C0: the pair's entry in its canonical order
     static PairEntry entry(Body& p, Body& q);
 
@@ -62,6 +67,7 @@ private:
     std::vector<Body*> proxies_;
     std::vector<PairEntry> current_, old_, added_, removed_;
     std::vector<std::pair<u32, u32>> excluded_;  // sorted (serial A, serial B)
+
     // +0x6EC: the serials of the bodies removed since the last update, sorted
     std::vector<u32> gone_;
 };

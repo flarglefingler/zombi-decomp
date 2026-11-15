@@ -232,6 +232,7 @@ u32 sameSide(const CapsuleSegment& seg, f32 halfLength, f32 radius, const V4 dis
         }
     }
     if (outsideCount == 0 || max <= count) return count;
+
     // The nearest edge (one end outside) or the two nearest (both)
     SegmentEdge se[3];
     for (int k = 0; k < 3; k++) se[k] = closestSegmentEdge(seg.p0, seg.d, tri.p[k], tri.edge[k]);

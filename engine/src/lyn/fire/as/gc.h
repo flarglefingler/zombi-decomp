@@ -20,6 +20,7 @@ class Tracer;
 class GcCell {
 public:
     virtual ~GcCell() = default;
+
     // Marks what this cell references
     virtual void trace(Tracer& tracer) = 0;
 

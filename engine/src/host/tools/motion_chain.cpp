@@ -41,6 +41,7 @@ core::Vec3 unit(core::Vec3 v) {
     const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
     return {v.x / l, v.y / l, v.z / l};
 }
+
 // d·R
 core::Vec3 turn(core::Vec3 d, const R3& m) {
     return {d.x * m.r[0].x + d.y * m.r[1].x + d.z * m.r[2].x, d.x * m.r[0].y + d.y * m.r[1].y + d.z * m.r[2].y,
@@ -50,6 +51,7 @@ R3 mul(const R3& a, const R3& b) { return {{turn(a.r[0], b), turn(a.r[1], b), tu
 R3 transpose(const R3& m) {
     return {{{m.r[0].x, m.r[1].x, m.r[2].x}, {m.r[0].y, m.r[1].y, m.r[2].y}, {m.r[0].z, m.r[1].z, m.r[2].z}}};
 }
+
 // A joint's frame on one body: (axis, secondary made orthogonal, their cross product)
 R3 frame(core::Vec3 axis, core::Vec3 secondary) {
     const core::Vec3 x = unit(axis);
@@ -143,12 +145,14 @@ void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObje
     std::unique_ptr<motion::Modifier> ragdoll = motion::Modifier::level(lib, key, 0, core::Mat4{});
     motion::PhysicsEntity& entity = *ragdoll->entity();
     const motion::File& file = ragdoll->file();
+
     // The bind pose from the joints' frames, parents first (the file's order has them so)
     const size_t n = entity.bodyCount();
     std::vector<R3> rot(n, R3{{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}});
     std::vector<core::Vec3> pos(n, core::Vec3{0, 0, 0});
     for (const motion::Constraint& c : file.constraints) {
         const u32 b = c.baseBodyIndex, a = c.attachedBodyIndex;
+
         // F_a·R_a = F_b·R_b: R_a = F_aᵀ·F_b·R_b; the anchors meet
         const R3 fb = frame(c.axisOnBase, c.secondaryOnBase), fa = frame(c.axisOnAttached, c.secondaryOnAttached);
         rot[a] = mul(transpose(fa), mul(fb, rot[b]));

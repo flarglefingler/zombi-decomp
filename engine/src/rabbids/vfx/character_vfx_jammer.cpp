@@ -55,6 +55,7 @@ void CharacterVFX::jammerLookSet(bool on, bool sound) {
         if (sound) puppet_->playSound(0x11D, jammerHum_, -1, -1, 0);  // 0x10274DE0
         return;
     }
+
     // 0x10268530: the channels off, the magnetic copy unlinked and destroyed; with `sound` the hum
     // stopped (0x10274FF0)
     puppet_->channelSet(0x15, false, 0x7F);

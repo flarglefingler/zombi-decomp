@@ -141,6 +141,7 @@ bool wrapLine(std::vector<TextLine>& lines, size_t index, const TextBox& box, i3
                 j = k;
             }
         }
+
         // then character by character
         while (width > limit && j >= 1) {
             width -= relative(j, std::min(j + 1, n));
@@ -241,6 +242,7 @@ i32 runWidth(const TextChar* chars, size_t count) {
 
 void breakLines(std::vector<TextLine>& lines, const TextBox& box) {
     if (!box.wordWrap) return;
+
     // the estimate's average character width (0xB19EE0): the unbroken text's width over its
     // characters, taken from the first line the breaker is given [I: the exe's text is one record,
     // the paragraphs' widths summed here]

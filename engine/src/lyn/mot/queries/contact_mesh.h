@@ -30,6 +30,7 @@ void contactsSphereTriangle(const V4 tri[3], V4 centre, f32 radius, const CastMo
                             std::vector<Contact>& out);
 void contactsCapsuleTriangle(const V4 tri[3], V4 p0, V4 p1, f32 radius, const CastMotion& motion,
                              std::vector<Contact>& out);
+
 // 0x8C70D0: the box against one triangle: the face turned away from the box's centre and the
 // silhouette edges against it, failing that the GJK distance of the triangle and the box (0x8BD6D0,
 // 0x8B1560)

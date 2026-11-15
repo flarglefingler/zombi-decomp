@@ -76,10 +76,12 @@ void InteractiveTemplate::zd_Reset() {
     selected_ = false;  // (u16 +0xAC with +0xAD)
     cooldown_ = false;
     cooldownTime_ = 0;
+
     // The exclusion objects' handles: those that are there (an object reference resolved, [I]
     // through ai::EngineInterface's stand-in: docs/deviations.md T9), null for the others
     exclusions_.clear();
     for (u32 key : exclusionKeys_) exclusions_.push_back(key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr);
+
     // BeforeDestroy_InteractiveTemplate_CB on the AI modifier with id 0xDFFFF (0x1000B280, which finds the
     // class's callback by name: each class's calls vt+0xF4 of the templates it holds, a door's of its
     // callback and every lock's, 0x10152620). Here the templates of a modifier are kept in a list the
@@ -199,6 +201,7 @@ void InteractiveTemplate::input(f32 dt) {
         return;
     }
     if (a == -1) return;
+
     // The binding's edge (just pressed or released) while it's held now (FUN_10006980, the binding's
     // vt+0x20 and vt+0x1C), action enabled in the controller's mode 0 (0x1000A7B0), no screen up.
     // (Action 0x16's aim block isn't these classes': not mirrored.)

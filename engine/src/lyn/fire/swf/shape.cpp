@@ -50,6 +50,7 @@ void readLineStyles(TagReader& r, u8 version, std::vector<LineStyle>& out) {
         l.width = r.u16_();
         if (version == 4) {
             l.flags = r.u16_();
+
             // the first byte: start cap (2 bits), join (2), has fill, no h scale, no v scale,
             // pixel hinting; the second: 5 reserved bits, no close, end cap (2)
             const u32 join = (l.flags >> 4) & 3;
@@ -129,6 +130,7 @@ Shape parseShape(u16 tagCode, std::span<const u8> payload) {
                 bits = BitReader(payload, r.pos());
                 fillBits = bits.ub(4);
                 lineBits = bits.ub(4);
+
                 // the old tables are gone: a style the record doesn't select is none
                 fill0 = fill1 = line = 0;
             }

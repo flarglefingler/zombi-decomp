@@ -48,6 +48,7 @@ void zd_HudSubtitle(bool show, const char* text, f32 duration) {
     videoEvent("pushSubtitleTextEvent", "0", "");
     if (text) {
         const std::string t = text;
+
         // (each round's test reads the text's length again: pieces of 0xFE while the start is below it)
         for (size_t first = 0; first < characters(t);) {
             size_t next = 0;

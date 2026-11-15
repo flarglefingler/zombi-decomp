@@ -99,6 +99,7 @@ u32 PlayerManager::zoneAdd(f32 x0, f32 y0, f32 x1, f32 y1) {
         z.centre = {(x0 + x1) * 0.5f, (y0 + y1) * 0.5f, 0};
         return i;
     }
+
     // All 128 taken: the caller keeps 0xFFFF as its zone, which nothing is ever in (the mouse then
     // reaches none of the GamePad applications). A controller made afresh with each actor (below)
     // can't run out; this says so if one ever does. [diagnostic, not the exe's; docs/known-bugs.md]
@@ -119,6 +120,7 @@ void PlayerManager::controllerRenew() {
     // before the next actor; before this, the zones those resets forgot stayed taken for good
     // (nine a reinit, 128 in all: docs/known-bugs.md, the mouse on the GamePad's screen)
     touch_ = zd_Touch{};
+
     // The constructor (0x10196727) sets the platform sent (+0x2C5C) and the forced resend (+0x2C60)
     // to -1: the new controller's first update (0x101990B0) sends the platform to the movies again
     lastPlatform_ = platformForced_ = -1;
@@ -251,6 +253,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
     io::Interface* io = g_io_Interface;
     const i32 pad = gp.pad;  // +4: on PC the Xbox pad's index, 0 without one (0x10004BE0)
     const bool padThere = io && pad != -1 && io->zd_PadExists(pad);
+
     // The bindings' tests (vt+0x1C held, vt+0x20 changed): action 0x100's, the pad's button 0x800
     // (0x102D90A0 binds it for every type, binding 0x1034E034), action 7's the first Xbox group
     // listing it (+0x48: none when no group does)
@@ -335,6 +338,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
             if (!t.down) t.flags &= ~0x10000u;
         }
     }
+
     // (LAB_101986fe) The double tap's window: 0.35 s
     if (t.flags & 0x80000) {
         if (t.tapTime <= 0.35f)
@@ -342,6 +346,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
         else
             t.flags &= ~0x80000u;
     }
+
     // The pointer: shown once a hover or a move came (0xC0) until the pad's menu input is used
     // (0x10197080); none while the current GamePad application is the sniper's or 0x13 (0x102ABE70)
     // when the views manager's GamePad view (kind 2) has a player (0x102DF690)
@@ -361,6 +366,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
         t.cursor = false;
     }
     if (!t.cursor) draw = false;
+
     // STR's "+" at the position less (0.009, 0.037) in viewport 3 (option 0x3727C5AC)
     const core::Vec3 at{pos.x - 0.009f, pos.y - 0.037f, 0};
     if (!(t.flags & 0x4000) && !t.down) {
@@ -369,6 +375,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
         t.flags &= 0xFFFBFFFBu;
         return;
     }
+
     // Touching: the pad pointer's tap (action 7 held, the button just let go) as the tap flag
     // (0x100) of the GamePad view's player's controller, or this one's without a player; the "+" in
     // /CFF0000FF/ while pressed, held or released

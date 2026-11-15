@@ -89,6 +89,7 @@ void clipHits(const NavMeshManager& meshes, const Context& ctx, const std::vecto
         rec.moving = mesh->actorId() != -1;
         Vec4 v[3];
         worldVertices(*mesh, tri, v);
+
         // both ends put on the horizontal plane through the first vertex, along the mesh's up axis
         const Vec4 d0 = e0 - v[0];
         const Vec4 a = (d0 - up * dot(d0, up)) + v[0];
@@ -212,9 +213,11 @@ void addPair(const NavMeshManager& meshes, const NavLinkDesc& desc, const Segmen
     Record rec;
     rec.side[0] = makeSide(meshes, a);
     rec.side[1] = makeSide(meshes, b);
+
     // side 0 is swapped when the other middle is on the normal's side of it
     const Vec4 sa = midB - a.p0, sb = midB - a.p1;
     if (dot(cross(sa, sb), a.normal) > 0.0f) std::swap(rec.side[0].p0, rec.side[0].p1);
+
     // side 1 when the first middle is against its normal
     if (0.0f > dot(cross(u0, u1), b.normal)) std::swap(rec.side[1].p0, rec.side[1].p1);
     rec.hash = recordHash(meshes, rec, desc);
@@ -229,6 +232,7 @@ bool EdgeLinkBuilder::build(const NavLinkDesc& descIn, std::vector<std::unique_p
     // 0x44CA90. The descriptor's four endpoints are the source segment's two and the destination's
     NavLinkDesc desc = descIn;
     const Context ctx;
+
     // 0x44EB20: each endpoint's radius, at least the first mesh near the first endpoint's erosion
     // distance, at most the context's ceiling
     {
@@ -260,6 +264,7 @@ bool EdgeLinkBuilder::build(const NavLinkDesc& descIn, std::vector<std::unique_p
                  double(desc.ends[2].pos.z));
         return false;
     }
+
     // 0x44CD90: by the edge mode. Mode 0 (what 0x401EE0 sets, so every link the LyN descriptors
     // make): every source sub-segment with every destination one (0x44E350)
     if (desc.edgeMode != 0) {
@@ -282,6 +287,7 @@ bool EdgeLinkBuilder::build(const NavLinkDesc& descIn, std::vector<std::unique_p
         link->state = desc.state;
         link->layer = desc.layer;
         link->flags = u8(2 | (desc.oneWay ? 1 : 0));
+
         // 0x40EB20: the hash over the two meshes' indices
         const u32 meshes = (u32(r.side[0].tri >> 16) << 16) | u32(r.side[1].tri >> 16);
         link->id = (u64(meshes) << 32) | r.hash;

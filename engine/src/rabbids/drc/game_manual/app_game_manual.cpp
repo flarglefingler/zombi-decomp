@@ -111,6 +111,7 @@ bool APPGameManual::pageAcquire(i32 pageId, u32 pageKey) {
             if (Universe* u = Universe::instance()) u->saves().gameManualCapture(this);  // 0x101BFB40
             return true;
         }
+
     // Not found: the notice (the game HUD's GamePad part, +0xD8)
     zd_Hud* hud = zd_GameHud();
     if (hud && hud->drcPart()) hud->lootAdd("New Entry in you Game Manual", 7, -1, 1);  // 0x1012D4C0

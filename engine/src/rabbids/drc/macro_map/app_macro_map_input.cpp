@@ -85,9 +85,11 @@ void APPMacroMap::input(f32 dt) {
     const f32 now = ai.TIME_Get();
     pressed_ = false;
     const u32 touch = in->touchFlags();
+
     // Held while the popup isn't shown and no zone press: a drag
     if ((touch & kTouchHeld) && popupEl_ && !(popupEl_->flags() & 1) && !zonePressed_) dragging_ = true;
     const core::Vec3 at = in->touchScreen();  // 0x10196D20
+
     // Outside the travel a touch at the screen's bottom centre (the carousel's call) isn't the map's
     bool bottom = false;
     if (!travel_ && 0.9f < at.y && 0.4f < at.x) bottom = at.x < 0.6f;
@@ -210,6 +212,7 @@ void APPMacroMap::input(f32 dt) {
             scrollKeep(dt);
         }
     }
+
     // Travelling, a press at the back button (the bottom left, x below 85.4 and y past 393.6): done
     // (+0xD0's 1) and the travel closed (0x102ACCF0)
     if (pressed_ && travel_ && !bottom && 393.6f < pressAt_.y && pressAt_.x < 85.4f) {
@@ -278,6 +281,7 @@ void APPMacroMap::input(f32 dt) {
                 }
             }
         }
+
         // E (0x103) on a discovered shortcut but the current place's: the popup for it
         const GameManager* gm = GameManager::instance();
         if (!gm || !gm->shortcutDiscovered(levelToMapId_[size_t(selection_)])) return;
@@ -286,6 +290,7 @@ void APPMacroMap::input(f32 dt) {
         popupOpen(selection_, now);
         return;
     }
+
     // The popup: the stick picks yes or no (x past 0.7, the timer past 20; the notice 0xE)
     popupTimer_ = ai.MTH_FloatBlend(popupTimer_, 50.0f, ai.TIME_GetDT() * 3.0f);
     core::Vec3 s{};
@@ -303,6 +308,7 @@ void APPMacroMap::input(f32 dt) {
             notice(0xE);  // 0x101CF150
         }
     }
+
     // E: yes travels, no closes it; Escape closes it
     if (inputsAllowed() && in->menuPressed(0x103)) {
         if (popupChoice_ == 0) {

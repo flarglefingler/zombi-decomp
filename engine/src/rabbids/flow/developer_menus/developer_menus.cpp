@@ -15,11 +15,13 @@ constexpr u32 kSelected = 0xFF00FFFF;  // the selected row (cyan)
 
 void DeveloperMenus::update(f32 dt) {
     (void)dt;
+
     // 0x1018DE90: +0x38 (0x10122AC0), +0x3C (0x10124030), +0x40 (0x10122AC0)
     if (!active()) return;
     debug_.update();
     pause_.update();
     cheat_.update();
+
     // (0x10124030's last lines, run by the pause menu's machine whichever page holds the screen)
     pause_.actionSetKeep();
 }
@@ -69,6 +71,7 @@ void PauseDebugMenu::actionSetKeep() {
 
 void PauseDebugMenu::update() {
     if (!active_ || suspended_) return;
+
     // 0x101236F0: down and up move the selection (0x203 / 0x202)
     if (DebugInput::pressed(DebugInput::kDown)) list_.down();
     if (DebugInput::pressed(DebugInput::kUp)) list_.up();
@@ -133,6 +136,7 @@ void PauseDebugMenu::confirm(Page page, i32 item) {
         }
         return;
     }
+
     // OPTIONS: only the DRC switch has a state to flip here (the pad type, the display target and the
     // gyroscope are the GamePad's: 0x102D8880, 0x102DF440, the pad object's +0x33A8)
     if (item == 3) forceUseDrc_ = !forceUseDrc_;
@@ -146,10 +150,12 @@ void PauseDebugMenu::draw(Page page) const {
         DebugText::print(0.5f, 0.05f, kWhite, "Pause");
         DebugText::print(0.5f, 0.15f, kWhite, "OPTIONS");
     }
+
     // 0x10123620: "Exit (Back & B)", "Confirm (A)" and, with the list, "Leave (Start)" ("Back (B)")
     DebugText::print(0.1f, 0.9f, kWhite, "Exit (Back & B)");
     DebugText::print(0.6f, 0.9f, kWhite, "Confirm (A)");
     DebugText::print(0.8f, 0.9f, kWhite, page == kList ? "Leave (Start)" : "Back (B)");
+
     // 0x10123510: the rows from y = 0.3, 0.08 apart
     f32 y = 0.3f;
     for (i32 item = list_.first; item < list_.count; ++item, y += 0.08f)

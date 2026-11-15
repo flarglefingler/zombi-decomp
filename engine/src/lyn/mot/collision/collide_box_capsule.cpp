@@ -69,6 +69,7 @@ u32 collideBoxCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const Frame fb = masked(pair.frameA), fc = masked(pair.frameB);  // 0x92CC50
     const V4 he = V4::from(box.halfExtents);
     const V4 radius = V4::splat(capsule.radius);
+
     // 0x92A530: the capsule's core segment in the world, the GJK distance to the box (0x8CEF10's
     // support object, at most 16 steps)
     const V4 seg[2] = {fc.apply(V4{0.0f, -capsule.halfLength, 0.0f, 0.0f}),
@@ -82,6 +83,7 @@ u32 collideBoxCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
         if (axis.type == 2) return segmentEdgeContact(out, fb, poly.polytope, seg, radius, u32(axis.a), false);
         return 0;
     }
+
     // 0x92A6A4: apart: the normal from the box's point to the segment's, the box's face along it
     const V4 diff = g.onB - g.onA;
     const V4 n = (kOne / sqrt4(dot4(diff, diff))) * diff;
@@ -119,6 +121,7 @@ u32 collideBoxCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
         // fewer than two points left: the closest points' contact (0x92AE77; with one left the exe
         // also takes its distance to the last plane, 0x92AE4F, and drops it)
     }
+
     // 0x92AE7E: one contact from the closest points, within the radius
     const f32 separation = g.distance.x - capsule.radius;
     if (!(separation <= 0.0f)) return 0;

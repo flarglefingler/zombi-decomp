@@ -21,6 +21,7 @@ constexpr u32 kComponentLensFlare = 83;
 class LensFlareModifier final : public obj::Modifier {
 public:
     LensFlareModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const LensFlare> flare);
+
     // Reads the .lns (0x8342A0). Throws core::LoadError.
     static std::unique_ptr<LensFlareModifier> load(const big::Library& library, u32 lnsKey, u32 objectKey);
     std::unique_ptr<obj::Modifier> copy() const override;
@@ -30,8 +31,10 @@ public:
     // ((+0xC & 0x1008) == 8) and the object draws its visuals (+0x18 & 0x800, which 0x63DB30 takes
     // from the object's control 0x20), and taken out otherwise
     void stateChange(u32 flags) override;
+
     // vt+0xA0 (0x6375C0): MDF_ControlRenderSet changed the render flag: vt+0x40 with flag 1
     void zd_RenderChanged(bool) override { stateChange(1); }
+
     // MDF_Setf (vt+0x80, 0x76D390): key 1 queues render command 0x100C01 (0xC14EB0), which the
     // flare's handler (0xC14C90) makes its intensity (+0x44 and +0x4C), clamped to 0..1; the other
     // keys do nothing (rabbids::SynchronizedBlink drives its lenses with it)

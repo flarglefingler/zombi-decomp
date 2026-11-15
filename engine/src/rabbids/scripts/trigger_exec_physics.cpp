@@ -59,6 +59,7 @@ i32 addLinearImpulse(ai::Model*, const reflx::zd_MethodParams* p) {
     zd_MDF* motion = g_AIFunctionTable->OBJ_MDFGet(object, kMotionModifier, 0);
     if (!motion) return 0;
     physics::zd_Entity* entity = g_physics_Interface->zd_EntityGet(motion);
+
     // [I] The DLL indexes the entity's bodies without a check; a missing entity or shape is skipped here
     if (!entity || shape < 0 || u32(shape) >= entity->zd_BodyCountGet()) return 0;
     physics::zd_Body* body = entity->zd_BodyGet(u32(shape));

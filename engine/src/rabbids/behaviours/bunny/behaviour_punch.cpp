@@ -77,6 +77,7 @@ void zd_BehaviourPunch::hitWindow() {
         const core::Vec3 tp = pa->object->zd_PosGet();
         const f32 dx = zp.x - tp.x, dy = zp.y - tp.y, dz = zp.z - tp.z;
         const bool near = dx * dx + dy * dy + dz * dz < av.distance * av.distance;
+
         // 0x100A0A20: within m_AvoidHeightMin_Punch and the angle: its cosine is taken of
         // m_AvoidAngleMin_Punch in degrees, as radians (docs/known-bugs.md #60)
         auto inAngle = [&] {
@@ -124,6 +125,7 @@ void zd_BehaviourPunch::hitWindow() {
         }
     }
     if (!connects) return;
+
     // 0x10010780 to the modifier of rank 0 of the target's puppet's kind 0 (+0xBC vt+0x94(0): the
     // puppet itself, a player's third person's while it's swapped in): type 0x1008001, the zombie's
     // sight, the damage, no impulse, the zombie as sender, at its position, weapon −1, a default

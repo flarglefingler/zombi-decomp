@@ -28,9 +28,11 @@ public:
     VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const VisualInstance> vi,
                    std::shared_ptr<const Skin> skin, const RenderMesh::Volume& volume);
     ~VisualModifier() override;
+
     // Reads the .vii (zd_VIS_LoadCallback 0x7DCEB0) and its visual's skin, elements' materials and
     // .mat. Throws core::LoadError.
     static std::unique_ptr<VisualModifier> load(const big::Library& library, u32 viiKey, u32 objectKey);
+
     // A copy has the visual instance, not the registration or the binding.
     std::unique_ptr<obj::Modifier> copy() const override;
 
@@ -42,14 +44,17 @@ public:
     // the modifier is active ((+0xC & 0x1008) == 8: 0x7DDEE0 sets 0x1000 when the instance has no
     // visual or no bounding volume), or taken out.
     void stateChange(u32 flags) override;
+
     // vt+0x4C (0x7DDE10): the instance's volume (+0x60), as its last flag 4 left it; none without
     // a visual or a stored volume (0x7DDEE0's flag 0x1000)
     std::optional<ObjectVolume> zd_Volume() const override;
+
     // vt+0x44 (0x7DDE40): with a skin of version 9 or more (flag 0x10000000 clear), the instance's
     // binding (0x4D3200, once: a second skeleton doesn't replace it): the skeleton's bone count, the
     // map of the skin's bones to its bones (0x52C8A0), the matrix +0x00 identity (0x4791A0), the
     // position +0x40 zero, the matrix buffers +0x58 / +0x5C (here the skeleton).
     void zd_SkinBind(skl::Modifier& skeleton) override;
+
     // vt+0x48 (0x7DDEB0 -> 0x4D31B0): with a binding, its matrix (+0x00, the skeleton's object's,
     // which the skinned draw takes instead of the instance's, 0x51A490), its position (+0x40) and
     // the skeleton's buffer (+0x58).
@@ -66,6 +71,7 @@ public:
     // (scene.cpp: not rendered at start, not drawn).
     void zd_SceneDrawnSet();
     bool zd_SceneDrawn() const { return sceneDrawn_; }
+
     // [I] A level visual with a material animation instance registered (MATANIM_CreateInstanceAnim:
     // a pickup's highlight) draws the instance's layers as the run-time items do, in place of its
     // scene draw (wor::Objects::visualItems, placements): the scene's static draws have no instance
@@ -75,16 +81,19 @@ public:
     bool zd_DrawnAsItem() const { return !sceneDrawn_ || !matAnims_.empty() || skinPosed_; }
     bool zd_SkinPosed() const { return skinPosed_; }
     void zd_SkinPosedSet() { skinPosed_ = true; }
+
     // Shown as an item: registered, or a level visual drawn as one (its object's changes aren't
     // flushed, so it never registers) while the scene's rule shows it (its render flag and its
     // object's control 0x20, as wor::Objects::placements)
     bool zd_ItemShown() const;
 
     const VisualInstance& visualInstance() const { return *vi_; }
+
     // The instance's draw mask at run time (vi +0x18; the depth range reads +0xA0's copy):
     // VIS_DrawMaskSet (0x7DA740 -> 0x4C2E50) sets and clears bits; it starts as the file's.
     u32 drawMask() const { return drawMask_; }
     void drawMaskSet(u32 set, u32 clear) { drawMask_ = (drawMask_ | set) & ~clear; }
+
     // vt+0x5C (0x756450): render command 0x45 (0x4C2F50 -> 0x4C2C00): the instance's +0x1C bits
     // under the mask replaced by the value's (~mask & old | value)
     void viewportVisibilitySet(u32 value, u32 mask) override {
@@ -92,14 +101,18 @@ public:
     }
     u32 viewportVisibility() const { return viewportVisibility_; }
     bool registered() const { return registered_; }
+
     // A skinned visual (its mesh has a skin: [I] what 0x5255E0(2, 0) tests, which TBL_LinkCreate asks)
     bool skinned() const { return skin_ != nullptr; }
+
     // The registered item as the renderer takes it, with this frame's palette (0x5199A0) from the
     // skeleton's matrices as they are now, and its material animation instances.
     VisualItem item() const;
+
     // item() into `out`, whatever it held: the same fields, its palette and material animation vectors reused
     // instead of allocated again (the world's per-frame list keeps its items, wor/objects.h)
     void itemInto(VisualItem& out) const;
+
     // What a Projector layer's projections follow (k3d/material_anim/material_anim_projector.h: 0x4FD980, 0x4FE8D0):
     // the render instance's matrix (vi +0x20), and, with a skin binding (vi +0xB0), its buffer's
     // (+0x58: the skeleton's owner matrices) bone `rank` and its matrix (+0x00, the skeleton's
@@ -107,6 +120,7 @@ public:
     // the buffer) answers the identity.
     const core::Mat4& zd_Matrix() const { return matrix_; }
     bool zd_BindingBone(i32 rank, core::Mat4& bone, core::Mat4& matrix) const;
+
     // Tools: the skeleton its skin binding draws with (+0xB0's +0x58), null without a binding
     const skl::Modifier* zd_SkinSkeleton() const { return binding_ ? binding_->skeleton : nullptr; }
 
@@ -116,6 +130,7 @@ public:
     // The .mat its parts' materials come from: the .vii's (vi +0x94), else its visual's (+0x98's +0x14);
     // VIS_MaterialGet (0x7DB960). Null without one.
     const std::vector<u32>* materialList() const;
+
     // MATANIM_CreateInstanceAnim (0x4D0B30): when an element of the visual takes entry `sub`, the
     // instance registered for it, else a new one (0x4EB000) whose registration goes through the render
     // list (command 1, 0x4D1180), so until the next render a second call makes another. Null without.
@@ -123,8 +138,10 @@ public:
     MatAnimInstance* matAnimCreateSpec(u32 sub, u32 materialKey);
     void instanceColorSet(u32 rgba) { instanceColor_ = rgba; }
     void instanceExtraSet(f32 x, f32 y, f32 z) { extra_ = {x, y, z}; }
+
     // MATANIM_CustomBitsGet (0x4D2610): the group of level `level` of entry `sub`'s instance-to-be
     i32 matAnimCustomBits(u32 sub, i64 level) const;
+
     // The render collection's part (0x529FF0 -> 0x52A470): the update of each element's instance (the
     // first registered for its entry, 0x4EAAA0), once a frame. [I] Every registered item's, where the
     // render updates those its views collect (docs/deviations.md).
@@ -163,13 +180,16 @@ private:
         skl::Modifier* skeleton = nullptr;  // +0x58 (its matrix buffer), +0x5C (its inverse bind poses)
     };
     std::unique_ptr<Binding> binding_;
+
     // The visual's elements' .mat entries (element +4) and its .mat (the first level of a .lod)
     std::vector<u16> elementMaterials_;
     u32 visualMaterialKey_ = 0;
     u32 instanceColor_ = 0xFFFFFFFF;
     std::array<f32, 3> extra_{};
+
     // vi +0xD4
     std::vector<std::pair<std::shared_ptr<MatAnimInstance>, u32>> matAnims_;
+
     // Every instance it made, registered or not: their +0x10 is cleared when it goes, so a message
     // still in the render list doesn't reach a render instance that's gone
     std::vector<std::weak_ptr<MatAnimInstance>> made_;

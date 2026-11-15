@@ -56,6 +56,7 @@ bool AppDoorPicking::ready() {
     if (!DRCApplication::ready()) return false;
     if (fieldC0_ < 0 || size_t(fieldC0_) >= templates_.size()) return false;
     const auto& sequences = templates_[size_t(fieldC0_)];
+
     // [I] T277: reject malformed templates rather than overrun the PC's nine-argument stack.
     if (sequences.empty() || sequences.size() > 3) return false;
     success_ = false;

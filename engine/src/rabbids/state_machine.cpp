@@ -43,6 +43,7 @@ bool zd_StateMachine::perform(i32 to, f32 dt, const Delegate& action) {
         if (action) action(dt);
         return false;
     }
+
     // The common ancestor: the deepest active state above the target
     std::vector<i32> path;  // the target and its parents, the target first
     for (i32 s = to; s >= 0; s = states_[s].parent) path.push_back(s);
@@ -53,14 +54,17 @@ bool zd_StateMachine::perform(i32 to, f32 dt, const Delegate& action) {
             break;
         }
     transitioned_ = true;
+
     // Exits from the leaf up to the common ancestor (not included)
     while (!active_.empty() && active_.back() != common) {
         const i32 s = active_.back();
         active_.pop_back();
         if (states_[s].exit) states_[s].exit(dt);
     }
+
     // The action (0x100136F0)
     if (action) action(dt);
+
     // Enters from below the ancestor down to the target, then its default children
     std::vector<i32> down;
     for (i32 s : path) {

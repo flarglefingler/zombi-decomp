@@ -60,6 +60,7 @@ void PlayableActor::selectWeapon(i32 type, bool forward) {
         if (u32(t - 1) < 0x16) {
             weaponPickedIndex_ = i;  // +0xDD0
             weaponPicked_ = w;       // +0xDCC
+
             // With a game player (+0x328), the weapon's six perks as its bits say (0x1019A240 →
             // 0x10054460: each one the weapon can have set or cleared, the pass each time)
             if (player_)

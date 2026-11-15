@@ -24,18 +24,23 @@ public:
 
     // vt+0x10 (0x101B14F0): no state picked (+0xB8)
     void zd_Reset() override { picked_ = 0; }
+
     // vt+0x14 (0x101B13D0): 0x1019F8A0 with the object's name (nothing). [I] The trigger bound now
     void zd_Init() override;
+
     // vt+0x1C (0x101B13F0)
     void zd_Update(f32 dt) override;
 
     // 0x101B12B0: the pick of m_TargetMapByMission (0x101B1F40) asked of the loading manager
     // (0x101B2310(state, 3, 1)); none: the object switched off
     void load();
+
     // 0x101B11F0 / 0x101B1330: a state picked and loaded (0x101B24D0)
     bool loaded() const;
+
     // 0x101B1230 / 0x101B1380: a state picked and wanted (0x101B2500)
     bool loading() const;
+
     // Exec_Load's body (0x101B11A0): unless a whole-session load is wanted, the load with none picked
     void execLoad();
 

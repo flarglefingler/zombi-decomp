@@ -30,6 +30,7 @@ void AppInventory::load(const zd_InventoryLayout& layout) {
     PlayerManager* manager = PlayerManager::instance();
     PlayableActor* actor = manager ? manager->actor() : nullptr;
     slotsLoad(layout);
+
     // The current item: currentItem when it's a weapon slot, else the first weapon slot (0x101F6910)
     i32 current = layout.currentItem;
     if (current < 0 || !weapon(slots_[size_t(current)].type)) current = firstWeaponSlot();

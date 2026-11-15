@@ -82,6 +82,7 @@
 static int checkLights(const big::Library& lib) {
     std::unordered_set<u32> seen;
     size_t ok = 0, failed = 0, live = 0, probes = 0;
+
     // The lights with the flag 0x10000 (docs/player.md, Shadow): the modifier keeps their values
     // (0x506690) and its init gives them back (0x505910): the multiplier and the enabled bit
     // changed as the gamecode does (MDF_Setf 1, MDF_Seti 3), then init(), must read as the file's
@@ -131,6 +132,7 @@ static int checkMaterials(const big::Library& lib) {
     std::map<std::string, size_t> layers, stoppedAt, shadowKinds, maskModes;
     std::map<unsigned, size_t> splashBlend, modifiers;
     size_t splashLayers = 0, inactive = 0, refraction = 0;
+
     // The census of OT-0144: per class, the materials that hold it, as their base layer and after another
     // layer, and the layers that follow it (which an undecoded class used to hide)
     struct ClassCensus {
@@ -169,6 +171,7 @@ static int checkMaterials(const big::Library& lib) {
                         maskModes[core::format("modes %u %u %u, version %u, group %u, %s", l.postProcessMask.mode178,
                                                l.postProcessMask.mode174, l.postProcessMask.mode17C, l.classVersion,
                                                l.groupId, l.inactive ? "inactive at load" : "active at load")]++;
+
                     // how each layer reaches the spot shadow maps (0x5A8A00)
                     if (m.castsSpotShadow() && l.classDecoded) {
                         const bool test =
@@ -242,6 +245,7 @@ static int checkMaterials(const big::Library& lib) {
     std::printf("layers of materials with the spot shadow flag (.mta +0x18 & 2):");
     for (auto& [k, n] : shadowKinds) std::printf(" [%s] %zu", k.c_str(), n);
     std::printf("\n");
+
     // Every material reads to its last layer and ends exactly, bar the one whose layer the exe cannot make
     return failed || !stoppedAt.empty() || full + unregistered.size() != files || exact != full ? 1 : 0;
 }
@@ -548,6 +552,7 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
     for (size_t i = 0; i < rm.vertices.size(); i++) {
         const k3d::Vertex& vx = rm.vertices[i];
         const k3d::BlendVertex& b = rm.blend[i];
+
         // OpGeom.h: skinningMat then opGeomPos / opGeomDirection
         f32 s[3][4] = {};
         f32 sum = 0;
@@ -573,6 +578,7 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
             len += t[r] * t[r];
         }
         len = std::sqrt(len);
+
         // (the shader normalises the blended normal; the mesh's normals are near unit length)
         const f64 nlen = std::sqrt(f64(nr[0]) * nr[0] + f64(nr[1]) * nr[1] + f64(nr[2]) * nr[2]);
         for (int r = 0; r < 3; r++) {

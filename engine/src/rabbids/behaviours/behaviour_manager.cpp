@@ -118,6 +118,7 @@ void zd_BehaviourManager::displaceOne(zd_BehaviourRecord& n, zd_BehaviourRecord&
     if (&n == &o) return;
     if ((blockedOf(n) & channelsOf(o)) == 0 && (channelsOf(n) & blockedOf(o)) == 0) return;
     const u32 pn = u32(priorityOf(n)), po = u32(priorityOf(o));
+
     // A resumable newcomer cancels the other's resumption
     if (n.flags & zd_BehaviourRecord::kResumable) o.flags &= ~zd_BehaviourRecord::kResumable;
     if (o.flags & zd_BehaviourRecord::kKill) return;
@@ -214,6 +215,7 @@ void zd_BehaviourManager::update(f32 dt) {
         destroy(r);
         return true;
     });
+
     // 2. Suspended (0x1025DEB0): a resumable one back to pending when it may start again
     walk(suspended_, [&](zd_BehaviourRecord* r) {
         if (r->flags & zd_BehaviourRecord::kResumable) {
@@ -226,8 +228,10 @@ void zd_BehaviourManager::update(f32 dt) {
         retire(r);
         return true;
     });
+
     // 3. Running (0x1025E000)
     walk(running_, [&](zd_BehaviourRecord* r) { return run(r, dt, false); });
+
     // 4. Pending (0x1025E190): entered and updated once, the same update, unless a running one
     // conflicts (it waits)
     walk(pending_, [&](zd_BehaviourRecord* r) {

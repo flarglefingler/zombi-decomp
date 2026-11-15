@@ -141,9 +141,11 @@ void Renderer::Impl::updateShadowCasters() {
         k3d::SectorView view;
         if (sectors)
             sectorSystem->traverse(k3d::SectorCamera::fromViewProj(s.viewProj, s.position, s.zNear, s.zFar), view);
+
         // FNV-1a over the kept casters' positions in their lists, and their LOD levels shown
         u64 h = 0xcbf29ce484222325ull;
         auto add = [&](u64 v) { h = (h ^ v) * 0x100000001b3ull; };
+
         // A kept caster that a level object's placement moved since this map last looked (a door, an animated
         // prop) is drawn somewhere else: the map redraws; one that is not kept changes nothing in it
         bool moved = false;
@@ -260,6 +262,7 @@ void Renderer::Impl::updateShadowRedraws() {
     for (size_t slice = 0; slice < shadowJobs.size(); slice++) {
         ShadowJob& s = shadowJobs[slice];
         if (!s.resolution || !shadowLightCollected(s)) continue;  // (drawn by renderShadowMaps only when it is)
+
         // Its camera and bias, the texture it is drawn into, and which run-time casters it keeps (the draw's own
         // test, sectorVisible against the map's sectors) with theirs
         u64 h = 0x6A09E667F3BCC909ull;
@@ -294,6 +297,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
         s.redraw = false;
         s.drawnSignature = s.signature;
         s.drawn = true;
+
         // The casters: the items whose sectors this map's traversal reached (updateShadowCasters)
         const k3d::SectorView& casters = s.sectors;
         if (debug.logSectors && sectorSystem && !sectorSystem->empty() && library) {  // ZD_LOG_SECTORS
@@ -329,6 +333,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
         u.light[0] = s.position.x, u.light[1] = s.position.y, u.light[2] = s.position.z;
         u.light[3] = 15.0f * bias;
         [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
+
         // The casters (see the draw list build): depth batches and the flagged materials'
         // solid layers, then the alpha-tested ones, then the SplashRabbids ones with their own
         // shader or a mask
@@ -338,6 +343,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
         state.fragmentSampler(sampler, 0);
         for (const DrawItem& d : shadowMasked)
             if (lodShown(d) && casterKept(d, casters)) drawItem(enc, d, stats, true);
+
         // The run-time objects' visuals that cast (visual_items.mm; the first-person body's lower
         // body while it shows), skinned with this frame's palettes
         // (ZD_LOG_ITEMS: whether this map keeps each of them: one of their sectors reached from

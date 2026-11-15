@@ -89,6 +89,7 @@ void zd_BehaviourGrab::enter(bool resumed) {
     auto* bunny = dynamic_cast<BunnyActor*>(owner_);
     Puppet* zp = owner_->puppet();  // (+0xBC, vt+0x94(0))
     const bool crawling = zp && zp->category(4);  // 0x102720B0(4)
+
     // 0x100A1BD0: the crawler has a counter without the injector outside a crouch area.
     // Other non-jammer grabs allow a counter when the inventory has a dose.
     const AppInventory* inventory = grabInventory();
@@ -126,6 +127,7 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
             const u32 f = nextUpdate();
             if (!crouchArea_) {
                 pair(zombie, true, *player, 0x200001, f, 4, true, &paired_);
+
                 // (the game flags' bit 12, the multiplayer's keyboard: PA +0x101C / +0x1020 = 0.5;
                 // [I] clear)
                 bool more;
@@ -142,6 +144,7 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                 pair(*player, false, zombie, 0x200022, f, 5, false, nullptr);
                 phase_ = 2;
             }
+
             // The target's playable actor (vt+0x12C) queues m_Rumble_GrabEnter (0x100A23E5 ->
             // 0x100A3300: +0xAF0..+0xB08 to 0x102BE6B0), after the phase
             pa->rumbleGrabEnter();
@@ -246,6 +249,7 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                     const bool kills = !spared(*pa);
                     i32 g;
                     bool done;
+
                     // The kills and a crawler's (out of a crouch area, killing or not): the
                     // player's camera (vt+0x12C -> +0xBC4) to its mode 2, attached to the bone
                     // (0x10193630(0))
@@ -271,6 +275,7 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                     phase_ = 5;
                 }
             }
+
             // The zombie's puppet in signal list 1012: the player's weapon put away at once
             // (0x100E5A40(−1))
             if (zp && zp->signalNow(0x3F4)) pa->lowerWeapon(-1.0f);
@@ -280,6 +285,7 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
             if (paired_.ended()) {
                 bite(*player);
                 if (!paired_.succeeded()) return 2;
+
                 // A dead player (and the game flags' bit 6 clear): the zombie feeds, behaviour 0x3E
                 // (0x10092E90: the table's, else the default) with 0x20000F (0x200027 in a crouch
                 // area), b2 set (0x10091DB0)
@@ -294,6 +300,7 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                 }
                 return 1;
             }
+
             // The bite's hit: the zombie's puppet's signal list 1001 (+0x144)
             if (zp && zp->hitSignal()) bite(*player);
             return 0;
@@ -362,6 +369,7 @@ void zd_BehaviourGrab::exit(bool aborted) {
         prompt_ = false;
         if (bites_ && !bitten_) bite(*player);
         syringeHold(*pa, false);  // 0x100A2012
+
         // Aborted with the player alive: a paired action with no partner started on the player
         // (0x100A1970(−1, none, 0, 0, 5, the identity, 1)), which displaces its own and fails at
         // once, so its exit lets the grab go

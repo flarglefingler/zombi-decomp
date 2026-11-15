@@ -48,6 +48,7 @@ void Entity::zd_Init() {
     if (ai.OBJ_IsApply(object) != 0) {
         // Out of the world until it's spawned: not applied, rendered unless it's a copy (vt+0x54)
         controlSet(false, ai.OBJ_IsDuplicated(object) == 0);
+
         // The entity manager (the AI manager's +0x58, rabbids::EntityManager) queues its spawn
         // (0x102A70E0: itself, once, with the callback 0x1025C2F0), which places it where it is,
         // applied and rendered, on the manager's next update. (Without a manager, or on a network's
@@ -65,6 +66,7 @@ void Entity::puppetFromTemplate() {
     zd_OBJ* model = puppetKey_ ? g_ai_EngineInterface->zd_ObjectGet(puppetKey_) : nullptr;
     if (model) fromTemplate = instanceOf<Puppet>(model);
     const bool copy = !(ai.OBJ_IsDuplicated(object) == 0 && handle_.ref == nullptr && handle_.entity == nullptr);
+
     // [I] A template the engine reads on demand (a kit world's object, as the weapons' puppets in
     // _kit_PC_weapons: the kit worlds aren't loaded, docs/deviations.md T10) has no instance of its
     // class: for a copy, the copy's instance tells whether it's a puppet (docs/deviations.md T37)
@@ -89,6 +91,7 @@ void Entity::puppetFromTemplate() {
     if (old) old->setActor(nullptr);  // 0x10274B00(0)
     puppet_ = p;
     if (p) p->setActor(this);
+
     // vt+0xC8 with the old one (0x1025C2D0 -> vt+0xA0, the puppet's vt+0x150; the actors'
     // 0x10255460, Callback_Paf)
     puppetChanged(old);
@@ -234,6 +237,7 @@ void Entity::afterPhysics(f32 dt) {
         const core::Vec3 sight{m.at(0, 1), m.at(1, 1), m.at(2, 1)}, banking{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
         object->zd_SightBankingSet(&sight, &banking);
     }
+
     // Mode 0: the entity moves by what the puppet moved since the last follow, less the steering's
     // error correction (+0xC0, 0x1027F6C0), and takes the puppet's sight (vt+0xE8 -> its object's
     // vt+0x2C) and banking (vt+0xEC -> vt+0x34).
@@ -250,6 +254,7 @@ void Entity::afterPhysics(f32 dt) {
         const core::Vec3 sight{m.at(0, 1), m.at(1, 1), m.at(2, 1)}, banking{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
         object->zd_SightBankingSet(&sight, &banking);  // vt+0x30
     }
+
     // (+0x18's check, a network replica's, isn't mirrored: none.) In mode 0 the position is kept at
     // +0x68 (and its sector at +0x64 the first time, 0x1009FB80: not kept), for the AI's perception
     if (followMode_ == 0) position_ = object->zd_PosGet();
@@ -318,6 +323,7 @@ void Entity::puppetRelease() {
     // 0x1025C270
     if (!puppet_) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // 0x100717C0, 0x1027AF40
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(puppet_->object)) shapes->release();
     puppet_->stop();            // vt+0x68

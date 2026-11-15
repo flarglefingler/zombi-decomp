@@ -49,6 +49,7 @@ AI_Mover::AI_Mover(const reflx::View& values) {
         const auto entry = values.element("m_ObjectsMover", i);
         item.key = entry.keyField("m_Object").value_or(0);
         item.destination = entry.keyField("m_ObjectToReach").value_or(0);
+
         // The only state of an object that the prepare (0x10148B90) doesn't reset: the point it is at
         item.atPointA = entry.boolField("m_IsPointA").value_or(true);
         items_.push_back(item);
@@ -153,6 +154,7 @@ void AI_Mover::prepareTranslation(MovingObject& item, zd_OBJ& target) {
     const f32 x = unit * localDirection_.x * distance_;
     const f32 y = unit * localDirection_.y * distance_;
     const f32 z = unit * localDirection_.z * distance_;
+
     // the object's X, sight and banking rows (m[0..2], m[4..6], m[8..10]) weighed by the components, then
     // brought to the length of the distance again
     const f32 wx = matrix.m[4] * y + matrix.m[0] * x + matrix.m[8] * z;
@@ -176,6 +178,7 @@ void AI_Mover::prepareRotation(MovingObject& item) {
     hasRotation_ = rotation_.x != 0.0f || rotation_.y != 0.0f || rotation_.z != 0.0f;
     item.rotationLegs = cycles_ == 0 ? 0 : cycles_ * 2 - 1;
     item.rotationReturning = false;
+
     // 0x101491B0 tests Z, then Y, then X; the first one that isn't zero is the axis the mover turns about
     const f32 degrees = rotation_.z != 0.0f ? rotation_.z : rotation_.y != 0.0f ? rotation_.y : rotation_.x;
     item.angleMax = degrees * kRadians;
@@ -273,6 +276,7 @@ void AI_Mover::updateRotation(MovingObject& item, zd_OBJ& target, f32 dt) {
     step = step * speed * kRadians * dt;
     if (!(item.rotationLegs >= 0 || cycles_ < 0) || !hasRotation_) return;
     if (item.angleMax < 0.0f) step = step * -1.0f;
+
     // 0x10149800: the running angle grows by the step, or falls by it on the way back
     item.angle = (!continuousRotation_ && item.rotationReturning) ? item.angle - step : step + item.angle;
     const core::Vec3 sight = target.zd_SightGet();
@@ -326,6 +330,7 @@ void AI_Mover::updateReach(MovingObject& item, zd_OBJ& target, f32 dt) {
     }
     matrix = matrixSlerp(item.from, item.to, 1.0f);
     for (int axis = 12; axis < 15; ++axis) matrix.m[axis] = (item.to.m[axis] - item.from.m[axis]) + item.from.m[axis];
+
     // 0x101482F0: the leg ends. The flag, the counter (a cycle count only), the clock back to 0, and the leg's
     // ends swap, so that the next leg goes back
     item.reached = true;

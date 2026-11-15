@@ -175,6 +175,7 @@ void installArrayClass(Runtime& rt, Object* global) {
         }
         return Value(static_cast<Object*>(rt.makeArray(out)));
     });
+
     // [I] sort and sortOn: no movie sorts; a stable sort by the options and compare function
     auto sortImpl = [](Runtime& rt, Object* o, Value compare, i32 options, const std::string& field) -> Value {
         const i32 n = arrayLength(rt, o);

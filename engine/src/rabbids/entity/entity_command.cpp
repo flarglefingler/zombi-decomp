@@ -263,6 +263,7 @@ SteeringTarget zd_EntityCommandResolve(const zd_EntityCommand& command, const zd
     c.sight.resolve(ctx.position, ctx.sight);
     c.look.resolve(ctx.eye, ctx.look, true);
     SteeringTarget t;  // 0x100909D0's defaults
+
     // The target, unless the puppet is already within its radius
     const core::Vec3 d{ctx.puppetPos.x - c.targetPos.x, ctx.puppetPos.y - c.targetPos.y,
                        ctx.puppetPos.z - c.targetPos.z};
@@ -276,6 +277,7 @@ SteeringTarget zd_EntityCommandResolve(const zd_EntityCommand& command, const zd
     t.look = nonNull(c.look.dir) ? normalized(c.look.dir) : t.dir;
     t.i4C = ctx.i14C;
     t.sightExact = c.sight.exact;  // +0x50 (the look's exact byte isn't passed on)
+
     // The actor's offset from where the puppet was, taken off (+0x50 0 or 2)
     if (c.f50 == 0 || c.f50 == 2)
         t.delta = {ctx.position.x - ctx.puppetPos.x, ctx.position.y - ctx.puppetPos.y,

@@ -7,12 +7,14 @@ namespace snd {
 
 namespace {
 f32 dbToGain(f32 db) { return std::pow(10.0f, db * 0.05f); }
+
 // The index `count` samples behind the cursor in a ring of `size` (the cursor is below size and the count at most
 // size - 1, so one subtraction wraps it: the same index as the modulo's, without a division per sample)
 size_t behind(size_t cursor, size_t count, size_t size) {
     const size_t at = cursor + size - std::min(count, size - 1);
     return at >= size ? at - size : at;
 }
+
 // The next index of a ring
 size_t advance(size_t cursor, size_t size) { return cursor + 1 == size ? 0 : cursor + 1; }
 }  // namespace

@@ -25,6 +25,7 @@ void navigationListing(navigation::Implementation& navigation, u32 frame, f32 dt
                     frame, frame * dt, mesh->actorId(), (unsigned long long)mesh->id(), mesh->layer(), mesh->kind(),
                     transform.at(0, 3), transform.at(1, 3), transform.at(2, 3), int(hit), p.x, p.y, p.z);
         if (!hit) continue;
+
         // A short path entirely on this triangle exercises the live ABI point conversion too.
         const core::Vec3 from = mesh->toWorld(centre).xyz();
         const core::Vec3 to = mesh->toWorld((centre + mesh->vertex(triangle.v[0])) * 0.5f).xyz();

@@ -21,6 +21,7 @@ u32 collideMeshBox(const CollisionPair& pair, Contact* out, u32 max) {
                      {bounds.max.x * inv.x, bounds.max.y * inv.y, bounds.max.z * inv.z}};
     std::vector<u16> triangles;
     data.query(query, triangles);
+
     // [I] The per-triangle material filter always passes (as in 0x91B920)
     u32 count = 0;
     for (u16 t : triangles) {

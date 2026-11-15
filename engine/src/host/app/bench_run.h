@@ -22,10 +22,13 @@ public:
 
     // frame: the loop's 1-based frame number; the measuring starts at frame warmup + 1
     void beginFrame(u32 frame);
+
     // The frame's wall time in milliseconds (everything the loop did, the offscreen wait included)
     void endFrame(f64 wallMs);
+
     // The audio mixer's time for this frame's worth of samples (the audio thread's callback in the window)
     void audioRendered(f64 ms) { audioMs_ += ms; }
+
     // What the loop waited for the GPU (the window's nextDrawable)
     void gpuWait(f64 ms) { waitMs_ += ms; }
 

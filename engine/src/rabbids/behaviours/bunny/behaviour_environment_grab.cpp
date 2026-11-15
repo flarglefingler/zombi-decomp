@@ -112,6 +112,7 @@ void zd_BehaviourCrouchGrab::enter(bool resumed) {
     ai.DYN_ZDMLocalPosGet(dyn, 0, &center_);
     const f32 r = 0.8f * radius_;
     const core::Vec3 size{r, r, r};
+
     // 0x100A3810: local_20/local_1C/local_18 form (0, 0, r), keeping the sphere above the feet.
     const core::Vec3 origin{0.0f, 0.0f, r};
     ai.DYN_ZDMSizeSet(dyn, 0, &size);
@@ -248,6 +249,7 @@ i32 zd_BehaviourLadderGrab::begin(PlayableActor& player) {
             core::dot(puppet->object->zd_XAxisGet(), zombie->position() - puppet->position()) < 0.0f)
             generic = first[BottomLeft];
     }
+
     // 0x101750D0: the ladder's frame at its last bar.
     ladder->object->zd_MatrixGetM44(&frame_);
     const core::Vec3 offset =

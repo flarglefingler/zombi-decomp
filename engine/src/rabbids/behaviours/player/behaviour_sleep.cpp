@@ -55,6 +55,7 @@ void zd_BehaviourSleep::oneShot() {
     InteractiveBed* b = bed();
     if (!b || !actor_) return;
     actor_->refill();  // (owner vt+0x12C) 0x1001E290
+
     // With the AI manager's DRC manager (+0x5C) and its application 0x18 (0x102AABF0): the current
     // place the macro map's shelter (0x10215A10(0x14))
     if (DRCManager* drc = DRCManager::instance())
@@ -63,6 +64,7 @@ void zd_BehaviourSleep::oneShot() {
     if (!u) return;
     SaveManager& saves = u->saves();  // (universe +0xA4)
     saves.snapshot();                 // 0x101C0020
+
     // The bed's resume state (0x101B1F40 on +0x320, with the object's vt+0xC) and the game flow's
     // map (+0x10CC -> +0xA8) kept (0x101BFC20), then the profile's save asked (0x101BE7D0)
     saves.resumeSet(b->resumeWog(), u->gameFlow().mapId());
@@ -83,6 +85,7 @@ i32 zd_BehaviourSleep::update(f32 dt, bool abort) {
         oneShot();
         return kRunning;
     }
+
     // Done once the bed's cinematic is (0x1017C880), or without the bed
     InteractiveBed* b = bed();
     return b && !b->cineReady() ? kRunning : kDone;

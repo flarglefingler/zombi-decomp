@@ -50,12 +50,14 @@ void Door::zombieHit(f32 amount, bool hit) {
         hitLatch_ = false;
     } else if (!hitLatch_) {
         hitLatch_ = true;
+
         // Boom through its first part (with the locks' strength), Crac past it
         sounds_.playItem(damage_ <= damageExtra_ + breaking1_ ? kItemBoom : kItemCrac, false, nullptr, 0, false,
                          kNoFlags);
     }
     flags_ &= ~kFlagLate;
     damage_ = amount + damage_;
+
     // Each lock's damage (0x1016D1D0: the barricades' boards)
     for (DoorBlocker& l : locks_) l.damage(damage_);
 }
@@ -94,6 +96,7 @@ void Door::shake(f32 dt) {
         shakeCurve_ = shakeSlight_;
         dust_ = dustTemplate(0);
     }
+
     // A hit starts a shake, with the Shake sound (tracked) and the dust at its first move (0x800)
     if (hitLatch_ && !shaking_) {
         flags_ |= 0x800;

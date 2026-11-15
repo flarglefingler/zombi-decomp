@@ -129,6 +129,7 @@ bool ActorDetector::torchSees(f32 distance, const PlayableActor* player) const {
     core::Vec3 ax = light->zd_SightGet();         // vt+0x2C
     const core::Vec3 e = eye();
     const core::Vec3 d{e.x - tp.x, e.y - tp.y, e.z - tp.z};
+
     // 0x10300CD0's test: inside the cone when cos(0.2618) < (d · axis) / |d| (the axis normalised)
     const f32 al = std::sqrt(ax.x * ax.x + ax.y * ax.y + ax.z * ax.z);
     if (al == 0.0f) {
@@ -144,6 +145,7 @@ bool ActorDetector::torchSees(f32 distance, const PlayableActor* player) const {
     physics::zd_Ray* r = phys.zd_RayNew();
     r->zd_Set(&tp, &d);
     if (puppet_) q->zd_IgnoreObject(puppet_->object);
+
     // (the player's puppet's vt+0x94(1) and (2), the arms' third-person bodies: [I] none here)
     r->zd_Commit();
     q->zd_Commit();
@@ -267,6 +269,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
         }
         // (m_DisplayDetectionZone's drawing, 0x10257D50: a debug display)
     }
+
     // An attacker whose object is dying is forgotten
     if (zd_OBJ* a = attacker_ ? ai.SCR_ObjRefResolve(attacker_) : nullptr) {
         zd_MDF* m = ai.OBJ_MDFGet(a, 0x45, 0);

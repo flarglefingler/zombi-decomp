@@ -110,6 +110,7 @@ void spawnOnPart(const ShapeSpriteGenFile::Part& part, const Spawn& s) {
     if (part.triangles.empty()) return;
     const f32 n = (s.rate * part.area) * s.dt;
     const u32 chance = lcg();
+
     // The count truncated (fistp under round-toward-zero), the fraction against the draw
     const i32 whole = i32(n);
     u32 count = u32(whole);
@@ -240,6 +241,7 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
     if (0.0f <= dt - kMaxDt) dt = kMaxDt;
     const core::Mat4 inv = inverseAffine(world);  // 0x4B0A90
     if (views.empty()) return;
+
     // (kept between calls, with their storage: a call makes no list of its own)
     thread_local std::vector<core::Vec3> points, cameras, ahead;
     points.reserve(kOutCapacity);
@@ -251,6 +253,7 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
         if (!(st.flags & 0x10)) continue;
         const ShapeSpriteGenFile::Subsystem& sub = file_->subsystems[i];
         const MaterialLayer::GpuSprite& mat = layer->gpuSprite;
+
         // Each camera, and the point `ahead` along its sight, in the shape's space
         cameras.clear();
         ahead.clear();
@@ -260,6 +263,7 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
             cameras.push_back(rowTransform(inv, v.eye));
             ahead.push_back(rowTransform(inv, a));
         }
+
         // 0xC153A0: the points, from the parts whose box is near (when the shape's is)
         points.clear();
         const Spawn spawn{&points, &cameras, &ahead, st.rate, sub.radius, sub.innerRadius, dt};
@@ -290,6 +294,7 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
                 const core::Vec3 p = points[done + k];
                 SpriteRecord& r = batch[k];
                 r = SpriteRecord{};
+
                 // The world position: ((x R0 + T) + y R1) + z R2, plus a random offset
                 lanes.step();
                 const f32 x = (p.x * world.m[0] + world.m[12]) + p.y * world.m[4] + p.z * world.m[8];
@@ -302,6 +307,7 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
                 r.speed[0] = f32(i32(lanes.state[0])) * speedSpread[0] + sub.initSpeedMin.x;
                 r.speed[1] = f32(i32(lanes.state[1])) * speedSpread[1] + sub.initSpeedMin.y;
                 r.speed[2] = f32(i32(lanes.state[2])) * speedSpread[2] + sub.initSpeedMin.z;
+
                 // The life, scaled by the material's lifetime (the pack stores 1 / it)
                 r.life = ((sub.lifeMax - sub.lifeMin) * table.next() + sub.lifeMin) * mat.lifetime;
                 r.symmetry[0] = (st.flags & 1) && (lcg() & 1) ? -1 : 1;
@@ -317,6 +323,7 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
                     r.subSprite[0] = u16(col % mat.subSprites[0]);
                     r.subSprite[1] = u16(row % mat.subSprites[1]);
                 }
+
                 // The item's first two rows, for the planar extrusions
                 for (int c = 0; c < 3; c++) {
                     r.direction1[c] = world.m[c];

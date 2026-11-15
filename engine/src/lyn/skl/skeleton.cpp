@@ -32,6 +32,7 @@ Skeleton Skeleton::load(const res::Resource& resource) {
         s.parents_.push_back(b.parent);
         s.bones_.push_back(std::move(b));
     }
+
     // The end of the load (0x636850..0x63692A): per bone, its bind matrix in the object's space
     // (skn+0x18: a root's local copied, 0x476350; else local x the parent's, 0x4B0EE0) and its
     // inverse (0x4B0A90) pushed onto skn+0x38. Computed here, before the rest is read: they
@@ -44,17 +45,20 @@ Skeleton Skeleton::load(const res::Resource& resource) {
         s.invBind_.push_back(mth::invertAffine(global[i]));
     }
     s.bind_ = global;  // skn+0x18
+
     // u32 b_HasMorph (0x636950): morph targets follow when set, and they aren't read
     if (r.readU32()) {
         LOG_WARN(".skn: morph targets aren't read; no Edge skeleton");
         return s;
     }
+
     // u32 numBps + body parts: u32 name length, the name, u32 numWeights, (u32 rank, f32 weight) each
     const u32 parts = r.readU32();
     for (u32 i = 0; i < parts; i++) {
         r.skip(r.readU32());
         r.skip(8 * size_t(r.readU32()));
     }
+
     // u32 skeletonLenPC + the Edge skeleton (kept at skn+0x74); u32 skeletonLenPS3 + the PS3's
     const u32 pc = r.readU32();
     if (pc) s.edge_ = edge::Skeleton::parse({r.take(pc), pc});

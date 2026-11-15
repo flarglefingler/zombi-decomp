@@ -16,6 +16,7 @@ namespace ai {
 class Trigger {
 public:
     Trigger() = default;
+
     // A reflected trigger (a list's element): m_operationId (+8, the method's name hash), m_obj (+0xC,
     // the object), m_classId (+0x10, the instance's class), m_paramId (+0x14, the parameters' class),
     // m_fileBuffer (+0x18, the parameters: one reflection node tree)
@@ -30,12 +31,15 @@ public:
     // loaded leaves the trigger unbound. The class test compares the .ai's class name's hash (the
     // engine's zd_ModelClassNameGet) where the original asks the instance (vt+0x20).
     void bind(zd_MDF* owner);
+
     // 0x102FE8D0: -2 without a method; the parameters' reader rewound over m_fileBuffer (+0x60, vt+0x24,
     // vt+0x30): -1 when they're empty or the instance is missing; else the method on the instance
     // (its +0x1C, ai::Model) with the trigger's view (0x102FE670) and its result
     i32 run() const;
+
     // Tools: the trace of one result (ZD_TRIGGER_TRACE, docs/engine.md)
     void trace(i32 result) const;
+
     // 0x841960 invokes the same bound method with a 0x8C-byte cue stock
     // (class 0xA423B612), bypassing the trigger parameter reader.
     i32 runCueStock(u32 lineKey, f32 cueDuration) const;
@@ -46,10 +50,13 @@ public:
     u32 objectKey() const { return objectKey_; }           // m_obj
     u32 classId() const { return classId_; }               // m_classId
     zd_MDF* modifier() const { return modifier_; }         // +0x2C
+
     // The parameters: m_fileBuffer's node tree (the parameters' struct node), invalid when empty
     const reflx::View& params() const { return params_; }
+
     // A method's trigger from its view (0x102FE670's: the trigger's struct); null for another view
     static const Trigger* from(const reflx::zd_MethodParams* p);
+
     // The parameters' struct a method decodes once and keeps in the trigger (its +0x78: the methods'
     // decode allocates it on the first call, 0x100201C0), with what the method writes back into it
     // (Test_Timer's clock, Test_PivotInBV's last state): made by `make` on the first call
@@ -61,6 +68,7 @@ public:
 
 private:
     mutable std::shared_ptr<void> state_;  // +0x78
+
     // Tools (ZD_TRIGGER_TRACE): the result the trace last printed for this trigger
     mutable i32 traceLast_ = 0x7FFFFFFF;
     u32 operation_ = 0;  // +8

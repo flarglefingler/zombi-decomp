@@ -27,6 +27,7 @@ void pickFour(u32 n, Point point, Vec3 normalIn, u32 out[4]) {
     const Matrix3 turn = axisAngle(normalIn, std::bit_cast<f32>(0x3F2548D0u));  // 0.6456 rad
     const M34 rows{V4::from(turn.row[0]), V4::from(turn.row[1]), V4::from(turn.row[2])};
     const V4 dir = mulRows(rows, u);
+
     // The extremes along dir
     V4 lo = V4::splat(3.4028235e38f), hi = V4::splat(-3.4028235e38f);
     V4 loPoint{0, 0, 0, 0}, hiPoint{0, 0, 0, 0};
@@ -42,6 +43,7 @@ void pickFour(u32 n, Point point, Vec3 normalIn, u32 out[4]) {
             hiPoint = p;
         }
     }
+
     // The extremes along the line between them and across it
     const V4 e = loPoint - hiPoint;
     const V4 f = cross4(normal, e);

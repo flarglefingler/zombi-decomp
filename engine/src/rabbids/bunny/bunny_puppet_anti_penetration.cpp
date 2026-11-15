@@ -146,6 +146,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
         penetrationReach_.y = u * dy + reach.y;
         penetrationReach_.x = u * dx + reach.x;
         penetrationReach_.z = u * dz + reach.z;
+
         // The ray from the object's position, at the reach's height, along the reach (z 0)
         const core::Vec3 origin{matrix.m[12], matrix.m[13], penetrationReach_.z};
         const core::Vec3 delta{penetrationReach_.x, penetrationReach_.y, 0.0f};

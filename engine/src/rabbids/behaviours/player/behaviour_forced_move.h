@@ -9,6 +9,7 @@ class zd_BehaviourForcedMove final : public zd_Behaviour {
 public:
     i32 id() const override { return 0x19; }
     i32 update(f32 dt, bool abort) override;
+
     // 0x1000E750: an interruption completes this behaviour rather than
     // leaving a resumable forced move behind after the event stops.
     i32 stop(i32 reason) override { return reason == kAborted ? kDone : reason; }

@@ -19,6 +19,7 @@ struct Occluder {
     u32 stamp = 0;             // +0x08: the manager's pass count when it was last gathered (0x4A1E60)
     f32 center[3] = {};        // +0x0C: the box about the points, 1000 deeper than the lowest point (0x4A5640)
     f32 half[3] = {};          // +0x18
+
     // +0x24, +0x34, +0x44, +0x54: through the extremes; the camera and the left one; the camera and the right one; the polygon
     f32 plane[4][4] = {};
     u8 planeCount = 0;  // +0x64
@@ -34,12 +35,16 @@ struct Occluder {
 
     // 0x4A5B70 against a volume (its planes from `skip`; a plane that the box lies wholly outside of refuses)
     bool touches(const OcclusionView& v, const f32* planes, u8 planeCount, u8 skip) const;
+
     // 0x4A4820: projects the points, keeps the extremes in x among those in front (z in 0..1)
     bool project(const OcclusionView& v);
+
     // 0x4A4C80: the planes from the extremes; always 4 (a plane of the cameras and the polygon's)
     bool buildPlanes(const OcclusionView& v);
+
     // 0x4A3A40: the screen area of the part of the polygon (its extremes dropped 100 units) inside the view
     bool computeArea(const OcclusionView& v);
+
     // 0x4A5D60 (this = the one that may change, `other` the one it is tried against; the merge):
     // narrows this one's extremes where the other covers them; true when it changed
     bool narrowBy(const Occluder& other);

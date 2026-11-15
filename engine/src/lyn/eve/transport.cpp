@@ -20,6 +20,7 @@ void EventTransport::reset() {
         master_.reset();
         clock_ = 0;
         const EventTrackRef& track = timeline_.tracks[i];
+
         // 0x6FF6B0: reset to cue zero and copy the track's play-on-load bit.
         if (track.flags & 0x100) states_[i].flags |= 1;
         if (!track.cues.empty()) {
@@ -164,6 +165,7 @@ f32 EventTransport::advanceTrack(size_t trackIndex, f32 dt, const ApplyCue& appl
                 state.cueTime = state.cueDuration;
             }
         }
+
         // a cue asked for the whole advance again (flag 2): nothing in the shipped data sets it
         state.flags &= ~u16(2);
     }
@@ -190,12 +192,14 @@ void EventTransport::update(f32 dt, const ApplyCue& apply, const StopTrack& stop
     for (size_t i = 0; i < states_.size(); ++i) {
         if (!running(i)) continue;
         const EventTrackRef& track = timeline_.tracks[i];
+
         // 0x770770 only advances a track whose cue count (the track's vt+0x4C, 0x840D50: its +0x30 count) isn't
         // zero: an empty track keeps the running flag it was given (EVE_PlayAll, the play-on-load bit) for good, so
         // EVE_IsTrackRunning stays true for it. The crows' and rats' events (CineEVT_RTC_raven02, 08, 11, 12 of the
         // supermarket) have an empty position track as their track 0, the one ActivatorEvent::trackFinished
         // (0x1014E0B0) watches: they stay in their event state, and their other tracks play
         if (track.cues.empty()) continue;
+
         // A track with one cue only: [I] it stops without applying it (the exe applies it first); no shipped track has one
         if (track.cues.size() < 2) {
             stopTrack(i, stop);

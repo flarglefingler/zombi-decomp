@@ -72,9 +72,11 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
                 u.features[0] = m.basicUv.planarProjected() ? 1 : 0;
                 u.features[1] = m.basicXyzMapping ? 1 : 0;
             }
+
             // An RNM lightmap's weights come from the material's normal map whether the lighting normal uses it or not
             // (precompLighting.fxh USE_RNM; shaders/rabbids/basic.metal basicPrecomp): its mode travels in lmOffset.w
             if (u.lmScale[3] > 1.5f) u.lmOffset[3] = float(m.features[3]);
+
             // deviations.md #2: the PC G-buffer ignores normal maps; its forward pass doesn't
             if (!options.normalMaps && m.alpha != k3d::AlphaMode::Blend) u.features[3] = 0;
             u.forward[0] = m.forwardFlags;
@@ -87,6 +89,7 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
                 std::copy(m.decalDiffuse, m.decalDiffuse + 4, u.decalDiffuse);
                 std::copy(m.decalSpecular, m.decalSpecular + 4, u.decalSpecular);
                 std::copy(m.decalAlpha, m.decalAlpha + 4, u.decalAlpha);
+
                 // f4_FadeNearFar_Env (0x4EFF50)
                 f32 farD = m.fadeFar, nearD = m.fadeNear;
                 if (farD - 0.001f - nearD < 0) nearD = farD - 0.001f;
@@ -94,9 +97,11 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
                 u.decalFade[1] = -(u.decalFade[0] * farD * farD);
             }
             [enc setFragmentBytes:&u length:sizeof(DrawUniforms) atIndex:2];
+
             // Each texture is bound when the encoder doesn't already have it in that slot (a part of the same
             // material, or the same white, binds nothing)
             state.fragmentTexture(d.material->diffuse, 0);
+
             // The diffuse's own address modes (0x54D430), set for every draw: the next may not have any. Only the
             // default sampler is remembered: sun.mm sets it itself on its encoder, and a draw's own would then
             // be taken for the one that's bound

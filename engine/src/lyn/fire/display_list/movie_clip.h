@@ -37,6 +37,7 @@ public:
     // Enters the first frame: the load event, then frame 0's tags (Flash's first run_frame)
     void firstFrame();
     bool loaded() const { return loaded_; }
+
     // FIRe's enterFrame flag (the timeline's +0x88 bit 15): set when the clip is made (0xAE0DF6)
     // and when a script sets its onEnterFrame (0xAEDF9D), cleared by a frame that finds no handler
     // (0xAE51E0); only a clip with it gets the enterFrame event
@@ -51,9 +52,11 @@ public:
     void gotoFrame(u32 frame);
     std::optional<u32> labelFrame(const std::string& label) const;
     bool gotoLabel(const std::string& label);
+
     // One tick of the timeline: the next frame when the clip plays, back to the first after the
     // last (an implicit goto)
     void step();
+
     // A static view's tick (no scripts): the children first, then this clip [I: the order isn't
     // traced; with scripts the player runs the clips in Flash's order, as::TimelineScripts]
     void advance() override;
@@ -61,6 +64,7 @@ public:
     const std::map<i32, std::unique_ptr<DisplayObject>>& children() const { return children_; }
     DisplayObject* childAt(i32 depth) const;
     DisplayObject* childByName(const std::string& name) const;
+
     // An instance path from this clip: names joined by '.' or '/' ("mc_cross_hud.cross_hud")
     DisplayObject* find(const std::string& path);
 

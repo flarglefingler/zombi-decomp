@@ -60,6 +60,7 @@ struct PositionedGlyph {
 TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>> sources, u32 viewportWidth,
                   u32 viewportHeight) {
     TextLayout out;
+
     // An entry in use (flag 2) is laid out, and so is the one whose time ran out in this frame's count
     // (flag 8: 0x4AAF70 frees the slot, 0x4AA9A0 draws it once more): the menu pointer and the minimap's
     // dots, submitted afresh each frame with a time of at most one frame, are drawn only in that frame
@@ -226,6 +227,7 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
     lineWidths[line] = std::max(lineWidths[line], penX);
     out.width = *std::max_element(lineWidths.begin(), lineWidths.end());
     out.height = penY + lineHeight;
+
     // 0x516AB0 aligns each line, then the text's full height. The script's
     // position is passed to 0x4AA9A0 as a viewport fraction.
     const f32 originX = entry.position[0] * viewportWidth;

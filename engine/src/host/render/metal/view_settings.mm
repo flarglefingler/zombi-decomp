@@ -26,11 +26,13 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
     v.envIntensity = rs.envIntensity;
     v.ao = rs.ao.enabled != 0;
     v.aoContrast = rs.ao.contrast;
+
     // ReadExposure: the adapted luminance is clamped to t_LuminanceControl.xy. Eye adaptation
     // isn't done, so the measured luminance is taken as 1 before the clamp.
     const f32* lc = rs.hdr.luminanceControl;
     f32 adapted = std::clamp(1.0f, lc[0], std::max(lc[0], lc[1]));
     v.exposure = kMiddleGray / std::max(adapted, 1e-3f);
+
     // Post effects run when their bit in the settings' effect mask is set and they pass their
     // own tests (0x51FA10, 0x5201C0, 0x521F10).
     const wor::PostProcessSettings& pp = rs.post;
@@ -92,6 +94,7 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
     if (pp.vignetteTexture) {
         u32 key = pp.vignetteTexture;
         auto t = assets.texture(key);
+
         // Whether a texture is blank never changes, and this runs for every settings block every frame
         // (setRenderParams): the scan of its pixels is done once per texture, and so is the note
         static std::unordered_map<u32, bool> blank;
@@ -131,6 +134,7 @@ void Renderer::Impl::setViewSettings(const k3d::Scene& scene, k3d::Assets& asset
         src.groups = rp.settings.groups;
         return src;
     };
+
     // World modifiers (global) in world order, then the object volumes. The world modifiers a
     // script switches (MDF_ControlApplySet) are sources too, which the render parameters' view
     // picks (setRenderParams); the static mix uses those applied at load. The worlds' own settings
@@ -288,6 +292,7 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
             out.remapMaskDefault = lerp(f.remapMaskDefault, t.remapMaskDefault, b);  // 0x487E20: +0x128
             out.remap = b >= 1.0f ? t.remap : (f.remap || t.remap);
             out.remapCurves = t.remapCurves;
+
             // 16 samples per channel: y = lerp(from_c(x), to_c(x), b), then the masters the
             // same way, stored as 8-bit texels.
             for (int c = 0; c < 3; c++) {
@@ -315,6 +320,7 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
         case Group::kCamera:  // instant: the ten fields +0xD4..+0xF8 copied
             out.camera = to.camera;
             break;
+
         // 0x6A5010: the effect off on both sides, nothing runs (the output keeps its old texture); else 0x6A94F0
         case Group::kVignette: {
             const ViewSettings &f = side(from, 0x4000), &t = side(to, 0x4000);
@@ -367,9 +373,11 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
             std::copy(to.fullscreenRgba, to.fullscreenRgba + 4, tc);
             if (!(from.effects & 0x8000)) std::copy(tc, tc + 3, fc), fc[3] = 0;
             if (!(to.effects & 0x8000)) std::copy(fc, fc + 3, tc), tc[3] = 0;
+
             // 0x487FB0: the flags OR'ed, the mask default (+0x2EC) lerped; the colour's side-without rule is above
             out.fullscreenFlags = from.fullscreenFlags | to.fullscreenFlags;
             out.fullscreenMaskDefault = lerp(from.fullscreenMaskDefault, to.fullscreenMaskDefault, b);
+
             // ... packed back into +0x2E8 (0xB60370: each channel x 255 rounded, 1 and over 255, 0 and under 0)
             out.fullscreenColor = 0;
             for (int k = 0; k < 4; k++) {
@@ -609,12 +617,14 @@ void Renderer::Impl::settingsFromSources(core::Vec3 p, ViewSettings& s, f32* cov
         const f32 w = volumeWeight(src, p);
         if (w > 0) active.push_back({&src, w});
     }
+
     // The composite's priority: the highest of the volumes feeding colours, fog, bloom or grade.
     int compositePriority = -1;
     for (const Weighted& v : active) {
         if (v.src->groups & (Group::kColours | 0x4 | Group::kBloom | Group::kGrade))
             compositePriority = std::max(compositePriority, int(v.src->priority));
     }
+
     // The views the composite shows in (0x6AC490, group bit 0): from its reset 0xFF (0x48A7A0); with
     // a volume claiming the group, its groups take bit 0 and each of them with a share and a layer
     // above the composite's +4 (0 through the group: that branch never raises it) gives its viewports
@@ -684,6 +694,7 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) {
         s.effects |= 0x8;
         s.refractionFlags = u32(std::strtoul(f, nullptr, 0));
     }
+
     // debug: the fullscreen colour "r,g,b,a[,mask default]" in 0..255
     if (const char* f = std::getenv("ZD_FORCE_FULLSCREEN_COLOR")) {
         f32 c[5] = {0, 0, 0, 174, 255};

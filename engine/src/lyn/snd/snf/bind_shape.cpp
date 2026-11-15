@@ -53,6 +53,7 @@ bool insideLine(const SoundField::Bind& s, core::Vec3 local) {
         dir = {};
     }
     const V3 rel{p.x - a.x, p.y - a.y, p.z - a.z};
+
     // 0x498B10: rel × dir
     const V3 c{rel.y * dir.z - dir.y * rel.z, dir.x * rel.z - rel.x * dir.z, dir.y * rel.x - rel.y * dir.x};
     const f32 d0 = at(s.depths, 0);

@@ -174,12 +174,14 @@ int edgeWeightsCheck(const big::Library& lib) {
                 leftOnly++;
                 continue;
             }
+
             // Both weigh: alpha' = (fB * alpha) / max(1, fB) = fB * alpha (fB <= 1), the new weight
             // int((alpha' * fB + (1 - alpha') * 1) * 255) (0xFF unless fB is less than 1 and alpha > 0)
             const double fB = weights[j] / 255.0, ap = fB * alpha;
             const double fw = (ap * fB + (1 - ap)) * 255.0;
             const int w = int(fw > 255 ? 255 : fw);
             const Pose pa = pose(a[j]), pb = pose(raw[j]);
+
             // The blended joint (the slerp is Edge's: the engine's own function), then towards the bind pose
             const edge::Quat q =
                 edge::slerp({float(pa.q[0]), float(pa.q[1]), float(pa.q[2]), float(pa.q[3])},

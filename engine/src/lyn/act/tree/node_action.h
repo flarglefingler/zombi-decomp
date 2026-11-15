@@ -19,8 +19,10 @@ public:
     // 0x77BE50 (ACT_NodeActionSet, ACT_CurSet): nothing for an empty slot; else, unless flags has
     // 0x4, through a transition when there's one (0x77B000), otherwise at once (0x77BB10).
     void actionSet(u32 number, u32 flags);
+
     // 0x77BFD0 (ACT_NodeActionSpeedSet): below 0.0001, 0.
     void speedSet(f32 s);
+
     // 0x77B180: the current item's node, null when there's none.
     Node* currentItem() const;
 
@@ -32,6 +34,7 @@ public:
     f32 goForward(f32 dt, u32 flags) override;            // 0x77B310
     f32 goForwardRatio(f32 dRatio, u32 flags) override;   // 0x77B760
     u16 generateEdgeTree() override;                      // 0x77B120
+
     // 0x77AB30 with the weight visitor (0x77C550): the current item gets the node's share, then
     // every item visits its own
     void weightsVisit() override;

@@ -25,6 +25,7 @@ public:
     // vt+0x10's part (0x10238FB0): the object's apply rank 0x10 (OBJ_ApplyRankSet), +0x54 cleared,
     // the spawned copy let go (+0x50), the count (+0x4C) 0, the types given emptied (+0x44)
     void zd_Reset() override;
+
     // vt+0x14 (0x10238F10): registered with the resources manager (the AI manager's +0x9C,
     // 0x102C4C20)
     void zd_Init() override;
@@ -36,10 +37,13 @@ public:
     // its custom bit 2; the count (+0x4C) + 1. True unless full or without a template (true
     // without the player's inventory, nothing done)
     virtual bool add(i32 type, i32 count);
+
     // vt+0x58 / vt+0x5C (0x10238F00): the copies made (+0x4C)
     virtual i32 itemTotal() const { return count_; }
+
     // vt+0x64 (0x10238FA0): one copy made (+0x4C == 1)
     virtual bool full() const { return count_ == 1; }
+
     // vt+0x68: nothing (a container's empties its items)
     virtual void emptied() {}
 
@@ -48,9 +52,11 @@ public:
     HUB_CCTV* hubInstance() const;
     bool hub() const { return hubInstance() != nullptr; }
     bool weaponAllowed() const { return weaponAllowed_; }  // +0x38 m_WeaponAllowed
+
     // +0x54: 1 for a loot container (its reset), which the manager's spawner lists report
     // (0x102C49E0's third argument: the dealing's misses never end it)
     i32 flag54() const { return flag54_; }
+
     // +0x3C: the types the manager gave (0x102C3410 appends each)
     void typeGiven(i32 type) { types_.push_back(type); }
 

@@ -51,19 +51,25 @@ public:
     void stopAll(const StopTrack& stop);
     void stopTrack(size_t track, const StopTrack& stop);
     void seekTrack(size_t track, f32 seconds);
+
     // 0x770770: every running track advanced by dt, or slaved to the first running sound track (above)
     void update(f32 dt, const ApplyCue& apply, const StopTrack& stop);
+
     // 0x791060 (the track's vt+0x34): the track advanced by dt seconds, backwards when dt is negative (the cues passed
     // are applied on the way, each once per visit); returns the time left over when it stopped
     f32 advanceTrack(size_t track, f32 dt, const ApplyCue& apply, const StopTrack& stop);
+
     // 0x6FF170: where the track is, in seconds (its current cue's start plus the time into it); 0 for an empty one
     f32 position(size_t track) const;
+
     // The event's clock (+0x2C): dt added each update, or the sound track's position while there is one
     f32 clock() const { return clock_; }
+
     // The track slaved to this update (+0x1C), or none: the first running sound track
     std::optional<size_t> soundTrack() const { return master_; }
     bool running(size_t track) const;
     const TrackState& state(size_t track) const { return states_.at(track); }
+
     // The sound track's apply sets its cue time to the playback position (0x839CD0)
     TrackState& stateMutable(size_t track) { return states_.at(track); }
     size_t size() const { return states_.size(); }
@@ -73,6 +79,7 @@ private:
     std::vector<TrackState> states_;
     std::optional<size_t> master_;
     f32 clock_ = 0;
+
     // 0x770B90: the first running sound track, advanced by dt; none when there is no such track
     std::optional<size_t> advanceSoundTrack(f32 dt, const ApplyCue& apply, const StopTrack& stop);
 };

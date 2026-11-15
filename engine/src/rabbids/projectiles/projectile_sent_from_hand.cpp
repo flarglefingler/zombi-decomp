@@ -66,6 +66,7 @@ void Projectile_SentFromHand::zd_Init() {
     if (zd_OBJ* e = effectKey_ ? g_ai_EngineInterface->zd_ObjectGet(effectKey_) : nullptr) effect_ = e;  // 0x1002F9A0
     motion_ = ai.OBJ_MDFGet(object, 0x44, 0);  // +0x334
     if (motion_) entity_ = g_physics_Interface->zd_EntityGet(motion_);  // +0x340
+
     // (+0x33C: the interest manager, InterestManager::instance())
     soundTimer_ = 0.0f;  // +0x2F8
     if (ai.OBJ_IsDuplicated(object) != 0) {
@@ -103,6 +104,7 @@ void Projectile_SentFromHand::flightEnter() {
     core::Vec3 box[2];
     b->zd_BoxGet(box);
     boxCentre_ = {(box[0].x + box[1].x) * 0.5f, (box[0].y + box[1].y) * 0.5f, (box[0].z + box[1].z) * 0.5f};
+
     // The spin: normalize(banking × m_AngularVelocity_AxePercentBanking − X) × m_AngularVelocity_Speed
     const core::Vec3 bk = object->zd_BankingGet();
     const f32 k = angularBanking_;
@@ -113,6 +115,7 @@ void Projectile_SentFromHand::flightEnter() {
     const f32 s = angularSpeed_;
     const core::Vec3 w{inv * wx * s, inv * wy * s, inv * wz * s};
     b->zd_AngularVelocitySet(&w, true);  // vt+0x28(.., 1)
+
     // No collision with the owner's ragdoll (its puppet's MOTION component 1, world vt+0x10)
     if (owner_ && owner_->puppet() && owner_->puppet()->object) {
         zd_MDF* rag = g_AIFunctionTable->OBJ_MDFGet(owner_->puppet()->object, 0x44, 1);
@@ -138,6 +141,7 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
                 last = k->zd_OtherObjectGet();  // vt+0x28, its reference (0x1000B810)
             }
         }
+
         // 0x100498B0: the first body's floating zone extinguishes a flare/molotov.
         // Destruction is deferred; the original continues the collision processing.
         if ((weaponType_ == 0x55 || weaponType_ == 0x52) && b->zd_FloatingZoneGet()) {
@@ -212,6 +216,7 @@ void Projectile_SentFromHand::impactEnter() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     Projectile_Base::impactEnter();  // 0x10044910: the impact effect, the projectile destroyed
     bool drop = false;  // bVar4: the idle effect goes
+
     // 0x10049490
     const BunnyActor* spitter = owner_ && owner_->object ? instanceOf<BunnyActor>(owner_->object) : nullptr;
     if (touchedObject_ && spitter && spitter->spitter()) {
@@ -243,6 +248,7 @@ void Projectile_SentFromHand::impactEnter() {
                 phys.zd_RayRelease(r);
             }
         }
+
         // A human puppet touched (0x10049530): the paf in its face
         if (instanceOf<HumanPuppet>(touchedObject_)) {
             if (zd_MDF* m = ai.OBJ_MdfByRankGet(touchedObject_, 0))

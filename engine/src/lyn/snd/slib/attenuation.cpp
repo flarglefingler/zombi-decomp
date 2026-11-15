@@ -40,6 +40,7 @@ Millibel attenuationAxis(const Volume3d& v, u32 axis, f32 d, f32 rolloff, const 
     if (farD <= 0) return linearToMb(v.gainMid[axis]);
     const f32 factor = rolloff * multiplier;
     if (std::fabs(factor - 1.0f) <= 1e-7f) return linearToMb((midD - d) * v.slope[axis] + v.gainMid[axis]);
+
     // Another global rolloff: the gain at mid follows the log part (the exe caches this per
     // instance; the powf's arguments are reconstructed: 10^(mB/2000) of the log formula).
     const f32 gainAtMid = std::pow(nearD / midD, factor * v.rolloff[axis] * 0.5f);

@@ -353,6 +353,7 @@ void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame,
                         break;
                     }
                 const std::string contacts = w.contactCount() ? core::format(" c%zu", w.contactCount()) : std::string();
+
                 // In a floating zone: its submerged fraction and the buoyancy's point; a zone: its ripples
                 std::string water;
                 if (w.floatingZone)
@@ -364,6 +365,7 @@ void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame,
                             (b.proxy.flags & mot::Proxy::Phantom) ? " phantom" : "", w.enabled() ? "" : " off",
                             w.moveMode(), w.asleep() ? " asleep" : "", contacts.c_str(), group, bm.m[12], bm.m[13],
                             bm.m[14], bone.c_str(), water.c_str());
+
                 // Its contact reports: the other body's object, the shapes, the separation and normal
                 for (size_t k = 0; k < w.contactCount(); k++) {
                     const motion::ContactReport& r = w.contact(k);
@@ -409,6 +411,7 @@ void motionSupport(const big::Library& lib, const wor::Objects& objects, u32 fra
                 motion::PhysicsBody& w = m->entity()->body(i);
                 const mot::Body& b = w.library();
                 if (b.isStatic() || w.keyframed() || (b.proxy.flags & mot::Proxy::Phantom) || !w.enabled()) continue;
+
                 // The box of the shapes that collide (a prop's query-only mesh, group 13, isn't one
                 // and can reach past its hull); the proxy's when none does
                 mot::Aabb box = b.proxy.aabb;
@@ -443,6 +446,7 @@ void motionSupport(const big::Library& lib, const wor::Objects& objects, u32 fra
                         on = nameOf(r.hits[0].body);
                     }
                 }
+
                 // Nothing below: a surface inside the box, met from above its top (a body sunk into it)
                 bool sunk = false;
                 if (on == "-") {

@@ -51,6 +51,7 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
     lastView_ = m;
     HumanPuppet* p = target_->puppet();  // the target's vt+0xC
     if (!p) return;
+
     // The puppet's action's signals: 9000 a request 3 (0x100F46A0's parameters with the mode 0,
     // the times 0 and −1, no focal), else 9001 a request 1 that blends back unless
     // m_ThirdToFirstBlendTime is 0
@@ -83,6 +84,7 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
             break;
     }
     request_ = 0;
+
     // The view in the puppet's frame (0x1005F560, 0x10012790): the first person's kept in +0x164;
     // a third-person puppet's (kind 2) first moved by m_CamMode (thirdView), kept in +0x1A4
     core::Mat4 pm;
@@ -94,6 +96,7 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
         thirdView(m, *p, pm, dt);
         relThird_ = mulRows(m, inv);
     }
+
     // The mode's change: at once when there's no blend (back in the first person: the view from
     // +0x164 again, m_CamMode 0, +0x2C cleared); during a blend, +0x40 is the first person's view
     // through the puppet's matrix (toward mode 2) or +0x1A4's (back; the identity in the first

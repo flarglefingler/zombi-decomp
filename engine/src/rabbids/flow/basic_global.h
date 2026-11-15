@@ -16,9 +16,11 @@ public:
     ~BasicGlobal() override;
     static BasicGlobal* instance(); // DAT_10379DEC
     void zd_Reset() override;
+
     // vt+0x1C (0x1018DE90): the three developer menus' update
     void zd_Update(f32 dt) override;
     DeveloperMenus& menus() { return menus_; }
+
     // +0x4C: set while the game flow's state 0x16 (the developer pause) holds the world
     void pausedSet(bool on) { paused_ = on; }
     bool paused() const { return paused_; }

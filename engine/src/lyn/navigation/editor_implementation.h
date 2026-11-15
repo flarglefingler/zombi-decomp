@@ -32,14 +32,18 @@ public:
     // unread.
     bool loadBlob(res::Reader& r, std::vector<u64>* ids);
     void place(const std::vector<u64>& ids, const core::Mat4& owner);
+
     // vt+0x20 (0xB9EEF0): the meshes of `ids` that ride no actor destroyed
     // (NavMeshManager::DestroyNavMesh), their ids remembered as gone but valid
     void destroyStatic(const std::vector<u64>& ids);
+
     // vt+0x10 (0xBA0530): an id gone that way, or a mesh that exists and whose actor, if it has
     // one, exists.
     bool isValid(u64 id) const;
+
     // vt+0x14 (0xBA0140): ids released: a gone one forgotten, the others destroyed
     void release(const std::vector<u64>& ids);
+
     // vt+0x60 (0xB9EE40 → 0xB9A5F0): a .nav's LyN navlink added as the gamecode's are
     bool navLinkAdd(const zd_LinkDescriptor& desc);
 

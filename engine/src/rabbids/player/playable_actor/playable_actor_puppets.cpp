@@ -105,6 +105,7 @@ HumanPuppet* PlayableActor::puppetOfContext(i32 kind, bool* made) {
 void PlayableActor::setupPuppets() {
     // 0x100E47B0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // The first call (+0x100C): the player manager's chosen DNA (+0x1058) copied into the actor's
     // (+0xFB4, 0x1026DED0), kept for the actor's life, through its death's late puppets
     if (!survivorAppearanceBound_) {
@@ -123,6 +124,7 @@ void PlayableActor::setupPuppets() {
     bool created = false, changed = false, softHanded = false, softOn = true;
     bool blood = false;
     i32 bloodChannel = 0;
+
     // The actor's puppet of the kind the views want
     if (!oldMain || want != oldMain->kind()) {
         if (oldMain) oldMain->controlSet(false, false);  // vt+0x84(0, 0)
@@ -130,6 +132,7 @@ void PlayableActor::setupPuppets() {
             puppetSet(p);  // 0x1025C780 (vt+0xC8 with the old one)
             p->kindSet(want);
             p->otherSet(nullptr);  // vt+0x9C(0)
+
             // Its outfit's blood channels (0xE, 0xF, the headshots': Shape_Manager 0x1027AB70 with
             // 0x1E): the one with a value (its 0x1C read too) switched on by the set-up below
             if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object)) {  // vt+0x94(0)'s, 0x100717C0
@@ -142,6 +145,7 @@ void PlayableActor::setupPuppets() {
                 bloodChannel = 0.0f < a ? 0xE : 0;
                 if (0.0f < b) bloodChannel = 0xF;
             }
+
             // The old puppet's soft collision handed over (0x10012C60, then off, 0x10012C80(0))
             if (oldMain && oldMain->softColGet()) {
                 softOn = softColOn(oldMain);
@@ -152,6 +156,7 @@ void PlayableActor::setupPuppets() {
             p->object->zd_ControlRenderSet(true);  // vt+0x74(1)
         }
     }
+
     // The other puppet: the kind a view needs besides the actor's
     HumanPuppet* main = puppet();
     if (!main) return;
@@ -182,8 +187,10 @@ void PlayableActor::setupPuppets() {
         }
     }
     if (!setUp || !cam) return;
+
     // The set-up after a change
     main->setActor(this);  // 0x10274B00
+
     // vt+0x84(1, 1) ([I] the versus modes' second argument, the game flags' +0xF4, T18)
     main->controlSet(true, true);
     softColSet(main, softOn);  // vt+0xE0, 0x10012C80
@@ -198,6 +205,7 @@ void PlayableActor::setupPuppets() {
             // the actor's (0x1027B930)
             shapes->spawnDataSet(survivorLook_);
             shapes->zd_PuppetSetup(oldMain ? oldMain->object : nullptr, main->object, main->kind() == 2 ? 2 : 1, false);
+
             // 0x1027B930(+0xFB4): the set-up's picks (a third person's skin set and colour when the
             // DNA had none) back into the actor's DNA, which the next puppet's set-up reads
             survivorLook_ = shapes->spawnDataGet();
@@ -208,6 +216,7 @@ void PlayableActor::setupPuppets() {
             shapes->channelFloatSet(bloodChannel, 0x1C, 0.0f);
             bloodOn_ = false;  // +0xF88 (0x100E47B0): the headshot blood's update reads the channel again
         }
+
         // 0x100E47B0: the current weather state selects channel 1 or 2 on the
         // newly set-up puppet. The manager's 0x102BAB30 updates an existing one.
         shapes->channelSet(1, false, 0x7F);
@@ -216,6 +225,7 @@ void PlayableActor::setupPuppets() {
             shapes->channelSet(weather->state(), true, 0x7F);
     }
     puppetChanged(oldMain);  // vt+0xC8
+
     // The views: the camera's (its first-person views), or, for a third-person camera or puppet,
     // the old puppet's (vt+0x154 & 0xF)
     if ((cam->context() != 0 || main->kind() != 1) && oldMain) mask = oldMain->viewportMask() & 0xF;
@@ -228,6 +238,7 @@ void PlayableActor::setupPuppets() {
     }
     if (main != oldMain && oldMain) main->stateFrom(*oldMain);  // vt+0xA0
     if (main->kind() == 1 && weaponInUse_) main->depthRangeSet(true, false);  // vt+0x14C(1, 0)
+
     // 0x100E1EF0(+0xF89): the weather's state on the weapon puppet the new main puppet holds
     weatherWeaponApply(weatherWeaponOn_);
     (void)ai;

@@ -133,6 +133,7 @@ void MiniMap::zd_Init() {
     zone1_ = zone2_ = PlayerManager::kZones;
     trustZones_[0] = trustZones_[1] = PlayerManager::kZones;
     shown_ = false;
+
     // (The floors' reveal lists, +0x268 and +0x258, emptied by the reset 0x101EDDC0: nothing in the DLL ever
     // puts an entry in them, T220 (1))
     renderParams_ = nullptr;
@@ -154,11 +155,13 @@ void MiniMap::zd_Init() {
 void MiniMap::zd_Start() {
     // 0x101EDC20
     if (!(flags_ & 2)) flags_ = (flags_ & ~2u) | (ready() ? 2u : 0u);  // vt+0x80
+
     // The game player's camera slot 1's camera kept (+0x1E0: its object's reference, 0x1000B810), its own
     // put there. [I] The DLL reads the game player (+0x98) without a test: none here leaves the slots
     savedCamera_ = player_ ? player_->cameras[1] : nullptr;
     if (player_) player_->cameraSet(1, camera());  // 0x1001AE70, 0x1019A7C0
     lastPlayer_ = playerPos();
+
     // Above it by m_cameraDistanceClose (DAT_1035C0E8: (0, 0, 1)), its sight −DAT_1035C0DC (0, −1, 0)
     // and its banking DAT_1035C0E8
     const core::Vec3 pos{lastPlayer_.x + 0.0f * distanceClose_, lastPlayer_.y + 0.0f * distanceClose_,
@@ -211,6 +214,7 @@ void MiniMap::activeSet(bool on) {
             shown_ = true;
             if (manager_) manager_->elementsShow(this);
         }
+
         // The slot's camera kept (+0x1E0 released, then a reference to the slot's camera's object with
         // one, 0x1000B810), its own put there (0x1001AE70, 0x1019A7C0)
         savedCamera_ = player_ ? player_->cameras[1] : nullptr;
@@ -234,6 +238,7 @@ bool MiniMap::ready() {
     }
     newDot_ = false;
     for (auto& e : exits_) e->elementCreate();
+
     // Visible unless the AI manager's game manager's HUD gauges are hidden (0x10288C10)
     const GameManager* gm = GameManager::instance();
     visibleSet(!gm || gm->zd_HudGaugesShown());  // 0x101E85B0
@@ -293,6 +298,7 @@ void MiniMap::iconsForget() {
     if (player_)
         if (zd_HudDrc* hud = hudDrc()) {
             for (u32 i = u32(markerIcons_.size()); i != 0; i--) zd_HudDrc::itemRemove(i - 1);         // 0x1012AE60
+
             // 0x1012AEB0
             for (u32 i = u32(objectiveIcons_.size()); i != 0; i--) zd_HudDrc::objectiveRemove(i - 1, false);
             for (u32 i = u32(arrowIcons_.size()); i != 0; i--) zd_HudDrc::objectiveRemove(i - 1, true);
@@ -342,6 +348,7 @@ void MiniMap::zd_Update(f32 dt) {
     DRCManager* drc = manager_;
     const zd_GameFlow* flow = zd_GameFlow::instance();
     const u32 gf = flow ? flow->flags() : 0;  // (the universe's +0x10CC's +0x84)
+
     // The picture in picture (the game player's +0x27, 0x1019A900): on, the inventory not naked
     // (0x102ABDB0), the Prepper pad held or the game flags' bit 6 (0x102AC040), the flow in play (1)
     // without its life ended (+0x14), the pause (0x10), 8, FIRe's video players (+0x2C 0x240) nor the
@@ -369,6 +376,7 @@ void MiniMap::zd_Update(f32 dt) {
     player3D_ = playerPos();
     ai.CAM_View3Dto2D(1, &player3D_, &player2D_);
     renderParams_ = ai.WOR_MDFGetByID(0x28, 0x76);  // the worlds' MiniMap.rdp
+
     // On, or the manager's GamePad touch requests (+0x629 / +0x628: [I] never), or the inventory shown
     // (0x102ABDD0). Jammed: the manager's jamming mask this frame (+0x670)
     const bool inventoryShown = drc && drc->inventoryShown();
@@ -379,6 +387,7 @@ void MiniMap::zd_Update(f32 dt) {
             trustUpdate(dt);                                          // 0x101ECB50
         }
         markerIconsUsed_ = field374_ = markersCount_ = 0;
+
         // 0x80000: the minimap current (0x102ABD10(0xB)) without a request (0x102ABF40); 0x40000: that or
         // the inventory shown
         const bool current = drc && drc->current() == DRCManager::kMiniMap && !drc->requestPending();
@@ -399,6 +408,7 @@ void MiniMap::zd_Update(f32 dt) {
                     dangersUpdate(dt);     // 0x101E8BB0
                     exitsUpdate();         // 0x101E86E0
                 }
+
                 // With the HUD's GamePad part, the marker icons past those used this frame (+0x370)
                 // removed (0x1012AE60) and freed, the last first
                 if (hudDrc())

@@ -69,6 +69,7 @@ void zd_HudBagItem::update(f32 dt) {
     const u32 p = player();
     if ((partFlags_ & 2) && fire->isMovieElementValid(p, count_)) {
         fire->movieElementSetText(p, count_, countText(countMode_, countValue_, "#FFFFFF").c_str());  // vt+0x80
+
         // (The maximum's orange mode shows the count, +0x5C: the DLL's)
         const i32 maxShown = maxMode_ == 4 ? countValue_ : maxValue_;
         fire->movieElementSetText(p, max_, countText(maxMode_, maxShown, "#000000").c_str());
@@ -145,6 +146,7 @@ void zd_HudBagItem::contentFrameSet(i32 frame) {
     if (frameSent_ == frame || content_ == -1) return;
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (!fire || !fire->isMovieElementValid(player(), content_)) return;
+
     // 0x10096440 on the item itself: its own frame set to the content's element index, played
     // when `frame` isn't 0 (the DLL's: the slot's clip asked for that frame at its next update)
     frameSet(content_);
@@ -315,6 +317,7 @@ i32 zd_HudBagItem::iconRank(i32 type) {
         default:
             break;
     }
+
     // 0x218 and 0x25A..0x266: 0x52; 0x267 and above, and the rest below 0x25A: 2
     if (type == 0x218 || (0x25A <= type && type <= 0x266)) return 0x52;
     return 2;

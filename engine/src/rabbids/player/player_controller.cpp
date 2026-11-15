@@ -29,12 +29,14 @@ enum : i32 {
     kRun = 0x10,
     kCrouchIn = 0x11,
 };
+
 // The explore's events (FUN_100144F0)
 enum : i32 { kEventWalk = 6, kEventRun = 7, kEventIdle = 8, kEventCrouchIn = 9 };
 }  // namespace
 
 zd_PlayerController::zd_PlayerController(PlayableActor& actor) : actor_(actor) {
     reset();  // the actor's controller set (0x10255990) runs vt+8 once the controller is linked
+
     // 0x100EC890: the states, root first (a parent's first child its default), then the
     // transitions in the order they're added (the order a state tries them).
     auto exit = [this](f32) { subStateExit(); };
@@ -57,6 +59,7 @@ zd_PlayerController::zd_PlayerController(PlayableActor& actor) : actor_(actor) {
     // always does once made.
     auto hasPad = [this] { return actor_.player() != nullptr; };
     auto ladder = [this] { return actor_.isRunning(0x44); };  // 0x100ED970
+
     // 0x100ED8C0 / 0x100ED890: neither the walk nor the U-turn may start (forced): a behaviour of
     // priority 4 or more (5 for the U-turn) is pending or running
     auto locomotion = [this] { return actor_.canDo(0x18, true) || actor_.canDo(0x2F, true); };
@@ -73,15 +76,19 @@ zd_PlayerController::zd_PlayerController(PlayableActor& actor) : actor_(actor) {
     machine_.transitionAdd(kExplore, kCrouchIn, kEventCrouchIn);
     machine_.transitionAdd(kExplore, kRun, kEventRun);
     machine_.transitionAdd(kIdleSlowing, kIdleStopped, kTick, [this] { return stopped(); });
+
     // 0x100EDA40 / 0x100ED7B0: a queued event command takes control;
     // hand it back once the queue and behaviour 0x19 are both gone.
     machine_.transitionAdd(kExplore, kForcedMove, kTick, [this] { return actor_.zd_ForcedMovePending(); });
     machine_.transitionAdd(kForcedMove, kExplore, kTick,
                            [this] { return !actor_.zd_ForcedMovePending() && !actor_.isRunning(0x19); });
+
     // 0x100ED9B0: start the fatal-fall fallback only when its behavior may run.
     machine_.transitionAdd(kExplore, kFall, kTick, [this] { return actor_.fatalFall() && actor_.canDo(0x29, false); });
+
     // 0x100ED790: return once behavior 0x29 is no longer running.
     machine_.transitionAdd(kFall, kExplore, kTick, [this] { return !actor_.isRunning(0x29); });
+
     // 0x10014660: started (leaf 6, the first child of the root)
     machine_.start();
 }
@@ -143,6 +150,7 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
     // 0x100ED280. (0x100EEA80, the controller's own key bindings' callbacks, and the HUD's
     // 0x102DBCF0 aren't mirrored.)
     actor_.moveInput(dt, *in_);  // 0x100EEBC0 (the tick event's dt)
+
     // The U-turn, once per request when it may: behaviour 0x2F (resumable), the latch (+0x1AC)
     // kept until the request is gone (0x100ED280)
     if (actor_.uturnRequested()) {
@@ -156,6 +164,7 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
     }
     lookInput(actor_.runRequested(), actor_.blendedStick(), *in_);  // 0x100EFA70
     const bool run = !actor_.staminaLow() && actor_.runRequested() && actor_.canDo(0x2D, true);
+
     // No run while a reload (0x22) runs, unless the run action changed since the run last started
     // (+0x1F0, read before this frame's): then the run, forced, displaces the reload (equal
     // priorities, conflicting channels: its update aborted, the reload cancelled, docs/gameplay/
@@ -164,6 +173,7 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
     const bool noRun = actor_.isRunning(0x22) && !runLatch_;
     if (const PlayerManager* m = actor_.manager(); m && m->changed(action::Run)) runLatch_ = true;
     const bool crouched = actor_.isRunning(0x46);
+
     // Deep water (0x10273F60 on the actor's puppet of kind 0, +0xBC vt+0x94(0)) and the aim wanted
     // (0x100DC4B0 on the playable actor, 0x100ED48F): either keeps a move a walk. (The aim was
     // taken as absent here, so a held run displaced the aim and, through its mask, a throw before
@@ -184,11 +194,13 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
             ev = kEventIdle;
     }
     machine_.dispatch(ev);
+
     // The stamina's refill, whenever it may (the run blocks it)
     if (actor_.canDo(0x3C, false)) {
         zd_BehaviourHandle h;
         actor_.startResumable(h, 0x3C);
     }
+
     // The pad's look copied for the actor (+0xC24; [I] +0xC18, the move stick's copy, isn't
     // mirrored: nothing reads it here). The explore's actions: the weapon's (0x100F1A90), then the
     // controller's move and turn factors emptied (+0x7C, +0x6C)
@@ -245,6 +257,7 @@ void zd_PlayerController::ladderUpdate(f32) {
     core::Vec3 mv = in_->stick;
     if (std::fabs(mv.x) < 0.2f) mv.x = 0.0f;
     if (std::fabs(mv.y) < 0.2f) mv.y = 0.0f;
+
     // The look stick (+0x70; × its curve, 0x100E33B0; under 0.2: 0.2·(5·v)³). The
     // mouse (FUN_10196E70) accumulates an offset, ±1 at most, 1/6000 a count (0x1032AF54)
     core::Vec3 lk{in_->padLook.x, in_->padLook.y, 0.0f};
@@ -260,6 +273,7 @@ void zd_PlayerController::ladderUpdate(f32) {
     lk.y = lk.y + look_.y;
     const f32 l = std::sqrt(lk.x * lk.x + lk.y * lk.y + lk.z * lk.z);
     if (1.0f < l) lk = {lk.x / l, lk.y / l, lk.z / l};
+
     // Up or down: down while the ladder's behaviour plays a downward action (0x100F6840: 313, 314,
     // 317 to 323); the view tweaks' ladder curves of that way (0x100F4220 / 0x100F42D0: the
     // profile's, else profile 0's, else 0)

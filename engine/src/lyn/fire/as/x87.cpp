@@ -110,6 +110,7 @@ f64 Extended::toDouble() const {
                 bits = sign | 0x7FF0000000000000ull;
                 break;
             }
+
             // the unit of the last place: 2^(exp - 52), or the denormals' 2^-1074
             i32 lsbExp = exp_ - 52 < -1074 ? -1074 : exp_ - 52;
             const int drop = lsbExp - exp_ + 63;
@@ -227,6 +228,7 @@ Extended Extended::add(const Extended& a, const Extended& b, Precision p) {
     if (a.kind_ == Kind::Zero && b.kind_ == Kind::Zero) return zero(a.neg_ && b.neg_);
     if (a.kind_ == Kind::Zero) return finite(b.neg_, b.exp_ - 63, b.mant_, false, p);
     if (b.kind_ == Kind::Zero) return finite(a.neg_, a.exp_ - 63, a.mant_, false, p);
+
     // the larger magnitude first
     const Extended* big = &a;
     const Extended* small = &b;
@@ -270,6 +272,7 @@ Extended Extended::div(const Extended& a, const Extended& b, Precision p) {
     if (b.kind_ == Kind::Infinity) return zero(neg);
     if (b.kind_ == Kind::Zero) return a.kind_ == Kind::Zero ? nan() : infinity(neg);
     if (a.kind_ == Kind::Zero) return zero(neg);
+
     // 96 quotient bits by two steps of long division, the rest of the division the sticky bit
     const u128 num = u128(a.mant_) << 64;
     u128 q = num / b.mant_;

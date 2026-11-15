@@ -7,6 +7,7 @@ namespace navigation {
 namespace {
 
 pilot::Vec4 point(core::Vec3 v) { return {v.x, v.y, v.z, 0}; }
+
 // −up, the sign of each lane flipped (XOR 0x80000000), w 0
 pilot::Vec4 down(core::Vec3 up) { return {-up.x, -up.y, -up.z, 0}; }
 
@@ -38,12 +39,14 @@ i32 Path::zd_Compute(const zd_PathRequest* req) {
     pr.dest.pos = point(req->dest);
     pr.dest.dir = down(req->destUp);
     pr.dest.hint = endHint_;
+
     // 0xBC4060: a cost filter (0xBD3620) from the entries, when the request wants one. The DLL's
     // never does (0x1000B910), so the Pathfinder's own filter is used. [I] The entries' filter
     // isn't implemented
     (void)req->zd_CostFilterWanted();
     result_ = pilot::PathResult{};  // 0xBC52E0
     const i32 code = owner_.pathfinder().compute(pr, &result_);
+
     // 0xBC5170: the points (Pathfinder vt+0x14), and the hints for the next request
     points_.clear();
     length_ = 0;

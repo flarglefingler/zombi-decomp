@@ -50,6 +50,7 @@ void ScoreManager::awardPoints(i32 player, u32 points) {
     zd_Player* gp = pm ? pm->player(u32(player)) : nullptr;  // 0x102DBCF0, +0x10C8 + 8 × player
     if (!gp) return;  // ([I] the DLL reads and writes +0x458 of null)
     gp->score = gp->score + points;  // 0x1019A170, 0x1019A8D0
+
     // 0x102A81E0: threshold comes from PlayerManager +0x1020.
     if (gp->score >= pm->scoreToBite())
         if (AchievementManager* manager = AchievementManager::instance()) manager->award(16);
@@ -60,11 +61,13 @@ void ScoreManager::deathDialog() {
     // probability
     const f32 draw = g_zd_RandomTable.next();
     if (!(draw < deathDialogProba_)) return;
+
     // The players list's slot 0 (0x102DBCF0(0)) and its game player's score (0x1019A170: +0x458).
     // [I] Without a player the DLL reads +0x458 of null; 0 here
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* player = pm ? pm->player(0) : nullptr;
     const u32 score = player ? player->score : 0;
+
     // The entry with the highest threshold not above the score (the last of equal ones)
     const DeathDialog* pick = nullptr;
     u32 best = 0;
@@ -74,6 +77,7 @@ void ScoreManager::deathDialog() {
             best = d.scoreToReach;
         }
     if (!pick) return;
+
     // The generator's next (DAT_1035C010) modulo |the count| ([I] a count of 0 divides by zero in
     // the DLL: none in the data)
     const i32 count = std::abs(pick->subCount);

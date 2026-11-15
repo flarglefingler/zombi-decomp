@@ -20,8 +20,10 @@ public:
 
     // m_display_DBG (+0x30, 1 in Mng_Music.reflx): [I] its debug display isn't mirrored
     explicit MusicManager(const reflx::View& values);
+
     // 0x102BB9F0: the AI manager's +0x88 cleared
     ~MusicManager() override;
+
     // vt+0xC (0x102BBBB0): the attach, the AI manager's +0x88. Then its vt+0x48 (0x102BBA40), which
     // the AI manager's init runs (0x10284DB0) at every world's reinit: [I] here the instance's own
     // init does both, as the sound manager's (docs/deviations.md T24)
@@ -34,9 +36,11 @@ public:
     // vt+0x4C (0x102BBB50), the AI manager's update: the SNL modifier fetched while it has none; once
     // the music is silent (snl::Interface vt+0x14 0), no music and no priority (-1)
     void update(f32 dt);
+
     // 0x102BBA80: a music other than the current one, with a higher priority than the current one's,
     // plays (snl::Interface vt+0xC) at `position` (vt+0x18), and holds `priorityPlaying`
     void play(i32 id, i32 priority, i32 priorityPlaying, core::Vec3 position);
+
     // 0x102BBAD0: the music 0 (the silence) played at the origin, priority 0, when the current music's
     // id + 1 is above its priority: the argument isn't read (docs/known-bugs.md #159)
     void stop(i32 id);

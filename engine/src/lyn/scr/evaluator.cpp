@@ -341,6 +341,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                                           suspendedProcedures_.back().depth == procedureDepth_ + 1;
                     if (!program_ || (!pendingCallBase_ && !resuming))
                         throw std::runtime_error("SCR procedure call has no program or inprocstack");
+
                     // [I, T143] The host's depth guard; 0x6F5A90 nests in its scratch buffer unchecked.
                     if (procedureDepth_ >= 64) throw std::runtime_error("SCR procedure depth exceeds 64");
                     std::string name;
@@ -398,6 +399,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     pendingCallBase_.reset();
                     if (nested.status == EvalResult::Waiting)
                         return {EvalResult::Waiting, ip, nested.waitSeconds, op, {}};
+
                     // 0x6F46C0 returns statuses 3, 4 and 5 to its caller unchanged.
                     if (nested.status != EvalResult::Returned) return nested;
                     ip += 3 + count;
@@ -424,6 +426,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const u32 modifier = takeModifier();
                     const u32 item = load(pop());
                     const u32 bytes = code[ip + 2], count = code[ip + 3];
+
                     // [I, T143] 0x6F7970 doesn't check the index or the shape.
                     if (!count || bytes % count || item >= count)
                         throw std::runtime_error("SCR global array index or shape invalid");

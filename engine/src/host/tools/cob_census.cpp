@@ -31,6 +31,7 @@ int cobCensus(const big::Library& lib) {
                 continue;
             }
             files++;
+
             // mdf+0xC as the loader leaves it: the file's flags | 2 | 8
             if (c.mdfFlags & 0x20000) {
                 counts["flag 0x20000 (the character on its ground is parented)"]++;
@@ -42,6 +43,7 @@ int cobCensus(const big::Library& lib) {
             if (c.mdfFlags & 0x10000) counts["flag 0x10000"]++;
             if (c.mdfFlags & 0x20000000) counts["flag 0x20000000"]++;
             counts["type " + std::to_string(c.type)]++;
+
             // OT-0002: 0x7BA650 snaps a face normal's components under 1e-5 to 0 in place at its first
             // test; the mesh reaper reads a neighbour's normal, which may not have been tested yet. It
             // matters only for a normal with a component that is tiny and not zero.

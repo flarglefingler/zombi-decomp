@@ -66,6 +66,7 @@ void APPNotebook::popupText(i32 content) {
     // 0x10219C30: the application object's (+0x1C) text, file 0 (0x10010D10, its copy 0x10009CF0)
     event("AddPopupTextContentEvent", {"0", ""});
     const std::string text = StringStruct::textOf(object, 0, content, 0);
+
     // Sent 254 wide characters at a time (_snwprintf_s(buffer, 0xFF, 0xFE, "%ls", the text + the
     // place))
     for (size_t at = 0; at < text.size();) {
@@ -195,6 +196,7 @@ void APPNotebook::activeSet(bool on) {
     pages_.clear();
     pageAdd("start", nullptr);
     pageAdd("", nullptr);
+
     // Each section from the book's next page: its acquired pages (a letter of Dee by the pad's level,
     // the game player's +0x45C: "dee_<n>" below 4, else "dee_<n>b", each with its illustration
     // "dee_<n>illu"), a blank page to make the count even; −1 without any
@@ -245,6 +247,7 @@ void APPNotebook::activeSet(bool on) {
     scrollFrame_ = 1;
     scrollbarZone();
     for (Entry& e : entries_) e.zone = 0x80;  // (not freed)
+
     // The menus' stick as the update reads it (action 0x110's vector in set 1)
     lastStick_ = {};
     if (c) c->menuStick(&lastStick_);

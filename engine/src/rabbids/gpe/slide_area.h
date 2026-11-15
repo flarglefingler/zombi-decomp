@@ -37,8 +37,10 @@ public:
     i32 primaryAction() const override { return 10; }                     // +0x98 (0x1017B820): E
     i32 secondaryAction() const override { return -1; }                   // +0x9C
     i32 genericAction() const override { return 0x100000A; }              // +0xB0 (0x1017B860)
+
     // +0xBC (0x1017B880): the player kept (+0xFC), the base's refresh, the frame for that player
     void refresh(zd_Player* player) override;
+
     // +0xC0 (0x1017B590): the base's; then, unless m_InteractionOnlyInZDE with a zone 0xF (the
     // actor's position in it), the first-person puppet within m_InteractionWidth + 0.1 of the
     // object across its frame

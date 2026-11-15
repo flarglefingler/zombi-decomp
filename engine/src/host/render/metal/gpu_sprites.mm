@@ -32,8 +32,10 @@ bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, core::Vec3 right
                         GpuSpriteUniforms& u) {
     namespace F = k3d::GpuSpriteFlags;
     u = {};  // memset(+0xD0, 0, 0xC0)
+
     // +0xD0: the clock +0xD4 only the no-extrusion path reads
     set4(u.fades, 1.0f / g.nearFade, 0.0f, g.animSpeed, 0.0f);
+
     // 0x4FBAF5: the extrusion mode (+0x88) -> USE_EXTRUSION_BIT0/1 and f4_ExtCoefOp
     set4(u.extCoefOp, 1.0f, 1.0f, 0.0f, 0.0f);  // +0x120
     u32 bits = 1;
@@ -60,6 +62,7 @@ bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, core::Vec3 right
     }
     if (bits == 0) return false;  // [the no-extrusion path isn't ported: no shipped pack layer uses it]
     u.features[1] = bits;
+
     // 0x4FC9B0: the axes by the mode (others keep the zeros)
     core::Vec3 axis1{}, axis2{};
     switch (g.extrusion) {
@@ -85,12 +88,14 @@ bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, core::Vec3 right
     set4(u.extrusionDir2, axis2.x, axis2.y, axis2.z, 0.0f);
     set4(u.subSprScale, 0.0f, 0.0f, g.spriteScale[0], g.spriteScale[1]);  // +0x110
     set4(u.scaleSpeed, g.scaleSpeed[0], g.scaleSpeed[1], 0.0f, 0.0f);     // +0x170
+
     // The cosine and sine series of 2 pi a, a in [-0.5, 0.5] (+0x140, +0x150)
     set4(u.cosSeries, std::bit_cast<f32>(0x3F800000u), std::bit_cast<f32>(0xC19AB6AFu), std::bit_cast<f32>(0x4283E0F9u),
          std::bit_cast<f32>(0xC2A4A9E2u));
     set4(u.sinSeries, std::bit_cast<f32>(0x40CBF12Cu), std::bit_cast<f32>(0xC2255DE7u), std::bit_cast<f32>(0x42A52625u),
          std::bit_cast<f32>(0xC299696Cu));
     set4(u.accelPosRot, g.acceleration[0], g.acceleration[1], g.acceleration[2], g.rotationSpeed);  // +0x100
+
     // f4_FadeInOut (+0x180): in over fadeIn, out over fadeOut, of the normalised time; none when 0
     if (g.fadeIn == 0.0f)
         u.fadeInOut[0] = 0.0f, u.fadeInOut[2] = 1.0f;
@@ -126,17 +131,22 @@ bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, core::Vec3 right
     if (g.flags & F::kDepthTransparency) f |= kGsDepthTransparency;
     if (g.flags & F::kRotation) f |= kGsRotation;
     if (g.flags & F::kRotationMod) f |= kGsRotationMod;
+
     // USE_FOG kept in the pixel shader's mask with flag 2 (0x4FB94D), on while the view has fog
     // (0x4C96C0); the additive blend states fog to black (0x5AFA10)
     if ((g.flags & F::kFog) && viewFog) f |= kGsFog;
+
     // USE_SMOG kept with flag 1 (0x4FB923), while the smog buffer exists (0x4C96C0: the shader reads
     // FrameUniforms.smog.z)
     if (g.flags & F::kSmog) f |= kGsSmog;
+
     // the fog (and smog) colour of the additive blend states is black (the same register, 0x5AFA10)
     if ((f & (kGsFog | kGsSmog)) && (g.blend == 2 || g.blend == 3)) f |= kGsFogToBlack;
+
     // [DO_DIFFUSE_LIGHTING (flag 4) isn't ported: no shipped GPUSprite layer sets it; its sprites
     // are drawn unlit (times the self-illumination)]
     u.features[0] = f;
+
     // PS: f4_Params[0] zero, [1] (1, 1, +0x7C, +0x80), f4_Color (+0x68)
     set4(u.params[1], 1.0f, 1.0f, g.selfIllum, g.depthTransparency);
     for (int i = 0; i < 4; i++) u.color[i] = g.color[i];
@@ -160,15 +170,18 @@ id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<k3d
         GpuSpriteUniforms base;
         if (!gpuSpriteConstants(layer.gpuSprite, right, up, viewFog, base)) continue;
         worldViewProj(core::Mat4::identity().m, base.viewProj);  // the pack's world (0x4791A0's identity)
+
         // 0x4FB8FE: the texture when its key and enable are set, else the device's default (white)
         const u32 tex = layer.slotKey(0);
         id<MTLTexture> diffuse = tex ? texture(tex, *assets) : white;
+
         // 0x4FBA36: +0x5C 0..3 the blend states 0x25..0x28, else 0
         const u32 blend = layer.gpuSprite.blend <= 3 ? layer.gpuSprite.blend + 1 : 0;
         for (const auto& packPtr : group->packs) {
             k3d::SpritePack& pack = *packPtr;
             if (pack.count() == 0) continue;
             if (!viewSees(pack.viewportMask())) continue;  // the pack item's viewport bits (0x47D820)
+
             // The item's volume is the pack's box, its sectors those the box overlaps (0x4EBE80)
             const core::Vec3 lo = pack.boxMin(), hi = pack.boxMax();
             const core::Vec3 center = (lo + hi) * 0.5f;
@@ -182,6 +195,7 @@ id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<k3d
                 }
                 if (!sectorView.acceptsBox(sectors, lo, hi)) continue;
             }
+
             // 0x548A90: the expired sprites dropped (0x4EBE20 at the pack's time), then its ring
             // drawn from the oldest, in up to two ranges (0x548960), at the pack's time (f3_ExtraParam)
             pack.zd_DrawRetire(clock);

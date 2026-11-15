@@ -238,6 +238,7 @@ void fan(const Corners& corners, i32 y, i32 lo, i32 hi, std::vector<f32>& out) {
     const auto row = corners.find(y);
     if (row == corners.end()) return;
     const f32 k = 1.0f / 65536.0f;
+
     // the first corner at or after lo is lo itself; the one after it starts the fan if it's inside
     auto it = row->second.lower_bound(lo);
     if (it == row->second.end()) return;

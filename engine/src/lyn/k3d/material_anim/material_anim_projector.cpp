@@ -117,6 +117,7 @@ i32 MatAnimProjector::addProjDesc(const zd_TextureProjectorDesc& d, i32 rank, bo
         oldest_ = (oldest_ + 1) & 3;
     }
     Slot& s = slots_[k];
+
     // The box: 0xB63A40(−w, w, −h, h, near, far) times the bias (0x4791A0's identity with
     // m00 0.5, m11 0.5, m22 2, m30 0.5, m31 0.5, m32 −1), 0x478AA0
     f32 box[16], bias[16];
@@ -124,6 +125,7 @@ i32 MatAnimProjector::addProjDesc(const zd_TextureProjectorDesc& d, i32 rank, bo
     for (int i = 0; i < 16; i++) bias[i] = (i % 5 == 0) ? 1.0f : 0.0f;
     bias[0] = 0.5f, bias[5] = 0.5f, bias[10] = 2.0f, bias[12] = 0.5f, bias[13] = 0.5f, bias[14] = -1.0f;
     mul(box, bias, s.orthoBias);
+
     // The projector's matrix (0xB63390 and 0xB63EA0 at the origin, or the explicit one)
     copy16(projectorMatrix(d).m, s.matrix);
     s.distFadeFraction = d.fadeFraction;  // +0x9C
@@ -164,14 +166,17 @@ void MatAnimProjector::update(bool force, const VisualModifier* ri) {
             affineMul(s.matrix, matrix, w);  // the render instance's (+0x20)
         }
         MatAnimProjectorDraw::Slot& o = draw_.slots[k];
+
         // (tools) how far the projector's origin is from the bone's world position this frame: the
         // wound's offset from its bone, fixed by the pose its descriptor was read from
         o.boneOffset = onBone ? std::sqrt((w[12] - boneWorld[12]) * (w[12] - boneWorld[12]) +
                                           (w[13] - boneWorld[13]) * (w[13] - boneWorld[13]) +
                                           (w[14] - boneWorld[14]) * (w[14] - boneWorld[14]))
                               : 0.0f;
+
         // +0x3A0 + 0x10 k: −W's Z axis (its w, the draw setup's 0, negated too)
         o.direction[0] = -w[8], o.direction[1] = -w[9], o.direction[2] = -w[10], o.direction[3] = -0.0f;
+
         // +0x2E0 + 0x30 k: the columns 0..2 of inverse(W) × the box and bias
         f32 inv[16], t[16];
         affineInverse(w, inv);

@@ -24,6 +24,7 @@ struct Shape {
     f32 halfLength = 0;       // capsule (+0x90)
     core::Vec3 halfExtents;   // box (+0x90)
     u32 geoKey = 0;           // mesh, hull: the .geo (zd_VISU_LoadCallback into +0x90)
+
     // m_flags (+0x88): 0x1 no collision detection, 0x2 no contact reports, 0x4 the library entry's
     // flag 0x10, 0x8 rules from the group table, 0x10 query flags from the group table
     u32 flags = 0;
@@ -33,6 +34,7 @@ struct Shape {
     u32 localGroup = 0;       // +0x78
     u32 localRules = 0;       // +0x7C
     u64 queryFlags = 0;       // +0x80, as stored
+
     // m_transformInBody (+0x1C): the shape in its body, rows X, Y, Z, T as stored
     f32 transformInBody[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
     core::Mat4 transform() const;  // the same as a matrix (columns the axes)
@@ -92,6 +94,7 @@ struct Body {
     f32 floatingZonesSensibility = 0.4f; // +0xCC
     f32 repulsiveZonesSensibility = 1;   // +0xD0
     f32 doorZonesSensibility = 1;        // +0xD4
+
     // m_flags (+0xD8; docs/formats/motion.md 1c): 0x1 mass (else density), 0x4 centre of mass,
     // 0x8 never sleeps, 0x20 no gravity, 0x40 disabled, 0x80 contact reports, 0x400 a repulsive
     // zone that pushes all round, 0x800 the overlap ignore on leaving keyframed, 0x2000 a repulsive
@@ -112,18 +115,23 @@ struct Constraint {
     u32 attachedModifierRank = 0;  // which class-0x44 modifier of that object (+0x1C)
     u32 attachedBodyIndex = 0;
     u32 baseBodyIndex = 0;
+
     // The info, in each body's frame (offsets in the info object)
     core::Vec3 anchorOnBase;      // +0x8
     core::Vec3 anchorOnAttached;  // +0x14
+
     // hinge: the rotation axes (+0x20 base, +0x38 attached), the secondary axes (+0x2C, +0x44);
     // spherical: the main axes and the secondary axes at the same offsets
     core::Vec3 axisOnBase, axisOnAttached, secondaryOnBase, secondaryOnAttached;
+
     // hinge
     f32 minLimit = 0, maxLimit = 0;  // +0x54, +0x58
     u32 useLimits = 0;               // +0x50
+
     // spherical
     f32 coneLimit1 = 0, coneLimit2 = 0, twistLimit = 0;  // +0x54, +0x58, +0x5C
     u32 useTwistLimit = 0;                               // +0x50
+
     // Not in the file: the info constructors' motor (0x7C24A0 hinge, 0x7C2700 spherical): a
     // hinge's mode (+0x5C) and target angle (+0x60), a spherical joint's switch (+0x60) and target
     // (+0x64, the identity), the maximum velocity (+0x64 / +0x88) and the strength (+0x68 / +0x8C)
@@ -132,6 +140,7 @@ struct Constraint {
     u32 motorOn = 0;
     f32 motorMaxVelocity = 1000.0f;
     f32 motorStrength = 1.0f;
+
     // sixDof: the axes on each body (+0x20.. base, +0x44.. attached), per x, y, z linear: freedom,
     // limits, stiffness, damping; per x, y, z angular: freedom, limits
     core::Vec3 sixDofAxesBase[3], sixDofAxesAttached[3];

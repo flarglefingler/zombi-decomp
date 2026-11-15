@@ -18,12 +18,15 @@ public:
     // +0x7C `kill`, +0x7E cleared
     void init(f32 damage, f32 impulse, u32 type, bool kill, bool animate, core::Vec3 pos, core::Vec3 dir,
               i32 weaponType, zd_EntityHandle sender);
+
     // 0x10262650: from a paf (copied, 0x1006D230): +0x7C its type's bit 0x800000, +0x7D set, +0x7E
     // cleared, +0x8B `b`, +0x90 and +0x89 / +0x8A cleared
     void init(const zd_Paf& paf, bool b);
+
     // 0x10260620: the action behaviour's enter (0x1000E600), the death's generic action (+0x78, the
     // actor's vt+0x144), then the damage (0x1025FDE0)
     void enter(bool resumed) override;
+
     // 0x10261D10
     i32 update(f32 dt, bool abort) override;
 

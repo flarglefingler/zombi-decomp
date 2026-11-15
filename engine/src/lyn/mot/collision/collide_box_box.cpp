@@ -26,6 +26,7 @@ bool faceAxes(const Frame& a, V4 ha, const Frame& b, V4 hb, FaceAxis& out) {
     const V4 t = b.t - a.t;
     const V4 ta = rowDots(a.rotation(), t);
     const V4 tb = rowDots(b.rotation(), t);
+
     // Each box's extent along the other's axes, then the separations
     const V4 extB = hb.zzzz() * c2 + (hb.yyyy() * c1 + hb.xxxx() * c0);
     const V4 extA = ha.zzzz() * d2 + (ha.yyyy() * d1 + ha.xxxx() * d0);
@@ -33,6 +34,7 @@ bool faceAxes(const Frame& a, V4 ha, const Frame& b, V4 hb, FaceAxis& out) {
     const V4 sb = (abs4(tb) - hb) - extA;
     const V4 m = max4(sa, sb);
     if (!(m.x <= 0.0f && m.y <= 0.0f && m.z <= 0.0f && m.w <= 0.0f)) return false;
+
     // The best face, biased toward the first: best × 0.98 + h × 0.01 (0xCB37E0, 0xCB37C0) < s
     f32 best = sa.x;
     u8 axis = 0, face;
@@ -123,6 +125,7 @@ u32 incidentQuad(ClipPoint* out, const FaceAxis& ax, const Frame& a, V4 ha, cons
         k = (am.y < am.z) ? 2 : 1;
     else
         k = (am.x < am.z) ? 2 : 0;
+
     // The corners (signs of 0xCB2800 .. 0xCB2860; (1, 1, 1) the half extents unscaled) and codes
     struct Corner {
         f32 sx, sy, sz;

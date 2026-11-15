@@ -52,6 +52,7 @@ void CheatMenu::update() {
         skip_ = false;
         return;
     }
+
     // 0x101244A0: B (0x201) goes back to the pause menu's list (event 6, then 0x10123B10)
     if (DebugInput::pressed(DebugInput::kBack)) {
         // (the function goes on to print the page this frame, 0x101244A0; the pause list's text comes with
@@ -62,9 +63,11 @@ void CheatMenu::update() {
         owner_.pause().resume();
         return;
     }
+
     // 0x10124950: down (0x203) and up (0x202)
     if (DebugInput::pressed(DebugInput::kDown)) list_.down();
     if (DebugInput::pressed(DebugInput::kUp)) list_.up();
+
     // 0x10124E90: A (0x200) changes the selected cheat (0x101250B0)
     if (DebugInput::pressed(DebugInput::kConfirm)) change(list_.selection);
     draw();

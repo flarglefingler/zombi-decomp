@@ -28,6 +28,7 @@ struct zd_PafBodyPart {
     i32 count = 0;        // +0x20
     i32 kind() const { return (flags >> 1) & 3; }
     i32 part() const { return flags >> 3; }
+
     // 0x10050600's flags: 1 | kind << 1 | part << 3 (the u16 keeps the low bits)
     static u16 flagsOf(u8 kind, u8 part, bool one) {
         return u16(u16(one ? 1 : 0) | u16((u16(kind & 3) | u16(u16(part) << 2)) * 2));
@@ -57,13 +58,16 @@ using zd_PafCallback = void (*)(ai::Model* instance, const zd_Paf& paf);
 // the pafs sent to `target` with its method of that name. [I] The method is passed as a function
 // (docs/deviations.md T11).
 void zd_PafListenerAdd(zd_MDF* target, ai::Model* instance, zd_PafCallback callback);
+
 // 0x10010840: that listener's record taken out
 void zd_PafListenerRemove(zd_MDF* target, ai::Model* instance, zd_PafCallback callback);
+
 // The library's start (0x1000ED60's end): the list registered with the engine's users for events
 // 0x8000004 (LyNUserManagerInterface vt+0xC), so a modifier's destruction drops the records that
 // name it (event 0x8000000: 0x10010BD0) and the world's reinit (event 4, 0x10010BC0) empties
 // the list (docs/deviations.md T94)
 void zd_PafListenersRegister();
+
 // [tools] How many records name this listener (the headless mine rows; a record added twice by a
 // reset the list wasn't emptied before shows as 2)
 size_t zd_PafListenerCount(zd_MDF* target, ai::Model* instance, zd_PafCallback callback);

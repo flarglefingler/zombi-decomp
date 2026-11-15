@@ -85,6 +85,7 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
                     e->transform = so.transform;
                     e->position = {so.transform.m[12], so.transform.m[13], so.transform.m[14]};
                     for (int i = 0; i < 3; i++) e->axes[i] = axisOf(so.transform, i);
+
                     // 0x63EBC0 copies the MDF header's bit 0 to its apply flag;
                     // 0x632287 applies the owner from its control flags.
                     e->applied = (so.controlFlags & kControlApplyAtLoad) && (e->kit.modifierFlags & 1);
@@ -103,6 +104,7 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
                     f->componentKey = ref.key;
                     f->name = objName;
                     f->field = parseSoundField(res::Resource(std::move(*bytes)));
+
                     // The field's frame is the file's own (0x835360: the matrix and the offset after the mesh key), not
                     // its object's transform (0x6DF590, 0x6DF500)
                     f->matrix = fieldFrame(f->field);
@@ -140,6 +142,7 @@ void SoundWorld::kitApplyChanged(u32 objectKey, u32 componentKey, bool applies, 
     for (auto& ptr : emitters_) {
         Emitter& e = *ptr;
         if (e.objectKey != objectKey || e.componentKey != componentKey) continue;
+
         // 0x75EFC0 does nothing for a control change (no sector flag) of an object whose sector is inactive
         // (+0x18 & 0x10000 set); its kit comes back applied or not as the control left it (0x630A10, sectorsPass)
         if (e.sectorOff && !flag) {
@@ -152,6 +155,7 @@ void SoundWorld::kitApplyChanged(u32 objectKey, u32 componentKey, bool applies, 
 
 void SoundWorld::kitApplyChanged(KitModifier& modifier, bool applies, bool flag) {
     if (!modifier.owner()) return;
+
     // A kit of the scene's sound objects is found by its keys; else it is a run-time object's, whose player (once it
     // has stepped) is its modifier's
     if (sceneKit(modifier.owner()) && sceneKit(modifier.owner()->key(), modifier.fileKey())) {
@@ -180,6 +184,7 @@ void SoundWorld::kitApplyChanged(Emitter& e, bool applies, bool flag) {
                 updateEmitter(e, 0);
                 if (e.state == 7 || e.state == 4 || e.state == 0 || e.state == 1) break;
             }
+
             // 0x813BE0 if ten updates cannot settle the player
             if (e.state != 7 && e.state != 4 && e.state != 0 && e.state != 1) playerReset(e);
         }
@@ -229,6 +234,7 @@ void SoundWorld::kitApply(KitModifier& modifier, f32 dt) {
     e.applied = true;  // (the pass only reaches an applied modifier)
     kitPlayerPlace(e);
     updateEmitter(e, dt);
+
     // SLib's instances follow their object (the player's start gave them the owner, vt+0x2C): the localizers that
     // place the sound themselves (modes 1, 3, 4, 7) do so in the update's last loop
     if (!localizerPlaces(e) && e.kit.localizerMode != 1)
@@ -276,6 +282,7 @@ void SoundWorld::reinitPlayer(Emitter& e) {
 
 void SoundWorld::reinit() {
     for (auto& ptr : emitters_) reinitPlayer(*ptr);
+
     // (the run-time objects' kit modifiers get the same vt+0x1C)
     if (objects_)
         for (const auto& object : objects_->all())
@@ -300,6 +307,7 @@ void SoundWorld::takeRetainedFrom(SoundWorld& previous) {
         for (auto& old : previous.emitters_)
             if (current->objectKey == old->objectKey && current->componentKey == old->componentKey) {
                 current.swap(old);
+
                 // (the sector table is rebuilt with the scene: the kept player's sectors are the new scene's)
                 current->sectors = old->sectors;
                 current->sectorControl = old->sectorControl;
@@ -316,6 +324,7 @@ void SoundWorld::takeRetainedFrom(SoundWorld& previous) {
 SoundWorld::~SoundWorld() {
     if (gActiveSoundWorld == this) gActiveSoundWorld = nullptr;
     system_.setOcclusionEvaluator({});
+
     // The objects of the worlds a commit drops are deleted (0x6311A0), each kit modifier's unload destroys its
     // player's instances (0x75F140 -> 0x8138E0: SLib vt+8, at once, with no fade-out) and each field's layers their
     // beds' (0x738D50); the engine's sound objects are the scene's, so the world's end does it for the ones it holds
@@ -372,6 +381,7 @@ u32 SoundWorld::occlusionFrequency(core::Vec3 source) const {
     const u32 closed = system_.config().occlusionInitFreq;
     if (st.state == 0 || st.uid == area) return 0;
     if (st.state == 1) return closed;
+
     // states 2 and 3: the source's area is one of the bind's two sides, the cutoff rising with that side's share
     const f32 open = st.slots[0].area == area   ? 1.0f - st.frame[0].progression
                      : st.slots[1].area == area ? st.frame[0].progression
@@ -396,6 +406,7 @@ i32 SoundWorld::runTrigger(Emitter& e, SoundKit::TriggerSlot slot) const {
         trigger = objects_->classes().triggerStock(resource);
         if (!trigger) return -2;
     }
+
     // (a run-time object's kit runs its triggers on its own object, the model's key being a copy's too)
     return trigger->run(e.owner ? e.owner : objects_->loadedObject(e.objectKey));
 }
@@ -533,6 +544,7 @@ std::optional<core::Vec3> SoundWorld::localizerPlace(const Emitter& e) const {
         if (!position) continue;
         found.push_back({*position, mbToLinear(entry.weightMb)});
     }
+
     // 0x6E10C0 gives the one micro of the engine, the listener's, to 0x6E1CF0
     return snd::localizerPlace(found, u32(k.localizers.size()), listener_.position, k.localizerMode != 3);
 }
@@ -578,6 +590,7 @@ void SoundWorld::playKit(Emitter& e) {
     p.positioned = true;
     p.deferred = true;  // 0x6E0D70: SLib's vt+4 with the flag 0x20, the start waits for the next update (SA-035)
     p.position = e.position;
+
     // 0x6E0D70: the localizer places the sound as it starts (modes 3, 4, 7: the localizer objects, held silent when
     // there are none); the other modes put it at the object
     const bool placed = localizerPlaces(e);
@@ -585,6 +598,7 @@ void SoundWorld::playKit(Emitter& e) {
         if (const auto place = localizerPlace(e)) p.position = *place;
     }
     for (int i = 0; i < 3; i++) p.axes[i] = e.axes[i];
+
     // the kit is its instances' switch owner
     p.owner = e.switchOwner ? e.switchOwner : Owner(reinterpret_cast<uintptr_t>(&e));
     auto start = [&](u32 key, u32 type) {
@@ -592,9 +606,11 @@ void SoundWorld::playKit(Emitter& e) {
             // 0x6E0D70 gives every instance its kit's object to follow (vt+0x2C), which the object system's events
             // name; the scene's sound objects have one only where the gamecode runs the object too
             obj::GameObject* follows = e.owner ? e.owner : (objects_ ? objects_->loadedObject(e.objectKey) : nullptr);
+
             // (a scene object the gamecode doesn't run has none: the player stands for it in the sector events,
             // sectorsPass)
             system_.trackObject(id, follows ? static_cast<const void*>(follows) : static_cast<const void*>(&e));
+
             // The exe plays with SLib's flag 0x20, so the start waits for the next update (0x5C24E0) and this follow comes
             // before the filter insert registered a probe, which 0x5C82B0 tests (flag 0x80000): it joins no keyed probe
             // (followObject only sets the instance's position object); a re-follow of a started instance does
@@ -724,6 +740,7 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
             break;
     }
     if (entry != 0) e.signals &= ~5u;
+
     // 0x6E0240's last loop: each instance the player has left, placed again against the micro as it is now
     // (modes 3, 4, 7), or at its offset from the object as it stands (mode 1: the zone's random point of the start)
     if (localizerPlaces(e)) {
@@ -788,6 +805,7 @@ void SoundWorld::sectorsPass() {
         }
         if (!active == e.sectorOff) continue;  // inactive and was: no change
         e.sectorOff = !active;
+
         // (0x630A10: the SLib event names the object; the player stands for a scene object the gamecode doesn't run)
         system_.objectEvent(active ? System::ObjectEvent::SectorActive : System::ObjectEvent::SectorInactive, &e);
         if (!active) {
@@ -827,6 +845,7 @@ i32 SoundWorld::bindFind(u32 objectKey, u32 layer, core::Vec3 world, f32 height)
     const SoundField::Layer& l = f->field.layers[layer];
     for (u32 idx : l.sortedBinds) {
         const SoundField::Bind* s = f->field.shapeOf(layer, l.binds[idx]);
+
         // ([I] a bind without a shape: the exe reads the shape it was linked to without a check;
         // none in the data)
         if (s && bindShapeHolds(*s, p, height)) return i32(l.binds[idx].uid);
@@ -1003,6 +1022,7 @@ void SoundWorld::scanBinds() const {
                         if (s->type == 4) {
                             const auto hit = castFromField(*f, p);
                             over[hit ? int(hit->area[l]) : -1]++;
+
                             // the floor against the box's top, as 0x737E90 asks (the floor below the top: the bind holds)
                             if (hit)
                                 (hit->world.z < fieldToWorld(*f, s->boxMax).z    ? below
@@ -1090,6 +1110,7 @@ void SoundWorld::list() const {
         const bool autoStart =
             e->applied && k.complete && k.mode() >= SoundKit::OnceAtStart && k.mode() <= SoundKit::Activated;
         std::string sound = k.useBank ? core::format("%zu bank(s)", k.banks.size()) : lib.nameOf(k.soundKey);
+
         // A zone-mode kit's activator (0x846F50): "micro 100" (the camera's) or "object 8B0114C0" (0: none)
         std::string activator;
         if (k.mode() == SoundKit::Zone)

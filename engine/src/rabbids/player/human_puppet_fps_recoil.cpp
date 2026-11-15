@@ -122,6 +122,7 @@ void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
             recoilGaugeAtShot_ = recoilGaugeValue_;
             recoilTime_ = 0.0f;
         }
+
         // The gauge fills along the gauge curve during the kick's length, × the gauge factor at it
         f32 inc = 0.0f;
         const f32 t = recoilTime_;
@@ -163,6 +164,7 @@ void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
         }
         shotFeedback_ = false;
     }
+
     // The gauge at the shot decays (8 dt) while the kick comes down; once it has, 0 with the gauge's
     // copy (+0x764)
     if (!recoilEnded_) {

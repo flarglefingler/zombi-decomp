@@ -222,6 +222,7 @@ std::unique_ptr<fire::Player> makeFirePlayer(const big::Library& library, const 
 render::Camera playerCamera(const tools::PlayerSession& player, u32 display = 0) {
     render::Camera c;
     const cam::View* v = cam::view(display);
+
     // A cinematic camera can own TV view 0 even when no playable actor exists
     // (CineCAM in the outgame world). CAM_ViewMatrixSet receives that camera's
     // matrix at the views manager's frame end, 0x102E0C10/0x64A4C0.
@@ -276,6 +277,7 @@ std::vector<render::Renderer::Display> pcPlayerDisplays(tools::PlayerSession& pl
         for (int i = 0; i < 4; i++) d.rect[i] = view->rect[i];
         d.fire = player.fireDrawn(i16(v));
         d.strViewport = v;
+
         // Its own view of the level with a camera and masks something passes (the views manager's mode
         // 5, the minimap's picture in picture; mode 1's −1 passes nothing): its camera, its displays and
         // its render parameters' view
@@ -342,6 +344,7 @@ core::Mat4 cameraStart(const render::Camera& camera) {
 // in the world moved there (and its fall stopped)
 void placePlayerAtCamera(tools::PlayerSession& player, const render::Camera& camera) {
     core::Mat4 m = cameraStart(camera);
+
     // This is a viewer-only move. Measure the current eye offset before changing the puppet:
     // teleport updates the camera before the skeleton's next pose, so measuring it after a first
     // teleport reads the old head frame and turns a distant free-fly move into a second, wrong
@@ -364,6 +367,7 @@ io::Input rawInput(const platform::Input& in) {
     io::Input r;
     for (size_t i = 0; i < r.vk.size(); i++) r.vk[i] = in.vk[i];
     r.mouseButtons = in.mouseButtons;
+
     // The wheel as DirectInput's lZ, 120 a notch (up positive), which IO's masks 8 and 16 read
     r.wheel = i32(std::lround(in.scroll * 120.0f));
     r.mouseX = in.rawMouseX;
@@ -511,6 +515,7 @@ public:
 
     void update(f32 dt, const platform::Input& in) override {
         if (statusOverlay_) statusOverlay_->frame(dt);  // the real frame time, for its frame rate
+
         // The inspector's fly toggle is separate from the PC game's
         // VK_ESCAPE action (slot 0, 0x100015C0 / 0x1019EFF0).
         const bool flyKey = in.vk[0xDC];
@@ -564,12 +569,15 @@ public:
                 cursorHeld_ = play_.player->cursorCentredTake();
                 if (app::MouseLog::enabled())
                     mouseLog_.frame(++mouseLogFrame_, play_.player->drc(), (in.mouseButtons & 1) != 0);
+
                 // The display's quit (lynutils::DisplayInterface vt+0x48, 0x6D8DD0: the menu's QUIT, also
                 // after a session returned to the front end) ends the window, as in the retail boot
                 if (play_.player->quitRequested()) platform::quit();
+
                 // The spawn's height, again for a new actor (a rebirth's new actor waits at its template's
                 // place, 55 m under the Safe House, until the start places it: not a fall)
                 const void* actor = play_.player->playerActor();
+
                 // The loading state's 0x601CF0 -> 0x601BC0 sweep removes the old
                 // actor before 0x102D93A0 makes the next one. Keep the last view
                 // [I, T103: the PC loading screen's exact camera is untraced]
@@ -581,6 +589,7 @@ public:
                         spawnActor_ = actor;
                         fallWarned_ = false;
                     }
+
                     // Falling far below the spawn: the loaded worlds have no ground there. The Topo groups
                     // leave out the area's Common world, which holds its ground collision (docs/levels.md)
                     if (!fallWarned_ && feetZ < spawnZ_ - 50.0f) {
@@ -593,6 +602,7 @@ public:
                 } else {
                     spawnActor_ = nullptr;
                     fallWarned_ = false;
+
                     // No player, but the views manager gave the window's view a camera (the front end after
                     // the pause's QUIT: the outgame's, 0x102E0C10): the window shows it, as the retail
                     // boot's does; without one the last view stays
@@ -600,6 +610,7 @@ public:
                         camera_ = pcPlayerCamera(*play_.player);
                 }
                 firstPlayFrame_ = false;
+
                 // FIRe's players over the view (the HUD), unless ZD_FIRE draws a movie of its own
                 if (!hud_) renderer_.setFire(pcPlayerFire(*play_.player));
                 renderer_.setDisplays(pcPlayerDisplays(*play_.player));
@@ -609,6 +620,7 @@ public:
                 renderer_.setDisplays({});
             }
         }
+
         // The run-time objects' lights (the player's torch) as the last frame left them; while
         // flying they stay where the player is
         if (play_.player && !logos) {
@@ -628,6 +640,7 @@ public:
             renderer_.setRenderParams(play_.player->renderParams());  // the settings' sources and fades
             const auto& placements = play_.player->placements();
             particles_.placeObjects(placements);
+
             // the object pass's preparation (0x63B9C0), before the render
             particles_.prepare(play_.player->sectorGate());
             renderer_.setObjectPlacements(placements);  // the doors and their children
@@ -644,6 +657,7 @@ public:
             core::perf::Scope scope(core::perf::SceneUpdate);
             renderer_.advance(dt);
         }
+
         // TIME's clamp
         {
             core::perf::Scope scope(core::perf::Particles);
@@ -669,12 +683,14 @@ public:
         retailBoot_ = true;
         if (logos) startup_ = std::make_unique<bootEnvironment::BootSequence>(library, mixer);
         play_.player->bootSequenceSet(startup_.get());
+
         // The level states load on the loader's worker while the frames go on (the exe's loading
         // thread: a request's status stays "loading" until it's loaded, 0x101B2540, so the flow's
         // loading screens, the intro and loading cinematics started with the load at 0x1019E040 /
         // 0x1019D7B0, play meanwhile), as --play's do (T80)
         if (!syncLoading_) play_.player->enableAsyncLoading();
     }
+
     // The gamecode asked the display to quit (a test run's end; the window quits through platform)
     bool quitAsked() const { return play_.player && play_.player->quitRequested(); }
     void setStatusOverlay(overlay::StatusOverlay* overlay) { statusOverlay_ = overlay; }
@@ -696,6 +712,7 @@ public:
             const core::Mat4& pm = p.puppetMatrix();
             const core::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
             const zd_PlayerState st = p.state();
+
             // (the interactions' prompts are the HUD's, which FIRe draws)
             std::snprintf(
                 status_, sizeof(status_),
@@ -709,6 +726,7 @@ public:
             std::snprintf(status_, sizeof(status_), "%.0f fps · play · loading", fps_);
             return status_;
         }
+
         // The camera as --camera takes it, so a view can be reproduced exactly.
         f32 yaw = std::fmod(camera_.yaw / kDegToRad, 360.0f);
         if (yaw < 0) yaw += 360.0f;
@@ -730,6 +748,7 @@ public:
             return true;
         }
         if (!playing_) return false;
+
         // SDL reserves Escape for the app handler; forward it to the game's
         // keyboard slot rather than changing the inspector camera mode.
         frontEscapeQueued_ = true;
@@ -794,6 +813,7 @@ private:
         }
         play_.player->setPadRumbleOutput(platform::rumble);
         if (!syncLoading_) play_.player->enableAsyncLoading();
+
         // The first time: the session (the level's start, or the camera); after that, Enter drops the
         // player where the free camera is (to get past closed doors until they open; Esc then Enter
         // without moving puts it back where it was)
@@ -806,6 +826,7 @@ private:
         playing_ = true;
         firstPlayFrame_ = true;
         if (play_.player->puppetObject()) camera_ = playerCamera(*play_.player);
+
         // The session has finished its initial load, but the renderer otherwise decodes the
         // run-time visuals' meshes and materials on the first presented frame (hundreds of ms).
         // Collect once here to populate only the renderer caches; encode collects again after
@@ -878,6 +899,7 @@ private:
     vfx::ParticleWorld& particles_;
     render::Camera camera_;
     render::FrameStats stats_;
+
     // The sound world heard: the owner's, read each time, as an area change replaces it (the level state's commit can come
     // inside the constructor's startPlay, before the owner has the viewer to tell)
     const std::unique_ptr<snd::SoundWorld>& sound_;
@@ -904,6 +926,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     bool worLogProvided = false;
     std::string mapPart, wogArg, screenshot, cameraArg, pathArg, replayArg, strTest;
     std::string frontEndScreen;  // --front-end-screen start|main|slots|options|controller with --screenshot
+
     // --front-end-play <script> with --screenshot: the live window's retail boot (the Viewer's own
     // update) offscreen, with a scripted input (tools/input_script.h) one step a frame from the boot
     // (past the logos), the view rendered at the end; --front-end-play-shots N every Nth frame too
@@ -912,6 +935,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     f32 frontEndPlayDt = 1.0f / 60.0f;  // --front-end-play-dt: the frames' time (the live loop's varies)
     bool frontEndPlayLogos = false;  // --front-end-play-logos: the BootSequence first, as the window's
     bool frontEndPlayStalls = false;  // --front-end-play-stalls: the frames whose update took over 250 ms
+
     // --bench N (with --front-end-play): the benchmark run (tools/perf_bench.py): every frame also encoded and
     // committed offscreen like the window's, the first N not measured, then CPU, memory, draws and allocations
     // printed as ZD_BENCH lines (docs/performance_report.md)
@@ -921,12 +945,15 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     bool frontEndPlaySounds = false;  // --front-end-play-sounds: the sounds the gamecode starts
     std::vector<snd::System::InstanceId> frontEndPlayUnnamed;  // those whose start has not come yet
     bool frontEndPlayFire = false;  // --front-end-play-fire: the FIRe events the gamecode sends
+
     // --front-end-play-wall-dt: each frame's time from the wall clock, as the window's
     bool frontEndPlayWallDt = false;
+
     // --front-end-play-flow: the sequences and the missions (headless --seq, --missions)
     bool frontEndPlayFlow = false;
     bool frontEndPlayPuppet = false;  // --front-end-play-puppet: the player's puppet's kind and views as they change
     bool frontEndPlayLive = false;  // --front-end-play-live-sounds: the sound instances alive at each state change
+
     // --front-end-play-until <text>: after the script, its last step's input again until a line the run
     // prints (a state, a level, the videos) contains the text, at most --front-end-play-until-frames
     // more: a check of the worker's loads waits for them, not for a frame count the wall clock decides
@@ -948,6 +975,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     u32 playShots = 0;  // --play-shots N: with --screenshot, every Nth frame of the script
     u32 playHistory =
         0;  // --play-history K: the last K frames of the script are rendered (the first K-1 thrown away), the
+
     // last one the screenshot: the effects that keep the frames before (the remanence) have them
     std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (the headless mode's --start)
     struct PlayTeleport {
@@ -958,8 +986,10 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         f32 time;
         std::string state;
     };
+
     // --play-load T,state: a level state loaded at T s (the loops of the memory checks)
     std::vector<PlayLoad> playLoads;
+
     // --front-end-play-area-change FRAME,STATE,MAP: the headless mode's --area-change in the window's frames: the
     // snapshot and the game flow's level change an airlock or the macro map makes (zd_TestAreaChange), at that frame
     // of the script; --front-end-play-bed FRAME,OBJECT: a bed's use (--bed-use), the save it makes included
@@ -1002,6 +1032,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     i32 pafF2C = 0;  // --play-paf's optional 4th: the paf's +0x2C (the vomit screen)
     f32 pafFrom = NAN;  // --play-paf's optional 5th: where it comes from, degrees (0 front, 90 right, 180 behind)
     u32 pafCount = 0;  // --play-paf-count N (the headless mode's --paf-count; 0: unlimited)
+
     // --local-second N (the headless mode's); without it, the clock's second in play, as the game reads it
     // (the characters manager's reseed, 0x102BD840), and 0 offscreen (--screenshot, --replay), so a
     // render is reproducible
@@ -1237,6 +1268,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         LOG_ERROR("--display 1/2 requires --play and --screenshot");
         return 2;
     }
+
     // --replay: a live capture's frames (the P key's cameras.txt), rendered offscreen at its size
     // and field of view with its frame times, into replay_NNN.png next to it (or --screenshot's stem)
     struct ReplayFrame {
@@ -1352,6 +1384,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     }
 
     k3d::Assets assets(library);
+
     // A play session's loads are the game's (the init walk places each object before a player has raised a sector,
     // k3d::BuildActivity); the views without a player show every object prepared
     k3d::Scene scene =
@@ -1377,10 +1410,12 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     }
     vfx::ParticleWorld particles(scene, assets);
     renderer.setParticles(&particles, assets);
+
     // The collision objects: what the player walks on (play mode), and with ZD_SHOW_COLLISION drawn
     // over the frame (debug.mm)
     cob::World collision = cob::buildWorld(library, scene.collisionObjects);
     if (std::getenv("ZD_SHOW_COLLISION")) renderer.setCollision(&collision);
+
     // ZD_SHOW_NAVMESH=<layer>: the level state's navigation (its worlds' .nav world modifiers, as
     // the world load registers them: nav/modifier.h) drawn over the frame, and with
     // ZD_NAV_PATH=x,y,z:x,y,z a path asked of navigation::Interface as the zombies ask it (the
@@ -1474,6 +1509,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         playState.player =
             std::make_unique<tools::PlayerSession>(library, &collision, !screenshot.empty() && !frontEndPlayAsync);
         playState.player->setLocalSecond(localSecond);
+
         // The offscreen runs (--screenshot, --front-end-play) are deterministic like the headless
         // mode: each save-file job finishes before the frame that polls it (so the frame a job's
         // result reaches the menu's flow doesn't ride on when the OS schedules the worker), and the
@@ -1484,12 +1520,14 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         playState.player->setLevelRenderParams(scene.renderParams);
         playState.player->setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects,
                                           &scene.autoEventObjects);
+
         // The level state the boot loaded: --wog's, or [I] a world list's first world
         if (!retailBoot)
             playState.player->setLevelState(bootState ? bootState : worlds.front(), bootState ? stateWorlds : worlds);
         playState.player->loadNavigation(worlds);
         playState.player->setLevelMotion(library, scene.motionObjects);
         playState.player->setLevelWorlds(worlds);
+
         // An area change's level (docs/gameplay/flow/streaming.md 4): the renderer's scene and the
         // self-starting particles built again (the sound world's below)
         playState.player->setLevelChanged([&](const k3d::Scene& s, cob::World&) {
@@ -1509,8 +1547,10 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         if (const char* s = std::getenv("ZD_PLAY_INPUT")) playInput = s;
     playState.scripted = !playInput.empty();
     debugFeatures.attach(&renderer, [&playState] { return playState.player.get(); });
+
     // ZD_SHOW_COLLISION also draws MOTION's live bodies (debug.mm), the play session's world
     if (playState.player) renderer.setDynamicCollision(&playState.player->motion().world(0).library());
+
     // The status overlay's source, now the level is loaded
     statusOverlay.attach(renderer,
                          {&library,
@@ -1581,6 +1621,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             LOG_INFO("front end %s: %s", frontEndScreen.c_str(), ok ? screenshot.c_str() : "render failed");
             return ok ? 0 : 1;
         }
+
         // Screenshots run the game clocks for a while first (default 10 s), at 30 frames per
         // second, so animated materials and effects are deterministic and running.
         const f32 runFor = startTime >= 0 ? startTime : 10.0f;
@@ -1623,12 +1664,15 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 return 1;
             }
             tools::PlayerSession& player = *playState.player;
+
             // getTimer from the engine's clock, so the HUD's tweens repeat (docs/deviations.md T33)
             player.fireUseEngineClock(true);
+
             // The session until play (--play-zplace / --play-zapply before its first frame, --play-give at play)
             if (!startSession(playState, camera)) return 1;
             const f32 dt = 1.0f / 60.0f;
             const bool log = std::getenv("ZD_PLAY_LOG") != nullptr;
+
             // The input frame by frame
             std::vector<const io::Input*> inputs;
             for (const tools::InputStep& step : steps)
@@ -1636,9 +1680,11 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             size_t played = 0;
             std::vector<k3d::ObjectPlacement> placementsNow = player.placements();
             std::set<zd_OBJ*> omniscientDone;
+
             // --play-paf: a paf every period (the first a period in), before the frame
             const size_t pafEvery = pafPeriod > 0.0f ? std::max<size_t>(1, size_t(std::lround(pafPeriod / dt))) : 0;
             u32 pafSent = 0;  // --play-paf-count
+
             // --play-zpaf type,damage,weaponType,part,start,period,count: before the frame
             struct ZPaf {
                 u32 type = 0;
@@ -1652,6 +1698,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                             &z.part, &z.start, &z.period, &z.count);
                 zpafs.push_back(z);
             }
+
             // --play-matanim target,channel,on,start (target zombie, weapon or arms; any number): before the frame
             struct MatAnimSwitch {
                 i32 target = -1, channel = 0, on = 0;
@@ -1671,6 +1718,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 }
                 matSwitches.push_back(ms);
             }
+
             // One frame of the player, the renderer's clocks keeping pace
             auto playFrame = [&]() {
                 for (const PlayTeleport& t : playTeleports)
@@ -1716,6 +1764,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                                  ms.channel, ms.on ? "on" : "off", n);
                     }
                 player.frame(dt, *inputs[played++]);
+
                 // --play-omniscient: each matching spawner's zombie made omniscient once it lives
                 if (!playOmniscient.empty())
                     for (const zd_ZombieState& z : player.zombies()) {
@@ -1745,6 +1794,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     LOG_INFO("play %4zu: no player puppet (loading)", played);
                 }
             };
+
             // What the renderer draws of it: the run-time objects' lights (the torch), the
             // first-person body, the effects' particles and projected textures, the doors and
             // FIRe's players (the HUD, unless ZD_FIRE draws a movie of its own)
@@ -1825,6 +1875,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             }
             showPlayer();
         }
+
         // --replay and --path after --play: free cameras over the state the play left (the player's
         // camera has an explicit look and up, which would override their yaw and pitch, and its own
         // field of view, which --fov or the capture's replaces)
@@ -1882,6 +1933,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 std::snprintf(path, sizeof(path), "%s_%03u.png", stem.c_str(), i);
                 paths.push_back(path);
             }
+
             // ZD_PATH_SYNC=1 waits for each frame instead, to compare
             if (std::getenv("ZD_PATH_SYNC")) {
                 for (size_t i = 0; i < cams.size(); i++)
@@ -1938,6 +1990,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 system->setOutputPresent(false);  // nothing pulls the mixer: no playback clock for the events to follow
             }
         }
+
         // The player's sounds (the torch's On / Off) play in the same system, heard from the camera,
         // and its doors open and close the fields' binds (snf::Interface)
         if (playState.player) {
@@ -1945,6 +1998,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             playState.player->setSoundWorld(soundWorld.get());
         }
     }
+
     // The player's objects outlive the sound system (playState is declared first) and the music's
     // SNL modifier destroys its instances when its object goes (snd/snl/modifier.h): they forget
     // the system before it's destroyed
@@ -1954,6 +2008,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             if (play.player) play.player->setSound(nullptr);
         }
     } soundDetach{playState};
+
     // A loader commit retains sound components in kept worlds and stops those
     // whose objects unload (0x610FD0 -> 0x60EC90 -> 0x6311A0).
     if (playState.player)
@@ -1962,6 +2017,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             particles = vfx::ParticleWorld(s, assets);
             renderer.setParticles(&particles, assets);
             statusOverlay.setLevel(library.nameOf(playState.player->levelState()));
+
             // The debug displays keep what they were made of: point them at the committed world
             if (std::getenv("ZD_SHOW_COLLISION")) renderer.setCollision(&c);
             if (std::getenv("ZD_SHOW_NAVMESH")) {
@@ -1994,6 +2050,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             LOG_ERROR("--front-end-play: %s", e.what());
             return 2;
         }
+
         // The run's lines; with --front-end-play-until, whether one has had the text yet
         bool untilSeen = frontEndPlayUntil.empty();
         auto say = [&](const std::string& line) {
@@ -2003,6 +2060,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         const size_t endFrame = inputs.size() + (frontEndPlayUntil.empty() ? 0 : frontEndPlayUntilFrames);
         f32 dt = frontEndPlayDt;
         auto lastFrame = std::chrono::steady_clock::now();
+
         // FIRe's getTimer from the engine's clock, as the other offscreen runs, so the movies' tweens
         // repeat (T33); with the worker's loads (--front-end-play-async) the wall clock's, as the window
         if (!frontEndPlayAsync) playState.player->fireUseEngineClock(true);
@@ -2069,6 +2127,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     say(core::format("front-end-play frame %u bed use %s: %s", frame, b.object.c_str(),
                                      done ? "done" : "refused"));
                 }
+
             // (the window's frame is an autorelease pool around its update and its render, platform/sdl/app.mm: what a
             // load's uploads autorelease goes at the end of the frame, not at the end of the run)
             render::inFramePool([&] {
@@ -2083,6 +2142,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     viewer.update(dt, in);
                 }
             });
+
             // --bench: the frame the window would draw, committed offscreen with three in flight
             if (bench)
                 bench->gpuWait(renderer.submitOffscreenFrame(width, height, [&](void* commandBuffer, void* pass) {
@@ -2090,6 +2150,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 }));
             const double updateMs =
                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - updateStart).count();
+
             // The event videos (the loading screens' Bink) as they appear and go, and the frames whose
             // update held the loop (a synchronous load): what the live window shows as a stall
             const size_t videos = playState.player->eventVideoFrames().size();
@@ -2101,6 +2162,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 std::printf("front-end-play frame %u held %.0f ms\n", frame, updateMs);
             for (snd::System::InstanceId id : playState.player->takeStartedSounds())
                 if (frontEndPlaySounds && soundSystem) frontEndPlayUnnamed.push_back(id);
+
             // (a deferred play, SA-035, is named once its start came)
             for (auto it = frontEndPlayUnnamed.begin(); it != frontEndPlayUnnamed.end();) {
                 if (soundSystem->pending(*it)) {
@@ -2112,6 +2174,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     std::printf("front-end-play frame %u sound %s\n", frame, what.c_str());
                 it = frontEndPlayUnnamed.erase(it);
             }
+
             // With the worker's loads the frames keep the wall clock's pace, as the window's do
             // (paced at --front-end-play-dt's time, which the wall clock's frame times then follow)
             if (frontEndPlayAsync && updateMs < f64(frontEndPlayDt) * 1000.0)
@@ -2141,6 +2204,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                                      frame, state, soundSystem->instanceCount(), soundSystem->heldCount()));
                 else
                     say(core::format("front-end-play frame %u state %#x", frame, state));
+
                 // The sound instances alive as the state changes (a radio's static left playing into
                 // the menu, docs/formats/sound.md, The world's pause)
                 if (frontEndPlayLive && soundSystem)
@@ -2148,6 +2212,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                         say(core::format("front-end-play frame %u live %s", frame, soundSystem->describe(id).c_str()));
                 previous = state;
             }
+
             // The player's puppet: its kind (1 first person, 2 third person) and its views (a bit per
             // view, 1 the TV's) as they change (docs/player.md, The survivor's puppets)
             if (frontEndPlayPuppet) {
@@ -2159,11 +2224,13 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     previousPuppet = puppet;
                 }
             }
+
             // A level state committed (the loader's swap)
             if (const u32 level = playState.player->levelState(); level != previousLevel) {
                 say(core::format("front-end-play frame %u level %s", frame, library.nameOf(level).c_str()));
                 previousLevel = level;
             }
+
             // The sequences as they complete and the missions' changes (the headless mode's --seq and --missions)
             if (frontEndPlayFlow)
                 for (const zd_FlowEvent& e : playState.player->flowEvents()) {

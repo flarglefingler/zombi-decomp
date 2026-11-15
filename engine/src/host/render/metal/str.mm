@@ -37,6 +37,7 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor*
     if (!strPipeline)
         strPipeline = makePipeline(fn("material/str_text", "VS_STR"), fn("material/str_text", "PS_STR"),
                                    {MTLPixelFormat(kColorFormat)}, MTLPixelFormatInvalid, nil, true);
+
     // 0x4AA9A0(view,1,0) marks 2D descriptors with flag 1; 0x48E0D0
     // retains it on their batch. 0x48DF00 skips them until the final
     // 0x47F5E0 flush, after post-processing and FIRe, into the window target.
@@ -45,6 +46,7 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor*
     pass.colorAttachments[0].loadAction = MTLLoadActionLoad;
     pass.colorAttachments[0].storeAction = MTLStoreActionStore;
     id<MTLRenderCommandEncoder> enc = beginPass(cb, pass, "STR text");
+
     // The view's rectangle in pixels (0x48CDA0's edges, as FIRe's): its scissor, and a display pixel
     // p at the rectangle's left + p x its width / the display's [I: the 2D batch's projection is
     // taken as FIRe's, 0x4C0800]
@@ -60,6 +62,7 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor*
         for (const str::GlyphQuad& q : laid.glyphs) {
             id<MTLTexture> tex = rawTexture(q.textureKey, *assets);
             if (!tex || q.width <= 0 || q.height <= 0) continue;
+
             // The glyph's packed colour goes into the quad's vertices as it is (0x48E770: the vertex's
             // +0x14), whose colour 0 the engine's type table declares UBYTE4N (0x5BA940; docs/formats/
             // lighting.md, The GPU vertex data): bytes red, green, blue, alpha, so the low byte is red

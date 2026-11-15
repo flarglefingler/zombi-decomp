@@ -196,6 +196,7 @@ void checkGroups(Reader& r, Tally& t, int line) {
     }
     r.word();  // |
     const bool accepted = r.num() != 0;
+
     // the centre under the matrix (0xB65A20: ((m8 z + m4 y) + m0 x) + m12)
     const core::Vec3 c{M[8] * centre.z + M[4] * centre.y + M[0] * centre.x + M[12],
                        M[9] * centre.z + M[5] * centre.y + M[1] * centre.x + M[13],

@@ -30,15 +30,19 @@ public:
     // 3 as it is; 6 (the data's), the class of the layer-1 area at the point (the first field whose
     // snf::Interface vt+0x24 gives one); else 0. docs/gameplay/firearms.md 8.3
     i32 weaponSwitchValue(core::Vec3 point) const;
+
     // 0x102A4B90: an area UID's class, its tens (0..5; −1 and past 59: 0)
     static i32 areaClass(i32 uid);
+
     // 0x102A4800: the weapons' sounds in a door: the first field whose layer 1 has a current bind
     // (snf::Interface vt+0x10) gives the areas on its two sides (vt+0x14, both needed): `first` and
     // `second`, and the pair's item class (0x102A4A20: 10..18, the sound kits' items 11 + the
     // class of each side are the binds' shots), −1 when there's no bind, or a side has no area
     i32 weaponBindAreas(i32& first, i32& second) const;
+
     // 0x102A4A20: the class of a pair of different areas (−1 when they are the same or one is −1)
     static i32 areaPairClass(i32 first, i32 second);
+
     // +0x84: the progression through the bind that 0x102A5370 read last: instance parameter 5 of the
     // first side's cross-faded sound (the second side's gets 1 − it)
     f32 progression() const { return progression_; }
@@ -77,8 +81,10 @@ public:
         zd_OBJ* object = nullptr;  // [I] the object's reference-counted handle (its vt+0x14); the
                                    // engine's objects outlive the managers: always valid
     };
+
     // 0x102A45B0: added once (the entries whose object is gone dropped on the way)
     void fieldAdd(zd_MDF* field, zd_OBJ* object);
+
     // 0x102A50B0: its entry removed
     void fieldRemove(zd_MDF* field);
     const std::vector<Field>& fields() const { return fields_; }  // +0x74 (+0x78 data, +0x7C count)
@@ -88,6 +94,7 @@ private:
     size_t fieldsTraced_ = size_t(-1);  // tools: ZD_SOUND_FIELDS_TRACE prints the list's size when it changes
     f32 progression_ = 0;  // +0x84
     i32 weaponSwitchVarId_ = 0;  // +0x30 m_Sound_WeaponSwitch_VarId (6 in Mng_Sound.reflx)
+
     // The impacts' sounds: the objects (their keys) and each one's helper and list (+0x88 / +0xCC
     // bullet, +0xE0 / +0x124 melee, +0x138 / +0x17C turret, +0x190 / +0x1D4 boot, +0x1E8 / +0x22C
     // arrow)

@@ -11,6 +11,7 @@ OccluderFile parseOccluder(const res::Resource& resource) {
     res::Reader r(resource.data());
     OccluderFile f;
     f.header = readModifierHeader(r);
+
     // The body (0x764720 is the destructor, 0x760A20 the copy: a byte count at +0x30 and its vec3 at +0x2C)
     const u8 count = r.readU8();
     f.points.resize(count);

@@ -18,12 +18,14 @@ public:
     static constexpr const char* kClassName = "rabbids::EnumMtaManager";
 
     explicit EnumMtaManager(const reflx::View& values);
+
     // vt+0x14 (0x102C70D0): the characters manager's +0xE0
     void zd_Init() override;
 
     // 0x102C7020: the m_DependancyId (a colour list's id) of the material with that id, 0 without
     // one
     i32 dependancy(i32 id) const;
+
     // 0x102C7070 -> 0x102BD130: the specified .mta for a skin or garment enum.
     zd_MaterialRef material(i32 id) const;
 

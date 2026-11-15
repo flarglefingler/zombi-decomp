@@ -112,9 +112,11 @@ void PadInterface::zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const {
     if (stick != 0 && stick != 1) return;
     f32 x = axis(stick == 0 ? p->thumbLX : p->thumbRX);
     f32 y = axis(stick == 0 ? p->thumbLY : p->thumbRY);
+
     // 0xBB7940: radial dead zone is zero; only vectors longer than one are scaled to one.
     f32 length = std::sqrt(x * x + y * y);
     if (length > 1.0f) x /= length, y /= length;
+
     // io vt+0x30 (0xBB4260, the call the gamecode makes) then passes the vector through 0xBB3830
     // with the interface's threshold (+4: 0.1 from 0xBA0790 until the universe's reset sets it to
     // m_ControlTweaks_DeadZonesPercentage, 0.015): a shorter vector reads 0, a longer one is
@@ -153,6 +155,7 @@ bool PadInterface::zd_WindowActive() const { return current().windowActive; }
 
 void PadInterface::zd_PadVibrate(i32 pad, i32 motor, f32 force, f32 duration) {
     if (!rumble_ || !zd_PadExists(pad) || (motor != 0 && motor != 1)) return;
+
     // io vt+0xBC -> 0xBB5150 -> 0xBC6820 -> 0xBB7CE0: the exe uses x87 fistp with the
     // truncate rounding mode for strength * 65535 and seconds * 1000. SDL owns the stop timer.
     const u16 strength = u16(std::clamp(force, 0.0f, 1.0f) * 65535.0f);

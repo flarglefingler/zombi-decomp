@@ -60,6 +60,7 @@ Vec3 mulPoint(const TrMatrix& a, Vec3 p) {
 TrMatrix invert(const TrMatrix& in) {
     TrMatrix o;
     const f32* r = in.r;
+
     // The rotation, transposed
     o.r[0] = r[0];
     o.r[5] = r[5];
@@ -110,6 +111,7 @@ TrMatrix invert(const TrMatrix& in) {
 
 Vec3 scaleOf(const TrMatrix& a) {
     if (!a.scaled()) return {1, 1, 1};
+
     // [I] 0xB637A0 builds the scale matrix from the scaled and unscaled blocks; its diagonal is
     // each scaled axis measured along its unit axis. The exact operation order isn't mirrored
     // (only scaled COBs and DYNs use it; see docs/formats/physics.md).
@@ -119,6 +121,7 @@ Vec3 scaleOf(const TrMatrix& a) {
 
 bool uniformScale(const TrMatrix& a) {
     if (!a.scaled()) return true;
+
     // [I] 0xB649C0 tests the scale matrix's off-diagonal terms and diagonal differences against 1e-7;
     // with scaleOf's diagonal only the differences are tested here.
     const Vec3 s = scaleOf(a);

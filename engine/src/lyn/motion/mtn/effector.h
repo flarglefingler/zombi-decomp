@@ -28,10 +28,12 @@ public:
     // timer f (× the exe's random table's next value with m_applyOnTimerRandomDeadline), its contact
     // bodies flagged (the body's 0x100, its wrapper's effector-on-contact switch, 0x79B9B0)
     void trigger(f32 f);
+
     // 0x7A1200 (post-frame): the timer counts down by dt and fires at 0; a contact body with a
     // contact (wrapper vt+0xF4) fires and clears every contact body's flag; firing applies and
     // leaves the world's list (0x7315F0)
     void update(f32 dt);
+
     // 0x7A14A0: each configuration on each of its bodies (0x7A1520), then the extraction when
     // m_extractBonesAfterApply (entity vt+0x44)
     void apply();

@@ -195,8 +195,10 @@ std::string symbolName(uintptr_t address) {
     char* demangled = abi::__cxa_demangle(info.dli_sname, nullptr, nullptr, &status);
     std::string name = status == 0 && demangled ? demangled : info.dli_sname;
     std::free(demangled);
+
     // (the argument list only makes the line long)
     if (const size_t paren = name.find('('); paren != std::string::npos) name.resize(paren);
+
     // ZD_BENCH_SITE_ADDRESSES=1: the frame's offset in its image after the name, for `atos` (a function without
     // an exported name shows as the exported symbol before it)
     static const bool addresses = std::getenv("ZD_BENCH_SITE_ADDRESSES") != nullptr;
@@ -328,6 +330,7 @@ std::vector<std::string> allocSites(size_t count) {
     for (size_t i = 0; i < kTable; ++i)
         if (gSites[i].count) used.push_back(&gSites[i]);
     std::sort(used.begin(), used.end(), [](const Site* a, const Site* b) { return a->count > b->count; });
+
     // (the hook off while symbolising: dladdr and the demangler allocate)
     MallocLogger* saved = malloc_logger;
     malloc_logger = nullptr;

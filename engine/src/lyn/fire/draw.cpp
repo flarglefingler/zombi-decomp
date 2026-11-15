@@ -40,6 +40,7 @@ struct VertexXYUV {
 struct Context {
     Player& player;
     RenderDevice& device;
+
     // The masks in force, outermost first, with their matrices: submitted as a chain each time it
     // changes (0xAD8050)
     struct Mask {
@@ -171,9 +172,11 @@ void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matri
                     warnOnce("bitmap fill with character", f.bitmapId);
                     continue;
                 }
+
                 // a loaded texture's colour is white (0xC39CF0)
                 colorConstants(cx, Rgba{255, 255, 255, 255}, true, s);
                 s.texture = bm->textureKey;
+
                 // the UVs (0xB3BE40): scale(1 / w, 1 / h) x the fill matrix's inverse, w and h
                 // the bitmap's [I: the tag's size; the texture's isn't read on the player's side]
                 const Affine inverse = floatInverse(f.matrix);
@@ -185,6 +188,7 @@ void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matri
                 uv.d = scaleY * inverse.d;
                 uv.tx = scaleX * inverse.tx;
                 uv.ty = scaleY * inverse.ty;
+
                 // fill + 0x70: bit 0 clipped (clamp), bit 1 not smoothed [I: the type - 0x40]; the
                 // device smooths every bitmap anyway (0x4BF700, the players' flag 4)
                 s.repeat = !((f.type - FillStyle::kRepeatingBitmap) & 1);
@@ -197,6 +201,7 @@ void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matri
             }
         }
         s.uvMatrix = uv;
+
         // a stroke's vertices are in quarter pixels with the matrix applied: drawn with its translation
         // alone (0xB3DD30)
         const f32 unit = b.line ? 1.0f : mesh->toTwips;
@@ -232,6 +237,7 @@ void drawText(Context& ctx, const TextField& field, const Matrix& m, const Color
             if (q.font != first.font || q.page != first.page || q.color.r != first.color.r ||
                 q.color.g != first.color.g || q.color.b != first.color.b)
                 break;
+
             // 0xC3DD70: (x0 y0 u0 v0) (x1 y0 u1 v0) (x0 y1 u0 v1), (x1 y0 u1 v0) (x1 y1 u1 v1)
             // (x0 y1 u0 v1); a turned glyph's top-right is (u0, v1) and bottom-left (u1, v0)
             const VertexXYUV tl{q.x0, q.y0, q.u0, q.v0}, br{q.x1, q.y1, q.u1, q.v1};
@@ -246,6 +252,7 @@ void drawText(Context& ctx, const TextField& field, const Matrix& m, const Color
         DrawState s;
         s.matrix = deviceMatrix(m);
         s.blend = blend;
+
         // [I] state +0x2F is the font's +0x4E (0xAD28D0), whose value isn't known: taken as 0, so
         // the colour is premultiplied like a shape's
         colorConstants(cx, first.color, true, s);
@@ -367,15 +374,19 @@ struct MaskScope {
 void drawObject(Context& ctx, const DisplayObject& obj, const Matrix& parent, const ColorTransform& parentCx,
                 BlendMode blend) {
     if (!obj.visible() && !ctx.submittingMask) return;  // [I] +0xDC bit 3 as _visible
+
     // a script mask (MovieClip.setMask, flag +0xDC & 0x40) isn't drawn itself (0xB0B440)
     if (obj.isScriptMask() && !ctx.submittingMask) return;
     const Matrix m = parent * obj.matrix();
     const ColorTransform cx = parentCx * obj.colorTransform();
+
     // a subtree whose alpha comes to nothing isn't drawn (0xB0B440: a colour transform that isn't
     // the identity with alpha mult + alpha add <= 0)
     if (!ctx.submittingMask && !cx.isIdentity() && cx.mult[3] + cx.add[3] <= 0) return;
+
     // [I] the object's own blend mode, else the one it's drawn in (+0xDA, else +0xDB)
     if (obj.blendMode() > 1) blend = blendModeOf(obj.blendMode());
+
     // A masked node (+0xA4 set, 0xB0BE10): the mask's record is made from its subtree under its own
     // global matrix (0xB08D40 with no parent matrix: 0xB0CDF0) and masks this node and everything
     // under it, on top of the masks the ancestors put in force. A mask with nothing to draw masks

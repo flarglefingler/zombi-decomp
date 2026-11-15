@@ -49,6 +49,7 @@ void PlayableActor::flashLightCreate() {
     if (!flashLight_) return;
     flashLightRef_ = ai.OBJ_ObjRefGet(flashLight_);
     flashLight_->zd_ControlRenderSet(false);  // vt+0x74(0): not rendered until the first update
+
     // Its lights by index among the object's lights, each one's base intensity (its multiplier)
     for (int k = 0; k < 3; k++) {
         highLights_[k] = ai.OBJ_MDFGet(flashLight_, kLightComponent, k);
@@ -144,6 +145,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
             core::Mat4 current;
             flashLight_->zd_MatrixGetM44(&current);  // vt+0x3C
             core::Mat4 r = flashLightFrame();
+
             // The offset along the frame's axes, added to its position
             const f32 wx = r.m[4] * off.y + r.m[0] * off.x + r.m[8] * off.z;
             const f32 wy = r.m[5] * off.y + r.m[1] * off.x + r.m[9] * off.z;
@@ -154,6 +156,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
             rotateLocalZ(r, rot.z);
             rotateLocalX(r, rot.x);
             rotateLocalY(r, rot.y);
+
             // The rotation goes from the torch's toward the frame's by blend x dt, at most all the
             // way (at 60 fps: all of it); the position is the frame's at once
             const f32 t0 = blend * dt;
@@ -256,6 +259,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
                         flashLightSetOn(false, false);
                     }
                 }
+
                 // The Glitch sound (item 43, Gpe_Flashlight_Glitch) when f crosses 0.01, gated by
                 // +0xECC, which is only ever written 0: never
                 if (glitchSound_ && ((std::fabs(glitchLast_) <= 0.01f && glitchLast_ != f) ||
@@ -266,6 +270,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
                 }
             }
             flashLightFactor_ = f;
+
             // The active beam's lights: the spot, and the fill of the view (third person: the
             // third-person fill, else the first-person one), each its base x f, the other fill 0.
             // The high beam's first-person fill takes the third-person fill's base (+0xE74 for
@@ -281,6 +286,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
                 if (highLights_[2]) ai.MDF_Setf(highLights_[2], kMultiplier, 0, third ? 0.0f : highBase_[1] * f);
             }
         }
+
         // The battery, rounded half away from 0 (0x10024CB0, 0x10302270), as the count of the
         // torch's slots in the GamePad's inventory (0x100E2650: application 0xC, 0x102AABF0; its
         // type on, 0x1F7, when a slot holds it, else off, 0x1F6, 0x101F6B20 forward; every slot of

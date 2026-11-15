@@ -21,6 +21,7 @@ constexpr u32 kShoulder[2] = {0xF60647E5, 0x2D4660A8};
 constexpr u32 kLeftArm[3] = {0xEB830ADA, 0x89B93A80, 0xB675F36C};
 constexpr u32 kRightArm[3] = {0x6BB3F727, 0x7257A1AA, 0x75F94D30};
 constexpr u32 kNeck = 0x8023796D, kHead = 0x07C159A2, kCamBox = 0x9AB57F8A;
+
 // The aim's pivot (its frame turned toward the aim) and the hands' props (RightProp1, the hammer's
 // and the scanner pad's bone, and the left one)
 constexpr u32 kAimPivot = 0xA2F1B7B2;
@@ -49,8 +50,10 @@ void HumanPuppetThird::objectPassEnd() {
     steering_.afterAnim(dt);  // 0x1027FAF0: the root motion, the push into the DYN
     steering_.frameEnd();     // 0x10280C20
     speed_ = steering_.measuredSpeed();  // +0x264 = +0x500
+
     // [I] The original has no test: the third-person puppet always has its skeleton
     if (!skeleton_) return;
+
     // The animation's locals of the IK's bones
     AimingLocals anim;
     for (int i = 0; i < 3; i++) ai.SKL_LocalGet(skeleton_, kSpine[i], &anim.spine[i]);
@@ -61,6 +64,7 @@ void HumanPuppetThird::objectPassEnd() {
     }
     ai.SKL_LocalGet(skeleton_, kNeck, &anim.neck);
     ai.SKL_LocalGet(skeleton_, kHead, &anim.head);
+
     // The aiming IK while the action's custom flags (vt+0x118) have 0x20, its blend (+0x5DC) up
     // at 20 / s; else the blend down at 20 / s and the room ahead FLT_MAX
     if ((customFlags() >> 5) & 1u) {
@@ -90,6 +94,7 @@ void HumanPuppetThird::aimingIk(f32 dt) {
     object->zd_MatrixGetM44(&objectMatrix);
     core::Vec3 sight{objectMatrix.m[4], objectMatrix.m[5], objectMatrix.m[6]};
     const core::Vec3 aim = coneClamp(frameLook_, sight, 1.2f);
+
     // The pivot's matrix in the object's space and the aimed point: its position plus the aim in
     // the object's axes (the object's vt+0x48, OBJ_VecGlobalToLocal's)
     core::Mat4 pivot;
@@ -140,6 +145,7 @@ void HumanPuppetThird::aimingIk(f32 dt) {
     const core::Mat4 leftHandInProp = mulRows(leftHand, inverseRows(leftProp));
     core::Mat4 rightPropInPivot = mulRows(rightProp, pivotInv);
     core::Mat4 leftPropInPivot = mulRows(leftProp, pivotInv);
+
     // Both props pulled back along the pivot's Z by the most either reaches past the room ahead,
     // never nearer than 0.3 of its own distance
     {
@@ -191,6 +197,7 @@ void HumanPuppetThird::aimingIk(f32 dt) {
         spinePose_[i] = m;
         ai.SKL_LocalSet(skeleton_, kSpine[i], &m);
     }
+
     // The shoulders: the yaw curve's turn about their Z (the right one +, the left one −), the
     // pitch curve's about their Y (the same), at the shoulders' speed
     {
@@ -297,6 +304,7 @@ void HumanPuppetThird::aimingIk(f32 dt) {
         neckPose_ = mulRows(neck, spine2Inv);
         headPose_ = mulRows(head, neckInv);
     }
+
     // vt+0xB8, vt+0xF8, vt+0xC8
     if (result) physics.zd_ResultRelease(result);
     physics.zd_QueryParamsRelease(params);

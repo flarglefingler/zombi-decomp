@@ -307,6 +307,7 @@ void Sondra::shoot(const InterestPoint& point, zd_OBJ* target) {
     if (spawner && !zombie) return;
     if (!point.explosive) {
         if (!zombie) return;
+
         // 0x10092E50 -> 0x102626A0: use behaviour 7 with the forced head reaction.
         auto hit = zombie->behaviourTable().create(7);
         if (!dynamic_cast<zd_BehaviourHitReaction*>(hit.get())) hit = std::make_unique<zd_BehaviourHitReaction>();
@@ -359,6 +360,7 @@ void Sondra::afterAnim(ai::Model* model) {
         if (flags & 0x1000) {
             core::Vec3 turn;
             ai.ACT_CurMBRotGet(s.kit_, &turn);
+
             // OBJ_Rotate_FromTo (0x6D21B0 -> 0x6D1D60): rotate local +Y to
             // the track's full turn vector, then compose with the object frame.
             const core::Vec3 forward{0, 1, 0};

@@ -33,6 +33,7 @@ struct MatAnimDraw {
         f32 curves[4] = {};    // f4_Curves
         f32 colorAlpha = 1;    // f4_Color.w
         std::optional<MaterialLayer::Sky> sky; // the SkyMat instance's mutable copy
+
         // A Projector layer's projections as its update left them (null for another class, or
         // without a projection)
         std::shared_ptr<const MatAnimProjectorDraw> projector;
@@ -60,13 +61,16 @@ public:
     void setInt(u32 level, u32 param, i32 value);
     void setFloat(u32 level, u32 param, f32 value);
     void setFloat4(u32 level, u32 param, const f32 value[4]);
+
     // MATANIM_GetInt (0x499D00) and MATANIM_GetFloat (0x499C30), read at once: the level's low 16 bits
     // clamped to the last layer; GetInt's 0x10000001 is the layer's activity, 0x10000002 the layer
     // count; -1 without layers
     i32 getInt(u32 level, u32 param) const;
     f32 getFloat(u32 level, u32 param) const;
+
     // MATANIM_CustomBitsGetInst (0x4D2710): the layer's group (+0x14), 0 past the last
     i32 customBitsGet(i64 level) const;
+
     // The render list's command 12 (MATANIM_AddProjDesc, 0x4EAF80 -> 0x499A30): a level from 0 to the
     // last (else nothing), its low 16 bits; the layer's vt+0x8C with the render instance (then its
     // pass mask again, 0x499AA0, and the render instance's vt+0x10: nothing here needs them)
@@ -80,6 +84,7 @@ public:
     void renderInstanceSet(const VisualModifier* ri) { renderInstance_ = ri; }
 
     MatAnimDraw draw(u32 sub) const;
+
     // draw() into `d`, whatever it held (its layers' storage reused)
     void drawInto(u32 sub, MatAnimDraw& d) const;
 

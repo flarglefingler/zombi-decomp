@@ -150,6 +150,7 @@ void SnlModifier::nextInstancePlay(u32 idx) {
     next_.sound = instancePlay(e.soundType, e.sound, true);
     next_.volume = 0;
     System* s = system();
+
     // (0x5D55A0(1, 1): the instance's cue tracking, +4 | 0x80, which only the cue-synchronized
     // transitions read: [I] not mirrored, T177)
     if (next_.sound && s) s->startDelaySet(next_.sound, delay);
@@ -287,6 +288,7 @@ System::InstanceId SnlModifier::startRq(u32 name) {
             curr_.sound = instancePlay(e.soundType, e.sound, true);
             if (!curr_.sound) return 0;
             if (e.mix) curr_.mix = instancePlay(u32(SlibType::SceneMix), e.mix, false);
+
             // (0x5D55A0(1, 1): the cue tracking, not mirrored)
             currIdx_ = i32(idx);
             clock_ = 0;
@@ -368,6 +370,7 @@ void SnlModifier::zd_Reinit() {
         for (System::InstanceId id : {xtra_.mix, old_.mix, oldXtra_.mix})
             if (id) autoDestroy(id);
     }
+
     // (the slots' volumes, the clock and +0x58 are left as they were)
     for (Instance* i : {&curr_, &next_, &xtra_, &old_, &oldXtra_, &held_}) i->sound = i->mix = 0;
     currIdx_ = nextIdx_ = heldIdx_ = -1;
@@ -433,6 +436,7 @@ void SnlModifier::apply(f32) {
             }
             if (curr_.sound) {
                 currInstanceUpdateFadeOutVolume(*t);
+
                 // Its fade-out over: silenced (+0x1C -10000) and destroyed (mode 1 would hold it)
                 const bool over = t->fadeOutCurve
                                       ? fadeLength(t->fadeOutScale, t->fadeOutCurve) <= clock_ - t->fadeOutDelay

@@ -28,8 +28,10 @@ public:
 
     explicit EntityManager(const reflx::View& values);
     ~EntityManager() override;
+
     // vt+0x0C (0x102A77A0): the AI manager's +0x58
     void zd_Init() override;
+
     // vt+0x10 (0x102A7B30): world reinit discards pending requests and destruction entries.
     void zd_Reset() override;
 
@@ -40,13 +42,16 @@ public:
     // copies of it (0x102A70A0) made ready, and `fn` called on `owner` for each on the update that
     // makes it; queued at the end, or with `priority` before the first request without one
     void request(Entity* entity, bool duplicate, u32 count, ai::Model* owner, Callback fn, i32 param, bool priority);
+
     // 0x102A6940: the requests of that owner and callback dropped (their ready entities' objects
     // into the destroy list); whether there was one
     bool cancel(ai::Model* owner, Callback fn);
+
     // 0x102A6EC0, from the entity's destructor (0x1025B0A0): the first request that asks for this entity itself
     // dropped from the list, the entity out of the map of the entities being made, and out of the destroy list.
     // The original frees only the request's list node; its other ready entities stay in the map under it
     void entityRemove(Entity* entity);
+
     // 0x102A7010: an entity's object queued for destruction at the next update (its vt+0x54 with
     // apply and render off)
     void destroyAdd(Entity* entity);
@@ -57,6 +62,7 @@ public:
 
     // 0x102A6EB0's negation: requests are pending (the list's size, +0x38)
     bool busy() const { return !requests_.empty(); }
+
     // +0x30: a spawner spawned this frame (rabbids::AI_Spawner_Template, 0x1023DCB0)
     bool locked() const { return lock_; }
     void lock() { lock_ = true; }
@@ -79,9 +85,11 @@ private:
     // and the count one less) or a copy of it (OBJ_Duplicate and its AI's instance), kept in the
     // map (+0x3C) under its request; null when none
     Entity* make(Request& r);
+
     // the entity's ready notice (its second vtable's +4, 0x1025CC40 -> 0x102A6F70): onto its
     // request's ready list
     void readyNotice(Entity* e);
+
     // 0x102A7310: the callback on each ready entity, then out of the map; how many
     u32 callbacksRun(Request& r);
 
@@ -89,6 +97,7 @@ private:
     std::list<Request*> requests_;           // +0x34
     std::map<Entity*, Request*> map_;        // +0x3C
     std::vector<Entity*> destroy_;           // +0x60
+
     // The requests entityRemove took out of the list: their node alone is freed in the original, which leaves the
     // request under the map's entries; kept here until the reset
     std::vector<Request*> abandoned_;

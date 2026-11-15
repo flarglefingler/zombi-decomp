@@ -73,6 +73,7 @@ void zd_ScrRegister(Registry& r) {
         std::memset(stock.bytes, 0, 0x8c);
         return NativeResult{};
     });
+
     // SCR_RuleUnPause / SCR_RulePause (0x66EAF0 / 0x66E900): the rule literal's name, resolved
     // against the current model on first use (0x6EF000, RuleControl)
     for (const u32 word : {0x1BDA0000u, 0x1BDB0000u}) {
@@ -150,6 +151,7 @@ void zd_ScrRegister(Registry& r) {
         if (stock.size < 0x8c) throw std::runtime_error("SCR AI native stock is invalid");
         const std::string_view method = e.popNarrowString();  // 0x6687B0: **name
         const u32 selected = e.takeObject();  // 0x6687B0 copies the saved context into the current slot
+
         // 0x6688B0 receives the selected SCR object context. The PC has already loaded the
         // level's objects; the host takes a placed object in on demand (T22) before searching
         // class 69.

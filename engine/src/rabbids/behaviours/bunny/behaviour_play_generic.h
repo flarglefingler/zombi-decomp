@@ -12,6 +12,7 @@ namespace rabbids {
 class zd_BehaviourPlayGeneric final : public zd_BehaviourPlayAction {
 public:
     i32 id() const override { return 0x3E; }  // 0x10091420
+
     // 0x10091DB0(generic, b1, b2, sound item)
     void configure(i32 generic, bool b1, bool b2, i32 soundItem) {
         generic_ = generic;

@@ -249,6 +249,7 @@ int vmCheck() {
                      stockResult.reason.c_str());
         return 1;
     }
+
     // The checks' probes over the engine's natives (scr::natives()): each pops its arguments as
     // the native does, to see what the evaluator hands it (ultraobj's and ultramdf's selections,
     // a string pointer's text) and the status it returns; --check runs the engine's on a world
@@ -283,6 +284,7 @@ int vmCheck() {
                      bits, nativeResult.reason.c_str());
         return 1;
     }
+
     // 0x700120's narrow literal is a pointer: a four-byte copy of it (affect4 here, popproc in
     // the LD_ procedures) still names the method
     nativeProbe.seen = false;
@@ -301,6 +303,7 @@ int vmCheck() {
     if (pointerResult.status != scr::EvalResult::Returned || !nativeProbe.seen ||
         pointerEvaluator.stackScalar() != std::optional<u32>(23))
         throw std::runtime_error("SCR narrow string pointer copy check failed: " + pointerResult.reason);
+
     // cint (0x6F48E0) keeps _ftol2's low 32 bits: 3e9 -> 3000000000, -2.7 -> -2, NaN -> 0
     for (const auto& [input, expected] :
          {std::pair<f32, u32>{3.0e9f, 3000000000u}, {-2.7f, u32(-2)}, {std::numeric_limits<f32>::quiet_NaN(), 0u}}) {
@@ -398,6 +401,7 @@ int vmCheck() {
     const scr::EvalResult particleResult = particleEvaluator.run(particleStream);
     if (particleResult.status != scr::EvalResult::Returned || !particleProbe.emitterSet || !particleProbe.reset)
         throw std::runtime_error("SCR PAR native stack/selection check failed: " + particleResult.reason);
+
     // SCR_MainActorSet / Get on the engine's slots (DAT_00DA7338), which need no world
     scr::Evaluator actorEvaluator(variables);
     const u32 actorStream[] = {
@@ -568,6 +572,7 @@ int vmCheck() {
     if (nestedWaiting.status != scr::EvalResult::Waiting || nestedWaiting.nextWord != 5 ||
         nestedResumed.status != scr::EvalResult::Returned || bits != 83)
         throw std::runtime_error("SCR two-level procedure wait did not retain both frames");
+
     // 0x517C30/0x517690/0x517540: a text handle is recycled after deletion, and
     // inserting after the first visible character skips a leading STR escape.
     str::System strings;
@@ -620,6 +625,7 @@ int vmCheck() {
     if (eventResult.status != scr::EvalResult::Returned || !eventProbe.resurrected || !eventProbe.rotated ||
         !eventProbe.focal)
         throw std::runtime_error("EVE script opcode bridge check failed: " + eventResult.reason);
+
     // 0x6CDDC0 returns status 3 when the frame's own object asks for its destruction; 0x6F46C0
     // hands it up from the procedure and 0x638EC0 ends the tick: neither the procedure's nor
     // the rule's next words run, nor the rule after it, and the rule restarts from its start.
@@ -687,6 +693,7 @@ int main(int argc, char** argv) {
     }
     try {
         const big::Library library{std::filesystem::path(argv[1])};
+
         // Both shipped .gfx resources use EFF type 2. Check the resource
         // serialization and 0x200C00/1's A/B/Z update on the actual sniper line.
         auto sniper = k3d::EffectModifier::load(library, 0x95D00CCEu, 0x95D00CCFu);
@@ -701,6 +708,7 @@ int main(int argc, char** argv) {
         if (corners[0].z != -geometry.width || corners[1].z != geometry.width || corners[2].x != 1 ||
             corners[3].z != -geometry.width)
             throw std::runtime_error("EFF sniper line billboard geometry failed");
+
         // Use a shipped two-AI object to exercise 0x6688B0's class-69 search and raw-stock
         // method ABI. The method itself is a probe, not a claim that the gamecode's body runs.
         ai::ClassRegistrator classes;
@@ -716,6 +724,7 @@ int main(int argc, char** argv) {
             }};
         classes.zd_MethodRegister(0x71DDC7CAu, &method);
         wor::Objects world(library, classes);
+
         // The shipped Tower sector graph exercises 0x602340's three-radius actor query and
         // 0x600E50's active links without fabricating a thunder-specific section state.
         const auto sectorBytes = library.read(0x91D00753u);  // MThaTower_SECTO.wor
@@ -757,6 +766,7 @@ int main(int argc, char** argv) {
             if (std::fabs(eventCos - 0.70710678f) > 1e-4f || std::fabs(plainCos) > 1e-4f)
                 throw std::runtime_error("OBJ rotation event cue scale check failed");
         }
+
         // The engine's natives through the evaluator, on the world's objects (scr::Environment's
         // 32-bit words for the PC's pointers, T108)
         scr::Environment env(world);
@@ -764,6 +774,7 @@ int main(int argc, char** argv) {
         auto object = [](u32 value) { return std::vector<u32>{0x00190000, value, 0x080C0000}; };
         auto modifier = [](u32 value) { return std::vector<u32>{0x00140000, value, 0x080D0000}; };
         if (!world.load(0x95D00CCFu)) throw std::runtime_error("EFF sniper object did not load");
+
         // OBJ_MDFGet(type, index) on ultraobj's object, then MDF_Setv(param, index, vector) on
         // ultramdf's modifier: the shipped Snipe_Update's calls
         const auto effectHandle =
@@ -782,6 +793,7 @@ int main(int argc, char** argv) {
         if (!effectHandle || !*effectHandle || !effect || !setv(101, {7, 8, 9}) || effect->effect().vectors[1].x != 7 ||
             !setv(150, {4, 5, 6}) || effect->effect().basis[0].z != 6)
             throw std::runtime_error("EFF sniper world modifier command failed");
+
         // SCR_CallAINativeOperation: the object's class-69 method by name, with the raw stock
         std::array<u8, 0x8c> stock{};
         const u32 marker = 0x12345678u;
@@ -794,6 +806,7 @@ int main(int argc, char** argv) {
         if (callAI(0x60006592u, "Test_ActorPivotInBV") != 23 || callAI(0x60006592u, "MissingMethod") != -1 ||
             callAI(0x12345678u, "Test_ActorPivotInBV") != -1)
             throw std::runtime_error("SCR native world dispatch check failed");
+
         // MDF_ControlApplySet / RenderSet on a handle, and on ultramdf's packed reference to the
         // selected object's first AI modifier (0x66E140: type 69 << 17, ordinal 0, bit 0)
         const auto modifierHandle =
@@ -813,11 +826,13 @@ int main(int argc, char** argv) {
         packed.insert(packed.end(), packedModifier.begin(), packedModifier.end());
         if (!control(packed, 0x3A9AFFFF, true) || !obj::MDF_IsApply(aiModifier))
             throw std::runtime_error("SCR packed modifier reference check failed");
+
         // SCR_ObjRefResolve: a live object's serial to its SCR word
         const u32 serial = probeObject->zd_DebugSerialGet();
         const auto objectHandle = runOnWorld(env, {word(serial), {0x222E0000}}).value;
         if (!objectHandle || !*objectHandle || callAI(*objectHandle, "Test_ActorPivotInBV") != 23)
             throw std::runtime_error("SCR live object reference did not select its AI object");
+
         // OBJ_DuplicatePosSet, OBJ_PosGet, and OBJ_DestroyRequest on the frame's own object, which
         // returns status 3 (0x6CDDC0)
         const auto duplicate = runOnWorld(env, {object(0x60006592u), vectorWords(1, 2, 3), {0x1C23FFFF}}).value;
@@ -826,6 +841,7 @@ int main(int argc, char** argv) {
         if (!duplicate || !*duplicate || copyPosition.vector != std::array<f32, 3>{1, 2, 3} ||
             runOnWorld(env, {object(*duplicate), {0x19D2FFFF}}, *duplicate).result.status != scr::EvalResult::Aborted)
             throw std::runtime_error("SCR object duplication and destruction failed");
+
         // 0x6F7630 reads the variables of the SCR modifier ultramdf selected, then the selection
         // returns to the running one's (+0x24014): two of the Front Gates' instance on the sniper
         // object, the first running
@@ -862,6 +878,7 @@ int main(int argc, char** argv) {
         if (callAI(*objectHandle, "Test_ActorPivotInBV") != -1 ||
             runOnWorld(env, {word(serial), {0x222E0000}}).value != std::optional<u32>(0))
             throw std::runtime_error("SCR destroyed object reference remained valid");
+
         // Front Gates' shipped init (0x5F10C6B6) takes CloudSkyFoggy's visual
         // modifier and calls MATANIM_CreateInstanceAnim(sub 0). Exercise the
         // same asset and host handle rather than a fabricated animation.
@@ -888,6 +905,7 @@ int main(int argc, char** argv) {
             drawn.matAnims[0].layers[0].sky->layers[0].color[0] != 0.2f ||
             drawn.matAnims[0].layers[0].sky->layers[0].color[3] != 0.5f)
             throw std::runtime_error("Front Gates SCR animated sky colour was not drawn");
+
         // Run the shipped text-library procedure through the same interpreter. Its
         // UTF-16 pointer passes through popproc to a local, then into STR_InsText_W;
         // the returned 140-byte stock crosses returnpp back to the caller.
@@ -943,6 +961,7 @@ int main(int argc, char** argv) {
             textLayout.glyphs[0].textureKey != fonts[0]->textureKey || textLayout.glyphs[1].x <= textLayout.glyphs[0].x)
             throw std::runtime_error("shipped FOD glyph layout did not place HI!");
         str::system().erase(i32(textIndex));
+
         // This isolated fixture started with a Safe House object. The Front Gates
         // script's ao_thunder references are placed objects in that area's world,
         // so load their shipped object files before exercising its init track.
@@ -1053,6 +1072,7 @@ int main(int argc, char** argv) {
                                     boundKey("c_lighting_curve") != 0x06D10275u ||
                                     boundKey("c_door_rotate") != 0x5F10C1F9u)
                                     throw std::runtime_error("Front Gates SCR instance globals not bound");
+
                                 // A probe of the AI method: the procedure's stock, name and object
                                 struct Probe {
                                     bool seen = false;
@@ -1097,6 +1117,7 @@ int main(int argc, char** argv) {
                                     throw std::runtime_error("shipped LD_Test_ActorPivotInBV call failed: " +
                                                              result.reason);
                                 scr::RuleStates rules(program);
+
                                 // The zone test's method answering "inside" for the shipped zone
                                 scr::Registry zone = scr::natives();
                                 zone.add(0x1C050000, [](scr::Evaluator& e) {
@@ -1131,6 +1152,7 @@ int main(int argc, char** argv) {
                                 rules.reset();
                                 if (flagsFor(start) != 0 || flagsFor(sun) != 2)
                                     throw std::runtime_error("SCR rule-state reset failed");
+
                                 // Run the two shipped rules through the frame scheduler, with
                                 // the real rule bytecode and linked library method. The other
                                 // Front Gates rules and its init track need the world.

@@ -28,6 +28,7 @@ public:
     // custom bit 4, and with m_DeadIfShooting the paf listener ProjectileIsPaffed_CB on its own
     // rank-0 modifier (0x100106E0)
     void zd_Reset() override;
+
     // vt+0x14 (0x1004A7D0): the touched object forgotten (+0x344); the impact effect (+0x104) =
     // m_Effect (0x1002F9A0); its MOTION entity (+0x334, +0x340); the interest manager (+0x33C);
     // +0x2F8 = 0; a duplicate: m_IdleFx_Template copied at its position + m_IdleFx_offset (+0x2F0),
@@ -38,10 +39,13 @@ protected:
     // vt+0x74 (0x1004B1F0): event 6 at once (the flight); (the statistics of weapon types 0x51,
     // 0x52 and 0x55)
     void launchEnter() override;
+
     // vt+0x6C (0x1004A1B0)
     void flightEnter() override;
+
     // vt+0x70 (0x100498B0)
     void flightUpdate(f32 dt) override;
+
     // vt+0x64 (0x10049E70)
     void impactEnter() override;
 

@@ -61,6 +61,7 @@ bool ShapeConvex::castRay(const QueryRecord& q, ShapeHits& hits) const {
         h.subIndex = c.enterFace;
         hits.push_back(h);
     }
+
     // (the exit, with the flags' 0x2: 0x8F6D4E)
     return !hits.empty();
 }

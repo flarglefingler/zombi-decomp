@@ -319,6 +319,7 @@ void APP_CCTV::screenRefresh() {
     clips_[Various].visibleSet(true);
     clips_[Weapon].visibleSet(true);
     clips_[Letters].visibleSet(lettersUnlocked_);
+
     // 0x10227FC0: each picto's frame, 1 lit for its filter else 2 (+0x294 all -1, +0x298 ammunition 1,
     // +0x29C Letters of Dee 4, +0x2A0 supplies 2, +0x2A4 guns 0)
     for (const auto& [clip, id] : {std::pair{All, -1}, {Weapon, 0}, {Ammo, 1}, {Various, 2}, {Letters, 4}})
@@ -342,6 +343,7 @@ void APP_CCTV::popupSet(i32 row) {
     audio_.playItem(row < 0 ? 13 : 12, false, nullptr, 0, false, 0xFFFFFFFFu);
     if (row >= 0) {
         clips_[Popup].framePlaySet(2, true);
+
         // 0x10229040 resets the popup's four list positions before sending its contents.
         constexpr f32 kListY[] = {163.2f, 212, 260, 308};
         for (size_t i = 0; i < 4; ++i) clips_[PopupGuns + i].positionSet(235.4f, kListY[i]);
@@ -422,6 +424,7 @@ void APP_CCTV::zd_Update(f32 dt) {
         wardMove(-1);
     else if (pressed(Right))
         wardMove(1);
+
     // 0x10224550: W/S and A/D enter through the menu stick (0x110) on PC.
     const auto& ai = *g_AIFunctionTable;
     rowMoveTimer_ = ai.MTH_FloatBlend(rowMoveTimer_, 50.0f, dt * 3.0f);
@@ -452,6 +455,7 @@ void APP_CCTV::zd_Update(f32 dt) {
             return;
         }
     }
+
     // 0x10224550: C (0x11B) steps the filter to the one before, else V (0x11C) to the one after, clamped
     // (no wrap) to the summary at the start and to the supplies, or the Letters of Dee once unlocked
     // (+0x1C9), at the end; the filters run -1, 0, 1, 2, 4 (the pictos left to right: all, guns,

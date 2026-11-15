@@ -120,6 +120,7 @@ u32 edgeContact(Contact* out, u32 max, const Frame& fa, const Polytope& a, const
     Vec3 n{d2.z * d1.y - d2.y * d1.z, d2.x * d1.z - d2.z * d1.x, d2.y * d1.x - d2.x * d1.y};
     const f32 k = 1.0f / std::sqrt((n.y * n.y + n.x * n.x) + n.z * n.z);
     n = {k * n.x, k * n.y, k * n.z};
+
     // A's two faces' normals in the world, summed
     const Vec3 w0 = rotate3(fa, f0), w1 = rotate3(fa, f1);
     const Vec3 s{(w1.x + w0.x) * n.x, (w1.y + w0.y) * n.y, (w1.z + w0.z) * n.z};
@@ -146,6 +147,7 @@ u32 faceContacts(Contact* out, u32 max, const Frame& fa, const Polytope& a, cons
     const Vec3 nw = rotate3(fa, m);
     const f32 dw = ((fa.t.y * nw.y + fa.t.x * nw.x) + fa.t.z * nw.z) + face.offset;
     const u32 inc = incidentFace(fb, b, nw);
+
     // 0x893A20: the incident face's points in the world
     ClipPoint poly[kClipMax];
     u32 n = 0;
@@ -160,10 +162,12 @@ u32 faceContacts(Contact* out, u32 max, const Frame& fa, const Polytope& a, cons
             o.w = ((((k & 0x3F) | (((swapped ? 4u : 0u) + 2u) << 6)) << 12 | (inc & 0xFFF)) << 12) | (ref & 0xFFF);
         }
     }
+
     // 0x8934F0: the side planes of A's face
     ClipPlane planes[kClipMax];
     const u32 planeCount = polytopeSidePlanes(planes, fa, a, ref);
     n = clipPolygon(poly, n, planes, planeCount);
+
     // 0x90FC70 against the reference plane
     f32 sep[kClipMax];
     const u32 kept = filterClipped(sep, poly, n, {nw, dw}, reduce);

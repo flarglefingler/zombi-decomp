@@ -13,6 +13,7 @@ class Entity;
 struct zd_EntityHandle {
     zd_OBJRef* ref = nullptr;
     Entity* entity = nullptr;
+
     // 0x102A6CC0 (single player, no network replica): the entity when its object reference
     // resolves (SCR_ObjRefResolve), else null
     Entity* get() const;

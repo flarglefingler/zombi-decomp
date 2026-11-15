@@ -21,6 +21,7 @@ CcdConstraint::CcdConstraint(Body& body, Body& hit, Vec3 point, Vec3 n, f32 sepa
         pointA = p;
         pointB = away;
     }
+
     // Into the bodies' frames (0x918B62): each row of the rotation dotted with the point less the
     // translation, (y + x) + z
     auto local = [](const Body& b, V4 world) {

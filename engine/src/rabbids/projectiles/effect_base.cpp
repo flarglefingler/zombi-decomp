@@ -70,6 +70,7 @@ void Effect_Base::applyBase(core::Vec3 offset, const zd_WeaponPafRecord& record,
     if (projectile) projectile_ = ai.OBJ_ObjRefGet(projectile);
     ai.OBJ_ControlApplySet(object, 1);
     ai.OBJ_ControlRenderSet(object, 1);
+
     // m_ListStimulus_Effect: each emitted at its position (0x10295490: not following, no emitter)
     if (InterestManager* im = InterestManager::instance())
         for (const Stimulus& s : stimuli_)

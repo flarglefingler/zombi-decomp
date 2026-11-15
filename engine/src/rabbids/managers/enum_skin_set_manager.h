@@ -26,6 +26,7 @@ public:
     };
 
     explicit EnumSkinSetManager(const reflx::View& values);
+
     // vt+0x14 (0x102C8040): the characters manager's +0xE4
     void zd_Init() override;
 

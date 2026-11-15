@@ -90,6 +90,7 @@ id<MTLTexture> Renderer::Impl::texture(u32 texKey, k3d::Assets& assets) {
     auto it = textures.find(texKey);
     if (it == textures.end()) {
         id<MTLTexture> tex = nil;
+
         // D3DSAMP_SRGBTEXTURE comes from the GPU texture's flags & ((device+0x256C & 0x80 | 0x40) << 22)
         // (0x5A9630). 0x54E170 gives .tex flag 0x2 (lightmaps and RNM maps only) GPU flag 0x10000000
         // and .tex flag 0x100000 (colour maps) 0x20000000. Device flag 0x80 (the gamma-correct
@@ -114,6 +115,7 @@ id<MTLTexture> Renderer::Impl::texture(u32 texKey, k3d::Assets& assets) {
                 }
             } else if (!t->data.levels.empty()) {
                 const bool srgb = (t->desc.flags & 0x2) || (srgbAllGammaTextures && (t->desc.flags & 0x100000));
+
                 // The pixels go to the GPU and the CPU's copy is let go: nothing reads them again but another
                 // upload of this texture (rawTexture), which reads the file again (Assets::texturePixels)
                 if (auto full = assets.texturePixels(texKey)) tex = uploadTexture(full->data, srgb);
@@ -281,6 +283,7 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
             gm.rimParams[2] = b->rim[2];
             gm.rimParams[3] = b->specCubeIntensity();
             gm.features[2] = (b->classFlags & k3d::BasicRabbidsFlags::kRim) ? 1 : 0;
+
             // key builder 0x4FFDC0: USE_INSTANCECOLOR2 wins over USE_INSTANCECOLOR
             if (b->classFlags & k3d::BasicRabbidsFlags::kInstanceColor2) {
                 gm.features2[0] = 4;
@@ -290,6 +293,7 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
             if (u32 key = b->normalMapKey()) {  // the G-buffer drops it with ZD_PC_NORMALS (drawItem)
                 if (auto t = assets.texture(key)) {
                     gm.normalMap = texture(key, assets);
+
                     // USE_NORMALMAP_BC5 when the map is BC5 (key builder 0x4FFDC0)
                     if (gm.normalMap) gm.features[3] = t->data.format == k3d::PixelFormat::BC5 ? 2 : 1;
                 }
@@ -364,6 +368,7 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
                 gm.diffuseSampler = textureSampler(layer.textureSlots[0], assets);
             }
         }
+
         // The layer's spot shadow mask (the class's +0x34, read by 0x4D3DE0): an alpha-tested
         // layer's diffuse (0x4FF6A0, 0x500D50), which the shadow pass tests with USE_MASK
         if (layer.isClass("BasicRabbids") || layer.isClass("SplashRabbids")) {
@@ -459,9 +464,11 @@ void Renderer::Impl::setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d:
         if (p.animLines != 1.0f) f |= Sfx::kAnimatedLines;
     }
     if (flags & F::kParticleTime) f |= Sfx::kParticleTime;
+
     // USE_UV_TRANSFORM: the draw's UV block has a mapper with modifiers (or planar), 0x5A5190
     if (p.uv[0].transforms() || (m.refraction && (p.uv[1].transforms() || (l.textureSlots[4] && p.uv[2].transforms()))))
         f |= Sfx::kUvTransform;
+
     // USE_PLANAR1 / USE_PLANAR2 (0x5A49D0 from 0x5A57C0's per-mapper flags): mapper 0, and
     // mapper 1 (the refraction layers; mapper 2 has no define and follows mapper 1's). The
     // identity and world gizmos are projected (UvMapper::planarProjected; the world one per
@@ -508,6 +515,7 @@ void Renderer::Impl::setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d:
     if (flags & F::kParticleTime) {
         for (int k = 0; k < 4; k++) curveTable(m.curves[k].get(), p.curves[k].value, &m.curveTables[3 * k]);
     }
+
     // PS_MatConst
     m.params[0][0] = p.specIntensity * (blend != 0 ? 4.0f : 1.0f);
     m.params[0][1] = p.specPower * (blend == 0 ? 0.01f : 1.0f);
@@ -586,6 +594,7 @@ void Renderer::Impl::setupRefraction(GpuMaterial& gm, const k3d::MaterialLayer& 
     r->speed = f.animSpeed;
     r->uv[0] = f.uv[0];
     r->uv[1] = f.uv[1];
+
     // refraction_3DPass.metal takes the mesh UVs: the PC cache has no variant with USE_PLANAR1/2,
     // and no shipped Refraction mapper is planar with a gizmo the engine projects (refract.mta's
     // has gizmo 2), so uvMatrix must not return a planar mapper's position rows here.

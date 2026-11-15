@@ -21,6 +21,7 @@ struct PlaceObject {
     std::optional<u16> ratio;
     std::optional<std::string> name;
     std::optional<u16> clipDepth;
+
     // PlaceObject3
     std::string className;
     std::optional<u8> blendMode;  // 0/1 normal, 2 layer, 3 multiply, ...

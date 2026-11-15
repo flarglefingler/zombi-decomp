@@ -40,10 +40,12 @@ private:
 
 // The script object of a display object, or its parent's for one without (a shape)
 Value objectOf(Runtime& rt, DisplayObject* display);
+
 // _level0.a.b (TargetPath, String(clip)) and /a/b (_target)
 std::string displayPath(const DisplayObject& d);
 std::string slashPath(const DisplayObject& d);
 DisplayObject* rootOf(DisplayObject* d);
+
 // A child of a clip by instance name (SWF 7+: case-sensitive), the lowest depth first
 DisplayObject* childNamed(DisplayObject* container, const std::string& name);
 

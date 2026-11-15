@@ -44,6 +44,7 @@ void zd_VisScrRegister(scr::Registry& r) {
         const u32 handle = e.takeModifier();
         obj::Modifier* selected = env->modifier(handle);
         if (handle && !selected) return scr::NativeResult::stop("SCR visual material is unresolved");
+
         // the .mat's pointer on PC: a token here, for STR_MaterialSet (T108)
         e.pushWord(selected && VIS_MaterialGet(selected->handle()) ? env->materialToken(handle) : 0);
         return scr::NativeResult{};
@@ -55,6 +56,7 @@ void zd_VisScrRegister(scr::Registry& r) {
         const u32 handle = e.takeModifier();
         obj::Modifier* selected = env->modifier(handle);
         if (handle && !selected) return scr::NativeResult::stop("SCR visual modifier is unresolved");
+
         // a null modifier passes; 0x7DB1E0 forwards to the instance colour's setter
         VIS_InstanceColorSet(selected ? selected->handle() : nullptr, rgba);
         return scr::NativeResult{};

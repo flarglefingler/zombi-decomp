@@ -52,6 +52,7 @@ void cameraOrderApply(const res::Resource& file, const EventTrackRef& track, siz
     if (cueIndex + 1 >= track.cues.size() || track.cues[cueIndex].flags & 2) return;
     auto current = eventCameraValue(file, track.cues[cueIndex]);
     if (!current || current->flags != 0) return;
+
     // It moves toward the next order (cue zero after the last active one) unless this cue
     // holds (0x10: a cut) or that one is off (eventCameraNextKey). The shipped lists end in a
     // type-zero terminal order at their last key's frame, so the wrap takes no time there.
@@ -68,6 +69,7 @@ void cameraOrderApply(const res::Resource& file, const EventTrackRef& track, siz
             } else {
                 current->position = current->position * (1.0f - t) + next->position * t;
             }
+
             // 0x6FE7E0/0x6FE890: the stored channel type, not the track
             // type, chooses linear, held or cubic interpolation.
             auto channel = [t](u32 kind, f32 a, f32 b, f32 p0, f32 p1) {
@@ -87,8 +89,10 @@ void cameraOrderApply(const res::Resource& file, const EventTrackRef& track, siz
                 channel(current->focalType, current->focal, next->focal, current->focalParam0, current->focalParam1);
         }
     }
+
     // 0x844ED0's base is identity for the shipped zero-flag orders.
     core::Mat4 m = cameraEuler(current->rotationDegrees, current->position);
+
     // A camera in a hierarchy (the object's +0xC) takes the order as its local position and
     // rotation (0x62F7F0, 0x62F650), in its father's space: the shelters' sleep cameras
     // (CineCam_BuckFG_Sleep, …) hang from their CineWP_LinkCam at the bed, and their CINA
@@ -109,6 +113,7 @@ void CameraOrderTrack::apply(EventModifier& event, size_t track, size_t cue, f32
     if (core::debugTraces().eve && fraction < 0.02f)
         LOG_INFO("EVE camera %08X track %zu cue %zu target %08X", event.component().trackListKey, track, cue,
                  target ? target->key() : 0);
+
     // The camera handler is selected by the track's type-one byte.
     // 0x200 is the independent looping flag: CineEVT_CAM01($9CD)
     // carries 0x300 and must still apply its camera keys.

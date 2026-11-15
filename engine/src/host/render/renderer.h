@@ -43,6 +43,7 @@ struct Camera {
     f32 yaw = 0;    // radians, around +Z; 0 looks along +X
     f32 pitch = 0;  // radians, positive looks up
     f32 fovY = 1.05f;
+
     // An explicit orientation instead of yaw and pitch (the faces of an environment light's
     // capture): the camera looks along `look` with `up` up. Unused while `up` is zero.
     core::Vec3 look, up;
@@ -72,6 +73,7 @@ struct DebugSettings {
     bool noParticles = false;    // ZD_NO_PARTICLES=1 skips the particle draws
     bool noRefraction = false;   // ZD_NO_REFRACTION=1 skips the refraction post effect
     bool noRemanence = false;    // ZD_NO_REMANENCE=1 skips the remanence post effect
+
     // ZD_NO_VIGNETTE_BLEND=1 draws the vignette with its new texture alone (before the cross-fade was mirrored)
     bool noVignetteBlend = false;
     bool lightCulling = true;    // ZD_NO_LIGHT_CULL=1 clears it: every light on every pixel
@@ -80,6 +82,7 @@ struct DebugSettings {
     bool occluders = true;       // ZD_NO_OCCLUDERS=1 clears it: the sectors' occluders hide nothing
     bool viewDistances = true;   // ZD_NO_VIEW_DISTANCE=1 clears it: the items' own view distances aren't applied
     bool logSectors = false;     // ZD_LOG_SECTORS: the camera's sectors and what it sees, when they change
+
     // ZD_LOG_FLARE_VOLUMES: a flare its oriented volume and the world box decide differently
     bool logFlareVolumes = false;
     std::string logItems;        // ZD_LOG_ITEMS: "1" every run-time item, or those whose object's name contains it
@@ -100,35 +103,44 @@ public:
 
     // Uploads the meshes, materials and textures the scene uses.
     void setScene(const k3d::Scene& scene, k3d::Assets& assets);
+
     // Fill the next scene's mesh, texture and material caches over loading frames, without
     // replacing the current draw lists. Returns true once all entries are ready.
     bool prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets, u64 generation);
+
     // The particle systems to draw (after setScene; the world must outlive the renderer's use).
     // Their quads are built from the world's current state every frame.
     void setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets);
+
     // Debugging: the switches read every frame (DebugSettings above)
     DebugSettings& debugSettings();
+
     // Debugging (DebugSettings::collision, ZD_SHOW_COLLISION=1, or 2 without the depth test): the
     // collision objects drawn over every frame, tinted by what the DYN makes of each face
     // (debug.mm); their meshes are built the first frame they're drawn. The world must outlive the
     // renderer's use.
     void setCollision(const cob::World* world);
+
     // Live rigid/keyframed MOTION shapes, read each col_show frame; same lifetime contract.
     void setDynamicCollision(const mot::World* world);
+
     // Debugging (DebugSettings::navMesh and navLayer, ZD_SHOW_NAVMESH=<layer>;
     // ZD_NAVMESH_DEPTH=0 draws through everything): the registered navmeshes of that layer drawn
     // over every frame, tinted by their triangles' flags, and `path` (a path's points) in red
     // (debug.mm); built the first frame they're drawn, and again when the layer changes. The
     // manager must outlive the renderer's use.
     void setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<core::Vec3>& path);
+
     // Debugging (ZD_PICK): every draw visible at the pixel (x, y) of the last frame rendered from
     // this camera at this size, logged (debug.mm). The caller makes sure that frame's GPU work is
     // done.
     void pick(const Camera& camera, u32 width, u32 height, u32 x, u32 y);
+
     // The FIRe players drawn over every frame from now on, in order, after the post chain
     // (render/metal/fire.mm; docs/formats/fire.md 2.4: the manager's, 0x62A6D0), or none. The
     // players must outlive the renderer's use. Without one the frame is unchanged.
     void setFire(std::vector<fire::Player*> players);
+
     // A further display entry the TV shows after view 0's (0x480830 renders the views' entries in
     // order, 0x63BD40: a CAM view without flag 0x80 nor 0x800 / 0x1000): its rectangle of the window
     // (CAM_ViewRectSet's x, y, width, height), the FIRe players whose screen is its index (0x628900)
@@ -146,29 +158,36 @@ public:
         u32 required = 0, excluded = 0;
         k3d::RenderParamsManager::View params;
     };
+
     // The displays drawn over every frame from now on, after view 0's HUD and 2D text, in order
     // (render/metal/fire.mm, str.mm), or none
     void setDisplays(std::vector<Display> displays);
+
     // The main view's masks from the next frame on (its CAM view's displays +0x16C / +0x170, which
     // its display entry takes, 0x614B80): the level's draws whose viewport bits (the .vii's, then
     // OBJ_SetViewportVisibility's) hold every bit of `required` and none of `excluded` (0x47D820).
     // Zero both (the default): every draw
     void setViewMasks(u32 required, u32 excluded);
+
     // 0x5A02B0/0x5A93D0: the PC's display gamma ramp, after the complete frame.
     void setDisplayGamma(f32 gamma);
+
     // The light items the run-time objects' light modifiers have registered (wor::Objects::lightItems,
     // after the objects' changes were flushed): from the next frame on, the view collects them
     // like the scene's lights, after them, with their multipliers and flags as they are (the
     // player's torch; docs/formats/lighting.md, Lights of run-time objects).
     void setLightItems(const std::vector<k3d::LightItem>& items);
+
     // The visual items the run-time objects' visual modifiers have registered (wor::Objects::visualItems,
     // after the objects' changes were flushed): from the next frame on, drawn like the scene's
     // instances, skinned with their palettes (the first-person body; docs/formats/visual.md,
     // Skinned meshes).
     void setVisualItems(const std::vector<k3d::VisualItem>& items);
+
     // Prepare the current run-time visuals' cached meshes, textures and materials before the first
     // presented play frame. The next encode still collects the draws from that frame's state.
     void prepareVisualItems();
+
     // The particle systems the run-time objects' PAR modifiers have registered (wor::Objects::
     // particleItems, after the frame's render update: the effects the gamecode duplicated): from
     // the next frame on, drawn like the scene's systems, after them. The systems must outlive the
@@ -176,38 +195,46 @@ public:
     void setRuntimeParticles(const std::vector<vfx::ParticleItem>& items);
     void setTrailItems(const std::vector<k3d::TrailItem>& items);
     void setEffectItems(const std::vector<const k3d::EffectModifier*>& items);
+
     // The world's GPU sprite packs (wor::Objects::spritePacks: the shape sprite generators' rain
     // splashes), drawn in the transparency list; a drawn pack's expired sprites are dropped as the
     // pack's draw does (render/metal/gpu_sprites.mm). It must outlive the renderer's use; null: none.
     void setSpritePacks(k3d::zd_SpritePackManager* packs);
     void setEventVideoFrames(const std::vector<eve::EventVideoFrame>& frames);
+
     // The EXE's type-2 BootSequence entry (0xBC1F10): LaunchScreen.tex over
     // black with its per-draw alpha, after the two full-screen logo videos.
     void setBootImage(u32 textureKey, f32 alpha);
+
     // The texture projectors (k3d::TextureProjectorManager::projectors: the impacts' marks and the
     // blood the gamecode projects): from the next frame on, painted into the G-buffer after the
     // CrackDirt decals (render/metal/texture_projection.mm; docs/gameplay/gore.md 6.3)
     void setTextureProjectors(const std::vector<k3d::TextureProjector>& projectors);
+
     // The level objects the engine's world runs (wor::Objects::placements: the doors), after the
     // objects' changes were flushed: from the next frame on, the scene's draws of each take its
     // matrix (their culling spheres, the SH of a dynamic object and a LOD set's box with it), its
     // sectors, and leave out its visuals that don't render. An unchanged object changes nothing;
     // a caster that moved redraws the spot shadow maps.
     void setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements);
+
     // The render parameters' view (k3d::RenderParamsManager::View, the session's after its frame): from
     // the next frame on, each parameter group shows its block, cross-fading from the one before
     // (docs/formats/postprocess.md, Timed cross-fades). Without it (no session) the world modifiers
     // applied at load are the sources, as the scene gives them.
     void setRenderParams(const k3d::RenderParamsManager::View& view);
+
     // The host's own drawing over the finished frame, after FIRe's (the status overlay's,
     // host/overlay): called at the end of every frame's encode, the offscreen ones' too, with its
     // command buffer (id<MTLCommandBuffer>), the output texture (id<MTLTexture>, kColorFormat) and
     // its size. Without one the frame is unchanged.
     using Overlay = std::function<void(void* commandBuffer, void* texture, u32 width, u32 height)>;
     void setOverlay(Overlay overlay);
+
     // A second drawing over the finished frame, after the first's (the developer features' text,
     // host/debugfeatures)
     void setDebugOverlay(Overlay overlay);
+
     // One frame of the engine clocks (the global time, the UV modifiers' clock, the SplashRabbids
     // material clocks). dt is clamped to 1/6 s like the game's TIME.
     void advance(f32 dt);
@@ -242,11 +269,14 @@ public:
     // present. `encode` receives the command buffer and the pass (the Viewer's render).
     // Returns the milliseconds that wait took, the CPU's idle time when the GPU is the limit.
     f64 submitOffscreenFrame(u32 width, u32 height, const std::function<void(void* commandBuffer, void* pass)>& encode);
+
     // Waits for every frame submitted so far
     void finishOffscreenFrames();
+
     // The offscreen frames' mean time on the GPU since the last reset, in ms (the command buffers' own timestamps)
     f64 offscreenGpuMs() const;
     void resetOffscreenGpu();
+
     // Counts what the encoders were given (draws, triangles, state changes, binds), from the
     // next frame on: swizzled onto Metal's encoder classes, so the renderer's code is untouched.
     struct DrawCounters {
@@ -255,14 +285,17 @@ public:
         u64 pipelineStates = 0, depthStencilStates = 0, textureBinds = 0, bufferBinds = 0, bytesBinds = 0,
             samplerBinds = 0;
         u64 bufferCreates = 0, bufferCreateBytes = 0, textureCreates = 0;  // new Metal buffers and textures
+
         // sets of what the encoder already had in that slot (a state cache would skip them)
         u64 pipelineRedundant = 0, depthStencilRedundant = 0, textureRedundant = 0, bufferRedundant = 0;
     };
     void enableDrawCounters();
+
     // ZD_PROFILE's averages start over (its table then covers the measured frames only)
     void resetGpuProfile();
     DrawCounters drawCounters() const;
     void resetDrawCounters();
+
     // What the GPU holds for the renderer: the device's total, the caches' counts and sizes, the
     // render targets one by one
     struct ResourceStats {

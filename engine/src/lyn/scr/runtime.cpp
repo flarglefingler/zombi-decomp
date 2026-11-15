@@ -118,6 +118,7 @@ TickResult Runtime::runTrack(size_t slot, f32 dt) {
     if (!track.key) return success();
     advanceWait(track.wait, dt);
     if (track.wait > 0) return success();
+
     // 0x638EC0 retries slot switches in the same frame (status 5). A corrupt script cannot
     // spin the host forever: report the loop rather than changing the output silently [I, T143].
     for (unsigned changes = 0; changes < 16 && track.key; ++changes) {
@@ -145,6 +146,7 @@ TickResult Runtime::runTrack(size_t slot, f32 dt) {
             track.resumeWord = 0;
             track.evaluator->clearExpressionStack();
         }
+
         // 0x638EC0 returns at status 3: the other tracks and the rules wait for the next frame.
         if (result.status == EvalResult::Aborted) return aborted();
         return success();
@@ -164,6 +166,7 @@ TickResult Runtime::gate(size_t index, std::span<const u32> code, const char* ph
     Evaluator& evaluator = *ruleEvaluators_[index];
     evaluator.clearExpressionStack();
     EvalResult result = evaluator.run(code);
+
     // 0x639690 pops a gate's value whatever its status. Every shipped gate is empty, so a
     // status-3 gate stops the modifier explicitly rather than reading an unknown value.
     if (result.status == EvalResult::Aborted) {
@@ -184,6 +187,7 @@ TickResult Runtime::gate(size_t index, std::span<const u32> code, const char* ph
 TickResult Runtime::runRules(f32 dt) {
     auto& states = rules_.entries();
     std::vector<size_t> candidates;
+
     // 0x639690 first tests each input and builds a head-inserted candidate chain.
     for (size_t i = 0; i < states.size(); ++i) {
         RuleStates::State& state = states[i];
@@ -220,6 +224,7 @@ TickResult Runtime::runRules(f32 dt) {
         if (!result.ok()) return result;
         if (output) states[*it].flags |= 1u;
     }
+
     // 0x639A40 places ungrouped active rules at the list head. Every rule in the
     // shipped 23 instance graphs has group 0xFFFF and every group list is empty.
     for (size_t n = states.size(); n > 0; --n) {
@@ -252,6 +257,7 @@ TickResult Runtime::runRules(f32 dt) {
             state.resumeWord = 0;
             evaluator.clearExpressionStack();
         }
+
         // 0x638EC0 returns at status 3, before the remaining rules and 0x6784A0.
         if (result.status == EvalResult::Aborted) return aborted();
     }

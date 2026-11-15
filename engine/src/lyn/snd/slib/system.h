@@ -56,19 +56,25 @@ struct Config {
     u32 variables = 0;                           // SND_SoundVariablesFile: Variables_SWITCH.sva
     u32 categories = 0;                          // SND_Category: Categories.sca
     u32 microConfig = 0;                         // SND_MicroConfig: _Mic_Config.mic
+
     // SND_EmulationThreshold (SLib +0x38): the exe's default without the key
     Millibel emulationThreshold = -9000;
+
     // SND_VirtualizationTime (SLib +0x34, hundredths in the file, 1 s without the key): how long a set stays below the
     // threshold before it is emulated (0x5C8CC0)
     f32 virtualizationTime = 1.0f;
+
     // SND_ProjectOptions (SLib +0x4C): bit 0 turns the emulation on, bit 0x80 the clustering (0x5C0990); the file has 1
     u32 projectOptions = 0;
+
     // SND_UrgentFadeOutFrames (SLib +0x3C): a set stolen by the playing limits fades out over 2^n updates (0x5C8500), 4
     // without the key, 0: it is cut. The file has 2
     u32 urgentFadeOutFrames = 4;
+
     // SND_PolyphonyThreshold[PC] (SLib +0x1820 object's +4): the channels of waves the platform voices can hold at once
     // (0x5D18B0); 96 without the key, the file has 90
     u32 polyphonyThreshold = 96;
+
     // SND_MaxStream[PC] (SLib +0x17F8, 0x5C2AE0): 8 without the key, the file has 10
     u32 maxStreams = 8;
     u32 memorySizeTotal = 0xA00000;              // SND_MemorySize[Total][PC] (0x5C2A90)
@@ -77,14 +83,17 @@ struct Config {
     f32 doppler = 1.0f;                          // SND_Doppler (hundredths; SLib +0x28, 0x5F44E0)
     f32 surround = 1.0f;                         // SND_Surround (hundredths; SLib +0x2C)
     f32 micAccMax = 10.0f;                       // SND_MicAccMax (hundredths; SLib +0x30, 0x5E0880)
+
     // SND_OcclusionInitFreq (the SNF manager's +0x1C, clamped to 50..20000 by 0x6DE7F0) and
     // SND_OcclusionInitUpdatePeriod (its +0x20, 20 without the key): the closed bind's cutoff, and how many calls a
     // source keeps the area it was found in
     u32 occlusionInitFreq = 800;
     u32 occlusionInitUpdatePeriod = 20;
     f32 filterResonanceFactor = 1.0f;  // SND_FilterResonanceFactor (hundredths), clamped to 0.7..10
+
     // SND_AutoSwitchCurveKey: the curve of the output speakers 2..5 (0x5C4E60)
     u32 autoSwitchCurveKey = 0;
+
     // SND_FadeInCurve[Pauselevel<l>] / SND_FadeOutCurve[Pauselevel<l>] (0x5D0C70: the config's +0xC..
     // +0x14 and +0x18..+0x20): the world pause's fades, SLib's +0x50[l] and +0x50[l + 3]
     u32 pauseFadeIn[3] = {};
@@ -111,6 +120,7 @@ struct PlayParams {
     core::Vec3 axes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};  // emitter rotation rows, for box falloff
     Millibel volume = 0;  // an extra volume (the instance's +0x24), e.g. SNF door weights
     Owner owner = 0;  // switch owner (+0x14C)
+
     // SLib's play flag 0x20 (0x5C3860): the start request (0x5D5560(1)) isn't run by the play
     // (0x5D5500) but by the next update's (0x5C24E0), once the instance's start delay is over
     // (startDelaySet). The music's instances (snd/snl/modifier.h, the SNL's flags 0x22)
@@ -134,6 +144,7 @@ public:
     SceneMix::Group::AuxSend zd_ReverbSend(u32 group) const { return reverbBus_.groupSend(sceneMix_, group); }
     const Config& config() const { return config_; }
     const MicroConfig& microConfig() const { return microConfig_; }  // _Mic_Config.mic
+
     // slib::ai vt+0x154 (0xC32380): whether a signal is raised on the tracks of the mask (signal_tracks.h)
     bool signalTest(u32 trackMask, u32 id) const { return signals_.test(trackMask, id); }
     const SwitchVariables& switchVariables() const { return variables_; }
@@ -149,8 +160,10 @@ public:
     // Starts a set, multi-player, scene-mix snapshot or wave (`type` is its SLib type). 0 if
     // nothing can play (a missing key, an empty slot, a switch value without a child).
     InstanceId play(u32 key, u32 type, const PlayParams& params = {});
+
     // A bank item by index (slib::ai +0xEC then +0x64). Empty items play nothing.
     InstanceId playBankItem(u32 bankKey, u32 item, const PlayParams& params = {});
+
     // SND_Play(kit, item, owner, flags) (0x811E80 -> 0x812720): item `item` of the kit's bank
     // `bankIndex` (snk::Interface +0x10; SND_Play uses 0). params.owner is the switch owner
     // the kit's switch values were set with; the position is the kit's object's.
@@ -164,43 +177,53 @@ public:
     InstanceId playHole(f32 duration, bool loop, const PlayParams& params = {});
 
     void stop(InstanceId id);  // with the set's fade-out insert when it has one
+
     // SLib vt+8 (0x5C1C20: the instance's callback dropped, its vt+0x64, 0x5C72B0 for a set): the
     // instance destroyed at once, without its fade-out (its voices cut with the mixer's ramp, its
     // snapshots ended)
     void destroy(InstanceId id);
+
     // 0x5D5820: the instance's start delay (+0xD0 = the clock + seconds); a deferred instance
     // (PlayParams::deferred) starts at the first update its delay is over at (0x5C24E0). Within
     // 1e-7 of 0 it's dropped: the start goes ahead at the next update. A started instance isn't
     // started again. [I] SLib's clock is the wall clock (0x462670, QueryPerformanceCounter); the
     // updates' dt counts it down here (docs/deviations.md T176)
     void startDelaySet(InstanceId id, f32 seconds);
+
     // The instance's +0x24 for this update: SLib's commit (0x5D5390, each update) adds it to the
     // volume and clears it, so a caller adds it every frame (the music's fades, SNL::UpdateVolume)
     void volumeAdd(InstanceId id, Millibel volume);
+
     // +0x128: the volume the last update committed (0x5D5390: +0x1C + +0x24) for its first set: the
     // set's volume with its random part, the user inserts' and the callers' additions (volumeAdd,
     // PlayParams::volume); 0 for none
     Millibel committedVolume(InstanceId id) const;
+
     // SLib +0x1834: the time between its last two updates (0x5C1EC0), which the music's fades
     // advance by. [I] SLib's is the wall clock's (QueryPerformanceCounter, 1/60 s on the first
     // update); here the last update's dt (docs/deviations.md T176)
     f32 frameTime() const { return dt_; }
+
     // SLib +0x1834: the wall-clock time between its last two updates (0x5C1EC0), which the music's fades advance by
     // (0x777FC0, 0x778xxx) and an instance's start delay counts down by (0x5D5820 against 0x462670)
     f32 wallTime() const { return wallDt_; }
+
     // The world's pause (WOR_PauseApply's 0x601720 / 0x6021F0 -> DAT_00D9CCAC vt+0x2C, 0xC31AA0): code
     // 0 / 2 pauses SLib's level 0 / 1 (0x5C4070: the instances fade out over the level's fade-out
     // curve, then are held, 0x5C4440; those started meanwhile start held, 0x5C3860), 1 / 3 resumes it
     // (0x5C4230: released, fading in over the fade-in curve). An instance whose resource's flags have
     // 0x8 (level 0) or 0x10 (level 1) isn't paused (0x5D6050, 0x5D63E0): the menus' cues
     void worldPause(u32 code);
+
     // The world's reinit (0x601880 -> 0x5C0D60): the levels' pauses dropped, the held instances
     // released (0x5C3E60), then every instance destroyed (0x5C32E0)
     void worldReinit();
+
     // SND_InstancePause / Resume (0x5D5470 / 0x5D5930 with flag 0x800): the instance's voices paused
     // and resumed. [I] What else the flag holds (its sequences' delays) isn't traced: they run on
     void pause(InstanceId id);
     void resume(InstanceId id);
+
     // The object system's events (0xC31AA0 cases 0xE .. 0x12; the engine sends them from its object passes, 0x630A10,
     // 0x6311A0, 0x6CDCF0): a set whose flags (+0xA) ask for it is stopped or held, resumed, when the object its instance
     // follows (`trackObject`: the instance's vt+0x2C) goes away or stops applying
@@ -213,15 +236,18 @@ public:
         SectorActive = 0x12,  // ... and active again: 0x1000 resumes
     };
     void trackObject(InstanceId id, const void* object);
+
     // slib::ai's InstanceOwnerSet and every kit's start (vt+0x2C, 0x5D01C0; the exe joins only an instance already started,
     // T331): the instance's propagation probe follows the
     // keyed probe of (object, bone) when `position`, the one probe all the sounds that follow that object share, kept
     // `keyedGrace` seconds after the last of them goes (system_keyed_probes.cpp). A bone other than 0xFF [I] keeps the
     // instance's own probe. `ref` is the object's handle (GameObject::ref), which gives the probe its position.
     void followObject(InstanceId id, const void* object, zd_OBJRef* ref, u32 bone, bool position);
+
     // 0x5CD8E0: where an object's bone is (0xFF: the object itself), false and `out` left as it was when it has no such
     // bone. The place an instance that follows an object with a bone is put at each update (SlibAi::update)
     bool objectPoint(zd_OBJRef* ref, u32 bone, core::Vec3& out) const;
+
     // slib::ai vt+0x150 (0x5CD200): the keyed probe of (object, bone) made ahead, held by no sound (on the grace list)
     void keyedWarm(const void* object, u32 bone, zd_OBJRef* ref);
     size_t keyedProbeCount() const { return keyed_.size(); }  // tools
@@ -229,52 +255,64 @@ public:
     const Propagation::Config& propagationConfig() const { return propagation_.config(); }  // tools
     size_t keyedGraceCount() const;
     bool probeFollowsKeyed(InstanceId id) const;  // tools: one of the instance's sets follows a keyed probe
+
     // tools: SND_InstanceStop (or an object event) has been asked of the instance
     bool stopRequested(InstanceId id) const;
     u32 instancePauseFlags(InstanceId id) const;  // tools: the pause flags (+0x18) of the instance's sets, 0 for none
     void objectEvent(ObjectEvent code, const void* object);
+
     // slib::ai vt+0x34 (0xC323A0): a resource's duration in seconds, its wave's frames over its rate
     // (the resource's vt+0x14: a wave itself; a set in play mode 7 its language slot, English assumed
     // to be 0 as play's, else its first file that has a wave, 0x5E4E80); 0 without one
     f32 duration(u32 key, u32 type);
     bool playing(InstanceId id) const;  // SND_InstanceIsPlaying: the instance is still alive
     bool pending(InstanceId id) const;  // a deferred play whose start (its update, its delay) has not come yet (tools)
+
     // The instance's playback clock in seconds (slib::ai vt+0x78 and vt+0x7C, 0xC32E10 / 0xC32F30): how far its wave has
     // been played by the mixer, which advances as the audio is pulled (the platform voice's samples played), not by the
     // game's time. None for an instance that has no clock (a scene mix, a multi-player) or that is gone. The event
     // tracks of type 10 follow it (eve/tracks/sound.h, SA-020)
     std::optional<f32> playPosition(InstanceId id) const;
+
     // Whether anything pulls the mixer (render): false when the host found no audio device, so no instance has a clock to
     // follow (the exe makes no voices without its XAudio2 engine)
     void setOutputPresent(bool present) { outputPresent_ = present; }
+
     // Whether any set instance on a scene-mix group, or on a group below it, was updated in the last update
     // (the exe's per-group counts, committed at +0x2F14 by 0x5DF210 and read by the sound kits' mix-state
     // modes, 0x6E1770 / 0x6E19C0): false for a group past 63
     bool groupActive(u32 group) const { return group < kGroupStates && groupState_[group] != 0; }
+
     // The sound kits' custom play limit (limit kind 2, 0x6E1690): the emitter's play count plus what the same
     // kit file registered before, in a map for the whole run (DAT_00DAD330, released with the engine,
     // 0x605A50), registered again; true while the kit's play limit is not below that total
     bool customLimitHolds(u32 kitKey, u16 playCount, u16 playLimit);
+
     // Tools: a positioned instance's position (its localizer's), none for an unpositioned one
     std::optional<core::Vec3> positionOf(InstanceId id) const;
+
     // The live instances that play the resource `key` (SLib's instance +8, its id +4: slib::ai vt+0x14
     // walks its four lists for them)
     std::vector<InstanceId> instances(u32 key) const;
     Owner owner(InstanceId id) const;  // whose switch values it reads (+0x14C), 0 for none (tools)
+
     // The instance's vt+0x1C (slib::ai's InstancePosSet 0xC32C10, the kits' localizers 0x6E10C0 / 0x6E0D70 / 0x6E0240,
     // the music's 0x5D58A0): its position is set, which ends the instance's following of an object (0x5C8370 lets go of
     // the keyed probe it shares, 0x5D01C0(.., 0, 0), and 0x5D58A0 clears the position object +0x9C): the instance's own
     // probe is at the position from then on
     void setPosition(InstanceId id, core::Vec3 position);
+
     // The position an instance that follows an object has because it follows it (the instance's +0x9C, read by
     // 0x5D6220 whenever the sound is placed): moved with the object, still following it
     void followPosition(InstanceId id, core::Vec3 position);
     void setVolume(InstanceId id, Millibel volume);
     void setListener(const Listener& listener) { listener_ = listener; }
     const Listener& listener() const { return listener_; }
+
     // SNF's 0x6DE130 callback, installed by the active sound world. A zero cutoff means that
     // no field occlusion applies to the source. Only filter inserts with bit 31 ask for it.
     void setOcclusionEvaluator(std::function<u32(core::Vec3)> callback) { occlusion_ = std::move(callback); }
+
     // SLib's propagation object uses the registered physics and navigation interfaces; each
     // positioned instance owns its cutoff probe (0x5CFBA0 / 0x5CF1F0).
     void setPropagationInterfaces(physics::Interface* physics, navigation::Interface* navigation) {
@@ -295,11 +333,13 @@ public:
     bool setParam(InstanceId id, u32 paramId, f32 value);
     void setInstanceParam(InstanceId id, u32 index, f32 value);  // index 0..15
     f32 instanceParam(InstanceId id, u32 index) const;  // tools: 0 for none
+
     // SND_InstanceInsertActivate (1515; slib::ai +0x84 -> set instance +0x44 0x5C6E50 ->
     // 0x5CB690): the user insert of type 8 + index goes live (from off, moving or held), or
     // off with its stop bits (0x40000 holds curve(minX), 0x80000 parks it). User inserts
     // without the live-on-start flag (143 shipped, flags 0x80xxxx) wait for this.
     void activateInsert(InstanceId id, u32 index, bool on);
+
     // Global game parameters 0..31 (the table at 0xD9C7E0 = 0xD9C794 + source * 4).
     void setGameParam(u32 index, f32 value) {
         if (index < 32) gameParams_[index] = value;
@@ -314,6 +354,7 @@ public:
     // A negative `wallDt` is `dt`: the headless runs and the offline renders have no wall clock, so their SLib clock is
     // the engine's (docs/deviations.md T176). The windowed game passes the real time of the frame.
     void update(f32 dt, f32 wallDt = -1.0f);
+
     // Audio thread (or the offline renderer): interleaved stereo float at outputRate().
     void render(f32* out, u32 frames);
     u32 outputRate() const { return mixer_.outputRate(); }
@@ -321,17 +362,20 @@ public:
     // A bus's level: its group's level plus what active snapshots add, summed up to MASTER.
     Millibel busLevel(u32 group) const;
     Millibel busOffset(u32 group) const;  // what snapshots add to that group this frame
+
     // The level a set's voice takes from its bus (0x5E0190): the bus's, with the registered snapshot's levels
     // left out for the sets it excludes, then the set's per-file levels
     Millibel setBusLevel(u32 group, u32 setKey) const;
 
     size_t instanceCount() const { return instances_.size(); }
+
     // Tools: the live instances held by the world's pause (a level's flag in their pause flags)
     size_t heldCount() const;
     size_t voiceCount() const { return mixer_.voiceCount(); }
     size_t streamCount() const { return streamer_.activeStreams(); }
     std::string describe(InstanceId id) const;  // "Amb_SafeHouse_Room_Hall.set -312 mB" for logs
     std::vector<InstanceId> liveInstances() const;  // tools: the instances alive, oldest first
+
     // What an instance plays, for tools: one entry per voice (and per snapshot, wave 0).
     struct VoiceInfo {
         u32 setKey = 0;  // the set (or wave, or scene mix)
@@ -346,12 +390,14 @@ public:
         f32 left = 0, right = 0;  // the first channel's gain to each speaker
         f32 wetSend = 0, echoSend = 0;  // the aux sends (linear gain of the set's and its bus's send)
         f32 weight = 0;  // snapshot: its weight (1 while on)
+
         // The propagation probe (tools): its cutoff (+0x1D0, 0 until the first cycle's result), the mute the filter
         // insert holds (+0xC), whether the probe is the keyed probe of an object, and the last ray's ends and result
         bool probed = false, keyed = false, blocked = false;
         u32 probeCutoff = 0, probeState = 0;
         Millibel probeMute = 0;
         core::Vec3 probeListener, probeSource;
+
         // The bus's low-pass insert (a snapshot's group insert type 1): the cutoff before it, its frequency, its weight
         u32 preBusLowpass = 20000, busInsertHz = 0;
         f32 busInsertWeight = 0;
@@ -386,8 +432,10 @@ private:
     Cursor& cursor(const SoundSet& set, u32 key);
     void startInstance(Instance& inst);  // 0x5D5500's start: the sets started, a hole playing
     void registerPropagation(const Instance& inst, SetPlay& sp);  // 0x5F5250 event 0 -> 0x5CFBA0
+
     // The set's insert type 27 (system_micro.cpp, 0x5F6450): the instance's level on the micro and its angle cutoff
     bool microAngle(const SoundSet& set, core::Vec3 source, Millibel& level, u32& cutoff) const;
+
     // The keyed probes (system_keyed_probes.cpp: 0x5CFC50 find or make, 0x5D06E0 let go, 0x5CEE90 free) and the propagation
     // update over the lists (system_propagation.cpp, 0x5CD310)
     struct KeyedProbe {
@@ -397,6 +445,7 @@ private:
         Propagation::Probe probe;
         i32 refs = 0;  // +0x1FC: the sets that follow it
     };
+
     // The grace list (+0x120): a keyed probe nobody follows goes when its time runs out
     struct GraceEntry {
         const void* object = nullptr;
@@ -412,6 +461,7 @@ private:
     KeyedProbe& keyedMake(const void* object, u32 bone, zd_OBJRef* ref, i32 refs);
     void keyedRelease(const void* object, u32 bone);
     void keyedFree(const void* object, u32 bone);  // 0x5CEE90
+
     // 0x5D01C0: the set's probe follows the keyed probe of (object, bone), none: runs its own again
     void keyedFollow(SetPlay& sp, const void* object, u32 bone, zd_OBJRef* ref);
     void keyedDestroyObject(const void* object);  // 0x5D00C0
@@ -420,20 +470,26 @@ private:
     void probeSources();  // 0x5D0790
     void probeFollowers();  // 0x5CDCA0
     void probeListRemove(Propagation::Probe* probe, std::vector<Propagation::Probe*>& list);
+
     // 0x5CFE20: a probe off the list of those that step, its followers freed
     void probeStepsOff(Propagation::Probe* probe);
+
     // The position a set instance has (+0x3C, 0x5D5CE0): its probe's perceived point once it has one, else the instance's
     core::Vec3 soundPosition(const Instance& inst, const SetPlay& sp) const;
     bool admitSet(Instance& inst, SetPlay& sp);  // 0x5C9030: per-set and category limits
+
     // 0x5C8500: the set stolen by a limit fades out over 2^SND_UrgentFadeOutFrames updates
     void urgentStop(SetPlay& sp);
+
     // 0x5C8A20's end: the step added to the level, doubled; the set ends at -10000
     void urgentUpdate(SetPlay& sp);
     void virtualise(SetPlay& sp);  // 0x5C8CC0: a quiet set is emulated, a loud one wakes up
+
     // 0x5D18B0 / 0x5E7AE0: the channels the platform voices hold (the budget SND_PolyphonyThreshold[PC] caps); a set that is
     // emulated, stolen or over holds none
     u32 voiceChannelsInUse() const;
     bool startTrack(SetPlay& sp, u32 slot, bool withDelay);
+
     // The play modes that play several files one after another (play_modes.cpp): the sequences
     // (5, 6, 9: 0x5E3C50, 0x5E3FE0), the chains (2, 3: 0x5E2250, 0x5E2BC0) and their stops (0x5C85F0)
     i32 drawWeighted(const std::vector<f32>& weights, u32 from, u32 to);  // 0x5CA5E0
@@ -456,6 +512,7 @@ private:
     void applyDoppler(Instance& inst, SetPlay& sp, const Insert& in);  // 0x5F44E0: the Doppler insert's update
     void applyCone(Instance& inst, SetPlay& sp, const Insert& in);  // 0x5F5AD0: the cone insert's update
     void updateUsers(Instance& inst, SetPlay& sp, int event);
+
     // The signal inserts (type 29): event 4 raises their signals, event 5 (the set's end) lets them go
     void signalsStart(SetPlay& sp);
     void signalsEnd(SetPlay& sp);
@@ -464,6 +521,7 @@ private:
     void stopSnapshot(Snapshot& s);
     void updateSnapshot(Instance& inst, Snapshot& s, f32 dt);
     void applyGains(Instance& inst);
+
     // The world pause's levels (0x5C4070 / 0x5C4230 / 0x5C4440 / 0x5C3E60) and an instance's pause
     // flags (+0x18: 0x5D5470 sets, 0x5D5930 clears; its voices held while any is set)
     template <class F>
@@ -489,13 +547,16 @@ private:
     MicroConfig microConfig_;  // _Mic_Config.mic (0x5EAC20)
     std::vector<std::unique_ptr<KeyedProbe>> keyed_;  // the keyed probes (+0xC0), in the order they were made
     std::vector<GraceEntry> grace_;  // +0x120
+
     // The propagation object's lists: the probes that step themselves, instance probes and keyed ones in the order they
     // were put there (+0xDC); the instance probes that follow a keyed probe (+0xEC); the leaders (+0xFC). The followers'
     // timer (+0x118) is not initialised in the exe's object that has been read: [I] 0, so it draws at the first update
     std::vector<Propagation::Probe*> probes_, followers_, leaders_;
     f32 leaderTimer_ = 0;
+
     // +0xAC: the instance probes live (0x5CD310 does nothing with this and the keyed count at 0)
     size_t instanceProbes_ = 0;
+
     // micro 0's type 1 insert: vol / filter by angle, then by distance
     std::shared_ptr<const k3d::Curve> micCurves_[4];
     Propagation propagation_{Propagation::Config{}};
@@ -508,9 +569,11 @@ private:
     f32 dt_ = 1.0f / 60;  // SLib's frame time (+0x182C), the last update's
     bool outputPresent_ = true;
     f32 wallDt_ = 1.0f / 60;  // SLib's wall-clock time between updates (+0x1834)
+
     // The micro's velocity (0x5E0880): the position's change over the frame time, each component held within
     // SND_MicAccMax x the frame time of the last one. Starts at rest with the last position at the origin.
     core::Vec3 micVelocity_, micLastPosition_;
+
     // The world pause: the levels paused (+0x68, 4 << level), and per level its fade (+0x48's bits
     // 0x10000000 << l fading out, 0x1000000 << l fading in), the time on its curve (+0x70) and its
     // level (+0x7C, an integer: round(curve(t) x 100), mB; 0x5D59A0 adds it to each instance's +0x24)
@@ -527,6 +590,7 @@ private:
     f32 gameParams_[32] = {};
     std::vector<SwitchEntry> switches_;
     std::unordered_map<u32, i64> busOffsets_;  // group id -> mB from snapshots, this frame
+
     // group id -> mB from the snapshot that holds the excluded-file registry (+0x2014), kept apart
     std::unordered_map<u32, i64> exclusionOffsets_;
     MixDucking mixDucking_;  // the exclusive-ducking sums (+0x70 of each flagged mix)
@@ -555,6 +619,7 @@ private:
 struct InstanceList {
     std::vector<System::InstanceId> ids;
     i32 item = -1;  // the bank item the list holds, -1 none
+
     // The helper's own list after its init (0x10039B30: first slot -1, item -1): plays through
     // it are fire-and-forget (FUN_1003A1C0 calls SND_Play and keeps nothing).
     bool untracked = false;

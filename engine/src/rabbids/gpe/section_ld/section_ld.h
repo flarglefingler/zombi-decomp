@@ -76,16 +76,20 @@ public:
     // The path's triggers' methods are bound once the object has its modifiers ([I], as the other classes' with
     // lists of triggers: the original binds them when it loads the object, deviations.md T70)
     void zd_Init() override;
+
     // vt+0x18 (0x10247250 -> 0x10246DE0): the path picked and applied
     void zd_Start() override;
+
     // vt+0x1C (0x10247260): with m_Path_Display_DBG, vt+0x18 of each object of the chosen path's m_Objects
     void zd_Update(f32 dt) override;
 
     // +0x30 Choice: 1 a path at random among those whose ids hold the dataset's, 3 Path_Forced_Id's; the others
     // (the data's 2) choose none
     i32 choice() const { return choice_; }
+
     // +0x4C: the path chosen last (0 until one was)
     u32 chosen() const { return chosen_; }
+
     // +0x50: how many times the path was chosen
     u32 chosenCount(size_t path) const { return path < kCounters ? counters_[path] : 0; }
     const std::vector<LD_Path>& paths() const { return paths_; }

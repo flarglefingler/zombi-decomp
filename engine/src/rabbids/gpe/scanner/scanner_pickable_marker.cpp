@@ -90,6 +90,7 @@ bool ScannerPickable::worldMarkerDraw() {
     // Detected or analysed, and still a candidate
     if (state_ != kDetected && state_ != kAnalysed) return false;
     if (retired_) return false;
+
     // The game player 0 (0x102DBCF0(0)); without it nothing shows
     PlayerManager* pm = PlayerManager::instance();
     const zd_Player* player = pm ? pm->slot(0) : nullptr;
@@ -149,6 +150,7 @@ bool ScannerPickable::worldMarkerDraw() {
         at.z = at.z + 0.2f;
     }
     if (!player) return false;
+
     // The distance from the player's position (0x1019A150: its actor's object) within the scanner's
     // range; the alpha 1 at 5 m inside it, 0 at the edge
     const core::Vec3 p = player->actor ? player->actor->object->zd_PosGet() : core::Vec3{};

@@ -68,6 +68,7 @@ std::vector<CollisionVertex> dynamicCollisionVertices(const mot::World& world) {
                         const f32 radius = capsule ? static_cast<const mot::ShapeCapsule&>(shape).radius
                                                    : static_cast<const mot::ShapeSphere&>(shape).radius;
                         const f32 halfLength = capsule ? static_cast<const mot::ShapeCapsule&>(shape).halfLength : 0;
+
                         // Display tessellation only. Capsule cylinder axis is local Y (shape_capsule.h).
                         constexpr int sides = 12, rings = 4;
                         constexpr f32 pi = 3.14159265358979323846f;

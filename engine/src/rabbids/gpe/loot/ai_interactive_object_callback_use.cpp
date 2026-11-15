@@ -101,6 +101,7 @@ bool AI_InteractiveObjectCallback::enterBegin(zd_Player* player) {
                      object->zd_DebugSerialGet(), lootType_, entryCount(), backpack() ? 1 : 0);
     if (!body(lootType_)) return true;
     BunnyActor* bunny = instanceOf<BunnyActor>(object);
+
     // The refusals' end (LAB_10177D35): the callback's m_Angle 0 (+0x168), its use ended (vt+0xCC)
     // with `aborted`, the object's scanner tag marked
     auto refuse = [&](bool aborted) {
@@ -212,6 +213,7 @@ void AI_InteractiveObjectCallback::dialogPlay() {
     if (dialogIndex_ >= i32(dialogs_.size())) return;
     const i32 pick = dialogPick();
     if (pick == -1 || pick < dialogIndex_) return;
+
     // The index's entry, not the pick's
     if (DialogManager* dm = DialogManager::instance())
         dm->ownerPlay(object, 0, false, dialogs_[size_t(dialogIndex_)].txdRank, -1, 0);  // 0x10298830

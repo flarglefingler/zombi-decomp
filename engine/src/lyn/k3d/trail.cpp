@@ -10,6 +10,7 @@ namespace k3d {
 TrailDef parseTrail(const res::Resource& resource) {
     resource.expectTag("TRG");
     res::Reader r(resource.data());
+
     // MDF header (0x6ECBB0): the magic, the version (3: two more bytes), the flags, the class, the ID, the
     // prefab reference
     r.skip(4);
@@ -23,6 +24,7 @@ TrailDef parseTrail(const res::Resource& resource) {
     r.skip(2);  // material ID
     d.zList = r.readU8();
     d.drawMask = r.readU32();
+
     // 0x818F60 / 0x761F50: type 0 has no generator payload or vertices.
     // Projectile_Molotov.trg (5AD04101, TRG version 14) explicitly selects it.
     if (d.type == 0) {
@@ -90,6 +92,7 @@ void TrailModifier::enterWorld() {
 void TrailModifier::stateChange(u32 flags) {
     const obj::GameObject* o = owner();
     if (!o || !(flags & 1)) return;
+
     // 0x761E10: the item joins the update list only while the modifier applies (+0xC & 2) and its object does
     registered_ = applied() && rendered() && (o->flags & obj::GameObject::kFlagVisuals) && !points_.empty();
     sectors_ = registered_ ? o->sectors : SectorList{};
@@ -100,11 +103,13 @@ void TrailModifier::zd_RenderUpdate(f32 dt) {
     const obj::GameObject* o = owner();
     const core::Vec3 p{o->matrix.m[12], o->matrix.m[13], o->matrix.m[14]};
     clock_ += std::max(0.0f, dt);
+
     // 0x543960: +0x58 = 1 / +0x50; 0x543F40 subtracts dt * +0x58 from every ring entry.
     if (def_->flags & 0x80) {
         const f32 fade = std::max(0.0f, dt) / def_->fadeSeconds;
         for (f32& a : alpha_) a = std::max(0.0f, a - fade);
     }
+
     // 0x543F40: the current ring entry follows the object every render update; the ring advances
     // after the interval. A short-lived bullet still leaves a segment from its spawn point.
     if (clock_ >= std::max(def_->interval, 0.0005f)) {
@@ -113,6 +118,7 @@ void TrailModifier::zd_RenderUpdate(f32 dt) {
         std::rotate(edges_.begin(), edges_.begin() + 1, edges_.end());
         std::rotate(alpha_.begin(), alpha_.begin() + 1, alpha_.end());
     }
+
     // 0x5431E0 mode 3: normalize(cross(camera-world Z axis, current position minus the
     // previous edge midpoint)); 0x543F40 flag 0x10 places the two edges at +/- half width.
     // The camera-world Z axis points backward (0x477BA0 -> 0x48D200 -> 0x4B5970).
@@ -130,6 +136,7 @@ std::vector<TrailEdge> TrailModifier::smoothedEdges() const {
     const size_t count = edges_.size() * 4;
     std::vector<TrailEdge> refined(count);
     for (size_t i = 0; i < edges_.size(); ++i) refined[i * 4] = edges_[i];
+
     // 0x53B300 calls 0x543C50 first with stride 4, then 2. Each pass inserts edge-pair
     // midpoints on the closed ring, then relaxes only its existing pairs against those
     // midpoints: 1/2 original + 1/4 each neighbour (0x543BA0 is the wrapped first pair).
@@ -147,6 +154,7 @@ std::vector<TrailEdge> TrailModifier::smoothedEdges() const {
             edge.first = edge.first * 0.5f + (left.first + right.first) * 0.25f;
             edge.second = edge.second * 0.5f + (left.second + right.second) * 0.25f;
         }
+
         // 0x53B300 restores both sides of the live-ring seam after each pass.
         refined[count - 4] = edges_.back();
         refined[count - 5] = edges_[edges_.size() - 2];

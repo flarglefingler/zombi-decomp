@@ -21,6 +21,7 @@ struct GradientKey {
 struct GradientRamp {
     u64 id = 0;  // a hash of the key: what a renderer caches the texture by
     u32 width = 0, height = 0;
+
     // A8R8G8B8 (0xAB51D0 asks 0xB48650 for its format 1): a texel's dword is alpha << 24 | red <<
     // 16 | green << 8 | blue. Left at the texture's initial colour (0xFF0000FF as the device stores
     // it, red) where 0xAB51D0 refuses the size.

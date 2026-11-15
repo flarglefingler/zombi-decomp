@@ -111,6 +111,7 @@ bool Animation::frameLocate(f32 time, Frame& f) const {
     }
     const u32 first = core::readU16(b + setTable_ + 4 * lo);
     f.n = core::readU16(b + setTable_ + 4 * lo + 2);
+
     // Stage 3 (x87): the frame in the set, truncated, and the fraction, exact before its rounding
     // to f32; past the set's last intermediate frame, the last frame
     const f64 inSet = f64(frame) - f64(first);
@@ -199,6 +200,7 @@ void Animation::keyInterpolate(const Frame& f, int kind, u32 c, u32 channel, u32
 
 void Animation::evaluate(f32 time, const Skeleton& skeleton, std::vector<JointPose>& pose) const {
     const u32 numJoints = skeleton.numJoints();
+
     // 0xC34460: the bind pose (user channels would be set to 0 here)
     pose.assign(numJoints + 1, JointPose{});
     for (u32 j = 0; j < numJoints; j++) pose[j] = skeleton.bindPose()[j];
@@ -215,6 +217,7 @@ void Animation::evaluate(f32 time, const Skeleton& skeleton, std::vector<JointPo
     if (numFrameSets_ < 2) return;  // (0xAA3E90: frame sets only with 1 < +0x12 entries)
     Frame f;
     if (!frameLocate(time, f)) return;
+
     // Animated channels, rotations then translations then scales, each channel's keys after those of
     // the channels of its kind before it
     u32 channelBase = 0;

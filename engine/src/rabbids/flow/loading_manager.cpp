@@ -143,6 +143,7 @@ void LoadingManager::step(bool hold) {
     const bool kitsIdle = !kitsPending_ && !kitsLoading_;
     const bool toLoad = !wantedLoaded || !kitsIdle;
     if (handed_ == 0 && status() == loading::kIdle && !toLoad) return;
+
     // Another state handed and not committing yet: cancelled
     if ((handed_ != 0 || status() != loading::kIdle) && !committing() && (handed_ == 0 || handed_ != wanted_) &&
         handed_ != 0) {
@@ -174,6 +175,7 @@ void LoadingManager::step(bool hold) {
                 g_AIFunctionTable->WOR_Reinit();
                 return;
             }
+
             // 0x10284D70: the weather's lists rebuilt over the new area and its state applied again
             // (0x102B8750), the enemy manager's zones (list 7, 0x10292A50); [I] the message manager's
             // (the AI manager's +0x94, 0x102BFD80) isn't mirrored (T191)

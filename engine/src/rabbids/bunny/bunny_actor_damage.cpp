@@ -87,6 +87,7 @@ void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
     bool decap = false;
     if (r.cut && r.dead && r.headshot) {
         decap = true;
+
         // 0x10096850: release the hanging body's visual attachment as well as its MOTION constraint.
         const auto& ai = *g_AIFunctionTable;
         if (zd_OBJ* constraint = g_ai_EngineInterface->zd_LevelObjectGet(tuning_.constraint)) {
@@ -142,6 +143,7 @@ void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
     } else {
         r.generic = r.dead ? 0x100020 : (1 < r.level ? 0x80043 : 0x80030);
     }
+
     // The sounds (the zombie's kit): a headshot 0x53 (alive, by a melee weapon) or 0x50, with the
     // weapon's switch; armour 0x19 / 0x1A; a cut head 0x51; dead 0x28 (a burn 0x2C); pushed 0x33 with
     // the attacker's weapon's switch 8; alive 0x14 (0x18)
@@ -170,6 +172,7 @@ void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
             r.sound = 0x33;
             r.switchValue = -1;
             r.switchVariable = 8;
+
             // By the attacker's playable actor's weapon in use (+0xDE0, its m_WeaponType +0x278)
             Entity* attacker = paf.sender.get();  // 0x1025C1C0
             Entity* a = attacker ? attacker->zd_ActorGet() : nullptr;              // vt+0xAC

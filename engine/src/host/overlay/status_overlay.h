@@ -32,9 +32,11 @@ namespace overlay {
 struct Source {
     const big::Library* library = nullptr;
     tools::PlayerSession* player = nullptr;  // the play session; null without the gamecode library
+
     // The view the frame renders (the free camera, or the player's) and whether it's the player's
     std::function<render::Camera&()> camera;
     std::function<bool()> playing;
+
     // The viewer's status line: while flying, the camera as --camera takes it, the draws, the
     // camera's sector and the sound areas. Set once the viewer exists (setStatus).
     std::function<const char*()> status;
@@ -46,14 +48,18 @@ public:
 
     // Whether ZD_OVERLAY asked for it
     bool on() const { return on_; }
+
     // Once the level is loaded: what it reads, the level's name (--wog's level state, or --map's
     // text) and, when on, the renderer's drawing hook (render::Renderer::setOverlay)
     void attach(render::Renderer& renderer, Source source, std::string level);
+
     // An in-process area change: the new level state's name
     void setLevel(std::string level);
     void setStatus(std::function<const char*()> status) { source_.status = std::move(status); }
+
     // Every live frame: the real frame time, for the frame rate
     void frame(f32 dt);
+
     // The lines as they are now, the build first
     std::vector<std::string> lines();
 

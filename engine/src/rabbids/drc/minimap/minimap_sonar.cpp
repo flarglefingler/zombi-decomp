@@ -57,12 +57,14 @@ void MiniMap::sonarUpdate(f32 dt) {
     // 0x101ECBE0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     PlayerManager* pm = PlayerManager::instance();
+
     // The radius now: the default's, or while running m_sonarRadius; times the sonar's progress (at most 1)
     const f32 base = (state_ & 0x800) ? sonarRadius_ : defaultRadius_;
     f32 progress = sonarTime_ / sonarDuration_;
     if (0.0f <= progress - 1.0f) progress = 1.0f;
     const f32 radius = progress * base;
     (void)object->zd_PosGet();  // (vt+0x18, its result unused)
+
     // The players list's sonar entries (+0x1154, a copy, 0x101D1E10): each detectable one within the radius
     // (in the plane) found while a sonar runs or by its owner's flag (+0x20) and shown on the floor
     // (0x101EBAA0) is found once a cycle (+0x14): a new dot (0x101E7830, 0x101EE7C0), or with
@@ -72,6 +74,7 @@ void MiniMap::sonarUpdate(f32 dt) {
     for (zd_SonarActor* entry : entries) {
         zd_OBJ* obj = entry ? resolve(entry->object) : nullptr;
         if (!obj) continue;
+
         // Its dot, the first of the same object
         i32 dotIndex = -1;
         for (size_t i = 0; i < dots_.size(); i++)
@@ -81,8 +84,10 @@ void MiniMap::sonarUpdate(f32 dt) {
             }
         const f32 dx = entry->position.x - player3D_.x, dy = entry->position.y - player3D_.y;
         const f32 distance = std::sqrt(dx * dx + dy * dy);
+
         // (A scanner pickable's 0x101E05B0, its result unused)
         if (!(distance < radius) || (!(state_ & 0x800) && !entry->ownerFlag)) continue;
+
         // The icon's frame: a zombie's (0x10049490) 7, a previous survivor's (+0xE7A) 6, another 0x19
         const BunnyActor* zombie = instanceOf<BunnyActor>(obj);
         const i32 frame = !zombie ? 0x19 : (zombie->playerZombie() ? 6 : 7);
@@ -105,6 +110,7 @@ void MiniMap::sonarUpdate(f32 dt) {
     }
     const DRCManager* drc = manager_;
     if (drc && drc->jamMask() != 0) return;  // (the manager's +0x670)
+
     // The dots: gone or past their lifetime out; the others' place and time, drawn (STR in view 1) while
     // the minimap is current, and counted when in the map's rectangle; the closest to the camera
     closest_ = nullptr;
@@ -170,6 +176,7 @@ void MiniMap::sonarUpdate(f32 dt) {
         }
         i++;
     }
+
     // The dots shown rose (0x20) or fell (0x10) against the last count, when a dot was found
     if (!newDot_) {
         state_ &= ~0x30u;
@@ -178,6 +185,7 @@ void MiniMap::sonarUpdate(f32 dt) {
         state_ = ((((dotsShown_ < onMap) ? 2u : 0u) | ((onMap < dotsShown_) ? 1u : 0u)) << 4) | (state_ & ~0x30u);
         dotsShown_ = onMap;
     }
+
     // The HUD's sonar wave (dps_sonarWave): hidden without a sonar running; else at the player's place in
     // view 1, its rotation 0, its scale (the radius + 0.5) × 0.09 (or m_DBG_SonarForceGreenCircleScale),
     // faded over the last m_sonarGreenCircleDurationFadingRatio of the sonar's duration
@@ -204,6 +212,7 @@ void MiniMap::sonarUpdate(f32 dt) {
     }
     const u32 gf = flow ? flow->flags() : 0;
     if ((gf & 0x10) || (gf & 0x100)) return;
+
     // The cycle: m_sonarDuration + m_sonarReloadDuration; just past it this frame
     const f32 cycle = sonarReload_ + sonarDuration_;
     const f32 before = sonarTime_;

@@ -88,6 +88,7 @@ void NarrowPhase::run(const std::vector<PairEntry>& pairs) {
         }
         collide(p);
     }
+
     // 0x88CDB0: the new records sorted, linked into their bodies' lists and filed
     if (newRecords_.size() > 1)
         crt::qsort(newRecords_.data(), newRecords_.size(), sizeof(ContactRecord*), compareRecords);
@@ -129,6 +130,7 @@ void NarrowPhase::collide(const PairEntry& pair) {
             const ShapeEntry& eb = b.entries()[ib];
             if (!detects(eb)) continue;
             const u16 sa = u16(ia), sb = u16(ib);
+
             // The entries' filter (and the materials', whose masks are all −1)
             if (!collisionFilter(masks(ea), masks(eb), sameEntity, localOnly)) {
                 record->removeShapePair(sa, sb);
@@ -156,6 +158,7 @@ void NarrowPhase::collide(const PairEntry& pair) {
                 }
                 continue;
             }
+
             // 0x88E6F0 (a triangle mesh: keys by patch) / 0x88E650 (type 7: the whole key)
             const u32 n = collideShapes(cp, buffer_.data(), kMaxContacts);
             const bool fullKey = !((ea.shape->type() & 0x7FFF) == 6 || (eb.shape->type() & 0x7FFF) == 6);

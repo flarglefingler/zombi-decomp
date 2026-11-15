@@ -18,11 +18,13 @@ Vec3 rotateS(const Frame& f, Vec3 v) {
     return {(f.r0.x * v.x + f.r1.x * v.y) + f.r2.x * v.z, (f.r0.y * v.x + f.r1.y * v.y) + f.r2.y * v.z,
             (f.r0.z * v.x + f.r1.z * v.y) + f.r2.z * v.z};
 }
+
 // A point through a frame, the scalar sums: ((r0·p.x + r1·p.y) + r2·p.z) + T
 Vec3 applyS(const Frame& f, Vec3 p) {
     const Vec3 r = rotateS(f, p);
     return {r.x + f.t.x, r.y + f.t.y, r.z + f.t.z};
 }
+
 // (a.y·b.y + a.x·b.x) + a.z·b.z
 f32 dotS(Vec3 a, Vec3 b) { return (a.y * b.y + a.x * b.x) + a.z * b.z; }
 
@@ -45,6 +47,7 @@ FaceQuery queryFacesS(const Frame& fa, const Polytope& a, const Frame& fb, const
                 support = i32(j);
             }
         }
+
         // (no support only for a NaN direction: the exe reads the point before B's first, and the
         // separation is NaN whichever it is)
         const Vec3 p = support < 0 ? Vec3{} : applyS(fb, b.points[support]);
@@ -72,6 +75,7 @@ u32 faceContactsS(Contact* out, u32 max, const Frame& fa, const Polytope& a, con
     const Vec3 m = face.normal;
     const Vec3 nw = rotateS(fa, m);
     const f32 dw = dotS(fa.t.xyz(), nw) + face.offset;
+
     // B's face most opposed to it (the first of equals)
     const Vec3 l{dotS(fb.r0.xyz(), nw), dotS(fb.r1.xyz(), nw), dotS(fb.r2.xyz(), nw)};
     u32 inc = 0;
@@ -83,6 +87,7 @@ u32 faceContactsS(Contact* out, u32 max, const Frame& fa, const Polytope& a, con
             inc = i;
         }
     }
+
     // 0x9217F0: the incident face's points in the world, their feature ids
     ClipPoint poly[kClipMax];
     u32 n = 0;
@@ -95,6 +100,7 @@ u32 faceContactsS(Contact* out, u32 max, const Frame& fa, const Polytope& a, con
                              (ref & 0xFFF)};
         }
     }
+
     // 0x9215A0: the side planes of A's face
     ClipPlane planes[kClipMax];
     u32 planeCount = 0;
@@ -153,6 +159,7 @@ u32 collideTriangleHull(const Polytope& hull, const Frame& frame, Vec3 a, Vec3 b
     const Polytope tri{triPoints, triFaces, kTriangleEdges, kTriangleIndices, 3, 2, 3};
     const Frame identity;
     const SatResult axis = querySatS(frame, hull, identity, tri);
+
     // 0x921940
     switch (axis.type) {
         case 0:

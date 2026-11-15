@@ -159,6 +159,7 @@ bool DRCManager::carouselUsable() const {
         return !(inv && inv->looting());
     }
     if (type != kMacroMap) return true;
+
     // The macro map's: neither travelling nor in the quick view (+0x8B4, +0x8B5)
     const APPMacroMap* map = macroMap();
     return map && !map->travel() && !map->quickView();
@@ -178,6 +179,7 @@ void DRCManager::callButtonsUpdate() {
     const bool request = close_ || open_ || touchClose_ || touchOpen_;
     const bool minimapOn = entries_[kMiniMap].on();  // (+0x188's +0xA4)
     callShown_ = usable && (minimapOn || request);
+
     // (The game flags' bit 6, the versus modes': [I] 0)
     if (callShown_ && hasBackpack_) {
         if (ai.MTH_FloatNullEpsilon(callAlpha_ - 1.0f) == 0) {
@@ -187,6 +189,7 @@ void DRCManager::callButtonsUpdate() {
         if (fire) fire->movieElementSetPosXY(kPlayer, callEl_, 427.0f, 480.0f);
     } else {
         f32 alpha = 0;
+
         // The macro map current travelling (its +0x8B4), or its quick view asked (+0x6C2)
         const bool travelling = current_ == kMacroMap && macroMap() && macroMap()->travel();
         const bool off = !hasBackpack_ || !usable || travelling || quickViewAsked_ || current_ == 0x12 ||
@@ -207,11 +210,13 @@ back:
         fire->movieElementSetVisible(kPlayer, callBackEl_, back);
         fire->movieElementSetVisible(kPlayer, callBackTxtEl_, back);
         if (back) fire->movieElementSetPosXY(kPlayer, callBackEl_, 427.0f, 480.0f);
+
         // The strip
         const bool shown = carouselShown();
         fire->movieElementSetVisible(kPlayer, carouselEl_, shown);
         if (shown) fire->movieElementSetPosXY(kPlayer, carouselEl_, 427.0f, 0.0f);
     }
+
     // The events' last two pairs moved on (as the update's end does them again)
     for (u32 set : {0x2000u, 0x20000u}) {
         const u32 seen = set << 2;
@@ -255,6 +260,7 @@ void DRCManager::carouselInput() {
         fadeOn_ = false;
         return;
     }
+
     // C (0x11B) or V (0x11C), with a pad's slot (+4) and the menus' set (and its mask: [I] T81)
     if (!player_ || player_->pad == -1) return;
     if (switching_ != 0 || sliding_) return;
@@ -279,6 +285,7 @@ void DRCManager::carouselSwitch() {
         switchSkip_ = false;
         return;
     }
+
     // The fade up to 99
     fade_ = ai.MTH_FloatBlend(fade_, 110.0f, ai.TIME_GetDT() * (one == 1 ? 10.0f : 5.0f));
     f32 f = fade_ < 0.0f ? 0.0f : fade_;
@@ -288,6 +295,7 @@ void DRCManager::carouselSwitch() {
         fire->movieElementGotoFrame(kPlayer, fadeEl_, truncated(f) + 1, false);
         fire->movieElementSetVisible(kPlayer, fadeEl_, true);
     }
+
     // The slide to 1.1
     const bool two = switching_ == 2 || switching_ == -2;
     slide_ = ai.MTH_FloatBlend(slide_, 1.1f, ai.TIME_GetDT() * (two ? 5.125f : 12.5f));
@@ -340,6 +348,7 @@ void DRCManager::carouselSwitch() {
         if (fire) fire->movieElementGotoFrame(kPlayer, carouselEl_, frame, false);
         return;
     }
+
     // Past 1: the asked (and current) one moved, the switch over, the strip's middle next
     slide_ = ai.MTH_FloatMin(slide_, 1.0f);
     switch (switching_) {
@@ -388,6 +397,7 @@ void DRCManager::carouselUpdate() {
         carouselSwitch();
         return;
     }
+
     // The close: a group-1 application current (the macro map neither in its quick view nor travelling,
     // +0x8B5 / +0x8B6), the game player and its controller
     const APPMacroMap* map = current_ == kMacroMap ? macroMap() : nullptr;
@@ -397,6 +407,7 @@ void DRCManager::carouselUpdate() {
         if (const PlayableActor* actor = player_->actor; actor && actor->object)
             still = actor->fallReference() - actor->object->zd_PosGet().z < 0.05f;
         const bool escape = ai.IO_KeyboardKeyJustPressed(0x1B) != 0;
+
         // (The macro map's popup shown or closed this frame, 0x10214850 / 0x10217C20: no close)
         if ((controller_->menuPressed(0x119) || controller_->menuPressed(0x11A) || escape || !still) &&
             !(map && (map->popupShown() || map->popupClosed()))) {
@@ -412,6 +423,7 @@ void DRCManager::carouselUpdate() {
             close(entries_[size_t(current_)].type);  // 0x102AA5F0
         }
     }
+
     // The fade (+0x5DC never set: down to 0 at 5 a second)
     bool fadeShown = true;
     if (!fadeOn_) {
@@ -466,6 +478,7 @@ void DRCManager::carouselUpdate() {
             slideDone_ = true;
         }
     }
+
     // The strip's frame by the slide, the title of the one under its middle
     const i32 frame = truncated(slide_ * 50.0f + 51.0f);
     i32 shown = asked_;

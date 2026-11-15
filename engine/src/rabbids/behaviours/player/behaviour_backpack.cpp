@@ -63,6 +63,7 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
                 }
                 if (puppet) puppet->playAction(kSearchStart, false, false, 0);  // 0x1025BF60
                 state_ = 1;
+
                 // (0x100F4F50: the parameters' object reference let go)
                 return result;
             }
@@ -154,6 +155,7 @@ void zd_BehaviourBackpack::exit(bool aborted) {
         if (DRCManager* drc = DRCManager::instance()) drc->closeAsk();  // 0x102ACC00
     a.raiseWeapon(true);  // 0x100E5870(1)
     if (CAM_PlayableActorCamera* cam = a.camera()) cam->firstPersonRequest(true);  // 0x101935F0(1)
+
     // Not aborted: the actor's puppet's kind 0 (vt+0x94(0): still the third person's, which the
     // first person takes the look from when it's swapped back, stateFrom) looks along its object's
     // sight and banking (vt+0x2C, vt+0x34), level (pitch 0: vt+0x108)

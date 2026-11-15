@@ -52,6 +52,7 @@ u32 navLinkHash(const NavLinkKey& key) {
         p[i][1] = scaled(key.point[i].y);
         p[i][2] = scaled(key.point[i].z);
     }
+
     // 0x406530: qsort(…, 4, 12, 0x406220); four elements go through the CRT's short sort: the
     // greatest moved to the end, repeatedly
     for (int hi = 3; hi > 0; hi--) {
@@ -61,6 +62,7 @@ u32 navLinkHash(const NavLinkKey& key) {
         if (max != hi)
             for (int k = 0; k < 3; k++) std::swap(p[max][k], p[hi][k]);
     }
+
     // 0x406440: the points, the type (8 bytes), the kind, the one-way flag, the layer, then the
     // meshes' two words each
     std::vector<u8> bytes;

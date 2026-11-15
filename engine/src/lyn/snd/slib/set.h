@@ -51,13 +51,16 @@ struct Insert {
     u16 version = 0;
     u32 flags = 0;          // pan, 3D volume and user inserts
     u32 curveKey = 0;       // fade in / out, user and filter curves
+
     // Type 1, 0x5FCB10: base ratio, random upper/lower factors.
     f32 pitchRatio = 1, pitchMax = 1.02f, pitchMin = .98f;
+
     // Type 2, the Doppler insert (class 0x5F4350, loader 0x5FC450; defaults 1, 1, 10): the pitch factor's scale
     // (+0xC), its floor (+0x10) and ceiling (+0x14), a curve of the relative speed giving a volume in dB (+0x18) and a
     // curve of the radial relative speed giving the pitch factor itself (+0x1C)
     f32 dopplerFactor = 1, dopplerMin = 1, dopplerMax = 10;
     u32 dopplerVolumeCurve = 0, dopplerCurve = 0;
+
     // Type 26, the cone insert (class 0x5F5790, loader 0x5FC770): the cosines of the inner (+0xC) and outer (+0x10) angles
     // around the orientation (+0x1C, in the emitter's axes), and the curves over how far the listener is between them:
     // a volume in dB (+0x14) and a low-pass frequency (+0x18)
@@ -68,6 +71,7 @@ struct Insert {
     Volume3d volume3d;      // type 6
     struct Pan {
         std::array<std::array<f32, 8>, 2> positions{}; // +0x10 / +0x30
+
         // The file stores four values for each side; the exe interleaves them at
         // +0x50..+0x6C. Each row is [axis scale, minimum, maximum, blend spread].
         std::array<std::array<f32, 4>, 2> bounds{};
@@ -76,6 +80,7 @@ struct Insert {
         std::array<f32, 4> spread{};                   // file +0x78/+0x7C/+0x80/+0x84;
                                                       // axis 0 low/high = [0]/[2]
     } pan;
+
     // User inserts (0x5E6310; the class's defaults are 0x5CB5B0's). flags: byte 0 the source,
     // byte 1 the target, byte 2 how the value is handled (see kUser*).
     f32 rate = 0;           // +0x14: y per second while moving to `goal` (state 2, 0x5CBED0)
@@ -86,6 +91,7 @@ struct Insert {
     u32 highCurveKey = 0;         // type 24 v5+, +0x20
     u32 occlusionFrequency = 50;  // type 24, +0x18: floor for the SNF cutoff
     f32 smooth = 1;         // +0x1C mf_SmoothFactor: s += (x - s) * smooth, per update
+
     // Type 29, the signal insert (class 0xC8DA10, 0x5F6D20): while its instance plays, the signal `signalId`
     // is raised on the tracks of the mask `signalTracks` (0x5F6DA0: start 4 adds, 5 removes)
     u32 signalTracks = 0;   // +0xC
@@ -93,8 +99,10 @@ struct Insert {
 
     static constexpr u16 kPitch = 1, kDoppler = 2, kFadeIn = 3, kFadeOut = 4, kPan = 5, kVolume3d = 6, kFilter = 24,
                          kCone = 26, kMicAngle = 27, kSignal = 29;
+
     // Filter event handler 0x5F5250 registers wall propagation only with this flag.
     static constexpr u32 kFilterPropagation = 0x40000000u;
+
     // User-insert flag bits (byte 2 and up), from 0x5CC0D0's handlers and 0x5CC650.
     static constexpr u32 kUserLiveOnStart = 0x10000;  // start (event 4) makes it live
     static constexpr u32 kUserStopReset = 0x20000;    // stop (event 2) deactivates it...
@@ -153,6 +161,7 @@ struct SoundSet {
 
     bool has(u32 tag) const { return (overrideMask >> tag) & 1; }
     const Insert* insert(u16 type) const;
+
     // The play modes (0x5C7980): 0 sorted, 1 weighted random, 2 chain sorted, 3 chain random,
     // 4 multi (each file by chance), 5 sequence sorted, 6 sequence random, 7 language slot,
     // 9 cross-fading random sequence.

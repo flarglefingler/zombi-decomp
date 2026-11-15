@@ -13,6 +13,7 @@ namespace k3d {
 LensFlareModifier::LensFlareModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const LensFlare> flare)
     : obj::Modifier(kComponentLensFlare, fileKey, objectKey), file_(std::move(flare)) {
     intensity_ = file_->intensity;
+
     // 0x76D3E0 -> 0x63EBC0 (vt+0x1C, the object's init 0x632250): the render flag (+0xC & 8) the
     // header's bit 2. 2 of the 493 .lns lack it (Lensflare01($7D9)_12, Lensflare01($1D9)_1)
     renderedSet((file_->modifierFlags & 4) != 0);
@@ -37,6 +38,7 @@ void LensFlareModifier::stateChange(u32 flags) {
     // 0x76D550 -> 0x63F550 for its render instance (+0x71 == 0, the visual kind)
     if (!(flags & 1)) return;
     const obj::GameObject* o = owner();
+
     // (+0xC & 0x1008) == 8 (nothing of the flare's sets 0x1000) and the object's +0x18 & 0x800
     const bool show = o && rendered() && (o->flags & obj::GameObject::kFlagVisuals) != 0;
     if (show) {

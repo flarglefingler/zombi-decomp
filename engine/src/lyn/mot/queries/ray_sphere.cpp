@@ -36,6 +36,7 @@ bool ShapeSphere::castRay(const QueryRecord& q, ShapeHits& hits) const {
         h.subIndex = ~0u;
         hits.push_back(h);
     }
+
     // (the exit at s − b, with the flags' 0x2: 0x8EF7A8)
     return !hits.empty();
 }

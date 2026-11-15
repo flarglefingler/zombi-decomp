@@ -16,6 +16,7 @@ struct zd_CapsuleContact {
 
 // The closest points of segments p0p1 and q0q1; their distance.
 f32 zd_SegmentSegment(core::Vec3 p0, core::Vec3 p1, core::Vec3 q0, core::Vec3 q1, core::Vec3& cp, core::Vec3& cq);
+
 // A ray against a capsule or sphere (the segment q0q1 within `reach`; a point when q0 == q1): its
 // first contact (0..1), solved exactly (the cylinder, then the end spheres); a ray that starts
 // inside doesn't hit it. onCapsule is the ray's point at that time, onTarget the segment's closest

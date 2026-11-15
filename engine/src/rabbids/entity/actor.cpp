@@ -118,6 +118,7 @@ void Actor::healthSet(f32 value, bool head, bool notify) {
         }
         if (notify) static_cast<PlayableActor*>(p)->rumbleHit();
     }
+
     // +0x1B8 with `head` and m_UseHeadHealth, else +0x1B4; never below 0
     f32& h = head && useHeadHealth_ ? headHealth_ : health_;
     h = value < 0.0f ? 0.0f : value;

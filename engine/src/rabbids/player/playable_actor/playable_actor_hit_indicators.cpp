@@ -80,6 +80,7 @@ void PlayableActor::hitIndicatorsUpdate(f32 dt) {
         const core::Vec3 placed{right.x * local.x + base.x + upOffset.x, right.y * local.x + base.y + upOffset.y,
                                 right.z * local.x + base.z + upOffset.z};
         copy->zd_PosSet(&placed);  // vt+0x1C
+
         // Its sight against the view's, its up along the offset on the view (vt+0x30)
         const core::Vec3 facing{sight.x * -1.0f, sight.y * -1.0f, sight.z * -1.0f};
         const core::Vec3 along{placed.x - base.x, placed.y - base.y, placed.z - base.z};

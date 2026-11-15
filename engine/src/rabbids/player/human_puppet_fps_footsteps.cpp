@@ -195,6 +195,7 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
     if (item != -1) {
         lastMaterial_ = m;
         playSound(item, stepSounds_, kMaterialSwitch, m, 0);  // 0x10274DE0 into +0x1A0
+
         // The rain's wet add: for the player (the actor's m_type 0x15) while it rains (the AI
         // manager's +0x84, the weather, its +0xDC above 0: under cover too), item 14
         // (PC_Fs_Male_Walk_WetAdd) of the kit of that rank into +0x18C (0x10039F00), then the
@@ -208,6 +209,7 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
                     g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
         }
     }
+
     // The footstep's visual effect: the normal template (+0x48) on a surface below 0x12 or above
     // 0x13 but 0x16, else the water's (+0x50) (the player's are null: nothing); when it resolves
     // (the reference's object, +4, loaded, +8 > 0: [I] the kit's model by its key), with a

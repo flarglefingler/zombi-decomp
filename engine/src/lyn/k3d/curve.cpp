@@ -28,6 +28,7 @@ Curve parseCurve(const res::Resource& resource) {
         u32 type = r.readU32();
         s.type = version < 2 ? u32(std::lround(std::bit_cast<f32>(type))) : type;
     }
+
     // 0xB61080 reads count packed colours after the sample array.
     if (version > 3 && count && (c.flags & 2)) {
         c.colors.reserve(count);

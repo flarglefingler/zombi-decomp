@@ -14,8 +14,10 @@ public:
     // 0x100F7E40: the first-person puppet's soft collision excludes bits 6 (0x100130C0(6, 0): the
     // player's and the zombies')
     void enter(bool resumed) override;
+
     // 0x10101880 (the base's, waiting while +0x54 is −1)
     i32 update(f32 dt, bool abort) override;
+
     // 0x100F9B20: the actor following itself again; the puppet's update delegate cleared; after the
     // bites, the throw-offs and the deaths (the generic actions 0x200003, 0x200004, 0x200007,
     // 0x200008, 0x20000B..0x20000E, 0x20001B, 0x200049; 0x200014, 0x200015, 0x200024, 0x200029,

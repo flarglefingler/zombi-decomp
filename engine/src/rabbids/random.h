@@ -18,6 +18,7 @@ extern core::Rand17 g_zd_Random;  // DAT_1035C010
 struct zd_RandomTable {
     f32 values[2048] = {};
     u32 cursor = 0;
+
     // 0x102FDE30: 2,048 steps of the generator, each (s >> 8 ^ s) as a float times 1 / 131071
     // (the constant 0x37000040, mulss). rabbids_Library_start calls it, then 0x102FDE80, which
     // calls it again at its end: the table holds the second fill, the generator 4,096 steps on.
@@ -25,6 +26,7 @@ struct zd_RandomTable {
         const f32 k = std::bit_cast<f32>(0x37000040u);
         for (f32& v : values) v = f32(i32(r.step())) * k;
     }
+
     // An entry, the cursor moved on (DAT_10397CA0[DAT_10399CA0++ & 0x7FF])
     f32 next() { return values[cursor++ & 0x7FF]; }
 };

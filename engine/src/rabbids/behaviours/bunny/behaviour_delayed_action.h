@@ -12,10 +12,13 @@ namespace rabbids {
 class zd_BehaviourDelayedAction final : public zd_BehaviourPlayAction {
 public:
     i32 id() const override { return 0x24; }
+
     // 0x10091DE0: the action and the delay; started at once without one
     void configure(i32 action, f32 delay);
+
     // 0x10091710: the play (0x1000E600) with no action until started
     void enter(bool resumed) override;
+
     // 0x10091C10: the delay counted down; aborted 3; not started: the action played once the delay
     // is out (0x1000EBC0); started: the base's (0x1000E770)
     i32 update(f32 dt, bool abort) override;

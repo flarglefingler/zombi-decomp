@@ -54,17 +54,22 @@ public:
     // when its id is held), its client's list on its layer, and its triangles' lists: both ends'
     // "all" lists, side 0's departures, and side 1's unless it's one-way
     bool add(std::unique_ptr<NavLink> link);
+
     // 0x41C660 (NavMeshManager vt+0x84): every link of a client on a layer removed; false, "Links not
     // found", without any
     bool removeClient(u8 layer, u64 clientId);
+
     // 0x40A820 (NavMeshManager vt+0x98): a link by its Pilot id
     NavLink* find(u64 id) const;
+
     // vt+0xA0 (0x40E190): a client's links on a layer, null without any
     const std::vector<NavLink*>* byClient(u8 layer, u64 clientId) const;
+
     // 0x41D210: the links leaving a triangle, in their order of registration (null for none)
     const std::vector<NavLink*>* departures(u16 meshIndex, u16 tri) const;
 
     size_t count() const { return links_.size(); }
+
     // Every link, by Pilot id
     const std::map<u64, std::unique_ptr<NavLink>>& all() const { return links_; }
 

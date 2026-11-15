@@ -19,6 +19,7 @@ public:
     u32 cameraFlags() const { return cameraFlags_; }
     f32 focal() const { return focal_; }
     f32 ratio() const { return ratio_; }
+
     // Type-12 EVE camera order (0x845900) writes +0xB0 directly after
     // applying the cue; it uses the same 0.05..2.8 clamp as 0x767B40.
     void focalSet(f32 value) { focal_ = std::clamp(value, 0.05f, 2.8f); }

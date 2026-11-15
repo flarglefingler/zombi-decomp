@@ -63,6 +63,7 @@ void SaveManager::snapshot() {
                                           "rabbids_save::PlayerState");
                 setU32(state, "kills", slot->kills);
                 setF32(state, "playTime", f32(slot->playTime));
+
                 // 0x1019AA90 (into +0xBB0): the six handling categories' kills as the state's xp
                 // (rabbids_save::PlayerXP +0xB0: weaponsXP, packed u32s, 0x101C36F0)
                 Node& weaponsXp = field(objectField(state, "xp", "rabbids_save::PlayerXP"), "weaponsXP", 6, 0x14);
@@ -77,6 +78,7 @@ void SaveManager::snapshot() {
                     for (u32 b = 0; b < 4; b++) weaponsXp.value.push_back(u8(u32(slot->weaponXp[i]) >> (8 * b)));
                 }
                 setU32(objectField(state, "score", "rabbids_save::PlayerScore"), "currentScore", slot->score);
+
                 // 0x1019A5C0 (into +0xC08): the items seen and the weapons' perks as the player's
                 // weaponProgression (rabbids_save::WeaponProgression +0x108: weapons, each a
                 // rabbids_save::WeaponState {weaponType, known, perks [{perkType, active}]})
@@ -121,22 +123,26 @@ void SaveManager::snapshot() {
                         inventory_.items.push_back({s.type, s.count, s.countMax});
                     }
                 }
+
             // 0x101BFD50, with the DRC manager after the inventory's and the quest items': the macro
             // map's state into +0xCC8 (0x102AAE70 -> 0x101BFC00 -> 0x10214E90)
             if (const DRCManager* drc = DRCManager::instance())
                 if (const APPMacroMap* map = drc->macroMap()) map->stateRecord(macromap_);
         }
     }
+
     // 0x101BFD50's end, with the game player whether or not it has an actor: the pad's level
     // (0x1019A920 into +0xD3C)
     if (const PlayerManager* pm = PlayerManager::instance())
         if (const zd_Player* slot = pm->player(0)) drcLevel_ = slot->drcLevel;
+
     // With the game manager, its discovered shortcuts into +0xD50 (0x101B34A0)
     if (const GameManager* gm = GameManager::instance()) shortcuts_ = gm->shortcutsRecord();
     if (const MissionManager* mm = MissionManager::instance(); mm && !mm->captureBlocked())
         missions_ = mm->saveCapture();
     ressourcesCapture();  // 0x102C5C90 (+0xD90)
     questCapture();
+
     // 0x101C0020: the achievement mask requires the active player and its actor.
     if (const PlayerManager* pm = PlayerManager::instance(); pm && pm->player(0) && pm->actor())
         if (const AchievementManager* manager = AchievementManager::instance())
@@ -154,6 +160,7 @@ void SaveManager::restore() {
         if (zd_Player* slot = pm->player(0)) slot->dnaSet(characterDna());  // 0x101BE380 -> 0x101BE800
         if (!usedCharacters_.empty()) pm->survivorUsedSet(usedCharacters_);
     }
+
     // With the game manager, its shortcuts from +0xD50 (0x101B3430)
     if (GameManager* gm = GameManager::instance()) gm->shortcutsRestore(shortcuts_);
     if (AchievementManager* manager = AchievementManager::instance())
@@ -200,20 +207,24 @@ void SaveManager::playerApply() {
                 }
                 slot->weaponProgressionRestore(states);
                 slot->kills = state.u32Field("kills").value_or(0);
+
                 // 0x1019AA30 (+0xBB0): the six categories' kills 0, then the saved ones (six at most)
                 slot->weaponXp.fill(0);
                 const reflx::View xp = state.structField("xp");
                 for (size_t i = 0, n = xp.arraySize("weaponsXP"); i < n && i < 6; i++)
                     slot->weaponXp[i] = i32(xp.keyElement("weaponsXP", i).value_or(0));
+
                 // +0x454: the profile's stats.deaths (+0xBC4)
                 slot->deaths =
                     viewOf(profile_).structField("player").structField("stats").u32Field("deaths").value_or(0);
                 slot->playTime = state.f32Field("playTime").value_or(0);
                 slot->score = state.structField("score").u32Field("currentScore").value_or(0);
+
                 // 0x1019A420: the pad's level as saved, stored directly (not 0x1019A820, so the
                 // quest items' pad keeps its own count)
                 slot->drcLevel = drcLevel_;
             }
+
             // With the DRC manager, after the quest items' (0x102111E0): the macro map's state from
             // +0xCC8 (0x102AAE70 -> 0x101BE220 -> 0x10214A30)
             if (DRCManager* drc = DRCManager::instance())
@@ -486,6 +497,7 @@ void SaveManager::newCharacterIdentitySet(i32 firstName, i32 lastName, i32 job, 
     Node& state =
         objectField(objectField(profile_, "player", "rabbids_save::Player"), "state", "rabbids_save::PlayerState");
     Node& dna = objectField(state, "character", "rabbids_save::PlayerDna");
+
     // 0x101BFCC0 clears the UTF-16 string. 0x707FE0 writes the terminator too:
     // even an empty string has a unit count of one and a UTF-16 NUL.
     Node& profileName = field(dna, "profileName", 0x34);
@@ -571,6 +583,7 @@ void SaveManager::deathRecap() {
 i32 SaveManager::currentMap() const {
     const Universe* u = Universe::instance();
     const i32 active = u ? const_cast<Universe*>(u)->gameFlow().mapId() : 0;
+
     // The menu loads the slot before the state/world initialises and MapOverwriter publishes its
     // map id. A saved object's init already needs the resume map's records at that point.
     return active ? active : resumeMapId_;

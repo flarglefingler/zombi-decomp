@@ -86,6 +86,7 @@ zd_GameFlow::zd_GameFlow() {
             const bool busy = u && u->saves().busy();
             if (ready && !busy) post(0x19);
         });
+
     // 0x1019F660 -> 0x101BD090: to the main menu (whose start screen the menu shows, 0x101AEB30) while
     // the save manager's machine is in its state 6 (entered by this state's event 6, 0x101BCAC0;
     // docs/deviations.md T123), else to the game flow's own start screen
@@ -109,6 +110,7 @@ zd_GameFlow::zd_GameFlow() {
         },
         [this](f32) { mainMenu_.sessionExit(); },  // 0x1019E290 -> 0x101B0160
         [this](f32 dt) { mainMenuUpdate(dt); });
+
     // 0x1019B040: the single-player menu enters the loading child under its cinematic when
     // 0x1019D150 lets it, selecting the universe's intro or loading event first; else the
     // loading itself (0xB to 0xD on 9, no guard and no action)
@@ -188,6 +190,7 @@ zd_GameFlow::zd_GameFlow() {
         [this](f32) { frontEndLoadUpdate(); });
     m.transitionAdd(kFrontEndLoad, kMainMenu, 7);
     state(kStepOut, kRoot, {}, {}, {});
+
     // The fields (+0x84 0, +0xD4 0, +0xD8 0; +0xCC the main menu, 0x101A16C0: [I] not made here;
     // +0x88 4, +0xFC..+0x114: [I] not read here)
     flags_ = 0;
@@ -217,6 +220,7 @@ void zd_GameFlow::update(f32 dt) {
     clock_ += dt;
     machine_.tick(dt);
     firePlayersStep();  // (+0x35, +0x38)
+
     // [I] The GamePad movies' text set-ups (0x101A0A40 while +0x15..+0x17 aren't all set:
     // initMenuDRCTextEvent, initHUDCommanderTextEvent, initDRCApplicationTextEvent) aren't mirrored
     displayUpdate(dt);

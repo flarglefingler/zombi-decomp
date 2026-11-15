@@ -99,6 +99,7 @@ bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool mer
         e.delay = -d < 0.0f ? d : 0.0f;
         return false;
     }
+
     // (the time runs while the game manager's HUD gauges show, 0x10288C10)
     const GameManager* gm = GameManager::instance();
     if (gm && gm->zd_HudGaugesShown()) e.time = e.time + dt;
@@ -147,6 +148,7 @@ bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool mer
         }
     }
     e.send = false;
+
     // Its time over: going off (the deactivation's duration), unless it's going off already or
     // superseded, and (but a validation's) unless 0x102E6FF0 holds it (the DRC manager without a
     // backpack: an activation stays up until it's superseded)
@@ -234,6 +236,7 @@ void MissionManager::displayUpdate(f32 dt) {
         hud->recapDisplay(0, 0);
         sound(2);
     }
+
     // The queue whose turn it is, or the other when it's empty
     if (showMissions_ ? !missions : !objectives) showMissions_ = !showMissions_;
     if (!showMissions_) {

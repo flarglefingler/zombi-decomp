@@ -12,6 +12,7 @@ LensFlare parseLensFlare(const res::Resource& resource) {
     const u32 version = resource.version();
     res::Reader r(resource.data());
     LensFlare f;
+
     // zd_FileHeader: its mu32_Flags bit 2 is the modifier's render flag at the object's init
     // (0x76D3E0 -> 0x63EBC0)
     f.modifierFlags = readModifierHeader(r).flags;

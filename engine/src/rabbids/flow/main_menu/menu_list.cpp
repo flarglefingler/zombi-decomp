@@ -107,6 +107,7 @@ void zd_MenuList::show(i32 selection, i32 start, bool keymapping, bool highlight
     a[2] = transition_ ? "1" : "0";
     a[3] = zd_MenuBackground();
     a[4] = "0";  // 0x102DC9D0(0): the online (Uplay) menu skin, never unlocked on this host
+
     // The list's description, else the selected row's (the row's slot read as it is, [I] empty past
     // the count where the DLL reads its stack list's leftovers)
     if (!description_.empty())

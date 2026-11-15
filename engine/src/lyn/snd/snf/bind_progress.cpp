@@ -136,6 +136,7 @@ void progressionDoorQuad(const SoundField::Bind& s, f32 open, const V3& posIn, c
         if (inQuad(p, p0, e0, e1, p1)) {
             // zone A, beside the p0p1 face: towards side 0
             const V3 rel{p.x - p0.x, p.y - p0.y, p.z - p0.z};
+
             // the fraction along the face: (p − p0) · (the unit edge) over the edge length
             f32 along = (rel.x * eu.x + rel.y * eu.y + rel.z * eu.z) / len;
             along = std::clamp(along, 0.0f, 1.0f);
@@ -409,6 +410,7 @@ void finishBindShape(SoundField::Bind& s) {
         const core::Vec3 p0 = s.vects[0], p1 = s.vects[1], p2 = s.vects[2], p3 = s.vects[3];
         s.vects[4] = {p0.x * t0 + p2.x * g0, p0.y * t0 + p2.y * g0, p0.z * t0 + p2.z * g0};
         s.vects[5] = {p1.x * t1 + p3.x * g1, p1.y * t1 + p3.y * g1, p1.z * t1 + p3.z * g1};
+
         // 0x854200
         f32 sum = at(s.depths, 0) + at(s.depths, 2) + distance(v3(p0), v3(p2));
         s.corner[0] = at(s.depths, 0) / sum;
@@ -418,6 +420,7 @@ void finishBindShape(SoundField::Bind& s) {
         s.corner[3] = (sum - at(s.depths, 3)) / sum;
         return;
     }
+
     // type 7. 0x8577B0: p5 = p0 · (1 − t0) + p3 · t0, p4 = p1 · (1 − t1) + p2 · t1
     {
         const f32 t0 = s.midFraction[0], t1 = s.midFraction[1];
@@ -426,6 +429,7 @@ void finishBindShape(SoundField::Bind& s) {
         s.vects[5] = {p0.x * g0 + p3.x * t0, p0.y * g0 + p3.y * t0, p0.z * g0 + p3.z * t0};
         s.vects[4] = {p1.x * g1 + p2.x * t1, p1.y * g1 + p2.y * t1, p1.z * g1 + p2.z * t1};
     }
+
     // 0x856120: the face corners
     const f32 face0 = distance(v3(s.vects[1]), v3(s.vects[0]));
     s.corner[0] = (1.0f - (face0 * 0.5f) / at(s.depths, 0)) * 0.5f;
@@ -433,6 +437,7 @@ void finishBindShape(SoundField::Bind& s) {
     const f32 face1 = distance(v3(s.vects[3]), v3(s.vects[2]));
     s.corner[2] = 1.0f - (1.0f - (face1 * 0.5f) / at(s.depths, 3)) * 0.5f;
     s.corner[3] = 1.0f - (1.0f - (face1 * 0.5f) / at(s.depths, 5)) * 0.5f;
+
     // 0x857AE0: the anchors of both faces
     faceAnchors(s, 0, 1, 0, &s.apex[0]);
     faceAnchors(s, 2, 3, 3, &s.apex[3]);

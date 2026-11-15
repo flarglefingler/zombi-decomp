@@ -56,9 +56,11 @@ public:
     // same only the translation is taken, else all six and the script object's scale and rotation are
     // refreshed from them (0xAEA030)
     void setMatrix(const Matrix& m);
+
     // The matrix's words stored as they are (a script's property setter, 0xAED0A0, writes them without
     // the refresh)
     void setMatrixWords(const Matrix& m) { matrix_ = m; }
+
     // _x / _y: the translation alone (the scale and rotation kept as they are)
     void setTranslation(i32 tx, i32 ty) {
         matrix_.tx = tx;
@@ -66,10 +68,12 @@ public:
     }
     void setColorTransform(const ColorTransform& c) { colorTransform_ = c; }
     void setVisible(bool v) { visible_ = v; }
+
     // A transform property set by a script or the interface: the timeline's PlaceObject tags no
     // longer change the object (AVM1's rule)
     void markScripted() { scripted_ = true; }
     bool scripted() const { return scripted_; }
+
     // _alpha set by a script, a tween or the interface. The exe's setter (0xAFDAE0 case 6) sets the same
     // +0xDC bit 0 as the others, which makes 0xADE520 drop every later PlaceObject move of the node, its
     // matrix included; here [I] it locks the colour transform alone (docs/deviations.md 13), unless
@@ -107,6 +111,7 @@ public:
     // (0xC3A150, fire/dps_registry.h), whose entry the interface's movie elements reach it through
     const std::string& fireDPSId() const { return fireDPSId_; }
     void setFireDPSId(const std::string& id) { fireDPSId_ = id; }
+
     // The registry holding it (set and cleared by DpsRegistry; the object leaves it when destroyed)
     void dpsLink(DpsRegistry* r) { dpsRegistry_ = r; }
     void dpsUnlink() { dpsRegistry_ = nullptr; }
@@ -117,8 +122,10 @@ public:
     // 0xB08D40). A node has at most one partner; both lose their clip depth (+0xD6 = 0).
     DisplayObject* maskPartner() const { return maskPartner_; }
     bool isScriptMask() const { return isScriptMask_; }
+
     // this.setMask(mask): each side first drops its old partner's link; true when linked
     bool linkMask(DisplayObject& mask);
+
     // this.setMask(null): drops the link of this node and its partner
     void unlinkMask();
 

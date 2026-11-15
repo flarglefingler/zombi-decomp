@@ -16,6 +16,7 @@ void ActionTrack::apply(EventModifier& event, size_t track, size_t cue, f32) {
     if (!node) return;
     const EventComponent& file = event.component();
     const EventCueRef& key = file.timeline.tracks[track].cues[cue];
+
     // 0x83C970, version 4: marker, version, action, old flags,
     // play speed, start frame. The consumer does not read play speed.
     if (key.payloadSize != 17) return;

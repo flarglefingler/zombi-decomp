@@ -230,6 +230,7 @@ zd_OBJ* CharactersCyclingManager::playerZombieMake(zd_OBJ* actorTemplate, i32 fa
     if (Puppet* puppet = instanceOf<Puppet>(body)) actor->puppetSet(puppet);
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {
         shapes->familyManagerSet(family);  // 0x102BD4A0, Shape_Manager +0xB4
+
         // 0x102BD4A0: 0x1026E7C0's ECX is the saved CharacterDNA (EBX at
         // 0x102BD542), which copies its entire m_SpawnData. The family word
         // goes into Shape_Manager +0xB4; the infected mode changes the outfit
@@ -246,6 +247,7 @@ zd_OBJ* CharactersCyclingManager::specialMake(zd_OBJ* actorTemplate, i32 special
     // 0x102BCC80
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (special == -1) return nullptr;
+
     // 0x102BD340: the first entry of that family, its puppet's object when it's loaded
     zd_OBJ* tmpl = nullptr;
     for (const auto& [family, key] : specials_)
@@ -275,6 +277,7 @@ zd_OBJ* CharactersCyclingManager::specialMake(zd_OBJ* actorTemplate, i32 special
         shapes->picksMake(-1, -1, 0, 0, 0, 0);                                 // 0x1027B110
         shapes->zd_PuppetSetup(nullptr, body, 0, true);                        // 0x10278FD0(0, body, 0, 1)
     }
+
     // The voice (with the AI manager, DAT_1038D7B4): a rabbids::BunnyPuppet (0x1002DCE0) without a
     // sound kit of ID 0 of its own (OBJ_MDFGetByID(body, 0x16, 0)) gets the male round's, or the
     // armored banks' for 22 (0x102BD720(puppet, fixed part, 1, special == 0x16))
@@ -288,6 +291,7 @@ zd_OBJ* CharactersCyclingManager::bodyMake(const std::vector<i32>& familySet, i3
     const i32 n = i32(familySet.size());
     if (n < 1) return nullptr;
     const i32 family = familySet[size_t(i32(g_zd_Random.step()) % n)];
+
     // 0x102BD3A0: the outfit manager of the family, then the outfit by its id or by weight
     auto it = outfits_.find(familyManagerId(family));
     if (it == outfits_.end()) {
@@ -305,6 +309,7 @@ zd_OBJ* CharactersCyclingManager::bodyMake(const std::vector<i32>& familySet, i3
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {
         shapes->familySet(familyManagerId(family), id);  // +0xB4, +0xB8
     }
+
     // The voice, for a rabbids::BunnyPuppet (0x1002DCE0, hash 0xC69212B6): male unless the outfit is
     // 2 (the female one) of a family other than 0x1B (the BeefEaters, whose 2 is "Blue")
     if (AIManager::instance() && instanceOf<BunnyPuppet>(body))

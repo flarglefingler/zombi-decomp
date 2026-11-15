@@ -31,6 +31,7 @@ bool bindShapeInside(const SoundField::Bind& shape, core::Vec3 local);
 // 0x6DDF80 (the field's bind of a layer, every frame): the point at or above the box's floor,
 // strictly inside it in x and y, and inside the shape.
 bool bindShapeHolds(const SoundField::Bind& shape, core::Vec3 local);
+
 // 0x6DE010 (snf::Interface vt+0x28's bind search): the same, the point also at most `height`
 // above the box's top.
 bool bindShapeHolds(const SoundField::Bind& shape, core::Vec3 local, f32 height);

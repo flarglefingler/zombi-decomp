@@ -172,14 +172,17 @@ void orthonormalize(core::Mat4& m) {
     // 0xB6B760 (packed: each lane computed alike; the w lanes follow the same arithmetic)
     const f32 A[4] = {m.m[0], m.m[1], m.m[2], m.m[3]};
     const f32 C[4] = {m.m[8], m.m[9], m.m[10], m.m[11]};
+
     // t = C·A.yzx − A·C.yzx, Y' = t.yzx (Z × X)
     const f32 t[4] = {C[0] * A[1] - A[0] * C[1], C[1] * A[2] - A[1] * C[2], C[2] * A[0] - A[2] * C[0],
                       C[3] * A[3] - A[3] * C[3]};
     const f32 Y[4] = {t[1], t[2], t[0], t[3]};
+
     // u = A·Y'.yzx − Y'·A.yzx, Z' = u.yzx (X × Y')
     const f32 u[4] = {A[0] * Y[1] - Y[0] * A[1], A[1] * Y[2] - Y[1] * A[2], A[2] * Y[0] - Y[2] * A[0],
                       A[3] * Y[3] - Y[3] * A[3]};
     const f32 Z[4] = {u[1], u[2], u[0], u[3]};
+
     // The squared lengths: X's and Y''s (x + y) + z, Z''s x + (y + z)
     const f32 nX = (A[0] * A[0] + A[1] * A[1]) + A[2] * A[2];
     const f32 nY = (Y[0] * Y[0] + Y[1] * Y[1]) + Y[2] * Y[2];

@@ -163,6 +163,7 @@ void RessourcesManager::zd_Update(f32 dt) {
             if (!gp) return;
             if (0.0f < logTime_) {
                 logTime_ = logTime_ - g_AIFunctionTable->MTH_FloatMin(dt, logTime_);
+
                 // The menu bank's text 0x82 (the player manager's +0x1000, file 5, 0x100061D0)
                 if (zd_Hud* h = zd_GameHud()) h->cctvLogShow(true, zd_MenuText(0x82));  // 0x100241F0, 0x1012E9A0
             } else if (logTime_ == 0.0f) {
@@ -180,6 +181,7 @@ void RessourcesManager::zd_Update(f32 dt) {
         }
         if (dealt_) return;
     }
+
     // (each frame until the lost weapons' deal finds the Safe House chest)
     dealt_ = lostWeaponsDeal();             // 0x102C3F60
     dealt_ = localDeal() && dealt_;         // 0x102C3EB0 (AND)
@@ -279,6 +281,7 @@ bool RessourcesManager::lostWeaponsDeal() {
     weapons_.clear();
     APPMacroMap* mm = macroMap();  // 0x102AAE70
     if (!mm) return false;
+
     // The chest's object of the world (the engine interface's vt+0x18 by its key: [I] taken as
     // OBJ_IsLoaded, the world's object of a key) and its loot container
     zd_OBJ* chest = g_AIFunctionTable->OBJ_IsLoaded(kChest);
@@ -295,6 +298,7 @@ bool RessourcesManager::lostWeaponsDeal() {
     for (const i32 t : seen) {
         if (chestHolds(t) || t == 1 || t == 10 || t == 6 || !inv) continue;
         if (inv->countInRange(t, t) != 0) continue;  // 0x1024A3A0(t, t)
+
         // On the previous survivor's zombie of this map (0x101BCD00: its items, +0x18 / +0x1C)
         bool onZombie = false;
         if (const SaveManager* s = saves(); s && Universe::instance())
@@ -305,6 +309,7 @@ bool RessourcesManager::lostWeaponsDeal() {
         weapons_.push_back({t, 0, 0});  // 0x1026B9C0
     }
     zd_RandomShuffle(weapons_.begin(), weapons_.end());  // 0x102C2180 (rand())
+
     // Each a random area of the visited macro map levels (0x10214990), MTH_IntRand(0, their count)
     std::vector<i32> areas;
     for (const Binding& b : bindings_)
@@ -426,6 +431,7 @@ void RessourcesManager::deliver(i32 mapId) {
     u8 next = 0;   // ebp−2: the spawner to try next, kept from area to area
     u8 misses = 0;  // bl: the spawners found full since the last success
     std::vector<Spawner> list;
+
     // The weapons: each to a weapon spawner of its area at the generator's draw, the area's weapon
     // spawners emptied first (vt+0x68)
     for (u32 a = 0; a < areas.size() && a < 0x100; a++) {
@@ -441,6 +447,7 @@ void RessourcesManager::deliver(i32 mapId) {
             ressourceLog(5, weapons_[w].type, 1, list[size_t(pick)].spawner->object);
         }
     }
+
     // The items: the area's spawners shuffled (rand()), each item of the area (the items being sorted
     // by map, the first of a later map ends the area) to the next spawner not full, going round
     for (u32 a = 0; a < areas.size() && a < 0x100; a++) {

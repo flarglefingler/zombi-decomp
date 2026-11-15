@@ -23,6 +23,7 @@ constexpr i32 kHitTeleport = 0x8002F;  // 602 HIT_TELEPORT
 Entity* livingEntity(zd_OBJRef* ref) {
     Entity* e = zd_EntityOfRef(ref);
     if (!e) return nullptr;
+
     // vt+0xAC
     if (const auto* a = dynamic_cast<const Actor*>(e->zd_ActorGet()); a && a->health() <= 0.0f) return nullptr;
     return e;
@@ -57,6 +58,7 @@ void zd_BehaviourJammerTeleport::vanish() {
     whisperClock_ = 0.0f;
     BaseEnemy_Puppet* body = zombie ? zombie->body() : nullptr;  // vt+0xA4
     if (!body) return;
+
     // Her body's parts hidden (0x1027B7F0(0x7F, 0): the first that matches only), her look off
     // without the hum's stop (0x10268530(0)), her object unrendered (vt+0x74(0)), her soft collision
     // (vt+0xE0, 0x10012C80(0)) and her MOTION bodies (0x1008D830(0)) off. (0x10268370(1), the
@@ -66,6 +68,7 @@ void zd_BehaviourJammerTeleport::vanish() {
     body->object->zd_ControlRenderSet(false);
     if (sharedLib::SoftCol* s = body->softColGet()) s->applySet(false);
     motionApply(body->object, false);
+
     // The ghost runs off toward the living target (its object less hers), else along her body's
     // sight (0x10268630); her disappearing voice (item 0x39, Zmb_Nrs_N1_Sfx_Teleport_Disappear, on
     // her untracked list +0x18C)
@@ -89,6 +92,7 @@ void zd_BehaviourJammerTeleport::reappear() {
     Entity* t = livingEntity(target_);
     core::Vec3 pos = owner_->object->zd_PosGet();
     core::Vec3 sight = owner_->object->zd_SightGet();
+
     // Her teleport points (0x100A5E40, A+0xCB0). With a target that's a player's actor: those
     // farther than m_JammerTeleportPointsRadiusMin (A+0x498) from it and off its view
     // (CAM_View3Dto2D: behind, or x or y outside [0, 1]; [I] the player's viewport is 0), else
@@ -115,6 +119,7 @@ void zd_BehaviourJammerTeleport::reappear() {
         pos = pick->zd_PosGet();
         sight = pick->zd_SightGet();
     }
+
     // Facing the target (3D, normalised) when it's away from the point, else her own sight
     if (t) {
         const core::Vec3 tp = t->object->zd_PosGet();
@@ -172,6 +177,7 @@ void zd_BehaviourJammerTeleport::exit(bool) {
     zombie->jammerDrawsAfterTeleport();  // +0xCC8, +0xCCC
     BaseEnemy_Puppet* body = zombie->body();
     if (!body) return;
+
     // Her object rendered (vt+0x74(1)), her soft collision (0x10012C80(1)) and MOTION bodies
     // (0x1008D830(1)) back; (0x10268370(0): [I] none kept); her parts shown (0x1027B7F0(0x7F, 1));
     // the ghost ended (0x10268930)

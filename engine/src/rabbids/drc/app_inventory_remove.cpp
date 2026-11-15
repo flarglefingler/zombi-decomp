@@ -14,6 +14,7 @@ void AppInventory::itemRemove(i32 type) {
         if (APPQuestItems* q = drc ? drc->questItems() : nullptr) q->remove(type);
         return;
     }
+
     // Else its slot from the equipped one forward (0x101F6B20(type, 1)) emptied: the count 0 and,
     // with it, the slot {−1, 0, 0} (the slots and the holsters after them, 0x1C each from +0x144)
     const i32 i = findSlot(type, true);

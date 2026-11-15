@@ -38,8 +38,10 @@ public:
 
     // The chunk, from the cache or decoded by `decode` on this thread. Throws what `decode` throws.
     Data get(const ChunkKey& key, const Decode& decode);
+
     // The chunk, decoded on a worker thread if it isn't cached or on its way; wait with `.get()`.
     std::shared_future<Data> request(const ChunkKey& key, Decode decode);
+
     // Drops an archive's chunks (the archive is going away, and its id with it).
     void forget(u64 archive);
 

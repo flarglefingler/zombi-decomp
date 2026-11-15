@@ -57,6 +57,7 @@ void PlayerManager::cinematicRemove(ActivatorEvent* event) {
         // 0x10289730: event 6 leaves the whole state-6 branch; the minimap shown again
         cinematicCurrent_ = nullptr;
         event->zd_Cancel();
+
         // The skip prompt's timer reset; an armed prompt disarmed and its button hidden (with the
         // game flow's menu, GF+0xCC)
         cinematicSkipStart_ = -1.0f;
@@ -67,6 +68,7 @@ void PlayerManager::cinematicRemove(ActivatorEvent* event) {
         minimapVisibleSet(true);
         cinematicRefresh(nullptr);
     }
+
     // 0x102897D0: erase one kind-0 event, retaining list order.
     std::erase(cinematicList_, event);
 }
@@ -95,6 +97,7 @@ void PlayerManager::cinematicSkipUpdate(f32 promptDuration) {
     ActivatorEvent* event = cinematicCurrent_;
     if (!event || !event->userCanSkip()) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // The skip keys (a pad's button 2, the keyboard table's slots 0, 0x65 and 0x63: 0x101A13A0(2),
     // 0x100015C0), or else any of the pads' other buttons or any key
     const bool skipKey = zd_PadsJustPressed(2) || zd_KeySlotJustPressed(0, false) ||
@@ -127,11 +130,13 @@ void PlayerManager::cinematicRefresh(ActivatorEvent* event) {
     // 0x102898F0 refreshes only the current event. 0x10288AD0 lays out
     // FIRe's players from the current event and the background list.
     if (event && event != cinematicCurrent_) return;
+
     // 0x10288AD0 relayouts the views before it sends FIRe's player mask;
     // 0x102E0040 reads the same hide-player and hide-NPC queries into display2.
     if (ViewportManager* views = ViewportManager::instance()) views->layout();
     zd_GameFlow* flow = zd_GameFlow::instance();
     if (flow) flow->firePlayersSet(cinematicHidesHUD() ? 0x240u : 0x3F7u);
+
     // Then, outside multiplayer (the flow's bit 0x40), the cinematic survivor's backpack: hidden
     // (0x102DCDC0(-1)) while the current event has m_DisplayBackpackInCine (+0x30) clear, else at
     // the quest items' backpack size (the DRC manager's +0x284, 0x102AAF70 -> 0x10210AD0)

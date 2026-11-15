@@ -163,6 +163,7 @@ void WeatherManager::zd_Reset() {
     lensLatch_ = lensLatched_ = zeroed_ = false;
     insideValue_ = insideGoal_ = coneValue_ = coneGoal_ = coneLight_ = coneHeavy_ = 0.0f;
     onLensEmitterMask_ = 0;
+
     // (+0x120 cleared; the host releases its path)
     if (shelterPath_) {
         shelterPath_->zd_Release();
@@ -176,6 +177,7 @@ void WeatherManager::zd_Reset() {
 
 void WeatherManager::zd_Init() {
     if (AIManager* m = AIManager::instance()) m->weatherSet(this);  // 0x102BB1C0
+
     // The reflected object fields +0x60/+0x68/+0x78 point into the camera rain
     // kit world. zd_LevelObjectGet materialises those placed objects on this host.
     if (zd_OBJ* o = cameraRainKey_ ? g_ai_EngineInterface->zd_LevelObjectGet(cameraRainKey_) : nullptr)
@@ -184,6 +186,7 @@ void WeatherManager::zd_Init() {
         cameraRainDrc_ = g_AIFunctionTable->OBJ_ObjRefGet(o);
     if (zd_OBJ* o = onLensKey_ ? g_ai_EngineInterface->zd_LevelObjectGet(onLensKey_) : nullptr)
         onLens_ = g_AIFunctionTable->OBJ_ObjRefGet(o);
+
     // [I, T106] The kit's camera objects render from load (control 0x10); the manager's first,
     // forced update hides the cone (0x102B9BE0 at 0) and keeps the lens rendered. The host hides
     // them as it materialises them, so a view whose AI doesn't update leaves them out.
@@ -538,6 +541,7 @@ void WeatherManager::cameraPlace() {
     const f32 angle = evalCurve(cameraAngle_, speed / max, 0.0f) * 0.017453292f;
     const core::Vec3 axis = core::cross(velocity, bank);
     if (!nonzero(axis)) return;
+
     // 0x10301500: the banking turned about the axis by the angle (right-handed)
     const core::Vec3 n = core::normalize(axis);
     const f32 c = std::cos(angle), s = std::sin(angle);
@@ -585,6 +589,7 @@ void WeatherManager::onLensUpdate() {
     if (main && outside_ && main->object) {
         const core::Vec3 sight = main->object->zd_SightGet();
         const core::Vec3 right = puppet->object->zd_XAxisGet();
+
         // 0x10300540: acos of the clamped normalised dot (0 for a zero vector), negative when
         // the X axis and sight x look point apart
         const f32 len2 = core::dot(sight, sight) * core::dot(look, look);
@@ -721,6 +726,7 @@ void WeatherManager::update(f32 dt) {
     if (value_ == goal) changed_ = false;
     shelterUpdate();
     soundParamsUpdate();
+
     // The cone and the inside objects blend towards the goals the last update left them
     if (coneValue_ != coneGoal_ || forceUpdate_) coneUpdate(dt);
     if (insideValue_ != insideGoal_ || forceUpdate_) insideMaterialsUpdate(dt);
@@ -739,6 +745,7 @@ void WeatherManager::update(f32 dt) {
     }
     cameraPlace();
     onLensUpdate();
+
     // The dry fade's end stops the visuals once (+0xE5)
     if (target_ == 0 && value_ == 0.0f && !zeroed_) {
         zeroed_ = true;

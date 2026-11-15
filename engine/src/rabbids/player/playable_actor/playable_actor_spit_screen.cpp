@@ -25,6 +25,7 @@ void PlayableActor::spitScreenUpdate() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* fx = ai.SCR_ObjRefResolve(spitScreenFx_);
     if (!fx) return;
+
     // The view object (0x100DF330(4)'s vt+0x54; [I] as the blood's: the player's camera's object)
     const CAM_PlayableActorCamera* cam = player_ ? player_->camera() : nullptr;
     zd_OBJ* view = cam ? cam->object : nullptr;

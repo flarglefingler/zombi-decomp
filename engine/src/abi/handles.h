@@ -46,58 +46,74 @@ public:
     // vt+0x18 (0x710920): the position (the original returns a pointer to the transform's
     // translation, +0x80 of the block at +0x74).
     virtual core::Vec3 zd_PosGet() const = 0;
+
     // vt+0x1C (0x710F40 -> zd_OBJ_SetPosition(position, 1, 1)): the object moved there.
     virtual void zd_PosSet(const core::Vec3* position) = 0;
+
     // vt+0x24 (0x7107E0), vt+0x2C (0x710970), vt+0x34 (0x710780): the object's X axis, its sight (Y)
     // and its banking (Z), the rows of the transform block's rotation (+0x40, +0x50, +0x60 of the
     // block at +0x74; the original returns pointers to them, after bringing the block up to date
     // when its flag 0x8000000 is set, 0x62F340).
     virtual core::Vec3 zd_XAxisGet() const = 0;
+
     // vt+0x28 (0x710EC0): the object's axes from an X axis and a banking (0xB62F00: X and Z
     // normalised, Y = Z × X normalised (Z.y + 1 first when that's zero), Z = X × Y), set with
     // 0x62FA40(1, 1); the position stays.
     virtual void zd_XAxisBankingSet(const core::Vec3* xAxis, const core::Vec3* banking) = 0;
     virtual core::Vec3 zd_SightGet() const = 0;
     virtual core::Vec3 zd_BankingGet() const = 0;
+
     // vt+0x30 (0x710F90): the object's axes from a sight and a banking (0xB63050: Y the sight and
     // Z the banking normalised, X = Y × Z normalised (Z.y + 1 first when that's zero), Z = X × Y),
     // set with 0x62FA40(1, 1); the position stays.
     virtual void zd_SightBankingSet(const core::Vec3* sight, const core::Vec3* banking) = 0;
+
     // vt+0x38 (0x710E80): the same keeping the banking (0xB63390: Z the banking and Y the sight
     // normalised, X = Y × Z normalised (Y.x + 1 first when that's zero), Y = Z × X)
     virtual void zd_BankingSightSet(const core::Vec3* banking, const core::Vec3* sight) = 0;
+
     // vt+0x3C (0x710820) and vt+0x40 (0x710F00): the world matrix, as OBJ_MatrixGetM44 /
     // OBJ_MatrixSetM44 (1107 / 1108) read and write it. Columns: X right, Y the sight, Z up;
     // the translation is the position.
     virtual void zd_MatrixGetM44(core::Mat4* out) const = 0;
     virtual void zd_MatrixSetM44(const core::Mat4* m) = 0;
+
     // vt+0x6C (0x710E20): the object applies or not, its run-time control bit 8 (0x632BA0 on a
     // change), as OBJ_ControlApplySet (1066) sets it
     virtual void zd_ControlApplySet(bool apply) = 0;
+
     // vt+0x70 (0x710B90): whether the object is asked to render, its run-time control bit 0x20
     virtual bool zd_ControlRenderGet() const = 0;
+
     // vt+0x74 (0x710F60 -> 0x63E620): whether the object renders, its run-time control bit 0x20,
     // as OBJ_ControlRenderSet (1069) sets it. Its lights show only while it renders.
     virtual void zd_ControlRenderSet(bool render) = 0;
+
     // vt+0x80 (0x710A20): a copy of the object in the world, with its modifiers (the puppet's
     // creation, 0x102BC930, passes 0; what the flag changes isn't traced).
     virtual zd_OBJ* zd_Duplicate(bool flag) = 0;
+
     // vt+0xA0 (0x710C30 -> 0x631CF0): inserts a copy of `from`'s modifier of that class and ID
     // (its header's mu16_ID, found by 0x633930) into this object's list at position `at`.
     virtual void zd_MdfCopy(zd_OBJ* from, i32 type, i32 id, i32 at) = 0;
+
     // vt+0xB0 (0x710CD0: 0x6306C0 lists the object for its initialisation, 0x632560 runs it,
     // 0x632250): after modifiers were added; the object back in sector 0, its change flags queued,
     // its modifiers initialised (the new AI modifiers' instances, ai::Model::zd_Init).
     // obj::GameObject::zd_Reinit says what of 0x632250 is mirrored.
     virtual void zd_Reinit() = 0;
+
     // vt+0x60: the stable owner key used by rabbids_save::AIModelRef (0x101B7600).
     virtual u32 zd_SaveKeyGet() const = 0;
+
     // vt+0x68 (0x710B60): whether the object applies, its run-time control bit 0x400 (control 8
     // with its fathers', 0x632BA0)
     virtual bool zd_ControlAppliedGet() const = 0;
+
     // vt+0xAC (0x710CB0 -> 0x631100): every modifier vt+0xA0 inserted (its header flag 0x10,
     // which 0x631CF0 sets) removed and deleted
     virtual void zd_MdfCopiesRemove() = 0;
+
     // Tool-only identity: the host assigns a new serial when an object enters wor::Objects.
     virtual u32 zd_DebugSerialGet() const = 0;
 

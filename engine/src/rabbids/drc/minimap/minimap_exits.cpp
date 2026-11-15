@@ -25,6 +25,7 @@ void MiniMap::exitsUpdate() {
             zd_OBJ* obj = list[i].object ? ai.SCR_ObjRefResolve(list[i].object) : nullptr;
             const MiniMap_AreaText* text = list[i].instance;
             if (!obj || !text) continue;
+
             // Its text: m_AreaTextNameToOasis's first entry of its m_AreaText, the menu bank's (the players
             // list's +0x1000) file 9 entry; "??? oasis(-1)" without one or with −1
             std::string name = "??? oasis(-1)";
@@ -42,6 +43,7 @@ void MiniMap::exitsUpdate() {
                 }
             const GameManager* gm = GameManager::instance();
             if (!text->shown() || !gm || !gm->zd_HudGaugesShown() || !shownOnFloor(obj, 0xD)) continue;
+
             // The pair (0x101EB6D0): dps_minimap_sortieN at its place in view 1, its text in its alignment
             // (m_TextAlign: 0 left, 1 right, else center; "<p align=\"%s\">%ls</p>", 0x80 characters at most)
             // turned by the camera's banking against X plus X against its object's sight (0x10300540)
@@ -68,6 +70,7 @@ void MiniMap::exitsUpdate() {
         }
     }
     exitCount_ = n;
+
     // The pairs past them hidden
     for (u32 k = n; k < 4; k++) {
         exits_[size_t(k) * 2]->visibleSet(false);

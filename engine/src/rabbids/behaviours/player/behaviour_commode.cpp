@@ -18,6 +18,7 @@ namespace rabbids {
 namespace {
 
 constexpr u32 kSnapBox1 = 0x9BD6CFAB;
+
 // The pull's actions (HumanFPSActionKit: 360 Interaction_Pull_Right_Begin, 361 _Loop (custom flags
 // 0xF000: the magic box moves the body, 2 m to its left over 1.167 s), 362 _End; 363..365 the
 // same _Left_ ones, to its right)
@@ -85,6 +86,7 @@ i32 zd_BehaviourCommode::approach(f32 dt) {
     const bool noReach = !callback_->reachPosition();  // vt+0xA0 (1 on every commode)
     const i32 act = p.actions().action();               // the puppet's +0xE8
     const f32 off = lock_->commodeSynchroOffset();      // +0x64
+
     // The door's zombie damage cleared (D+0x644, D+0x640), every frame of the push
     Door* door = doorOf(lock_);
     if (door) door->damageClear();
@@ -112,6 +114,7 @@ i32 zd_BehaviourCommode::approach(f32 dt) {
         begin();
         return kRunning;
     }
+
     // The walk to the stand point: the callback's point brought down by its height (vt+0x60), the
     // synchro offset and 0.4 m back from the commode's sight, facing that sight with the frame's up
     const f32 k = off + 0.4f;
@@ -126,6 +129,7 @@ i32 zd_BehaviourCommode::approach(f32 dt) {
         x = {n * s.y, n * mx, n * 0.0f};
     }
     const core::Vec3 up{x.y * s.z - x.z * s.y, x.z * s.x - x.x * s.z, x.x * s.y - x.y * s.x};
+
     // The view pitches toward 0.2 m above the callback's point (from the eye) at most π rad/s, about
     // the actor's X
     const core::Vec3 tp = callback_->point();
@@ -140,6 +144,7 @@ i32 zd_BehaviourCommode::approach(f32 dt) {
             cur = rotateCW(cur, moveToward0(diff, dt * 3.1415927f), ax);  // FUN_103016D0
         }
     }
+
     // The command: to the point within 1e-4, arriving at m_SpeedAtInteractionPosition's share of the
     // maximum (0 on every commode; below 0 the current speed's), cruising at the maximum
     f32 ratio = callback_->approachSpeedRatio();  // vt+0x64
@@ -186,6 +191,7 @@ void zd_BehaviourCommode::begin() {
         cmd.sight.up = z;
         cmd.look.direction(y);
         a.commandSubmit(cmd);
+
         // The placement's block (0x100909D0): the command's target (0x10259B90), sight, up and look
         SteeringTarget t;
         t.pos = cmd.targetPos;
@@ -264,6 +270,7 @@ i32 zd_BehaviourCommode::pull() {
         state_ = 2;
         return kRunning;
     }
+
     // A loop that played out starts again
     if (p.actions().zd_NotPlaying(act)) p.playAction(right() ? kRightLoop : kLeftLoop, false, true, 0);
     return kRunning;

@@ -43,6 +43,7 @@ void MiniMap::doorsUpdate(f32 dt) {
         zd_HudElement* icon = markerIcon();
         field374_++;
         if (!icon) continue;
+
         // Shown with its floor's plan visible (0x10155D00), on the minimap's floor (0x101EBAA0, kind 0)
         // and the HUD's gauges shown (the AI manager's game manager, 0x10288C10)
         if (door->minimapFloorShown() && shownOnFloor(door->object, 0) && gm && gm->zd_HudGaugesShown()) {
@@ -53,9 +54,11 @@ void MiniMap::doorsUpdate(f32 dt) {
             i32 frame = 2;
             if (!(f & Door::kFlagOpen) && door->displayVisual() && !(f & Door::kFlagOpening))
                 frame = i32(((f >> 6) & 1) * 2 | 1);
+
             // At its place plus 0.8 (DAT_1031AFE0) along its X axis (vt+0x24), unscaled (0x101EC3A0)
             const core::Vec3 ax = door->object->zd_XAxisGet();
             markerIconPlace(icon, frame, door->object, {ax.x * 0.8f, ax.y * 0.8f, ax.z * 0.8f}, 1.0f);
+
             // Turned by its initial sight (D+0x5AC) from X and X from the camera's banking (+0x37C),
             // about Z, + π/2 (DAT_10325AFC), brought above 0 by 2π (DAT_1031B040)
             f32 angle = signedAngle(door->initSight(), x, z) + signedAngle(x, cameraBanking_, z) + 1.5707964f;

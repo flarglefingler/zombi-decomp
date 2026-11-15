@@ -53,6 +53,7 @@ bool RessourceSpawner::add(i32 type, i32 count) {
     }
     spawned_->zd_ControlRenderSet(!invisible_);  // vt+0x74
     spawned_->zd_ControlApplySet(true);          // vt+0x6C
+
     // 5 mm up (0x1032BBBC × (0, 0, 1))
     const core::Vec3 up{0.0f * 0.005f, 0.0f * 0.005f, 1.0f * 0.005f};
     const core::Vec3 at = spawned_->zd_PosGet();

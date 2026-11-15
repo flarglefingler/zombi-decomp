@@ -34,6 +34,7 @@ zd_OBJ* TBL_DuplicateShapeObj(zd_MDF* table, i64 channel, i64 id, core::Mat4* bi
         if (bone >= 0) {
             const core::Mat4& b = s->skeleton().bind()[size_t(bone)];
             if (bind) *bind = b;  // 0x476350
+
             // 0x4B0A90 (the inverse, the .skn's own +0x38 made the same way), 0xB64820, 0x4E41F0
             const core::Mat4 m = mth::mul(s->skeleton().invBind()[size_t(bone)], copy->matrix);
             copy->zd_MatrixSetM44(&m);  // 0x62F880(.., 1, 1)

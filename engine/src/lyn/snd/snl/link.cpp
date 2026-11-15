@@ -54,8 +54,10 @@ SnlLink SnlLink::parse(const res::Resource& resource) {
         t.xtraSound = key();              // loaded as that type (0x5C4880)
         t.xtraSoundDelay = r.readF32();   // f_XtraSoundDelay
     }
+
     // (Versions 1 and 3 to 5 have more after this, which 0x81A1B0 drops; the shipped file is version 6.)
     if (l.version < 6) LOG_WARN(".sld version %u: its tail isn't read", l.version);
+
     // 0x819E00 (BuildEntriesLookup): u_Name -> index. [I] Of two entries of one name the first is
     // kept (the registry's insert 0xB7E6E0 isn't traced; the shipped names are all different)
     for (u32 i = 0; i < count; i++) l.lookup_.emplace(l.entries[i].name, i);

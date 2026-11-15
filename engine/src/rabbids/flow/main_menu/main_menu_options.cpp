@@ -148,6 +148,7 @@ void MainMenu::optionsUpdate() {
         case kMenuConfirm: {
             zd_MenuSound(2);
             optionsSelection_ = selection_;
+
             // The action's event (0x101ACEE4's table)
             static constexpr i32 kEvents[] = {0xF, 0x10, 0x11, 0x13, 0x14, 0x17, 0x15, 0x16};
             const i32 action = zd_MenuListAction(selection_);
@@ -159,6 +160,7 @@ void MainMenu::optionsUpdate() {
             transitionQueue(7, kTransition, -1);
             zd_MenuSound(3);
             optionsSelection_ = 0;
+
             // Outside a session the outgame camera's transition 7 and cue 6
             if (!inSession())
                 if (OutgameManager* out = OutgameManager::instance())
@@ -377,6 +379,7 @@ void MainMenu::controlsEnter() {
     if (!pm) return;
     const u32 bank = pm->localizationMenuBank();
     zd_OBJ* owner = bank && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr;
+
     // The second string: the game flow's pause flag (GF+0x84 bit 4)
     Universe* u = Universe::instance();
     const char* paused = u && (u->gameFlow().flags() & 0x10u) ? "1" : "0";
@@ -387,6 +390,7 @@ void MainMenu::controlsEnter() {
             8, "displayControlsLayoutEvent",
             {"1", paused, r.c_str(), action.c_str(), keys.c_str(), d.c_str(), a6.c_str(), a7.c_str(), a8.c_str()});
     };
+
     // 0x101A9660 (its own text, action "0"), 0x101A9770 (an action's key), 0x101A94F0 (two)
     const std::string move = std::string(pm->keyName(2)) + "+" + pm->keyName(0x1C) + "+" + pm->keyName(0x1D) + "+" +
                              pm->keyName(0x1A) + "+" + pm->keyName(0x1B);
@@ -646,6 +650,7 @@ void MainMenu::remapUpdate() {
                 return;
         }
     }
+
     // A key awaited: back cancels; the first key or button pressed (0x100013D0) is bound
     i32 none = 0;
     if (zd_MenuInputRead(&none, 1, &timer_, false, 0xFFFF) == kMenuBack) {
@@ -747,6 +752,7 @@ void MainMenu::displayUpdate() {
         zd_MenuSound(3);
         transitionQueue(7, kTransition, -1);
         popup_ = false;
+
         // [I] The host applies the chosen presentation now (docs/deviations.md T115); the PC's takes
         // effect at the next launch, as the notice says
         if (s && g_lynutils_DisplayInterface)
@@ -767,6 +773,7 @@ void MainMenu::displayUpdate() {
             zd_MenuGammaShow(false);
             optionsSave();
             stripHide();
+
             // The display the game runs with (universe +0x1124 / +0x1128 / +0x112C / +0x1123, the save's
             // command-line block at the launch) against the options: the same, back; else the notice
             // (0xFB) with its OK (99)
@@ -781,6 +788,7 @@ void MainMenu::displayUpdate() {
                 popupShown_ = true;
                 popup_ = true;
             }
+
             // (the subtitles' change told to UbiServices: T128)
             return;
         }
@@ -825,6 +833,7 @@ void MainMenu::displayUpdate() {
         case 1:
             s->optionIntSet("FOV", std::clamp(s->optionInt("FOV", 60) + (up ? 5 : -5), 40, 60));
             break;  // 0x1018E8E0
+
     // 0x1018E860
         case 2:
             s->optionIntSet("brightness", std::clamp(s->optionInt("brightness", 60) + (up ? 5 : -5), 0, 100));
@@ -1012,6 +1021,7 @@ void MainMenu::languageUpdate() {
         const bool changed = s && (s->running().languageText != s->optionInt("languageText", 0) ||
                                    s->running().languageAudio != s->optionInt("languageAudio", 0));
         optionsSave();
+
         // (a change told to UbiServices: T128)
         stripHide();
         if (!changed) {

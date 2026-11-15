@@ -91,6 +91,7 @@ const ShapeMesh* ShapeMeshes::at(const i32 matrix[4]) {
     Impl& s = *impl_;
     const i64 det = i64(matrix[3]) * i64(matrix[0]) - i64(matrix[2]) * i64(matrix[1]);
     if (det == 0) return nullptr;
+
     // 0xB3CCE0
     const i32 request = i32(tess::matrixScale(matrix));
     int exponent = 0;

@@ -33,6 +33,7 @@ QueryResult overlapShape(const std::vector<Body*>& candidates, const Shape& shap
     q.materialAll = filter.materialAll;
     const Aabb box = shape.aabb(frame);
     QueryResult result;
+
     // [I] The broadphase tree's discovery order remains T52. Use the existing
     // proxy order, as casts do; a full overlap list can therefore select different bodies.
     for (Body* body : candidates) {
@@ -49,6 +50,7 @@ QueryResult overlapShape(const std::vector<Body*>& candidates, const Shape& shap
                                entry.shape.get(),
                                false,
                                false};
+
             // The pair's vt+8 (0x8DEAF0): sphere/box vtable 0xCB313C, sphere/capsule 0xCB3150, box/mesh
             // 0xCB327C, sphere/mesh 0xCB30D8; the query's material masks go to the mesh's. The zones' mesh
             // tests (vt+4) remain T60; no AABB substitute is used.

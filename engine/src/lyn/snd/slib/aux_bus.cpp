@@ -56,6 +56,7 @@ bool equalPreset(const Preset& a, const Preset& b) {
 ReverbSettings settings(const Preset& p, f32 gain) {
     ReverbSettings room;
     room.enabled = p.defined && p.type == 1;
+
     // 0x5ED500 / 0x5DE920 / 0x5DDE20: interpolate wet levels in mB, then add the
     // effect-instance fade (0x5DDF90). The DSP itself remains deviation 11.
     room.wetGain = mbToLinear(clampMb(i64(std::clamp(p.wetLevel(), kSilence, 0)) + linearToMb(gain)));
@@ -92,6 +93,7 @@ void AuxBus::begin(const SceneMix& base) {
     priority_ = count_ = 0;
     weight_ = 0;
     sends_.clear();
+
     // The working group tree starts as the project mix (0x5DFA50 / 0x5DED60).
     for (const auto& group : base.groups) {
         if (group.defined && group.auxSends[slot_].present) sends_[group.id].value = group.auxSends[slot_];

@@ -60,6 +60,7 @@ bool APPQuestItems::ready() {
     if (!actor || !actor->inventory()) return false;
     zd_Hud* hud = zd_GameHud();
     if (!hud) return false;
+
     // (0x102DB5C0: the first game player of state 1 with an actor, unused)
     hudDrc_ = hud->drcPart();
     if (!hudDrc_) return false;
@@ -140,6 +141,7 @@ bool APPQuestItems::entryAdd(i32 type, i32 count) {
             if (i == 0x12) i = taken_++;
             break;
     }
+
     // (No bound on +0x1A8 here: the add's caller asked the fit, 0x10210D10, first)
     entries_[size_t(i)].count += count;
     entries_[size_t(i)].type = type;
@@ -189,6 +191,7 @@ void APPQuestItems::savedAdd(i32 type, i32 count) {
             if (i == 0x12) i = taken_++;
             break;
     }
+
     // ([I] the DLL has no bound on +0x1A8 here: a save holds at most the 15 it wrote)
     if (i < 0 || kEntries <= i) return;
     entries_[size_t(i)].count += count;
@@ -300,6 +303,7 @@ void APPQuestItems::remove(i32 type) {
                 itemEventSend(1, base + i32(j), to.type, to.type == 0x208 ? 1 : to.count);  // 0x10211890
             }
             entries_[size_t(base) + n - 1] = Entry{};
+
             // The last one emptied: setQuestItemEvent("0", it, the empty icon (0x10125D40(−1)), "")
             const std::string slot = std::to_string(base + i32(n) - 1);
             const std::string empty = std::to_string(zd_HudBagItem::iconRank(-1));
@@ -358,11 +362,13 @@ void APPQuestItems::slotsApply() {
     if (DRCManager* drc = DRCManager::instance())
         if (auto* inventory = dynamic_cast<AppInventory*>(drc->application(DRCManager::kInventory)))
             inventory->slotsInUseSet(entries_[kBackpack].type);
+
     // Outside multiplayer (the flow's bit 0x40), the cinematic survivor's backpack at the held one's
     // size (the backpack's entry with a count: 0x10210AD0's test, inline; 0x102DCDC0)
     PlayerManager* pm = PlayerManager::instance();
     const zd_GameFlow* flow = zd_GameFlow::instance();
     if (pm && (!flow || !(flow->flags() & zd_GameFlow::kFlagMultiplayer))) pm->cineBackpackShow(backpack());
+
     // Player 0's actor's (0x102DB320(0) -> vt+0x12C, 0x100E35F0)
     if (PlayableActor* actor = pm ? pm->actor() : nullptr) actor->backpackShow();
 }

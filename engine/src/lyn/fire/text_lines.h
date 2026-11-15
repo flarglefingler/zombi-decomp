@@ -21,6 +21,7 @@ struct TextChar {
     const TextFormat* format = nullptr;
     i32 sizeTw = 0;     // the format's size in twips
     i32 spacingTw = 0;  // its letter spacing in twips (the field's +0x368 is 0)
+
     // the glyph's advance in twips without the spacing: DefineFont3's x the size >> 10, / 20 (0xB4F4A0)
     i32 advance = 0;
 };

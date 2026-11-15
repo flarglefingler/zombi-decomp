@@ -115,6 +115,7 @@ bool NavMeshManager::locate(const PathEndpoint& e, NavIndex* out, bool allowNear
         hintMesh = meshByIndex(u16(e.hint >> 16));
         if (hintMesh && hintMesh->locate(e, out, false)) return true;
     }
+
     // Then every mesh near it: the nearest point a ray found (inside) and the nearest the near
     // search found, by their squared distance to the endpoint; the hint's mesh only near-searched,
     // and last

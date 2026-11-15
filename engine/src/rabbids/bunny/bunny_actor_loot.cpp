@@ -44,6 +44,7 @@ bool BunnyActor::lootRefresh(const core::Vec3& finishPoint, bool& finishOn) {
     loot_->basesSet(fakePlayerZombie_ ? finishPoint : object->zd_PosGet(), sight);  // 0x10098800
     BaseEnemy_Puppet* p = body();
     const bool down = p && (p->category(2) || p->category(1));
+
     // The serum callback's timed message (vt+0xE0) takes precedence.
     const bool lootable =
         !alive() && !decaying_ && (!jammer_ || jammerDeathHandled_) && down && serum_->busyValue() < 0.0f;

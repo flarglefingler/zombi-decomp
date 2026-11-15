@@ -41,6 +41,7 @@ void DialogManager::linePlay(u32 line) {
     g_slib_ai->zd_InstanceStop(voice_);        // vt+0x68
     g_slib_ai->zd_InstanceStop(radioStatic_);
     radioState_ = 0;
+
     // A radio speaker (the line's LYN_Output, vt+0x50) outside a cinematic: the radio's click (item 1 of
     // the speaker's bank of SND_PrepperVoice_Radio's kit, 0x1003A4C0), the voice paused until it's over
     const char* output = sdk->zd_LineOutputGet(line);
@@ -52,9 +53,11 @@ void DialogManager::linePlay(u32 line) {
             if (radioClick_ != 0) radioState_ = 1;
         }
     }
+
     // The voice (slib::ai vt+0x64; the flags 3 and the line's bit 7, which slib::ai doesn't read)
     voice_ = g_slib_ai->zd_Play(voice, 3u | (line & 0x80u), nullptr);
     if (radioState_ == 1) g_slib_ai->zd_InstancePause(voice_);  // vt+0x6C
+
     // At the speaker (its object's vt+0x18; vt+0x9C), which is then let go
     if (zd_OBJ* speaker = speaker_ ? ai.SCR_ObjRefResolve(speaker_) : nullptr) {
         const core::Vec3 p = speaker->zd_PosGet();

@@ -24,14 +24,17 @@ class Registry;
 // in the world's query context (+0x6958, wor/query_filters.h) for the next zone or ray query, which
 // clears it (0x63C8C0): ZDE_OverlapSnPBvBvGetAllObj reads them (the RAY_ natives aren't implemented).
 void SCR_AddFilter(i64 filter, i64 a, i64 b, i64 c, i64 d);
+
 // 1381 (0x66E120 -> 0x606D50): the object a reference names (OBJ_ObjRefGet), null once it's
 // destroyed
 zd_OBJ* SCR_ObjRefResolve(zd_OBJRef* ref);
+
 // 0x6688B0: the object's first class-69 AI modifier whose class registered the method (by the
 // name's hash, 0x680C20) runs it with the script's raw 0x8C-byte stock (class 0xA423B612); -1 for
 // none. The class's own methods (0x6DADA0's base-class search isn't mirrored: scripts.md)
 i32 SCR_CallAINativeOperation(obj::GameObject& object, const ai::ClassRegistrator& classes, std::string_view name,
                               std::span<u8> stock);
+
 // The four SCR_MainActor slots (DAT_00DA7338..0xDA7344) zeroed, as the world's SCR reinit
 // (0x618D10) does
 void mainActorsClear();

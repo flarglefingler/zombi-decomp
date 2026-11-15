@@ -33,6 +33,7 @@ i32 BunnyActor::linkAction(i32 type, i32 sub) {
         return -1;
     }
     if (type != 2 && type != 4 && type != 8 && type != 0x40 && type != 0x80) return -1;
+
     // 0x10097020
     switch (type) {
         case 2:

@@ -101,6 +101,7 @@ i32 atan16(i32 y, i32 x) {
             const u32 tl = t & 0xFFFF;
             const i32 th = hi16(t);
             const i32 t2 = i32(((tl * tl + 0x8000u) >> 16) + u32(th + th) * tl + u32(th) * u32(th) * 0x10000u);
+
             // atan t = t (1 - t^2 / 3 + t^4 / 5 - t^6 / 7 + t^8 / 9), each step (x * t^2) >> 16
             i32 p = wrapMul(t2, 0x1C71) >> 16;
             p = wrapMul(p - 0x2492, t2) >> 16;
@@ -112,6 +113,7 @@ i32 atan16(i32 y, i32 x) {
             const u32 radians =
                 ((pl * tl + 0x8000u) >> 16) + pl * u32(th) + tl * u32(ph) + u32(ph) * u32(th) * 0x10000u;
             const u32 rl = radians & 0xFFFF;
+
             // x 180 / pi (0x394BB8 / 65536)
             angle = i32(((rl * 0x4BB8u + 0x8000u) >> 16) + u32(i32(i16(radians >> 16))) * 0x394BB8u + rl * 0x39u);
         }

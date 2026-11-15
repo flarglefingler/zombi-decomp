@@ -15,6 +15,7 @@ std::unique_ptr<ShapeConvex> ShapeConvex::build(const Vec3* source, u32 count, f
     if (error) *error = result;
     if (result != 0) return nullptr;
     std::unique_ptr<ShapeConvex> s(new ShapeConvex());
+
     // 0x8F7B40 -> 0x8F5D10: the vertices (a buffer of count + 1) and the triangles (their index
     // count a u16, over 3) copied, the vertices' box, the polytope (0x917500); then the face
     // planes (0x8F9300)
@@ -26,6 +27,7 @@ std::unique_ptr<ShapeConvex> ShapeConvex::build(const Vec3* source, u32 count, f
     pointBox(s->points.data(), vertexCount, s->box.min, s->box.max);
     s->polytope_ = ConvexPolytope(vertices.data(), vertexCount, hull.data(), triangleCount);
     s->facePlanes = distinctFacePlanes(vertices.data(), hull.data(), indexCount);
+
     // 0x8FA840(1): the vertices' average (0x8F87B0), the diameter (0x8F8970), the support map
     // (0x8F8A30 ... 0x8FA0A0), the volume, centre and inertia (0x8F8C30); its scratch (the
     // triangles' normals, the vertices' triangle lists, the cells' lists) freed by 0x8FA480

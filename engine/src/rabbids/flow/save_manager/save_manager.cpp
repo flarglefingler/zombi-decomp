@@ -58,6 +58,7 @@ bool SaveManager::zd_TestProfileSelect(bool rebirth) {
     newGame(0);
     if (rebirth) {
         if (rebirthState_.hash != reflx::hashName("rabbids_save::PlayerState")) return false;
+
         // [I] T101: this direct-start fixture selects the rebirth equipment without a death.
         // Retail 0x101BB790 follows the state replacement with 0x102D8FB0, which fills in
         // the next survivor's DNA. Keep the current first survivor for the fixture so the
@@ -70,6 +71,7 @@ bool SaveManager::zd_TestProfileSelect(bool rebirth) {
         Node& state = field(player, "state", 0x20);
         state.children = {rebirthState_};
         field(state.children.front(), "character", 0x20).children = {currentDna};
+
         // 0x101BB790 runs 0x101BDDF0 right after the state's copy: the fixture's torch is the
         // reborn survivor's, full (99 of 99), not the template's 1
         zd_RebirthTorchesFill(state.children.front());
@@ -86,6 +88,7 @@ void SaveManager::zd_TestSurvivalSet(bool on) {
 
 void SaveManager::zd_TestSequenceDone(i32 map, u32 key, u32 index) {
     if (!hasProfile_) newGame(0);
+
     // A save made in that map names it as the player state's loadedMapId, which the level's objects
     // read their records under before the state's MapOverwriter publishes the map (currentMap)
     if (!resumeMapId_) resumeMapId_ = map;

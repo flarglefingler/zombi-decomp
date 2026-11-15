@@ -66,6 +66,7 @@ void MusicPlayer::zd_Update(f32 dt) {
             pending_ = true;
         }
     }
+
     // Then music_Delai, counted in the updates' dt; at its end the music asked for (when the AI
     // manager has its music manager: else the wait starts again), at the object's position (its
     // vt+0x18), music_Priority_Playing taking music_Priority's when it's -1; then the execs
@@ -86,6 +87,7 @@ void MusicPlayer::zd_Update(f32 dt) {
             }
         }
     }
+
     // The stop, once played, with m_TestStop: both tests passing (an empty one passing) with
     // m_OperatorStop 0. With 1 the stop is never asked for (an empty second trigger returns at once,
     // and only the operator 0 stops: docs/known-bugs.md #158)

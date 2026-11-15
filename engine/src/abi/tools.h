@@ -29,6 +29,7 @@ struct zd_PlayerState {
     f32 groundTimer = 0;     // the puppet's ground timer (+0x234)
     f32 airTime = 0;         // the puppet's air time (+0x734)
     f32 landingTime = 0;     // the landing curves' time (+0x728, -1 when none)
+
     // The look and the aim assist (docs/player.md, The pad; docs/gameplay/firearms.md 7.4): the controller's look
     // (+0x198 / +0x19C), its turn rates (+0xB8 / +0xB4) and the assist's state (+0x18 strength, +0x20 blend,
     // +0x24 strafe, +0x1C turn factor, +0x28 / +0x2C the snap), with the manager's helper count and the best
@@ -39,44 +40,53 @@ struct zd_PlayerState {
     i32 assistHelpers = 0;
     bool assistTarget = false;
     f32 assistDistance = 0, assistRatio = 0;
+
     // The torch (docs/player.md, Flashlight)
     bool torchOn = false;        // the actor's m_displayFlashLight (+0x950)
     bool torchHighBeam = false;  // +0xEA0
     f32 torchBattery = 0;        // +0xEC0, 0..99
     f32 torchFactor = 0;         // the intensity factor of the last update (the active beam's lights: base x it)
+
     // The cinematic state the torch's input ignores (player.md, Flashlight): the player manager's sequence check
     // (0x10288D60, a cinematic's LockInputs), the actor's third-person puppet (0x100E0700) and the held / changed
     // Torch key as the torch reads it
     bool cinematicLocksInputs = false;
     bool thirdPerson = false;
     i32 actionSet = 0;  // the controller's action set (+0x250)
+
     // The breath (docs/player.md, Stamina and breathing): the actor's list (+0xC38), the voice item
     // it holds (0 run, 2 recovery; -1 none) and its first instance (0 none), and the wall bump's
     // latch (+0xC50)
     i32 breathItem = -1;
     i32 breathInstance = 0;
     bool wallBumped = false;
+
     // The anxious voice's list (+0xCB0): its item (4, -1 none) and first instance (0 none)
     i32 anxiousItem = -1;
     i32 anxiousInstance = 0;
+
     // The animation (docs/formats/animation.md 5)
     i32 action = -1;             // the puppet's action (+0xE8), -1 none
+
     // The camera action list (docs/player.md, Shakes): the actor's entries (+0xC0C), the first
     // one's action (0 without one) and the action the camera object's kit plays (-1 without a kit)
     i32 shakeCount = 0;
     i32 shakeAction = 0;
     i32 cameraKitAction = -1;
+
     // The hit feedback (docs/player.md, The hit indicators): the marks kept (+0xD58), their copies of
     // HIT_DIR.obj (+0xD68), and the vomit flag (+0x32C) with the screen's seconds left (+0xD78)
     i32 hitMarks = 0;
     i32 hitCopies = 0;
     bool vomiting = false;
     f32 vomitTime = 0;
+
     // The actor's puppet (+0xBC): its kind (+0x288: 1 first person, 2 third person) and the views it
     // shows in (+0x230 & 0xF, a bit per view: 1 the TV's); 0 before the actor's spawn
     i32 puppetKind = 0;
     u32 puppetViews = 0;
     f32 animSpeed = 0;           // the speed its weights use (+0x264)
+
     // The interactions (docs/player.md, Interactions): the prompts in the HUD's active text slots
     // (UTF-8; the slots of icons 5, 4, 1 and 2 that hold one, joined by " / "; empty for none; a
     // message, icon 10, isn't in a slot), the object of player 0's selection (0 none) and of the
@@ -87,20 +97,24 @@ struct zd_PlayerState {
     zd_OBJ* interactionObject = nullptr;
     zd_OBJ* crouchAreaObject = nullptr;
     char behaviours[64] = {};
+
     // The water (docs/gameplay/water.md 3, 4): the first-person puppet's in water (+0x28C), deep
     // (+0x28D), depth (+0x294), level (+0x298), material (+0x29C) and ripple (+0x2A0 / +0x2A4)
     zd_WaterState water;
+
     // The health (docs/gameplay/melee.md 7): the actor's m_Health (+0x1B4) and its maximum
     // (+0x2C0), dead (vt+0x114), the heartbeat list's item (+0xD3C, -1 none)
     f32 health = 0, maxHealth = 0;
     bool dead = false;
     i32 heartbeatItem = -1;
+
     // The weapons (docs/gameplay/melee.md 2–4): the one in use (+0xDE0) and the front kick's
     // (+0xE18): their objects, their machines' leaf states, their puppets' actions (+0x47C) and
     // what their shots counted (+0x58C) and reached (+0x598); aiming (+0xCAD)
     zd_OBJ* weaponObject = nullptr;
     i32 weaponState = -1, weaponPuppetAction = -1;
     zd_OBJ* weaponPuppetObject = nullptr;  // the weapon in use's puppet (+0xBC), whose actions those are
+
     // Its shells, the double-barrelled shotgun's (docs/gameplay/firearms.md 6.7): +0x36C left,
     // +0x370 left fired, +0x378 right, +0x37C right fired (null none), and +0x374 / +0x380
     zd_OBJ* weaponCartridges[4] = {};
@@ -111,24 +125,29 @@ struct zd_PlayerState {
     u32 kickShots = 0, kickEntitiesHit = 0;
     bool aiming = false;
     f32 actionSpeed = 0;  // the puppet's action's play speed (+0xFC)
+
     // A fire-arm in use (m_ComputePafOnShoot: the Browning): its clip (+0x4B4) and capacity (+0x4B0)
     bool weaponFireArm = false;
     i32 weaponClip = 0, weaponClipCapacity = 0;
+
     // Its handling category (+0x5A4) and the game player's level in it (docs/gameplay/firearms.md
     // 7.1); the first-person puppet's recoil (7.5): the gauge (+0x764) and at the last shot (+0x768),
     // the kick the IK added to the view's pitch and yaw (radians)
     i32 weaponCategory = -1, weaponLevel = 0;
     f32 recoilGauge = 0, recoilGaugeAtShot = 0, recoilPitch = 0, recoilYaw = 0;
+
     // The first-person hand IK (0x10077BB0, docs/player.md): the frames it ran, and the last run's
     // gap between the hand's owner position and the target bone's after the set (metres; the hand
     // takes the target's frame, so it is 0 up to the float rounding of the locals)
     u32 handIkRuns = 0;
     f32 handIkGap = 0;
+
     // Its reserve (0x100533F0: the tools' stand-in reserve), the actor's reload blocking flags
     // (+0xDE8, firearms.md 6.5) and the automatic reload request (+0xDF4)
     i32 weaponReserve = 0;
     u32 weaponFlags = 0;
     bool reloadRequested = false;
+
     // The last capsule sweep of the weapon in use or the front kick (when they swept this frame):
     // its axis, radius, half-length, centre, direction and length, and how many hits it had
     bool sweep = false;
@@ -240,13 +259,16 @@ struct zd_GoreEvent {
     u32 bone = 0;               // spawn: the bone it's linked to (0 none); cut: the part
     core::Vec3 position, axisX, axisY, axisZ;  // spawn, impact: its matrix (an impact's: its position)
     i32 from = 0, to = 0;       // state: the change
+
     // projector: its handle and the description's full size, roll, near and far planes and alpha;
     // alpha: the alpha set; release: with `now` in `to`
     i32 projector = -1;
     f32 size = 0, roll = 0, nearPlane = 0, farPlane = 0, alpha = 0;
+
     // impact: the game material, the weapon type and the SFX manager's count after it (+0x8B8);
     // wound: count the Shape_Manager's entries it reached
     i32 material = -1, weaponType = -1, count = 0;
+
     // wound (the hit effect's, 0x10271400): the channel, the region and the bone's rank; owner the
     // puppet's object, bone, position the bone's, axisZ the direction, size the box's width, roll, and
     // templateKey the texture
@@ -265,6 +287,7 @@ struct zd_DoorState {
     i32 locks = 0;          // m_Locks' count
     i32 lockedMask = 0;     // the locks active and on
     i32 keypadCode = -1;    // the type-9 blocker's assigned or restored code
+
     // The first four locks (rabbids::DoorBlocker, docs/gpe/doors.md 11.1) as they stand: for --doors
     struct Lock {
         i32 type = 0;            // +0x54 m_LockType
@@ -277,6 +300,7 @@ struct zd_DoorState {
     };
     Lock lockInfo[4];
     i32 fieldBind[2] = {-1, -1};  // D+0x620 / +0x624: its sound-field bind's UID on layers 0 and 1
+
     // The stops' zone queries (0x10152730): how many ran, the last one's objects in the zone and
     // stuck actors placed beside the door
     u32 unstickRuns = 0;
@@ -372,13 +396,16 @@ struct zd_ZombieState {
     i32 family = 0, outfit = 0, shape = -1, variant = -1, head = 0, accessory = 0;  // Shape_Manager
     zd_OBJ* headObject = nullptr;
     zd_OBJ *upperObject = nullptr, *lowerObject = nullptr; // rendered Shape_Manager body parts
+
     // The rest of the Shape_Manager's picks (its m_SpawnData): the head's skin set and colour, the
     // bodies' materials and colours, the hat shown
     i32 skinSet = 0, skinColor = 0, upBodyMat = 0, upBodyColor = 0, lowBodyMat = 0, lowBodyColor = 0;
+
     // The upper and lower bodies' part definitions' sub-materials for the skin (m_SubEnum 0) and
     // the garment (1), -1 without (0x1027AA10)
     i32 upSkinSub = -1, upClothSub = -1, lowSkinSub = -1, lowClothSub = -1;
     bool hat = false;
+
     // The brain (rabbids/bunny/bunny_controller.h): its leaf state, the behaviour its handle holds (−1
     // none) and that one's flags, the target (its object), the point and the stimulus it came from,
     // the scripted phase
@@ -391,9 +418,11 @@ struct zd_ZombieState {
     core::Vec3 point;
     u32 pointStimulus = 0;
     u32 phase = 0;
+
     // The path move's (when the handle holds one): its outcome, its crossing state, its waypoint
     i32 pathOutcome = -1, pathCrossing = -1;
     core::Vec3 waypoint;
+
     // The detector: the perceived type (+0x434), the first player slot's flags and memory, whether
     // it ran this frame (+0x3CC), the target it would take
     u32 perceived = 0;
@@ -403,12 +432,15 @@ struct zd_ZombieState {
     zd_OBJ* bestTarget = nullptr;
     f32 rage = 0;
     i32 puppetSpeedCategory = 0;  // the puppet's +0x944
+
     // The look-at (docs/gameplay/zombies.md 7.6): its weight (+0x950) and the target's look type (+0xB4)
     f32 lookAtWeight = 0;
     i32 lookType = -1;
+
     // The anti-penetration (docs/deviations.md T309): the smoothed reach (+0xAF0) and the hips' shift (+0xAFC)
     core::Vec3 penetrationReach, penetrationShift;
     f32 maxSpeed = 0;
+
     // Its hits (docs/gameplay/melee.md 5.3): how many, the last one's bone (0x102668E0's hash),
     // damage after the headshot multiplier, the combo's grade, dead or knocked down, a headshot, its
     // behaviour (7, 8, 9), the generic action it played, the fall, the attacker in front; the combo
@@ -436,9 +468,11 @@ struct zd_ZombieState {
     bool curtainOn = false;  // CharacterVFX +0x355
     i32 curtainFxCount = 0;  // its water curtain copies
     bool finishHimEnabled = false;  // m_finishHimCallback (+0x660) offered
+
     // A radar jammer (+0x478) and her damage since her last teleport (+0xCBC)
     bool jammer = false;
     f32 jammerDamage = 0;
+
     // Its ragdoll (docs/formats/motion.md 5.3): the commands sent since the last read ("0x32(0.000)
     // 0x33(1.320)"), the puppet's flags +0x280..+0x285 (bits 1 some limp or powered, 2 idle, 4 all,
     // 8 +0x283, 0x10 +0x284, 0x20 +0x285), the actor's time dead, cheap and released; the enemy
@@ -450,6 +484,7 @@ struct zd_ZombieState {
     bool decaying = false, keepCadaver = false;
     f32 decayClock = 0, decayOpacity = 0, decayThreshold = 0;
     u32 ragdollsAwake = 0, ragdollMax = 0, deadCount = 0, cadaverCount = 0;
+
     // Its ragdoll's bodies for ZOMBI --headless --ragdoll-slots: how many, the bits of those in mode 0 or 2
     // (the ones 0x10275F30 counts), asleep (vt+0xD8) and enabled (vt+0xE0), and the fastest of the counted
     // bodies (m/s, rad/s) and every counted body's own speeds
@@ -544,13 +579,16 @@ struct zd_InventoryInfo {
 // inventory's events (+0x6E0) and the quest items' entries
 struct zd_DrcInfo {
     bool present = false, ready = false, display = false, backpack = false, prepperPad = false, searching = false;
+
     // the keyboard input's mouse hold (+0x428, rabbids::PlayerManager::zd_MouseHeld)
     bool mouseHeld = false;
+
     // the controller's touch (+0x33A8 flags, +0x29, +0x2C68) and its pointer shown (+0x33A4)
     u32 touchFlags = 0;
     bool touchDown = false, pointerShown = false;
     u32 zonesUsed = 0;  // the controller's touch zones in use (of 128)
     f32 touchX = 0, touchY = 0;
+
     // the inventory application's screen: its selection (+0x878), the dragged entry (+0x854, from
     // the loot +0x85C), the quick slots (+0x894) and the trash shown (+0x920)
     i32 selection = -1, dragged = -1;
@@ -558,11 +596,14 @@ struct zd_DrcInfo {
     i32 hotkeys[4] = {-1, -1, -1, -1};
     i32 current = -1, level = 0, actionSet = 0;
     u32 events = 0;
+
     // the GamePad tutorials' states (+0x6C4..+0x6D4)
     i32 tutorials[5] = {};
+
     // Read-only lock minigame state for --drc.
     i32 pickingPin = -1, keypadDigits = -1;
     f32 pickingGoal = 0;
+
     // The pick's angle (+0x1F4), the current pin's tolerance (goal -/+) and the mouse/stick blend (+0x1E8), for --drc
     f32 pickingAngle = 0, pickingTolerance = 0, pickingBlend = 0;
     bool keypadAccepted = false;
@@ -640,10 +681,12 @@ struct zd_WeatherInfo {
     u32 cameraRainGroups = 0;
     u32 onLensEmitterMask = 0;
     f32 coneLightAlpha = 0, coneHeavyAlpha = 0;
+
     // The DRC cone: its gate (+0x11C), rendered, its active layers and its scale
     bool drcGate = false, drcRendered = false;
     i32 drcActiveLayers = 0;
     f32 drcScale = 0;
+
     // The player's active third-person puppet (a scope's, a loot's): its FX items running (bit i)
     // and the effects each keeps; -1 without one
     i32 thirdFxRunning = -1;
@@ -676,6 +719,7 @@ struct zd_SurvivorLook {
     i32 voiceIndex = 0, family = 0, outfit = 0, headId = 0, accessoryId = 0, skinSet = 0, skinColor = 0;
     zd_OBJ* first = nullptr;
     zd_OBJ* arms = nullptr;
+
     // The first-person puppet's own picks (its Shape_Manager's +0x64, +0x6C), its skin set's head
     // material (+8, -1 without a set) and the colour manager's RGBA for the skin colour (0 for none):
     // what 0x1027A0C0 colours its body parts 2 and 4 with
@@ -698,6 +742,7 @@ struct zd_SurvivorLook {
     bool corpseBagVisible = false;
     bool corpseTorchVisible = false;
     i32 corpseBagLevel = -1;
+
     // The cinematic survivor (the player manager's CinePj_Survivor, 0x102D9470): its head and
     // accessory, its backpack part (body part 8) and the last size 0x102DCDC0 was asked for
     zd_OBJ* cine = nullptr;
@@ -776,20 +821,26 @@ public:
     // player even in a state whose worlds have no rabbids::MapOverwriter (which the game needs to
     // make one); null: the game's. Set before the session's first frame.
     virtual void zd_PlayerStartSet(const core::Mat4* start) = 0;
+
     // The game flow's current (leaf) state (rabbids/flow/game_flow.h: 0x14 in play), -1 without the
     // universe.
     virtual i32 zd_FlowStateGet() = 0;
+
     // The developer features (ZD_DEBUG, docs/debug_features.md). The DLL's developer menus draw with a
     // text printer the retail game never sets (DAT_10397C88); the window draws the last frame's lines.
     // Opens the developer pause (the game flow's event 0xE, which nothing in retail posts): false
     // outside play and the pause
     virtual bool zd_DebugMenuOpen() = 0;
+
     // A key the window saw while the menus are up: a DebugInput button (rabbids/flow/developer_menus)
     virtual void zd_DebugMenuKey(i32 button) = 0;
+
     // Whether a developer menu holds the screen
     virtual bool zd_DebugMenuActive() = 0;
+
     // The text printed in the last frame, at most `max` lines into `out`; how many
     virtual i32 zd_DebugTextGet(struct zd_DebugTextLine* out, i32 max) = 0;
+
     // Headless save checks: a slot read before the session's first frame, and the bed's normal
     // callback path at a scripted frame. These calls are tools-only; the game uses its menu and
     // interactive-object manager.
@@ -798,128 +849,163 @@ public:
     virtual void zd_SaveServiceStep() = 0;
     virtual bool zd_SaveServiceReady() = 0;
     virtual bool zd_SaveContinue(u32 slot) = 0;
+
     // The current profile's difficulty (the save manager's easyMode, "Chicken", and survivorMode: what the
     // game flow's bytes +0xAFD / +0xAFE are). False without a profile.
     virtual bool zd_SaveDifficultyGet(bool* easy, bool* survivor) = 0;
     virtual void zd_TestSurvivalSet(bool on) = 0;
+
     // The menu's Chicken choice (the profile's easyMode, 0x101BE870) before the first set-up
     virtual void zd_TestChickenSet(bool on) = 0;
+
     // The new profile with a world record of map `map` marking a sequencer's sequence done, as a
     // save made after that sequence holds it (rabbids_save::SequencerLD's details)
     // (`index` 0xFFFFFFFF: the whole sequencer complete, the record 0x10248D30 writes for it)
     virtual void zd_TestSequenceDone(i32 map, u32 sequencerKey, u32 index) = 0;
+
     // ... and an ActivatorEvent with m_Save marked done (rabbids_save::ActivatorEvent)
     virtual void zd_TestActivatorDone(i32 map, u32 eventKey) = 0;
+
     // ... and the mission manager's +0xB4 (the pad's player data, which Exec_ValidateMissionObjective
     // needs, 0x10023F50) taken, as the session's first play frame leaves it (0x102E8B50; only the
     // constructor, 0x102E5970, clears it): a direct start standing in for an arrival after a level's
     // play. After the kit's load
     virtual void zd_TestMissionPlayerTake() = 0;
+
     // Tools-only area round-trip fixture: SynchroLoading::load's snapshot and
     // level-change calls (0x101B46E0), with its no-ellipse mode 6.
     virtual bool zd_TestAreaChange(u32 state, i32 mapId) = 0;
     virtual bool zd_BedUse(u32 objectKey) = 0;
+
     // Focused death check: hand the spawned previous survivor's loot to the inventory, as the
     // corpse callback does (John Doe immediately; a real survivor after the GamePad loot UI).
     virtual i32 zd_PlayerZombieLootTake() = 0;
+
     // Test fixture for torch-dependent regressions: the shipped new-game profile begins with
     // battery 0, while these cases need the lit, full-battery state reached later in M01.
     virtual void zd_TorchFull() = 0;
+
     // The game flow's and the level scripts' events since the last call, at most `max` into `out`;
     // how many (the rest dropped).
     virtual i32 zd_FlowEventsGet(zd_FlowEvent* out, i32 max) = 0;
+
     // A test switch (docs/deviations.md 7): a level script's mission exec, for a step the engine can't
     // run yet (ZOMBI --headless --mission): action 0 activates the objective (Exec_ActivateMissionObjective's
     // 0x1001E570), 1 validates it (0x10023F50), 2 validates the mission in silence (0x10023EE0), 3 the
     // objective in silence (0x10023FF0), 4 resets the mission (0x10021EC0); the method's result.
     virtual bool zd_MissionAct(i32 action, i32 mission, i32 objective) = 0;
+
     // A test switch (docs/deviations.md 7): the universe's subtitles option (+0x10D5) as the options
     // menu's item 7 toggles it (ZOMBI --headless --subtitles: shown); false without the universe
     virtual bool zd_SubtitlesShow(bool show) = 0;
+
     // The viewer's teleport: as the game flow's start places the player, and the DYN stopped (no
     // fall speed carried over).
     virtual void zd_PlayerTeleport(const core::Mat4* to) = 0;
     virtual bool zd_PlayerSpawned() = 0;
     virtual zd_PlayerObjects zd_PlayerObjectsGet() = 0;
     virtual zd_SurvivorLook zd_SurvivorLookGet() = 0;
+
     // A test switch: the aim assist's snap vector (rabbids::AimingHelper, 0x102B2750) on the case's data, through
     // the engine's views (cam::View, set by the caller): yaw in out[0], pitch in out[1] (ZOMBI --headless
     // --check-aim-snap)
     virtual void zd_AimSnapVector(const zd_AimSnapCase& c, f32 out[2]) = 0;
+
     // An action held in the last frame, through Mng_Player's keyboard table (docs/player.md, PC
     // controls: 31 is the torch).
     virtual bool zd_ActionHeld(u32 action) = 0;
     virtual zd_PlayerState zd_PlayerStateGet() = 0;
+
     // The doors in the players list's doors (they enter it on their first update), at most `max`
     // into `out`; how many.
     virtual i32 zd_DoorsGet(zd_DoorState* out, i32 max) = 0;
+
     // The commodes of those doors, at most `max` into `out`; how many.
     virtual i32 zd_CommodesGet(zd_CommodeState* out, i32 max) = 0;
+
     // The loot containers whose objects' names the caller filters, at most `max` into `out`; how
     // many. With `looting`, the inventory application's looting (+0x9C4) and its loot entries' count
     // (+0x130) and first eight {type, count, countMax} (+0x490's)
     virtual i32 zd_LootsGet(zd_LootState* out, i32 max, bool* looting, i32* lootCount, i32 (*entries)[3]) = 0;
+
     // The pickups (the level's and the copies, the inventory's item instances among them), at most
     // `max` into `out`; how many.
     virtual i32 zd_PickupsGet(zd_PickupState* out, i32 max) = 0;
+
     // The second of the local time the gamecode reads (the characters manager's reset reseeds its
     // random generator with it, rabbids/local_time.h): fixed so a run is reproducible, or -1 for the
     // clock's. Before the kit's managers are loaded.
     virtual void zd_LocalSecondSet(i32 second) = 0;
+
     // The zombie spawners in the order they were made (their objects loaded), at most `max` into
     // `out`; how many.
     virtual i32 zd_ZombiesGet(zd_ZombieState* out, i32 max) = 0;
+
     // The previous survivors' zombies (rabbids::PlayerZombieSpawner's: John Doe in the first game),
     // the spawner field their spawner's object; how many.
     virtual i32 zd_PlayerZombiesGet(zd_ZombieState* out, i32 max) = 0;
+
     // A paf of `type` and `damage` sent to the player (its first-person puppet's rank-0 modifier,
     // from no sender, at its feet, along its sight: what a zombie's would be, without the zombie)
     // `f2C`: the paf's +0x2C (the vomit screen instead of the hit screen); `fromDegrees` where it comes
     // from: 0 in front of the player, 90 on its right, 180 behind, 3 m away (the paf's position there,
     // its direction toward the player); NaN: from the player's own position along its sight
     virtual void zd_PlayerPafSend(u32 type, f32 damage, i32 f2C, f32 fromDegrees) = 0;
+
     // A paf of `type`, `damage` and `weaponType` sent from the player to the living zombie nearest to it
     // (its body's rank-0 modifier, along the player's sight, at the body's head), with one body-part
     // record of kind 1 and part `part` (none when −1): a test switch standing in for a weapon's
     // hit (ZOMBI --headless --zpaf). False without a zombie.
     virtual bool zd_ZombiePafSend(u32 type, f32 damage, i32 weaponType, i32 part) = 0;
+
     // The reset of the living zombie nearest to the player (its actor's vt+0x10, 0x1009B940), which the
     // DLL runs when an object is made and again when a world is reinitialised, never on a zombie that
     // is playing: a test switch (ZOMBI --headless --zreset). `text` gets the special flags (explosive,
     // spitter, super, evolved, screamer, armour, doctor, rage, hit, the phases' loop) before and after.
     // False without a zombie.
     virtual bool zd_ZombieReset(char* text, i32 size) = 0;
+
     // Every loot container's callbacks' saved actions and points (at most `max` into `out`; how many):
     // ZOMBI --headless --loot-callbacks
     virtual i32 zd_LootCallbacksGet(zd_LootCallbackState* out, i32 max) = 0;
+
     // The former survivor's zombie's name tag (the first one that has made it) into `text`: its index, name,
     // score, whether its element shows, and where it is (ZOMBI --headless --gamertag); false without one
     virtual bool zd_GamerTagGet(char* text, i32 size) = 0;
+
     // A paf of `type`, `damage` and `weaponType` sent from the player to an object's rank-0
     // modifier, at the object's position along the player's sight, with no body-part record: a
     // test switch standing in for a hit on a prop (ZOMBI --headless --opaf). False without the player or
     // the modifier.
     virtual bool zd_ObjectPafSend(zd_OBJ* object, u32 type, f32 damage, i32 weaponType, i32 part = -1) = 0;
+
     // The pafs sent since the last call, at most `max` into `out`; how many (the rest dropped).
     virtual i32 zd_PafsGet(zd_PafInfo* out, i32 max) = 0;
+
     // A weapon given to the player: a copy of the weapon entity's template (an object key, e.g.
     // WPN_BaseballBat_Entity.obj) selected and taken out, standing in for the pickup and the
     // inventory (docs/deviations.md 7); its clip `clip` rounds (−1: full, as the template's) and
     // `reserve` rounds of its type's ammunition in a stand-in for the inventory's reserve. False
     // when it isn't a weapon.
     virtual bool zd_PlayerWeaponGive(u32 entityKey, i32 clip, i32 reserve) = 0;
+
     // The game material under the player's actor (its ground ray, Actor +0x2B8; -1 for none) and the
     // radius of its noise stimulus (the InterestManager's type 0x10 of its object; -1 without one)
     virtual void zd_PlayerSurfaceGet(i32* material, f32* noiseRadius) = 0;
+
     // The stimuli the weapons' shots emitted since the last call, at most `max`; how many.
     virtual i32 zd_StimuliGet(zd_StimulusInfo* out, i32 max) = 0;
+
     // The fire-arms' presses and shots since the last call, at most `max`; how many.
     virtual i32 zd_ShotsGet(zd_ShotInfo* out, i32 max) = 0;
+
     // The bullets' launches and impacts since the last call, at most `max`; how many.
     virtual i32 zd_BulletsGet(zd_BulletInfo* out, i32 max) = 0;
+
     // The effects' events since the last call (rabbids/vfx/gore_log.h), at most `max` into `out`; how
     // many (the rest dropped).
     virtual i32 zd_GoreEventsGet(zd_GoreEvent* out, i32 max) = 0;
+
     // The omniscience (the detector's vt+0x150 with mode 1, for good: every live player detected)
     // set on the living zombie of a spawner, as a script would set it (ZOMBI --headless --omniscient): a
     // test switch to send a zombie after the player through doors and links. False without one.
@@ -930,12 +1016,15 @@ public:
     virtual i32 zd_SequencerTriggersRun(zd_OBJ* object, i32 sequence, bool execution) = 0;
     virtual bool zd_ZombieOmniscientSet(zd_OBJ* spawner) = 0;
     virtual bool zd_ZombieSpawnerEvolvedSet(zd_OBJ* spawner) = 0;  // tool-only check setup
+
     // Tool-only check setup (ZOMBI --headless --zroam): the spawner's next zombie takes this m_RoamingRadius
     // (before it spawns; false once it has one), so a check can keep a roaming zombie where it spawns
     virtual bool zd_ZombieSpawnerRoamingRadiusSet(zd_OBJ* spawner, f32 radius) = 0;
+
     // Tool-only check setup (ZOMBI --headless --zitem): the spawner's next zombie is given this item in its loot
     // (m_ItemPolicy 1 and an m_Items entry), so a check can loot a body that would carry nothing
     virtual bool zd_ZombieSpawnerItemAdd(zd_OBJ* spawner, i32 type, i32 count) = 0;
+
     // A material animation channel (the group of a sub-material library's layers, docs/gameplay/
     // gore.md 7.1) switched on or off on a target, as the gamecode switches it: target 0 the living
     // zombie nearest the player and 2 the first-person arms through their puppet's Shape_Manager's
@@ -945,55 +1034,69 @@ public:
     // 0). A test switch standing in for the gore's calls (ZOMBI --headless --matanim; docs/deviations.md 7).
     // How many levels (entries) it reached; -1 without the target.
     virtual i32 zd_MatAnimChannelSet(i32 target, i32 channel, bool on) = 0;
+
     // On the target the last set switched, while its channel is on: its clock, threshold and opacity
     // (MATANIM_GetFloat 0x1C, 0x1D, 0x1E) of the first level that's on of an object that renders, as
     // 0x1027AB70 reads one. False without one.
     virtual bool zd_MatAnimChannelGet(f32 out[3]) = 0;
+
     // The weapons' head critical (0x10053AA0): its roll taken as a success (the table's draw still
     // made; its distance and the special zombies' test unchanged), a test switch standing in for a
     // lucky roll (ZOMBI --headless --crit-roll).
     virtual void zd_CriticalRollForce(bool on) = 0;
+
     // The save manager's current player state's inventory part, which the actor's first spawn applies
     // (0x100E2BD0 → 0x101BE380 → the load 0x101F9610); null: none (the inventory as its reset left it).
     // Before the spawn; a later SaveManager restore can replace this raw fixture.
     virtual void zd_InventoryStateSet(const zd_InventoryStateInfo* state) = 0;
+
     // Tools-only direct-start profile choice. Install it in the SaveManager before the
     // loading-end restore, so its inventory, torch and actor state agree.
     virtual bool zd_ProfileSelect(bool rebirth) = 0;
+
     // An item given as a script's Exec_InventoryAddItem gives it (0x10020C60: the fit, 0x1024A290,
     // then 0x1024A1C0(type, count, −1, 1): the loot popup's line, the slots, a weapon taken out when
     // nothing is equipped): the host's test hook. False without the player's
     // inventory or when it doesn't fit
     virtual bool zd_InventoryItemGive(i32 type, i32 count, i32 countMax = -1) = 0;
+
     // The game player's Prepper pad level, as a script's ExecDRCUpgrade sets it (0x1001E300 ->
     // 0x1019A820): ZOMBI --headless --drc-level, a test switch standing in for the save's player state (the
     // scanner needs 2). False without the game player
     virtual bool zd_DrcLevelSet(i32 level) = 0;
     virtual zd_InventoryInfo zd_InventoryGet() = 0;
+
     // The GamePad applications' manager's state (ZOMBI --headless --drc)
     virtual zd_DrcInfo zd_DrcGet() = 0;
     virtual zd_PlayerScore zd_PlayerScoreGet() = 0;
     virtual zd_MacroMapInfo zd_MacroMapGet() = 0;
+
     // The CCTV application's state (zd_CctvInfo; ZOMBI --headless --cctv)
     virtual zd_CctvInfo zd_CctvGet() = 0;
+
     // The workbench's state (zd_WorkbenchInfo) with the bench of that level object (0: none)
     virtual zd_WorkbenchInfo zd_WorkbenchGet(u32 benchKey) = 0;
+
     // A shortcut (the game manager's m_ShortcutMap item of that m_ShortcutId) discovered as a manhole's
     // unlock discovers it (0x101B38D0): ZOMBI --headless --shortcut, a test switch standing in for the save's
     // shortcuts. False without the game manager
     virtual bool zd_ShortcutDiscover(i32 shortcutId) = 0;
+
     // Tools-only weather probe and a script-equivalent state change for deterministic checks.
     // The change uses WeatherManager's Exec_Light/Heavy/StopWeather bodies.
     virtual zd_WeatherInfo zd_WeatherGet() = 0;
     virtual bool zd_WeatherSet(i32 target) = 0;
+
     // Tools only: inspect the mine state without changing its machine.
     virtual bool zd_MountedWeaponGet(zd_OBJ* object, zd_MountedWeaponState* out) = 0;
     virtual bool zd_LadderGet(zd_OBJ* object, zd_LadderState* out) = 0;
     virtual bool zd_C4Get(zd_OBJ* object, zd_C4State* out) = 0;
     virtual bool zd_MineGet(zd_OBJ* object, zd_MineState* out) = 0;
+
     // Tools only: a generic destructible's and an explosion effect's state, nothing changed.
     virtual bool zd_DestructibleGet(zd_OBJ* object, zd_DestructibleState* out) = 0;
     virtual bool zd_ExplosionGet(zd_OBJ* object, zd_ExplosionState* out) = 0;
+
     // The resources manager's lists (the lost weapons, then the local items), at most `max` into
     // `out`, and its scanned areas (at most `maxAreas` into `areas`, their count in `scanned`); how
     // many entries, -1 without the manager; whether it has dealt (+0xC8) in `dealt`, the macro map's
@@ -1003,6 +1106,7 @@ public:
 
     // Inspect an actor after its spawner has released it on death (headless --corpses).
     virtual bool zd_ZombieInspect(zd_OBJ* object, zd_ZombieState* out) = 0;
+
     // Tools: a script call (a method of an AI class, ai::Trigger's binding 0x6DBA50 and 0x102FE760) made by hand:
     // `object`'s `rank`th AI instance of the class `className` ("rabbids::AI_Mover"), its method `method`
     // ("Exec_Move") called with the 0x8C-byte stock an SCR call passes (0x6688B0) whose first word is

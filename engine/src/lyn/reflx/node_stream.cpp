@@ -63,6 +63,7 @@ Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
         std::copy_n(bytes.begin() + cursor, 13, node.arrayHeader.begin());
         const u32 count = core::readU32(bytes.data() + cursor + 4);
         const u32 dimension = bytes[cursor + 8];
+
         // The vector reader (0xBB2570) reads the dimension byte and then skips one 4-byte size whatever the
         // byte says, without comparing it with the count; the fixed arrays' reader (0xBB2200) skips one
         // size per dimension. The writers (0xBB31B0, 0xBB3070) give a vector one dimension of its count. A
@@ -74,6 +75,7 @@ Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
         if (children == 0) {
             if (count && (end - cursor) % count) throw core::LoadError("reflection: invalid array stride");
             node.elementSize = count ? (end - cursor) / count : 0;
+
             // Empty struct arrays have no packed elements.
             if (count > length && node.elementSize == 0) throw core::LoadError("reflection: invalid array count");
             for (u32 i = 0; i < count; ++i) node.elements.push_back(i * node.elementSize);

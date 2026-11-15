@@ -33,6 +33,7 @@ void HumanPuppet::zd_InteractionFrameAdjust(core::Mat4& frame, i32 action, i32 l
             direction = direction * (1.0f / std::sqrt(direction.x * direction.x + direction.y * direction.y));
             core::Vec3 axes[3];
             frameRows(direction, {frame.m[8], frame.m[9], frame.m[10]}, axes);
+
             // 0x10300440 copies the rotation, preserving the target translation.
             for (int i = 0; i < 3; ++i) {
                 frame.m[i * 4] = axes[i].x;
@@ -77,6 +78,7 @@ void HumanPuppet::humanInit() {
             if (other_) other_->kind_ = 2;
         }
     }
+
     // The campaign's copies (the game flags' bit 6 clear: [I] the versus modes aren't mirrored, T18)
     if (zd_OBJ* t = engine.zd_ObjectGet(backpackTemplate_)) backpack_ = ai.OBJ_Duplicate(t);
     if (zd_OBJ* t = engine.zd_ObjectGet(syringeTemplate_)) {
@@ -100,6 +102,7 @@ void HumanPuppet::controlSet(bool apply, bool render) {
     if (syringe_ && syringe_->zd_ControlRenderGet() != render)  // vt+0x70
         syringe_->zd_ControlRenderSet(syringeShown_ && render);
     if (other_) other_->controlSet(apply, render);
+
     // 0x10278EB0
     if (Shape_Manager* s = object ? instanceOf<Shape_Manager>(object) : nullptr) s->zd_PartsControlSet(apply, render);
 }
@@ -173,6 +176,7 @@ PlayableActor* HumanPuppet::playableActor() const {
 void HumanPuppet::humanSignals() {
     // 0x10071D10: the base's (0x10271420), then the lists
     signalsPlay();
+
     // +0xE4F of the actor's playable actor: signal list 6002 (0x1772) live now, set or cleared every
     // update; +0xE58 takes list 1013 (0x3F5) the same way (the actor's update hides the weapon in
     // hand while it's set, PlayableActor::weaponRenderFollow)
@@ -276,6 +280,7 @@ void HumanPuppet::stateFrom(Puppet& oldPuppet) {
     const f32 p = old->pitch();          // vt+0x104
     const core::Vec3 up = old->lookUp();  // vt+0x100
     lookSet(old->look(), up, p);          // vt+0xFC, vt+0x108
+
     // vt+0x1C8 with vt+0x1CC's value: the 0 vt+0x1CC's call left on the stack is the time
     viewModeSet(old->viewMode(), 0.0f);
     old->effectsReset();  // vt+0x1C4
@@ -287,6 +292,7 @@ void HumanPuppet::stateFrom(Puppet& oldPuppet) {
     setGait(old->gait());      // vt+0x90 (0x100DF6B0: itself) -> vt+0x1A4, then vt+0x1A0
     if (sharedLib::SoftCol* mine = softColGet())
         if (const sharedLib::SoftCol* theirs = old->softColGet()) mine->excludedCopy(*theirs);  // vt+0xE0's +0x10
+
     // `old`'s hammer (vt+0x1C0) hidden while it renders (vt+0x70, vt+0x74(0)) and its link (+0x2F8)
     // undone (0x102722D0)
     if (zd_OBJ* h = old->hammer_; h && h->zd_ControlRenderGet()) {
@@ -302,9 +308,11 @@ void HumanPuppet::stateFrom(Puppet& oldPuppet) {
         ai.DYN_FrictionGet(old->dyn_, &v);
         ai.DYN_FrictionSet(dyn_, &v);
     }
+
     // 0x102725E0: its uncollidables taken out of its DYN and forgotten. (The copy of `old`'s that
     // follows walks this puppet's count, 0 by then, so none is added: docs/known-bugs.md #113)
     unColClear();
+
     // 0x1027E610: the steering's state; the control bits' low byte
     Steering& s = steeringMutable();
     const Steering& o = old->steeringMutable();

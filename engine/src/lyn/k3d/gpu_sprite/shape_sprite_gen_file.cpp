@@ -66,14 +66,17 @@ ShapeSpriteGenFile::Part readPart(res::Reader& r) {
 ShapeSpriteGenFile parseShapeSpriteGen(const res::Resource& resource) {
     resource.expectTag("SSG");
     res::Reader r(resource.data());
+
     // The modifier header (0x6ECC80): magic 0xC0DEC0DE, mu16_MDF_Version 4, mu32_Flags,
     // u16Type 0x56, mu16_ID and the prefab reference
     if (r.readU32() != 0xC0DEC0DEu) throw core::LoadError("SSG: no modifier header");
     if (r.readU16() != 4) throw core::LoadError("SSG: modifier header version");
     r.skip(4 + 2 + 2 + 4);
+
     // The visual item's block (u32 0x014E4235, u32 0xFFFF, u16 0x0103, u32 0 in every shipped
     // file; [I] its reader isn't traced, nothing here uses it)
     r.skip(14);
+
     // 0xC15DF0
     ShapeSpriteGenFile f;
     f.version = r.readU32();
@@ -83,6 +86,7 @@ ShapeSpriteGenFile parseShapeSpriteGen(const res::Resource& resource) {
     for (u32 i = 0; i < count; i++) f.subsystems.push_back(readSubsystem(r, f.version));
     if (f.version != 0) {
         f.shapeKey = resource.keyAt(r.pos(), r.readU32());
+
         // 0xC15830: the parts, then the shape's box
         f.parts.resize(r.readU32());
         for (ShapeSpriteGenFile::Part& p : f.parts) p = readPart(r);

@@ -94,11 +94,13 @@ void ViewportManager::frameEnd() {
         g_slib_ai->zd_ListenerObjectSet(i, o);         // vt+0x118
         if (i == 0) g_slib_ai->zd_EnvironmentListenerSet(o);  // vt+0x148
         if (!cam) continue;
+
         // The target's puppet (its vt+0xC; view 2: view 0's camera's target's)
         PlayableActor* target = cam->target();
         if (i == 2) target = views_[0].camera ? views_[0].camera->target() : nullptr;
         const HumanPuppet* p = target ? target->puppet() : nullptr;
         if (!p || (p->kind() != 2 && i != 2)) continue;
+
         // Its vt+0xF0: the first-person puppet's cached head frame's position (+0x708)
         const core::Mat4& h = p->headFrameCached();
         const core::Vec3 pos{h.m[12], h.m[13], h.m[14]};

@@ -26,16 +26,19 @@ protected:
     // speed at the life time, the sight along the direction (+0x120) with the object's banking
     // (vt+0x30); the trail (m_Trail_Sfx_Template) duplicated at it, applied and rendered
     void launchEnter() override;
+
     // vt+0x70 (0x1004CB70): the base's (0x10044860), the object moved by direction × speed × dt
     // (the trail with it); event 7 (the impact) at once when the record is real (an entity, a
     // distance above 0, a material ≥ 0) or the flight passed the damage curve's reach or the
     // record's distance, and its order is 0 or the timer reached order ×
     // m_TimerPenetratingNextImpactBeforeDead; the timer + dt
     void flightUpdate(f32 dt) override;
+
     // vt+0x64 (0x1004CD50): with an impact effect, the impact (0x1004CFE0) when the record is real,
     // else the end (vt+0x84); (the sound kit's item 2: [I] none for the bullet); the trail
     // destroyed
     void impactEnter() override;
+
     // 0x1004CFE0: the impact effect made at the record's position (OBJ_DuplicatePosSet) and applied
     // (its vt+0x58) with the offset from the start, the record, m_AutoDeleteByEffect, the owner,
     // the weapon type and this object
@@ -44,6 +47,7 @@ protected:
     // The reflected fields (0x1004D190)
     u32 trailTemplate_ = 0;          // +0x228 m_Trail_Sfx_Template (an object's key)
     f32 timerPenetrating_ = 0;       // +0x230 m_TimerPenetratingNextImpactBeforeDead
+
     // State
     f32 timer234_ = 0;               // +0x234
     zd_OBJ* trail_ = nullptr;        // +0x238

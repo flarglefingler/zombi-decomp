@@ -36,21 +36,26 @@ public:
         rebuilt_ = true;
         remake_ = true;
     }
+
     // vt+0x10 (0x1020FAD0): the base's, not ready (+0xD0's 2), the lists forgotten (their counts
     // 0: the items and zones aren't freed), the selection 0, rebuilt (+0x13C), the scrollbar's zone
     // none, the scroll 0
     void zd_Reset() override;
+
     // vt+0x1C (0x1020EF20, mission_recap_update.cpp)
     void zd_Update(f32 dt) override;
+
     // vt+0x70 (0x1020EC30): the base's; on, +0x13D and the DRC manager's +0x6D8 cleared, its
     // elements shown, the description shown and placed at y 164, the scrollbar at
     // frame 1 with its zone; off, the description's place 0 and the zone freed
     void activeSet(bool on) override;
+
     // vt+0x80 (0x1020E330): the base's and the game's HUD: not done (+0xD0's 1), nothing shown yet,
     // the selection 0, rebuilt, the two elements made, the description's place and height read, the
     // sound helper on its object (0x10039B30, its list 0x10039B10), and with the HUD's GamePad part
     // switchMissionTypeEvent("1", "PRIMARY MISSIONS", "")
     bool ready() override;
+
     // vt+0x94 (0x1020E310): done (+0xD0's 1) and not ready (its 2): the readiness again
     void closingPhase(f32 dt) override {
         (void)dt;
@@ -63,6 +68,7 @@ private:
     // deleted, the shown count 0, the zones freed, each objective line removed
     // (RemoveRecapObjectiveEvent)
     void clear();
+
     // 0x1020E4B0: the items of the active missions added (or the first removed when there are fewer),
     // laid out 81 apart, and when rebuilt the selected one's description and objective lines sent
     void listUpdate(f32 dt);

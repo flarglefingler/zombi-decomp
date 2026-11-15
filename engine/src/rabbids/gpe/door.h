@@ -47,6 +47,7 @@ public:
         kDestroyed = 13,
     };
     enum Event : i32 { kTick = 2, kOpen = 6, kClose = 7, kDestroy = 8, kIsOpened = 9, kIsClosed = 10 };
+
     // D+0x690
     enum Flag : u32 {
         kFlagOpening = 0x1,
@@ -70,6 +71,7 @@ public:
     // 0x10151840 with the reflected fields (0x10158460)
     explicit Door(const reflx::View& values);
     ~Door() override;
+
     // 0x10158460's methods (vt+0x28; rabbids/gpe/door_methods.cpp): of its sixteen, the fourteen the
     // scripts call. [I] CallbackPaf (0x10212D40, the hits' paf callback) and
     // BeforeDestroy_InteractiveTemplate_CB (0x10151570) aren't registered (docs/deviations.md T84)
@@ -90,6 +92,7 @@ public:
     i32 lockedMask() const;  // the locks active and on (0x10155610)
     void saveRecord();       // 0x101BFB20 -> 0x10156B20
     i32 fieldBind(u32 layer) const { return fieldBind_[layer & 1]; }  // D+0x620 / +0x624
+
     // Tools: how many times a stop placed its stuck actors (0x10152730), and the last one's
     // objects in the zone and actors placed (not the DLL's: deviations.md #7)
     struct zd_UnstickReport {
@@ -105,64 +108,83 @@ public:
     const core::Vec3& axis() const { return axis_; }
     const core::Vec3& initX() const { return initX_; }
     const core::Vec3& initPosition() const { return initPosition_; }
+
     // 0x100DF3C0: its first lock of type 5 (a commode), null for none
     DoorBlocker* commode();
+
     // 0x100A7580: open (flag 4) or not shown (m_displayVisual 0)
     bool openOrHidden() const { return (flags_ & kFlagOpen) != 0 || !displayVisual_; }
+
     // 0x10155D00 (the minimap's doors, 0x101E91D0): its place's minimap floor (kept, +0x6AC / +0x6B0,
     // until the players list's floors change) has its plan visible (mb_Visible)
     bool minimapFloorShown();
+
     // Exec_OpenDoor's body (0x10153B50): the open (0x10156000) by the player of that slot (none when
     // the slot isn't active), forced or not, with its sound, in that direction
     void scriptOpen(i32 playerId, bool force, i32 direction);
+
     // Exec_UnlockAll's body (0x10153CA0): every lock off (0x10155F40), the scanner pickable's +0xCC
     // cleared (0x1001B0F0, 0x101E0620)
     void scriptUnlockAll();
+
     // --- The other script methods' bodies (door_locks.cpp, door_zombies.cpp) ---
     bool locked() const;  // 0x10155680 (Test_DoorIsLocked; Test_DoorIsUnlocked its negation): an active lock that's on
+
     // Exec_Lock's body (0x101539F0, LockDoorParam m_LockMode): mode 0 locks 2 and 3, 1 locks 4 and 5,
     // 2 lock 0, each one there enabled (m_IsEnable 1) and, when off, switched on (0x1016E110(1));
     // then the scanner pickable's +0xCC cleared
     void scriptLock(i32 mode);
+
     // Exec_RealLock's body (0x10153C20, m_LockId): that lock enabled and switched on as above, the
     // scanner's +0xCC cleared; false (and nothing) for a lock it doesn't have
     bool scriptRealLock(u32 id);
+
     // Test_DoorUnlockFailed's body (0x10156C50): an active lock's callback showing its timed text
     // (vt+0xE0 > −1)
     bool unlockFailed() const;
+
     // Test_PlayerTryToOpen's body (0x10155EF0): the player tried it lately (D+0x6A8) or one of its
     // locks (their +0x444)
     bool triedToOpen() const;
+
     // Exec_Break's body (0x101537C0, m_TimeToBreak; none: the time the damage takes): a zombie's hit
     // standing a metre in front of it (+0x64C), the shake and the damage of a frame scaled so it
     // breaks in that time
     void scriptBreak(bool hasTime, f32 timeToBreak);
+
     // What a lock's switch (DoorBlocker::useEnd, 0x1016E110) asks of its door:
     void padlocksSet(bool on);  // 0x1016E020: every padlock (type 3) switched (0x1016DE80)
     void barricadesSet(bool on);  // 0x1016DF50: every barricade (4) shown (0x1016CE60) or its visual
+
     // off, then switched
     void lockOpen(zd_Player* user) { open(user, false, true, 0); }  // 0x10156000(user, 0, 1, 0)
     void locksOff();  // 0x10155F40
+
     // 0x101E05D0 (the scanner's analysis of a door with a hack lock, docs/gameplay/scanner.md 5): each
     // active lock (0x1016CFE0) armed for the Prepper's hack (0x1016D120)
     void locksHackArm();
+
     // 0x10152680: the gate's test without the prompt (a DRC hack's end waits for it, 0x1016C0C0): a
     // streaming door's objects, one loaded, the loader not committing; a special door's engine state
     // ([I] as gateOk: it refuses)
     bool hackGateOk() const;
+
     // +0x1B8 m_InitialState
     i32 initialState() const { return initialState_; }
+
     // 0x10155FE0(opener, fast): the fast close (D+0x6A5) and event 7 (close); the opener isn't read
     void closeFast(bool fast) {
         fastClose_ = fast;
         machine_.post(kClose);  // 0x100144C0
     }
+
     // The zombies' damage bookkeeping (D+0x644 and D+0x640), which the push clears every frame
     // (0x10101A60)
     void damageClear() {
         damage_ = 0;
         damageBlocked_ = 0;
     }
+
     // +0x644 alone (a barricade's nailing clears it, 0x1016D960)
     void damageSet(f32 d) { damage_ = d; }
 
@@ -172,6 +194,7 @@ public:
     // they add to the damage once a frame (flag 0x400), with the Boom or Crac sound at each hit
     // (`hit`: the zombie's hit window) and the barricades' damage
     void zombieHit(f32 amount, bool hit);
+
     // 0x10152ED0: the locks' strength (a used barricade's), −1 with a lock on that isn't one
     f32 damageNeeded() const;
     f32 breaking1() const { return breaking1_; }  // m_breaking1PartTime (+0x26C)
@@ -180,8 +203,10 @@ public:
     f32 damageExtra() const { return damageExtra_; }  // +0x658: the locks' strength this frame
     void damageExtraSet(f32 v) { damageExtra_ = v; }
     bool displayVisual() const { return displayVisual_; }
+
     // +0x688: the zombies gave up on it (a metal or locked door hit for 7 s), for 10 s
     bool zombiesHeldOff() const { return damageTimerOn_; }
+
     // +0x64C: where the zombie hitting it stands, which the shake and the burst push away from
     void storedOpenerSet(core::Vec3 p) { storedOpener_ = p; }
 
@@ -193,28 +218,37 @@ private:
 
     // The definition (0x10152FA0)
     void machineBuild();
+
     // 0x10156D40: the position and sight kept, the callback enabled while idle and no lock prompt
     // is offered on this side and no hack is armed; a special door 3's prompt hidden
     void callbackEnable();
+
     // 0x101567B0 (cb+0x188): may the player use it. 0x101569C0 (cb+0x198): the use.
     bool beginCheck(zd_Player* player);
     void use();
+
     // 0x10156000: opened by `opener` (null: a stored position or player 0's), `force`d through its
     // locks, with the start sound, in a direction (0: m_RotationDirection's)
     void open(zd_Player* opener, bool force, bool sound, i32 direction);
+
     // 0x10156930: the smash motion (a bash, zombies): item 3 (4 when `hit`), the noise stimulus
     void smash(bool stimulus, bool hit);
+
     // 0x101563C0 (door_zombies.cpp): the zombies' hits' shake, Closed's last step: the shake curve
     // and the dust by the damage's part; a hit starts a shake (Shake, item 5) that moves the door
     // along its sight away from the hitter by the curve, with the dust's copy at its start
     void shake(f32 dt);
+
     // 0x10155E20: a copy of the dust template at the door, along its axis, applied and rendered
     void dustSpawn(zd_OBJ* dust);
+
     // 0x10157260's part: the six dust templates (DAT_103734D0..E4: VFX_Dust_WoodDoor1_Step1..3,
     // VFX_Dust_MetalDoor1_Step1..3), shared by the doors, each looked up once by its key
     static void dustTemplatesLoad();
+
     // The template of a part (0, 1, 2) for the door's type (wood, metal)
     zd_OBJ* dustTemplate(int part) const;
+
     // 0x10152730: the actors stuck in its zone placed out of it
     void unstick();
 
@@ -233,12 +267,16 @@ private:
     bool streamingLoading() const;  // 0x10153740
     bool streamingIdle() const;  // 0x10153780
     void streamingRequest(zd_Player* opener);  // 0x10156820
+
     // 0x10156DF0: the navigation link's state, the sound navigation's type
     void navigationUpdate(f32 dt);
+
     // 0x10156F50: the sound-field door's open level
     void fieldDoorUpdate(bool open);
+
     // 0x10156EA0: m_SmashDelay's countdown after a use
     void smashDelayUpdate(f32 dt);
+
     // 0x10098A10 + the allowed angle: the callback's prompt for a moving or open door, or a closed one
     void promptOpenSide();
     void promptClosedSide();
@@ -262,8 +300,10 @@ private:
     void destroyedEnter();  // 0x101546C0
     bool waitDone() const;  // 0x101547C0
     bool streamingClose() const;  // 0x10154910
+
     // The translation's direction (m_TranslateDirection: the object's current axes)
     core::Vec3 translateDirection() const;
+
     // MOTION's bodies switched (body 0 and 1, physics::Interface vt+0x2C; none here)
     void bodiesSet(bool body0, bool body1);
 

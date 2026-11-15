@@ -20,6 +20,7 @@ std::vector<ShapeSpriteGen::View> zd_GeneratorViews() {
     for (size_t i = 0; i < cam::kViewCount && views.size() < 4; i++) {
         const cam::View* v = cam::view(i);
         if (!v || (v->flags & 0x80) || (v->flags & 0x1800)) continue;
+
         // The camera object's matrix (our columns X, Y, Z, T): the render view's third row is its
         // Y, the sight, the fourth its translation
         const core::Mat4& m = v->matrix;

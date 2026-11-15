@@ -16,8 +16,10 @@ class TextField;
 struct GlyphQuad {
     const Font* font = nullptr;
     u8 page = 0;
+
     // The quad in the field's coordinates (twips), top-left to bottom-right
     f32 x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+
     // The atlas rectangle as Glyph has it: (u0, v0) at the quad's top-left, (u1, v1) at its
     // bottom-right; turned glyphs (u1 < u0) map their u along the quad's y
     f32 u0 = 0, v0 = 0, u1 = 0, v1 = 0;

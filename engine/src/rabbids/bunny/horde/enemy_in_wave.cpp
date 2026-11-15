@@ -80,6 +80,7 @@ u32 EnemyInWave::resetScripted(const std::vector<u32>& points, zd_OBJ* hordePoin
     searchMax_ = radiusMax;
     filterType_ = 2;
     searchMin_ = radiusMin;
+
     // The points the engine's object list 0 (LST_ObjectNbGet(0, 0), LST_ObjectGet(0, 0, i, 0)), each
     // as a reference
     points_.clear();
@@ -112,6 +113,7 @@ void EnemyInWave::update(f32 dt) {
     }
     waitTimer_ = dt + waitTimer_;
     if (spawned_ == 0 || spawned_ < countAtStart_) return;
+
     // The first micro wave not done ((0x101EE850, 0x101EDAF0: a copy of the spawned list, unused)
     MicroWave* m = nullptr;
     for (MicroWave& c : micro_)

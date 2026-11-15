@@ -65,14 +65,17 @@ void zd_BehaviourInteraction::enter(bool) {
     if (HumanPuppet* p = a.puppet()) p->object->zd_MatrixGetM44(&start_);
     if (!template_ || !template_->object) return;
     if (template_->needToUseThirdPersonView()) thirdPersonEnter();  // +0x34
+
     // The template's objects the puppet doesn't collide with (its own: 0x10272350)
     if (HumanPuppet* p = a.puppet())
         for (i32 i = 0; i < template_->unColCount(); i++) p->unColAdd(template_->unColObject(i));
+
     // 38 Weapon_Move (211 already in a crouch area) unless the template asks for 0x35 (vt+0xE8)
     if (!template_->interaction35()) {
         if (HumanPuppet* p = a.puppet()) p->playAction(a.inCrouchArea() ? kCrouchMove : kMove, true, false, 0);
     }
     a.interactionsAllow(template_->canUseInteractiveTemp());  // +0xF60 = m_CanUseInteractiveTemp
+
     // A generic action 0x1000008 (a corpse's loot): the actor's object matrix kept (0x100F6900), to
     // be put back after the exit
     if (template_->genericAction() == 0x1000008) {
@@ -90,6 +93,7 @@ void zd_BehaviourInteraction::thirdPersonEnter() {
     a.lowerWeapon(-1.0f);
     const InteractiveTemplate::zd_Camera& c = template_->camera();
     CAM_PlayableActorCamera* cam = a.camera();  // (+0xBC4)
+
     // A custom camera's block (0x100F5290) on the actor's object, or with the default pivot on the
     // template's, at its offset, turned by a half turn when the template's direction goes the
     // object's sight's way (0x10024BE0(π))
@@ -129,6 +133,7 @@ void zd_BehaviourInteraction::thirdPersonEnter() {
             } else {
                 cam->thirdPersonRequest(c.modeDefault);  // 0x10193630
             }
+
             // With m_CameraViewControlled, the camera's limits (+0x154..+0x160) are the template's
             // m_CameraViewControlledLimits (+0x90..+0x9C), for these modes only, not for mode 4 or 5
             // of m_CameraMode itself (0x100F8520; the shipped data keeps the .rflxi's -1, 1, -1, 1)
@@ -195,6 +200,7 @@ bool zd_BehaviourInteraction::walkIn(f32 dt) {
             frame.m[i * 4 + 1] = axes[i].y;
             frame.m[i * 4 + 2] = axes[i].z;
         }
+
         // 0x101049C0 resolves the generic action, then calls the active puppet's vt+0x138.
         if (puppet) puppet->zd_InteractionFrameAdjust(frame, puppet->genericLookup(template_->genericAction()));
         if (template_->reachTeleport()) {
@@ -378,6 +384,7 @@ i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
         if (generic_ != generic && p) p->playGenericAction(generic, false, false, 0);
         generic_ = generic;
         if (p) viewMode(signalCrossed(*p, kSignalViewMode, 0));  // 0x100F5080, 0x100F6450
+
         // m_needToResetAimOrientation (+0x35) with a first-person puppet (vt+0x94(1)): its pitch
         // eased toward 0 (0x100F68A0)
         if (p && template_->needToResetAimOrientation())

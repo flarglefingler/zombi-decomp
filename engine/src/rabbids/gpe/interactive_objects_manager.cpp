@@ -97,6 +97,7 @@ InteractiveTemplate* InteractiveObjectsManager::firstBusy(int p) const {
 void InteractiveObjectsManager::update(f32) {
     // 0x102B5630
     if (templates_.empty()) return;
+
     // 0x102DB580: the PlayerManager's slots with a player, in order
     playerCount_ = 0;
     if (PlayerManager* pm = PlayerManager::instance())
@@ -127,6 +128,7 @@ void InteractiveObjectsManager::update(f32) {
                 if (t->object && (g_AIFunctionTable->OBJ_CustomBitsGet(t->object) & 0x10)) continue;
                 t->refresh(player);
                 if (!t->canInteract(player)) continue;
+
                 // Custom bit 2 with a rabbids::ScannerPickable not analysed (0x1001B0F0, 0x101E0570):
                 // skipped (one without stays a candidate)
                 if (t->object && (g_AIFunctionTable->OBJ_CustomBitsGet(t->object) & 2))
@@ -147,6 +149,7 @@ void InteractiveObjectsManager::update(f32) {
                 core::Mat4 vm;
                 player->camera()->object->zd_MatrixGetM44(&vm);
                 const core::Vec3 S = column(vm, 1);  // the view object's sight
+
                 // The aim box (vt+0x74): the target moves to the box's point nearest half a metre
                 // along the sight
                 core::Vec3 lo, hi;
@@ -178,6 +181,7 @@ void InteractiveObjectsManager::update(f32) {
                                        (Y.z * L.y + X.z * L.x) + Zf.z * L.z};
                     D = (W + T) - P;
                 }
+
                 // The sight: the allowed yaw, then the pitch once turned onto D's heading; or one angle
                 f32 sAng = 0;
                 const f32 hA = t->allowedAngle(), vA = t->allowedVerticalAngle();
@@ -197,6 +201,7 @@ void InteractiveObjectsManager::update(f32) {
                     sAng = vecAngleUnsigned(S, D) * kRadToDeg;
                     if (!(hA >= sAng) && !force) continue;
                 }
+
                 // The line of sight (0x1003C1C0 .. 0x1003C1F0): a ray from P along D in world 0, one
                 // hit, query mask 1, the player's body (its actor's puppet's kind 0, vt+0x94(0): either
                 // person's), the template's exclusions and its own object ignored; a hit hides it
@@ -223,6 +228,7 @@ void InteractiveObjectsManager::update(f32) {
                 if (!t->object) continue;
                 if (!(visible || force)) continue;
                 if (!t->acceptFinal(player)) continue;
+
                 // Into the candidates: the templates of one object at one point (0.01) are one
                 bool isNew = true;
                 for (Candidate& e : cands) {
@@ -315,6 +321,7 @@ void InteractiveObjectsManager::pick(const Candidate& e, int p) {
         }
         return;
     }
+
     // A new selection
     if (cur.object)
         for (InteractiveTemplate* u : cur.templates) {

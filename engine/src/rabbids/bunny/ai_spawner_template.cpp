@@ -76,6 +76,7 @@ void AI_Spawner_Template::zd_Update(f32 dt) {
     const f32 t = timer_;
     if (delay_ <= t) {
         EntityManager* entities = EntityManager::instance();
+
         // ([I] without an AI manager the DLL reads and writes address 0x30; never here)
         if (entities && !entities->locked()) {
             if (status_ == -1) {
@@ -116,6 +117,7 @@ zd_OBJ* AI_Spawner_Template::spawn() {
     }
     Entity* entity = instanceOf<Entity>(actorObject);  // 0x1001AF10
     if (!entity) return actorObject;
+
     // (m_Door's spawn position, +0x160: no spawner has a door)
     if (EntityManager* entities = EntityManager::instance())
         entities->request(entity, false, 1, this, &readyCallback, 0, false);  // 0x102A70E0
@@ -137,6 +139,7 @@ void AI_Spawner_Template::ready(Entity* entity) {
         }
         return;
     }
+
     // The perception's capacity from the five stimuli (+0x88)
     u32 capacity = 0;
     if (tuning_.stimulusVision) capacity = 0x100;
@@ -145,6 +148,7 @@ void AI_Spawner_Template::ready(Entity* entity) {
     if (tuning_.stimulusFlashLight) capacity |= 2;
     if (tuning_.stimulusLastKnown) capacity |= 0x2000;
     tuning_.perceptionCapacity = capacity;
+
     // The spawner's position and sight (a horde's: the entity's own position, sight (1, 0, 0)); a
     // constraint's object's position, m_ConstraintLength + 1.5 below ([I] none of the subway's)
     core::Vec3 sight = horde_ ? core::Vec3{1, 0, 0} : object->zd_SightGet();
@@ -155,6 +159,7 @@ void AI_Spawner_Template::ready(Entity* entity) {
             pos.z = pos.z - (tuning_.constraintLength + 1.5f);
         }
     }
+
     // The entity spawned there, applied and rendered (vt+0x58 with 0x101; the network's message,
     // 0x100CABC0, and +0x18's vt+0x3C aren't mirrored: no network)
     entity->spawn(pos, sight, true, true);
@@ -165,6 +170,7 @@ void AI_Spawner_Template::ready(Entity* entity) {
         if (screamer_) zombie_->screamerSpawnedSet();  // +0xD18
         zombie_->tuningTake(tuning_);                   // 0x100994A0
     }
+
     // A spawner's own sound kit (5 spawners in the data: the Nightmare's pursuers, the Palace's grilles)
     // gives its bank 0's items to the voice kit (rank 1) of the zombie's puppet: slib::ai vt+0xF0 with
     // flags 1 (the spawner's non-empty items replace the zombie's)
@@ -178,12 +184,14 @@ void AI_Spawner_Template::ready(Entity* entity) {
                 g_snk_Interface->zd_KitBankSet(voiceKit, 0, merged);
         }
     }
+
     // The perception change a script asked for before the zombie was there (+0x178:
     // Exec_ChangeZombiPerception), given to it now (vt+0x150)
     if (perceptionPending_) {
         perceptionPending_ = false;
         if (BunnyActor* z = liveZombie()) z->omniscientSet(perceptionMode_, perceptionDuration_);
     }
+
     // 0x1023D390 -> 0x1023D7F0: the same delegate handles death and object deletion.
     if (!horde_ && zombie_) {
         zombie_->deathCallbackAdd(this, &spawnedGone);

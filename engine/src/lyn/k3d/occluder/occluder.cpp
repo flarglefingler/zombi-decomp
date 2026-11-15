@@ -306,6 +306,7 @@ bool Occluder::buildPlanes(const OcclusionView& v) {
         pos[2] = local_c;
     }
     plane[0][3] = -(plane[0][1] * left[1] + plane[0][0] * left[0]);
+
     // +0x54: the plane through the left point, the eye (or the shifted point) and the right point (0xB72850)
     const PlaneEq pe =
         planeThrough3({left[0], left[1], left[2]}, {pos[0], pos[1], pos[2]}, {right[0], right[1], right[2]});
@@ -365,6 +366,7 @@ bool Occluder::computeArea(const OcclusionView& v) {
         planeCount--;
         swapPlane(1, planeCount);
     }
+
     // the quad's bottom edge is y = -1 (the strip reaches down 100 units)
     if (-1.0f <= local_5c) {
         if (local_218_3 < -1.0f) {
@@ -380,6 +382,7 @@ bool Occluder::computeArea(const OcclusionView& v) {
         local_5c = -1.0f;
         local_1f0 = local_60;
     }
+
     // two triangles (A, B, Bbottom) and (A, Bbottom, Abottom), clipped to the [-1, 1] square
     std::array<std::array<f32, 6>, 64> tri{};
     tri[0] = {local_60, auVar17, local_58, local_218_3, auVar18, -1.0f};

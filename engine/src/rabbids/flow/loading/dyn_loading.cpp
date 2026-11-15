@@ -12,9 +12,11 @@ LoadingManager* loadingManager() {
     Universe* u = Universe::instance();
     return u ? &u->loading() : nullptr;
 }
+
 // The universe's +0x74 / +0x81 test the update and Exec_Load share: a whole-session load wanted (the
 // loading manager's wanted state to be loaded, with WOR_Reinit after its commit)
 bool sessionLoadWanted(const LoadingManager& lm) { return lm.isWantedLoad(lm.wanted()) && lm.reinitAfter(); }
+
 // The tools' log (--flow): asked for (1) or dropped (0)
 void loadingLog(const DynLoading& d, i32 what, u32 state) {
     zd_FlowEvent e{zd_FlowEvent::kLoading, what, 0, i32(state)};

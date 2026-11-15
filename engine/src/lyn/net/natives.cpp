@@ -30,6 +30,7 @@ i64 NET_ShortPathDijkstra(zd_MDF* m, i32* out, i64 capacity, i64, i64 start, i64
     if (!n || !out || capacity <= 0 || start < 0 || end < 0) return 0;
     const std::vector<i32> path = n->shortestPath(size_t(start), size_t(end));
     const size_t count = std::min(path.size(), size_t(capacity));
+
     // 0x7E5B90 walks the predecessor chain back from the destination; 0x1014C3D0 reads this
     // array from the last rank to the first when it builds the crossing's object list.
     for (size_t i = 0; i < count; i++) out[i] = path[path.size() - 1 - i];

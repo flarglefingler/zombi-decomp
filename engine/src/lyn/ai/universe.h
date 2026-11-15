@@ -26,6 +26,7 @@ public:
     Universe(const big::Library& library, const wor::Objects& world);
 
     Modifier& modifier() { return *modifier_; }
+
     // vt+0x1C then vt+0xCC (0x61E650)
     void init();
 

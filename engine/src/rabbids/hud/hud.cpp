@@ -43,6 +43,7 @@ void zd_Hud::partsDelete() {
     for (auto& e : elements_) e.reset();
     for (auto& c : crosshairs_) c.reset();
     drcPart_.reset();
+
     // The survivors' tags: each one removed with its event (the entries stay while they are walked),
     // then the references let go and the list emptied
     for (size_t i = 0; i < tags_.size(); i++) gamerTagRemove(tags_[i].id, true);
@@ -67,6 +68,7 @@ void zd_Hud::init() {
     crosshairs_[3] = std::make_unique<zd_ViseurDouble>("viseur3", "viseur3Sub", firePlayer_);
     crosshairs_[4] = std::make_unique<zd_Crosshair>(firePlayer_);
     crosshairs_[5] = std::make_unique<zd_Viseur>("viseur2", firePlayer_);
+
     // +0xD8, the GamePad's part (0x10128A30 with FIRe's player), only with +0xDD
     if (drcHud_) drcPart_ = std::make_unique<zd_HudDrc>(firePlayer_);
     hitScreen_ = std::make_unique<zd_HudHitScreen>("hitScreen", 2, firePlayer_);
@@ -99,6 +101,7 @@ void zd_Hud::start() {
     if (!initDone_) return;  // [I] (the DLL has no check: init always ran before)
     hitScreen_->elementCreate();
     for (auto& e : elements_) e->elementCreate();
+
     // The two logs' containers shown unless they are already (vt+0x90)
     for (size_t i : {size_t(2), size_t(3)}) {
         zd_HudElement& e = *elements_[i];
@@ -107,6 +110,7 @@ void zd_Hud::start() {
         if (!visible || (e.flags() & 2) || !(e.flags() & 1)) e.flagsSet(e.flags() | 3);
     }
     for (auto& c : crosshairs_) c->elementCreate();
+
     // The GamePad's part's start (+0xD8, 0x1012C310)
     if (drcPart_) drcPart_->start();
 }
@@ -114,6 +118,7 @@ void zd_Hud::start() {
 void zd_Hud::update(f32 dt) {
     // 0x10130020
     if (!initDone_) return;  // [I] (as above)
+
     // 0x10130C20: the queue's timer (+0xE0) and the queued item's show when it runs out (the queue,
     // +0xE4 / +0xE8, stays empty here)
     if (0.0f < queueTimer_) {
@@ -124,10 +129,12 @@ void zd_Hud::update(f32 dt) {
         if (i != crosshair_) crosshairs_[i]->visibleSet(false);  // vt+0x14(0)
         crosshairs_[i]->update(dt);                              // vt+0x20
     }
+
     // The loot log's lines (+0xA0: vt+0x10 each); (the info log's, +0xB0: none here)
     for (LootLine& l : lootLines_) l.element->update(dt);
     hitScreen_->update();  // 0x1012C6D0
     for (auto& e : elements_) e->update(dt);  // vt+0x10
+
     // The rebirth message (+0x1C, Exec_DisplayRebirthMessage's): 1 sends it every frame
     // (0x1012FD00(1)) and counts its time (+0x24, 0 on its first frame) until past its duration
     // (+0x28), then 0; 0 sends its frame 45 (dps_rebirth_message's OFF) and goes back to −1, where
@@ -152,8 +159,10 @@ void zd_Hud::update(f32 dt) {
         slots_ = {};
         activeTextSend(0, true);
     }
+
     // The loot log's slide and fade (+0xC4 >= 0); (the info log's, +0xC8: not here)
     lootUpdate(dt);
+
     // The GamePad's part's elements (+0xD8, the campaign's: 0x10130975)
     if (drcPart_) drcPart_->update(dt);
 }
@@ -163,6 +172,7 @@ void zd_Hud::rebirthLogSend() {
     PlayerManager* pm = PlayerManager::instance();
     const zd_Player* player = pm ? pm->player(0) : nullptr;  // 0x102DBCF0(0), slot +0x10C8
     if (!player || player->state != 0 || !player->actor) return;  // 0x102DB610(.., 4)
+
     // The slot's DNA copy (+0x3D0, 0x101BE800's from the save's player state)
     const reflx::View dna = player->dna();
     const i32 s = i32(player->playTime);  // cvttsd2si of +0x448
@@ -261,6 +271,7 @@ void zd_Hud::activeTextSet(bool show, const std::string& text, i32 icon) {
     if (!activeTextEmpty()) dirty_ = true;
     if (kFlag6 && kFlag12) icon = original;
     slots_ = {};
+
     // [I] The extra text, text list 7's line 0x19 for icon 0x1C (the player manager's +0x1000
     // texts, 0x10010D10), isn't fetched: no prompt here has that icon
     event(firePlayer_, "displayActiveText2Event",

@@ -276,6 +276,7 @@ int headlessMain(int argc, char** argv) {
     u32 frontEndFrames = 300;
     std::string script = "120 W";
     f32 fps = 60;
+
     // --dt-jitter SEED,MIN_MS,MAX_MS[,FIRST,LAST]: a test switch for live-play frame times: from frame FIRST to LAST
     // (default: every frame) the dt each frame runs with is a draw between MIN and MAX milliseconds
     // (docs/gameplay/loot.md 10); the scripts' frame numbers and the printed times stay the fixed rate's
@@ -294,6 +295,7 @@ int headlessMain(int argc, char** argv) {
     bool soundFilters = false;  // --sound-filters
     bool soundMute = false;  // --sound-mute
     bool soundBuses = false;  // --sound-buses: compare the live SFX and voice routes
+
     // --sound-mix: the buses the dialogue ducking (SMX_DIALOG_Ducking) lowers, and its trigger
     bool soundMix = false;
     std::string soundWav;  // --sound-wav: the frame audio, outside the repository
@@ -317,6 +319,7 @@ int headlessMain(int argc, char** argv) {
     std::string placementFilter;  // --placement NAME: world matrix of a placed child through an opening door
     bool objectTransform = false;  // --object-transform NAME adds matrix axis lengths
     bool objectDyn = false;  // --object-dyn NAME adds the DYN's flags (+0x308)
+
     // --object-activity NAME adds the object pass's activity (0x602FE0): control bit 0x40000, +0x10000, its sectors
     bool objectActivity = false;
     bool objectMatrix = false;  // --object-matrix NAME adds the matching objects' X axis, sight and banking
@@ -332,6 +335,7 @@ int headlessMain(int argc, char** argv) {
     bool fields = false;
     bool soundSources = false;
     bool soundVoices = false;  // --sound-voices: every live instance and its voices, each --every frames
+
     // --sound-keyed: a line whenever the propagation's keyed probes (or those waiting) change in number
     bool soundKeyed = false;
     bool zombies = false;
@@ -359,9 +363,11 @@ int headlessMain(int argc, char** argv) {
     u32 pafType = 0;
     f32 pafDamage = 0, pafPeriod = 0;
     i32 pafF2C = 0;  // --paf's optional 4th: the paf's +0x2C (the vomit screen)
+
     // --paf's optional 5th: where it comes from, degrees (0 front, 90 right, 180 behind)
     f32 pafFrom = NAN;
     u32 pafCount = 0;  // --paf-count N: stop after N scripted player hits (0: unlimited)
+
     // --zplace name,x,y,z,yawDeg (any number): spawners moved before they spawn
     struct ZPlace {
         std::string name;
@@ -381,6 +387,7 @@ int headlessMain(int argc, char** argv) {
         i32 type = 0, count = 1;
     };
     std::vector<ZItem> zitems;  // --zitem NAME,TYPE,COUNT: a matching spawner's next zombie carries that item
+
     // --zpaf type,damage,weaponType,part,start,period,count (any number)
     struct ZPaf {
         u32 type = 0;
@@ -388,8 +395,10 @@ int headlessMain(int argc, char** argv) {
         i32 weapon = -1, part = -1, count = 0;
     };
     std::vector<ZPaf> zpafs;
+
     // --zreset START: the nearest zombie's reset at START s, its flags before and after printed
     std::vector<f32> zresets;
+
     // --opaf NAME,type,damage,weaponType,start: a paf to the first live object of that name (or key)
     struct OPaf {
         std::string name;
@@ -399,6 +408,7 @@ int headlessMain(int argc, char** argv) {
     };
     std::vector<OPaf> opafs;
     std::string give;
+
     // --ray / --ray-eye: probe rays through the engine's physics::Interface after a frame (the
     // bullet's mask 0x50801 and 3 hits by default)
     struct Probe {
@@ -409,12 +419,14 @@ int headlessMain(int argc, char** argv) {
         i32 mask = 0x50801, max = 3;
     };
     std::vector<Probe> probes;
+
     // --matanim target,channel,on,start (any number)
     struct MatAnimSwitch {
         i32 target = -1, channel = 0, on = 0;
         f32 start = 0;
     };
     std::vector<MatAnimSwitch> matSwitches;
+
     // --zcmd t:id,value;...: effector commands to the --zombie's ragdoll
     struct RagdollCommand {
         f32 start = 0;
@@ -432,6 +444,7 @@ int headlessMain(int argc, char** argv) {
     bool chicken = false;  // --chicken: the menu's Chicken (Easy) difficulty choice
     bool opening = false;  // --opening: the run keeps the M01 opening
     bool generator = false;  // --generator: the direct start begins past M01's generator too
+
     // --seq-done MAP,NAME[,SEQUENCE]: a sequencer's record complete (or a sequence's bit)
     std::vector<std::tuple<i32, std::string, u32>> sequencersDone;
     struct BedUse {
@@ -469,8 +482,10 @@ int headlessMain(int argc, char** argv) {
     bool seqLog = false;  // --seq: the level scripts' sequences as they complete
     bool missionLog = false;  // --missions: the missions' changes and the HUD's recap banners
     bool dialogLog = false;  // --dialogs: the dialogues' lines, their voices' ends and the subtitles
+
     // --scanner: the scanner's opening and closing, its focus, the pickables' states, the hacks
     bool scannerLog = false;
+
     // --scanner-channels: which list each Virucide-lit zombie came from, at the open and close
     bool scannerChannels = false;
     bool musicLog = false;  // --music: the music's requests, its changes and its voices (implies --sound)
@@ -486,6 +501,7 @@ int headlessMain(int argc, char** argv) {
     bool scriptClasses = false;  // --script-classes: the gamecode's registered classes, then exit
     i32 shakeLast[3] = {0, 0, -2};
     i32 hitFeedbackLast[4] = {0, 0, 0, 0};  // --shakes: the hit marks, their copies, the vomit flag and time (ms)
+
     // --sound-spans: the frames at which each named set starts and stops being heard (its live
     // instance count's changes), so a check can tell that two voices overlapped
     struct SoundSpan {
@@ -502,12 +518,14 @@ int headlessMain(int argc, char** argv) {
     };
     std::vector<WeatherSet> weatherSets;
     bool subtitles = false;  // --subtitles: the subtitles option on (a test switch)
+
     // --mission ACTION,M,O,T (any number): a mission exec at T seconds, before the frame (a test switch)
     struct MissionAct {
         i32 action = 0, mission = 0, objective = 0;
         f32 start = 0;
     };
     std::vector<MissionAct> missionActs;
+
     // --custom-bits NAME,set,clear,T (any number): a level object's custom bits at T seconds, before the
     // frame (a test switch)
     struct CustomBitsSet {
@@ -516,6 +534,7 @@ int headlessMain(int argc, char** argv) {
         f32 start = 0;
     };
     std::vector<CustomBitsSet> customBits;
+
     // --mdf-active OBJECT,CLASS,RANK,ON,T (any number): a level object's modifier of that component class
     // and rank switched on or off at T seconds, before the frame, as Exec_MdfActive switches one (a test
     // switch: a cinematic's stop exec, rabbids::ActivatorEvent's, which isn't mirrored); OBJECT a name
@@ -526,6 +545,7 @@ int headlessMain(int argc, char** argv) {
         f32 start = 0;
     };
     std::vector<MdfActive> mdfActives;
+
     // --zone-pairs OBJECT[,OBJECT...] (docs/formats/census.md 4): each frame the listed objects' zones' pairs
     std::vector<std::string> zonePairObjects;
     struct ObjectApply {
@@ -533,6 +553,7 @@ int headlessMain(int argc, char** argv) {
         i32 on = 0;
         f32 start = 0;
     };
+
     // --eval-triggers OBJECT,T,PERIOD[,EXEC[,SEQUENCE]]: a sequencer's activation (or execution) triggers run from T every PERIOD seconds
     struct EvalTriggers {
         std::string object;
@@ -541,6 +562,7 @@ int headlessMain(int argc, char** argv) {
     };
     std::vector<EvalTriggers> evalTriggers;
     std::vector<ObjectApply> objectApplies;
+
     // --call OBJECT,CLASS,RANK,METHOD,ARG,T[,PERIOD] (any number): a script method of the level object's RANKth AI instance of
     // CLASS called by hand at T seconds, before the frame (and every PERIOD seconds after), with the 0x8C-byte stock of
     // an SCR call whose first word is ARG: `--call AI_Mover_Pursuer,rabbids::AI_Mover,0,Exec_Move,1,2`
@@ -552,6 +574,7 @@ int headlessMain(int argc, char** argv) {
         f32 start = 0, period = 0;
     };
     std::vector<ScriptCall> scriptCalls;
+
     // --teleport T,x,y,z,yawDeg (any number): the player placed there at T seconds, before the frame,
     // as ZOMBI's teleport (the feet at the point, the sight at the yaw): a test switch for a run
     // through a level's trigger zones in order
@@ -786,6 +809,7 @@ int headlessMain(int argc, char** argv) {
             item.className = parts[1];
             item.rank = std::atoi(parts[2].c_str());
             item.method = parts[3];
+
             // ARG is the stock's first word, or two words as W0:W1, with an object at +0x28 as ...@OBJECT
             std::string arg = parts[4];
             if (const size_t at = arg.find('@'); at != std::string::npos) {
@@ -885,6 +909,7 @@ int headlessMain(int argc, char** argv) {
         } else if (a == "--motion") {
             motionRows = true;
             if (i + 1 < argc && argv[i + 1][0] != '-') motionFilter = argv[++i];
+
             // `zombie`: the --zombie-filtered zombies' bodies (their puppets')
             if (motionFilter == "zombie") motionZombies = true, motionFilter.clear();
         } else if (a == "--give") {
@@ -1218,6 +1243,7 @@ int headlessMain(int argc, char** argv) {
     k3d::Assets assets(lib);
     const k3d::Scene scene = k3d::buildScene(assets, worlds);
     cob::World collision = cob::buildWorld(lib, scene.collisionObjects);
+
     // Keep the borrowed sound interfaces alive through the session's object
     // teardown: Entity::puppetRelease (0x1025C270) stops sounds through
     // 0x10274490 / 0x10274FB0 while Objects::flush runs.
@@ -1251,23 +1277,28 @@ int headlessMain(int argc, char** argv) {
         for (const std::string& line : lines) std::printf("%s\n", line.c_str());
         return 0;
     }
+
     // --music alone plays the sounds without printing the gamecode's (their Material column reads a
     // switch by an owner's address, which a run can reuse)
     const bool soundStarts = withSound;
+
     // the starts waiting to be named (SA-035)
     std::vector<std::pair<snd::System::InstanceId, std::string>> soundStartLines;
     withSound = withSound || musicLog;
+
     // --sound: the gamecode's sounds play in a sound system without a device (the torch's On / Off)
     if (withSound) {
         sound = std::make_unique<snd::System>(lib, argv[1], false);
         sound->setPropagationInterfaces(&player.physics(), &player.navigation());
         player.setSound(sound.get());
     }
+
     // --fields: the level's sound world, whose binds the doors open and close
     if (fields || musicLog) {
         soundWorld = std::make_unique<snd::SoundWorld>(*sound, scene);
         player.setSoundWorld(soundWorld.get());
     }
+
     // The loader commit keeps sound players for retained objects and stops the
     // dropped worlds' players (0x610FD0 -> 0x60EC90 -> 0x6311A0).
     player.setLevelChanged([&](const k3d::Scene& s, cob::World&) {
@@ -1280,6 +1311,7 @@ int headlessMain(int argc, char** argv) {
     });
     player.setLocalSecond(localSecond);
     if (critRoll) player.criticalRollForce(true);
+
     // getTimer from the engine's clock, so the movies' tweens repeat (docs/deviations.md T33)
     player.fireUseEngineClock(true);
     const f32 dt = 1.0f / fps;
@@ -1317,6 +1349,7 @@ int headlessMain(int argc, char** argv) {
         u32 openingDoorFrame = 0;
         bool openingPadPlaced = false;
         u32 generatorFrame = 0;
+
         // CP02: three of the Safe House's lights the generator's events switch (CineEVT_M01_LumOff
         // and CineEVT_M01_GenOn's SCR tracks, OBJ_ControlRenderSet on their targets): an omni light,
         // a self-illuminated mesh and the ceiling's unlit mesh; their render bits as the scene's
@@ -1334,6 +1367,7 @@ int headlessMain(int argc, char** argv) {
         bool skipVideoBefore = false, skipVideoClosed = false, skipPlayable = false;
         std::printf("front end frame 0 state %#x\n", previous);
         std::array<f32, 3> pointerShown{-1, -1, 0};
+
         // --front-end-input with --sound: the started sounds, to log when each ends (a stop's or its own)
         std::vector<std::pair<snd::System::InstanceId, std::string>> soundsLive;
         std::vector<snd::System::InstanceId> soundsUnnamed;  // the plays whose start (SA-035) has not come yet
@@ -1369,8 +1403,10 @@ int headlessMain(int argc, char** argv) {
                 openingPadPlaced = true;
                 std::printf("front pad placed frame %u\n", frame);
             }
+
             // The wake-up's activator locks the actions (0x10288D60) until about frame 10180
             if (frontEndOpeningProbe && openingPadPlaced && frame == 10200) input.vk[0x45] = true;
+
             // The generator (GPE_Generator's panel), once its objective (M01 o2) is active: placed in
             // front of it 30 frames later, E 30 frames after that
             if (frontEndOpeningProbe && generatorFrame && frame == generatorFrame) {
@@ -1386,6 +1422,7 @@ int headlessMain(int argc, char** argv) {
                 std::printf("front generator placed frame %u\n", frame);
             }
             if (frontEndOpeningProbe && generatorFrame && frame == generatorFrame + 30) input.vk[0x45] = true;
+
             // 0x1019F440: a Return key at the start screen.
             if (!scripted.empty()) {
                 if (frame <= scripted.size()) input = scripted[frame - 1];
@@ -1493,6 +1530,7 @@ int headlessMain(int argc, char** argv) {
             if (sound) {
                 for (snd::System::InstanceId id : player.takeStartedSounds()) soundsUnnamed.push_back(id);
                 sound->update(dt);
+
                 // (a deferred play is named once its start came, after its update and its delay)
                 for (auto it = soundsUnnamed.begin(); it != soundsUnnamed.end();) {
                     if (sound->pending(*it)) {
@@ -1535,6 +1573,7 @@ int headlessMain(int argc, char** argv) {
                              player.levelState(), drc.level, drc.prepperPad);
                 return 1;
             }
+
             // Dark until the generator (the lights off, the unlit ceiling shown), lit after it
             if (lightsBefore != std::array<i32, 3>{0, 0, 1} || lightsAfter != std::array<i32, 3>{1, 1, 0}) {
                 std::fprintf(stderr, "front opening: the Safe House's generator lighting check failed\n");
@@ -1553,6 +1592,7 @@ int headlessMain(int argc, char** argv) {
             std::printf("%6u %7.3f rumble pad %d low %u high %u duration_ms %u\n", hudFrame, hudFrame * dt, pad, low,
                         high, ms);
         });
+
     // The GamePad's movies (FIRe's players 1, 2, 5 and 7: the applications' screens, docs/formats/
     // fire.md 3): an event repeated as that event was last sent to the same player isn't printed
     // again (the inventory's screen sends setSlotPositionEvent and displayItemInfoEvent every frame)
@@ -1571,6 +1611,7 @@ int headlessMain(int argc, char** argv) {
             std::printf("%6u %7.3f hud %u %s(%s)%s\n", hudFrame, hudFrame * dt, fp, name.c_str(), list.c_str(),
                         sent ? "" : " no movie");
         });
+
     // --hud: the movie elements' properties the gamecode sets, each when its value (or whether FIRe
     // took it) changes ("frame time hud player element.property = value", "refused" when it didn't)
     std::map<std::string, std::string> elementLast;
@@ -1585,6 +1626,7 @@ int headlessMain(int argc, char** argv) {
                 std::printf("%6u %7.3f hud %u %s.%s = %s\n", hudFrame, hudFrame * dt, fp, el.c_str(), prop.c_str(),
                             v.c_str());
             });
+
     // The logs off before their maps go: the session's teardown frees the gamecode's HUD elements,
     // whose removal hides their clips (fire::Interface::zd_MovieElementRemove) through the log
     struct FireLogsOff {
@@ -1594,6 +1636,7 @@ int headlessMain(int argc, char** argv) {
             session.setFireElementLog({});
         }
     } fireLogsOff{player};
+
     // --flow: the game flow's states and events as they happen; --seq: the sequencers' sequences as they
     // complete (each the sequencer's object and the sequence's index; -1: all of them, rearmed with m_Reinit)
     auto flowText = [&](const zd_FlowEvent& e) -> std::string {
@@ -1820,6 +1863,7 @@ int headlessMain(int argc, char** argv) {
                 return "";
         }
     };
+
     // --music: the music (Mng_Music.obj's SNL modifier) after the frame's sound update: a line when its
     // state, its entries or its instances change (each entry by its name, the music id, and its set),
     // and on the rows each of its sounds' voices (set, bus, level with its fade, snapshot weights)
@@ -1862,6 +1906,7 @@ int headlessMain(int argc, char** argv) {
             }
         }
     };
+
     // (the play's frames numbered from 0)
     // (a music line the previous frame printed too isn't printed again: a persistent player asks for
     // its music every frame)
@@ -1885,6 +1930,7 @@ int headlessMain(int argc, char** argv) {
         }
         musicFrameEnd();
     };
+
     // The level state the boot loaded (a world list: its first world, [I] the boot's .wol)
     player.setLevelState(bootState ? bootState : (worlds.empty() ? 0 : worlds.front()), worlds);
     std::optional<core::Mat4> start;
@@ -1904,6 +1950,7 @@ int headlessMain(int argc, char** argv) {
         m.at(2, 3) = startZ;
         start = m;
     }
+
     // The session: the direct start, loading, the set-up, the start, until play (the player at the
     // level manager's spawn, the state's MapOverwriter_PlayerStart, or --start's)
     // (the session's start's frames numbered from the boot: B0 its init, B1... its frames)
@@ -1917,6 +1964,7 @@ int headlessMain(int argc, char** argv) {
         }
         musicFrameEnd();
     };
+
     // The direct-start fixture (docs/engine.md, Direct starts)
     const bool pastOpening = !opening && continueSlot < 0;
     if (pastOpening) player.openingDoneSet();
@@ -1928,8 +1976,10 @@ int headlessMain(int argc, char** argv) {
     if (continueSlot >= 0 && player.saveContinueSucceeded()) {
         std::printf("save: continued slot %d\n", continueSlot);
     }
+
     // --subtitles: the option as the options menu's item 7 sets it (a test switch)
     if (subtitles && !player.subtitlesShow(true)) std::fprintf(stderr, "--subtitles: no universe\n");
+
     // --profile: the save's state the spawn loads into the inventory
     if (!profile.empty() && !player.inventoryProfile(lib, profile)) {
         std::fprintf(stderr, "--profile: %s isn't rebirth or new\n", profile.c_str());
@@ -1937,15 +1987,19 @@ int headlessMain(int argc, char** argv) {
     }
     if (survival) player.testSurvivalSet(true);
     if (chicken) player.testChickenSet(true);
+
     // Again after the profile fixtures, which make the new profile again
     if (pastOpening) player.openingDone();
+
     // The profile's difficulty is printed when it isn't Normal (--chicken, a continued Chicken game)
     if (bool easy = false, survivor = false; player.difficultyGet(&easy, &survivor) && easy)
         std::printf("save: difficulty Chicken (easyMode)\n");
+
     // --zplace: the spawners moved before the session's first frame (a test switch)
     for (const ZPlace& zp : zplaces)
         std::printf("zplace %s at %.3f,%.3f,%.3f yaw %.1f: %d spawner(s)\n", zp.name.c_str(), zp.pos.x, zp.pos.y,
                     zp.pos.z, zp.yaw, player.spawnerPlace(lib, zp.name, zp.pos, zp.yaw));
+
     // --zevolved: the spawners' next zombie evolved, and --zapply: the spawners started as a script would,
     // before the session's first frame (test switches)
     for (const std::string& name : zevolved)
@@ -1961,6 +2015,7 @@ int headlessMain(int argc, char** argv) {
 
     // --drc: a line whenever the GamePad applications' manager's state changes
     std::string drcLast;
+
     // --score: a line whenever the game player 0's score, kills, deaths or weapon kills change
     std::string scoreLast;
     auto scoreCheck = [&](u32 frame) {
@@ -1986,6 +2041,7 @@ int headlessMain(int argc, char** argv) {
             for (int i = 0; i < 19; i++)
                 if (d.quest[i].type != -1) line += core::format(" %d:%d/%d", i, d.quest[i].type, d.quest[i].count);
         }
+
         // The GamePad tutorials' states (+0x6C4..+0x6D4), when any isn't 0
         if (d.present && (d.tutorials[0] | d.tutorials[1] | d.tutorials[2] | d.tutorials[3] | d.tutorials[4]))
             line += core::format(" | tutorials %d %d %d %d %d", d.tutorials[0], d.tutorials[1], d.tutorials[2],
@@ -1999,6 +2055,7 @@ int headlessMain(int argc, char** argv) {
         drcLast = line;
         std::printf("%6u %7.3f drc %s\n", frame, frame * dt, line.c_str());
     };
+
     // --cctv: a line whenever the CCTV application's (27) state changes: open, filter, ward, row, popup, and
     // the pictos' frames (all, guns, ammunition, supplies, Letters of Dee; 1 lit, 2 off)
     std::string cctvLast;
@@ -2015,6 +2072,7 @@ int headlessMain(int argc, char** argv) {
         cctvLast = line;
         std::printf("%6u %7.3f cctv %s\n", frame, frame * dt, line.c_str());
     };
+
     // --macro-map: a line whenever the GamePad's macro map's state changes
     std::string macroMapLast;
     auto macroMapCheck = [&](u32 frame) {
@@ -2031,6 +2089,7 @@ int headlessMain(int argc, char** argv) {
         macroMapLast = line;
         std::printf("%6u %7.3f macro map %s\n", frame, frame * dt, line.c_str());
     };
+
     // --workbench: a line whenever the workbench's state changes
     std::string workbenchLast;
     const u32 workbenchKey = workbenchName.empty() ? 0 : lib.keyByName(workbenchName + ".obj");
@@ -2056,6 +2115,7 @@ int headlessMain(int argc, char** argv) {
         workbenchLast = line;
         std::printf("%6u %7.3f workbench %s\n", frame, frame * dt, line.c_str());
     };
+
     // --mouse: a line whenever the keyboard input's mouse hold (+0x428), the cursor's recentring
     // (0x10004500 this frame: the host's capture), the controller's touch and pointer, or the
     // inventory screen's selection, dragged entry, trash and quick slots change (--mouse-zones adds the
@@ -2069,12 +2129,14 @@ int headlessMain(int argc, char** argv) {
             int(d.mouseHeld), int(player.cursorCentredTake()), d.touchFlags, int(d.touchDown), d.touchX, d.touchY,
             int(d.pointerShown), d.selection, d.dragged, d.draggedLoot ? "L" : "", int(d.trashShown), d.hotkeys[0],
             d.hotkeys[1], d.hotkeys[2], d.hotkeys[3]);
+
         // --mouse-zones: of 128 (all taken: no UI answers)
         if (mouseZones) line += core::format(" | zones %u", d.zonesUsed);
         if (line == mouseLast) return;
         mouseLast = line;
         std::printf("%6u %7.3f mouse %s\n", frame, frame * dt, line.c_str());
     };
+
     // --displays: a line whenever the views the TV shows change (0x63BD40: a view without flag 0x80
     // makes a display entry, one with 0x800 or 0x1000 renders to the GamePad's buffer): each shown
     // view's index, rectangle and whether it has a camera
@@ -2093,6 +2155,7 @@ int headlessMain(int argc, char** argv) {
         std::printf("%6u %7.3f displays%s\n", frame, frame * dt, line.c_str());
     };
     u32 cinematicLogLast = ~0u;  // --cinematic-locks
+
     // --fire-players: a line whenever FIRe's drawn players change
     u32 firePlayersLast = ~0u;
     auto firePlayersCheck = [&](u32 frame) {
@@ -2102,6 +2165,7 @@ int headlessMain(int argc, char** argv) {
         firePlayersLast = mask;
         std::printf("%6u %7.3f fire players %03X\n", frame, frame * dt, mask);
     };
+
     // --inventory: a line whenever the inventory changes
     std::string inventoryLast;
     auto inventoryCheck = [&](u32 frame) {
@@ -2133,6 +2197,7 @@ int headlessMain(int argc, char** argv) {
         std::printf("%6u %7.3f inventory %s\n", frame, frame * dt, line.c_str());
     };
     const std::vector<tools::InputStep> steps = tools::loadInputScript(script);
+
     // speed: the DYN's speed after the frame. The mv columns are what the view saw this frame:
     // the feet's horizontal move per second, along the camera's right (mvLat) and view (mvFwd)
     // axes, and its direction from the view (mvDeg, positive to the right).
@@ -2145,6 +2210,7 @@ int headlessMain(int argc, char** argv) {
     };
     core::Vec3 lastFeet;  // (from the play's start)
     u32 lastFrame = 0;
+
     // --reports: a DYN's spheres (on or off: ZDM flag 2) and the kept reports of its last apply,
     // oldest first, with the collision object each came from
     auto dynReports = [&](const dyn::Dyn& d) {
@@ -2208,6 +2274,7 @@ int headlessMain(int argc, char** argv) {
             const f32 sx = cam.at(0, 1), sy = cam.at(1, 1), sz = cam.at(2, 1);
             std::printf("%6u view yaw %.3f pitch %.3f\n", frame, std::atan2(sy, sx) * 57.29578f,
                         std::asin(std::fmax(-1.0f, std::fmin(1.0f, sz))) * 57.29578f);
+
             // The scanner's pad while it renders: its position from the view's, along the view's
             // X (across), Y (ahead) and Z (up)
             if (const obj::GameObject* pad = player.scannerPad(); pad && pad->zd_ControlRenderGet()) {
@@ -2270,6 +2337,7 @@ int headlessMain(int argc, char** argv) {
             // The interactions: the prompt, player 0's selection, the actor's current interaction and
             // crouch area, the interaction behaviours running
             auto name = [&](zd_OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
+
             // and how many nodes the puppet's action tree holds and sound instances live (what an
             // interaction leaves behind, if anything)
             obj::GameObject* po = player.puppetObject();
@@ -2314,6 +2382,7 @@ int headlessMain(int argc, char** argv) {
                 "", p.health, p.maxHealth, p.dead ? 1 : 0, p.heartbeatItem, p.behaviours, p.aiming ? 1 : 0, p.action,
                 ratio, p.actionSpeed, nameOf(p.weaponObject).c_str(), p.weaponState, p.weaponPuppetAction,
                 p.weaponShots, p.weaponEntitiesHit, p.kickState, p.kickPuppetAction, p.kickShots, p.kickEntitiesHit);
+
             // The weapon in use's puppet as the engine plays it: its action tree's action and ratio
             // (as the arms' above), whether its visual draws with its own skeleton, and the bone
             // its pose moved furthest from the bind pose (its slide, magazine or bolt), in mm
@@ -2352,6 +2421,7 @@ int headlessMain(int argc, char** argv) {
                             : own == 2 ? "other"
                                        : "none",
                             moved.c_str());
+
                 // The double-barrelled shotgun's shells: each one's render bit and its distance from
                 // its bone (mm), then +0x374 / +0x380
                 static const char* const kShell[4] = {"L", "Lfx", "R", "Rfx"};
@@ -2377,6 +2447,7 @@ int headlessMain(int argc, char** argv) {
                     std::printf("%6s shells%s shown %d %d\n", "", shells.c_str(), p.weaponCartridgeLeftShown ? 1 : 0,
                                 p.weaponCartridgeRightShown ? 1 : 0);
             }
+
             // A fire-arm in use: its clip, reserve, the reload's flags, handling and recoil
             if (p.weaponFireArm)
                 std::printf(
@@ -2423,6 +2494,7 @@ int headlessMain(int argc, char** argv) {
                             item.placed.position.y, item.placed.position.z);
         }
     };
+
     // --sound: the audio of a frame, at the mixer's rate (stereo)
     const u32 mixFrames = sound ? u32(std::lround(f32(sound->outputRate()) * dt)) : 0;
     std::vector<f32> mixBuffer;
@@ -2436,10 +2508,12 @@ int headlessMain(int argc, char** argv) {
         return 2;
     }
     std::vector<snd::System::InstanceId> soundProbes;
+
     // --breath: the breath list's last item, instance, playing state and what the instance plays
     i32 breathItem = -1, breathInstance = 0;
     bool breathPlaying = false;
     std::string breathSet;
+
     // and the anxious voice's list (+0xCB0) the same way
     i32 anxiousItem = -1, anxiousInstance = 0;
     bool anxiousPlaying = false;
@@ -2447,6 +2521,7 @@ int headlessMain(int argc, char** argv) {
     std::string lastInteract = "|";  // --interact: the prompt and behaviours last seen
     size_t lastKeyedProbes = size_t(-1), lastKeyedWaiting = size_t(-1);  // --sound-keyed: the counts last printed
     k3d::RenderParamsManager::View lastRenderParams;  // --render-params: the view last printed
+
     // --doors: each door's state, angle and progress as the last frame left them; a line whenever
     // they change (a door moving: every frame), the list itself on the first frame
     std::vector<zd_DoorState> lastDoors;
@@ -2477,6 +2552,7 @@ int headlessMain(int argc, char** argv) {
                        before->flags != d.flags) {
                 doorLine(f, d, before->state != d.state ? "state" : "moves");
             }
+
             // Each lock: its type, whether it is active and on, its prompt offered and its callback enabled,
             // the callback's text and the failure text (docs/gpe/doors.md 11.1); a line when the door first
             // is listed and whenever one of these changes
@@ -2493,6 +2569,7 @@ int headlessMain(int argc, char** argv) {
                     f, f * dt, doorName(d.object).c_str(), i, l.type, l.active ? 1 : 0, l.on ? 1 : 0, l.offered ? 1 : 0,
                     l.enabled ? 1 : 0, l.text, l.failText);
             }
+
             // A stop's zone query (0x10152730): the objects in the door's zone, the stuck actors placed
             if (before && before->unstickRuns != d.unstickRuns)
                 std::printf("%6u %7.3f door zone %s holds %d placed %d\n", f, f * dt, doorName(d.object).c_str(),
@@ -2500,6 +2577,7 @@ int headlessMain(int argc, char** argv) {
         }
         lastDoors = now;
     };
+
     // --commodes: the doors' commodes (docs/gpe/commodes.md): listed when their door first is, then
     // a line whenever one's state or its object's position or sight changes (moving: every frame)
     struct CommodeSeen {
@@ -2546,6 +2624,7 @@ int headlessMain(int argc, char** argv) {
             lastCommodes.push_back(seen);
         }
     };
+
     // --loot: the containers' and the looting's lines as last printed
     std::map<zd_OBJ*, std::string> lastLoot;
     std::string lastLooting;
@@ -2583,6 +2662,7 @@ int headlessMain(int argc, char** argv) {
         if (looting != lastLooting) std::printf("%6u %7.3f loot inventory %s\n", f, f * dt, looting.c_str());
         lastLooting = looting;
     };
+
     // --loot-callbacks: each matching container's callbacks' saved actions and points, a line when they change
     // (docs/gameplay/zombie_actor_fields.md 6.3: the hung body's 0x1000027 / 0x1000028, m_Offset's points)
     std::map<zd_OBJ*, std::string> lastLootCallbacks;
@@ -2599,6 +2679,7 @@ int headlessMain(int argc, char** argv) {
             lastLootCallbacks[c.object] = line;
         }
     };
+
     // --gamertag: the former survivor's name tag, a line when it changes
     std::string lastGamerTag;
     auto gamerTagCheck = [&](u32 f) {
@@ -2607,6 +2688,7 @@ int headlessMain(int argc, char** argv) {
         if (lastGamerTag != text) std::printf("%6u %7.3f gamertag %s\n", f, f * dt, text);
         lastGamerTag = text;
     };
+
     // --pickups: each pickup's line as last printed, and the ones gone
     std::map<zd_OBJ*, std::string> lastPickup;
     auto pickupCheck = [&](u32 f) {
@@ -2635,6 +2717,7 @@ int headlessMain(int argc, char** argv) {
         for (const std::string& text : gone) std::printf("%6u %7.3f pickup gone %s\n", f, f * dt, text.c_str());
         lastPickup = std::move(now);
     };
+
     // --ressources: the manager's lists as last printed
     std::vector<std::string> lastRess;
     auto ressCheck = [&](u32 f) {
@@ -2669,6 +2752,7 @@ int headlessMain(int argc, char** argv) {
             for (const std::string& line : now) std::printf("%6u %7.3f %s\n", f, f * dt, line.c_str());
         lastRess = std::move(now);
     };
+
     // --zombies: the spawners as the last frame left them
     std::vector<zd_ZombieState> lastZombies;
     std::set<zd_OBJ*> omniscientDone;
@@ -2706,6 +2790,7 @@ int headlessMain(int argc, char** argv) {
                    corpseUpperMaterial = visibleMaterial(s.corpseUpper, 0),
                    corpseUpperCloth = visibleMaterial(s.corpseUpper, 1);
         const core::Vec3 corpsePos = s.corpse ? s.corpse->zd_PosGet() : core::Vec3{};
+
         // The first-person puppet's table links (bone hash/id=object:tint), its own skin picks and
         // what 0x1027A0C0 would colour its body parts with
         std::string firstParts;
@@ -2843,6 +2928,7 @@ int headlessMain(int argc, char** argv) {
     };
     auto zombieRow = [&](u32 f, const zd_ZombieState& z) {
         if (!zombieShown(z)) return;
+
         // (neck: the Neck bone in the body's space, X right, Y the sight, Z up: the pose its skeleton plays)
         core::Vec3 neck;
         if (z.puppet)
@@ -2856,6 +2942,7 @@ int headlessMain(int argc, char** argv) {
             "hp %.1f neck %.4f,%.4f,%.4f\n",
             f, f * dt, objName(z.spawner).c_str(), z.status, z.position.x, z.position.y, z.position.z, z.sight.x,
             z.sight.y, z.action, z.nodeAction, z.category, z.groundTimer, z.speed, z.health, neck.x, neck.y, neck.z);
+
         // The brain: its state, its behaviour (id, flags) and the manager's list, the target, the
         // point, the scripted phase, the path move's outcome, crossing state and waypoint, the
         // detector (perceived type, player slot 0's flags and memory, ran, best target), the rage,
@@ -2934,6 +3021,7 @@ int headlessMain(int argc, char** argv) {
                 z.actorRank, objName(z.puppet).c_str(), z.puppetApplies ? 1 : 0, z.puppetRank, z.family, z.outfit,
                 z.shape, z.variant, z.head, objName(z.headObject).c_str(), z.accessory, z.health, z.maxHealth,
                 z.speedCategory, z.registered ? 1 : 0);
+
             // A spawner that lies its zombie dead (stances 18, 23 and 32: the Tower beach's RavenOfDee corpse) has its
             // first status 1, never 0: its look is listed when it first appears
             const bool appeared = !before || before->status == -1;
@@ -2962,6 +3050,7 @@ int headlessMain(int argc, char** argv) {
             }
             if (z.status >= 0) zombieRow(f, z);
         }
+
         // --melee: a line per hit a zombie took (its behaviour, the reaction's generic action, the
         // combo's grade, dead or knocked down, the fall, the side, the bone, the damage, the health,
         // the combo meter), one when its action, category or behaviours change, and the effects'
@@ -2991,6 +3080,7 @@ int headlessMain(int argc, char** argv) {
                         z.finishHimEnabled ? 1 : 0);
                 if (z.effects[0])
                     std::printf("%6u %7.3f zombie %s effects %s\n", f, f * dt, objName(z.spawner).c_str(), z.effects);
+
                 // The ragdoll: the commands sent, and a line when its flags, the corpse's state or
                 // the enemy manager's counts change
                 if (z.ragdollCommands[0] || !b || b->ragdollFlags != z.ragdollFlags || b->cheap != z.cheap ||
@@ -3005,6 +3095,7 @@ int headlessMain(int argc, char** argv) {
             }
         lastZombies = now;
     };
+
     // --fields: each field's layers as the frame's sound update left them; a line on a change
     std::vector<std::string> lastFields;
     std::vector<zd_OBJ*> bindsSaid;
@@ -3045,9 +3136,11 @@ int headlessMain(int argc, char** argv) {
         lastSources = now;
     };
     u32 frame = 0;
+
     // --paf: a paf to the player every period (the first a period in), before the frame
     const u32 pafEvery = pafPeriod > 0.0f ? std::max(1u, u32(std::lround(pafPeriod / dt))) : 0;
     u32 pafSent = 0;
+
     // --melee: the pafs the gamecode sent this frame, one line each
     auto pafsCheck = [&](u32 f) {
         // The capsule sweep of this frame's shooting update, and the stimuli the shots emitted
@@ -3059,6 +3152,7 @@ int headlessMain(int argc, char** argv) {
                 f, f * dt, s.sweepAxis.x, s.sweepAxis.y, s.sweepAxis.z, s.sweepRadius, s.sweepHalfLength,
                 s.sweepCentre.x, s.sweepCentre.y, s.sweepCentre.z, s.sweepDirection.x, s.sweepDirection.y,
                 s.sweepDirection.z, s.sweepLength, s.sweepHits);
+
         // A fire-arm's presses (the aim ray, the cone and its two draws, the bullet's direction and
         // its ray's hits, the critical's bonus) with their hits, and its shots' paf records
         for (const zd_ShotInfo& sh : player.shots()) {
@@ -3080,6 +3174,7 @@ int headlessMain(int argc, char** argv) {
                 std::printf("\n");
             }
         }
+
         // The bullets: launched (the muzzle, the direction, the speed), their impact (where the
         // flight's first update left them; its effects with --gore)
         for (const zd_BulletInfo& b : player.bullets()) {
@@ -3087,6 +3182,7 @@ int headlessMain(int argc, char** argv) {
                         f, f * dt, b.kind == 1 ? "impact" : (b.kind == 2 ? "flight" : "launch"),
                         objName(b.object).c_str(), b.position.x, b.position.y, b.position.z, b.dir.x, b.dir.y, b.dir.z,
                         b.speed, b.life, b.order);
+
             // A thrown item's launch velocity (the guns' is zero: no line)
             const core::Vec3 v = b.velocity;
             if (b.kind == 0 && (v.x != 0.0f || v.y != 0.0f || v.z != 0.0f))
@@ -3103,6 +3199,7 @@ int headlessMain(int argc, char** argv) {
                         i.dir.x, i.dir.y, i.dir.z, i.weaponType, (i.partFlags >> 1) & 3, i.partFlags >> 3,
                         i.partNormal.x, i.partNormal.y, i.partNormal.z, i.partMaterial, objName(i.sender).c_str());
     };
+
     // --ray: each probe after its frame, cast as the gamecode's rays are (world 0, query context 0)
     auto probesCheck = [&](u32 f) {
         for (const Probe& pr : probes) {
@@ -3118,6 +3215,7 @@ int headlessMain(int argc, char** argv) {
             physics::zd_Ray* r = phys.zd_RayNew();
             r->zd_Set(&o, &d);
             q->zd_QueryMaskSet(u32(pr.mask), 0);
+
             // (the player's first-person puppet ignored, as the weapons' rays ignore it)
             if (obj::GameObject* self = player.puppetObject()) q->zd_IgnoreObject(self);
             r->zd_Commit();
@@ -3141,6 +3239,7 @@ int headlessMain(int argc, char** argv) {
             phys.zd_RayRelease(r);
         }
     };
+
     // --gore: the effects' events of this frame, one line each
     std::unordered_map<u32, u32> effectIds;  // world object serial, not an address reused by a later effect
     u32 effectCount = 0;
@@ -3238,6 +3337,7 @@ int headlessMain(int argc, char** argv) {
             }
         }
     };
+
     // --gore: the run-time items' Projector layers' projections, a line when a layer's count or last
     // slot changes
     std::map<std::tuple<u32, u32, u32, u32>, std::pair<u32, i32>> projections;
@@ -3262,6 +3362,7 @@ int headlessMain(int argc, char** argv) {
                     }
                 }
     };
+
     // After each frame: the logs of what it did, and (with `rows`, the script's frames) the rows due
     auto afterFrame = [&](u32 frame, bool rows) {
         if (rows) printFlow(i32(frame));
@@ -3312,6 +3413,7 @@ int headlessMain(int argc, char** argv) {
                 if (z.ragdollCommands[0])
                     std::printf("%6u %7.3f slots cmd #%u %s awake %u/%u: %s\n", frame, frame * dt, index,
                                 objName(z.puppet).c_str(), awake, cap, z.ragdollCommands);
+
                 // (idle with no ragdoll body: nothing to say)
                 if (!z.ragdollCountedMask && (z.ragdollFlags & 2)) continue;
                 char one[200];
@@ -3386,6 +3488,7 @@ int headlessMain(int argc, char** argv) {
                 std::printf("%6u %7.3f shakes %d first action %d camera kit action %d\n", frame, frame * dt, now[0],
                             now[1], now[2]);
             for (int i = 0; i < 3; i++) shakeLast[i] = now[i];
+
             // The hit marks and the vomit screen, when one of them changes (the time in whole
             // tenths of a second)
             const i32 feedback[4] = {shaken.hitMarks, shaken.hitCopies, shaken.vomiting ? 1 : 0,
@@ -3412,6 +3515,7 @@ int headlessMain(int argc, char** argv) {
             // and the globals 10, the fall's height, and 11, the speed, as the frame left
             // them), then the sound system's update with the listener at the eye
             const std::vector<snd::System::InstanceId> started = player.takeStartedSounds();
+
             // (a play of the game's is a deferred start, SA-035: the instance's sets are there once the update below has
             // started them, so the line names them after it; the switch value and the globals are taken now)
             for (snd::System::InstanceId id : started)
@@ -3439,12 +3543,14 @@ int headlessMain(int argc, char** argv) {
                 sound->setListener(listener);
                 sound->update(dt);
             }
+
             // (a play that waits for its start delay is named when it starts)
             for (auto it = soundStartLines.begin(); it != soundStartLines.end();) {
                 if (sound->pending(it->first)) {
                     ++it;
                     continue;
                 }
+
                 // a deferred play whose sets the start refused is over with no name: no line, where the play of an
                 // immediate start gave no instance
                 const std::string what = sound->describe(it->first);
@@ -3482,6 +3588,7 @@ int headlessMain(int argc, char** argv) {
                     frame, frame * dt, sound->busLevel(12), sound->busLevel(1), sound->busLevel(15),
                     sound->busLevel(11), sound->busLevel(27), sound->busLevel(19), sound->groupActive(35) ? 1 : 0);
             if (musicLog) musicCheck(frame, rows && frame % u32(std::max(every, 1)) == 0);
+
             // The frame's audio pulled from the mixer (discarded), which streams and plays the
             // voices, so the instances run their course and end as they would on a device
             mixBuffer.resize(size_t(mixFrames) * 2);
@@ -3566,6 +3673,7 @@ int headlessMain(int argc, char** argv) {
                 };
                 std::printf("%6u %7.3f render params group %#x %s -> %s over %.2f s (priority %u)\n", frame, frame * dt,
                             1u << g, name(f.from).c_str(), name(f.to).c_str(), f.duration, v.priority[g]);
+
                 // The border's group (0x20000000, the cinematics' bars): what its block draws
                 // (settings +0x748..+0x750, wor::RenderSettings::border)
                 const k3d::RenderParamsManager::Block* block = v.source[g];
@@ -3575,6 +3683,7 @@ int headlessMain(int argc, char** argv) {
                                 frame * dt, name(block->key).c_str(), border.enabled, border.size, border.color);
                 }
             }
+
             // --render-params-blend: the blend factor of the chosen groups at this frame (0x6A6940's
             // t * lerp(from strength, to strength, t), the snapshot's and the world blocks' strengths 1, the
             // composite's its coverage): how far the group has gone from what it showed at its switch
@@ -3638,11 +3747,13 @@ int headlessMain(int argc, char** argv) {
                                 v.lowpass, v.highpass, v.snapshot ? " (snapshot)" : "");
                     if (v.snapshot) std::printf(" weight %.4f", v.weight);
                     std::printf("\n");
+
                     // The bus's low-pass insert of a snapshot (0x5F52A0's last step): the set's cutoff moves toward the
                     // insert's frequency by the snapshot's weight
                     if (v.busInsertHz)
                         std::printf("%6u %7.3f       bus low-pass insert %u Hz weight %.4f from %u Hz\n", frame,
                                     frame * dt, v.busInsertHz, v.busInsertWeight, v.preBusLowpass);
+
                     // The propagation probe of a set that asked for one (0x5F5250): its cutoff, the filter insert's
                     // mute, whether it is an object's keyed probe, the state and the last ray (listener to source)
                     if (v.probed)
@@ -3676,6 +3787,7 @@ int headlessMain(int argc, char** argv) {
                 };
                 const zd_PlayerState ps = player.state();
                 line("player", ps.water, ps.behaviours);
+
                 // (the water on the lens while it's there: its clock)
                 if (ps.water.lens)
                     std::printf("%6u %7.3f water player lens %.4f\n", frame, frame * dt, ps.water.lensTime);
@@ -3692,10 +3804,12 @@ int headlessMain(int argc, char** argv) {
                     w.outsideObjects, w.insideObjects, w.cone, w.inside, w.cameraRainSerial, int(w.cameraRainRendered),
                     w.cameraRainActiveLayers, w.cameraRainGroups, w.coneLightAlpha, w.coneHeavyAlpha,
                     w.onLensEmitterMask);
+
                 // Inspect the actual first-person draw layers, not only the manager's weather state.
                 u32 armsWet = 0, armsLayers = 0, weaponWet = 0, weaponLayers = 0;
                 for (const k3d::VisualItem& item : player.visualItems()) {
                     if (!(item.drawMask & 0x100)) continue;
+
                     // The renderer draws a part's first registered instance (0x4EAAA0, render/metal/
                     // visual_items.mm): a second one made for the same entry before the first was
                     // registered is never drawn, so it isn't counted
@@ -3718,10 +3832,12 @@ int headlessMain(int argc, char** argv) {
                 }
                 std::printf("%6u %7.3f weather fps rain layers arms %u/%u weapon %u/%u\n", frame, frame * dt, armsWet,
                             armsLayers, weaponWet, weaponLayers);
+
                 // (the active third-person puppet's FX items while one runs)
                 if (w.thirdFxRunning > 0)
                     std::printf("%6u %7.3f weather third-person fx running %X kept %d/%d/%d\n", frame, frame * dt,
                                 w.thirdFxRunning, w.thirdFxKept[0], w.thirdFxKept[1], w.thirdFxKept[2]);
+
                 // (the DRC cone's own line while its gate is on or it renders)
                 if (w.drcGate || w.drcRendered)
                     std::printf("%6u %7.3f weather drc gate %d rendered %d layers %d scale %.3f\n", frame, frame * dt,
@@ -3732,6 +3848,7 @@ int headlessMain(int argc, char** argv) {
                             std::printf("%6u %7.3f zombie %s rain channel %d exposed %d fx %d\n", frame, frame * dt,
                                         objName(z.spawner).c_str(), z.rainChannel, z.rainVisible ? 1 : 0,
                                         z.rainFxCount);
+
                             // (its own line while it's under a water curtain or has the copies)
                             if (z.underWaterCurtain || z.curtainOn)
                                 std::printf("%6u %7.3f zombie %s water curtain %d copies %d\n", frame, frame * dt,
@@ -3796,6 +3913,7 @@ int headlessMain(int argc, char** argv) {
                 for (const auto& object : player.objects().all()) {
                     if (object->destroyed) continue;
                     const std::string name = lib.nameOf(object->key());
+
                     // (a copy, the shot animal's corpse, keeps the original's key: its name matches too)
                     bool matches = false;  // the filter holds names separated by commas
                     for (size_t from = 0, comma = 0; comma != std::string::npos; from = comma + 1) {
@@ -3808,6 +3926,7 @@ int headlessMain(int argc, char** argv) {
                     const auto* kit = dynamic_cast<const act::Modifier*>(object->modifier(act::kComponent, 0));
                     if (!kit) continue;
                     const auto* node = dynamic_cast<const act::NodeAction*>(kit->currentNode);
+
                     // "copies": the animals' corpses (the death actions 0x32 to 0x35 playing on a copy)
                     if (faunaFilter == "copies" && !(node && node->number >= 0x32 && node->number <= 0x35)) continue;
                     const core::Vec3 position = object->zd_PosGet();
@@ -3844,6 +3963,7 @@ int headlessMain(int argc, char** argv) {
                                 int((object->control & obj::GameObject::kControlApplied) != 0),
                                 int((object->control & obj::GameObject::kControlRendered) != 0), position.x, position.y,
                                 position.z);
+
                     // (the hierarchy the object hangs in: a lift's rider, 0x62F1D0; a separate row, so the
                     // rows above keep their form)
                     if (object->father)
@@ -4006,6 +4126,7 @@ int headlessMain(int argc, char** argv) {
             if (playerZombieRows)
                 for (const zd_ZombieState& z : player.playerZombies()) {
                     if (!z.actor) continue;
+
                     // (the object pass's activity: the sectors it's in and the inactive bit +0x10000, 0x602FE0)
                     auto where = [&](zd_OBJ* h) {
                         if (!h) return std::string("-");
@@ -4028,6 +4149,7 @@ int headlessMain(int argc, char** argv) {
                 }
         }
     };
+
     // The session until play (tools/player_session.h): the logs of its frames at frame 0 (--flow's
     // numbered from the boot, B1...), then the play from frame 0
     player.runToPlay(dt, [&](u32 f) {
@@ -4037,6 +4159,7 @@ int headlessMain(int argc, char** argv) {
     if (torchFull) player.torchFull();
     if (flowLog)
         std::printf("%6d flow in state %#x after %u frames\n", 0, u32(player.flowState()), player.startFrames());
+
     // --give: a weapon given to the player at the play's start (a tools' stand-in for the pickup)
     if (!give.empty()) {
         if (!player.weaponGive(lib, give)) {
@@ -4056,6 +4179,7 @@ int headlessMain(int argc, char** argv) {
                 player.playerPaf(pafType, pafDamage, pafF2C, pafFrom);
                 pafSent++;
             }
+
             // --zpaf: `count` pafs to the nearest zombie, the first at `start` s, then every `period`
             for (const ZPaf& z : zpafs)
                 for (i32 k = 0; k < z.count; k++)
@@ -4064,6 +4188,7 @@ int headlessMain(int argc, char** argv) {
                         std::printf("%6u %7.3f zpaf type 0x%X dmg %.1f wt %d part %d%s\n", frame, frame * dt, z.type,
                                     z.damage, z.weapon, z.part, sent ? "" : " (no zombie)");
                     }
+
             // --zreset: the nearest zombie's reset at the second, its special flags before and after
             for (const f32 start : zresets)
                 if (frame == u32(std::lround(start / dt))) {
@@ -4071,6 +4196,7 @@ int headlessMain(int argc, char** argv) {
                     const bool done = player.zombieReset(text, i32(sizeof(text)));
                     std::printf("%6u %7.3f zreset %s\n", frame, frame * dt, done ? text : "(no zombie)");
                 }
+
             // --opaf: one paf to the named object (its first live copy in the world's order)
             for (const OPaf& op : opafs)
                 if (frame == u32(std::lround(op.start / dt))) {
@@ -4089,6 +4215,7 @@ int headlessMain(int argc, char** argv) {
                     std::printf("%6u %7.3f opaf %s type 0x%X dmg %.1f wt %d%s\n", frame, frame * dt, op.name.c_str(),
                                 op.type, op.damage, op.weapon, sent ? "" : " (not sent)");
                 }
+
             // --zcmd: the commands, before the frame, to the filtered zombies' ragdoll (the puppet's
             // MTN of rank 1, its entity's vt+0x48: the engine's side, the gamecode's gate bypassed)
             for (const RagdollCommand& c : zcmds)
@@ -4102,6 +4229,7 @@ int headlessMain(int argc, char** argv) {
                         std::printf("%6u %7.3f zcmd %s %s 0x%X %.3f\n", frame, frame * dt, objName(z.spawner).c_str(),
                                     objName(z.puppet).c_str(), u32(c.id), c.value);
                     }
+
             // --matanim: the channel switched at `start`, before the frame
             for (const MatAnimSwitch& ms : matSwitches)
                 if (frame == u32(std::lround(ms.start / dt))) {
@@ -4112,12 +4240,14 @@ int headlessMain(int argc, char** argv) {
                                                  : "arms",
                                 ms.channel, ms.on ? "on" : "off", n);
                 }
+
             // --drc-level: the Prepper pad's level set before its frame
             for (const ItemGive& g : drcLevels)
                 if (g.frame == frame) {
                     const bool ok = player.drcLevelSet(g.type);
                     std::printf("%6u %7.3f drc level %d%s\n", frame, frame * dt, g.type, ok ? "" : " refused");
                 }
+
             // --shortcut: the shortcut discovered before its frame
             for (const ItemGive& g : shortcuts)
                 if (g.frame == frame) {
@@ -4125,6 +4255,7 @@ int headlessMain(int argc, char** argv) {
                     std::printf("%6u %7.3f shortcut %d discovered%s\n", frame, frame * dt, g.type,
                                 ok ? "" : " refused");
                 }
+
             // --give-item: the items given before their frame
             for (const ItemGive& g : itemGives)
                 if (g.frame == frame) {
@@ -4132,6 +4263,7 @@ int headlessMain(int argc, char** argv) {
                     std::printf("%6u %7.3f give item %d count %d%s\n", frame, frame * dt, g.type, g.count,
                                 ok ? "" : " refused");
                 }
+
             // --mission, --custom-bits: at `start`, before the frame
             for (const WeatherSet& w : weatherSets)
                 if (frame == u32(std::lround(w.start / dt)))

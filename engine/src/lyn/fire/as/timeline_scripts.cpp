@@ -86,6 +86,7 @@ void TimelineScripts::runFrame() {
         if (it == clips_.end()) continue;  // gone during the frame
         MovieClip* clip = it->second;
         if (!clip->loaded()) continue;
+
         // enterFrame (0xAE51E0 -> 0xB40BA0, event 2): its onEnterFrame queued if it has one, else
         // the clip's flag cleared until a script sets one
         StageObject* o = clip->scriptObject();

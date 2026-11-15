@@ -63,6 +63,7 @@ struct QueryResult {
 // A ray against the world's bodies: from `origin` along the unit `dir` over `length`, at most
 // `maxHits` hits (0: an any-hit test, no hit kept)
 QueryResult castRayWorld(const World& world, Vec3 origin, Vec3 dir, f32 length, u32 maxHits, const QueryFilter& filter);
+
 // The same against the given candidates, in their order (0x8D2C50's loop of 0x8D41F0)
 QueryResult castRayBodies(const std::vector<Body*>& candidates, Vec3 origin, Vec3 dir, f32 length, u32 maxHits,
                           const QueryFilter& filter);
@@ -103,6 +104,7 @@ public:
     u32 count() const { return u32(order_.size()); }
     bool full() const { return max_ != 0 && order_.size() == max_; }
     f32 farthest() const { return slots_[order_.back()].distance; }
+
     // 0x8E0A30: a shape's hit `h` of `body`'s entry `entry`, through the shape's world frame `f`
     void insert(const ShapeHit& h, Body& body, u32 entry, const Transform& f);
     std::vector<QueryHit> inOrder() const;

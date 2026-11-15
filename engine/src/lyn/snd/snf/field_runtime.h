@@ -23,10 +23,12 @@ struct SoundWorld::Field {
     u32 componentKey = 0;
     std::string name;
     SoundField field;
+
     // The area mesh the field casts onto (+0x40's +0x28) and the field's frame (+0x40's +0x2C, 0x835360: the file's
     // matrix and offset, the rows made orthonormal) with the inverse the exe builds each time (0x4E3CC0)
     std::unique_ptr<k3d::GeometricRay> mesh;
     mth::TrMatrix matrix, inverse;
+
     // The triangle the last ray hit (+0x2DC the distance, +0x2E0 the element, +0x2E4 the triangle), which the next
     // starts with (0x7A6370); a ray that misses clears it
     mutable f32 rayCachedDistance = 0;
@@ -41,12 +43,14 @@ struct SoundWorld::Field {
         int bind = -1;
         System::InstanceId instance = 0;
     };
+
     // A shape's progression block (+0x58, 0x38 bytes): the progression, the angle, four positions (world)
     struct Frame {
         f32 progression = 0;
         f32 angle = 0;
         core::Vec3 points[4];
     };
+
     // A layer's state (+0x44 + 0x118·layer)
     struct Layer {
         int state = 0;   // +0x44: 0 no area, 1 one area, 2 inside a bind, 3 beside the bind of another field
@@ -102,18 +106,24 @@ struct GlobalSnf {
 // 0x6DC9D0: the micro's position into the field (raised by the activator z), its facing, and every
 // progression block's positions back to the listener
 void fieldListenerUpdate(SoundWorld::Field& f, const Listener& listener);
+
 // 0x737E90: what the listener is over in each layer of the field: a bind (its box top) or the area under
 // it (the height of the floor); false when it is over nothing in either
 bool fieldCandidates(SoundWorld::Field& f, GlobalSnf::Candidate (&out)[2]);
+
 // 0x69DEB0 (the update of a field with flags bit 0 clear, alone): 0x6DEDF0, 0x6DF5F0, then per layer
 // 0x6DE8F0 when its area or bind changed and 0x6DBDC0
 void fieldUpdateAlone(System& system, SoundWorld::Field& f);
+
 // 0x6DE8F0: a layer whose area or bind changed: its slots' areas and beds follow
 void layerChanged(System& system, SoundWorld::Field& f, u32 layer, GlobalSnf* global);
+
 // 0x6DBDC0: every frame, a layer's progression through its bind, the beds' volumes
 void layerUpdate(System& system, SoundWorld::Field& f, u32 layer, GlobalSnf* global);
+
 // 0x7380B0: the global manager's update of the fields of one frame (those with flags bit 0)
 void globalSnfUpdate(System& system, std::vector<SoundWorld::Field*>& fields);
+
 // 0x69DE00's end: every instance the field stopped gets −10000 mB again; the ended ones leave the list
 void fieldStoppedMute(System& system, SoundWorld::Field& f);
 }  // namespace snd

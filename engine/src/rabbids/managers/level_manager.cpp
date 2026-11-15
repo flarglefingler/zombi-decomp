@@ -64,6 +64,7 @@ void LevelManager::structSet(const LevelManager_Struct& s) {
     const zd_GameFlow* flow = zd_GameFlow::instance();
     const bool multiplayer = flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer);
     const i32 mapType = flow ? flow->mapType() : 4;
+
     // 0x102869D0: single player from m_Spawns_Player; in multiplayer by the map type (0, 3 the
     // deathmatch list; 1, 2 m_Spawns_Player; [I] another type: none)
     if (!multiplayer)
@@ -74,6 +75,7 @@ void LevelManager::structSet(const LevelManager_Struct& s) {
         spawnPlayer_ = pick(struct_.spawnsPlayer);
     else
         spawnPlayer_ = nullptr;
+
     // 0x102868F0: in multiplayer with map type 0 or 3 the deathmatch commanders' list first (taken
     // when its pick has an object); else, or without one, m_Spawns_Commander
     if (multiplayer && (mapType == 0 || mapType == 3) && !struct_.spawnsCommanderDeathmatch.empty())

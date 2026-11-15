@@ -63,6 +63,7 @@ void Modifier::init() {
 void Modifier::initReset() {
     if (!model_ || initialised_) return;
     initialised_ = true;
+
     // 0x632250 -> modifier vt+0x1C (0x7032B0): only the model's reset.
     model_->zd_Reset();
     initPending_ = true;
@@ -71,6 +72,7 @@ void Modifier::initReset() {
 void Modifier::initFinish() {
     if (!model_ || !initPending_) return;
     initPending_ = false;
+
     // 0x601880 -> 0x6A2FC0 -> 0x6E9680 -> modifier vt+0xCC (0x702F30).
     model_->zd_Init();
 }

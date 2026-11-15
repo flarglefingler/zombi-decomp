@@ -23,14 +23,17 @@ public:
     // The state the boot loaded (0x45B830's DAT_00D9D408: "Loading wog/wol %#x..."), the one state
     // in the list
     void setBootState(u32 key) { states_ = {key}; }
+
     // The commit to another state (0x60DE30): true when it's swapped in
     void setSwap(std::function<bool(u32 state)> swap) { swap_ = std::move(swap); }
+
     // When a live host creates the world's objects in bounded frame slices, swap returns false
     // while the commit is in progress and this callback advances the next slice.
     void setCommitStep(std::function<bool()> step, std::function<bool()> pending) {
         commitStep_ = std::move(step);
         commitPending_ = std::move(pending);
     }
+
     // A host with a live frame loop may prepare a requested state off-thread. The loader keeps
     // status 1 until ready says its scene and collision are built; headless tools leave this unset.
     void setPrepare(std::function<void(u32)> begin, std::function<bool(u32)> ready) {
@@ -43,6 +46,7 @@ public:
     // worlds (T10): the host takes in what the gamecode reads of them (the voice kit's sound bank
     // object)
     void setKits(std::function<void(const u32* kits, u32 count)> kits) { kits_ = std::move(kits); }
+
     // Every request's state (keys[0]), handed to the host before it's loaded
     void setRequested(std::function<void(u32 state)> requested) { requested_ = std::move(requested); }
 

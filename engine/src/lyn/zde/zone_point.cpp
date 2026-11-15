@@ -62,6 +62,7 @@ core::Vec3 Zone::randomPoint(const mth::TrMatrix& t, core::Vec3 draw) const {
             const f32 a = draw.x * kTwoPi;
             const f32 b = draw.y * kTwoPi;
             const f32 r = draw.z * reach;
+
             // (0xAA2080 is sinf and 0xAA20CC cosf: the exe calls sinf(a), cosf(b), cosf(a), cosf(b), sinf(b))
             const f32 sinA = std::sin(a);
             const f32 cosB = std::cos(b);
@@ -78,6 +79,7 @@ core::Vec3 Zone::randomPoint(const mth::TrMatrix& t, core::Vec3 draw) const {
             core::Vec3 a, b;
             boxCorners(*this, scales, t, a, b);
             const core::Vec3 p = between(draw, a, b);
+
             // The zone's block: the owner's for shape 1; shape 3 keeps its own, [I] the identity from the constructor
             // (0x75C8A0). Flag 1 takes the unscaled axes, else the scaled ones.
             static constexpr f32 kIdentity[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};

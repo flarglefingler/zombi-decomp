@@ -76,6 +76,7 @@ void Modifier::prepare() {
     if (!data) return;
     boxed_ = true;
     volume_ = boxVolume(data->box);  // 0x538730, then 0x538C70's vt+4 (0xB6FCC0)
+
     // the item's volume object, which its sort and cull read, and its mesh items'
     if (system_) system_->volume = volume_;
     o->zd_ModifierVolumeChanged(*this);
@@ -120,6 +121,7 @@ i64 Modifier::zd_Geti(u64 key) const {
             break;
     }
     if (!system_ || system_->emitters.empty()) return 0;
+
     // (+0x30 null: the first slot's sub-system, when it has one)
     const Emitter& first = system_->emitters.front();
     return first.element.slot == 0 ? subFxGeti(first, param, i64(key >> 16)) : 0;

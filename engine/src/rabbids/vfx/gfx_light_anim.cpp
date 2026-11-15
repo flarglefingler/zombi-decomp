@@ -25,6 +25,7 @@ GFX_LightAnim::GFX_LightAnim(const reflx::View& values) {
     curves_[1] = curveGet(t.key("m_Activate_LightColor"));
     curves_[2] = curveGet(t.key("m_Activate_NearLight"));
     curves_[3] = curveGet(t.key("m_Activate_FarLight"));
+
     // [I] The colour curve's MTH_ColorCurve / LIG_ColorSet remain T67.
     for (size_t i = 0, n = values.arraySize("m_FXs"); i < n; ++i) {
         const reflx::View v = values.element("m_FXs", i);
@@ -86,6 +87,7 @@ void GFX_LightAnim::zd_Start() {
                 ai.MDF_ControlApplySet(light, 1);
                 lights_.push_back(light);
             }
+
             // 0x1013CCE0: duplicate and enable first, then object vt+0x1C sets position.
             copy->zd_PosSet(&pos);
         }
@@ -119,6 +121,7 @@ void GFX_LightAnim::zd_Update(f32 dt) {
             }
             if (i == 0) {
                 if (sample) ai.MDF_Setf(light, 1, 0, value);
+
                 // 0x1013C960: the light's kit tracks the multiplier as parameter 0x6E.
                 if (!soundStarted_) {
                     sounds_.play(sound_, 0, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
@@ -128,6 +131,7 @@ void GFX_LightAnim::zd_Update(f32 dt) {
                 if (std::fabs(lastMultiplier_) <= 0.01f && lastMultiplier_ != value) {
                     lastMultiplier_ = value;
                     sounds_.playItem(1, false, nullptr, 0, false, i64(0xFFFFFFFFu));
+
                     // 0x1013C960 calls 0x10039E60 with its final argument 0:
                     // the helper's tracked (+0x20) list, not its own (+0xC) list.
                     sounds_.listParamSet(false, 0x6E, value);

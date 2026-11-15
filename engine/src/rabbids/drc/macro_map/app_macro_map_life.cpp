@@ -102,11 +102,13 @@ void APPMacroMap::activeSet(bool on) {
         frame1(content_.get(), 2);
         frame1(popupEl_.get(), 1);
         if (popupEl_) popupEl_->visibleSet(false);
+
         // The full screen's touch zone (0x10196AF0(0, 0, 1, 1)), the old one freed first
         if (controller_) {
             if (zone_ != 0x80) controller_->zoneRemove(zone_);
             zone_ = controller_->zoneAdd(0.0f, 0.0f, 1.0f, 1.0f);
         }
+
         // The sewer buttons' places (0x101253C0: +0x18, +0x1C)
         for (i32 i = 0; i < kLevels; i++) {
             Level& l = levels_[size_t(i)];
@@ -115,6 +117,7 @@ void APPMacroMap::activeSet(bool on) {
             buttonAt_[size_t(i)] = {l.button->x(), l.button->y(), 0};
         }
     }
+
     // The scroll: the current place's position, or the quick view's level's
     i32 at = currentPlace_;
     if (at != kLevels && 0 <= at) {
@@ -125,6 +128,7 @@ void APPMacroMap::activeSet(bool on) {
     sampleCount_ = 0;
     if (at < kLevels) {
         if (quickView_) at = quickViewLevel_;
+
         // ([I] a negative or past-20 level: the DLL reads past the table; none in the data)
         if (0 <= at && at < kLevels) {
             scrollX_ = macro_map::kScrolls[size_t(at)][0];
@@ -145,6 +149,7 @@ void APPMacroMap::zd_Update(f32 dt) {
     DRCManager* drc = manager_;
     const bool asked = drc && drc->askedIs(type_);  // 0x102ABF60
     shown_ = on_ || asked;
+
     // (Its first frame shown outside the travel: the texts of +0x14F8 and +0x14FC formatted and unused,
     // the constructor's −1: nothing)
     if (!quickView_ && on_ && !asked) {

@@ -29,6 +29,7 @@ std::shared_ptr<const MeshGeometry> loadMeshGeometry(const big::Library& library
                     if (p >= visual.mesh.points.size()) throw core::LoadError("triangle index out of range");
                     indices.push_back(p);
                 }
+
                 // 0x511E00(0, element, triangle): 0 without the data or out of its range
                 const auto& m = visual.mesh.triangleMaterials;
                 ids.push_back(e < m.size() && t < m[e].size() ? m[e][t].first : 0);

@@ -26,6 +26,7 @@ struct ManagerFile {
         std::string name;
         u32 a = 0, b = 0;  // [I] 0x137 and 1 in every player: a the player's flags (+0x18)
         u32 movieKey = 0;
+
         // [I] the display it draws on (the player's +0x16, 0x628900; the DLL's vt+0x4C sets it): 0
         // the TV, 2 the GamePad, 1 HUD_MENU_COMMANDER
         u16 screen = 0;

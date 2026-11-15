@@ -34,17 +34,20 @@ public:
     // hacked, 5 a weapon upgrade, 6 new gear, 7 a former survivor's zombie killed, 8 a weapon skill's
     // level gained (the game manual's MY ID CARD page lists them)
     enum Event { kObjective, kInfected, kSpecial, kManhole, kHub, kUpgrade, kGear, kFormerSurvivor, kSkillLevel };
+
     // 0x102A80E0(player, event): (0x101BB530, its result unused) the players list's game player of that
     // index (0x102DBCF0: its slot +0x10C8) its score (0x1019A170, +0x458) plus the event's increase
     // (+0x30 + 4 × event), set (0x1019A8D0); then 0x102A81E0 with the new score: from the players
     // list's +0x1020 the UbiServices' action 1 (0x102DCA50) and the award 0x10 (0x102B12E0), [I] the
     // platform's, not mirrored. The event isn't bounded in the DLL; past the nine, nothing here
     void award(i32 player, i32 event);
+
     // 0x102A8160(player, points): the same award with the points given instead of an event's (the
     // objectives' m_ScoreReward at their validation 0x102E71B0, Exec_AddSurvivorScorePoints
     // 0x1001F420), the 0x102A81E0 test included
     void awardPoints(i32 player, u32 points);
     static ScoreManager* instance();  // 0x10024280: the AI manager's +0x64
+
     // +0x54 m_MinScoreToSpawnEvolvedZombi / +0x58 m_MinScoreToSpawnSuperZombi: the score at which a dead
     // survivor's zombie comes back evolved / super (0x102373B0, the player zombie spawner)
     u32 minScoreEvolved() const { return minScoreEvolved_; }

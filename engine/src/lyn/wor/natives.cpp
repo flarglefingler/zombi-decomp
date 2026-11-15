@@ -90,6 +90,7 @@ void zd_ScrRegister(scr::Registry& r) {
         if (!env) return scr::NativeResult::stop("SCR world modifier has no host");
         const i32 index = i32(e.popWord());
         const u32 type = e.popWord() & 0xFFFFu;
+
         // 0x755780 checks bit 0x40 on its selected SCR world modifier, then 0x6A2980 indexes
         // that modifier's own world by type and ordinal
         const u32 script = e.takeModifier();
@@ -104,6 +105,7 @@ void zd_ScrRegister(scr::Registry& r) {
         if (!env) return scr::NativeResult::stop("SCR WOR_MDFGetByID has no world host");
         const i32 id = i32(e.popWord());
         const u32 type = e.popWord() & 0xFFFFu;
+
         // the last matching world's own modifier
         e.pushWord(env->handle(env->world().worldModifierById(type, id)));
         return scr::NativeResult{};
@@ -112,6 +114,7 @@ void zd_ScrRegister(scr::Registry& r) {
         scr::Environment* env = e.environment();
         if (!env) return scr::NativeResult::stop("SCR world pause has no host");
         const i32 level = i32(e.popWord());
+
         // only levels 0 and 1 read the world's pause bits
         e.pushWord((level == 0 || level == 1) && env->world().paused(level) ? 1u : 0u);
         return scr::NativeResult{};

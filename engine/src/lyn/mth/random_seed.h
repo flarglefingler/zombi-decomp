@@ -22,13 +22,16 @@ public:
     // 0xB92C10: state[0] = s, then state[i] = (state[i − 1] ^ state[i − 1] >> 30) × 0x6C078965 + i;
     // the index 0
     void seed(u32 s);
+
     // 0xB92990: a new generation when the index is 0 (so the first value comes from a second
     // generation); the word at the index tempered (y ^= y >> 11 arithmetic, y ^= (y << 7) &
     // 0x9D2C5680, y ^= (y << 15) & 0xEFC60000, y ^= y >> 18 arithmetic); the index on, modulo 624
     u32 next();
+
     // vt+0x2C (0xB92B70): next() modulo (max − min) as unsigned, plus min (max − min of 0 divides
     // by zero in the exe; no caller passes it)
     i32 range(i32 min, i32 max);
+
     // vt+0x30 (0xB92B30): the seeded float range uses 0xB92940's
     // single-precision conversion of the next word, scaled twice.
     f32 floatRange(f32 min, f32 max);

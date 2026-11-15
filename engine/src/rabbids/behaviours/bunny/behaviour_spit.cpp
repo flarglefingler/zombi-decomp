@@ -68,6 +68,7 @@ i32 zd_BehaviourSpit::update(f32, bool abort) {
             if (p && p->hitSignal() && !launched_) launch(*target);
         }
     }
+
     // Facing and looking at the target (0x1000CBA0, 0x1025A4E0 twice, 0x1025B880)
     zd_EntityCommand c;
     c.sight.entity(target);
@@ -88,11 +89,13 @@ void zd_BehaviourSpit::launch(Entity& target) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     auto* zombie = dynamic_cast<BunnyActor*>(owner_);
     if (!zombie) return;
+
     // The projectile's template (0x1001E210 on +0x524: its object when its reference is loaded)
     zd_OBJ* tpl = zombie->spitProjectile() ? g_ai_EngineInterface->zd_ObjectGet(zombie->spitProjectile()) : nullptr;
     if (!tpl) return;
     BaseEnemy_Puppet* p = zombie->body();  // vt+0xA4
     if (!p) return;
+
     // The chin's world matrix (SKL_GlobalGet on the puppet's skeleton, P+0x6CC = CharacterVFX's
     // m_BloodMouth_BoneId)
     core::Mat4 m = core::Mat4::identity();  // (0x1000C8C0 with 0x1035C090)
@@ -108,6 +111,7 @@ void zd_BehaviourSpit::launch(Entity& target) {
     phys.zd_WorldGravityGet(phys.zd_WorldGet(0), &g);  // world vt+0x2C
     const f32 gn = -std::sqrt(g.x * g.x + g.y * g.y + g.z * g.z);
     const f32 speed = zombie->spitShootNorm();  // +0x510
+
     // (the game flags' RTS bit 6 and a turret target, aimed straight: [I] not taken, no RTS mode)
     const core::Vec3 own = zombie->eye(), eye = target.eye();  // vt+0x5C
     core::Vec3 v;

@@ -147,6 +147,7 @@ i32 forcePlayerDyn(ai::Model*, const reflx::zd_MethodParams* p) {
     }
     PlayableActor* actor = playerActor(0);
     HumanPuppet* puppet = actor ? actor->puppet() : nullptr;
+
     // (vt+0x94(0), 0x10072400: kind 0 is the puppet itself)
     if (!puppet || puppet->puppetOfKind(0) != puppet) return 0;
     if (forceTo != 0)

@@ -109,6 +109,7 @@ void MountedWeapon::smokeUpdate() {
         return;
     }
     smokeEmissionSet(true);
+
     // The PC function addresses +0x72C (the template), not +0x79C (the smoke copy).
     if (model) {
         model->zd_PosSet(&position);

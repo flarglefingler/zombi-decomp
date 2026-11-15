@@ -27,39 +27,51 @@ public:
     // 0x88F070: a body joins: a static one the static island, a still keyframed one without links
     // the keyframed island, else a new island of its own, active (awake) or, `asleep`, sleeping
     bool addBody(Body& body, bool asleep = false);
+
     // 0x88FC30: a body leaves its island (the static island: its pairs leave every island; an
     // ordinary island is split, 0x890390)
     void removeBody(Body& body);
+
     // 0x88FF10: an entity's enabled bodies out of their islands, in order; an ordinary island is
     // split when the next body's island differs from it, and the last one after the loop
     void removeBodies(const std::vector<Body*>& bodies);
+
     // 0x88F2A0: a body that became keyframed moved to the keyframed island when still without
     // links; one that stopped, out of the keyframed island into an island of its own
     void keyframedChanged(Body& body, bool keyframed);
+
     // 0x88EF80: a keyframed body moved between its island and the keyframed one as it starts or
     // stops being still, then its island woken
     void updateBody(Body& body);
+
     // 0x88ECC0: a sleeping island (not a special one) woken: its pairs whose body A sleeps queued
     // for re-validation, its bodies woken, moved to the active list, listed as woken
     void wake(Island& island);
+
     // 0x88FB50: the narrowphase's new records: both islands woken, merged (0x88FA70), the record
     // added to body A's island
     void addContacts(const std::vector<ContactRecord*>& records);
+
     // 0x890020: the records dropped: each removed from body A's island (unless asleep), each island
     // touched split (0x890390)
     void split(const std::vector<ContactRecord*>& dropped);
+
     // 0x88F1C0: a joint into the islands: both bodies' islands woken and merged (0x88FA70), the
     // joint added to A's
     void addConstraint(Constraint& c);
+
     // 0x88FCD0: a joint out of its island; a keyframed body of it that is still and has no other
     // link goes back to the keyframed island (that ends it), else the island is split
     void removeConstraint(Constraint& c);
+
     // 0x88F220: joints out of their islands in order, an island split (0x890390) when the next
     // joint's differs from it, and the last
     void removeConstraints(const std::vector<Constraint*>& list);
+
     // 0x890620: the islands sorted (0x8902F0), each solved (0x8907D0) with step h, the islands
     // fallen asleep moved to the sleeping list (0x890930)
     void solve(f32 h);
+
     // 0x88F370: the woken and slept lists emptied (after the module's callback)
     void clearEvents();
 

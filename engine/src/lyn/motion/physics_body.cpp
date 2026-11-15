@@ -193,6 +193,7 @@ PhysicsBody::Drive PhysicsBody::driveVelocities(const core::Mat4& c, const core:
     const f32 r1 = r0 - r0 * (r0 * dt - 1.0f);
     const f32 s1 = r1 * 1.0f;
     const f32 inv = s1 - s1 * (r1 * dt - 1.0f);
+
     // The centres of mass in the world: ((r0·c.x + t) + r1·c.y) + r2·c.z, lane by lane
     auto centre = [&](const core::Mat4& m, int i) {
         return ((m.m[i] * com.x + m.m[12 + i]) + m.m[4 + i] * com.y) + m.m[8 + i] * com.z;
@@ -200,6 +201,7 @@ PhysicsBody::Drive PhysicsBody::driveVelocities(const core::Mat4& c, const core:
     Drive d;
     d.v = {(centre(t, 0) - centre(c, 0)) * inv, (centre(t, 1) - centre(c, 1)) * inv,
            (centre(t, 2) - centre(c, 2)) * inv};
+
     // The rotation still to go: q = a ⊗ conj(q_current), a the target's quaternion turned to the
     // current one's side (negated when (x + z) + (y + w) of their products isn't positive)
     const mth::Quat4 qc = mth::matrixToQuat(c);
@@ -209,6 +211,7 @@ PhysicsBody::Drive PhysicsBody::driveVelocities(const core::Mat4& c, const core:
     const f32 bx = -qc.x, by = -qc.y, bz = -qc.z, bw = qc.w;
     const f32 q[3] = {(a.x * bw - a.z * by) + (a.w * bx + a.y * bz), (a.y * bw - a.x * bz) + (a.w * by + a.z * bx),
                       (a.z * bw - a.y * bx) + (a.w * bz + a.x * by)};
+
     // Each lane's asin: π/2 − √(1 − |q|)·P(|q|) (mth/sse.h), q's sign bit ORed in; ω = 2·asin·(1/dt)
     // as asin·(1/dt) + asin·(1/dt)
     f32 w[3];
@@ -229,6 +232,7 @@ void PhysicsBody::driveTo(const core::Mat4& target, f32 dt, f32 maxLinear, f32 m
     // 0x7267B0: the velocities read first (vt+0x24, +0x2C)
     const core::Mat4 c = physicsMatrix();
     const core::Vec3 v0 = linearVelocity(), w0 = angularVelocity();
+
     // At the target: each row's x, y and z within 1e−4 (CMPLEPS on the ANDNPS'd differences;
     // PSLLDQ, PCMPEQD, MOVMSKPS 0xF leave the w lanes out)
     const f32 near = std::bit_cast<f32>(0x38D1B717u);
@@ -247,6 +251,7 @@ void PhysicsBody::driveTo(const core::Mat4& target, f32 dt, f32 maxLinear, f32 m
         return;
     }
     const Drive d = driveVelocities(c, target, localCenterOfMass(), dt);
+
     // COMISS: a NaN passes both tests
     if (d.v2 >= maxLinear * maxLinear || d.w2 >= maxAngular * maxAngular) {
         teleport(target);  // 0x729C50
@@ -342,6 +347,7 @@ void PhysicsBody::applyImpulse(core::Vec3 j, bool shot, bool wake) {
     // 0x7249B0
     if (isStatic()) return;  // vt+0xC
     if (shot) j = shotImpulse(j);
+
     // 0x87FB90
     mot::RigidBody* r = rigid();
     if (!r) return;
@@ -367,6 +373,7 @@ void PhysicsBody::applyImpulseAt(core::Vec3 j, core::Vec3 p, bool shot, bool wak
     // 0x724A30
     if (isStatic()) return;  // vt+0xC
     if (shot) j = shotImpulse(j);
+
     // 0x87FC10: unless asleep (+0x4B & 0xF) and not woken
     mot::RigidBody* r = rigid();
     if (!r) return;
@@ -438,11 +445,13 @@ void PhysicsBody::setKeyframed(bool on) {
     if (isStatic() || on == keyframed()) return;
     library_->setKeyframed(on);  // 0x880090 (vt+0x44, then the wake)
     if (mot::World* w = library_->world()) w->wakeBody(*library_);
+
     // [I] 0x72A380: its .mtn body's type set to 1 or 2 (a readback into the file's data, not
     // mirrored: docs/deviations.md T51 (5))
     for (auto& s : shapes_) s->swapRagdollGroup(on);  // 0x79FD00, 0x7A0320
     updateLists(false);
     entity_.updateLists();
+
     // Leaving it, the bodies its box overlaps ignored until apart (0x726080, the .mtn flag 0x800).
     // 0x72A700 then calls an empty function (0x627F00) for each shape: nothing to do
     if (!on) ignoreOverlappedBodies();
@@ -512,6 +521,7 @@ void PhysicsBody::makeContactReports() {
             }
         if (seen) continue;
         ContactReport r = ContactReport::from(contacts_[i]);  // 0x7A0990
+
         // 0x7A07F0 / 0x7A08E0: each side's object (its entity's MTN modifier's, +0x20), destroyed
         auto destroyed = [](const PhysicsBody* b) {
             const obj::GameObject* o = b ? b->entity().ownerObject() : nullptr;
@@ -546,11 +556,13 @@ void PhysicsBody::makeOverlapReports() {
                 break;
             }
         if (seen) continue;
+
         // 0x798FE0, 0x846EC0: the state and the library bodies' wrappers (0xA78BE0)
         OverlapReport r;
         r.state = overlaps_[i].state;
         r.body = static_cast<PhysicsBody*>(overlaps_[i].body->userData);
         r.other = static_cast<PhysicsBody*>(overlaps_[i].other->userData);
+
         // 0x846D50 / 0x846E80: each side's object (its entity's MTN modifier's, +0x20), destroyed
         auto destroyed = [](const PhysicsBody* b) {
             const obj::GameObject* o = b ? b->entity().ownerObject() : nullptr;

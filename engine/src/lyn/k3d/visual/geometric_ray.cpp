@@ -234,6 +234,7 @@ bool GeometricRay::walkLeaf(u32 node, Context& c) const {
     const Octree::Node& n = octree_.nodes[node];
     for (const Octree::List& list : n.lists) {
         if (list.element >= elements_.size()) continue;
+
         // the global index of the element's first triangle: the counts of those before it
         u32 first = 0;
         for (u32 e = 0; e < list.element; e++) first += u32(elements_[e].triangles.size());
@@ -274,6 +275,7 @@ void GeometricRay::walkNode(u32 index, Context& c) const {
     if (!segmentTouchesBox(c.origin, c.direction, box0, box1, c.length)) return;
 
     if (walkLeaf(index, c)) return;
+
     // 0x512290: the children of a node whose low info bits are 1, 2 or 3 (2, 4, 8 of them from info >> 2)
     const u32 kind = n.info & 3;
     if (kind == 0) return;

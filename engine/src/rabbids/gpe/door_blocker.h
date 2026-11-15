@@ -43,6 +43,7 @@ public:
 
     // 0x1000B810 on +0x3D8 (the door's init): the door's object
     void objectSet(zd_OBJ* door) { door_ = door; }
+
     // vt+0x10 (0x1016E250): the callback set up on the door's object (its initial frame), its
     // delegates and text; the run-time flags cleared, the placement asked for (+0x3E4), the hack not
     // armed (+0x438 −1, +0x43C / +0x43D). A barricade (4): its damage cleared (+0x3FC; +0x3E8..+0x3F4
@@ -53,11 +54,13 @@ public:
     // m_PrepperHack_trigTest is bound to the door's AI modifier `owner` here (the engine's load binds
     // a reflected trigger to the modifier being loaded, ai::Trigger)
     void init(zd_MDF* owner);
+
     // vt+0x48 (0x1016C0C0, the door's update while the player is near): the callback's update, the
     // commode or the planks placed when asked (+0x3E4), and the switch once its use is over (a
     // barricade's generic action and third person then set again); at its end a DRC hack's wait
     // (hackUpdate). [I] Of the other types' parts only the hack's (stage 4).
     void update(f32 dt);
+
     // 0x1016E060 (the door's late update, 0x10152040): the callback's base, the commode's position
     // and sight (the door's object's for the others), and its enable: offered (+0x3D4). [I] A
     // commode's, a key card's and a barricade's.
@@ -70,6 +73,7 @@ public:
     i32 type() const { return lockType_; }        // +0x54 m_LockType
     i32 enable() const { return enable_; }        // +0x30 m_IsEnable
     void enableSet(i32 e) { enable_ = e; }
+
     // 0x1016DE20 / 0x1016D600: the bit the save captures and applies for this blocker.
     bool saveUnlocked() const;
     void saveUnlockedRestore(bool unlocked);
@@ -77,41 +81,52 @@ public:
     void digicodeUnlockNumberSet(i32 number) { digicodeUnlockNumber_ = number; }
     bool useOneTime() const { return useOneTime_; }  // +0xFC m_UseOneTime
     void useOneTimeSet(bool u) { useOneTime_ = u; }
+
     // +0x3E5: it was switched off once (0x1016DE80); with m_UseOneTime, no prompt any more
     bool usedOnce() const { return usedOnce_; }
+
     // +0x3D4: its prompt is offered (the door's update writes it, 0x10152090)
     void offeredSet(bool o) { offered_ = o; }
     bool offered() const { return offered_; }
+
     // +0x43C / +0x43D: a DRC hack armed and not done (the door's 0x10155DD0)
     bool hackArmed() const { return hackArmed_ && !hackDone_; }
+
     // --- The Prepper's hack (type 10; docs/gameplay/scanner.md 5) ---
     // 0x1016D120 (the scanner's analysis of the door, 0x101E05D0): a hack lock's 5 s wait (+0x438, the
     // time +0x440 0), the Prepper's m_PrepperHack_dialogInit line on the door's object (0x10298830(the
     // door, 0, 0, the line, 0, 3)), armed (+0x43C); then, the lock written off (m_IsEnable 0, m_IsOn
     // false), the door's save record (0x101BFB20) and the lock back on (1, true)
     void hackArm();
+
     // 0x1016D080: a hack lock's end: the wait −1, the Prepper's m_PrepperHack_dialogEnd line, done
     // (+0x43D), the switch of a use that succeeded (0x1016E110(1): off, the door opened) and the door's
     // sound 0x1A (0x1003A180)
     void hackEnd();
+
     // m_InventoryItem (+0x58): a card lock's card (type 7)
     i32 inventoryItem() const { return inventoryItem_; }
+
     // --- The barricade (type 4) and the zombies (the door's 0x101524B0, 0x10152ED0, 0x10156000) ---
     f32 overtime() const { return overtime_; }        // +0x100 m_Overtime: a nailed one's strength
     f32 overtimeDrc() const { return overtimeDrc_; }  // +0x104 m_OvertimeApplicationDRC: while used
     bool used() const { return used_; }               // +0x3E1: a use to finish
+
     // 0x1016D1D0: the door's damage: off, kept as the base (+0x3FC); on, past the base, the boards'
     // stage (+0x3F8) 1 past a third of m_Overtime, 2 past two thirds, 3 past it (0x1016D2E0)
     void damage(f32 doorDamage);
+
     // 0x1016D010 (a locked door's burst): the planks neither applied nor rendered, the stage 3's
     // look and dust (0x1016D2E0(3)), off (0x1016DE80(0))
     void burst();
 
     // 0x1016D5A0: its visual's object (m_Visual.m_Blocker) no longer applied nor rendered
     void visualOff();
+
     // 0x1016CE60: a barricade's visual applied and rendered, of its object's visual modifiers
     // (class 3) only the second (index 1) rendered
     void barricadeShow();
+
     // 0x1016E110: the switch after a use that succeeded: m_IsOn flipped (0x1016DE80); then a
     // padlock, card, digicode or hack lock (types 3, 7, 8, 9, 10) sets its door's padlocks the same
     // (0x1016E020) and, switched off, opens the door for its user (+0x3DC, 0x10156000(user, 0, 1,
@@ -119,10 +134,13 @@ public:
     // door's barricades the same (0x1016DF50). The commode's use and the door's Exec_Lock and
     // Exec_RealLock (a lock that's off switched on) call it.
     void useEnd(bool succeeded);
+
     // +0x38C m_Text_FailUnlock: what a failed use shows for 1.5 s
     const StringStruct& failText() const { return textFailUnlock_; }
+
     // +0x444: 2 at a begin, counting down by the updates (the door's Test_PlayerTryToOpen)
     u32 tries() const { return tries_; }
+
     // 0x1016DE80: m_IsOn; switched on, the callback's text m_Text_Unlock (and trig_exec_lock run),
     // switched off, +0x3E5 and m_Text_Lock (and trig_exec_unlock run); the visual placed again at
     // the next update (+0x3E4). [I] The trigger lists aren't run (the trigger system isn't there).
@@ -132,10 +150,13 @@ public:
     // level's object, which the world runs (ai::EngineInterface's zd_LevelObjectGet stand-in,
     // docs/deviations.md T9, T22).
     zd_OBJ* blocker() const;
+
     // m_Visual.m_DestroyedBlocker (+0x4C): the broken commode shown in its place (+0x430)
     zd_OBJ* destroyedBlocker() const;
+
     // +0x3D8: the door's object (0x100F6650)
     zd_OBJ* doorObject() const { return door_; }
+
     // +0x1C, the lock's own object as an AIBasic: none for a door's lock (nothing sets it)
     zd_OBJ* object() const { return nullptr; }
 
@@ -145,10 +166,12 @@ public:
     i32 commodeSide() const { return commodeSide_; }             // +0x5C m_CommodeSide
     f32 commodeDistance() const { return commodeDistance_; }     // +0x60 m_CommodeDistance
     f32 commodeSynchroOffset() const { return synchroOffset_; }  // +0x64 m_CommodeSynchroOffset
+
     // +0x418 / +0x424: the commode's place in front of the door and aside, as the last placement
     // computed them
     const core::Vec3& onPosition() const { return onPosition_; }
     const core::Vec3& offPosition() const { return offPosition_; }
+
     // What the push's end writes (0x10101A60, state 2): used (+0x3E1) and succeeded (+0x3D5), so
     // the update switches it once the use is over
     void pushDone() {
@@ -159,9 +182,11 @@ public:
 private:
     i32 pickingTemplate_ = 0;  // +0xF8, m_templateID
     i32 digicodeUnlockNumber_ = -1;
+
     // 0x1016D660 (cb+0x188): may the player use it; a commode's always (+0x444 = 2). [I] The
     // padlock's, barricade's and digicode's checks (types 3, 4, 9) aren't.
     bool beginCheck(zd_Player* player);
+
     // 0x1016D960 (cb+0x198, the callback's use): the user kept (+0x3DC), a use to finish (+0x3E1;
     // +0x3E2 cleared); a key card (7) succeeds with the card in the inventory (the GamePad's
     // inventory's count, 0x101F6E30), which is taken off (0x101F94C0), and the reader's sound (the
@@ -170,26 +195,34 @@ private:
     // 6, 0x10, 0x11, 0x1D, 0x1E, the barricade's planks, the hack's test) aren't: their callbacks are
     // never offered
     void activation();
+
     // 0x1016C0C0's failure (0x1016CC78): m_Text_FailUnlock shown 1.5 s to the user (the callback's
     // user, else the activation's for the while), the door's sound 10 unless `sound` is off (a bar's)
     void failShow(bool sound);
+
     // The commode's placement (0x1016C0C0's type 5 part, with +0x3E4)
     void commodePlace();
+
     // The planks' placement (0x1016C0C0's type 4 part, with +0x3E4): at the door's position plus
     // m_Visual.m_Position in the planks' own axes (OBJ_VecLocalToGlobal)
     void barricadePlace();
+
     // A bar's or an attachment's placement (0x1016C0C0's branch for the types but 4 and 5 with a
     // visual, +0x3E4): at the door's position plus m_Visual.m_Position in its axes, with the door's
     // sight and banking
     void visualPlace();
+
     // 0x1016D660's barricade: off (nailing), with the hammer (0x1FF) and a plank (0x207), else the
     // refusal; on (removing), with the hammer
     bool barricadeBegin(zd_Player* player);
+
     // 0x1016D660's refusal: AITexts' entry `rank` (the players list's m_LocalizationMenuBank, its
     // file 7; 0x20 "Need planks", 0x21 "Need hammer") shown 1.5 s to the player (0x1015DF70)
     void refuse(zd_Player* player, i32 rank);
+
     // 0x1016E1F0: the planks' visual modifier (class 3) `index` rendered or not
     void visualSet(i32 index, bool on);
+
     // 0x1016D2E0: the boards' stage: 1 and 2 the third visual, 3 the fourth; the stage's dust
     // (VFX_Dust_WoodPlank_Step1..3, 7A300179..7B, loaded once) copied at the planks
     // (OBJ_DuplicatePosSet), applied and rendered
@@ -208,6 +241,7 @@ private:
     bool useOneTime_ = false;   // +0xFC m_UseOneTime
     f32 overtime_ = 0;          // +0x100 m_Overtime
     f32 overtimeDrc_ = 0;       // +0x104 m_OvertimeApplicationDRC
+
     // +0x108 m_LockUnlockCallback (its delegates point at this lock: the door's m_Locks isn't
     // resized after its constructor)
     std::unique_ptr<InteractiveCallback> callback_;
@@ -215,6 +249,7 @@ private:
     StringStruct textFailUnlock_;  // +0x38C m_Text_FailUnlock (its rank +0x398)
     StringStruct textUnlock_;   // +0x3A0 m_Text_Unlock
     zd_OBJ* door_ = nullptr;    // +0x3D8
+
     // +0x3DC: the user its activation keeps (0x1016D960, the callback's +0xA8); a commode's push
     // doesn't activate it: null, so its switch-off's open (useEnd) is the door's own opener's
     zd_Player* user_ = nullptr;
@@ -232,11 +267,13 @@ private:
     i32 animToPlay_ = 0;        // +0x400: the callback's m_AnimToPlay at init (vt+0xB0)
     core::Vec3 onPosition_;     // +0x418
     core::Vec3 offPosition_;    // +0x424
+
     // +0x430: a type 5 a save restored as moved from its initial state (0x101BDFA0 -> 0x10156330 ->
     // 0x1016D600: not active, its m_DestroyedBlocker shown in its place), set by saveUnlockedRestore.
     bool restoredMoved_ = false;
     Door* door() const;         // +0x434: the door's AI (0x100A6800 on +0x3D8)
     u32 tries_ = 0;             // +0x444: 2 at a begin, counting down by the updates
+
     // 0x1016C0C0's end: an armed hack not done counts its wait down (by dt, at most what's left); at
     // its end the Prepper's test (m_PrepperHack_trigTest's run when it has a method, else the door's
     // gate 0x10152680) ends it (0x1016D080); the hack's time (+0x440) counted

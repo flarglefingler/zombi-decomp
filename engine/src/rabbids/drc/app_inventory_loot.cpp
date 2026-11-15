@@ -101,6 +101,7 @@ void AppInventory::lootList() {
     announced = false;
     lootCount_ = c->slotCount();     // vt+0x60
     lootEntries_ = c->entryCount();  // vt+0x58
+
     // ([I] past 32 the DLL writes on past +0x490's entries; a chest has at most 30 typed: kept to 32)
     const i32 n = std::min(lootCount_, 32);
     for (i32 i = 0; i < n; i++) {
@@ -113,6 +114,7 @@ void AppInventory::lootList() {
         s.type = it.type;
         s.count = it.count;
         s.countMax = 1;
+
         // The type's template's pickup (0x1024A530, 0x100D9000): a weapon its item instance's clip
         // capacity (0x10169600, 0x100D9140, +0x4B0), another its m_Pickable_CapacityMax (+0x438)
         i32 max = 0, capacity = -1;

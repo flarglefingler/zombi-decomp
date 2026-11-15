@@ -104,6 +104,7 @@ std::vector<u8> Archive::read(const Entry& entry, u64 offset, u64 size) const {
     u64 pos = entry.offset + offset;
     const u64 end = pos + size;
     if (size == 0) return out;
+
     // The chunks that cover [pos, end)
     std::vector<const Chunk*> covering;
     u64 covered = pos;
@@ -119,6 +120,7 @@ std::vector<u8> Archive::read(const Entry& entry, u64 offset, u64 size) const {
         throw core::LoadError(
             core::format("%s: %s not mapped by the chunk table", path_.filename().c_str(), entry.name.c_str()));
     }
+
     // A file over several chunks has them decoded side by side on the cache's workers
     std::vector<std::shared_future<ChunkCache::Data>> pending;
     if (covering.size() > 1) {

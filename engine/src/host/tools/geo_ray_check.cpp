@@ -99,6 +99,7 @@ int geoRayCheck(const char* file) {
         } else if (t[0] == "R") {
             Mesh& m = meshes[u32(std::stoul(t[1]))];
             if (!m.ray) m.ray = std::make_unique<k3d::GeometricRay>(m.mesh);
+
             // R id flags cachedElement cachedTriangle | vector | origin | direction | m r t flags | result
             size_t i = 2;
             const u32 flags = u32(std::stoul(t[i++]));

@@ -21,8 +21,10 @@ public:
 
     // 0x100AA610: the path move's enter (0x100A77E0), phase 1, the sound item (0x10274E90)
     void enter(bool resumed) override;
+
     // 0x100AA6B0
     i32 update(f32 dt, bool abort) override;
+
     // 0x100AA670: the path move's exit; the generic action stopped (0x1025BFE0) when it was playing,
     // unless kept (+0x31C)
     void exit(bool aborted) override;

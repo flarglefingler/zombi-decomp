@@ -26,14 +26,19 @@ struct Sweeper {
 
     // 0xB3FBD0: the edges that end at or before `row` leave the list
     void removeEnded(i32 row);
+
     // 0xB3FC40, 0xB3FD00: one pass of insertion where an edge is left of the one before it
     void sortPass(bool sameStartOnly);
+
     // 0xB3FAD0: the edges starting at `row` join the list, each at its place by x
     void addStarting(i32 row);
+
     // 0xB3F8B0: the active edges paired by the fill rule over [y0, y1)
     void flush(i32 y0, i32 y1);
+
     // 0xB3F680: a pair's trapezoid over [y0, y1), joined to the region it continues or a new one
     void addPair(i32 y0, i32 y1, EdgeNode* left, EdgeNode* right);
+
     // 0xB3F9E0: the regions the flush didn't continue are done, the ones it did stay open
     void closeOpen();
 };
@@ -72,6 +77,7 @@ void Sweeper::sortPass(bool sameStartOnly) {
                                    : e->x < before->x;
         if (misplaced) {
             coverage().resorts++;
+
             // take it out of the list
             if (!e->prev) {
                 if (head == e) {
@@ -84,6 +90,7 @@ void Sweeper::sortPass(bool sameStartOnly) {
             if (e->next) e->next->prev = e->prev;
             e->prev = nullptr;
             e->next = nullptr;
+
             // and put it after the nearest edge to the left that isn't to its right
             bool placed = false;
             for (ActiveEdge* p = before->prev; p; p = p->prev) {
@@ -312,6 +319,7 @@ bool sweep(Arena& arena, EdgeNode* edges, i32 tolerance, RegionList& out) {
         sw.removeEnded(row);
         sw.sortPass(false);
         sw.addStarting(row);
+
         // every active edge to the next row
         for (ActiveEdge* e = sw.head; e; e = e->next) {
             if (e->type == 1) {

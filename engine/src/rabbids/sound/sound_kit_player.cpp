@@ -65,6 +65,7 @@ i32 zd_SoundKitPlayer::play(zd_SoundInstanceList& list, i32 item, zd_OBJ* owner,
         reset_ = true;
         if (result != -1) return result;
     }
+
     // (the list's first instance; [I] 0 for an empty list, whose first slot the DLL would read)
     return list.instances.empty() ? 0 : list.instances[0];
 }
@@ -78,6 +79,7 @@ i32 zd_SoundKitPlayer::playKit(zd_SoundInstanceList& list, i32 kitRank, i32 item
     if (!kit) return -1;
     if (switchVariable >= 0 && switchValue >= 0) g_slib_ai->zd_SwitchSet(kit, switchVariable, switchValue);
     zd_OBJ* follow = owner ? owner : ai.MDF_OwnerGet(kit);
+
     // (the debug display of the item and the switch, STR_DisplayViewport_W, when a debug flag is set)
     if (list.untracked()) return i32(ai.SND_Play(kit, item, follow, flags));
     if (reset_) {
@@ -86,6 +88,7 @@ i32 zd_SoundKitPlayer::playKit(zd_SoundInstanceList& list, i32 kitRank, i32 item
         list.item = item;
         reset_ = false;
     }
+
     // 0x1003A4C0: the kit's bank, its item, played with the kit as the switch owner, following the
     // object. The play flags are 3 | (a stale value & 0xFFFFFF82), a local that's never set
     // (known-bugs.md #29); slib::ai only reads bits 1, 2, 4, 8 and 0x20, so it's 3.

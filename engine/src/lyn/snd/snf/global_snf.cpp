@@ -94,6 +94,7 @@ void applyPick(System& system, GlobalSnf& g, u32 layer, const Candidate& best, c
 void globalSnfUpdate(System& system, std::vector<Field*>& fields) {
     if (fields.empty()) return;
     GlobalSnf g;
+
     // 0x738400: each field's finds, the highest area (or bind top) of each layer winning; the first
     // field keeps a tie
     Candidate best[2];
@@ -112,6 +113,7 @@ void globalSnfUpdate(System& system, std::vector<Field*>& fields) {
         if (best[l].field && best[l].kind == 2) {
             Field* winner = best[l].field;
             g.winner[l] = winner;
+
             // the winner first, the field it replaces taking its place
             const auto at = std::find(list.begin(), list.end(), winner);
             if (at != list.end()) {

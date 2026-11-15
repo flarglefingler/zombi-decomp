@@ -26,6 +26,7 @@ void zd_BunnyController::init() {
     reappear_ = -1.0f;                   // +0x15C
     targetSet(nullptr);                  // +0x5C
     commandStay();
+
     // The states (0x10013CF0 the root, 0x10013D80 each: id, parent, enter, exit, update), in the
     // DLL's order: a parent's first child is its default
     zd_StateMachine& m = machine_;
@@ -40,6 +41,7 @@ void zd_BunnyController::init() {
         0x11, 4, [this](f32) { activeEnterExit(); }, [this](f32) { activeEnterExit(); },
         [this](f32 dt) { activeUpdate(dt); });
     m.stateAdd(0x19, 0x11, {}, {}, [this](f32) { hubUpdate(); });
+
     // the jammer's teleport (beh 0x50)
     m.stateAdd(0x1C, 0x11, [this](f32) { teleportEnter(); }, {}, [this](f32) { teleportUpdate(); });
     m.stateAdd(
@@ -47,6 +49,7 @@ void zd_BunnyController::init() {
         [this](f32) { screamUpdate(); });  // the screamer's scream (beh 0x5A)
     m.stateAdd(0xA, 0x11, [this](f32) { phaseEnter(); }, [this](f32) { phaseExit(); }, [this](f32) { phaseUpdate(); });
     m.stateAdd(6, 0x11, [this](f32) { goToEnter(); }, [this](f32) { goToExit(); }, [this](f32) { goToUpdate(); });
+
     // (exit vt+0x20: nothing)
     m.stateAdd(5, 0x11, [this](f32) { engageEnter(); }, {}, [this](f32) { engageUpdate(); });
     m.stateAdd(
@@ -67,6 +70,7 @@ void zd_BunnyController::init() {
     m.stateAdd(0x16, 0x15, [this](f32) { unmirroredEnter(0x16); });
     m.stateAdd(0x17, 0x15, [this](f32) { unmirroredEnter(0x17); });
     m.stateAdd(0x18, 0x15);
+
     // The transitions (0x10013F00: from, to, event, no guard; the grabs' five with an action that
     // starts their behaviour: the grab-bite's (0x100B0510); [I] the other four aren't mirrored, nor
     // are their behaviours)
@@ -137,6 +141,7 @@ void zd_BunnyController::tick(f32 dt) {
 void zd_BunnyController::tickDecide(f32 dist) {
     // 0x100B2E20's part without +0xE78
     const bool active = machine_.active(0x11);
+
     // The detector runs next frame inside the active state, or idle once its first wait is over
     actor_.detectorRunSet(active || (idle_[0] == 0.0f && machine_.active(7)));
     bool skip = false;
@@ -158,8 +163,10 @@ void zd_BunnyController::tickDecide(f32 dist) {
         }
     }
     (void)skip;
+
     // A jammer sent away by the damage she took (0x100B2540) teleports (0x1D: root -> 0x1C)
     if (actor_.jammer() && actor_.jammerTeleportDue() && !machine_.active(0x1C)) machine_.dispatch(0x1D);
+
     // A screamer ready to scream (0x100B29B0) with a target screams (0x20: root -> 0x1E)
     if (actor_.screamer() && actor_.screamDue(dist) && !machine_.active(0x1E) && bestTarget(true, true))
         machine_.dispatch(0x20);

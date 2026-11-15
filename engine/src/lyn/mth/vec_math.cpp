@@ -82,6 +82,7 @@ core::Vec3 vecBlendRotate(const core::Vec3& a, const core::Vec3& b, f32 t, bool 
             const f32 angle = vecSignedAngle(a, b, axis) * t;     // 0xB6BCD0
             const core::Mat4 r = rotationFromAxisAngle(axis, angle);  // 0xB62C90
             const f32* m = r.m;
+
             // 0x479230: a through the rotation's rows
             out = {(m[4] * a.y + a.x * m[0]) + m[8] * a.z, (m[1] * a.x + m[5] * a.y) + m[9] * a.z,
                    (m[2] * a.x + m[6] * a.y) + m[10] * a.z};
@@ -92,6 +93,7 @@ core::Vec3 vecBlendRotate(const core::Vec3& a, const core::Vec3& b, f32 t, bool 
     if (nullWithin(out, 1e-07f)) return {};
     f32 u = !(t - 0.0f >= 0.0f) ? 0.0f : t;  // COMISS, JB: a NaN gives 0
     u = !(1.0f - t >= 0.0f) ? 1.0f : u;
+
     // 0x498B70: (x·k, k·y, z·k), k = 1/√((x² + y²) + z²); zero for a zero length
     const f32 n = std::sqrt((out.x * out.x + out.y * out.y) + out.z * out.z);
     if (n == 0.0f) {

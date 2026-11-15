@@ -35,6 +35,7 @@ void Weapon_Entity::perksPass() {
         attackPrimary_.damageNormal = attackPrimary_.damageNormalCopy;  // +0x1D4 = +0x1EC
         penetratingPower_ = penetratingPowerData_;                      // +0x6B8 = +0x270
     }
+
     // +0x1B0 = +0x1B4 / +0x1E8
     attackPrimary_.shootAnimTimerBeforeSkip = perks_.passActive(P::kFiringSpeed)
                                                   ? attackPrimary_.shootAnimTimerBeforeSkipWithPerk
@@ -50,10 +51,13 @@ void Weapon_Entity::perksPass() {
         crosshairFrameMax_ = crosshairFrameScaleMax_;
         crosshairFrameMin_ = crosshairFrameScaleMin_;
     }
+
     // +0x4B0 = +0x258 / +0x254
     clipCapacity_ = perks_.passActive(P::kClipCapacity) ? clipCapacityPerkData_ : clipCapacityData_;
+
     // +0x286 m_DRC_HaveAimApplication = the scope can be had (+0x44C)
     drcHaveAimApplication_ = perks_.perks[P::kScope].canHave != 0;
+
     // The silencer: neither to have (+0x464) nor the upgrade forced: the shot's stimuli the data's
     // (0x1004FF40 into +0x694); else none (+0x69C, the count, 0)
     if (perks_.perks[P::kSilencer].canHave == 0 && !perks_.forceUpgrade)

@@ -41,10 +41,12 @@ std::shared_ptr<MatAnimInstance> MatAnimInstance::create(const std::vector<u32>&
     auto inst = std::make_shared<MatAnimInstance>();
     inst->commands_ = commands;
     inst->mtaKey_ = materialKey;
+
     // 0x499DF0 -> 0x499B30: the .mta's header and its layers' copies. [I] A layer after one of a
     // class the engine can't read to its end is missing (docs/formats/material.md: none of the zombies',
     // survivors' or weapons' materials or libraries has one)
     copyLayers(inst->layers_, mta, materialKey, assets);
+
     // 0x4EB000: each of the .mta's layers that names a sub-material appends every layer of every .mta
     // of it (0x4EA9F0(inst, -1): the library's entries in order, empty ones skipped)
     for (const MaterialLayer& l : mta->layers) {
@@ -56,6 +58,7 @@ std::shared_ptr<MatAnimInstance> MatAnimInstance::create(const std::vector<u32>&
             if (auto lib = assets.material(key)) copyLayers(inst->layers_, lib, key, assets);
         }
     }
+
     // (0x499E70: the instance's pass mask from its layers, +0x14; nothing here needs it)
     return inst;
 }
@@ -162,6 +165,7 @@ i32 matAnimCustomBits(const std::vector<u32>& mat, u32 sub, i64 level, Assets& a
     if (!mta) return 0;
     i32 l = i32(level);
     const i32 own = i32(mta->layers.size());
+
     // (unsigned: a negative level is past the last)
     if (l < own) return l >= 0 ? i32(mta->layers[size_t(l)].groupId) : 0;
     l -= own;

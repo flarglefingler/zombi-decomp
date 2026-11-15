@@ -23,6 +23,7 @@ public:
 
     // vt+0x3C (0x1024F4C0): its +0x30
     FIRe::Localizer* zd_FireLocalizerGet() override { return this; }
+
     // +0x30's vt+4 (0x1024F640)
     const char* zd_Localize(const char* reference) override;
 

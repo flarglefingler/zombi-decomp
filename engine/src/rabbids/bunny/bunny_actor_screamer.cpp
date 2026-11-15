@@ -70,6 +70,7 @@ void BunnyActor::screamerUpdate(f32 dt) {
             }
         }
     }
+
     // A screamer's or a screamer's zombie's aura time (+0xD1C) runs down while above −1; at 0 the
     // aura goes (CharacterVFX 0x10269D90)
     if ((screamerSpawned_ || screamer_) && -1.0f < screamerVfxIn_) {

@@ -77,6 +77,7 @@ void MissionRecap::listUpdate(f32 dt) {
             const s_mission* m = mm->missionAt(u32(mm->activeIndexAt(i)));  // 0x102E6A20, 0x102E6B80
             std::string name = m ? MissionManager::text(m->oasisRankName) : std::string{};  // 0x102E6C80
             if (name.empty()) name = "(.. missing MISSION NAME)";  // ([I] an empty text taken as none)
+
             // 0x10129F30: AddMissionRecapItemEvent(name of the item, "1", the mission's name) and its element
             event("AddMissionRecapItemEvent", {itemName(i), "1", name});
             auto item = std::make_unique<zd_HudElement>(itemName(i), kPlayer);
@@ -114,6 +115,7 @@ void MissionRecap::listUpdate(f32 dt) {
                 event("selectRecapItemEvent", {number(i32(i))});
                 const i32 index = mm ? mm->activeIndexAt(selection_) : -1;  // 0x102E6A20
                 s_mission* m = mm ? mm->missionAt(u32(index)) : nullptr;  // 0x102E6B80
+
                 // The objectives' lines, last first, each its text and a line feed into the text
                 // (begun " ", 0x10009CF0), and its updateRecapObjectiveDescriptionEvent (0x1012BE10)
                 std::string text = " ";
@@ -127,6 +129,7 @@ void MissionRecap::listUpdate(f32 dt) {
                 if (m && !m->hasGenericObjective) {
                     for (i32 j = i32(m->objectives.size()) - 1; j >= 0; j--) {
                         const s_objective& o = m->objectives[size_t(j)];  // 0x102E6E00
+
                         // Active, or done but for mission 5's second and eighth
                         if (o.active || (o.validated && (index != 5 || (j != 1 && j != 7))))
                             line(MissionManager::text(o.oasisRankText), o.validated);  // 0x102E6D20
@@ -141,8 +144,10 @@ void MissionRecap::listUpdate(f32 dt) {
                         if (o.validated) line(MissionManager::text(o.oasisRankText), true);
                     }
                 }
+
                 // 0x102E6C80
                 const std::string name = m ? MissionManager::text(m->oasisRankName) : std::string{};
+
                 // 0x102E6A60
                 const std::string description = m ? MissionManager::text(m->oasisRankDescription) : std::string{};
                 event("updateMissionDescriptionEvent", {name, text, description, "1"});  // 0x1012BDB0

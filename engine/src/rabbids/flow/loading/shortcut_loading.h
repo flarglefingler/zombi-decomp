@@ -23,20 +23,25 @@ public:
     // position and direction its object's position and sight (+0x228, +0x21C); locked; the prompt the
     // unlock's (m_UnlockParams, 0x10098A10)
     void zd_Reset() override;
+
     // vt+0x14 (0x101B3BB0): with the game manager, its shortcut item (by m_ShortcutId) discovered while it's
     // locked: unlocked (0x101B3AB0); its visuals (0x101B39E0)
     void zd_Init() override;
+
     // vt+0x1C -> vt+0x48 (0x101B3280): the callback's update (0x1015D790), then the base position and
     // direction its object's again
     void zd_Update(f32 dt) override;
+
     // vt+0xC4 (0x101B3570): the saved generic action (vt+0xFC) 0x100002C unlocked, 0x1000029 locked; the
     // callback's begin (0x1015E300); with the player, a reach waypoint and m_Reach_Teleport, the
     // waypoint put at its distance from the manhole on the player's side, facing the manhole (the
     // object's banking up, 0x102FF6F0; vt+0x40)
     void startUse(zd_Player* player) override;
+
     // vt+0xC8 (0x101B37D0): the base's lock (0x1015E380); unlocked, the DRC manager's travel from it
     // (0x102AC9A0), else its mashing in mode 1 on it (0x102ACA00(1, object))
     void use(zd_Player* player) override;
+
     // vt+0xCC (0x101B3840): aborted, the macro map travelling (0x102ABE50): its travel closed (0x102ACCF0),
     // else the mashing's close (0x102ACD50); then the callback's end (0x1015E3E0)
     void endUse(bool aborted) override;
@@ -46,6 +51,7 @@ public:
     // (0x101B38D0); with its scanner pickable and two shortcuts discovered (or no game manager), its
     // minimap mark 0x13 (0x101DF010) and the pickable analysed (0x101E0800(5, 1)); its visuals
     void unlock();
+
     // vt+0xF8: the generic action the use plays now (the macro map's 0x100002D / 0x100002E, the
     // mashing's 0x100002A / 0x100002B)
     void animToPlaySet(i32 action) { genericActionSet(action); }

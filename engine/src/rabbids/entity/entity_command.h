@@ -34,6 +34,7 @@ struct zd_CommandSpeed {
         type = 2;
         factor = f;
     }
+
     // 0x1025AA20: resolved into a value (type 1) against the maximum speed. [I] Type 3 (an
     // entity's speed, its vt+0x6C) isn't used by the player's behaviours.
     void resolve(f32 maxSpeed);
@@ -60,8 +61,10 @@ struct zd_CommandOrientation {
         type = 2;
         point = p;
     }
+
     // 0x1025A4E0: an entity (its object's reference, OBJ_ObjRefGet; none without one)
     void entity(const Entity* e);
+
     // 0x1025A630: resolved into a direction from `origin` (a point's or the entity's direction,
     // normalised; the default for −1 / 0, or a zero one); `look` takes an entity's eye (vt+0x5C)
     // rather than its object's position
@@ -87,16 +90,19 @@ struct zd_EntityCommand {
 
     // 0x10259F00
     void reset() { *this = zd_EntityCommand{}; }
+
     // 0x1025A5D0: stay (speed 0, target 0)
     void stay() {
         speed.type = 0;
         targetType = 0;
     }
+
     // 0x1025A360: a relative move (type 2)
     void relativeMove(core::Vec3 v) {
         targetType = 2;
         move = v;
     }
+
     // 0x1025A420: go to `pos` within `radius`, arriving at `arrive`
     void goTo(core::Vec3 pos, f32 radius, const zd_CommandSpeed& arrive) {
         targetType = 1;
@@ -104,19 +110,25 @@ struct zd_EntityCommand {
         targetRadius = radius;
         targetSpeed = arrive;  // 0x10259A60
     }
+
     // 0x1025A380: go to an entity within `radius` (its object's reference; none without one)
     void goToEntity(const Entity* e, f32 radius);
     void goToObject(zd_OBJ* object, f32 radius);  // 0x1025A3D0
+
     // 0x10259AE0 on +0x40: the entity of a type 3 target, null when gone
     Entity* targetEntity() const { return zd_EntityOfRef(entityRef); }
+
     // 0x10259B90: the target's position: a go-to's point, an entity's object's position (zero when
     // gone or for the other types, DAT_1039A3B0)
     core::Vec3 targetPosition() const;
+
     // 0x10259BF0: the arrival radius (a go-to's, an entity's; 0 for the others)
     f32 radius() const { return targetType == 1 ? targetRadius : targetType == 3 ? entityRadius : 0.0f; }
+
     // 0x1025A5E0: the target resolved from `pos` (0x1025A840), the sight from `pos` with `sight` by
     // default, the look from `eye` with `look` by default (0x1025A630)
     void resolve(core::Vec3 pos, core::Vec3 sight, core::Vec3 eye, core::Vec3 look, f32 maxSpeed);
+
     // 0x1025A460: go to `pos` within `radius`, arriving at speed `arriveValue`
     void goToValue(core::Vec3 pos, f32 radius, f32 arriveValue) {
         targetType = 1;
@@ -125,8 +137,10 @@ struct zd_EntityCommand {
         targetSpeed.type = 1;
         targetSpeed.value = arriveValue;
     }
+
     // 0x10259C50: `c` merged in (the later submit wins each part it sets)
     void merge(const zd_EntityCommand& c);
+
     // 0x1025A840: the speed and target parts resolved: the cruise and arrival speeds into values,
     // a move or no target into a go-to from `pos` (the actor's position), +0x50 / +0x54 to 0
     void resolveTarget(core::Vec3 pos, f32 maxSpeed);

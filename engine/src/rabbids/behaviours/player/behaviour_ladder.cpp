@@ -14,6 +14,7 @@ namespace rabbids {
 namespace {
 
 constexpr u32 kSnapBox1 = 0x9BD6CFAB;
+
 // The ladder's actions (HumanFPSActionKit: 310 ClimbUp_Enter, 311 / 312 ClimbUp_Left / Right,
 // 313 / 314 ClimbDown_Left / Right, 315 / 316 ClimbUp_Left / Right_Exit, 317 / 318 ClimbUp_*_To_Down,
 // 319 / 320 ClimbDown_*_To_Up, 321 ClimbDown_Enter, 322 / 323 ClimbDown_*_Exit, 324 / 325
@@ -175,6 +176,7 @@ i32 zd_BehaviourLadder::approach(f32 dt) {
         enterAlign(act);
         return kRunning;
     }
+
     // The walk to the entry: d normalised, the entry 0.5 m out, facing −d; the look slerped from
     // the kept one toward −d by the weapon's lowering
     core::Vec3 d = callback_->direction();
@@ -226,6 +228,7 @@ void zd_BehaviourLadder::enterAlign(i32 act) {
     } else {
         f32 r = 2.0f * p.actions().nodeRatio(-1);  // ACT_NodeRatioGet ×2
         if (1.0f - r < 0.0f) r = 1.0f;
+
         // The position lerped (0x10042BF0), the rotation slerped through quaternions (0x102FEFB0)
         const core::Vec3 a0 = translation(snapStart_), a1 = translation(ml);
         const f32 tc = r < 0.0f ? 0.0f : r;
@@ -234,6 +237,7 @@ void zd_BehaviourLadder::enterAlign(i32 act) {
         mi.at(0, 3) = pos.x;
         mi.at(1, 3) = pos.y;
         mi.at(2, 3) = pos.z;
+
         // The object placed so that SnapBox1 lands on that frame: (Mp · S⁻¹) · M in the DLL's rows
         // (the inverse is the DLL's 0x1005F560, inverseRows)
         place(mi * inverseRows(s) * p.matrix());
@@ -296,6 +300,7 @@ i32 zd_BehaviourLadder::climb() {
             }
         }
     }
+
     // The free look's target: the body's sight turned by the offsets (yaw about the body's Z,
     // then pitch toward its Z), upward offsets dropped while peeking over
     if ((act == 324 || act == 325) && 0.0f < look.y) look.y = 0.0f;

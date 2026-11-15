@@ -11,6 +11,7 @@ namespace fire::as {
 void installObjectClass(Runtime& rt, Object* global) {
     Runtime::Classes& c = rt.classes();
     Object* proto = c.objectProto;
+
     // Object(v): v as an object, for undefined / null a new one without a prototype (it traces
     // "[type Object]"); new Object(v): v as an object, else the new object (Ruffle's, MIT)
     NativeFunction* ctor = rt.makeNative(
@@ -54,6 +55,7 @@ void installObjectClass(Runtime& rt, Object* global) {
             if (p == o) return Value(true);
         return Value(false);
     });
+
     // addProperty(name, getter, setter): a virtual property; a null setter makes it read-only
     rt.defineMethod(proto, "addProperty", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* o = thisVal.object();
@@ -71,6 +73,7 @@ void installObjectClass(Runtime& rt, Object* global) {
         }
         return Value(true);
     });
+
     // [I] watch / unwatch: no movie watches a property
     rt.defineMethod(proto, "watch", [](Runtime& rt, const Value&, Args) -> Value { return Value(false); });
     rt.defineMethod(proto, "unwatch", [](Runtime& rt, const Value&, Args) -> Value { return Value(false); });

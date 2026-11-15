@@ -63,6 +63,7 @@ using Clock = std::chrono::steady_clock;
 inline std::array<double, Count> current{};
 inline std::array<std::array<double, Count>, 240> samples{};
 inline size_t sampled = 0;
+
 // Every frame since the benchmark run began (tools/perf_bench.py): kept only when asked for
 inline bool keepAll = false;
 inline std::vector<std::array<double, Count>> all;

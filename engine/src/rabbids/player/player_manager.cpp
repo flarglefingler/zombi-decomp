@@ -39,6 +39,7 @@ i32 execGetPlayerObject(ai::Model* model, const reflx::zd_MethodParams* params) 
     const zd_Player* player = manager->player(index);
     zd_OBJ* actor = player && player->actor ? player->actor->object : nullptr;
     if (!actor) return 0;
+
     // [I, T108] PC returns zd_OBJRef* into the 32-bit SCR stack. This 64-bit
     // host returns the live object's serial; SCR_ObjRefResolve turns it into a
     // world-local object token after checking the object's lifetime.
@@ -121,6 +122,7 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
         // The shipped first three alternate M/F/M; later entries' gender is selected by the
         // data's template table (1 or 3 male, 2 or 4 female) in survivorNext.
     }
+
     // 0x102DA810 indexes these three packed UTF-16 tables for the survivor's
     // display name when CharacterIdInfos has no explicit profile name.
     auto names = [&](const char* field, std::vector<std::string>& out) {
@@ -130,6 +132,7 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
     names("m_cFemaleFirstNameTab", femaleNames_);
     names("m_cMaleFirstNameTab", maleNames_);
     names("m_cLastNameTab", lastNames_);
+
     // The keyboard and mouse table: per key slot, the actions it drives (0x102DDC30)
     const size_t slots = mng.arraySize("m_PadMapping_KeyboardMouse");
     bindings_.resize(slots);
@@ -139,6 +142,7 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
             if (auto a = b.keyElement("m_BindedActions", i)) bindings_[s].push_back(*a);
     }
     if (slots != 128) LOG_WARN("rabbids::PlayerManager: %zu keyboard slots, expected 128", slots);
+
     // The pads' tables: per button group, its actions (the HUD's icons, 0x1012F200)
     auto pad = [&](const char* name, std::vector<std::vector<u32>>& out) {
         out.resize(mng.arraySize(name));
@@ -156,6 +160,7 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
 
 PlayerManager::~PlayerManager() {
     if (g_instance == this) g_instance = nullptr;
+
     // [I] Its actor no longer tells it of its destruction (the worlds' swap can leave two managers,
     // docs/deviations.md T220)
     if (actor_) actor_->setManager(nullptr);
@@ -178,6 +183,7 @@ void PlayerManager::zd_Init() {
     doors_.clear();        // +0x111C
     for (zd_SonarActor* a : sonarActors_) a->listedIn = nullptr;
     sonarActors_.clear();  // +0x115C
+
     // (+0x1164, +0x1170's neighbour, set to 0: nothing here is that word)
     //
     // The minimap's floor events are due (+0x1194 := 1) and the reveal's blink is at its end
@@ -203,12 +209,14 @@ void PlayerManager::zd_Start() {
     Universe* universe = Universe::instance();
     if (!universe || universe->loading().loadedMode() != 3) return;
     SaveManager& saves = universe->saves();
+
     // 0x102DD1E0 calls 0x102D9470 whenever the placed model is loaded in
     // single-player, independently of the new-character flag. That flag only
     // controls the following name/DNA save. In particular the first survivor
     // needs the cinematic body even though the default profile has it clear.
     const zd_GameFlow* flow = zd_GameFlow::instance();
     zd_OBJ* cinePlayer = zd_CinePlayer();
+
     // The host's early createPlayer path can prepare this same placed object before
     // WOR_Reinit. Reinit resets its Shape_Manager, so the pointer alone cannot
     // say whether 0x102D9470's preview still exists [I, T120].
@@ -237,6 +245,7 @@ PlayerManager::Identity PlayerManager::survivorIdentityDraw(u32 index, i32 templ
         identity.woman = false;
     else if (templateId == 2 || templateId == 4)
         identity.woman = true;
+
     // (a table's size 0 would divide by zero in the DLL; the shipped tables hold 100 names each)
     auto draw = [](size_t size) -> i32 {
         const u32 r = g_zd_Random.step();
@@ -293,16 +302,19 @@ void PlayerManager::cinePreview(zd_OBJ* cinePlayer, SaveManager& saves) {
     zd_OBJ* model = puppetTemplate(2, saves.family(), saves.kind());
     if (!model) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // [I, T102] The modifiers are copied from a duplicate of the template, which is then
     // destroyed; the DLL copies them from the template itself.
     zd_OBJ* preview = ai.OBJ_Duplicate(model);
     if (!preview) return;
+
     // vt+0xAC: the copies a previous preview inserted go first, then the skeleton, the table and
     // the Shape_Manager at 0, 1 and 2 (vt+0xA0)
     cinePlayer->zd_MdfCopiesRemove();
     cinePlayer->zd_MdfCopy(preview, 6, 0, 0);
     cinePlayer->zd_MdfCopy(preview, 7, 0, 1);
     cinePlayer->zd_MdfCopy(preview, 0x45, 0, 2);
+
     // The survivor's voice: the characters manager's sound bank object's (0x102BCE30: its +0xF4's
     // object) sound kits of ID 0 and 1 at 3 and 4
     if (const CharactersCyclingManager* ccm = CharactersCyclingManager::instance())
@@ -322,6 +334,7 @@ void PlayerManager::cinePreview(zd_OBJ* cinePlayer, SaveManager& saves) {
             g_ai_EngineInterface->zd_CallbackAdd(shapes->modifier, ai::kCallbackRenderOn, shapes->modifier,
                                                  &Shape_Manager::renderControlChanged);
         }
+
         // 0x1026E7C0 / 0x1027B0D0(data, 1): the DNA's spawn data and its picks; 0x10278FD0(0,
         // object, 2, newCharacter); 0x1027B930 copies the resolved fields back
         const Shape_Manager::SpawnData look = survivorSpawnData();
@@ -329,6 +342,7 @@ void PlayerManager::cinePreview(zd_OBJ* cinePlayer, SaveManager& saves) {
         shapes->picksMake(look.shape, -1, look.head, look.skinSet, look.skinColor, 0);
         shapes->zd_PuppetSetup(nullptr, cinePlayer, 2, saves.newCharacter());
         saves.newCharacterLookSet(shapes->spawnDataGet());
+
         // Body part 1 hidden (0x1027B7F0(1, 0)); the saved backpack's size shown
         // (0x101BCCE0 -> 0x10210B00 -> 0x102DCDC0); the head and accessory neither applied nor
         // rendered (0x10278EB0(0, 0)): the copied Neck head and its table link stay (release()
@@ -402,6 +416,7 @@ PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>
     NameEntry& entry = nameDatabase_[index];
     result.index = u32(index);
     const reflx::View& data = entry.spawn;
+
     // 0x1026E3A0: for each nonempty table, a single choice consumes no random number;
     // multiple choices consume one DAT_1035C010 step. Empty tables keep the zero default,
     // except shape, whose default is -1. One final step chooses the voice modulo three.
@@ -429,6 +444,7 @@ bool PlayerManager::actionAllowed(i32 set, u32 action) {
     // once: set 0 every bit of both words, set 1 0x7FFF3FFF (not bits 14, 15 and 31), set 2 0x1FF,
     // set 3 none
     static constexpr u32 kMasks[4][2] = {{0xFFFFFFFFu, 0xFFFFFFFFu}, {0x7FFF3FFFu, 0}, {0x1FFu, 0}, {0, 0}};
+
     // The action's group: 0 below 0x100, else the highest set bit's index less 7
     i32 group = 0;
     if (action & 0xFFFFFF00u) {
@@ -529,6 +545,7 @@ void PlayerManager::playerSpawn(u32 index) {
     // commander's model, +0x10C0) or m_ForceUseNetworkPlayer (the playable model, +0x10BC): the entity
     // manager's request of a copy, its callback 0x102DC1D0 making the player
     if (index >= 4 || index != 0 || !active_) return;
+
     // 0x601BC0 deletes the previous area's duplicated player and inventory before the next
     // set-up's 0x102D93A0 request. The host has no general duplicate sweep yet; retire this
     // player's copies here so rebirth gets the new DNA, inventory and puppet.
@@ -560,11 +577,13 @@ void PlayerManager::playerSpawn(u32 index) {
         player_.actor = nullptr;
         player_.cameras[0] = nullptr;  // the camera slot 0 (0x1019A7C0), its object just destroyed
     }
+
     // 0x102D93A0 requests a new actor for this set-up even when the old duplicate
     // was already removed by 0x601CF0 -> 0x601BC0. Its 0x100E2BD0 spawn must
     // apply the new player's 0x101BE380 inventory once, regardless of whether
     // there was still an actor to retire here.
     spawned_ = false;
+
     // (the tools' start override makes the player in a state without a MapOverwriter too: a test
     // switch, abi/tools.h)
     if (player_.state == 1 || forceUseNetworkPlayer_ || hasStartOverride_) createPlayer();
@@ -575,6 +594,7 @@ void PlayerManager::zd_ActorDestroyed(PlayableActor* actor) {
     actor_ = nullptr;
     camera_ = nullptr;
     player_.actor = nullptr;
+
     // The copied camera may already have been freed by the same sweep; cameraSet would
     // try to toggle its controls. The next spawn binds a new camera and lays out the view.
     player_.cameras.fill(nullptr);
@@ -584,6 +604,7 @@ void PlayerManager::playerPlace(u32 index, const core::Mat4& m) {
     // 0x102DC6D0: an active slot's player with an actor (+0x44): its network entity's vt+0x3C (none
     // here), else the actor's vt+0x58 with the matrix's position and axes (spawn() stands in)
     if (index != 0 || !active_ || !actor_) return;
+
     // The override belongs to the session's first placement, not to a player's lifetime: rebirth
     // makes another actor, whose first placement must use the destination world's start.
     const bool useOverride = hasStartOverride_ && !startOverrideUsed_;
@@ -593,6 +614,7 @@ void PlayerManager::playerPlace(u32 index, const core::Mat4& m) {
 
 bool PlayerManager::createPlayer() {
     if (actor_) return true;
+
     // The new-character preview (0x102DD1E0 -> 0x102D9470 -> 0x101BFCC0)
     // writes its accessory choice back into the DNA before the playable
     // actor copies that DNA at 0x1026DED0. The host can reach this request
@@ -601,6 +623,7 @@ bool PlayerManager::createPlayer() {
     zd_Start();
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     ai::EngineInterface& engine = *g_ai_EngineInterface;
+
     // The actor and the camera, copies of the model objects (0x102DC1D0: OBJ_Duplicate, then the
     // object's instance of the class, 0x1001AE70 / 0x102D7300)
     zd_OBJ* actorModel = engine.zd_ObjectGet(actorModel_);
@@ -619,16 +642,19 @@ bool PlayerManager::createPlayer() {
     actor->setCamera(camera);  // actor +0xBC4
 
     actor->setManager(this);
+
     // 0x102DC1D0 -> 0x100E2BD0: the chosen DNA belongs to this actor's life.
     // A lazy third-person puppet must not read the next survivor's profile after death.
     const SaveManager* saves = &Universe::instance()->saves();
     actor->survivorAppearanceSet(saves->family(), saves->kind(), survivorSpawnData());
+
     // Slot 0's player (0x102D93A0's chain), which the actor points back to (+0x328).
     player_.dnaSet(saves->characterDna());
     player_.controller = this;
     controllerRenew();  // 0x102D90A0: a new controller with its own touch and zones
     player_.actor = actor;
     actor->setPlayer(&player_);
+
     // 0x100E2BD0's front kick. (Its inventory and puppets are made at the spawn, spawn() below:
     // 0x100E2BD0 is the actor's vt+0x58, which 0x102DC6D0 runs at the placement, so PA+0xDB0 is 0
     // until then and the GamePad's applications wait for it.) The puppets are the DLL's SetupPuppets's
@@ -668,6 +694,7 @@ Shape_Manager::SpawnData PlayerManager::survivorSpawnData() const {
 
 void PlayerManager::spawn(const core::Mat4& start) {
     if (!actor_) return;
+
     // The transform (0x1025C850): the feet at the start's position, facing its sight, upright
     const core::Vec3 up = core::normalize({start.at(0, 2), start.at(1, 2), start.at(2, 2)});
     core::Vec3 sight{start.at(0, 1), start.at(1, 1), start.at(2, 1)};
@@ -681,15 +708,18 @@ void PlayerManager::spawn(const core::Mat4& start) {
         m.at(2, c) = axes[c].z;
         m.at(c, 3) = start.at(c, 3);
     }
+
     // 0x100E2BD0, the first spawn: the save manager's player state applied (0x101BE380: its
     // inventory part, docs/gameplay/inventory.md 3.1) before the placement (0x1025C850). [I] The
     // viewer's teleport spawns again: only the first applies it
     const bool first = !spawned_;
+
     // 0x100E2BD0's start: the inventory (+0xDB0) made here, at the spawn, and the save's state
     // loaded into it in the same call: the quest items' readiness (0x10210C10, which waits for
     // +0xDB0) can only run after the load, so its backpack's slots in use (0x10211BA0 ->
     // 0x101F9E80) override the state's nb_slot (a reborn survivor's 10)
     if (first) actor_->inventoryCreate();
+
     // Then, without a puppet yet (+0xBC), its puppets (0x100E47B0): its first set-up, with the game
     // player's camera bound (0x102DC1D0's 0x1019A7C0, createPlayer) and the views as the placement
     // finds them. A resume cinematic's camera (Exec_StartCinematicCamera, from the set-up's first
@@ -698,13 +728,16 @@ void PlayerManager::spawn(const core::Mat4& start) {
     // back; a puppet made before that, in a first-person view, would keep its view bit through the
     // swap and stand in the cinematic beside the bed (docs/player.md, The swap; gameplay/flow/saves.md 5)
     if (!actor_->puppet()) actor_->setupPuppets();
+
     // (then the front kick's weapon, +0x91C's copy: made with the actor, createPlayer, T71 (6))
     if (first && hasInventoryState_) actor_->inventoryLoad(inventoryState_);
     if (HumanPuppet* p = actor_->puppet()) p->setMatrix(m);
+
     // The actor's object there too, the puppet's position and the fall's reference kept
     // (0x10255A20; the actor follows its puppet after every frame, AfterPhysics_CB)
     actor_->object->zd_MatrixSetM44(&m);
     actor_->placed();
+
     // The game flow's spawn applies and renders the player's objects, which their files leave out
     // of the object pass (PC_Actor.obj 0x820CD1, the survivor 0x400C43, CineCAM_mesh.obj 0xC20C43:
     // no control bit 4) and the survivor out of the render (no bit 0x10): the actor's spawn is its
@@ -719,6 +752,7 @@ void PlayerManager::spawn(const core::Mat4& start) {
     actor_->controlSet(true, true);  // vt+0x54 (0x1025B820)
     ai.OBJ_ControlApplySet(camera_->object, 1);
     camera_->update(0.0f);
+
     // 0x100E2BD0's end: behaviour 0x26 with the Browning when the inventory has one
     if (first) actor_->inventorySpawned();
     spawned_ = true;
@@ -749,6 +783,7 @@ void PlayerManager::readActions() {
         readPadActions(ai.TIME_GetDT());  // also clears the pad bindings' transient state
         return;
     }
+
     // The "changed" test (0x10001840 | 0x10001960): just pressed or just released; Tab doesn't
     // count with a Shift held (DAT_10355078 = 9 with DAT_10355080 / 84 = 160 / 161)
     const bool shift = ai.IO_KeyboardKeyPressed(160) != 0 || ai.IO_KeyboardKeyPressed(161) != 0;
@@ -773,6 +808,7 @@ void PlayerManager::readActions() {
                 if (changed) group2Changed_[a - 0x200] = true;
             }
             if (a >= action::kCount) continue;
+
             // An action whose binding is a short trigger press (action 9, the push) reads its
             // listener's state, which the pad's read below sets, whatever its key does
             // (0x10005070, 0x10005A50); the key only feeds that listener's timer
@@ -836,10 +872,12 @@ ControlInput PlayerManager::controlInput() {
     // The controller's update (vt+0x3C, 0x10197FE0) first: the platform to the movies
     initializeEventSend();
     readActions();
+
     // its touch: the frame's events, the pointer and the zones (player_manager_touch.cpp) [I: after
     // the actions' read here, where the pad pointer's bindings are this frame's]
     touchUpdate(g_AIFunctionTable->TIME_GetDT());
     ControlInput c;
+
     // 0x10004860: the dead-zoned left stick, with W/S and D/A over its axes (W and D win), while
     // the controller's set is the move's group, 0 (0x1000A7B0; in the scope's set 1 the explore
     // reads no move)
@@ -854,8 +892,10 @@ ControlInput PlayerManager::controlInput() {
     else if (held(action::Left))
         c.stick.x = -1;
     c.run = held(action::Run);
+
     // 0x100EEBC0: the U-turn's condition held (vt+0x1C) and changed (vt+0x20), i.e. just pressed
     c.uturn = held(action::UTurn) && changed(action::UTurn);
+
     // FUN_10196E70: IO_MouseMove, y flipped unless inverted, × mouseMul
     core::Vec3 move;
     g_AIFunctionTable->IO_MouseMove(&move);
@@ -865,12 +905,14 @@ ControlInput PlayerManager::controlInput() {
     c.mouse = {c.mouse.x * mul, c.mouse.y * mul};
     c.padSensitivity = options.padSensitivityCoef();
     c.aimPadHeld = padButtonHeld(action::Aim);  // 0x100EFA70's binding +0x48, vt+4
+
     // 0x100EFA70 reads action 0x11 only in gameplay set 0. Its sole menu-set
     // fallback is action 0x107 while application 7 is current (0x102ABD10).
     // Reading the device unconditionally also rotated the actor while that same
     // stick scrolled MissionRecap. The rotation controller still applies its curves.
     const DRCManager* drc = DRCManager::instance();
     const bool padLookAllowed = actionSet_ == 0 || (actionSet_ == 1 && drc && drc->current() == DRCManager::kSniper);
+
     // The look reads the mouse the same way (0x100F17F9..0x100F1802: 0x10196E70(out, 1, action) with
     // action 0x11, or 0x107 under the same sniper condition): with the game's window the active one
     // (0x10001BB0) and the action allowed in the current set (0x1000A7B0)
@@ -879,6 +921,7 @@ ControlInput PlayerManager::controlInput() {
     if (g_io_Interface && padLookAllowed) g_io_Interface->zd_PadStick(&look, player_.pad, options.leftHanded ? 0 : 1);
     if (options.invertY) look.y = -look.y;  // 0x100050A0, after 0x10004860
     c.padLook = {look.x, look.y};
+
     // 0x100EEBC0 / 0x100EFA70 only call their move/look input callbacks when
     // 0x10288D60 allows input. 0x10196E70 applies the same gate to the mouse.
     // Keep reading the device each frame, but do not pass those axes to the

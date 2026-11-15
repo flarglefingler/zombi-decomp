@@ -22,26 +22,34 @@ namespace rabbids {
 
 namespace {
 constexpr core::Vec3 kZ{0, 0, 1};  // DAT_1035C0E8
+
 // The mouse's counts in radians (1/30000, 0x1032AF50), the turn's wrap 2π (0x1032AF88)
 constexpr f32 kMouseToRadians = 3.3333334e-05f;
 constexpr double kTwoPi = 6.2831854820251465;
 constexpr f32 kDegreesToRadians = 0.017453292f;
 constexpr f32 kRadiansToDegrees = 57.295776f;
+
 // A stick below this isn't pushed (the turn rates' lerps aim at the target; 0x1032AF68, a double)
 constexpr double kStickPushed = 0.001;
+
 // The change of direction that restarts the ramps: the stick turned more than 150 degrees from the turn (cos 150°)
 constexpr double kCosineTurnedBack = -0.8660253882408142;  // 0x1032AF98
+
 // The two sticks' squared length from which a pushed axis counts for the 90 degree timers (0x1032AF70)
 constexpr double kStickAlongSquared = 0.098;
 constexpr f32 kStickAlong = 0.9f;
 constexpr double kStickFull = 0.95;  // 0x1032AF80
+
 // The U-turn's seed of the pad's yaw rate: 0.05 turned the way the last step went (0x100EFA70)
 constexpr f32 kUturnNudge = 0.05f;
+
 // The one shape of the damped springs 0x100EFA70 uses (10 per second)
 constexpr f32 kSpringRate = 10.0f;
+
 // 0x0.0001: the assist's strength under which it is out (0x100F0278)
 constexpr f32 kAssistMin = 0.0001f;
 constexpr f32 kAssistSlowRate = -100.0f;  // 0x1032AFA0: exp(-100 h dt)
+
 // A tweak curve value, 0 without one (FUN_100F3C20 and its family: the profile's curve, else element 0's)
 f32 curveOr(zd_MTH_tt_Curve* curve, f32 x, f32 ifNull) { return evalCurve(curve, x, ifNull); }
 
@@ -114,6 +122,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 dt = ai.TIME_GetDT();
     const RotationTweakData& tweak = actor_.rotationTweak();
+
     // [I, deviations.md T24 (2)] The tweak profile (the input map's +0x2C58) is 0: the tweaks' elements are read
     // at index 0 (the DLL falls back to index 0's curve where the profile's is null)
     // 0x100F38C0: the move and look sticks are read unless the controller's +0x33A8 bit 14 is set; nothing in the
@@ -151,6 +160,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
     } else {
         core::Vec3 copy = stickIn;
         padValue = angleRemap(copy, length, aiming);
+
         // 0x100EE5C0: the axes through the remap curves
         const f32 signX = look.x < 0.0f ? -1.0f : 1.0f;
         look.x = curveOr(tweak.padXRemap[profile], std::fabs(look.x), 0.0f) * signX;
@@ -268,6 +278,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
             const core::Vec3 sight = body->object->zd_SightGet();  // vt+0x2C
             const core::Vec3 sightFlat{sight.x, sight.y, 0.0f};
             const f32 along = (sight.y * offset.y + sight.x * offset.x) + offset.z * 0.0f;
+
             // The point on the player's sight line level with the target, and where the move takes the player
             const core::Vec3 ahead{bodyPosition.x + along * sight.x, bodyPosition.y + along * sight.y,
                                    bodyPosition.z + along * 0.0f};
@@ -443,6 +454,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
     }
     const f32 pitchRateBefore = pitchRate_;
     pitchRate_ = pitchLerp * (pitchWanted - pitchRateBefore) + pitchRateBefore;
+
     // A stick flipped at full deflection: the rates are held to 1 rad/s
     if ((flags_ & 8) == 0 && kStickFull < double(length) &&
         (0.5f < std::fabs(stickPrevious_.x - stick_.x) || 0.5f < std::fabs(stickPrevious_.y - stick_.y))) {
@@ -474,6 +486,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
         f32 fraction = yaw / (yawRate_ * dt);
         pitchRate_ = ((1.0f / dt) * pitch + pitchRate_) * 0.5f;
         turnFactor_ = clamp01(fraction);
+
         // The pad's aim button (the binding +0x48's vt+4)
         const bool aimHeld = in.aimPadHeld;
         Universe* universe = Universe::instance();
@@ -524,6 +537,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
     // sensitivity
     look_.x = f32(std::fmod(double(yaw), kTwoPi));
     look_.y = f32(std::fmod(double(pitch), kTwoPi));
+
     // The mouse (FUN_10196E70: PlayerManager::controlInput's, the stick-free half)
     const core::Vec2 mouse = in.mouse;
     look_.x = look_.x - mouse.x * kMouseToRadians;
@@ -532,6 +546,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
     const f32 smoothedYaw = (yaw - uturnMaskYaw_) * mask + uturnMaskYaw_;
     if (smoothedYaw != 0.0f) actor_.lastPadYawSet(smoothedYaw);  // +0xC14
     const f32 sensitivity = in.padSensitivity;  // ((pad sensitivity) - 50) * 0.012 + 1
+
     // The actor's yaw (+0x880) and pitch (+0x894) input (the +0x87C / +0x890 masks the network's replication
     // would read aren't kept)
     const f32 yawInput = (smoothedYaw - mouse.x * kMouseToRadians) * sensitivity;

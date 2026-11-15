@@ -62,8 +62,10 @@ void zd_GameFlow::sessionReset() {
 void zd_GameFlow::directStartEnter() {
     // 0x1019CF30
     firePlayersOff();  // 0x1019F8E0
+
     // (the save manager's event 6, 0x101BCAC0: [I] its machine isn't made)
     if (SaveManager* sm = saveManager(); sm && !sm->hasProfile()) sm->newGame(0);  // 0x101BCE10, 0x101BB750
+
     // The main menu's reset, not started (0x101AFF50(0) on +0xCC: its players 0x240 or 0x180 on, its
     // first reset spent, so that a return to the menu opens its top list), then its close (0x101A6B30)
     mainMenu_.reset(false);
@@ -89,6 +91,7 @@ void zd_GameFlow::directStartUpdate() {
     const bool d8 = loadFlagD8_;
     stateToLoad_ = g_loading_Interface ? g_loading_Interface->zd_StateGet(0) : 0;
     loadFlagD8_ = loadFlagD9_ = false;
+
     // The tools' no-menu boot enters the direct-start state even for a saved slot. A real
     // continue arrives here through the menu with mode 1, or 2 for a new reborn character.
     const SaveManager* sm = saveManager();
@@ -121,6 +124,7 @@ void zd_GameFlow::loadingUpdate() {
     LoadingManager* lm = loadingManager();
     if (!lm) return;
     const bool ready = lm->isPreloaded(stateToLoad_) || lm->isLoaded(stateToLoad_);
+
     // (DAT_10396B34's +0x44, rabbids::AsyncDownloadManager's pending downloads: [I] that manager isn't
     // loaded here, so none)
     const bool downloadsIdle = true;
@@ -132,6 +136,7 @@ void zd_GameFlow::loadingUpdate() {
             SaveManager* sm = saveManager();
             const PlayerManager* pm = PlayerManager::instance();
             const CharactersCyclingManager* ccm = CharactersCyclingManager::instance();
+
             // the player character's: the player manager's m_WogList entry of the profile's family
             // (0x102DB6C0), else the profile's family set to 0xC (0x101BE890) and that one's
             const u32 casual = pm ? pm->wogOf(0xC) : 0;
@@ -141,6 +146,7 @@ void zd_GameFlow::loadingUpdate() {
                 character = casual;
             }
             kits.push_back(character);
+
             // the survivor's voice: one step of the generator always, the profile's voice set to it % 3
             // when it has none (0x101BE880); the characters manager's voice kit of the profile's kind
             // (0x102BD260), else the man's: the fallback sets the profile's family to 0xC, not its kind
@@ -155,6 +161,7 @@ void zd_GameFlow::loadingUpdate() {
                 voice = male;
             }
             kits.push_back(voice);
+
             // 0x1019DB90 -> 0x101BCD00: the former survivor needs its own
             // character group when its record belongs to this map. The new
             // survivor's kit need not contain that outfit's templates.
@@ -169,6 +176,7 @@ void zd_GameFlow::loadingUpdate() {
                 }
                 kits.push_back(oldCharacter);
             }
+
             // The multiplayer AI manager's +0x98 list remains outside this
             // single-player host (T88).
             {
@@ -309,6 +317,7 @@ void zd_GameFlow::startEnter() {
         zd_OBJ* spawn = lm ? lm->spawn(0) : nullptr;
         core::Mat4 m = core::Mat4::identity();
         if (spawn) spawn->zd_MatrixGetM44(&m);
+
         // (rank 0: no offset)
         pm->playerPlace(0, m);
     }
@@ -344,6 +353,7 @@ void zd_GameFlow::playUpdate(f32 dt) {
     // application, whose group 0 has the gate false before it, so neither is reached.)
     if (zd_Hud* hud = zd_GameHud()) hud->update(dt);
     mainMenu_.overlayUpdate(dt);
+
     // Game player 0's controller (the players list's +0x10C8, its +0x34) given the mouse as the
     // touch (0x10199460): the pointer's position (io::Interface vt+0xB8), the left button just
     // pressed (vt+0xB0(1): 0), else just released (vt+0xB4(1): 1), else 8
@@ -384,6 +394,7 @@ void zd_GameFlow::pauseEnter() {
         sounds.playItem(5, false, nullptr, 0, false, i64(0xFFFFFFFFu));
         if (!soundListPlaying(sounds.tracked())) sounds.playItem(10, true, nullptr, 0, false, i64(0xFFFFFFFFu));
     }
+
     // 0x101A0290: the pause flag (+0x84 bit 4: DialogManager's update stops, 0x102992D0), the
     // display texts' dirty flag (+0x1F), +0x11E cleared (+0x8C, +0xF5: not mirrored), the world paused
     flagsSet(kFlagPaused, true);

@@ -62,9 +62,11 @@ inline void armSolve(core::Mat4& B, core::Mat4& C, core::Mat4& D, const core::Ma
     const core::Vec3 n{nx * k, ny * k, nz * k};
     const core::Mat4 back = axisRotation(n, -shoulder);  // 0x102FF480
     const f32* R = back.m;
+
     // v turned by it (its row times the matrix)
     const core::Vec3 turned{(R[4] * v.y + R[0] * v.x) + R[8] * v.z, (R[5] * v.y + R[1] * v.x) + R[9] * v.z,
                             (R[6] * v.y + R[2] * v.x) + R[10] * v.z};
+
     // The upper arm swung to the target's side about B (0x102FF610), the three joints with it
     const core::Mat4 swing = rotationAbout({bx, by, bz}, n, signedAngle(u, turned, n));
     B = mulRows(B, swing);

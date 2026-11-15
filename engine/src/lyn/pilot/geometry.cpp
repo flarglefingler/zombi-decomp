@@ -36,6 +36,7 @@ bool rayTriangle(const Vec4& origin, const Vec4& dir, const Vec4& v0, const Vec4
     const f32 t = (dot(n, v0) - dot(n, origin)) / dn;
     *tOut = t;
     if (0.0f > t) return false;
+
     // the dominant axis of the normal; the two others project the triangle
     const f32 ax = std::fabs(n.x), ay = std::fabs(n.y), az = std::fabs(n.z);
     int i1, i2;

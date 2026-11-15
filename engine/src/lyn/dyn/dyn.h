@@ -59,14 +59,18 @@ constexpr u32 NoMove = 0x40000000;    // the centre moved less than 1 mm (the re
 class ObjectLayer {
 public:
     virtual ~ObjectLayer() = default;
+
     // 0x7BEC80's start: the owner has a hierarchy with a father (obj+0xC, its +8)
     virtual bool hasFather() const = 0;
+
     // 0x7B8F60: the COB's object is the owner's father, whose COB the first pass leaves alone
     virtual bool isFather(const cob::Instance& cob) const = 0;
+
     // 0x7BE260, a ground report taken: a COB whose modifier has flag 0x20000 becomes the owner's
     // father (zd_OBJ_CreateHierarchy 0x62ED80 when it has no hierarchy, else 0x62F1D0 with the COB's
     // object); any other COB drops the father (0x62F1D0(0))
     virtual void groundOn(const cob::Instance& cob, bool parents) = 0;
+
     // 0x7B8F60 -> 0x602FE0: the COB's object is in range of the sectors the world has raised (or has
     // none of its own, or ignores them: control flag 0x40000)
     virtual bool inRange(const cob::Instance& cob) const = 0;
@@ -77,6 +81,7 @@ public:
     // The constructor's defaults (0x74D300): mass 1, gravity (0, 0, −9.81), WallCos 0.5,
     // MaxStep 0, RecCount 5, TimeToStop 1, everything else 0.
     Dyn();
+
     // A .dyn (DYN v4, loader 0x7B8770) over those defaults. Throws core::LoadError.
     static Dyn load(const res::Resource& resource);
 
@@ -124,6 +129,7 @@ public:
                 break;
         }
     }
+
     // The objects it doesn't collide with (the modifier's list, +0x2AC / count +0x2B0; DYN_UnColAdd
     // / Remove): added at the end (0x74D940), removed by moving the last one into its place
     // (0x74E4B0), tested by the broadphase's pairs (0x74F610 in 0x7B8F60). Here the objects' keys:
@@ -145,6 +151,7 @@ public:
         i32 soundMaterial = -1;     // field 202: the layer-1 sound material id (m_soundId)
         u32 zdm = 0;                // +0xD4 field 207
         const void* cob = nullptr;  // +0x00 field 206: the cob::Instance
+
         // Also mirrored:
         f32 distance = 0;           // +0xC4: how far the centre moved to the contact (minus the 1 mm skin)
         u32 element = 0, triangle = 0;  // +0xCC, +0xC8
@@ -154,8 +161,10 @@ public:
         bool taken = false;         // +0xE0
         i32 link = -1;              // +0xE4: the previous kept report
     };
+
     // The n-th kept report whose flags match typeMask, counting back from the newest; null if none.
     const Report* report(u32 n, u32 typeMask) const;
+
     // Every kept report of the last apply, oldest first (for tools).
     std::vector<const Report*> keptReports() const;
 
@@ -164,13 +173,16 @@ public:
     // `world` may be null (no collision objects). The sweep starts from the old transform, which
     // apply leaves as it found it.
     void apply(f32 dt, core::Mat4& owner, const cob::World* world, ObjectLayer* objects = nullptr);
+
     // The end of the frame (the world's 0x610BE0, after every object's update): the old transform
     // becomes the owner's current one. Call it once per frame after apply and after anything else
     // that moved or turned the owner (the player's body turns after its DYN applies).
     void frameEnd(const core::Mat4& owner);
+
     // The owner was placed rather than moved (OBJ_PosSetCut): the next apply sweeps from where it
     // is then, not from where the last apply left it.
     void cut() { hasOld_ = false; }
+
     // The owner's old transform's position (0x633B20 +0x80, OBJ_OldPosGet); false before the first
     // frame's end or after a cut.
     bool oldPosition(core::Vec3& out) const {
@@ -178,11 +190,13 @@ public:
         out = old_.t;
         return true;
     }
+
     // How many collision passes (Collide calls after the pre-pass) the last apply ran.
     u32 lastIterations() const { return lastIterations_; }
 
 private:
     struct Owner;
+
     // The pieces of BasicApply, named as in JD4.
     const Report* collide(Owner& o, bool prePass, u32 iteration, bool& stop, u32& colFlags);
     void collideCandidates(Owner& o, bool prePass, u32 iteration, u32& colFlags);

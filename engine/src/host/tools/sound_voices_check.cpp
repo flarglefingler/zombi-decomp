@@ -62,6 +62,7 @@ std::pair<std::string, u32> pickPlain(const big::Library& lib, snd::System& syst
         const auto set = system.set(key);
         if (!set || set->playingLimitation != 0 || set->category != 0 || set->playMode > 1 || (set->flags & 0x2000))
             continue;
+
         // (a set that plays out its one file at once)
         if (atMostSeconds < 1.0e8f && (set->fileCount != 1 || set->fileDescs.empty() || set->fileDescs[0].loop() ||
                                        set->fileDescs[0].delay != 0.0f || set->fileDescs[0].deltaDelay != 0.0f))
@@ -145,6 +146,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
             const snd::Millibel before = levelOf(system, a);
             const snd::Millibel vol = system.committedVolume(a);
             const snd::System::InstanceId b = system.play(key, u32(snd::SlibType::Set));  // steals a
+
             // 0x5C8500: the step is a 2^n-th of the way to -10000 (n = SND_UrgentFadeOutFrames, 2); the register takes it, then twice
             // it, then four times it (0x5C8A20), and the set goes when the register is below -10000: the fourth update
             const int step = std::min(std::max((-10000 - int(vol)) / 4, -10000), -1);
@@ -165,6 +167,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
             c.expect(steps, "its level takes one, two and four times the step: " + std::to_string(before) + " mB, " +
                                 std::to_string(levels[0]) + ", " + std::to_string(levels[1]) + ", " +
                                 std::to_string(levels[2]) + " (step " + std::to_string(step) + ")");
+
             // another steal while the first fades: the fading set no longer counts, so the new one steals the live one
             system.stop(b);
             for (int i = 0; i < 3; i++) frame(system);
@@ -193,6 +196,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
                                               " get a voice: the budget is " + std::to_string(limit) + " channels");
             c.expect(refused == int(120 - limit),
                      "the others are refused, none steals (a set's voice carries priority 0)");
+
             // one set let go frees its channel: stopped, and its voice played out the ramp
             system.stop(ids.front());
             for (int i = 0; i < 3; i++) frame(system);
@@ -246,6 +250,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
             const auto id = system.play(key, u32(snd::SlibType::Set));
             frame(system);
             frame(system);
+
             // a level of -7500 mB, under the threshold, over silence
             system.setVolume(id, -7500 - levelOf(system, id));
             auto gain = [&] {
@@ -365,6 +370,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
             system.stop(id);
             for (int i = 0; i < 6; i++) frame(system);
         }
+
         // [I] a voice that has played out and that SLib has not let go yet (its instance ends at the next update) reads the
         // wave's length, not 0: a sound track whose cue outlasts its sound (the swamp's Sondra cinematic: 3.84 s of sound, a
         // 3.85 s cue) must not be put back to its start by the frame between the end and the update

@@ -30,6 +30,7 @@ struct s_objective {
     bool active = false;           // +0x38 m_active
     bool validated = false;        // +0x39 m_validated
     u32 miniMapObjective = 0;      // +0x3C m_MiniMapObjective: the map's marker object (the data's)
+
     // +0x3C at run time: the marker's object's reference, which its rabbids::MiniMap_Objective's start
     // writes (0x101F01E0)
     zd_OBJRef* marker = nullptr;

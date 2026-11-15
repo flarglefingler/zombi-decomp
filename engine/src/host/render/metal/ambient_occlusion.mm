@@ -34,6 +34,7 @@ std::array<std::array<f32, 2>, 32> samplePattern() {
         state ^= state << 5;
         return f32(state & 0xFFFFFFu) * (2.0f / 16777216.0f) - 1.0f;
     };
+
     // 0x51B3BD..0x51B3C7 has a radius check, but its two comparisons amount to accepting
     // every finite point; it does not restrict these candidates to a disk.
     for (int i = 0; i < 160; i++) points.push_back({random(), random()});
@@ -56,6 +57,7 @@ std::array<std::array<f32, 2>, 32> samplePattern() {
     mean[0] /= 32.0f, mean[1] /= 32.0f;
     std::array<std::array<f32, 2>, 32> out{};
     for (int i = 0; i < 32; i++) out[i] = {points[i][0] - mean[0], points[i][1] - mean[1]};
+
     // 0x51B320 calls qsort once on Y, then on X in each 16-point half. 0x51A6B0 draws the
     // 16-tap technique once with each half.
     std::sort(out.begin(), out.end(), [](const auto& a, const auto& b) { return a[1] < b[1]; });
@@ -69,6 +71,7 @@ std::array<std::array<f32, 2>, 32> samplePattern() {
 void Renderer::Impl::encodeAmbientOcclusion(id<MTLCommandBuffer> cb, const Camera& cam, const FrameUniforms& fu, u32 w,
                                             u32 h) {
     if (!aoPositionPass || !aoComputePass || !aoComputeAddPass || !aoBlurPass) return;
+
     // 0x51A6B0 rounds each quarter-size dimension up to a multiple of 16. The final
     // AOResult target has the full view dimensions.
     const u32 qw = std::max(16u, (u32(std::lround(f32(w) * 0.25f)) + 15u) & ~15u);
@@ -91,6 +94,7 @@ void Renderer::Impl::encodeAmbientOcclusion(id<MTLCommandBuffer> cb, const Camer
     const core::Mat4 view = cam.view();
     for (int row = 0; row < 3; row++)
         for (int col = 0; col < 3; col++) ao.viewRows[row][col] = view.at(row, col) * (row == 2 ? -1.0f : 1.0f);
+
     // Constants from the PC exe's AO constant block at 0xC6F080..0xC6F0B0.
     ao.offsetFactor[0] = 0.36f;
     ao.offsetFactor[1] = 0.36f * f32(w) / f32(h);

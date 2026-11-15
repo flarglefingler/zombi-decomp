@@ -92,9 +92,11 @@ bool APPWorkbench::ready() {
     if (!actor || !actor->inventory()) return false;               // (its +0xDB0)
     zd_Hud* hud = zd_GameHud();                                     // 0x100241F0
     if (!hud) return false;
+
     // (0x102DB5C0's first active player's actor, read into a local nothing uses)
     hudDrc_ = hud->drcPart();  // (+0xD8)
     if (!hudDrc_) return false;
+
     // The popup's five elements, made once (0x101252B0 and vt+0x14)
     auto made = [](std::unique_ptr<zd_HudElement>& e, const char* name) {
         if (e) return;
@@ -110,9 +112,11 @@ bool APPWorkbench::ready() {
     DRCManager* drc = DRCManager::instance();
     inventory_ = drc ? drc->inventory() : nullptr;  // 0x102AABF0(0xC)
     for (Button& b : buttons_) b.element->elementCreate();  // vt+0x14
+
     // (Its object's sound kits, 0x10039B30, and an untracked list, 0x10039B10: [I] nothing plays
     // them, not kept)
     current_ = 0;
+
     // Each listed weapon (m_weaponObjectList's object's Weapon_Entity, 0x100D9140): seen by the game
     // player (0x1019A210) or held (0x101F7B80), made anew (0x10053FF0) and listed (+0x118); every
     // one listed in +0x128 too. ([I] The DLL reads a missing Weapon_Entity's fields: none here, skipped)
@@ -180,6 +184,7 @@ void APPWorkbench::activeSet(bool on) {
             }
         closeAsked_ = true;
         if (health) health->visibleSet(true);
+
         // FIRe's player 1, the manager's +0x630 (player 2's dps_call), shown (vt+0x74)
         if (fire && drc) fire->movieElementSetVisible(kPlayer, drc->callElement(), true);
         if (carouselZone_ != ~0u) {
@@ -201,6 +206,7 @@ void APPWorkbench::activeSet(bool on) {
     carousel_ = 0;
     asked_ = 0;
     weapons_.clear();
+
     // Each listed weapon seen or held: made anew (0x10053FF0) and listed with its perks' states: 3
     // the game player's bit (and the weapon's on, 0x10054460(perk, 1)), else 1 it can have it
     // (0x100545C0; the weapon's off) or 2; perks 0, 1, 3, 2 in that order
@@ -266,6 +272,7 @@ void APPWorkbench::zd_Update(f32 dt) {
         textEl_->visibleSet(true);
         yesEl_->visibleSet(true);
         noEl_->visibleSet(true);
+
         // The choice's button at frame 2, the other at 1
         yesEl_->framePlaySet(popupChoice_ == 0 ? 2 : 1, false);
         noEl_->framePlaySet(popupChoice_ == 0 ? 1 : 2, false);

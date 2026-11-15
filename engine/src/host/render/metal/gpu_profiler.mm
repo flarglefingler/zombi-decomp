@@ -129,6 +129,7 @@ void GpuProfiler::report() {
     std::sort(rows.begin(), rows.end(), [](auto& a, auto& b) { return a.second > b.second; });
     f64 busy = 0;
     for (auto& row : rows) busy += row.second;
+
     // busy: the passes' charged time, what a frame costs when frames run back to back; the
     // command buffer time also counts the overlap with the frames before and after.
     LOG_INFO("profile over %u frames: GPU busy %.2f ms per frame (command buffer %.2f ms), CPU encode %.2f ms", frames_,

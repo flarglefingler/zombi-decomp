@@ -62,6 +62,7 @@ void AppInventory::iconsUpdate() {
     } else {
         const i32 type = slots_[size_t(selection_)].type;  // +0x144 + 0x1C × +0x878
         const bool held = type != -1;
+
         // The bat (6), the pistol (1) and the torches (0x1F6, 0x1F7): never dropped nor put in (R's
         // refusal, 0x101FA990)
         const bool fixed = type == 6 || type == 1 || type == 0x1F6 || type == 0x1F7;
@@ -95,6 +96,7 @@ void AppInventory::iconsUpdate() {
             }
         }
         iconSet(0, first);
+
         // (The keyboard input's key slot of action 0xB and its name, 0x10001460 / 0x10001780: read,
         // not used)
         const PlayerManager* pm = PlayerManager::instance();
@@ -104,6 +106,7 @@ void AppInventory::iconsUpdate() {
         title.txdRank = 0xE2;
         title.subRank = 0;
         quickslotsShow(weapon || heals ? "1" : "0", title.text(), true);  // (0x101CECC0(0xE2))
+
         // R, the drop (5), for a held slot that isn't fixed nor the equipped one (+0x8EC)
         iconSet(2, held && !fixed && equipped_ != selection_ ? 5 : 0);
         if (!looting_) {

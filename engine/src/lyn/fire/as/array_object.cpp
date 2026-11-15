@@ -29,6 +29,7 @@ bool ArrayObject::setLocal(Runtime& rt, const std::string& name, const Value& va
         const Property* old = properties().find("length");
         if (old && old->value.isNumber()) {
             const i32 oldLength = as::toInt32(old->value.number());
+
             // deleted as `delete` does: a DontDelete element stays (Ruffle's set_length, MIT)
             for (i32 i = std::max(newLength, 0); i < oldLength; i++) {
                 const Property* e = properties().find(std::to_string(i));

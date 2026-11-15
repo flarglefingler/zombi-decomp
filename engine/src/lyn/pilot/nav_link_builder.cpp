@@ -20,6 +20,7 @@ bool NavMeshManager::linkAdd(const NavLinkDesc& desc, bool allowNear) {
         // 0x433B90 → 0x44CA90: a segment link's sub-links (edge_link_builder.cpp), each registered
         // as 0x40EA00 does (0x40EB20: its id is the hash it carries over the meshes' indices)
         std::vector<std::unique_ptr<NavLink>> made;
+
         // (ZD_NAV_NO_SEGMENT_LINKS, a diagnostic: the segment links left out, to compare a path or a
         // sound with and without them)
         if (std::getenv("ZD_NAV_NO_SEGMENT_LINKS")) return false;
@@ -48,6 +49,7 @@ bool NavMeshManager::linkAdd(const NavLinkDesc& desc, bool allowNear) {
     link->state = desc.state;
     link->layer = desc.layer;
     link->flags = u8(2 | (desc.oneWay ? 1 : 0));
+
     // 0x40EB20: the Pilot id: the two meshes' indices over the hash of the link's key (0x406370..
     // 0x406530: nav_link_id.cpp)
     NavLinkKey key;

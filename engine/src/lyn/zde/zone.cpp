@@ -12,6 +12,7 @@ Zone parse(const res::Resource& resource) {
     resource.expectTag("ZDE");
     const u32 v = resource.version();
     res::Reader r(resource.data());
+
     // The modifier header (0x6ECBB0): magic, version (3: two more bytes), flags, type, ID, the
     // prefab reference
     if (r.readU32() != 0xC0DEC0DEu) throw core::LoadError(".zde: no modifier header");

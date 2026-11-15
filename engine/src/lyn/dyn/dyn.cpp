@@ -132,6 +132,7 @@ Dyn::Dyn() = default;
 
 Dyn Dyn::load(const res::Resource& resource) {
     res::Reader r(resource.data());
+
     // The modifier header (0x6ECC80): magic, version (3: two more bytes), flags, type, id, prefab key
     if (r.readU32() != 0xC0DEC0DEu) throw core::LoadError(".dyn: no modifier header");
     const u16 mdfVersion = r.readU16();
@@ -231,6 +232,7 @@ void Dyn::apply(f32 dt, core::Mat4& ownerMatrix, const cob::World* world, Object
 
     groundLatch_ = false;                        // +0x310
     const bool hasFather = o.hasFather;
+
     // The report state before the pre-pass, which the resting shortcut puts back
     const u32 savedCount = reportCount_, savedFlags = reportFlags_, savedFirst = passFirst_, savedKept = keptCount_;
     const i32 savedFirstKept = firstKept_, savedLastKept = lastKept_;
@@ -288,6 +290,7 @@ void Dyn::apply(f32 dt, core::Mat4& ownerMatrix, const cob::World* world, Object
                         firstKept_ = savedFirstKept;
                         lastKept_ = savedLastKept;
                         keptCount_ = savedKept;
+
                         // 0x74DC30 drops the reports of dying COBs: none die here
                         lastIterations_ = 0;
                         ownerMatrix = o.cur.toMat4();
@@ -299,6 +302,7 @@ void Dyn::apply(f32 dt, core::Mat4& ownerMatrix, const cob::World* world, Object
             flags_ &= ~flag::Resting;
             flags_ &= ~flag::OnGround;
         }
+
         // A tiny move: every enabled shape moved less than 0.03·dt: back to the old transform, stop
         bool tiny = false;
         if (!(flags_ & flag::SkipRest)) {
@@ -434,6 +438,7 @@ const Dyn::Report* Dyn::collide(Owner& o, bool prePass, u32 iteration, bool& sto
     if (!(r.flags & kWall)) {
         reportFlags_ |= kGround;
         flags_ |= flag::OnGround;
+
         // A COB whose modifier has 0x20000 takes the character as its child (a lift, a secret
         // door); any other COB drops the father (docs/formats/physics.md, 2.4)
         const auto* inst = static_cast<const cob::Instance*>(r.cob);
@@ -518,6 +523,7 @@ void Dyn::collideCob(Owner& o, const cob::Instance& inst, bool prePass, u32& col
         }
         return;
     }
+
     // The pre-pass: carry the character from the COB's old transform to its current one; collide
     // from there if that moves it more than 1 mm (doors pushing the player)
     const Vec3 d = sub(o.cur.t, inst.oldMatrix.t);

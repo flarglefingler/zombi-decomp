@@ -20,6 +20,7 @@ struct ShapeMesh {
         std::vector<f32> xy;  // triangle list, x y per vertex
     };
     std::vector<Batch> batches;
+
     // A fill's vertices are in integer units of the mesh's scale: toTwips takes them to twips
     // (0xB3DD30: the mesh's +0x34 / 65536, 2^32 / scale). A stroke's are in the units the matrix's
     // output has, quarter pixels, with the matrix applied already: drawn with its translation alone.

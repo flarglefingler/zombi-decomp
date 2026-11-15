@@ -101,6 +101,7 @@ void zd_BehaviourPairedPlayer::place() {
             if ((ai.DYN_ZDMFlagsGet(dyn, i) & 2) != 0) continue;
             core::Vec3 l;
             ai.DYN_ZDMLocalPosGet(dyn, i, &l);
+
             // The shape's centre before (the old matrix) and after (the new one)
             const core::Vec3 w0{(M[4] * l.y + M[0] * l.x) + M[8] * l.z, (M[5] * l.y + M[1] * l.x) + M[9] * l.z,
                                 (M[6] * l.y + M[2] * l.x) + M[10] * l.z};
@@ -109,6 +110,7 @@ void zd_BehaviourPairedPlayer::place() {
                                 (N[6] * l.y + N[2] * l.x) + N[10] * l.z};
             core::Vec3 d{(pos.x + w1.x) - a.x, (pos.y + w1.y) - a.y, (pos.z + w1.z) - a.z};
             if (!(1e-07f < std::fabs(d.x)) && !(1e-07f < std::fabs(d.y)) && !(1e-07f < std::fabs(d.z))) continue;
+
             // 0x10011710: normalised in place, its length returned
             const f32 len = std::sqrt((d.x * d.x + d.y * d.y) + d.z * d.z);
             if (0.0f < len) {
@@ -167,6 +169,7 @@ void zd_BehaviourPairedPlayer::exit(bool) {
     Puppet* p = owner_->puppet();
     const bool raise = 0.0f < owner_->health() && !(pa && pa->inCrouchArea()) && !(p && p->zd_InDeepWater());
     auto* partner = dynamic_cast<Actor*>(zd_EntityOfRef(partner_));  // 0x10090330
+
     // (the puppet's update delegates cleared above) The first set: the camera back to the first
     // person (vt+0x12C -> +0xBC4, 0x101935F0(0))
     if (cameraBack && pa && pa->camera()) pa->camera()->firstPersonRequest(false);

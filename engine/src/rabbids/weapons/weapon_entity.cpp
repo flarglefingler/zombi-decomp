@@ -151,6 +151,7 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     aimRotationCoef_ = t.f("m_AimRotationCoef");
     aimMoveCoef_ = t.f("m_AimMoveCoef");
     footkickSpeedCurve_ = curveGet(t.key("m_Footkick_AnimSpeedRatioCurve"));
+
     // The handling's: the arms' IK coefficients, the aim's zoom curves, the recoil's curves and its
     // factors by handling level (rabbids::WeaponHandling_Upgrade)
     ikRotationCoefDefault_ = t.f("m_IKRotationCoef_Default");
@@ -235,6 +236,7 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
         kShooting, kShot, [this](f32 dt) { shootingEnter(dt); }, [this](f32) { shootingExit(); },
         [this](f32 dt) { shootingUpdate(dt); });
     machine_.stateAdd(kReloading, kShot);  // (0x100507C0 / 0x10050790: the reload, [I] not mirrored)
+
     // The transitions (from, to, event), no guards
     const i32 transitions[][3] = {
         {kShot, kDisarming, 8},      {kShot, kCharging, 0xB},     {kShot, kShooting, 0xC},
@@ -271,6 +273,7 @@ void Weapon_Entity::zd_Init() {
     shotDone_ = false;  // (+0x660 / +0x664, +0x690: the upgrades')
     clip_ = clipCapacity_;  // +0x4B4 = +0x4B0 = m_Projectile_ClipCapacity
     if (ai.OBJ_IsDuplicated(object) != 0) machine_.start();  // 0x100143D0
+
     // The handling category of its type: the game manager's (the AI manager's +0x44) 0x10059710
     const GameManager* gm = GameManager::instance();
     handlingCategory_ = gm ? gm->weaponCategory(weaponType_) : -1;
@@ -289,6 +292,7 @@ void Weapon_Entity::zd_Init() {
             if (Weapon_Puppet* p = dynamic_cast<Weapon_Puppet*>(puppet_)) p->kindSet(1);  // +0x288
         }
     }
+
     // (+0x692 = 1) The attack's copies (0x1004D570); the runtime values from the data: the capacity
     // (+0x4B0), the idle opening angle (+0x5D0), the penetration (+0x6B8), the move's angle (+0x5D4),
     // the crosshair's frames (+0x600 m_Crosshair_FrameScaleMax, +0x5FC _Min), the shot's stimuli
@@ -303,6 +307,7 @@ void Weapon_Entity::zd_Init() {
     stimuliAtShootNow_ = stimuliAtShoot_;
     perksPass();
     clip_ = clipCapacity_;
+
     // With a game player (0x102DB660(…, 1): the first live player's), each perk it can have
     // (0x100545C0) of a weapon type 1..0x16 as the player's bit says (0x1019A240 → 0x100543C0).
     // (Then the workbench's listed instance of its type (0x102AAB80(0x1A), 0x1021E680), its attack's
@@ -312,6 +317,7 @@ void Weapon_Entity::zd_Init() {
         for (u32 perk = 0; perk < WeaponPerkForUpdagrade::kPerks; perk++)
             if (perkCanHave(perk) && weaponType_ != 0 && u32(weaponType_) < 0x17)
                 perkBitSet(perk, gp->perkIs(weaponType_, perk));
+
     // The automatic re-fire (+0x4B8, +0x4B9 = 0) of weapon types 2, 0x11, 0x12
     autoRefire_ = weaponType_ == 2 || weaponType_ == 0x11 || weaponType_ == 0x12;
     autoRefireArmed_ = false;
@@ -375,6 +381,7 @@ f32 Weapon_Entity::footkickSpeed(f32 ratio, f32 strain) const {
 void Weapon_Entity::zd_Update1(f32 dt) {
     // 0x100502C0
     entityUpdate(dt);  // 0x1025B790
+
     // 0x100502C0: begin the held Molotov loop after its ignition item finishes.
     if (weaponType_ == 0x52 && heldFireArmed_ && !heldFirePlaying_ && !soundListPlaying(heldFireTail_)) {
         Entity::playSound(10, heldFireSound_, -1, -1, 0);
@@ -387,6 +394,7 @@ void Weapon_Entity::zd_Update1(f32 dt) {
         else
             throwableShown_ = true;
     }
+
     // (+0x604, the entity under the crosshair, released)
     crosshairCheck(dt);
 }
@@ -520,6 +528,7 @@ void Weapon_Entity::shoot(i32 index, core::Vec3 pos, core::Vec3 dir) {
         attack_->damageCoefByDistance ? g_AIFunctionTable->MTH_FloatCurveMaxXGet(attack_->damageCoefByDistance) : 1.0f;
     shotPos_ = pos;
     shotDir_ = dir;
+
     // (+0x5E8, m_Crosshair_Shoot's last x: no reader, not kept.) With an owner, its puppet's
     // kind-0 object kept (+0x4D0)
     if (owner_) holderObjectKeep();
@@ -574,6 +583,7 @@ void Weapon_Entity::pafRecordsFrom(const zd_WeaponHits& hits) {
             r.order = e.order;
             pafRecords_.push_back(r);
         }
+
         // Its entity's body parts, each at its body's position plus its offset (0x1025C0A0), with
         // its material, normal and order (+0x20)
         Entity* entity = h.entity.get();  // 0x1025C190
@@ -587,6 +597,7 @@ void Weapon_Entity::pafRecordsFrom(const zd_WeaponHits& hits) {
             r.position = bodyPartPosition(*entity, part);
             r.distance = distance(r.position);
             r.order = part.count;
+
             // +0x4C: its entity's object's reference (the object's vt+0x14)
             r.objectRef = entity->object ? g_AIFunctionTable->OBJ_ObjRefGet(entity->object) : nullptr;
             pafRecords_.push_back(r);
@@ -604,11 +615,13 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     // (+0x47C), played when it has it (0x10272F90, vt+0x128; with the firing speed perk at its
     // m_Firing_AnimationSpeed), the cartridge's timers (+0x4BC, +0x4C0) reset
     shotDone_ = false;
+
     // The DRC's part: a gun with the sniper's application of type 0x12 (the Remington) starts the
     // view's kick when the sniper is shown (application 7, 0x102AABF0; its +0xD0 bit 4, mode 1)
     if (drcHaveAimApplication_ && weaponType_ == 0x12)
         if (const DRCManager* drc = DRCManager::instance())
             if (APPAim* sniper = dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kSniper))) sniper->recoilStart();
+
     // ([I] _CIfmod's operands: the timer left, by the skip timer)
     shotTimer_ = std::fmod(shotTimer_, attack_->shootAnimTimerBeforeSkip) + dt;
     if (!attackPrimary_.shootIsContinue) {
@@ -620,6 +633,7 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     puppetAction_ = ammunition() == 1 && wp && wp->haveLastShootAnimation() ? 6 : 1;
     if (puppet_ && puppet_->hasAction(puppetAction_, false)) {
         puppet_->playAction(puppetAction_, false, false, 0);
+
         // The firing speed perk (+0x3F8 can be had, and +0x3FC on or +0x3D4 forced): the action's
         // speed m_Firing_AnimationSpeed (+0x1B8, 0x102735D0 on the puppet with +0x47C)
         const P::Entry& fs = perks_.perks[P::kFiringSpeed];
@@ -629,6 +643,7 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     }
     cartridgeEjected_ = false;
     cartridgeStopped_ = false;
+
     // 0x10055620: planted traps use the ground ray, other weapons dispatch the press's pafs.
     if (weaponType_ == 0x12E || weaponType_ == 0x12F)
         trapPlace();
@@ -642,11 +657,13 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     }
     if (autoRefire_) autoRefireArmed_ = true;  // +0x4B8 → +0x4B9
     shotEntities_.clear();  // +0x598
+
     // The crosshair's kick (+0x5F8 = 0, +0x5F9 = 1, 0x10055E5F); (the weapon puppet's
     // vt+0x1A0(0): the muzzle flash below)
     crosshairKickStarted_ = false;
     crosshairKick_ = true;
     if (Weapon_Puppet* wp = dynamic_cast<Weapon_Puppet*>(puppet_)) wp->muzzleFlash(boneHash_, weaponType_);
+
     // The shot's stimuli (+0x694: the init's copy of m_ListStimulus_AtShoot, none for a weapon that
     // can have the silencer, 0x10054F80) at the weapon's object (0x10295490 with each)
     for (const zd_Stimulus& s : stimuliAtShootNow_) stimulusEmit(object->zd_PosGet(), s);
@@ -667,6 +684,7 @@ void Weapon_Entity::shootingUpdate(f32 dt) {
             }
         }
     cartridgeTimer_ = cartridgeTimer_ + dt;
+
     // The hits this update (vt+0x148): into the paf records (0x100508F0); each record whose entity
     // this shot hasn't reached yet gets its paf (vt+0x10C); the first record's counted paf counts
     // the shot (0x10058F90) and the rumble (m_Rumble_Paf); its entity joins the shot's
@@ -683,6 +701,7 @@ void Weapon_Entity::shootingUpdate(f32 dt) {
             if (r.entity) shotEntities_.push_back(r.entity);
         }
     }
+
     // The shot's end: with a skip timer (m_ShootAnimTimer_BeforeSkip ≥ 0) once it passes, else once
     // the weapon puppet's action has played (0x10273350); event 0xD with m_HaveReload_AfterShoot,
     // else 9
@@ -746,6 +765,7 @@ bool Weapon_Entity::pafSend(const zd_WeaponPafRecord& record) {
     } else {
         bulletDir_ = object->zd_SightGet();
     }
+
     // With m_Projectile_Obj ([I] its template read on demand: T37 (11)): the template moved to S
     // (its vt+0x1C), a copy there (OBJ_DuplicatePosSet) given the entity object's sight and banking
     // (vt+0x30), applied, rendered unless close, and launched (its AI's vt+0x80, 0x10045260). (Type

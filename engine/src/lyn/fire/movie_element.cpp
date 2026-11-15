@@ -51,6 +51,7 @@ bool setElementProperty(MovieClip& root, const std::string& path, const std::str
             field->setHtmlText(value);
             return true;
         }
+
         // the script properties hud.common.TextW's alignment sets (stage 3 runs them)
         if (property == "autosize") {
             const TextField::AutoSize a = value == "left" || value == "true" ? TextField::kLeft

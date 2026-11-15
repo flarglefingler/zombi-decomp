@@ -15,6 +15,7 @@ void APPDigicode::selectionUpdate(f32 dt) {
     controller_->menuStick(&stick);
     if (std::sqrt(stick.x * stick.x + stick.y * stick.y + stick.z * stick.z) > 0.8f && repeat_ > 20) {
         i32 next = selection_;
+
         // The DLL first handles diagonals, then applies its cardinal branch too.
         if (stick.x > 0.7f && stick.y > 0.7f && selection_ % 3 != 2)
             next -= 2;

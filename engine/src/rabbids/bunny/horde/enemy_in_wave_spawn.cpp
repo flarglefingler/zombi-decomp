@@ -31,15 +31,18 @@ zd_OBJ* EnemyInWave::pick() {
             return nullptr;
     }
     if (n == 0) return hordePoint_;
+
     // (with m_EnemyInWave_Spawn_DEBUG_DisplayPoint each point's custom bits read and its position
     // asked, for the debug display: none here)
     auto busy = [&](zd_OBJ* o) { return (ai.OBJ_CustomBitsGet(o) & kPointBusy) != 0; };
+
     // The first point without the bit; none: null
     auto firstFree = [&]() -> zd_OBJ* {
         for (u32 i = 0; i < n; i++)
             if (!busy(point(i))) return point(i);
         return nullptr;
     };
+
     // A filter's index drawn by the seeded generator; [I] the DLL turns an index past the count
     // into −1 but keeps one equal to it, and reads either outside the list (known-bugs #111): null
     auto filtered = [&]() -> u32 {
@@ -90,6 +93,7 @@ bool EnemyInWave::spawn(zd_OBJ* model, zd_OBJ* point, f32 radius, i32 count) {
             off = turnAbout(off, f32(i32(turn)) * std::bit_cast<f32>(0x38491040u), banking);  // 0x10301500
             pos = {off.x + pos.x, off.y + pos.y, off.z + pos.z};
         }
+
         // The ground under it: a ray from half a metre above to half a metre below, the hit 5 cm up
         physics::zd_QueryParams* params = phys.zd_QueryParamsNew();  // vt+0xF4
         physics::zd_Ray* ray = phys.zd_RayNew();                     // vt+0xBC

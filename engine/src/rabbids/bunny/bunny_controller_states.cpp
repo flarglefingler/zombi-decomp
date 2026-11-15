@@ -99,6 +99,7 @@ void zd_BunnyController::idleEnter() {
         return;
     }
     commandStay();
+
     // The head looks at the target (C+0x108, the command's look) or the point
     if (Entity* t = zd_EntityOfRef(target_); t && targetable(t))
         command_.look.entity(t);
@@ -178,6 +179,7 @@ void zd_BunnyController::hubUpdate() {
     bool react = !noReact_ && body && !body->category(4) && !body->category(2) && actor_.detectorType() != 2;
     noReact_ = false;
     if (machine_.active(0x15)) return;  // 0x10013AC0
+
     // (the wolf trap, A+0xE45 with +0x154: [I] not mirrored, never caught)
     if (phase_ < actor_.phases().size()) {
         machine_.dispatch(0xB);
@@ -275,6 +277,7 @@ void zd_BunnyController::phaseStart() {
     command_.goToValue(dest, 0.0001f, 0.0f);
     command_.speed.value1(ph.speed);  // 0x1025A590
     command_.sight.direction(d);
+
     // The wait animation: one of the phase's, drawn with the generator; 0x10000 without
     i32 anim = 0x10000;
     if (!ph.waitAnims.empty()) {
@@ -322,6 +325,7 @@ void zd_BunnyController::phaseUpdate() {
                 return;
             }
         }
+
         // Ended (or cut): on to the next phase once it succeeded, or the puppet is on the ground (0x100B5AB0:
         // vt+0x164), or the phase is cut on a hit
         if (!handle_.succeeded() && !(body && body->onGround()) &&
@@ -329,6 +333,7 @@ void zd_BunnyController::phaseUpdate() {
             return;
         phase_ = phase_ + 1;
         if (phases.size() <= phase_ && actor_.phasesLoop()) phase_ = 0;
+
         // (m_Trigger_ScriptedPhaseLoop's test, 0x1001D070 / 0x102FE8D0: the three BunnyActor objects' trigger is empty, so true)
         next = true;
     }
@@ -484,6 +489,7 @@ void zd_BunnyController::engageDecide() {
         f32 dx = p.x - a.x, dy = p.y - a.y;
         const f32 dz = p.z - a.z;
         const f32 d = std::sqrt(dx * dx + dy * dy + dz * dz);
+
         // The facing: the 2D cosine between the actor's sight and the way to the target
         const core::Vec3 s = actor_.object->zd_SightGet();
         const f32 inv = 1.0f / d;
@@ -501,17 +507,21 @@ void zd_BunnyController::engageDecide() {
         bool hitOk = false, canGrab = false;
         if (tgt->type() == 0x15) {
             hitOk = static_cast<Actor*>(tgt)->alive();  // the target's +0x1B4 > 0
+
             // The target's playable actor (its actor, vt+0xAC, then vt+0x12C)
             if (Entity* ta = tgt->zd_ActorGet()) player = dynamic_cast<PlayableActor*>(ta->zd_PlayableGet());
+
             // 0x100B3541: 0x100DCF70(this zombie) gates every attack decision below (the punch, the
             // grab, the crouch-area and ladder grabs). The player is free to be attacked only when
             // it isn't held (+0xE4F), no other zombie holds its grabber or puncher slot
             // (+0xE50, +0xE54), the last grab's invincibility is over (+0xE60) and its first-person
             // puppet takes pafs. Otherwise the zombie waits in reach (the branch after the attacks)
             canGrab = player && player->attackable(actor_.object);
+
             // Then the anxious voice (0x100B38E6): 0x100B2DA0 with this zombie's actor
             if (player) player->zd_EnemyAttackFeedback(actor_);
         }
+
         // The spitter (0x100B38FC, bunny_controller_spit.cpp)
         if (engageSpit(tgt, d, crawling, hitOk)) return;
         if (canGrab) {
@@ -523,6 +533,7 @@ void zd_BunnyController::engageDecide() {
                 machine_.dispatch(6);
                 return;
             }
+
             // The sweep: a 0.2 m sphere from 1 m (0.5 crawling) above the actor's feet to 1 m (0.5 in
             // a crouch area) above the target's, both at the higher one
             core::Vec3 from{a.x, a.y, a.z + (crawling ? 0.5f : 1.0f)};
@@ -538,6 +549,7 @@ void zd_BunnyController::engageDecide() {
             sw->zd_Set(0.2f, &from, &delta);
             q->zd_IgnoreObject(actor_.object);
             if (body) q->zd_IgnoreObject(body->object);
+
             // The target's playable actor (its actor, vt+0xAC, then vt+0x128: the player's itself,
             // none for a zombie's target): the objects of its puppets of kinds 1 and 2 (vt+0x94:
             // the first-person puppet, which answers any kind, with the capsule the default mask
@@ -581,6 +593,7 @@ void zd_BunnyController::engageDecide() {
                 machine_.dispatch(6);
                 return;
             }
+
             // The punch or the grab: behind the target (the way from it to the actor against its
             // forward, 0x1006B4A0, under m_ForbiddenGrabAngle), the first attack, or the roll
             f32 bx = a.x - p.x, by = a.y - p.y;
@@ -605,6 +618,7 @@ void zd_BunnyController::engageDecide() {
                 machine_.dispatch(0x14);
             return;
         }
+
         // Not grabbable (another target, or someone else grabs): wait in place within reach
         if (actor_.prepareGrabDistance() <= d) return;
         if (actor_.isRunning(0)) return;
@@ -655,6 +669,7 @@ void zd_BunnyController::backOffEnter() {
             return;
         }
     }
+
     // A random reposition one time in five
     if (80.0f < g_zd_RandomTable.next() * 100.0f) {
         command_.reset();
@@ -686,6 +701,7 @@ void zd_BunnyController::reactEnter() {
         command_.look.face(point_);
     Entity* alive = target(true);
     const bool visual = (pointStimulus_ & 0x102u) != 0;
+
     // The turn toward the look (the command resolved from the actor, 0x1025A5E0)
     zd_EntityCommand c;
     c.merge(command_);

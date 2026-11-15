@@ -9,10 +9,12 @@ namespace io {
 void zd_PointerInWindow(f32 cursorX, f32 cursorY, i32 windowWidth, i32 windowHeight, f32& x, f32& y) {
     x = y = 0;
     if (windowWidth <= 0 || windowHeight <= 0) return;
+
     // 0x45EE70: DAT_00D30098 = H / 9 << 4, DAT_00D3009C = (W >> 4) * 9, each kept within the window
     const i32 width = std::min((windowHeight / 9) * 16, windowWidth);
     const i32 height = std::min((windowWidth >> 4) * 9, windowHeight);
     if (width <= 0 || height <= 0) return;
+
     // 0x45EB30: (cursor - ((window - rectangle) >> 1)) / rectangle
     x = (cursorX - f32((windowWidth - width) >> 1)) / f32(width);
     y = (cursorY - f32((windowHeight - height) >> 1)) / f32(height);

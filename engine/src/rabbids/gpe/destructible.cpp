@@ -107,6 +107,7 @@ void GPE_Destructible::damageEffect(Entity* attacker) {
     if (!model) return;
     const core::Vec3 pos = object->zd_PosGet();
     zd_OBJ* copy = ai.OBJ_DuplicatePosSet(model, &pos);
+
     // From the first body's box centre (its vt+0x1C: min, max), else the object's position, 2 m down
     core::Vec3 from = object->zd_PosGet();
     if (ai.OBJ_MDFGet(object, 0x44, 0))
@@ -117,6 +118,7 @@ void GPE_Destructible::damageEffect(Entity* attacker) {
         }
     const Hit hit = castDown(object, from, {kUp.x * -2.0f, kUp.y * -2.0f, kUp.z * -2.0f});
     if (hit.object && copy) copy->zd_BankingSightSet(&hit.normal, &kSight);  // vt+0x38(the normal, Y)
+
     // Its rabbids::Effect_Zone (class 0x63D28A22, 0x1013FB00): the record (0x1003B670) with the
     // attacker and its object's reference, at the destructible's position; applied (vt+0x58: offset
     // up, auto-delete, the attacker as owner, weapon type -1, no projectile, 0, 1) and started (vt+0x7C)
@@ -183,6 +185,7 @@ void GPE_Destructible_Gen::zd_Reset() {
     action_ = ai.OBJ_MDFGet(object, 0xF, 0);
     soundKit_ = ai.OBJ_MDFGet(object, 0x16, 0);
     if (zd_MDF* motion = ai.OBJ_MDFGet(object, 0x44, 0)) ai.MDF_ControlApplySet(motion, 1);
+
     // (Its GRP owner's reference, +0x690 (OBJ_GRPOwnerGet), and the material flash +0x6DC, which
     // only a material slot +0x68C at or above 0 makes: the constructor's −1 is never changed, so
     // the flash has no instance and its calls, 0x10010040, 0x100100F0, 0x1000FF40, do nothing)
@@ -198,6 +201,7 @@ void GPE_Destructible_Gen::zd_Init() {
     if (pafTarget_) zd_PafListenerRemove(pafTarget_, this, &onPaf);
     pafTarget_ = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0);
     if (pafTarget_) zd_PafListenerAdd(pafTarget_, this, &onPaf);  // CB_Paf (0x100106E0)
+
     // [I] The triggers' methods are bound here, once the object has its modifiers (T70: the
     // original's are at the object's load), so the reset's force-test state is taken again
     for (std::vector<ai::Trigger>* list : {&firstTriggers_, &destructionTriggers_, &pafTriggers_})
@@ -230,6 +234,7 @@ void GPE_Destructible_Gen::onPaf(ai::Model* m, const zd_Paf& p) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (!(d.threshold_ < p.damage) || !d.accepts(p)) return;
     d.paffed_ = true;
+
     // Its MiniMap_Danger (0x10140F10: class 0x452DC1DA among its AI modifiers) applied, its radius
     // from the explosion's player curve (0x101F0ED0 with the damage effect's Effect_Explosion,
     // 0x101626C0) and alerted (0x101F0EA0)
@@ -275,6 +280,7 @@ void GPE_Destructible_Gen::onPaf(ai::Model* m, const zd_Paf& p) {
         d.hp_ = d.hp_ - p.damage;
         // (without a GRP owner, the material flash's 0x10010040(0): no instance, nothing)
     }
+
     // The sender kept when it's a player's actor (type 0x15); the paf's type, position, direction
     // (normalised) and damage
     Entity* sender = p.sender.get();
@@ -387,6 +393,7 @@ void GPE_Destructible_Gen::forceTests(f32 dt) {
         force = force2_.run() != 0;
     }
     if (force || depleted_) state_ = 2;
+
     // (the material flash's update, 0x100100F0: nothing without its instance)
     if (0.0f <= hitTimer_) {
         hitTimer_ = hitTimer_ - dt;
@@ -464,6 +471,7 @@ i32 GPE_Destructible_Gen::scriptDestroy(const reflx::View& v) {
     // (0x10144090: o_mode, o_dust, o_SfxPosition, i_Dust_orientToPaf, i_duplicate_obj,
     // o_destroy_object, i_transmit_paf). The shipped barrels and tanks give mode 0 alone.
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // The destruction's action (animation_OnDestruction, else 2)
     if (action_) {
         const i32 a = animationPick(destructionAnimations_, 2);
@@ -482,6 +490,7 @@ i32 GPE_Destructible_Gen::scriptDestroy(const reflx::View& v) {
             ai.OBJ_ControlApplySet(dust, 1);
             ai.OBJ_ControlRenderSet(dust, 1);
         }
+
         // o_destroy_object's objects copied, applied and rendered, at the object
         for (zd_OBJ* o : paramObjects(v, "o_destroy_object")) {
             if (!o) continue;

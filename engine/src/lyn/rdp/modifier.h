@@ -19,6 +19,7 @@ namespace rdp {
 class Modifier final : public obj::Modifier {
 public:
     static constexpr u32 kType = 0x28;
+
     // The block of file `fileKey` in world `worldKey`, its header's flags (bit 0: applied at load,
     // 0x63EBC0; 0x10000: a copy of the settings kept, which the reinit restores), registering with
     // `manager`
@@ -28,19 +29,23 @@ public:
 
     // vt+0x3C (0x747380): a world's block joins the frame's sources (+0x4A78) while applied
     void prepare() override;
+
     // vt+0x80 (0x7AA910): params 0x67 and 0x68 the fade-in and fade-out (+8, +0xC), 0x6E..0x71 the
     // precomputed light's group factors (+0xB0..+0xBC), 0x72 the environment intensity (+0xC0).
     // The border, AO, camera, fog, bloom, DOF, vignette, noise and radial-blur floats are also live.
     // [I] The fields the engine's settings don't keep aren't written (deviations.md T165 (4)).
     void zd_Setf(u64 key, f32 value) override;
+
     // vt+0x7C (0x7AB580): the block's integer fields (colours, fog flags and colour, the border
     // and anti-aliasing switches) and its effect switches
     void zd_Seti(u64 key, i64 value) override;
+
     // vt+0x1C (0x7475B0) at the world's reinit: the copy of the settings back (flag 0x10000), then
     // the header's flags again (0x63EBC0: applied from bit 0)
     void zd_Reinit() override;
 
     const k3d::RenderParamsManager::Block& block() const { return block_; }
+
     // +0x2C: the settings as the parameters set them (the file's to begin with)
     const wor::RenderSettings& settings() const { return settings_; }
 

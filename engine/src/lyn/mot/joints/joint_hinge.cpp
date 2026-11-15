@@ -43,6 +43,7 @@ void Hinge::setupRows(JointRowContext& c) {
     const V4 biasLinear = (pA - pB) * k;
     const V4 axisError = cross4(axisB, axisA) * k;
     const M34 ta = transpose({V4{0, 0, 0, 0}, secA, third});
+
     // The block: the anchor's 3D rows and the two across the axis, their λ in the row from 0
     auto common = [&](auto& r) {
         r.body = j.ia;
@@ -67,6 +68,7 @@ void Hinge::setupRows(JointRowContext& c) {
         r.jaA = skewRows(negArmA);
         common(r);
     }
+
     // The angle of B's secondary axis from A's about B's axis, its two limits (the sides swapped
     // with the bodies), the motor
     const V4 angle = angleAbout(axisB, secA, secB);
@@ -82,6 +84,7 @@ void Hinge::setupRows(JointRowContext& c) {
     f32 target = clampedTarget();
     if (swapped) target = -target;
     addMotorRow(c, j, d.motorMode, axisB, V4::splat(target), angle, V4::splat(d.maxVelocity), V4::splat(d.maxForce));
+
     // 0x8782E0(2) on body A in an island: the listeners' event 2, a wake (0x890C60)
     if (bodyA->island)
         if (World* w = bodyA->world()) w->wakeBody(*bodyA);

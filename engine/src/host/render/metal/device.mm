@@ -140,6 +140,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         debug.profile = profiler != nullptr;
     }
     queue = [device newCommandQueue];
+
     // The switches read every frame (DebugSettings), first from the environment
     if (const char* v = std::getenv("ZD_DEBUG_VIEW")) debug.debugView = u32(std::atoi(v));
     if (const char* v = std::getenv("ZD_SECTION_Z")) debug.sectionCut = f32(std::atof(v));
@@ -165,10 +166,12 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         debug.navLayer = u32(std::max(0, std::atoi(v)));
     }
     if (const char* v = std::getenv("ZD_NAVMESH_DEPTH")) debug.navDepthTest = std::atoi(v) != 0;
+
     // Read at the level's load
     srgbAllGammaTextures = std::getenv("ZD_SRGB_COLOR_MAPS") != nullptr;
     firstLayerOnly = std::getenv("ZD_FIRST_LAYER") != nullptr;
     envCapture = std::getenv("ZD_NO_ENV_CAPTURE") == nullptr;
+
     // the retired deviation #1: the Wii U look, off by default
     if (std::getenv("ZD_RESTORE_VIGNETTE")) options.restoreVignette = true;
     if (std::getenv("ZD_PC_NORMALS")) options.normalMaps = false;
@@ -218,6 +221,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     lighting = makePipeline(quad, fn("lighting/deferredLight", "ps_Main_Lighting2D"), {kHdrFormat}, noDepth, nil);
     aoPositionPass = makePipeline(quad, fn("lighting/ambientOcclusion", "ps_Main_ComputePosFromZ"),
                                   {MTLPixelFormatRGBA16Float}, noDepth, nil);
+
     // 0x51A6B0 selects tech_AmbientOcclusion16 (+0x2fe0), not its 32-tap variant.
     aoComputePass = makePipeline(quad, fn("lighting/ambientOcclusion", "ps_Main_AmbientOcclusion16"),
                                  {MTLPixelFormatR8Unorm}, noDepth, nil);
@@ -374,6 +378,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         pvd.layouts[0].stride = sizeof(vfx::ParticleVertex);
         id<MTLFunction> psfxVs = fn("rabbids/SfxMat", "FW_vs_Main_Particle");
         for (u32 b = 0; b < 5; b++) psfxForward[b] = makeSfxPipeline(psfxVs, sfxForwardPs, kHdrFormat, b, pvd);
+
         // The GPU sprite packs (material/GPUSprite.fx tech_Forward): the same four blend states,
         // the sprites pulled from their records (gpu_sprites.mm)
         id<MTLFunction> gpuSpriteVs = fn("material/GPUSprite", "FW_vs_Main");
@@ -386,10 +391,12 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
             makePipeline(fn("postprocess/refraction_3DPass", "vs_Refraction_Particle"),
                          fn("postprocess/refraction_3DPass", "ps_Refraction"), {kLdrFormat}, kDepthFormatMtl(), pvd);
     }
+
     // Blend state 0: opaque, every channel written (the list's begin 0x4C9B60)
     refractionPass =
         makePipeline(fn("postprocess/refraction_3DPass", "vs_Refraction"),
                      fn("postprocess/refraction_3DPass", "ps_Refraction"), {kLdrFormat}, kDepthFormatMtl(), vd);
+
     // The LDR bloom batch buffer (ldr_bloom.mm): the K3D_material_LDRBloom layers added into it, then it is added
     // to the bloom's brightpass result
     ldrBloomDraw =
@@ -400,6 +407,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     shadow = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB"), nil, {}, kShadowFormat, vd);
     shadowMask = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Mask"),
                               fn("lighting/shadowMap", "ps_Main_ShadowMapDB_Mask"), {}, kShadowFormat, vd);
+
     // The sun's cascades' viewport clear and its screen shadow mask (sun.mm)
     sunClearPass = makePipeline(fn("lighting/shadowMap", "zd_vs_ClearDepth"), nil, {}, kShadowFormat, nil);
     sunMaskPass = makePipeline(quad, fn("lighting/shadowFiltering", "ps_Main_SunShadow_FilteringMediumDB"),
@@ -427,6 +435,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
             makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Skinning"), nil, {}, kShadowFormat, svd);
         shadowMaskSkinned = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Mask_Skinning"),
                                          fn("lighting/shadowMap", "ps_Main_ShadowMapDB_Mask"), {}, kShadowFormat, svd);
+
         // The post-process mask's draws (post_process_mask.mm, 0x4F3E90): one blend state per set of channels written, its
         // colour-write mask; the 17th is the +0x17C = 4 layers' own (0x4F3E90's last: DestColor / InvDestColor, B only)
         for (int skinned = 0; skinned < 2; skinned++) {
@@ -460,6 +469,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         id<MTLFunction> skinnedSfx = fn("rabbids/SfxMat", "FW_vs_Main_Skinning");
         for (u32 b = 0; b < 5; b++)
             sfxForwardSkinned[b] = makeSfxPipeline(skinnedSfx, sfxForwardPs, kHdrFormat, b, svd);
+
         // A run-time object's skinned forward BasicRabbids layers (the zombies' eyes, hair and visors)
         id<MTLFunction> skinnedFw = fn("rabbids/basic", "FW_vs_Main_Skinning");
         for (u32 b = 1; b < 5; b++)
@@ -502,6 +512,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
                                   noDepth, nil);
         shaftBlurV = makePipeline(quad, fn("lighting/lightShaft", "ps_Main_ShaftBlur"), {MTLPixelFormatRGB10A2Unorm},
                                   noDepth, nil);
+
         // The composite (0x4C7FA0): core/utils.fx tech_MulConst
         shaftComposite =
             makePipeline(quad, fn("core/utils", "ps_MulConst_Shaft"), {kHdrFormat}, kDepthFormatMtl(), nil);
@@ -553,6 +564,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         gd.frontFaceStencil = st;
         gd.backFaceStencil = st;
         gbufferStencil = [device newDepthStencilStateWithDescriptor:gd];
+
         // A draw record whose mask lacks 0x4000 takes the pass's state 0 (compare ALWAYS, no depth
         // writes: the depth-stencil table of 0x4ABA00, mode 0) with the same stencil
         gd.depthCompareFunction = MTLCompareFunctionAlways;
@@ -666,6 +678,7 @@ void Renderer::Impl::ensureTargets(u32 w, u32 h) {
     bloomRT[0] = makeTarget(kPackedFormat, bloomWidth, bloomHeight);
     bloomRT[1] = makeTarget(kLdrFormat, bloomWidth, bloomHeight);
     bloomRT[2] = makeTarget(kLdrFormat, bloomWidth, bloomHeight);
+
     // 0x4BAC30: "po_TempBloomTex" at half size with format 0, A8R8G8B8 (as RefractionPerturbationTex,
     // 0x51EEB0; PostProcessBuffer's A2R10G10B10 is format 0xF, 0x4B9120)
     lensRT = makeTarget(kLdrFormat, std::max(w / 2, 1u), std::max(h / 2, 1u));

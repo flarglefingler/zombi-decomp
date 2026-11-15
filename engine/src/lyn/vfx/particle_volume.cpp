@@ -27,6 +27,7 @@ ParticleBox itemBox(size_t slotCount, const std::vector<VolumeEmitter>& emitters
     f32 hi[3] = {-kHuge, -kHuge, -kHuge};
     for (const VolumeEmitter& e : emitters) {
         const f32 x0 = e.lo.x, y0 = e.lo.y, z0 = e.lo.z, x1 = e.hi.x, y1 = e.hi.y, z1 = e.hi.z;
+
         // the eight corners (the exe's array: (x0, y0, z0), (x0, y1, z0), (x1, y1, z0), (x1, y0, z0), then the same
         // four at z1)
         const f32 corners[8][3] = {{x0, y0, z0}, {x0, y1, z0}, {x1, y1, z0}, {x1, y0, z0},

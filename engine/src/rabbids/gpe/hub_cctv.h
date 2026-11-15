@@ -22,11 +22,14 @@ public:
 
     // vt+0x10 (0x102516B0): the object's apply rank 0x11
     void zd_Reset() override;
+
     // vt+0x14 (0x10251600): scanned (+0x41) as the current world's record of the object has it
     // (0x101BE770)
     void zd_Init() override;
+
     // vt+0x18 (0x102515E0): listed with the resources manager (0x102C4B70)
     void zd_Start() override;
+
     // vt+0x1C (0x10251620): not scanned yet, or m_alreadyScanned: its object's ScannerPickable analysed
     // (0x1001B0F0, 0x101E0570) or m_alreadyScanned makes it scanned, the manager's area scanned
     // (0x102C5DB0), the world's record written (0x101C0220), m_alreadyScanned cleared

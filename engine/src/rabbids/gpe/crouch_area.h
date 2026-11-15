@@ -34,13 +34,16 @@ public:
     i32 pressMode() const override { return 0; }                          // +0x94
     i32 primaryAction() const override { return 10; }                     // +0x98 (0x1017B820): INTERACTPRIMARY, E
     i32 secondaryAction() const override { return -1; }                   // +0x9C
+
     // +0xC0 (0x10179910): the base's, and not in a crouch area already, and (m_InteractionOnlyInZDE)
     // the actor's position in the zone 0xF
     bool canInteract(zd_Player* player) override;
+
     // +0xC8 (0x10179B50): the base's lock, then the actor in the area (0x100DD6C0)
     void use(zd_Player* player) override;
 
     bool noZombieGrab() const { return noZombieGrab_; }
+
     // +0x140: the crouch volume (the zone with ID 0), which Crouched finds the player's area by
     zd_MDF* crouchZone() const { return zone0_; }
 

@@ -51,6 +51,7 @@ void Run::beginFrame(u32 frame) {
     if (!measuring_ && frame == warmup_ + 1) {
         measuring_ = true;
         renderer_.finishOffscreenFrames();
+
         // The counters wrap Metal's encoder calls, which costs a little on every one: only when asked for
         // (ZD_BENCH_COUNTERS=1; tools/perf_bench.py's "counts" run), so the timing runs are without
         if (std::getenv("ZD_BENCH_COUNTERS")) {
@@ -76,14 +77,17 @@ void Run::endFrame(f64 wallMs) {
     const ProcessStats now = processStats();
     frameCpuMs_.push_back(f32((cpuSeconds(now) - cpuAtFrameStart_) * 1000.0));
     measured_++;
+
     // A line every ZD_BENCH_TICK frames (default 0: none): the run's trend, for soak runs (a leak shows as
     // growth, a build-up of work as the instructions per frame going up)
     static const u32 tick = std::getenv("ZD_BENCH_TICK") ? u32(std::atoi(std::getenv("ZD_BENCH_TICK"))) : 0;
     if (tick && measured_ % tick == 0) {
         const f64 frames = f64(tick);
+
         // (cycles over CPU seconds is the clock the process ran at: a fanless machine under sustained load shows it falling)
         const f64 cpuMs = (cpuSeconds(now) - cpuSeconds(lastTick_)) * 1000.0;
         const render::Renderer::ResourceStats res = renderer_.resourceStats();
+
         // The malloc zones' live bytes and what they have taken from the system (a loop of level loads that is flat
         // in the first and rising in the second is the allocator's fragmentation, not a leak)
         malloc_statistics_t heap{};
@@ -118,6 +122,7 @@ void Run::finish(u32 width, u32 height) {
     const render::Renderer::ResourceStats res = renderer_.resourceStats();
 
     std::printf("ZD_BENCH frames=%u size=%ux%u wall_s=%.3f\n", measured_, width, height, wall);
+
     // What the start-up cost before the first frame: the archives' index, the level's load, the renderer's set-up
     std::printf(
         "ZD_BENCH startup seconds=%.3f cpu_s=%.3f instructions_m=%.0f footprint_mib=%.1f peak_footprint_mib=%.1f\n",
@@ -177,6 +182,7 @@ void Run::finish(u32 width, u32 height) {
                 static_cast<unsigned long long>(res.skinnedMeshCount));
     for (const auto& [name, bytes] : res.targets)
         std::printf("ZD_BENCH target %s mib=%.2f\n", name.c_str(), mib(bytes));
+
     // The threads' CPU time over the run, by name
     std::map<std::string, f64> before, after;
     for (const ThreadCpu& t : threadsStart_) before[t.name] += t.seconds;

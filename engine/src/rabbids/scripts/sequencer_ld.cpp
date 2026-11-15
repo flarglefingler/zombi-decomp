@@ -58,6 +58,7 @@ Sequencer_LD::Sequencer_LD(const reflx::View& values) {
     deactivateObject_ = values.boolField("m_DeactivateObjectWhenComplete").value_or(false);
     save_ = values.boolField("m_Save").value_or(false);
     bypassRead(skip_, values);
+
     // The whole-sequencer bypass has three direct fields, not m_Skip's wrapper.
     for (size_t i = 0, n = values.arraySize("m_SkipActivate"); i < n; i++)
         if (auto key = values.keyElement("m_SkipActivate", i)) skip_.activate.push_back(*key);
@@ -176,6 +177,7 @@ void Sequencer_LD::completeAll(bool save) {
     // 0x10248A70
     for (Sequence& s : sequences_) s.complete = true;
     allComplete_ = true;
+
     // 0x10248A70 writes the record (0x101C0190) only when the sequencer is saved as a whole (+0x43: m_Save without
     // m_Reinit) as well as on change (+0x78: that, or any sequence's m_Save). A sequencer whose own m_Save is off keeps
     // what its saved sequences' executions wrote (execute: `complete` clear and the details' bits), which the restore
@@ -229,6 +231,7 @@ void Sequencer_LD::zd_Update(f32 dt) {
     const i32 count = i32(sequences_.size());
     for (Sequence& s : sequences_) {
         if (s.complete) continue;
+
         // The sequences that must be complete first (an index out of the list doesn't count)
         bool waiting = false;
         for (i32 f : s.finishedSequences)

@@ -26,6 +26,7 @@ void zd_BehaviourHitReactionRagdoll::enter(bool resumed) {
     enemy->categorySet(2);              // vt+0x120
     enemy->ragdollUsedSet(true);        // +0x284 = 1
     enemy->ragdollCommand(0x35, 0.0f);  // 0x10276080
+
     // The paf's first record's body (its kind's MOTION component, its part's body) pushed through
     // its centre (vt+0x30, a shot's, woken) by the paf's impulse along its direction, whose z
     // between −0.9 and 0 is taken as 0

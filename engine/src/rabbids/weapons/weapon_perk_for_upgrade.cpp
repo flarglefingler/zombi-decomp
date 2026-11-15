@@ -23,6 +23,7 @@ WeaponPerkForUpdagrade WeaponPerkForUpdagrade::read(const reflx::View& values) {
         e.canHave = t.u(("m_" + n + "_CanHave").c_str());
         e.onWeapon = t.b(("m_PerkUpgrade_" + n + "_IsOnWeapon").c_str());
         if (i == kSilencer) continue;  // (no m_Silencer_NameFake)
+
         // rabbids::FakeName (0x1005A630)
         const reflx::View fake = values.structField("m_" + n + "_NameFake");
         e.fake.isActivate = Tuning(fake, "rabbids::FakeName").b("m_IsActivate");
@@ -42,6 +43,7 @@ bool WeaponPerkForUpdagrade::counts(u32 perk) const {
         return perks[kScope].canHave != 0 && perks[kSilencer].canHave != 0;
     }
     if (perk > kSilencer) return false;
+
     // The jump table's cases: 0 and 1 end without the perk; 2 falls into 3 and 3 into 4
     for (u32 p = perk; p <= kSilencer; p++) {
         const Entry& e = perks[p];

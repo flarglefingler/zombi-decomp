@@ -65,6 +65,7 @@ void Door::closedUpdate(f32 dt) {
     } else {
         damageExtra_ = needed;
     }
+
     // The streaming and special gates ([I] they refuse)
     const bool gated = streaming_ || special_;
     if (!gated && breaking1_ + damageExtra_ + breaking2_ < damage_ && doorType_ != 1) {
@@ -119,6 +120,7 @@ void Door::openingEnter() {
     previousState_ = state_;
     state_ = kOpening;
     if (motion81_) g_AIFunctionTable->MDF_ControlApplySet(motion81_, 0);
+
     // The prompt: CLOSE and any view direction, or (after a use: 0x100, set after this enter) OPEN
     if (!(flags_ & kFlagUsed)) {
         promptOpenSide();
@@ -136,6 +138,7 @@ void Door::openingEnter() {
     }
     if (!lockActiveOfType(4)) locksOff();  // 0x10155F40
     if (ScannerPickable* s = instanceOf<ScannerPickable>(object)) s->retiredSet(true);  // 0x1001B0F0: +0xC3
+
     // With the AI manager's game manager, the door's marker out (0x102893A0(object, none))
     if (GameManager* gm = GameManager::instance()) gm->markerRemove(object, nullptr);
     if (openingType_ == 0 && zone_) {
@@ -182,6 +185,7 @@ void Door::openingUpdate(f32 dt) {
         core::Vec3 y = object->zd_SightGet();  // vt+0x2C
         const f32 angle = rotationAngle_;
         f32 step = 0;  // the turn this frame (rad), before the direction
+
         // The speed: the curve at the fraction turned (type 0) or the angle over the time (type 1);
         // the smash motion's own (0x80) with its fields
         const bool smashing = (flags_ & kFlagSmash) != 0;
@@ -231,6 +235,7 @@ void Door::openingUpdate(f32 dt) {
         return;
     }
     if (openingType_ != 1) return;
+
     // A translation: along m_TranslateDirection, at the curve's speed by the fraction moved
     const core::Vec3 d = translateDirection();
     core::Vec3 init;
@@ -288,6 +293,7 @@ void Door::closingUpdate(f32 dt) {
         } else if (rotationType_ == 1) {
             step = rotationAngle_ / rotationTime_ * kDegToRad * dt;
         }
+
         // Back toward the initial sight: the sign of the angle from it
         f32 sign = -1.0f;
         if (0.0f < vecAngle(initSight_, y, axis_)) sign = 1.0f;
@@ -307,6 +313,7 @@ void Door::closingUpdate(f32 dt) {
         return;
     }
     if (openingType_ != 1) return;
+
     // A translation back, the fast close ×4 too
     const core::Vec3 d = translateDirection();
     core::Vec3 init;

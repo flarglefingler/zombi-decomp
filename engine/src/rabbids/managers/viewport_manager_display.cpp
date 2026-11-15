@@ -38,6 +38,7 @@ void ViewportManager::displayModeSet(zd_View& v, u32 mode) {
             else
                 g_AIFunctionTable->CAM_ViewFlagsSet(v.index, 0, 0x880);
         }
+
         // The mode's displays: 0 and 1 every display (−1, both words); 2 | 0x20; 3 | 0x10; 4 as they
         // are; 5 | 0x10 with the game flags' bit 6 (+0x10CC's +0x84), else | 0x100000 ([I] the game
         // flags are 0: docs/deviations.md T18); 6 the second word 0x200000; 7 | 0x40
@@ -67,6 +68,7 @@ void ViewportManager::displayModeSet(zd_View& v, u32 mode) {
         }
     }
     displays |= (1u << (u32(v.index) & 0x1F)) & 0xF;
+
     // With the game manager (the AI manager's +0x44): 0x10000 unless its 0x10288CB0 allows, 0x20000
     // unless its 0x10288C60 does
     if (const GameManager* gm = GameManager::instance()) {

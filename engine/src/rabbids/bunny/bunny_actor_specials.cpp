@@ -66,6 +66,7 @@ void BunnyActor::armouredTake(const zd_ZombiTunning& t) {
     // 1; no spawner has m_Tank, so it's 0 ([I] the draw isn't mirrored: unreachable)
     weakPoint_ = t.tank ? t.weakPoint : 0;
     if (!t.armored) return;
+
     // m_Armored (+0x4F8): the helmet's bit (1) with m_Armored_WithHelmet, then the spine, forearms
     // and legs (0xE); the stats; walking (speed category 1, no rage)
     armour_ = t.armoredWithHelmet ? 1u : 0u;
@@ -90,6 +91,7 @@ void BunnyActor::armouredTake(const zd_ZombiTunning& t) {
     rage_ = 0.0f;                              // +0xE40
     burnDuration_ = armoredBurnDuration_;      // +0x238 = m_Armored_BurnDuration
     burnDamageAmount_ = 0.0f;                  // +0x240
+
     // The custom bit the impact manager skips (rabbids::SFXManager 0x1028E1F0: no material impact)
     g_AIFunctionTable->OBJ_CustomBitsSet(object, 0x40000000, 0);
 }
@@ -121,6 +123,7 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
             p->effects().jammerLookSet(true, true);
         }
         jammerPoints_ = t.jammerTeleportPoints;
+
         // +0xCBC, +0xCC0..+0xCC3 and +0xD2D cleared
         jammerDamage_ = 0.0f;
         cc1_ = jammerSearched_ = jammerDeathHandled_ = false;
@@ -200,6 +203,7 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
             screamerVfxIn_ = screamerVfx_;
         }
     }
+
     // The doctor (+0xD2E) substitutes the eye's prompt, button and animation.
     doctor_ = t.doctor;
     if (doctor_) virucideDoctorSetup();

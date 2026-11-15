@@ -146,6 +146,7 @@ void PlayerManager::readPadActions(f32 dt) {
                 if (down) menuHeld_[action - 0x100] = menuPadHeld_[action - 0x100] = true;
                 if (changed) menuChanged_[action - 0x100] = menuPadChanged_[action - 0x100] = true;
             }
+
             // The group-2 actions (0x200..0x208: A, B, up, down, right, left, Start) are conditions
             // of the same kind (0x10005210): the notebook's popup scrolls with up and down (0x202,
             // 0x203, 0x1021B700)
@@ -160,6 +161,7 @@ void PlayerManager::readPadActions(f32 dt) {
         }
     }
     triggerPressApply();
+
     // The listeners' updates at the controller's update's end (0x10197FE0: each one's vt+0x2C)
     listenersUpdate(dt);
 }
@@ -200,6 +202,7 @@ void PlayerManager::actionSetSet(i32 set) {
     // 0x10196A90
     if (actionSet_ == set) return;
     actionSet_ = set;
+
     // vt+0x24 of the bindings that keep a history: 0x10005B40 (the double presses: timer, waiting,
     // pressed twice and the just-pressed flag cleared) and 0x10005B60 (the trigger's short and long
     // presses: timer and result cleared)
@@ -209,6 +212,7 @@ void PlayerManager::actionSetSet(i32 set) {
         d.active = false;
         d.justPressed = false;
     }
+
     // 0x10005B60: the trigger presses' timer and result cleared
     for (zd_TriggerPress& t : triggerPress_) {
         t.timer = 0;
@@ -276,6 +280,7 @@ void PlayerManager::listenersUpdate(f32 dt) {
 
 void PlayerManager::triggerPressUpdate(f32 dt) {
     io::Interface* io = g_io_Interface;
+
     // The binding's button part (0x10004E00 -> 0x10001A80): its action's key or the pad's button
     // 0x80 (RT), read only while the game's window is the active one
     const bool windowActive = io && io->zd_WindowActive();

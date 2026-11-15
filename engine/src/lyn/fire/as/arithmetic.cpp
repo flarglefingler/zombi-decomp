@@ -62,6 +62,7 @@ f64 divide(f64 a, f64 b) {
     return run([&](Precision p) {
         const Extended x = Extended::fromDouble(a);
         if (b != 0) return Extended::div(x, Extended::fromDouble(b), p).toDouble();
+
         // 0xB32B90: a zero divisor gives the dividend times infinity, 0 / 0 NaN
         if (a != 0) return Extended::mul(x, Extended::infinity(false), p).toDouble();
         return f64(NAN);

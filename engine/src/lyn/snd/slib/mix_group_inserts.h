@@ -34,6 +34,7 @@ public:
     // 0x5DFB20: the snapshot's insert of `type` on `group`
     void add(u32 type, u32 group, u32 priority, const std::vector<u32>& words, f32 weight) {
         ActiveGroupInsert insert;
+
         // The constructors' defaults (0x5FB5D0, 0x5FB440), which a version-0 insert keeps
         if (type == 0) insert.values = {1, 1, -1, -1, 1, 1};
         if (type == 2) insert.values = {1, 1, 1, 1, 0, 0};

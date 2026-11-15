@@ -66,6 +66,7 @@ SoundKit parseSoundKit(const res::Resource& resource) {
         k.complete = true;          // no player data
         return k;
     }
+
     // The activation zone and its activator (0x846F50: u8 1 = a micro id, else an object ref).
     auto activator = [&](bool& isMicro, u32& value) {
         isMicro = r.readU8() == 1;
@@ -73,6 +74,7 @@ SoundKit parseSoundKit(const res::Resource& resource) {
         const u32 raw = r.readU32();
         value = isMicro ? raw : resource.keyAt(at, raw);  // mu_MicId, or m_ref.m_key (0: none)
     };
+
     // 0x7AC550: read the KUHC archive and retain its reference relocations.
     auto trigger = [&](SoundKit::TriggerSlot slot) {
         const size_t start = r.pos();

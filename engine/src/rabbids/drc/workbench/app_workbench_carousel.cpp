@@ -217,6 +217,7 @@ void APPWorkbench::carouselUpdate() {
             slideDone_ = true;
         }
     }
+
     // The strip's frame (slide × 50 + 51, toward zero) and the title of the weapon it's nearest
     const i32 n = i32(weapons_.size());
     if (n == 0) return;  // (never: the on with no weapon asks the close, and the update stops)
@@ -353,6 +354,7 @@ void APPWorkbench::carouselInput(f32 dt) {
         titleNext_ = true;
         return;
     }
+
     // A tap released on the strip's zone (+0x2D4) and pressed in it (0x101D3560, 0x10196CC0), no
     // slide: by its x on the GamePad's screen (0x10196D20) 0.54..0.62 one on, 0.62..0.7 two,
     // 0.38..0.46 one back, 0.3..0.38 two. (The press's distance, MTH_VecDistance, is read and not used)

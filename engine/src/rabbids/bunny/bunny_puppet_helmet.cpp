@@ -42,6 +42,7 @@ void BunnyPuppet::hatEject(core::Vec3 dir, core::Vec3 pos, bool sound) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     Shape_Manager* shapes = instanceOf<Shape_Manager>(object);  // 0x100717C0
     if (!shapes) return;
+
     // The worn part of body part 0x40 (0x1027AE30), rendered: a copy of it from the table, thrown
     zd_OBJ* part = shapes->partObjectGet(0x40);
     if (part && ai.OBJ_IsRender(part) != 0) {
@@ -58,6 +59,7 @@ void BunnyPuppet::hatEject(core::Vec3 dir, core::Vec3 pos, bool sound) {
                     ai.MDF_ControlApplySet(motion, 1);
                     if (physics::zd_Entity* e = g_physics_Interface->zd_EntityGet(motion)) {
                         const u32 n = e->zd_BodyCountGet();
+
                         // normalize(normalize(dir) + (0, 0, 1.5)) × m_HatEjection_ImpulsionFactor
                         const f32 k = 1.0f / std::sqrt(dir.y * dir.y + dir.x * dir.x + dir.z * dir.z);
                         const f32 x = k * dir.x, z = k * dir.z + 1.5f, y = k * dir.y;
@@ -71,6 +73,7 @@ void BunnyPuppet::hatEject(core::Vec3 dir, core::Vec3 pos, bool sound) {
                             b->zd_MatrixSet(&m);                                  // vt+0x78
                             b->zd_ImpulseApplyAt(&impulse, &pos, true, true, true);  // vt+0x34(.., 1, 1, 1)
                         }
+
                         // The hat and the zombie's MOTION component 0 kept apart (world 0's vt+0xC)
                         physics::zd_Entity* own = g_physics_Interface->zd_EntityGet(ai.OBJ_MDFGet(object, 0x44, 0));
                         if (own)

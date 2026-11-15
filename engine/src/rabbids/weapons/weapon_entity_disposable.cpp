@@ -62,6 +62,7 @@ void Weapon_Entity_Disposable::shootingEnter(f32 dt) {
     zd_OBJ* source = owner_ && owner_->puppet() ? owner_->puppet()->object : owner_ ? owner_->object : nullptr;
     if (source) {
         const core::Vec3 b = source->zd_SightGet();  // vt+0x2C
+
         // 0x10300540: the cosine (0 unless the lengths' product is positive), clamped, acosf, signed
         const f32 lengths = (b.x * b.x + b.y * b.y + b.z * b.z) * (a0 * a0 + a1 * a1 + a2 * a2);
         f32 cosine = 0.0f;

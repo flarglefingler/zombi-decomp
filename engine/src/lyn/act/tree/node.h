@@ -40,12 +40,15 @@ public:
     virtual void setRatio(f32 ratio);                     // +0x24 (base 0x77A7C0: clamped, the children too)
     virtual f32 goForward(f32 dt, u32 flags) = 0;         // +0x28: returns the time left over
     virtual f32 goForwardRatio(f32 dRatio, u32 flags) = 0;  // +0x2C: returns the ratio left over
+
     // +0x30: a leaf (0x8000 |) or branch (0x4000 |) of the tree's lists, 0 none
     virtual u16 generateEdgeTree() = 0;
+
     // +0x04 (accept) with the weight visitor (0xC9DC70, from the tree's 0x6E9290): the node hands
     // its children their share of the pose (+0x90), then they do the same. The base visits the
     // children.
     virtual void weightsVisit();
+
     // +0x04 with the visitor 0xCA7124 (0x77BB10, an action node set to an action): every anim
     // under the node takes the action's number (+0x120). The base visits the children.
     virtual void actionVisit(u16 action);
@@ -53,8 +56,10 @@ public:
     // --- base ---
     // 0x77A2C0: flags |= bits; bits 0x2 / 0x4 go on up the fathers.
     void flagsSet(u32 bits);
+
     // 0x77A750: taken off the old father (who is marked changed) and given to the new one.
     void fatherSet(Node* father);
+
     // 0x77A300: the child's index, −1 if it isn't one.
     int childIndex(const Node* child) const;
     bool frozenFor(u32 goFlags) const { return (goFlags & 1) && (flags & kFrozen); }
@@ -68,6 +73,7 @@ public:
     std::vector<Node*> children;   // +0x2C (and +0x3C, the same list but for one case, act/tree/node_blend.cpp)
     f32 weight = 1;                // +0x90: the share of the whole pose (the weight visitor; signals)
     f32 cachedTotal = -1;          // +0x98: the total play time while kTotalDirty is clear
+
     // +0x50: the magic box's move over the node's last goForward (act/magic_box.h), a row-vector
     // matrix; identity from the constructor, and again at the start of every goForward and
     // goForwardRatio, before the frozen test

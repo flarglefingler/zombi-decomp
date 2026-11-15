@@ -58,6 +58,7 @@ void CAM_PlayableActorCamera::customSet(const zd_CamModeParams& q) {
         customAction_ = -1;
         customAction_ = customPick();
     }
+
     // (With no action the DLL reads the list's first slot all the same: no block here has none)
     if (customAction_ != -1 && size_t(customAction_) < customActions_.size())
         ai.ACT_CurSet(customKit_, customActions_[size_t(customAction_)], 0);
@@ -178,6 +179,7 @@ i32 CAM_PlayableActorCamera::customPick() {
                 }
         }
     }
+
     // 0x1003EC90(3): the casts let go
     for (Cast& k : casts) {
         if (k.result) physics.zd_ResultRelease(k.result);

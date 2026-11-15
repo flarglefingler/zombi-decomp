@@ -88,6 +88,7 @@ i32 itemType(i32 item) {
         switch (item) {
             case 0x12F:
                 return 0x34;
+
             // (2 written, then the 0x65 case's 0x29)
             case 0x1C3:
             case 0x1C4:
@@ -204,12 +205,14 @@ bool ScannerPickable::cardCode(i32 item) {
 void ScannerPickable::classify() {
     // 0x101E08D0
     if (classified_) return;
+
     // A minimap objective (0x1001AFB0): 0x56, analysed, every update (the type isn't kept as classified)
     if (instanceOf<MiniMap_Objective>(object)) {
         type_ = kMiniMapObjective;
         state_ = kAnalysed;
         return;
     }
+
     // 0x1004EA90 asks for GPE_Raven, not GPE_Destructible_Gen.
     if (instanceOf<GPE_Raven>(object)) destructible_ = true;
     if (destructible_ || destructibleAlt_) {

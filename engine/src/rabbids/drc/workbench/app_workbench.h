@@ -40,18 +40,24 @@ public:
     // 1, +0x2DD.. 0, +0x2E8 0, +0x2F0 −1, +0x318 0), the perk selected 0 (+0x1F8, +0x1FC), the
     // popup's zone none (+0x19C) and choice 0 (+0x194, +0x198)
     void zd_Reset() override;
+
     // vt+0x1C (0x102225A0)
     void zd_Update(f32 dt) override;
+
     // vt+0x64 (0x10221740): while on, the icons cleared (0x101CE310); slot 0 action 6 (E, "Use")
     // when the selected kit (+0x1F8) has a count and is available, else none; slot 3 action 1 (Q,
     // "Close"); with two weapons or more slots 5 and 6 actions 0xB, 0xC (C and V); shown
     void iconsUpdate() override;
+
     // vt+0x68 (0x1021E6D0): L"My Workbench"
     std::string name() const override { return "My Workbench"; }
+
     // vt+0x70 (0x1021FA00)
     void activeSet(bool on) override;
+
     // vt+0x80 (0x1021EEE0)
     bool ready() override;
+
     // vt+0x8C (0x101E3410): the shown phase at once (vt+0x98); vt+0x90 (0x1022D370): the closing
     // phase at once (vt+0xA0); vt+0x94 (0x101D3300): done (+0xD0's 1)
     void openingPhase(f32 dt) override { shownStart(dt); }
@@ -60,6 +66,7 @@ public:
 
     // +0xE8: the quest items' application (the DRC manager's 0x102ACB50 sets it before the on)
     void questItemsSet(APPQuestItems* q) { questItems_ = q; }
+
     // +0x17A: the close asked (Q, Escape, the close button; the off; no weapon to show), which the
     // workbench's update turns into its exit (0x1017E8A0)
     bool closeAsked() const { return closeAsked_; }
@@ -91,6 +98,7 @@ private:
         zd_WeaponStats weapon;   // +4: the WE* of m_weaponObjectList's object (0x100D9140)
         std::array<i32, 4> states{1, 1, 1, 1};  // +8, +0xC, +0x10, +0x14 (perks 0, 1, 3, 2)
     };
+
     // The kits (+0xFC: data, +0x100 count; 0x18 bytes, 0x1021F2F0)
     struct Kit {
         i32 index = 0;         // +0: 1..4
@@ -100,11 +108,13 @@ private:
         i32 type = 0;          // +0x10: 0x1C3, 0x1C4, 0x1C8, 0x1C7
         bool available = false;  // +0x14
     };
+
     // A button (+0x138 + 0xC × i: +4 its zone, +8 its element)
     struct Button {
         u32 zone = 0x80;
         std::unique_ptr<zd_HudElement> element;
     };
+
     // The carousel's table (+0x200 + 0x10 × i, 13 of them, 0x1021E0D0): set (+0), the icon's text
     // (+2, "3", "2", "1", "7", "4", "5", "6", "13", "8", "9", "12", "10", "11"), the index (+8) and
     // its number (+0xC, the index + 1)
@@ -117,9 +127,11 @@ private:
     // --- app_workbench.cpp ---
     void buttonZone(Button& b, bool small);   // 0x1021ECA0
     void carouselIconSet(i32 i);              // 0x1021E0D0
+
     // The weapon in hand when it's of the current weapon's type (the game player's actor's vt+0x1D4),
     // null without
     class Weapon_Entity* weaponInHandOfCurrent() const;
+
     // The weapon of a state's perk (0x1021E6E0 on a kit's type: 0x1C3 0, 0x1C4 1, 0x1C5 4, 0x1C6 5,
     // 0x1C7 2, 0x1C8 3, else −1) and the weapon entry's state of a perk (0x102201B0's offsets)
     static i32 perkOfKit(i32 type);
@@ -175,6 +187,7 @@ private:
     i32 kitSelected_ = 0;                 // +0x1F8: the kit the keys and the stick select (0..3)
     f32 kitStick_ = 0;                    // +0x1FC
     std::array<Icon, 13> icons_;          // +0x200
+
     // The carousel (+0x2D0..+0x31D)
     i32 asked_ = -1;                      // +0x2D0
     u32 carouselZone_ = ~0u;              // +0x2D4: (0.3, 0.18)-(0.7, 0.27), −1 none

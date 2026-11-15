@@ -18,6 +18,7 @@ struct Face {
     u16 v[3] = {0, 0, 0};
     u16 n[3] = {kNone, kNone, kNone};
     u16 flags = 0;
+
     // The state's pool of 4-byte nodes (+0x4C, free list +0x58) holds these lists as linked lists;
     // nothing reads their order, only who is in them
     std::vector<u16> outside;
@@ -98,6 +99,7 @@ private:
 i32 QuickHull::run(const Vec3* points, u32 count, std::vector<Vec3>& vertices, std::vector<HullTriangle>& triangles) {
     // 0x8F41B0
     if (count < 4) return -0x5B;
+
     // 0x8F42F0: the points' box; a side no longer than 1e−4 fails
     Vec3 min, max;
     pointBox(points, count, min, max);
@@ -107,6 +109,7 @@ i32 QuickHull::run(const Vec3* points, u32 count, std::vector<Vec3>& vertices, s
     i32 a = 0, b = 0, c = 0, d = 0;
     if (const i32 r = simplex(a, b, c, d)) return r;
     initialFaces(u16(a), u16(b), u16(c), u16(d));
+
     // While a face has a point farther than the tolerance above it: the faces that point sees, the
     // nearly coplanar ones next to them, their removal and the cone from the point to the horizon
     for (;;) {
@@ -190,6 +193,7 @@ i32 QuickHull::simplex(i32& a, i32& b, i32& c, i32& d) const {
         }
     }
     if (d < 0 || 1e-4f >= std::fabs(height)) return -0x5D;
+
     // The fourth point below the first three's plane, as the faces' winding wants
     if (height > 0.0f) std::swap(a, b);
     return 0;

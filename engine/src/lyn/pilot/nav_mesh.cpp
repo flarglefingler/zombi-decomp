@@ -30,6 +30,7 @@ u32 readTriRef(res::Reader& r, u64 ownId, u16 ownIndex, NavMeshManager& manager)
     const u16 tri = r.readU16();
     const u64 mesh = readU64(r);
     if (tri == 0xFFFF || mesh == ~u64(0)) return kNoTriangle;
+
     // [I] a reference to another mesh is resolved by the manager's index of that id (none in the
     // shipped data, which has no cross-mesh neighbours: docs/formats/nav.md 2.1)
     const u16 index = mesh == ownId ? ownIndex : manager.indexFor(mesh);
@@ -79,6 +80,7 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
         r.skip(4 + 4 + 12 + 4);
         r.skip(4 + 4);
     }
+
     // the multistate (0x427D90) [none]
     const u16 msId = r.readU16(), msStage = r.readU16();
     if (msId && msStage != 0xFFFF)
@@ -87,6 +89,7 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
         r.skip(2);
         for (u32 k = r.readU32(); k; k--) r.skip(24);
     }
+
     // the geometry (+0x10, 0x43C320): vertices (0x450BE0: x, y, z, then w 0; the valence's 7 bits)
     m.vertices_.resize(r.readU32());
     for (Vertex& v : m.vertices_) {
@@ -94,6 +97,7 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
         v.valence = r.readU32() & 0x7F;
     }
     for (u32 n = r.readU32(); n; n--) r.skip(4);  // [empty]
+
     // the triangles (+0x14, 0x4342D0)
     m.triangles_.resize(r.readU32());
     for (Triangle& t : m.triangles_) {

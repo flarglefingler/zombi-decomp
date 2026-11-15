@@ -79,6 +79,7 @@ bool Files::zd_LoadStart(const char* name) {
         const auto file = path(name.c_str());
         std::error_code error;
         const auto size = std::filesystem::file_size(file, error);
+
         // 0xBC3B50: a zero length or missing file gives 3; malformed data gives 2.
         if (error || size == 0)
             result.code = 3;

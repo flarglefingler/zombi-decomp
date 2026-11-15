@@ -120,6 +120,7 @@ f32 CAM_PlayableActorCamera::shakeDuration(i32 action) const {
 
 void CAM_PlayableActorCamera::shakeAction(i32 action) {
     const auto& ai = *g_AIFunctionTable;
+
     // 0x100E34D0's 0x10191F30 / 0x10191DA0: only restart a different or finished action.
     if (!kit_ || (ai.ACT_CurGet(kit_) == action && !ai.ACT_CurFinished(kit_))) return;
     if (action == -1) action = 0;  // 0x10191FE0

@@ -43,11 +43,13 @@ int main(int argc, char** argv) {
             worlds.push_back(u32(std::strtoul(argv[i], nullptr, 16)));
         }
     }
+
     // ZD_AS_LOADED=1: the worlds as a play session's asynchronous load places them (k3d::BuildActivity::AsLoaded), where an
     // object's particle system has its box at the first placement only when the object is active then
     const bool asLoaded = std::getenv("ZD_AS_LOADED") != nullptr;
     k3d::Scene scene =
         k3d::buildScene(assets, worlds, asLoaded ? k3d::BuildActivity::AsLoaded : k3d::BuildActivity::Everywhere);
+
     // ZD_PARTICLE_VOLUMES=1 (and nothing else is done): every object with a sector mask and a particle system (component
     // class 10) the worlds place, with its .par's header flags, its item's box (vfx/particle_volume.h), how the scene placed
     // it and what each volume would place it by: its position (the volume object as made, a point), and the item's box.
@@ -111,6 +113,7 @@ int main(int argc, char** argv) {
             total, applied, differ, positionDiffer, outside);
         return 0;
     }
+
     // ZD_RNM_CENSUS=1 (and nothing else is done): the instances that take an RNM lightmap set (a type 3 .lml entry,
     // docs/formats/lighting.md Lightmaps: USE_RNM, OT-0132) with the three textures and, per part, each active
     // layer's class and for BasicRabbids the pixel shader's define bits as the key builder 0x4FFDC0 sets them
@@ -174,6 +177,7 @@ int main(int argc, char** argv) {
                         auto t = assets.texture(layer.normalMapKey());
                         if (t && t->data.format == k3d::PixelFormat::BC5) mask |= 1u << 10;
                     }
+
                     // (USE_INSTANCECOLOR and USE_INSTANCECOLOR2, bits 8 and 9, are vertex shader defines only:
                     // 0x4FFDC0 sets them in the key's +0x38/+0x3c words, not the pixel shader's +0x40/+0x44)
                     if (layer.classFlags & F::kRim) mask |= 1u << 11;
@@ -268,6 +272,7 @@ int main(int argc, char** argv) {
         if (l.light->flags & k3d::LightFlags::kCastShadows) shadowed++;
     }
     for (const auto& inst : scene.instances) withSh += inst.hasSh;
+
     // the probe clouds with their precomputed-light groups (the influence's +0x39)
     std::string clouds = scene.probeClouds.empty() ? "no" : "yes, groups";
     for (const auto& c : scene.probeClouds) clouds += core::format(" %u", unsigned(c.light->shGroup));
@@ -334,6 +339,7 @@ int main(int argc, char** argv) {
             "  transform: x axis %.2f %.2f %.2f, y axis %.2f %.2f %.2f, z axis %.2f %.2f %.2f, origin %.2f %.2f %.2f\n",
             t.m[0], t.m[1], t.m[2], t.m[4], t.m[5], t.m[6], t.m[8], t.m[9], t.m[10], t.m[12], t.m[13], t.m[14]);
     }
+
     // ZD_PROBE="x,y,z": the instances whose world bounds contain the point, with their materials.
     if (const char* probe = std::getenv("ZD_PROBE")) {
         core::Vec3 p{};
@@ -434,6 +440,7 @@ int main(int argc, char** argv) {
             }
         }
     }
+
     // ZD_LIST_SFX=1 (or =text to filter by object or material name): every draw whose material
     // has a SplashRabbids or Refraction layer or more than one layer, with each layer's parameters.
     if (const char* filter = std::getenv("ZD_LIST_SFX")) {
@@ -497,6 +504,7 @@ int main(int argc, char** argv) {
             }
         }
     }
+
     // ZD_FIND=text: instances whose object or mesh name contains the text, with their centres.
     if (const char* find = std::getenv("ZD_FIND")) {
         const auto& lib = assets.library();
@@ -518,6 +526,7 @@ int main(int argc, char** argv) {
                 inst.viewportVisibility, sectors.c_str());
         }
     }
+
     // ZD_SECTORS=1: the loaded sectors, their boxes, visible lists and portals, and how many
     // instances each holds. ZD_SECTOR_CAMERA=x,y,z,yawDeg,pitchDeg[,fovDeg[,aspect]]: the
     // sectors a view from there reaches (k3d/visibility.h) and the instances it keeps.
@@ -527,6 +536,7 @@ int main(int argc, char** argv) {
         for (const auto& inst : scene.instances)
             for (u8 i = 0; i < inst.sectors.count; i++) perSector[inst.sectors.sector[i]]++;
         for (auto [s, n] : perSector) std::printf("  %4zu instances in %s (%u)\n", n, scene.sectors.name(s).c_str(), s);
+
         // The objects placed outside every sector: in sector 0 (drawn from everywhere), or only
         // in the sectors their exceptions add
         size_t inZero = 0;
@@ -541,6 +551,7 @@ int main(int argc, char** argv) {
                         o.point.x, o.point.y, o.point.z, names.c_str());
         }
     }
+
     // ZD_OCCLUDERS=1: the occluders the worlds place (component class 35): polygon in the world, sectors, whether
     // registered with the visibility manager (k3d/occluder/)
     if (std::getenv("ZD_OCCLUDERS")) {
@@ -615,6 +626,7 @@ int main(int argc, char** argv) {
             drawn += view.accepts(inst.sectors, inst.transform.transformPoint(lc), std::sqrt(r2));
         }
         std::printf("instances kept: %zu of %zu\n", drawn, scene.instances.size());
+
         // The lights whose sectors weren't reached, with their sectors
         for (const auto& l : scene.lights) {
             if (view.sees(l.sectors)) continue;
@@ -625,6 +637,7 @@ int main(int argc, char** argv) {
                         l.position.y, l.position.z, l.light->farRadius, sectors.c_str());
         }
     }
+
     // ZD_DUMP_VERTS=text: the world-space triangles of the instances whose object name contains
     // the text, as "o <name>" then "t x y z x y z x y z" lines (for measuring decals against walls).
     if (const char* dump = std::getenv("ZD_DUMP_VERTS")) {
@@ -646,6 +659,7 @@ int main(int argc, char** argv) {
             }
         }
     }
+
     // ZD_LIST_DECALS: every CrackDirt draw, with its vertex alpha range.
     if (std::getenv("ZD_LIST_DECALS")) {
         const auto& lib = assets.library();

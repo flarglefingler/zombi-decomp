@@ -28,11 +28,13 @@ public:
     // vt+8: the box round the shape at `world` (the shape's frame in the world: its body's transform
     // composed with the entry's local one, 0x8E6D60)
     virtual Aabb aabb(const Transform& world) const = 0;
+
     // vt+0x30: the volume (0 for a mesh); vt+0x34 the centre of mass in the shape's frame; vt+0x38
     // the inertia of the volume at unit density about it, a diagonal 3x3 for the primitives
     virtual f32 volume() const { return 0.0f; }
     virtual Vec3 centerOfMass() const { return {}; }  // 0x8797A0 for the primitives: the origin
     virtual Matrix3 unitInertia() const { return {}; }
+
     // vt+0x20: the shape's point farthest along `dir` (in the shape's frame), which MPR (0x91ACF0)
     // and the GJK routines walk; [I] none for a mesh (the meshes' pairs have their own routines)
     virtual V4 support(V4 dir) const { return {}; }

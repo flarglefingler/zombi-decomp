@@ -49,6 +49,7 @@ std::unique_ptr<zd_Behaviour> generic() {
 const zd_BehaviourTable& zd_BunnyBehaviourTable() {
     static const zd_BehaviourTable t = [] {
         zd_BehaviourTable table(0x60);
+
         // 0x1025D380(id, factory, prio, channels, blocked), in 0x10090620's order
         table.add(0x00, &generic<0x00>, 2, 0xB7, 0xB7);  // the idle, the waits (0x10090ED0)
         table.add(0x14, &generic<0x14>, 2, 0x15, 0x10);  // the detection reactions (0x10090F90)

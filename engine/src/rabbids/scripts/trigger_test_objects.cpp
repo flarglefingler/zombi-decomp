@@ -60,6 +60,7 @@ i32 timer(ai::Model*, const reflx::zd_MethodParams* p) {
         return s;
     });
     bool result = false;
+
     // The loops' count: 0 once, 1 twice (and again: the count back to 0 each time), 2 m_loopNumbers
     if (s.loop == 0)
         s.loopMax = 1;
@@ -86,6 +87,7 @@ i32 timer(ai::Model*, const reflx::zd_MethodParams* p) {
             if (s.loop == 1) s.loopCurrent = 0;
             if (s.loop == 1 || s.loop == 2) s.current = 0.0f;
         }
+
         // (m_debug: the time on screen, DAT_10397C88 vt+0x18, not mirrored)
         if (s.loopCurrent < s.loopMax) done = false;
     }
@@ -189,6 +191,7 @@ i32 multiGao(const reflx::zd_MethodParams* p, i64 (*test)(zd_OBJ*)) {
     if (!v) return 0;
     const std::vector<zd_OBJ*> objects = paramObjects(*v, "m_objects");
     bool r = false;
+
     // (m_type and m_invertResult are bools: the decoded struct's bytes, 0x10031AA2)
     if (!v->boolField("m_type").value_or(false)) {
         size_t i = 0;
@@ -360,9 +363,11 @@ i32 pivotInBV(ai::Model* instance, const reflx::zd_MethodParams* p) {
         s.includeZombiePlayer = v->boolField("m_IncludeZombiePlayer").value_or(false);
         return s;
     });
+
     // The zone: m_bv, else the instance's own object (+0x1C: a loading object's zone)
     zd_OBJ* bv = s.bv ? g_AIFunctionTable->OBJ_IsLoaded(s.bv) : nullptr;
     if (!bv && instance) bv = instance->object;
+
     // 0x1002FCC0 selects the player puppet for keys 0 and 1 in mode 0,
     // or the puppet templates for key types 0 and 1 in mode 1.
     // Other keys keep the reflected pivot. With no pivot it leaves the

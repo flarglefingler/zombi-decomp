@@ -30,10 +30,12 @@ zd_OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matr
     if (!model) return nullptr;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* o = ai.OBJ_Duplicate(model);
+
     // An effect object's "can be destroyed" (0x1003E560: its SFX_ParticuleAutoDestroy; 0x1011FDF0
     // without the stop)
     if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(o))
         fx->canBeDestroyedSet(canBeDestroyed, false);
+
     // The place (local_88): the matrix, or the puppet's object's (vt+0x3C)
     core::Mat4 place;
     if (matrix) {
@@ -72,6 +74,7 @@ zd_OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matr
     }
     ai.OBJ_ControlApplySet(o, 1);
     ai.OBJ_ControlRenderSet(o, 1);
+
     // Every .mtn of it activated: physics::Interface vt+0x2C (the modifier's MOTION entity) and its
     // vt+0x40 (0x72CD10, the bodies each placed on their target, the pendulums' and the debris')
     const i64 bodies = ai.OBJ_MdfCountGetByType(o, kMotion);
@@ -80,6 +83,7 @@ zd_OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matr
         if (physics::zd_Entity* entity = g_physics_Interface->zd_EntityGet(motion)) entity->zd_ResetBodiesToTargets();
     }
     zd_OBJRef* ref = ai.OBJ_ObjRefGet(o);
+
     // (tools: the spawn recorded for ZOMBI --headless --gore, rabbids/vfx/gore_log.h)
     zd_GoreEvent e;
     e.kind = zd_GoreEvent::kSpawn;

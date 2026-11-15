@@ -83,6 +83,7 @@ void prepareRow(FrictionRow& r, SolverState& s) { prepare1D(r, s); }
 void prepareRow(PatchRow& r, SolverState& s) {
     const V4 invm = s.invMass[r.body];
     const M34 diag{V4{1, 0, 0, 0} * invm, V4{0, 1, 0, 0} * invm, V4{0, 0, 1, 0} * invm};
+
     // K = T·M·Tᵀ + S·invm·Sᵀ (0x88C560 twice for each), its third row and column cleared
     const M34 lin = mulBA(mulBA(r.s, diag), transpose(r.s));
     const M34 ang = mulBA(mulBA(r.t, s.invInertia[r.body]), transpose(r.t));
@@ -91,6 +92,7 @@ void prepareRow(PatchRow& r, SolverState& s) {
     k.r0 = keep * k.r0;
     k.r1 = keep * k.r1;
     k.r2 = V4{0, 0, 1, 0} * k.r2;
+
     // The twist's term kept apart: the row (0, 0, ±invm, 0) to invert, then (0, 0, 1/|K22|, 0)
     const V4 inv = V4::splat(1.0f) / sqrt4(dot4(k.r2, k.r2));
     k.r2 = (inv * k.r2) * invm;
@@ -129,6 +131,7 @@ void prepareRow(FrictionRow2& r, SolverState& s) { prepare2D(r, s); }
 void prepareRow(PatchRow2& r, SolverState& s) {
     auto diag = [](V4 invm) { return M34{V4{1, 0, 0, 0} * invm, V4{0, 1, 0, 0} * invm, V4{0, 0, 1, 0} * invm}; };
     auto add = [](const M34& a, const M34& b) { return M34{a.r0 + b.r0, a.r1 + b.r1, a.r2 + b.r2}; };
+
     // K = ((TA·MA·TAᵀ + S·invmA·Sᵀ) + S·invmB·Sᵀ) + TB·MB·TBᵀ (0x88C560 twice for each)
     M34 k = mulBA(mulBA(r.s, diag(s.invMass[r.body])), transpose(r.s));
     k = add(mulBA(mulBA(r.ta, s.invInertia[r.body]), transpose(r.ta)), k);
@@ -138,6 +141,7 @@ void prepareRow(PatchRow2& r, SolverState& s) {
     k.r0 = keep * k.r0;
     k.r1 = keep * k.r1;
     k.r2 = V4{0, 0, 1, 0} * k.r2;
+
     // The twist's term kept apart, as for one body, with both inverse masses
     const V4 inv = V4::splat(1.0f) / sqrt4(dot4(k.r2, k.r2));
     k.r2 = (s.invMass[r.body] + s.invMass[r.other]) * (inv * k.r2);
@@ -223,12 +227,16 @@ namespace {
 
 M34 diagonal(V4 invm) { return {invm * V4{1, 0, 0, 0}, V4{0, 1, 0, 0} * invm, V4{0, 0, 1, 0} * invm}; }
 M34 sum(const M34& a, const M34& b) { return {a.r0 + b.r0, a.r1 + b.r1, a.r2 + b.r2}; }
+
 // J·M·Jᵀ through 0x88C560 twice (mulBA(J, M), then with Jᵀ)
 M34 sandwich(const M34& j, const M34& m) { return mulBA(mulBA(j, m), transpose(j)); }
+
 // The bias's three lanes, w cleared (MOVSS of a zero, SHUFPS 0x24)
 V4 bias3(V4 b) { return {b.x, b.y, b.z, 0}; }
+
 // A bounded row's bias with its lane w replaced by x (MOVSS of itself, SHUFPS 0x24)
 V4 biasX(V4 b) { return {b.x, b.y, b.z, b.x}; }
+
 // M·v as (r0·v.x + r1·v.y) + r2·v.z (the same values as mulRows)
 V4 mulM(const M34& m, V4 v) { return (m.r0 * v.xxxx() + m.r1 * v.yyyy()) + m.r2 * v.zzzz(); }
 
@@ -273,6 +281,7 @@ void prepareRow(HingeRow& r, SolverState& s) {
     const V4 invm = s.invMass[r.body];
     const M34& m = s.invInertia[r.body];
     r.k = inverse3(sum(diagonal(invm), sandwich(r.ja, m)));
+
     // The two angular rows' axes: TA's columns 1 and 2
     const M34 cols = transpose(r.ta);
     const f32 k1 = (cols.r1 * mulM(m, cols.r1)).hsumYXZ() + 0.0f;
@@ -358,12 +367,14 @@ void solveRow(BoundedRow2& r, SolverState& s) {
 
 void solveRow(HingeRow& r, SolverState& s) {
     const V4 old = s.lambda[r.slot];
+
     // The anchor: Δ = −K⁻¹·((Ja·ω + v) + b)
     const V4 x = (mulM(r.ja, s.angular[r.body]) + s.linear[r.body]) + r.bias;
     const V4 d = -mulRows(r.k, x);
     s.linear[r.body] = s.invMass[r.body] * d + s.linear[r.body];
     s.angular[r.body] = mulRows(s.invInertia[r.body], rowDots(r.ja, d)) + s.angular[r.body];
     const V4 l = old + d;
+
     // The axis: Δa = −K⁻¹·(TA·ω + b), on ω only
     const V4 y = mulM(r.ta, s.angular[r.body]) + r.biasAng;
     const V4 da = -mulRows(r.kAng, y);
@@ -374,6 +385,7 @@ void solveRow(HingeRow& r, SolverState& s) {
 
 void solveRow(HingeRow2& r, SolverState& s) {
     const V4 old = s.lambda[r.slot];
+
     // 0x9506D0: ((JA·ωA + vA) − vB) + JB·ωB
     const V4 jv = ((mulRows(r.jaA, s.angular[r.body]) + s.linear[r.body]) - s.linear[r.other]) +
                   mulRows(r.jaB, s.angular[r.other]);
@@ -383,6 +395,7 @@ void solveRow(HingeRow2& r, SolverState& s) {
     s.linear[r.other] = s.linear[r.other] - s.invMass[r.other] * d;
     s.angular[r.other] = mulRows(s.invInertia[r.other], rowDots(r.jaB, d)) + s.angular[r.other];
     const V4 l = d + old;
+
     // 0x9505F0: TB·ωB + TA·ωA
     const V4 jva = mulRows(r.tb, s.angular[r.other]) + mulRows(r.ta, s.angular[r.body]);
     const V4 da = -mulRows(r.kAng, r.biasAng + jva);

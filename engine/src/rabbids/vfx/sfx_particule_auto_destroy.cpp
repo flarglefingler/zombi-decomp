@@ -198,6 +198,7 @@ void SFX_ParticuleAutoDestroy::projectorMake() {
     d.direction = {p.x - origin.x, p.y - origin.y, p.z - origin.z};
     d.width = size;
     d.height = size;
+
     // The roll: a second draw, × 2π / 131071 (4.793727e-05) − π
     d.roll = f32(i32(g_zd_Random.step())) * 4.793727e-05f - 3.1415927f;
     d.nearPlane = 0.05f;  // 0x3D4CCCCD

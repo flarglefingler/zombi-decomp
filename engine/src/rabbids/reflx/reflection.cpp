@@ -204,6 +204,7 @@ void applyValues(Node& target, const Node& source) {
         target = source;
         return;
     }
+
     // 0xBB14C0: only fields present in the stream overwrite the constructed/default value.
     for (const Node& child : source.children) {
         const auto found = std::find_if(target.children.begin(), target.children.end(), [&](const Node& old) {
@@ -355,6 +356,7 @@ std::optional<u8> View::byteElement(std::string_view name, size_t index) const {
 std::optional<std::string> View::stringElement(std::string_view name, size_t index) const {
     const Found f = find(name);
     if (!f.node || f.node->type != 0x34 || index >= f.node->elements.size()) return std::nullopt;
+
     // 0x34's packed array has no fixed element stride: each element is a u32
     // UTF-16 code-unit count followed by that many units (including the NUL).
     const std::vector<u8>& bytes = f.node->value;
@@ -387,6 +389,7 @@ size_t View::bufferSize(std::string_view name) const {
 
 View View::buffer(std::string_view name) const {
     const u32 h = hashName(name);
+
     // The instance's field, else the defaults' (as find)
     const Node* n = instanceNode_ ? findField(*instanceNode_, h) : nullptr;
     std::shared_ptr<const File> file = instance_;

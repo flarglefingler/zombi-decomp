@@ -305,6 +305,7 @@ void PlayerManager::minimapUpdate(f32 dt) {
         if (index < floors_.size()) {
             const zd_MinimapFloor& f = floors_[index];
             zd_OBJ* ghost = resolve(f.ghost);
+
             // ([I] a floor whose ghost's object is gone: its instance went with it, nothing read)
             if (ghost && resolve(currentGhost_) != ghost) {
                 const bool otherFloor = minimapFloor_ != f.floor;
@@ -324,6 +325,7 @@ void PlayerManager::minimapUpdate(f32 dt) {
             }
         }
     }
+
     // m_crvMiniMapRevealBlink: the blink waits for the scanner to be off, then the shown ghosts
     // whose mb_Visible is set are rendered as the curve says until its end
     zd_MTH_tt_Curve* curve = revealBlinkCurve_ ? g_ai_EngineInterface->zd_CurveGet(revealBlinkCurve_) : nullptr;

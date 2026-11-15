@@ -42,6 +42,7 @@ bool ScannerPickable::result(zd_OBJ* target) {
     scanner->levelsUpdate();  // 0x101DCFF0
     if (!GameManager::instance()) return false;
     const i32 type = type_;
+
     // Not persistent: the target's visuals' material animation group 0x33 off (0x10010E20(target,
     // −1, 0x33, 0, 0): the scan's highlight)
     if (!persistant_) zd_MatAnimGroupEnable(target, -1, 0x33, false, false);
@@ -137,6 +138,7 @@ void ScannerPickable::hubCheck() {
     zd_OBJ* hub = cctvCameraHub_ ? g_ai_EngineInterface->zd_LevelObjectGet(cctvCameraHub_) : nullptr;
     ScannerPickable* p = hub ? instanceOf<ScannerPickable>(hub) : nullptr;  // 0x1001B0F0
     if (!p || p->scanKnown()) return;
+
     // 0x101E0440: its related cameras known
     u32 known = 0;
     for (u32 key : p->cctvHubRelatedCameras_)

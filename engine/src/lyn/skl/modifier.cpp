@@ -28,6 +28,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 sklKey
         if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
         return res::Resource(std::move(*bytes));
     };
+
     // The .skl names the .skn among its references
     u32 sknKey = 0;
     const res::Resource skl = read(sklKey);
@@ -39,6 +40,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 sklKey
 
 void Modifier::poseSet(const std::vector<core::Mat4>& locals, const std::vector<core::Mat4>& owners) {
     if (locals.size() != locals_.size() || owners.size() != owners_[0].size()) return;
+
     // The action kit's update (0x6E8F70) writes the locals and clears +0x64, sets +0x65 (0x476350); the
     // job's owners (the same matrices the exe's compute makes from them) are the next read's or the
     // pre-render update's
@@ -127,6 +129,7 @@ void Modifier::stateChange(u32 flags) {
     obj::GameObject& o = *owner();
     const core::Mat4 world = o.matrix;  // 0xB652B0 of the object's transform block (+0x74)
     core::Vec3 position{world.m[12], world.m[13], world.m[14]};
+
     // The Hips' world translation (0x635660, 0x6379F0: its owner matrix through the object's);
     // without a Hips, the object's volume's centre (+0x64's vt+0x10, 0x6383A3: through the
     // matrix, as k3d::placeObject's) when it has one (obj::GameObject::volumeUpdate), else its
@@ -247,11 +250,13 @@ void Modifier::globalTranslationSet(u32 boneHash, core::Vec3 t) {
         if (!ownersValid_) ownersUpdate();
         p = mth::mul(owners_[index_][size_t(parent)], world);  // 0x6379F0
     }
+
     // 0x4B0A90, then 0x48D030: the point through the inverse (row vectors)
     const core::Mat4 inv = mth::invertAffine(p);
     const f32* r = inv.m;
     const core::Vec3 local{r[4] * t.y + t.x * r[0] + r[8] * t.z + r[12], r[1] * t.x + r[5] * t.y + r[9] * t.z + r[13],
                            r[2] * t.x + r[6] * t.y + r[10] * t.z + r[14]};
+
     // 0x71A890: the local's translation; the owners out of date
     core::Mat4& l = locals_[size_t(b)];
     l.m[12] = local.x;
@@ -268,12 +273,14 @@ void Modifier::boneTranslationSet(u32 boneHash, core::Vec3 t) {
     core::Vec3 local = t;
     if (parent >= 0) {
         if (!ownersValid_) ownersUpdate();
+
         // 0x48D030: the point through the parent's inverse (row vectors)
         const core::Mat4 inv = mth::invertAffine(owners_[index_][size_t(parent)]);
         const f32* r = inv.m;
         local = {r[4] * t.y + t.x * r[0] + r[8] * t.z + r[12], r[1] * t.x + r[5] * t.y + r[9] * t.z + r[13],
                  r[2] * t.x + r[6] * t.y + r[10] * t.z + r[14]};
     }
+
     // 0x71A890: the local's translation; the owners out of date (+0x64 = 0; +0x65 = 1, which
     // prepare() reads, 0x637560)
     core::Mat4& l = locals_[size_t(b)];

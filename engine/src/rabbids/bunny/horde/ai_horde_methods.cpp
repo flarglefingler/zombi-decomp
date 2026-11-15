@@ -19,11 +19,13 @@ Args args(ai::Model* instance, const reflx::zd_MethodParams* p) {
     a.v = a.horde ? methodParams(p) : nullptr;
     return a;
 }
+
 // The wave of the parameters' m_WaveIndex; null past the list
 Wave* waveOf(AI_Horde& h, const reflx::View& v) {
     const i32 i = v.i32Field("m_WaveIndex").value_or(0);
     return i >= 0 && size_t(i) < h.waves().size() ? &h.waves()[size_t(i)] : nullptr;
 }
+
 // What a wave's enemies spawned that still stand (0x101720A0's and 0x101724C0's loop)
 u32 standing(const Wave& w) {
     u32 n = 0;

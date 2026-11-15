@@ -13,6 +13,7 @@ public:
     // (enter vt+0x10: 0x1019F8A0, nothing)
     // 0x10091A60
     i32 update(f32 dt, bool abort) override;
+
     // 0x10091790: the actor following itself again (+0x1A4 = 0), the puppet's update delegate
     // cleared (+0x220, +0x228); the generic action isn't stopped
     void exit(bool aborted) override;

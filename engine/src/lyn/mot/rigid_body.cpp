@@ -98,6 +98,7 @@ void RigidBody::deactivate() {
     proxy.state = u8((proxy.state & 0xF2) | 2);
     angularVelocity = {0, 0, 0};
     linearVelocity = {0, 0, 0};
+
     // Its contacts' manifolds freed (0x8FC7E0 on each record of its list)
     for (ContactRecord* r : records) r->clear();
 }
@@ -105,6 +106,7 @@ void RigidBody::deactivate() {
 void RigidBody::integrate(f32 h) {
     Transform& t = transform_;
     const Vec3 c = com_;
+
     // The centre of mass in the world: T + ((Y·cy + X·cx) + Z·cz) per component
     const Vec3 cw{t.t.x + ((t.y.x * c.y + t.x.x * c.x) + t.z.x * c.z),
                   t.t.y + ((t.y.y * c.y + t.x.y * c.x) + t.z.y * c.z),
@@ -116,6 +118,7 @@ void RigidBody::integrate(f32 h) {
         const f32 inv = 1.0f / std::sqrt((w.y * w.y + w.x * w.x) + w.z * w.z);
         const Matrix3 q = axisAngle({w.x * inv, w.y * inv, w.z * inv}, angle);
         const Matrix3 r = product({{t.x, t.y, t.z}}, q);
+
         // Gram–Schmidt
         Vec3 x = r.row[0], y = r.row[1];
         const f32 xi = 1.0f / std::sqrt((x.y * x.y + x.x * x.x) + x.z * x.z);
@@ -130,6 +133,7 @@ void RigidBody::integrate(f32 h) {
         t.y = y;
         t.z = z;
     }
+
     // T = (v·h + c_w) − R·c, R·c per component (Y·cy + X·cx) + Z·cz
     const Vec3 v = linearVelocity;
     const Vec3 p{v.x * h + cw.x, v.y * h + cw.y, v.z * h + cw.z};
@@ -223,6 +227,7 @@ void RigidBody::updateInertia() {
             }
         }
     }
+
     // 0x8ED050: zero trace ((I11 + I00) + I22): no inverse; at 1e9 or more, inverted at 1e−9
     const f32 trace = (inertia_.row[1].y + inertia_.row[0].x) + inertia_.row[2].z;
     if (trace == 0.0f) {
@@ -250,6 +255,7 @@ void RigidBody::applyImpulse(Vec3 j, Vec3 p) {
     linearVelocity.y = j.y * k + linearVelocity.y;
     linearVelocity.z = j.z * k + linearVelocity.z;
     linearVelocity.x = linearVelocity.x + j.x * k;
+
     // 0x8E86F0: tmp[i][j] = (R[0][i]·I[0][j] + R[1][i]·I[1][j]) + R[2][i]·I[2][j]; then 0x8E8540:
     // M = tmp × R
     const Vec3 r[3] = {transform_.x, transform_.y, transform_.z};
@@ -263,6 +269,7 @@ void RigidBody::applyImpulse(Vec3 j, Vec3 p) {
         out.z = (at(r[0], i) * inv.row[0].z + at(r[1], i) * inv.row[1].z) + at(r[2], i) * inv.row[2].z;
     }
     const Inertia m = product(tmp, {{transform_.x, transform_.y, transform_.z}});
+
     // The centre of mass in the world: ((R[1]·c.y + R[0]·c.x) + R[2]·c.z) + t, lane by lane
     const Vec3& c = com_;
     const Vec3& t = transform_.t;

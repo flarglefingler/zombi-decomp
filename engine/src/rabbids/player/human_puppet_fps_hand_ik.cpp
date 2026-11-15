@@ -67,6 +67,7 @@ void HumanPuppetFPS::handIk() {
     ai.SKL_LocalSet(skeleton_, key(bones->arm), &armLocal);
     ai.SKL_LocalSet(skeleton_, key(bones->foreArm), &foreArmLocal);
     ai.SKL_LocalSet(skeleton_, key(bones->hand), &handLocal);
+
     // (the tools' check: the hand now sits on the target's frame)
     const core::Mat4 now = boneOrIdentity(bones->hand);
     const f32 dx = now.m[12] - target.m[12], dy = now.m[13] - target.m[13], dz = now.m[14] - target.m[14];

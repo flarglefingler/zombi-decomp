@@ -24,6 +24,7 @@ public:
 
     Effect_Base(const reflx::View& values, const char* className);
     explicit Effect_Base(const reflx::View& values) : Effect_Base(values, kClassName) {}
+
     // 0x1003B810: with +0x7C (the projectile's m_AutoDeleteByEffect), the projectile (+0x6C's
     // reference) ended when it's a rabbids::Projectile_Ray (its vt+0x84)
     ~Effect_Base() override;
@@ -33,6 +34,7 @@ public:
     // owner, the weapon type, the projectile's object and two flags (0, 1)
     virtual void apply(core::Vec3 offset, const zd_WeaponPafRecord& record, bool autoDelete, Entity* owner,
                        i32 weaponType, zd_OBJ* projectile, i32 a9, bool a10);
+
     // vt+0x7C: started once applied (a projectile's impact, 0x10044F30; Effect_Base's own isn't
     // traced: [I] nothing, the classes mirrored override it)
     virtual void start() {}
@@ -50,10 +52,12 @@ protected:
     // emitted at its position (not following, no emitter); the record copied (+0x84); vt+0x54
     void applyBase(core::Vec3 offset, const zd_WeaponPafRecord& record, bool autoDelete, Entity* owner, i32 weaponType,
                    zd_OBJ* projectile, i32 a9, bool a10);
+
     // vt+0x54 (0x1003BBE0): with m_EffectType_WithBase 0, a copy of m_EffectBase_SFX_Template
     // (+0x64) at the effect's matrix, applied and rendered; with 2, a copy of each m_EffectsType
     // object except the base template
     virtual void effectsMake();
+
     // 0x1003B9E0: nonzero damage gains the data's type bits and damage bonuses.
     void effectsApply(u32* type, f32* damage) const;
 

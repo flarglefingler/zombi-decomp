@@ -200,6 +200,7 @@ void readTail(res::Reader& r, GeometricMesh& m, GpuMesh& g) {
     g.vertexFormat = r.readU32();
     r.skip(size_t(r.readU32()) * 2);              // u16 per vertex (+0xD0), meaning unknown
     r.readU32();                                  // +0xC
+
     // The bounding volume, the visual's +0x10 (which the visual instance shares as its +0x60,
     // 0x7DCB00 -> 0x4D0760, and objects are placed in sectors by): 1 a box (0xB6EF90, loaded by
     // 0xB72400; nearly every mesh), 0 a sphere (0xB654A0, loaded by 0xB66F70; a handful), anything
@@ -241,6 +242,7 @@ void readTail(res::Reader& r, GeometricMesh& m, GpuMesh& g) {
             }
             u8 batch[4];
             for (u8& b : batch) b = r.readU8();
+
             // 0x529D70 builds the batch when the flag and +0x92 are set; the flag alone already
             // takes the last group out of the parts
             g.hasDepthBatch = batch[0] != 0;
@@ -301,6 +303,7 @@ void readGeometric(res::Reader& r, GeometricMesh& m) {
                 for (int i = 0; i < 3; i++) d[i] = r.readU16();
             }
         }
+
         // Colour indices and more, skipped by the engine on PC; the last 4 bytes carry the
         // sound-field area IDs on SNF meshes.
         e.faceTags.resize(nTris);
@@ -333,6 +336,7 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out, bool skinned = false)
     if (!l.ok || size_t(l.stride) * g.vertexCount != g.vertices.size()) return false;
     if (skinned && l.blendWeights < 0) return false;
     if (l.compressedPosition && !g.hasBounds && m.points.empty()) return false;
+
     // VS_CompressedPosParam: the centre and largest half extent of the box around the CPU points.
     // The stored bounding volume is that box for 10,365 of the 10,522 compressed meshes; the other
     // 157 (VFX and gore pieces: VFX_Neon_Metal's is a 3 m box around its glow) only decode to their
@@ -399,6 +403,7 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out, bool skinned = false)
         if (idx >= g.vertexCount) return false;
     }
     out.indices = g.indices;
+
     // With a depth batch the last group is the batch, not a part (0x529D70)
     const size_t groups = g.hasDepthBatch && !g.groups.empty() ? g.groups.size() - 1 : g.groups.size();
     for (size_t i = 0; i < groups; i++) {
@@ -407,6 +412,7 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out, bool skinned = false)
         MeshPart part;
         part.firstIndex = gr.firstIndex;
         part.indexCount = gr.indexCount;
+
         // The loader replaces 0xFFFFFFFF with the element's material ID (last element if
         // there are more groups than elements).
         if (gr.materialId != 0xFFFFFFFF) {
@@ -431,6 +437,7 @@ Visual parseVisual(const res::Resource& resource) {
         v.type = VisualType::Lod;
         r.readU16();  // mu16_VISFlags
         r.skip(0x28);  // bounding volume (0x548740: t_Min, t_Max, t_Center, 4 bytes), zero in every file
+
         // 0x5379E0: u8, then (when it isn't 0) six {f32 distance, visual reference}
         v.lod.hasLevels = r.readU8() != 0;
         if (v.lod.hasLevels) {
@@ -619,6 +626,7 @@ VisualInstance parseVisualInstance(const res::Resource& resource) {
     vi.instanceColor = r.readU32();
     vi.colors[0] = r.readU32();
     vi.colors[1] = r.readU32();
+
     // Then (version > 0x1A) the extension list; no shipped .vii has one.
     return vi;
 }

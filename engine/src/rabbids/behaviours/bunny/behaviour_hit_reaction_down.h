@@ -12,6 +12,7 @@ namespace rabbids {
 class zd_BehaviourHitReactionDown final : public zd_BehaviourHitReaction {
 public:
     i32 id() const override { return 8; }
+
     // 0x10262780: +0x7C the paf's kill bit, +0x7D / +0x7E = 0, the paf copied (0x1006D230), +0x8B
     // and +0x89 cleared
     void initDown(const zd_Paf& paf) {

@@ -13,6 +13,7 @@ std::string zd_FormatW(size_t size, size_t count, const char* format, ...) {
     va_end(args);
     if (n < 0) return {};
     std::string s(buffer, size_t(n) < sizeof buffer ? size_t(n) : sizeof buffer - 1);
+
     // sizeOfBuffer > count: at most count characters (the CRT's truncation); otherwise the CRT
     // refuses a result that doesn't fit the buffer (an empty string, the invalid parameter
     // handler), which no caller here reaches

@@ -66,6 +66,7 @@ void MapOverwriter::zd_Init() {
         if (AIManager* manager = AIManager::instance(); manager && manager->director())
             manager->director()->datasetSet(missionForced2_, priority_);
         if (mapId_ != 0) flow->mapIdSet(mapId_);  // GF+0xA8 (0x102FE270), the async downloads' 0x102EDAB0 [I]
+
         // 0x10243DE4: only a non-null map and nonempty state table replace the existing override.
         if (rebirthMapId_ && !rebirthWogByMission_.keys.empty())
             flow->rebirthOverrideSet(rebirthMapId_, rebirthWogByMission_);  // 0x101A0BD0
@@ -81,20 +82,24 @@ void MapOverwriter::zd_Init() {
         pm->forceUseNetworkPlayerSet(true);  // +0x44 = 1
         pm->hudFlagsSet((pm->hudFlags() & ~2u) | (displayDPadInterface_ ? 2u : 0u) | 4u);  // +0x11E8
     }
+
     // 0x10243F4A: m_Cheat_Buddha (+0x161) sets the Universe's Buddha cheat (+0x106C); no shipped
     // MapOverwriter has it (the 74 of the data and the class default are 0)
     if (cheatBuddha_)
         if (Universe* universe = Universe::instance()) universe->cheats().buddha = true;
+
     // 0x10243ED6: without m_AIDirector_IsUsed the director's flags (+0x428) cleared of bit 0 and bit 1 set (0x1029F290)
     if (!aiDirectorIsUsed_)
         if (AIManager* manager = AIManager::instance(); manager && manager->director())
             manager->director()->usedSet(false);
+
     // (slib::ai's sound propagation and GMat debug)
     // 0x10243F1A: the game manager's +0x30 (m_LifePool unless -2) and +0x34 (m_MapType)
     if (GameManager* game = GameManager::instance()) {
         if (lifePool_ != -2) game->lifePoolSet(lifePool_);
         game->mapTypeSet(mapType_);
     }
+
     // The weather state is the MapOverwriter's three-way call at 0x10243D30.
     if (WeatherManager* weather = WeatherManager::instance()) weather->stateSet(weatherState_);
     g_mapType = mapType_;  // DAT_1035EC94
@@ -108,11 +113,13 @@ void MapOverwriter::zd_Start() {
     // 0x10243BC0
     if (!applies_ || !priorityTake()) return;
     zd_GameFlow* flow = zd_GameFlow::instance();
+
     // 0x102428B0, then AIManager +0x6C vt+0x48. Independent of the enemy-manager flag.
     if (AchievementManager* manager = AchievementManager::instance()) {
         manager->structSet(achievements_);
         manager->worldInit();
     }
+
     // (the enemy manager's struct with m_EnemyManager_IsUsed, 0x102429E0 / 0x10243660)
     if (flow->mapType() == 4) flow->mapTypeSet(gameModeType_);  // GF+0x88
     const bool multiplayer = (flow->flags() & zd_GameFlow::kFlagMultiplayer) != 0;

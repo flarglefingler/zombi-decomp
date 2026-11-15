@@ -60,11 +60,13 @@ core::Vec3 SoftCol::compute(f32 scale) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     met_ = 0;
     core::Vec3 out{};
+
     // The zones (class 0x13) of ID 11 the zone's body overlaps, at most 10
     ai.SCR_AddFilter(0x10001, kZde, 0, 0, 0);
     ai.SCR_AddFilter(0x90001, kSoftColZone, 0, 0, 0);
     zd_MDF* zones[10];
     const i64 n = ai.ZDE_OverlapSnPBvBvGetAllMdf(zone_, zones, 10);
+
     // [I] MTH_FloatCurve has no null test in the DLL; a missing curve reads 0
     auto curve = [&](f32 x) { return curve_ ? ai.MTH_FloatCurve(curve_, x) : 0.0f; };
     if (n != 0) {
@@ -103,6 +105,7 @@ core::Vec3 SoftCol::compute(f32 scale) {
             }
         }
     }
+
     // The total clamped to the curve at 0 (1.5)
     const f32 c0 = curve(0.0f);
     const f32 len = std::sqrt(out.y * out.y + out.x * out.x + out.z * out.z);

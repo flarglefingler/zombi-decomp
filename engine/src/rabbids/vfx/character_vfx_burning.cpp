@@ -37,6 +37,7 @@ void CharacterVFX::burnStop() {
     burnFade_ = true;
     puppet_->channelSet(0x10, true, 0x7F);
     puppet_->channelFloatSet(0x10, 0x10006, 0);
+
     // +0x1E0/+0x1E4 also cache normal visual / ashes material ids; the decay
     // consumer uses the existing channel B rather than reading these ids.
     decayTemplate_ = ashesDecay_; // +0x1EC, consumed by 0x10265D90

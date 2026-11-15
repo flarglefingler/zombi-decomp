@@ -26,18 +26,23 @@ public:
     static Skeleton load(const res::Resource& resource);
 
     const std::vector<Bone>& bones() const { return bones_; }
+
     // The bones' fathers, which the animation job composes with (0xC2E3A0).
     const std::vector<i32>& parents() const { return parents_; }
+
     // The PC Edge skeleton (skn+0x74), none when the file has none (or has morph targets, which
     // aren't read).
     const edge::Skeleton* edge() const { return edge_ ? &*edge_ : nullptr; }
+
     // Index of the bone with this hash, or -1 (0x635660).
     int find(u32 hash) const;
+
     // The bind pose's inverse per bone (skn+0x38): each bone's matrix in the object's space at bind
     // (skn+0x18: its local times its parent's, 0x4B0EE0; a root's local) inverted (0x4B0A90), at
     // the end of the load (0x635D20). A skinned mesh's vertices are in the object's space at bind,
     // and its palette takes them to the bones' (k3d/visual/skin.h).
     const std::vector<core::Mat4>& invBind() const { return invBind_; }
+
     // skn+0x18: each bone's matrix in the object's space at bind (TBL_DuplicateShapeObj's)
     const std::vector<core::Mat4>& bind() const { return bind_; }
 

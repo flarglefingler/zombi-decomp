@@ -96,6 +96,7 @@ core::Mat4 projectorMatrix(const zd_TextureProjectorDesc& d) {
         }
         x = unit(x);
         y = crossRows(z, x);
+
         // 0xB63EA0(roll, dir): the axis in the frame's own axes (0x4792C0, 0x479230), normalised,
         // its quaternion's rotation (0xB62C90) applied before the frame (0x4B0EE0)
         const core::Vec3 a = unit({x.x * dir.x + x.y * dir.y + x.z * dir.z, y.x * dir.x + y.y * dir.y + y.z * dir.z,

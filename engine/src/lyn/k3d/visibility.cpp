@@ -112,6 +112,7 @@ bool orientedBoxInside(const ViewVolume& v, const core::Mat4& world, core::Vec3 
         test(p, 0.0f, outside);
         if (outside) return false;
     }
+
     // along the near plane's normal the far distance is added; inside when the farthest point
     // of the box is not short of it
     return test(nearPlane, far, outside) >= 0;
@@ -241,6 +242,7 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
     sectors_ = {};
     located_.clear();
     portals_.clear();
+
     // 0x6EB110: the loaded worlds claim the indices of their sectors with flag 1, a later world
     // taking an index over; index 0 is never a world's.
     std::array<const wor::Sector*, 256> table{};
@@ -257,6 +259,7 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
     // 0x4A35A0: sector 0, the objects in no sector, always there
     sectors_[0].used = true;
     sectors_[0].name = "sector 0";
+
     // 0x6028F0, first loop: the sectors (0x4A37C0; the grid and KD-tree classes aren't shipped)
     for (size_t i = 1; i < table.size(); i++) {
         if (!table[i]) continue;
@@ -268,6 +271,7 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
         t.flags = s.flags;
         if (s.hierarchy != 0) LOG_WARN("sector %zu (%s): hierarchy %u not supported", i, s.name.c_str(), s.hierarchy);
     }
+
     // Second loop: visible lists (0x4A3810: not itself, not missing sectors), volumes, level
     // masks (vt+0x20, a byte), flags (vt+0x24 / +0x28)
     for (size_t i = 1; i < table.size(); i++) {
@@ -287,18 +291,21 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
         }
         t.levelMask = u8(1u << (s.level & 0x1F));
         t.alwaysListed = (s.flags & wor::SectorFlags::kAlwaysListed) != 0;
+
         // 0x4A30D0: the spatial tree takes the sectors from index 1 with a volume and without 0x40
         t.located = t.hasBox && !(s.flags & wor::SectorFlags::kNotLocated);
         if (t.located) located_.push_back(u16(i));
     }
     tree_.clear();
     if (!located_.empty()) buildTree(located_);
+
     // Every loaded world's portals (0x601F70 -> vt+0x8C = 0x4A2E00)
     for (const wor::World& w : worlds) {
         if (!w.sectors) continue;
         for (const wor::Portal& src : w.sectors->portals) {
             Portal p;
             p.name = src.name;
+
             // 0x50BA70 -> 0xB72F10: vertices closer than 1e-4 to an earlier one are dropped
             for (const core::Vec3& v : src.vertices) {
                 bool dup = false;
@@ -310,6 +317,7 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
                 portals_.push_back(std::move(p));
                 continue;
             }
+
             // The plane through the first three (0xB72850; the hull 0xB72F10 keeps the data's
             // winding for these convex quads), the vertices' average and farthest distance
             const std::array<f32, 4> plane = planeThrough(p.vertices[0], p.vertices[1], p.vertices[2]);
@@ -318,6 +326,7 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
             for (const core::Vec3& v : p.vertices) p.center += v;
             p.center = p.center * (1.0f / f32(p.vertices.size()));
             for (const core::Vec3& v : p.vertices) p.radius = std::max(p.radius, core::length(v - p.center));
+
             // 0x4A2C80: a is the sector on the positive side, found from the higher-level
             // sector's box centre (a's when the levels are equal)
             u16 a = u16(src.sector1), b = u16(src.sector2);
@@ -513,6 +522,7 @@ void SectorSystem::boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap,
         const Sector& t = sectors_[s];
         if (!(mask & t.levelMask)) continue;
         visited[s] = 1;
+
         // 0x50D060 -> the volume's test against a box (sphere 0xB655D0, box 0xB6F050)
         const f32 tx = std::fabs(box.center.x - t.center.x) - t.half.x;
         const f32 ty = std::fabs(box.center.y - t.center.y) - t.half.y;
@@ -541,6 +551,7 @@ SectorList SectorSystem::objectSectors(u8 mask, const std::vector<u16>& exceptio
     const bool query = !empty() && mask != 0 && !infinite;
     if (query) found = bv ? boxQuery(*bv, mask, 8) : pointQuery(point, mask, 8);
     if (outside) *outside = query && found.empty();
+
     // mpi16_SectoExceptionTab: a negative entry removes that sector, a positive one adds it when
     // a world registered it (+0x8750) and there's room
     for (u16 raw : exceptions) {
@@ -604,6 +615,7 @@ void SectorSystem::traverse(const SectorCamera& cam, SectorView& out) const {
     out.cameraSectors.assign(start.begin(), start.end());
     out.volumes.push_back(cam.frustum);
     std::vector<u8> busy(portals_.size(), 0);
+
     // The occluders: copies for this view, listed per sector in registration order (the sector's +0xC array)
     OccluderPass pass;
     OccluderPass* occ = nullptr;
@@ -734,6 +746,7 @@ void SectorSystem::traversePortal(u32 index, u32 volume, u16 dest, const SectorC
         }
     }
     if (!near && !portalInVolume(p, out.volumes[volume], out)) return;
+
     // The portal's polygon, clipped in two lists that keep their storage from portal to portal (the polygon is
     // used up before the sector behind the portal is traversed, so that traversal can take them again)
     thread_local std::vector<core::Vec3> clipA, clipB;
@@ -749,6 +762,7 @@ void SectorSystem::traversePortal(u32 index, u32 volume, u16 dest, const SectorC
     }
     std::vector<core::Vec3>& poly = *current;
     if (poly.size() < 3) return;
+
     // 0x50C0C0: a plane through the camera and each edge. The game winds the quad so that they
     // face out; the planes are turned to face away from the polygon's centre, which is the same.
     if (reverse) std::reverse(poly.begin(), poly.end());

@@ -22,6 +22,7 @@ inline std::vector<u16> segmentCandidates(const ShapeMesh& m, Vec3 origin, Vec3 
         list.resize(tree->querySegment(origin, dir, length, extents, m.scale, u32(list.size()), list.data()));
         return list;
     }
+
     // [I] A mesh of fewer than two triangles has no tree (the exe's build reads past its arrays for
     // one): its triangle, if it has one, is the candidate
     for (size_t i = 0; i < list.size(); i++) list[i] = u16(i);

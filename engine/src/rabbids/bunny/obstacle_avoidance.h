@@ -22,14 +22,18 @@ class Puppet;
 class ObstacleAvoidance {
 public:
     ~ObstacleAvoidance();
+
     // The reflected fields: m_DistanceMax (+0), m_CoeffByDistanceCurve (+4),
     // m_ImmediateObstacleDistanceMax (+0xC), m_StaticGeometryRaycastOffset (+0x10)
     void load(const reflx::View& view);
+
     // 0x1026FE80: the puppet (+0x18), then the reset
     void init(Puppet* puppet);
+
     // 0x1026FEA0: the flags and sums cleared, the pending ray results released, the rays and their
     // params reset
     void reset();
+
     // 0x1026FAE0(dt, the distance to the target, k: the target's +0x48): the yaw (rad)
     f32 compute(f32 distance, f32 k);
     bool bothRaysHit() const { return bothRaysHit_; }  // +0x1C (the last frame's results)
@@ -51,6 +55,7 @@ private:
     f32 k_ = 0;                           // +0x28
     core::Vec3 pos_, sight_, right_;      // +0x2C, +0x38, +0x44
     core::Mat4 matrix_;                   // +0x50
+
     // The two rays (+0x88..: shape, params, pending result), left and right
     struct Ray {
         physics::zd_Ray* ray = nullptr;

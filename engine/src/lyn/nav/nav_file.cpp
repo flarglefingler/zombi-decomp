@@ -23,9 +23,11 @@ NavFile parse(const res::Resource& resource) {
     const u16 v = f.version;
     if (v < 6) throw core::LoadError(core::format(".nav version %u isn't read (none shipped)", v));
     res::Reader r(resource.data());
+
     // the modifier header (0x6ECBB0): 0xC0DEC0DE, u16 4, u32 flags, u16 type 0x50, u16 id, u32 prefab
     if (r.readU32() != 0xC0DEC0DE) throw core::LoadError(".nav: no modifier header");
     r.skip(2 + 4 + 2 + 2 + 4);
+
     // maxNbLayers, then each layer's generation descriptor (0x76AFF8..0x76B639): skipped
     const u8 layers = r.readU8();
     for (u8 i = 0; i < layers; i++) {
@@ -52,6 +54,7 @@ NavFile parse(const res::Resource& resource) {
         f.owner = resource.keyAt(at, r.readU32());  // big_RefSerializer → +0x44
     }
     r.skip(4 + 4 + 4);  // m_NavLinkDefaultParams.uniDirectional, .type, mb_nextNavLinkId
+
     // the LyN navlinks (0x76B89E..0x76B9FC), kept when their layer is below 8
     for (u32 n = r.readU32(); n; n--) {
         navigation::zd_LinkDescriptor d;

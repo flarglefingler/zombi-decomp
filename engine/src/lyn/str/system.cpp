@@ -86,6 +86,7 @@ std::optional<size_t> System::insertionOffset(std::u16string_view text, i32 posi
         }
         return std::nullopt;
     }
+
     // 0x517AC0: count visible characters, skipping /.../ markup. A /&.../
     // character escape counts as one visible character at its closing slash.
     i32 visible = 0;
@@ -114,6 +115,7 @@ bool System::insert(i32 index, i32 position, std::u16string_view source) {
     Entry& item = entries_[index];
     const auto offset = insertionOffset(item.text, position);
     if (!offset || item.text.size() + source.size() >= 65536) return false;
+
     // STR_StringGet_W can supply a pointer into the same store; copy before mutation.
     item.text.insert(*offset, std::u16string(source));
     return true;

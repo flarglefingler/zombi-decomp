@@ -41,6 +41,7 @@ void CinaTrack::stop(EventModifier& event) {
 
 void CinaTrack::applyChild(Nested& nested, obj::GameObject& target, size_t trackIndex, size_t cueIndex, f32 fraction) {
     const EventTrackRef& track = nested.timeline.tracks[trackIndex];
+
     // An off cue (2) does nothing (0x83DD10, 0x83FBB0, 0x845900); a held one (0x10) applies
     // its own value
     if (cueIndex >= track.cues.size() || track.flags != 0x100 || (track.cues[cueIndex].flags & 2)) return;
@@ -52,6 +53,7 @@ void CinaTrack::applyChild(Nested& nested, obj::GameObject& target, size_t track
         const auto bytes = nested.file.data();
         const u8* a = bytes.data() + cue.payload;
         const u8* b = a;
+
         // 0x83E2F0 / 0x83FF60 / 0x8409D0: toward the next key, or cue zero's from the last
         // active cue, unless this cue holds or the next is off (eventNextKey)
         const auto next = eventNextKey(track, cueIndex);
@@ -91,6 +93,7 @@ void CinaTrack::applyChild(Nested& nested, obj::GameObject& target, size_t track
 
 void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fraction) {
     (void)fraction;
+
     // 0x83AF50 binds the cue's CINA list to a child event runner, seeks
     // its start frame, and advances it at the cue's stored rate.
     const EventComponent& file = event.component();
@@ -132,6 +135,7 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
     const u32 startFrame = core::readU32(data.data() + p + 4);
     const f32 speed = core::readF32(data.data() + p + 8);
     if (!(speed > 0)) return;
+
     // 0x83AF50: the child's time is (start / rate + the cue's time) x rate, less the list's
     // duration while it passes it by more than 0.0001, then kept within [0, duration]. A cue as
     // long as its list so ends on the list's last frame, not back on its first: the Circus cages'
@@ -146,6 +150,7 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
                                 applyChild(nested, *target, child, childCue, childFraction);
                             },
                             {});
+
     // 0x62FA40 and 0x62FB10 preserve the transform block's separate
     // rotation and scale channels. A single composed matrix must be sent
     // to the host object's live visuals, lights, and hierarchy children.

@@ -26,6 +26,7 @@ void AI_Horde::zd_Init() {
     for (Wave& w : waves_) w.bind(modifier);
     wavesReset();
     saveMask_ = 0;
+
     // 0x10171940: the reader 0x101BE0D0 returns a boolean, so only bit zero survives in retail.
     if (save_) {
         if (Universe* universe = Universe::instance())
@@ -89,6 +90,7 @@ void AI_Horde::zd_Update(f32 dt) {
             zd_Log(-1, 5, 0, "");
         }
     }
+
     // 0x101719B0: save finished waves or waves which may activate their successor.
     if (save_) {
         u32 mask = 0;

@@ -23,6 +23,7 @@ struct ContactConstants {
 
 void setupContactPoints(Manifold& m, const ContactConstants& c, SolverState& s, SolverRows& rows);  // 0x90C6D0
 void setupContactPatch(Manifold& m, const ContactConstants& c, SolverState& s, SolverRows& rows);   // 0x90B4C0
+
 // Body B moving too: per point a type 1 normal and two type 7 frictions (0x90BD90), or a type 1
 // normal per point and one type 5 patch (0x90AA60)
 void setupContactPoints2(Manifold& m, const ContactConstants& c, SolverState& s, SolverRows& rows);  // 0x90BD90

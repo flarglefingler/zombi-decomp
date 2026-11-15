@@ -35,6 +35,7 @@ void CCTV_Office::zd_Update(f32 dt) {
     const DRCManager* drc = DRCManager::instance();
     const auto* app = drc ? dynamic_cast<const APP_CCTV*>(drc->applicationAt(DRCManager::kCctvApplication)) : nullptr;
     if (app && app->closeAsked()) callback_.genericActionSet(0x100003C);
+
     // vt+0x50 (0x101832C0): keep the desk position and enable the embedded template.
     if (object) callback_.basePositionSet(object->zd_PosGet());
     callback_.enable(true);

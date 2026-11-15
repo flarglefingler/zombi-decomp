@@ -258,6 +258,7 @@ void layerChanged(System& system, SoundWorld::Field& f, u32 l, GlobalSnf* global
                 held[i] = st.slots[i].instance;
                 st.slots[i].instance = 0;
             }
+
             // each new slot takes the instance of an old slot that had its area
             for (int i = 0; i < 4; i++) {
                 for (int j = 0; j < 4; j++) {

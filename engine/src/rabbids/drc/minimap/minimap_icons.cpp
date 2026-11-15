@@ -53,6 +53,7 @@ bool MiniMap::shownOnFloor(zd_OBJ* obj, i32 kind) const {
     if (iconDisplayMode_ == 3) return true;
     PlayerManager* pm = PlayerManager::instance();  // (DAT_103952F4)
     core::Vec3 pos = obj->zd_PosGet();  // vt+0x18
+
     // Its sonar entry's place with one (0x10006150, 0x101EB360)
     if (pm)
         for (const zd_SonarActor* s : pm->sonarActors())
@@ -60,6 +61,7 @@ bool MiniMap::shownOnFloor(zd_OBJ* obj, i32 kind) const {
                 pos = s->position;
                 break;
             }
+
     // Its AI instances (OBJ_MdfCountGet, OBJ_MdfByRankGet, the type 0x45's): the first
     // rabbids::MiniMap_Objective (0x299AA557), the first other rabbids::ScannerPickable (0x6BCC1851), the
     // first rabbids::MiniMap_AreaText (0x3E429644)
@@ -111,6 +113,7 @@ bool MiniMap::shownOnFloor(zd_OBJ* obj, i32 kind) const {
         pm->minimapFloorOf(pos, &index);
         return iconDisplayMode_ == 1 && floorIndex_ != 0x29A && index == floorIndex_;
     }
+
     // 0: its height against the player's within its kind's deltas (5..7 the zombies', 0x19 the fake
     // zombies', an objective's, the others')
     if (!player_) return false;
@@ -194,6 +197,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
     const auto list = pm->minimapObjectives();  // (0x101E7FF0's copy)
     const u32 n = u32(list.size());
     if (!hudDrc()) return;
+
     // The icons to the list's count: past it removed from the last (0x1012AEB0 with the count, not the
     // index: docs/known-bugs.md #181), short of it made (0x10129EB0: shown, opaque, scale 1)
     while (n < objectiveIcons_.size()) {
@@ -214,6 +218,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
         zd_HudElement* icon = objectiveIcons_[i].get();
         zd_OBJ* obj = resolve(entry.object);
         bool shown = obj != nullptr;
+
         // The save manager's +0xBF8 with the active mission of m_HasGenericObjective: its objectives
         // hidden but the generic one 0xB's (0x101E9F10)
         const bool lostHidden = shown && entry.instance && entry.instance->hiddenByLostItems();
@@ -223,6 +228,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
             lostHiddenLogged_[i] = lostHidden;
             zd_MinimapLog(14, obj, lostHidden);
         }
+
         // The game manager's HUD gauges hidden by a cinematic (0x10288C10): hidden
         if (shown)
             if (const GameManager* gm = GameManager::instance(); gm && !gm->zd_HudGaugesShown()) shown = false;
@@ -260,6 +266,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
                 vz = r * k * 0.0f;
             }
             core::Vec3 edge{vx + pos.x, vy + pos.y, vz + pos.z};
+
             // (MTH_VecDotProduct of the offset with itself, below 0: the edge at the centre; never)
             if ((vx * vx + vy * vy) + vz * vz < 0.0f) edge = pos;
             ai.CAM_View3Dto2D(1, &edge, &at);
@@ -279,10 +286,12 @@ void MiniMap::objectivesUpdate(f32 dt) {
             }
             icon->positionSetRatio(at.x, at.y, 1, true);
         }
+
         // Shown while its object's first AI modifier applies (MDF_IsApply), opaque
         zd_MDF* aiMdf = ai.OBJ_MDFGet(obj, 0x45, 0);
         shownSet(icon, aiMdf && ai.MDF_IsApply(aiMdf) != 0);
         opaque(icon);
+
         // A new icon's grow (m_crvNewIconScale over the entry's time, +8: the players list's own counted)
         if (!circle && newIconScaleCurve_) {
             const f32 last = ai.MTH_FloatCurveMaxXGet(newIconScaleCurve_);
@@ -314,6 +323,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
             a->positionSetRatio(ax, ay, 1, true);
             a->update(dt);
         }
+
         // The GamePad's touch's selection (+0x410) and popup (+0x430): [I] never on PC
         if (touched_ || popupShown_) {
             const f32 tx = touchPos_.x - at.x, ty = touchPos_.y - at.y;
@@ -330,6 +340,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
         }
         icon->update(dt);
     }
+
     // The arrows past those used removed from the last (with the count, #181)
     while (arrowsUsed_ < arrowIcons_.size()) {
         zd_HudDrc::objectiveRemove(u32(arrowIcons_.size()), true);

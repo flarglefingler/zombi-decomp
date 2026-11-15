@@ -31,6 +31,7 @@ int motionTriboxCheck(const char* path) {
         std::istringstream words(line);
         std::vector<std::string> t;
         for (std::string w; words >> w;) t.push_back(w);
+
         // 12 words (three points, the half extents), '|', the exe's answer
         if (t.size() != 14 || t[12] != "|") {
             std::fprintf(stderr, "motion tribox: bad line %d\n", cases + 1);

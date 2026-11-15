@@ -24,9 +24,11 @@ constexpr u32 kComponent = 69;
 class Modifier final : public obj::Modifier {
 public:
     Modifier(Component component, u32 fileKey, u32 objectKey);
+
     // A copy has the component, not the instance.
     Modifier(const Modifier& o) : obj::Modifier(o), component_(o.component_) {}
     ~Modifier() override;
+
     // Reads the .ai. Throws core::LoadError.
     static std::unique_ptr<Modifier> load(const big::Library& library, u32 aiKey, u32 objectKey);
 
@@ -34,24 +36,29 @@ public:
     Model* model() const override { return model_.get(); }
 
     void enterWorld() override;
+
     // The instance, made through the world's class registrator (a world's own AI modifier, which has
     // no object, is made this way: wor::Objects::loadWorldModifiers).
     void instantiate(const wor::Objects& world);
     void init() override;
     void initReset() override;
     void initFinish() override;
+
     // The world's reinit (obj/modifier.h): 0x7032B0, the instance's vt+0x10 and its vt+0x18 armed
     // again; then its vt+0x14 (0x702F30)
     void zd_Reinit() override;
     void zd_ReinitInit() override;
     void zd_ObjectReinit() override;
+
     // The instance's first-apply call (ai::Model vt+0x18), then its update (vt+0x1C) with the
     // frame's dt.
     void apply(f32 dt) override;
+
     // vt+0xA0 (0x7030C0, MDF_ControlRenderSet's or the object's rendered change, for a modifier
     // with the render flag): its vt+0x40(1), then its callbacks of 0x16FFFF when rendered, 0x17FFFF
     // when not.
     void zd_RenderChanged(bool render) override;
+
     // vt+0x9C (0x703080, the object's apply change 0x630A10, for an applied modifier): its
     // callbacks of 0x14FFFF when its object applies, 0x15FFFF when it stops (the gamecode's
     // ApplyOn_CB / ApplyOff_CB, hooked by 0x1000B280)

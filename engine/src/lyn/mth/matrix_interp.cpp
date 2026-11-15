@@ -22,6 +22,7 @@ Quat4 matrixToQuat(const core::Mat4& M) {
     const bool pos = 0.0f < trace;
     const bool A = m(1, 1) < m(0, 0) && m(2, 2) < m(0, 0);
     const bool B = m(2, 2) < m(1, 1);
+
     // The signs flipped on the diagonal's lanes (only when the trace isn't positive)
     f32 S[4] = {1, 1, 1, 1};
     if (!pos) {
@@ -66,6 +67,7 @@ Quat4 slerp(Quat4 a, const Quat4& b, f32 t) {
     if (ad > 0.998f) {  // the lanes' thresholds (0.995, 0.995, 0.998, 0.995, 0xD173F0) all passed
         return {(b.x - a.x) * t + a.x, (b.y - a.y) * t + a.y, (b.z - a.z) * t + a.z, (b.w - a.w) * t + a.w};
     }
+
     // θ = acos(|d|) (mth/sse.h; |d| isn't negative, so no π − θ), k = 1/√(1 − d²) refined, the two
     // angles (1 − t)·θ and t·θ (UNPCKLPS), each one's sine by the polynomial on min(|α|, π − |α|)
     // with α's sign (0xD0E0C0, 0xD0E0D0)

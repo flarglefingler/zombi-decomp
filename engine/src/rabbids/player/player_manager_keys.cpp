@@ -200,8 +200,10 @@ void send(u32 player, const char* event, const std::string& a, const std::string
 
 void PlayerManager::zd_Reset() {
     preparedCinePlayer_ = nullptr;
+
     // 0x102DDC30 clears +0x1110 so the saved CCTV result waits for the new floors to register.
     minimapTime_ = 0.0f;
+
     // [I] The players' slots, the lists and the rest of the reset aren't mirrored.
     keyLayout_ = 0;  // 0x10001C90: [I] the US layout (Windows' GetKeyboardLayoutNameA isn't asked)
     if (!keyTableFilled_) {
@@ -331,6 +333,7 @@ void PlayerManager::initializeEventSend() {
     // platform glyph set is the Xbox option's 0 + 1. 0x10196F80 asks vt+0x20 for type 1's pad.
     i32 pad = g_io_Interface ? g_io_Interface->zd_XboxPadIndex() : -1;
     if (pad < 0) pad = 0;
+
     // [I] T356: and the pad is the device last used (retail shows the keyboard's keys once the keyboard
     // has been used, though no code of the exe or the DLL clears a pad's in-use flag)
     const i32 platform = g_io_Interface && g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) &&

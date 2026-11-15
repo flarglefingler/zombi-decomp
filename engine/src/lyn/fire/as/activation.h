@@ -30,6 +30,7 @@ public:
     // Code on a clip's timeline (DoAction, DoInitAction, a clip event): the clip as `this`, base
     // and target, scoped over _global
     static void runClipCode(Runtime& rt, StageObject* clip, std::span<const u8> code, const char* what);
+
     // A script function called with `this`, its arguments and the prototype depth for `super`
     static Value runFunction(Runtime& rt, ScriptFunction& fn, const Value& thisVal, Args args, u8 depth);
 
@@ -56,8 +57,10 @@ private:
     void setVariable(const std::string& path, const Value& value);
     void defineLocal(const std::string& name, const Value& value);
     Value resolve(const std::string& name, Object** holder = nullptr);
+
     // A path from `start` to an object (Ruffle's resolve_target_path)
     Object* resolveTargetPath(Object* start, std::string path, bool firstElement, bool handleThis);
+
     // A display object from a value: a clip object, or a path from `start`
     DisplayObject* targetDisplayObject(DisplayObject* start, const Value& target, bool allowEmpty);
     bool inLocalScope() const;

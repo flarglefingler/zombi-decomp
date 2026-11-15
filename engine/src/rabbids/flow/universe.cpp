@@ -27,12 +27,14 @@ Universe::Universe(const reflx::View& values) {
     deadZonesPercentage_ = values.f32Field("m_ControlTweaks_DeadZonesPercentage").value_or(0.0f);
     cheats_ = CheatModes::make(values);  // +0x1068..+0x108C
     mapLauncher_ = core::debugFeature(core::DebugFeature::Launcher);  // +0x113A
+
     // m_missionList (+0x3C..+0x44): the launcher's rows, a {m_wogKey, m_wogName} each
     for (size_t i = 0, n = values.arraySize("m_missionList"); i < n; ++i) {
         const reflx::View entry = values.element("m_missionList", i);
         mapLauncherList_.push_back(
             {entry.keyField("m_wogKey").value_or(0), entry.stringField("m_wogName").value_or("")});
     }
+
     // +0x1139 (0x1018F507): bootEnvironment::Interface vt+0x18 == 2; on PC the territory is -1 (read
     // as 1), so japanVersion_ stays false, unless the exe's /Region:JP sets it to 2 (0x5FEA10 -> vt+0x14):
     // ZD_REGION=JP
@@ -58,6 +60,7 @@ void Universe::zd_Update(f32 dt) {
     // BasicGlobal's update, which the object pass runs after the Universe's)
     DebugText::beginFrame();
     if (DebugText::available()) DebugInput::frame();
+
     // 0x1018F770
     gameFlow_->update(dt);  // 0x101A0D00
     loading_->update();     // 0x101B24C0

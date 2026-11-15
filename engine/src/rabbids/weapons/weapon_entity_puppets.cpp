@@ -42,6 +42,7 @@ void Weapon_Entity::puppetsSetup() {
     }
     auto* main = dynamic_cast<Weapon_Puppet*>(puppet_);
     if (!main) return;
+
     // The holder's other puppet (vt+0x98), its kind the weapon's other one's
     const auto* hh = dynamic_cast<const HumanPuppet*>(hp);
     const HumanPuppet* holderOther = hh ? hh->other() : nullptr;

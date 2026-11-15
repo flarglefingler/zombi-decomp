@@ -60,6 +60,7 @@ bool MiniMap::markerIconPlace(zd_HudElement* icon, i32 frame, zd_OBJ* obj, const
     core::Vec3 at{};
     g_AIFunctionTable->CAM_View3Dto2D(1, &p, &at);
     icon->positionSetRatio(at.x, at.y, 1, true);
+
     // Scaled by the zoom: close (1) the far / close ratio, zooming (2) blended over its time
     const f32 ratio = distanceFar_ / distanceClose_;
     f32 s = (state_ & 1) ? ratio : scale;
@@ -130,6 +131,7 @@ void MiniMap::markersUpdate(f32 dt) {
                         }
                     }
                     icon->rotationSet(angle);  // vt+0xC
+
                     // A new marker's grow (m_crvNewIconScale over its time, +0x18: the manager's own counted)
                     f32 scale = 1.0f;
                     if (newIconScaleCurve_) {
@@ -144,6 +146,7 @@ void MiniMap::markersUpdate(f32 dt) {
                 }
             }
         }
+
         // A container's (0x10093150) emptied (vt+0x58 0): the markers to clean
         if (const AI_InteractiveObjectCallback* loot = instanceOf<AI_InteractiveObjectCallback>(obj);
             loot && loot->entryCount() == 0)

@@ -39,12 +39,15 @@ public:
     // 0x73E630, repulsive zone 0x73E8C0, door zone 0x73E4E0) and its wrapper in the entity, bound
     // (0x741160), its shapes made and its properties applied (0x73E0F0)
     void create(PhysicsEntity& entity);
+
     // 0x73F200: the matrix it follows: linked 0 its object's, linked 1 its bone's in the world
     // (0x637A70: skeleton[bone] × object); without a skeleton or an unknown channel the identity;
     // then orthonormalised (0xB6B760)
     core::Mat4 target() const;
+
     // 0x740350: placed on its target (vt+0x78); a body that isn't static has its velocities zeroed
     void resetToTarget();
+
     // 0x741220: the frame's drive (the pre-frame list, with the frame dt), by its wrapper's move
     // mode (vt+0x14C): 0 a body that isn't bone-linked teleported to its target when it's left it
     // (by more than 1e−4 on a row's x, y or z); 1 driven by velocity (0x7267B0, at most 100 m/s and
@@ -53,6 +56,7 @@ public:
     // 2 its parent joint's motor toward the animation (0x7264D0 with the inverse of the local
     // matrix); 3 teleported to its target
     void prePhysics(f32 dt);
+
     // 0x73CEF0: its bone's matrix in its object (0x637F50) against its parent body's bone's
     // (mth::mulRigidInverse); a root's own; the identity when the object has no skeleton
     core::Mat4 animLocal() const;
@@ -69,10 +73,13 @@ public:
     // of its parent joint's strength toward `goal`
     void startPoseBlend(f32 rate);
     void startMotorEvolution(f32 rate, f32 goal);
+
     // 0x742030 (the world's list +0xCC, post-frame, last to first)
     void updateEvolution(f32 dt);
+
     // 0x741EA0: the evolution's state reset, out of the world's list, the lists
     void endEvolution();
+
     // 0x73F160 / 0x740460: the strength of the .mtn constraint whose attached body it is (0x7A8990:
     // a hinge's +0x68, a spherical joint's +0x8C), set through its joint when made (0x72B5E0,
     // 0x72B790)
@@ -85,12 +92,15 @@ public:
     f32 evolutionRate = 0;    // +0x50
     f32 evolutionProgress = 0;  // +0x54
     core::Mat4 evolutionStart;  // +0x60: the pose a blend starts from (the identity at rest)
+
     // The .mtn body flag 0x100 the effectors set on their contact bodies (0x7A1FC0; [I] kept here,
     // the file being shared: docs/deviations.md T51 (5))
     bool effectorContact = false;
+
     // The .mtn body flag 0x40 (disabled), which its properties apply (0x73E0F0) and its wrapper's
     // enable writes back (0x72A2A0: set while the wrapper is disabled); [I] kept here likewise
     bool disabled = false;
+
     // 0x72A2A0: with a wrapper, `disabled` from its enable (vt+0xE0)
     void enableWriteBack();
 

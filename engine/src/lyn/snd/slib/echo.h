@@ -23,6 +23,7 @@ class Echo {
 public:
     explicit Echo(u32 sampleRate);
     void set(const EchoSettings& settings) { settings_ = settings; }
+
     // Adds the echo of the interleaved stereo `sends` to `output`
     void process(f32* output, const f32* sends, u32 frames);
 

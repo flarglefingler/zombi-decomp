@@ -17,6 +17,7 @@ CheatModes* modes() {
     return universe ? &universe->cheats() : nullptr;
 }
 const char* onOff(bool on) { return on ? "On" : "Off"; }
+
 // 0x101220E0: the difficulty's name
 const char* levelName(i32 level) { return level == 1 ? "Easy" : level == 2 ? "Medium" : "Hard"; }
 }  // namespace
@@ -68,6 +69,7 @@ void DebugMenu::back() {
 
 void DebugMenu::update() {
     if (!active_) return;
+
     // 0x10122490 / 0x10122110: A (pad mask 1) confirms, down 0x4000 / up 0x1000 move; B (2) goes back
     if (DebugInput::pressed(DebugInput::kBack)) {
         back();

@@ -30,6 +30,7 @@ public:
     void zd_CursorCentre() override { cursorCentred_ = true; }
 
     void zd_RumbleOutputSet(std::function<void(i32, u16, u16, u32)> output) { rumble_ = std::move(output); }
+
     // Whether the gamecode put the cursor at the window's centre (zd_CursorCentre) since the last
     // call: the host's mouse capture for the frames it does
     bool zd_CursorCentredTake() {

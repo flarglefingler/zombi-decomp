@@ -46,6 +46,7 @@ TextFile parseTextFile(const res::Resource& resource) {
         r.skip(8);     // mu_OasisLineId, mu_OasisDialogId (0x54B530: skipped)
         e.user0 = r.readU16();  // mu16_User0
         e.user1 = r.readU16();  // mu16_User1
+
         // the reflection chunk (0x705AD0 -> 0x6201A0): the DLL registers rabbids::TXDLine, so
         // every entry has one
         r.skip(8);  // _chunkHeader.m_id

@@ -102,6 +102,7 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
     if (paf.type == 0x101) return;
     if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr; first && first->zd_PafImmune()) return;
     if (!(0.0f < health_)) return;
+
     // The spitter's puddle's paf (0x10002) while the spit's slime is on the view (+0xF74)
     if (paf.type == 0x10002 && g_AIFunctionTable->SCR_ObjRefResolve(spitScreenFx_)) return;
     if (!(paf.type & 0x200000)) {
@@ -123,6 +124,7 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
             zd_BehaviourHandle h;
             startDirect(h, std::move(b));  // 0x10253F60
         }
+
         // The hit indicator, 0x100DF6C0(the paf's position, 2.0): the newest of 8 kept at +0xD58,
         // which 0x100DF7B0 shows. Type 0x10001: the spit's slime on the view (0x100E2DF0);
         // otherwise the paf's +0x2C clear: the hit screen's time (+0xD74) up to
@@ -225,8 +227,10 @@ void PlayableActor::deathStart() {
     }
     if (attached && camera_) camera_->thirdPersonRequest(0);
     p->playAction(death, false, false, 0);  // 0x1025BF60(a, 0, 0)
+
     // (The puppet's vt+0xE0(6, 0): [I] not traced.) View mode 2 over 0.2 s (vt+0x1C8).
     p->viewModeSet(2, 0.2f);
+
     // The held weapon's vt+0x15C is empty (0x101FFEF0). The authored action signal 1012
     // handles lowering in HumanPuppet::humanSignals. Last, the HUD's active text sent with
     // `visible` 2 (0x1012EEE0(0, 0); with the game flags' bit 6, 0x1012E530(0, "", −1) first)
@@ -239,6 +243,7 @@ void PlayableActor::deadUpdate(f32 dt) {
     deathDialogTimer_ -= dt;
     if (deathDialogTimer_ > 0.0f) return;
     deathDialogPending_ = false;
+
     // (Universe +0x10CC: the game flow, its +0xA8 the map; 0x68 the Nightmare's)
     if (const zd_GameFlow* flow = zd_GameFlow::instance(); flow && flow->mapId() == 0x68) return;
     if (AIManager* m = AIManager::instance())

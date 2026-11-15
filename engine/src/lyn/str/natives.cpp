@@ -33,6 +33,7 @@ void STR_InsText_W(i64 index, i64 position, const char16_t* text) {
 void STR_MaterialSet(zd_MAT* material) {
     wor::Objects* world = wor::nativesWorld();
     if (!world || !material) return;
+
     // VIS_MaterialGet returns the PC .mat's loaded submaterial list, as it
     // does for the scripts' STR_MaterialSet (0x7DB960 -> 0x517890).
     const auto& submaterials = *reinterpret_cast<const std::vector<u32>*>(material);
@@ -59,6 +60,7 @@ void zd_ScrRegister(scr::Registry& r) {
         system().erase(i32(e.popWord()));
         return scr::NativeResult{};
     });
+
     // STR_InsText_W (0x6764D0 -> 0x517690), STR_InsInt (0x6761F0), STR_InsHexa (0x6760F0),
     // STR_InsFloat (0x675D70): the text or number, its position and the slot
     for (const u32 word : {0x17CF0000u, 0x17BA0000u, 0x17BB0000u, 0x17BC0000u}) {
@@ -123,6 +125,7 @@ void zd_ScrRegister(scr::Registry& r) {
     r.add(0x17AC0000, [](scr::Evaluator& e) {  // 0x6766C0 -> 0x517890: STR_MaterialSet
         scr::Environment* env = e.environment();
         if (!env) return scr::NativeResult::stop("SCR STR material has no world host");
+
         // VIS_MaterialGet's token for the visual's .mat (0x7DB960 returns the pointer)
         const auto visual = env->materialVisual(e.popWord());
         obj::Modifier* selected = visual ? env->modifier(*visual) : nullptr;

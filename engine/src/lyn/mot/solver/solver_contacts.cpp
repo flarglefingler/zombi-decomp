@@ -162,6 +162,7 @@ void setupContactPoints(Manifold& m, const ContactConstants& c, SolverState& s, 
         const V4 n = V4::from(p.normal);
         const V4 u = -(k.v + cross4(k.w, rA));
         const V4 vn = dot4(n, u);
+
         // The tangent: the sliding direction, or any perpendicular when it's under 1e−3
         const V4 t = u - vn * n;
         const V4 tt = dot4(t, t);
@@ -223,6 +224,7 @@ void setupContactPatch(Manifold& m, const ContactConstants& c, SolverState& s, S
         nr.jl = -n;
         nr.ja = cross4(delta * V4::splat(0.5f) + rA, -n);
     }
+
     // The patch: the points' centroid, their mean distance from it (at least 0.001 in sum), the
     // tangents from the first normal and the sliding at the centroid
     const V4 n0 = V4::from(m.points[0].normal);
@@ -262,6 +264,7 @@ void setupContactPatch(Manifold& m, const ContactConstants& c, SolverState& s, S
 
 void setupContactPoints2(Manifold& m, const ContactConstants& c, SolverState& s, SolverRows& rows) {
     const Common2 k = common2(m, c);
+
     // The frictions' bias (unread): the separation along the tangent times invH·−0
     const V4 fk = V4::splat(k.invH * -0.0f);
     auto frictionBias = [&](V4 delta, V4 t) {
@@ -276,6 +279,7 @@ void setupContactPoints2(Manifold& m, const ContactConstants& c, SolverState& s,
         const V4 rA = arm(k.fa.r, V4::from(p.localA) - k.comA);
         const V4 rB = arm(k.fb.r, V4::from(p.localB) - k.comB);
         const V4 n = V4::from(p.normal);
+
         // The relative velocity at the point, B's less A's
         const V4 u = (cross4(k.wB, rB) + k.vB) - (k.vA + cross4(k.wA, rA));
         const V4 un = n * u;
@@ -337,6 +341,7 @@ void setupContactPatch2(Manifold& m, const ContactConstants& c, SolverState& s, 
         normalRow2(nr, k, rA, rB, n, dot4(n, u));
         nr.patch = &patch;
     }
+
     // The patch: as for one body, about the centroid of A's points, the sliding the one of A's
     // centroid point relative to B's
     const V4 n0 = V4::from(m.points[0].normal);

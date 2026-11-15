@@ -25,20 +25,26 @@ public:
     // 0x10013500: a state under `parent` (−1 for the root); a child makes its parent a non-leaf,
     // its first child its default
     void stateAdd(i32 id, i32 parent, Delegate enter = {}, Delegate exit = {}, Delegate update = {});
+
     // 0x10013F00: a transition from `from` to `to` on `event`, tried in the order added; its
     // action (the transition's delegate) runs between the exits and the enters
     void transitionAdd(i32 from, i32 to, i32 event, Guard guard = {}, Delegate action = {});
+
     // 0x10014660: the root entered, then its default children down to a leaf
     void start();
+
     // 0x10014800
     void tick(f32 dt);
+
     // 0x100144F0: an event processed now (queued while one is being processed)
     void dispatch(i32 event);
+
     // 0x100144C0 -> 0x10014440: an event queued (when started), processed by the next drain: the
     // next tick's, after its own event, or a dispatch's
     void post(i32 event) {
         if (started_) queue_.push_back({event, 0.0f});
     }
+
     // 0x100147A0: when started, every active state exited, leaf first (0x10013890 with the target
     // id 2), and the machine stopped (start() runs it again); the queued events dropped
     void reset();
@@ -47,11 +53,14 @@ public:
     bool started() const { return started_; }
     bool active(i32 id) const;
     i32 leaf() const { return active_.empty() ? -1 : active_.back(); }
+
     // 0x10013B30: started, and the current (leaf) state is `id`
     bool currentIs(i32 id) const { return started_ && leaf() == id; }
+
     // The event being processed: what the enter, exit and update delegates and the actions get
     // with their dt in the DLL (the event object; the punch state's enter reads its id, 0x100B8640)
     i32 event() const { return event_; }
+
     // The active states, root first (tools)
     const std::vector<i32>& activeStates() const { return active_; }
 
@@ -67,8 +76,10 @@ private:
         };
         std::vector<Transition> transitions;
     };
+
     // 0x100142A0: the active states tried root first, the first one that transitions stops it
     void process(i32 event, f32 dt);
+
     // 0x10013890: a transition to `to` with its action; false when `to` is active (then only the
     // action runs)
     bool perform(i32 to, f32 dt, const Delegate& action);

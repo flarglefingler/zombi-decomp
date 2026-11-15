@@ -69,6 +69,7 @@ void Modifier::zd_Setf(u64 key, f32 value) {
         case 0x1A8:
             settings_.fog.maxFog = value;
             break;                // +0x10C
+
         // Settings +0x220 is the post-process object (0x48A200 -> 0x4D4180).
         // 0x7AA910 writes these fields directly; the view reads the live block each frame.
         case 0x3E9:
@@ -107,6 +108,7 @@ void Modifier::zd_Setf(u64 key, f32 value) {
         case 0x515:
             settings_.post.noise = value;
             break;            // +0x394
+
         // The post-process object's bloom block (settings +0x220 + its offset)
         case 0x5DD:
             settings_.post.bloomWeight = value;

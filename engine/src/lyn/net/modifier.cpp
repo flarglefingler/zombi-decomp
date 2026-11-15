@@ -49,6 +49,7 @@ zd_OBJ* Modifier::nodeObject(size_t rank) const {
 std::vector<i32> Modifier::shortestPath(size_t start, size_t end) const {
     if (start >= nodes_.size() || end >= nodes_.size()) return {};
     if (start == end) return {i32(start)};
+
     // All 39 shipped ladder NETs have two nodes. Their route is unique when the
     // directed link exists. The three larger NETs need 0x7E5B90's full A* before
     // they can be used; do not substitute a different route chooser (T72).

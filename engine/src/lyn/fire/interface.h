@@ -54,6 +54,7 @@ public:
     using EventLog =
         std::function<void(u32 player, const std::string& name, const std::vector<std::string>& args, bool sent)>;
     void setEventLog(EventLog log) { eventLog_ = std::move(log); }
+
     // Tools: every movie element property set as it's made (ZOMBI --headless --hud): the player, the
     // element's _fireDPSId name, the property (x/y, xscale/yscale, width/height, rotation, visible,
     // alpha, text, frame, label), its value and whether FIRe took it

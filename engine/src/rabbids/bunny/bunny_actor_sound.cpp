@@ -30,6 +30,7 @@ void BunnyActor::smellSoundUpdate() {
         const core::Vec3 at = object->zd_PosGet();
         for (u32 i = 0; i < 4; i++) {
             const zd_Player* slot = manager->player(i);
+
             // 0x1019A350 tests the player's health, not its camera or head-health field.
             if (!slot || slot->state != 0 || !slot->actor || slot->actor->health() <= 0.0f) continue;
             const core::Vec3 delta = slot->actor->object->zd_PosGet() - at;

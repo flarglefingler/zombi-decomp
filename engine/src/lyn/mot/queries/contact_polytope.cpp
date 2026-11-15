@@ -31,6 +31,7 @@ BoxFace boxFace(V4 p, V4 he) {
         axis = zBelowX ? 2 : 0;
     BoxFace f;
     const V4 unit = kDirections[axis * 2];
+
     // the sign: each lane, by 0 < p·axis, the axis or its negation
     const V4 pa = p * unit;
     f.normal = {0.0f < pa.x ? unit.x : -unit.x, 0.0f < pa.y ? unit.y : -unit.y, 0.0f < pa.z ? unit.z : -unit.z,
@@ -109,6 +110,7 @@ bool segmentAgainstFace(const CastMotion& motion, V4 p0, V4 p1, const V4* sides,
         std::swap(cur, next);
     }
     if (n != 2) return false;
+
     // 0x8E0DA0: a contact for each end above the face plane by more than the radius
     const V4 fn = face.masked();
     const V4 nn = -fn;

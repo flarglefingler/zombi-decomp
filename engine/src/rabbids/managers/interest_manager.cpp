@@ -204,6 +204,7 @@ void InterestManager::update(f32 dt) {
         }
         ++it;
     }
+
     // The inhibition zones: followed, aged (none here)
     for (auto z = zones_.begin(); z != zones_.end();) {
         if (z->follow)

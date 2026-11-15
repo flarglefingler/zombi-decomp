@@ -12,6 +12,7 @@ u32 collideSphereSphere(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const V4 pa = fa.t, pb = fb.t;
     const V4 d = pb - pa;
     const V4 d2 = dot4(d, d);
+
     // The test is on the squared distance against the squared sum, so overlapping or touching
     if (!(d2.x <= sum * sum)) return 0;
     const V4 length = sqrt4(d2);
@@ -25,6 +26,7 @@ u32 collideSphereSphere(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     }
     Contact& k = out[0];
     k.normal = n.xyz();
+
     // MINPS(length − sum, 0): +0 for a separation that is not below zero
     k.separation = min4(length - V4::splat(sum), V4{}).x;
     k.pointA = onA.xyz();

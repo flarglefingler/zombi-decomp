@@ -125,6 +125,7 @@ bool SaveManager::optionBool(const char* name, bool fallback) const {
 i32 SaveManager::optionInt(const char* name, i32 fallback) const {
     const auto options = viewOf(global_).structField("options");
     const i32 value = options.i32Field(name).value_or(fallback);
+
     // 0x1018E2C0: the saved default language -1 becomes English (0) in the live block.
     if (value == -1 && (std::strcmp(name, "languageAudio") == 0 || std::strcmp(name, "languageText") == 0)) return 0;
     return value;
@@ -150,6 +151,7 @@ std::vector<i32> SaveManager::keyBindings() const {
         if (!word) return {};
         slots.push_back(i32(*word));
     }
+
     // Older host saves wrote the reflection default's zero-filled array
     // without calling the retail table copier. Do not interpret all 132
     // zeroes as 132 deliberate bindings to Esc (T115).
@@ -160,6 +162,7 @@ std::vector<i32> SaveManager::keyBindings() const {
 void SaveManager::keyBindingsSet(const std::vector<i32>& slots) {
     if (slots.size() != 0x84) return;
     Node& options = objectField(global_, "options", "rabbids_save::Options");
+
     // 0x101B4D30: a fixed array of 165 u32, not a vector of 132 i32.
     // 0x10001E60 changes only the 132 active PC slots; retain the other entries.
     constexpr size_t savedSlots = 165;
@@ -199,6 +202,7 @@ void SaveManager::optionsApply() {
     if (g_TeXTs_DialogSDK_Interface)
         g_TeXTs_DialogSDK_Interface->zd_LanguagesSet(optionInt("languageAudio", 0), optionInt("languageText", 0));
     soundOutputApply();
+
     // 0x101A0D00: game-flow update sends volume / 100 to the output voice.
     if (g_slib_ai) g_slib_ai->zd_OutputVolumeSet(std::clamp(optionInt("volume", 100), 0, 100) * 0.01f);
     if (g_lynutils_DisplayInterface) {

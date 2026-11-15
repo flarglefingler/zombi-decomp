@@ -69,6 +69,7 @@ struct QueryRecord {
     u32 materialAny = ~0u;   // +0x28: its material's queriesFlags likewise
     u32 materialAll = 0;     // +0x2C
     u32 maxHits = 0;         // +0x50 & 0x7FFFFFFF (0: an any-hit test)
+
     // +0x58: the descriptor, by the query's type (one of them)
     RayDescriptor ray;
     SphereDescriptor sphere;

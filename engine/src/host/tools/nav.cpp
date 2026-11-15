@@ -84,6 +84,7 @@ int check(const big::Library& lib) {
                     nmobs++;
                     continue;
                 }
+
                 // each file into its own manager, as nav.py reads them one by one
                 navigation::Implementation nav;
                 navigation::EditorImplementation editor(nav);

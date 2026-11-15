@@ -114,6 +114,7 @@ void addQuad(TextLayout& out, const TextChar& c, i32 penX, i32 penY, f32 scale, 
     q.u1 = u1;
     q.v1 = v1;
     q.rotated = g.rotated();
+
     // the format's colour, opaque (its record's +0x78 with A = 255)
     q.color = Rgba{c.format->color.r, c.format->color.g, c.format->color.b, 255};
     out.quads.push_back(q);
@@ -158,6 +159,7 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
     const bool password = def.has(EditTextDef::kPassword);
     const bool wordWrap = field.wordWrap();
     const bool readOnly = def.has(EditTextDef::kReadOnly);
+
     // 0xB17D10: whether the field's font names a language (byte 3 of its DefineFont3)
     const Font* fieldFont = fonts(base.font, def.fontId);
     const bool complexBreaks = fieldFont && fieldFont->language() != 0;

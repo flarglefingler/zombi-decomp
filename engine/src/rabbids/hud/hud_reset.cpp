@@ -11,6 +11,7 @@ namespace rabbids {
 
 namespace {
 constexpr u32 kDrcFirePlayer = 8;  // watchYourDRCEvent's player (0x1012DB2B: the call's first argument)
+
 // The game flow's +0xFC, 7 from its constructor (0x1019B040): the human and zombie point events send it
 // (0x1012CC90, 0x1012CE00). [I] Nothing else is known to write it in the campaign: not mirrored as a
 // member, taken at its constructor's value (docs/deviations.md T330)
@@ -36,6 +37,7 @@ void zd_Hud::pointEvent(const char* name, i32 points, i32 level) {
     const std::string a = number(points), b = zd_FormatW(0x20, 0x1F, "%d", level);
     const std::string c = zd_FormatW(0x20, 0x1F, "%d", kFlowPointsValue);
     event(firePlayer_, name, {a, b, c, std::string(), std::string()});
+
     // With +0xDD and +0xDC both set the same event goes to FIRe's player 0 too
     if (drcHud_ && drcMode_) event(0, name, {a, b, c, std::string(), std::string()});
 }
@@ -58,6 +60,7 @@ void zd_Hud::reset() {
     recapDisplay(0, 1);
     weaponDisplay(0);
     event(firePlayer_, "displaySkillEvent", {number(0), std::string()});
+
     // 0x10130A70(0, 0, 0, 0): updateComboEvent (the third and fourth "+%d" of 0x1032E1E4 when not blank)
     event(firePlayer_, "updateComboEvent",
           {number(0), zd_FormatW(0x20, 0x1F, "+%d", 0), std::string(), std::string(), std::string()});
@@ -67,14 +70,17 @@ void zd_Hud::reset() {
     pointEvent("displayZombiePointEvent", 0, 0);
     dpadInventoryDisplay(0, 0, 0, 0, 0, 5, 5, 5, 5);
     event(firePlayer_, "displayDeadScreenMultiEvent", {number(0), std::string(), std::string(), std::string()});
+
     // 0x10130B60(0, "", 1): updateScoreDeathmatchEvent (the scoreboard manager's name last)
     event(firePlayer_, "updateScoreDeathmatchEvent", {number(0), std::string(), number(1), std::string()});
+
     // updatePowerTimerEvent twice: (0, "1", 1, "1") and (0, "2", 1, "1") (L"1" 0x10318CF8, L"2" 0x10318CFC)
     event(firePlayer_, "updatePowerTimerEvent", {number(0), "1", number(1), "1"});
     event(firePlayer_, "updatePowerTimerEvent", {number(0), "2", number(1), "1"});
     recapHideAll(1);
     lootLogClear();  // 0x1012E070
     infoLogClear();  // 0x1012DF50
+
     // (+0x08 set: 0x1012D0A0(0), which does nothing with +0xDD clear)
     partsDelete();   // 0x1012E190
 }

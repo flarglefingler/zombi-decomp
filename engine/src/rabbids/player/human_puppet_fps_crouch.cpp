@@ -57,11 +57,13 @@ bool HumanPuppetFPS::headroomBlocked() {
     bool blocked = false;
     if (result && result->zd_CountGet() != 0) {
         const physics::zd_CastHit* hit = result->zd_HitGet(0);
+
         // 0.9 of the local length: sqrt((−C.x)² + (−C.y)² + (c − C.z)²), 1.0 for the player
         const core::Vec3 cc = head_.centre;
         const f32 limit = std::sqrt(-cc.y * -cc.y + -cc.x * -cc.x + (c - cc.z) * (c - cc.z)) * 0.9f;
         if (hit && hit->distance < limit) blocked = true;
     }
+
     // 0x10062630
     if (result) physics.zd_ResultRelease(result);
     physics.zd_QueryParamsRelease(params);

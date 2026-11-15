@@ -75,6 +75,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     for (const k3d::SceneParticles& p : scene.particles) objectSectors[p.objectKey] = p.sectors;
     lodGroups.clear();
     placedObjects.clear();  // (their draws are the new scene's)
+
     // The scene's draws, then those of the objects not rendered from load, hidden (DrawItem::hidden)
     // until an object the engine's world runs shows them (setObjectPlacements)
     std::vector<const k3d::DrawInstance*> all;
@@ -91,6 +92,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
             addInstance(inst, inst.meshKey, inst.partMaterials, inst.partNoMaterial, -1, 0, assets);
             continue;
         }
+
         // A LOD set: every level's draws, one level shown per frame (updateLods)
         // The set's bounding volume is its first level's (0x4DBA70), the box around the mesh
         LodGroup g;
@@ -322,6 +324,7 @@ Renderer::Impl::EmitterGpu Renderer::Impl::emitterGpuMake(const vfx::Emitter& e,
     const vfx::EmitterDef& d = *e.def;
     const core::Vec3 half{0.5f * (d.boundsMax[0] - d.boundsMin[0]), 0.5f * (d.boundsMax[1] - d.boundsMin[1]),
                           0.5f * (d.boundsMax[2] - d.boundsMin[2])};
+
     // SH at the emitter (the probe cloud), like any object without a lightmap
     if (k3d::sampleProbeClouds(probeClouds, center, du.sh)) du.params[0] = 1;
     g.radius = std::max(core::length(half), 1.0f);
@@ -361,10 +364,12 @@ void Renderer::setEventVideoFrames(const std::vector<eve::EventVideoFrame>& fram
         if (core::debugTraces().eve)
             LOG_INFO("EVE render: target %08X frame %p full %d", event.textureKey, event.frame, event.fullScreen);
         if (!event.frame || !event.textureKey) continue;
+
         // 0x796900 replaces the GPU texture the scene material already samples.
         impl_->texture(event.textureKey, *impl_->assets);
         if (auto it = impl_->videoTextures.find(event.textureKey); it != impl_->videoTextures.end()) {
             it->second.eventFrame = event.frame;
+
             // 0x4DA1A0 supplies the active video to the texture draw (0x4B8060).
             // Upload when assigned, including a capture with no later clock tick.
             impl_->uploadVideoPlanes(it->second, event.frame);
@@ -429,6 +434,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
         w = viewport.width;
         h = viewport.height;
     }
+
     // 0x5A02B0 builds a 256-entry gamma ramp and sets it on the D3D device
     // after the frame. [I] Metal has no per-window hardware ramp: render the
     // entire retail frame (including FIRe) into a temporary target, then map
@@ -470,6 +476,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     encodeFullScreenVideo(cb, frameOutput, w, h);
     encodeBorder(cb, frameOutput, w, h);  // 0x4B8F70: after the scene's post chain or the video, before FIRe
     encodeBootImage(cb, frameOutput, w, h);
+
     // With a later display entry's view, the TV view's image as its scene and post chain left it: the
     // exe's later view draws over the shared targets the TV view filled, before the TV's FIRe players
     // reach the back buffer's rectangle (0x47FD00's 0x4C1050 is the TV view's), so its rectangle shows
@@ -490,18 +497,22 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
         [be copyFromTexture:frame toTexture:tvViewCopy];
         [be endEncoding];
     }
+
     // ZD_SHOW_COLLISION (debug.mm)
     if (debug.collision && ensureCollision()) encodeCollision(cb, frameOutput, cam, w, h);
+
     // ZD_SHOW_NAVMESH (debug.mm)
     if (debug.navMesh && ensureNavMesh()) encodeNavMesh(cb, frameOutput, cam, w, h);
     {
         core::perf::Scope scope(core::perf::FireEncode);
         if (!firePlayers.empty()) encodeFire(cb, frameOutput, w, h, firePlayers, kFullRect);
     }  // the HUD (fire.mm)
+
     // 0x4802C0 -> 0x47F5E0 -> 0x48E550(1,...,0): 2D STR is queued before
     // the scene, but its batch flag 1 excludes it from 0x47FD00's early flush.
     // Draw after that function's post/FIRe passes, before the display gamma ramp.
     encodeStr(cb, frameOutput, w, h);
+
     // The later display entries the TV shows, each in its rectangle: its view of the level with one,
     // its FIRe players, then its STR viewport's 2D text (the same order as view 0's: 0x47FD00's scene and
     // FIRe, then 0x47F5E0's 2D batch)
@@ -513,6 +524,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
             // 0x4772B0 scissors to the display rectangle, and 0xADF8F0 fits its stage.
             // Apply the same fit when the native drawable is taller or wider than the stage.
             const fire::Rect& stage = d.fire.front()->movie().stage();
+
             // The fit is on FIRe's display (800 x 450 for the game's ratio, 0x4C1620), which the entry's
             // rectangle is stretched over, so its places are fractions of the display
             u32 dw = 0, dh = 0;
@@ -588,13 +600,16 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         }
         updateSpinningLights(globalTime);
         updateShadowLevels(cam.position);
+
         // The LOD sets' levels from this camera (0x537810); the spot shadow maps draw the casters' levels as
         // the view picks them, so a map whose kept casters' levels changed redraws (updateShadowCasters)
         viewFovY = cam.fovY;
         updateLods(cam.position, viewFovY);
+
         // Each map's casters from its shadow camera (0x4B3A90 -> 0x47D990): a map whose kept casters changed, or
         // that keeps a level object's caster that moved (setObjectPlacements: a door), redraws
         updateShadowCasters();
+
         // Moving casters (SplashRabbids with their clocks, the run-time objects' visuals) redraw every map every
         // frame in the original; here the maps they would draw something different into (updateShadowRedraws)
         updateShadowRedraws();
@@ -604,17 +619,20 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         }
         if (const char* path = std::getenv("ZD_SHADOW_HASH")) hashShadowMaps(cb, path);
     }
+
     // The camera's clip planes, every frame from the settings (0x4B5FB0 -> 0x4A0910): the far
     // plane when it's positive, the near plane kept within [far x 5e-6, far x 0.999]
     objectDistanceScale = vs.camera.distanceScale > 0 ? vs.camera.distanceScale * 0.01f : 1.0f;
     if (vs.camera.far > 0) clipFar = vs.camera.far;
     clipNear = std::min(std::max(vs.camera.near, clipFar * 5e-6f), clipFar * 0.999f);
+
     // The view's sectors first: its light lists hold only the lights of the sectors it reaches
     // (the environment lights' too)
     depthCull = {std::min(vs.camera.objectDistance, clipFar - clipNear) * 1.05f, cam.position, cam.forward()};
     const f32 aspect = cam.aspect > 0 ? cam.aspect : f32(w) / f32(std::max(h, 1u));
     updateSectors(cam, core::Mat4::perspective(cam.fovY, aspect, clipNear, clipFar) * cam.view(), aspect, display);
     depthCull.distance = 0;
+
     // The view's sun, and its shadow buffer's cascades drawn with the other shadow buffers before
     // the scene (0x4B3F30; sun.mm). The captures below are views of their own without it.
     pickSun(cam);
@@ -622,6 +640,7 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         setupSunShadow(cam, f32(w) / f32(std::max(h, 1u)));
         renderSunShadowMap(cb, cam, stats);
     }
+
     // The environment lights this frame, capturing the cubes they lack (0x4B13C0, at the start of
     // the scene's render 0x47FD00)
     {
@@ -633,6 +652,7 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     std::vector<GpuLight> frameList = lights;
     for (const EnvLight& e : envLights) frameList[e.light].misc[2] = envSlotOf(e.light);
     core::Mat4 vp;
+
     // The view's object distance (settings +0xE4 -> view +0x358, 0x480C60), 100000 in every
     // block the engine reaches: in practice the far plane x 1.05
     depthCull = {std::min(vs.camera.objectDistance, clipFar - clipNear) * 1.05f, cam.position, cam.forward()};
@@ -700,6 +720,7 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> cb, MTLRenderPassDes
     for (size_t i = 0; i < lodGroups.size(); i++) lodGroups[i].current = savedLods[i];
     clipNear = savedNear;
     clipFar = savedFar;
+
     // Into its rectangle of the frame, the TV view's image where the view drew nothing: the exe renders
     // a later entry into the shared targets, whose G-buffer pass clears only the depth and the stencil
     // (0x4CA3C0: 0x5A0460(0x70)) and whose uncovered-screen clear runs once a frame before the entries
@@ -719,6 +740,7 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> cb, MTLRenderPassDes
     [e setFragmentTexture:displayTarget atIndex:0];
     [e setFragmentTexture:depthRT atIndex:1];
     [e setFragmentTexture:tvViewCopy atIndex:2];
+
     // The rectangle's pixel footprint in the view's target (the window's size over the rectangle's)
     const f32 footprint[2] = {f32(1.0 / std::max(d.rect[2] * W, 1.0)), f32(1.0 / std::max(d.rect[3] * H, 1.0))};
     [e setFragmentBytes:footprint length:sizeof(footprint) atIndex:0];
@@ -737,12 +759,14 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                                           SceneRefraction* refraction) {
     FrameUniforms fu{};
     zReadRT = depthRT;  // until a draw with a depth range is drawn (encodeGBufferDepth)
+
     // Each view picks its own LOD levels (the collection calls the visuals' update), measured
     // with the camera's field of view (camera +0x84), which a capture doesn't change
     updateLods(cam.position, viewFovY);
     const f32 aspect = cam.aspect > 0 ? cam.aspect : f32(w) / f32(std::max(h, 1u));
     core::Mat4 proj = core::Mat4::perspective(cam.fovY, aspect, clipNear, clipFar);
     vp = proj * cam.view();
+
     // The view's object distance scale (view +0x2F0, 0x47C7B0): a perspective projection (its _34 is not 0)
     // takes the smaller of _11 and _22 x 0.6553853, times the settings' +0xE0 / 100
     itemViewScale = debug.viewDistances
@@ -766,6 +790,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     fu.exposure[1] = kLumWhite;
     fu.exposure[2] = debug.toneMap ? 0.0f : 1.0f;
     fu.counts[1] = capture ? 0 : debug.debugView;
+
     // This view's sectors (0x47D990 from its camera; a capture face is a view of its own,
     // 0x4B2ED0 with sectors on): the lights of sectors it doesn't reach aren't collected, so
     // nothing of theirs is drawn (also kept out of the tiles and the forward list below)
@@ -793,6 +818,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     std::copy(vs.rimColor, vs.rimColor + 3, fu.rimColor);
     fu.lighting[0] = vs.lightFactor;
     fu.lighting[1] = vs.envIntensity;
+
     // The AO (group 0x8, view +0x2E68 / +0x2E6C, 0x480C60): applied in the lighting pass
     fu.lighting[2] = vs.ao ? 1.0f : 0.0f;
     fu.lighting[3] = vs.aoContrast;
@@ -800,6 +826,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     fu.post[1] = vs.noise * 0.25f;
     fu.post[2] = vs.noise * -0.125f;
     fu.post[3] = vs.remap ? 1.0f : 0.0f;
+
     // The vignette runs when the effect's bit is set and a texture is (0x521F10: the new one, +0x2CC, or the old one, +0x2D0).
     // 0x521DF0: with both, the old is samp_VignettingPrevious and ENABLE_VIGNETTING_BLEND blends the two by +0x2D4; with
     // the old alone it is read as the vignette (the new one gone: the group's target has none); the constants are the same
@@ -814,6 +841,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     }
     for (int i = 0; i < 16; i++)
         for (int c = 0; c < 3; c++) fu.remap[i][c] = vs.remapLut[i][c];
+
     // +0x4 is always on; the mask decides, and the bloom test (0x4BC8A0) needs a blur weight.
     const bool bloomWeights = vs.bloomWeight >= 1.0f / 255.0f || vs.bloomAlphaWeight >= 1.0f / 255.0f;
     fu.bloom[0] = !debug.noBloom && (vs.effects & 1) && bloomWeights ? 1.0f : 0.0f;
@@ -840,10 +868,12 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         fu.fogParams[3] = be.fogStrength;  // x +0xD8, the cross-fade weight (1 when settled)
         fu.bloom[2] = 1.0f;
     }
+
     // 0x51EBA0: strength and opacity must both exceed 0.01.
     fu.zoomBlur[0] = (vs.effects & 0x100) && vs.zoomBlur[2] > 0.01f && vs.zoomBlur[3] > 0.01f ? 1.0f : 0.0f;
     fu.dof[0] = (vs.effects & 0x4) ? 1.0f : 0.0f;  // the DOF test (0x521BE0) always passes
     std::copy(vs.fog.color, vs.fog.color + 3, fu.worldFog);  // also the smog colour
+
     // Smog (0x4BE2E0 / 0x4BE060): when the settings allow it and a smog volume is in view
     bool smogThisFrame = false;
     if (vs.fog.smog && smogObjectsPass) {
@@ -855,6 +885,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         fu.smog[1] = vs.fog.smogPower;
         fu.smog[2] = 1;
         fu.smog[3] = debug.smogScale;
+
         // VS_Smog3D.f4_NearPlane (0x4FD470): the forward axis through a point 1 cm past the near plane
         const core::Vec3 f = cam.forward(), p = cam.position + f * (clipNear + 0.01f);
         fu.smogNearPlane[0] = f.x, fu.smogNearPlane[1] = f.y, fu.smogNearPlane[2] = f.z;
@@ -915,6 +946,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     std::vector<k3d::SpriteRecord> spriteRecords;
     std::vector<GpuSpriteDraw> spriteDraws;
     id<MTLBuffer> spriteVertices = buildGpuSprites(cam, spriteRecords, spriteDraws, fu.worldFogRange[1] > 0);
+
     // Mesh particles, drawn like scene objects
     std::vector<DrawItem> meshOpaque, meshMask, meshBlend, meshSfxOpaque, meshRefraction;
     buildMeshParticles(meshOpaque, meshMask, meshBlend, meshSfxOpaque, &meshRefraction);
@@ -937,11 +969,13 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     gpass.stencilAttachment.storeAction = MTLStoreActionStore;
     gpass.stencilAttachment.clearStencil = 0;
     id<MTLRenderCommandEncoder> enc = beginPass(cb, gpass, "G-buffer");
+
     // Every set of the pass's pipeline, depth-stencil state, stencil reference, cull mode, textures, sampler
     // and vertex slots 0, 3, 5 and 6 goes through the encoder's state cache (encoder_state.h), the pass's draw
     // functions' too: a set of what the encoder already has reaches Metal no more
     EncoderState& state = EncoderState::of(enc);
     state.cullMode(MTLCullModeNone);
+
     // Each draw marks the stencil with its reference (DrawItem::stencil): 0x81 where the texture
     // projectors may paint, 0x01 elsewhere (texture_projection.mm)
     state.depthStencil(gbufferStencil);
@@ -950,6 +984,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
     state.fragmentSampler(sampler, 0);
     collectForwardLights(frameLightList, frustum);
+
     // The G-buffer list (view +0x10, flag 0x20): every render item with a G-buffer draw, sorted front to
     // back by 0x4A9F40 (the key of 0x4D10D0: the item's ZList, then the view depth of its volume's centre,
     // near first; sorted by 0x4A6BA0), each item's draw records drawn together (0x480EF0). The engine
@@ -984,6 +1019,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     for (const std::vector<DrawItem>* list : {&opaque, &meshOpaque, &mask, &meshMask})
         for (const DrawItem& d : *list)
             if (visible(frustum, d)) addDraw(GEntry::Basic, d);
+
     // the run-time objects' visuals (visual_items.mm): the first-person body's parts, skinned
     for (int k = 0; k < 2; k++) {
         for (const DrawItem& d : k == 0 ? itemOpaque : itemMask) {
@@ -1040,6 +1076,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             gEntries = std::move(sorted);
         }
     }
+
     // The draws in that order. The draw record's mask bit 0x4000 picks the depth-tested state (the
     // pass's state 1) over state 0, which neither tests nor writes depth (0x5A6200, 0x4BCD00)
     bool depthRangeDrawn = false;
@@ -1116,6 +1153,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             }
         }
     }
+
     // CrackDirt decals, in scene order, without a depth bias: the PC build sets none for them
     // (crackDirt.fx's USE_DEPTHBIAS is never defined, and the exe's only depth-bias writes are
     // the shadow maps', 0x5A8A00). They sit a few millimetres off their surfaces, which the
@@ -1126,6 +1164,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         state.pipeline(decalPipelines[d.material->decalBlend][d.material->decalTargets]);
         drawItem(enc, d, stats, true);
     }
+
     // The run-time objects' CrackDirt layers (visual_items.mm: the zombies' hair bands and beards),
     // skinned, culled by their instance's volume as the items' other draws. [I] After the scene's:
     // the game's decal list takes the items in its collection's order (sector by sector), which
@@ -1141,10 +1180,13 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         }
     }
     [enc endEncoding];
+
     // The lens flares' occlusion queries, at the end of the G-buffer pass (0x4CA3C0 -> 0xC13AC0)
     if (!capture) encodeLensFlareQueries(cb, fu);
+
     // The depth the G-buffer's readers take, with the drawn depth ranges undone
     if (depthRangeDrawn) encodeGBufferDepth(cb);
+
     // The texture projectors, after the CrackDirt decals (texture_projection.mm)
     encodeTextureProjection(cb, fu, vp, stats);
 
@@ -1244,6 +1286,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             bp.colorAttachments[0].storeAction = MTLStoreActionStore;
             enc = beginPass(cb, bp, pass == 0 ? "shafts: blur H" : "shafts: blur V");
             [enc setRenderPipelineState:pass == 0 ? shaftBlurH : shaftBlurV];
+
             // 0x4C80D0 steps both passes by 1.5 / width (known-bugs.md #17)
             const f32 step[2] = {pass == 0 ? 1.5f / f32(shaftRT.width) : 0.0f,
                                  pass == 0 ? 0.0f : 1.5f / f32(shaftRT.width)};
@@ -1332,6 +1375,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         sp.colorAttachments[0].texture = smogRT;
         sp.colorAttachments[0].loadAction = MTLLoadActionClear;
         sp.colorAttachments[0].storeAction = MTLStoreActionStore;
+
         // (0, -settings +0xD4, 0, 0), 0x4BE2E0
         sp.colorAttachments[0].clearColor = MTLClearColorMake(0, -vs.camera.far, 0, 0);
         enc = beginPass(cb, sp, "smog objects");
@@ -1565,9 +1609,11 @@ void Renderer::setObjectPlacements(const std::vector<k3d::ObjectPlacement>& plac
 }
 void Renderer::setRenderParams(const k3d::RenderParamsManager::View& view) {
     impl_->renderParams = view;
+
     // 0x6A6940 consumes the source blocks' current settings, including MDF_Setf curves.
     // Loading the scene once must not freeze a world's RDP at its serialized values.
     if (!impl_->assets) return;
+
     // resolveSettings is a function of the block's settings (the assets and the options it reads don't change
     // between two setViewSettings), so a block is resolved again only when its settings are not the bytes they were
     // when it was last resolved (a bytewise compare of a trivially copyable struct can only call a block changed

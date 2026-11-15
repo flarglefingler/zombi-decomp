@@ -44,6 +44,7 @@ private:
     int expandEdge(AStarNode* node, const NavMesh& mesh, const Triangle& tri, u32 edge, const PathRequest& req);
     int expandLinks(AStarNode* node, const NavMesh& mesh, const PathRequest& req);
     int expandLinkNode(AStarNode* node, const NavMesh& mesh);
+
     // 0x404120: one of a link side's points in the world (through its mesh's frame when it moves)
     Vec4 sidePoint(const NavLink::Side& side, int index) const;
     static void setApex(AStarNode* n, const Vec4& pos, const Vec4& posWorld, bool apexFlag, u32 vertex, u32 pointTri,

@@ -53,12 +53,14 @@ void APPAim::viewUpdate(f32 dt) {
         coef = padCoefScanner_;
     const f32 dYaw = coef * (look.x * -1.0f);
     const f32 dPitch = coef * look.y;
+
     // The base at the player's position with its offset
     const core::Vec3 pos = a && a->object ? a->object->zd_PosGet() : core::Vec3{};
     viewBase_.m[12] = pos.x + viewOffset_.x;
     viewBase_.m[13] = pos.y + viewOffset_.y;
     viewBase_.m[14] = pos.z + viewOffset_.z;
     core::Mat4 m = viewBase_;
+
     // The yaw, the scanner's unlimited, else within m_MaxHorizontalAngle (+0x138); the pitch within
     // m_MaxVerticalAngle (+0x134). The base turns by this frame's angles before their limits; the
     // limited ones are kept

@@ -44,6 +44,7 @@ void ViewportManager::layout() {
         secondOrigin_[0] = secondOrigin_[1] = f;
         ai.CAM_ViewRectSet(t.second->index, f, f, secondScale_, secondScale_);
     }
+
     // The sound of the count of views with a camera: the last one stopped (slib::ai vt+0x68), the
     // kit's item count − 1 played (SND_InstanceRqPlay). Mng_Viewport.skm's ID is 0, so its kit
     // (asked for by ID 1) is none and nothing plays
@@ -165,6 +166,7 @@ void ViewportManager::cameraPut(Taken& t, zd_Player& player, CAM_BaseCamera* cam
         displayModeSet(*view, 2);
         view->rank = 5;
     }
+
     // The camera and the player for the view and the picture in picture (the second view keeps
     // none)
     cameraSet(*view, camera);

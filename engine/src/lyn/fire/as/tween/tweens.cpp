@@ -32,6 +32,7 @@ void propertySet(Runtime& rt, Object& target, const std::string& property, doubl
         if (target.cls() != Object::Class::Stage) return;
         DisplayObject* display = static_cast<StageObject&>(target).display();
         if (!display) return;
+
         // 0xAC4790 -> 0xACD020..0xACCF00: native colour components are multipliers/additions,
         // unlike ActionScript Color's percentage-based transform.
         const std::string channels = "ARGB";
@@ -81,8 +82,10 @@ Value Tweens::construct(Runtime& rt, Value self, Args args) {
         tween.cancelled = std::make_shared<bool>(false);
         self = Value(rt.heap().make<TweenHandle>(self.object()->proto(), tween.cancelled));
     }
+
     // 0xAC3A60 / 0xC393B0: queued, not applied by the constructor.
     pending_.push_back(std::move(tween));
+
     // 0xB10610 adds these methods to a successfully constructed instance.
     rt.defineMethod(self.object(), "toString",
                     [](Runtime&, const Value&, Args) -> Value { return Value("[object FireTween]"); });
@@ -92,6 +95,7 @@ Value Tweens::construct(Runtime& rt, Value self, Args args) {
 
 void Tweens::advance(Runtime& rt, float dt) {
     if (dt == 0) return;  // 0xAC5310
+
     // Pending tweens replace any active tween on the same object/property (0xAC5010).
     auto pending = std::move(pending_);
     pending_.clear();
@@ -102,6 +106,7 @@ void Tweens::advance(Runtime& rt, float dt) {
         });
         active_.push_back(std::move(tween));
     }
+
     // Completion events can construct more tweens. Keep those pending until the next update.
     for (size_t i = 0; i < active_.size();) {
         Tween& tween = active_[i];

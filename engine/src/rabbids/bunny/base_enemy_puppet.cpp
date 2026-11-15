@@ -25,6 +25,7 @@ BaseEnemy_Puppet::BaseEnemy_Puppet(const reflx::View& values) : effects_(values.
     softCol_.load(values.structField("m_SoftCol"));
     avoidance_.load(values.structField("m_ObstacleAvoidance"));
     headBone_ = effects_.headBone();
+
     // The look-at's (0x100D07F0: +0x930, +0x934, +0x93C; the class defaults on, both curves)
     lookAtEnabled_ = values.boolField("m_bLookAt_Enabled").value_or(false);
     if (const u32 k = values.keyField("m_LookAt_VerticalAngleFactor").value_or(0)) lookAtVertical_ = curveGet(k);
@@ -121,6 +122,7 @@ void BaseEnemy_Puppet::baseEnemyInit(PuppetActions::GenericMapGet genericMap, i3
     sounds_.init(object);
     waterReset();  // (0x10275EE2: the water fields)
     dyn_ = ai.OBJ_MDFGet(object, kDyn, 0);
+
     // 0x100D0490's own part: the sounds follow Neck (+0x1CC), the look-at's state and caches reset
     // (the weight and look 0, the head's sight (0, 1, 0), the head's, spine's and CamBox's matrices
     // the identity, CamBox's share 1 and off, the slewed angles 0)
@@ -132,6 +134,7 @@ void BaseEnemy_Puppet::baseEnemyInit(PuppetActions::GenericMapGet genericMap, i3
     camBoxBlend_ = 1.0f;
     camBoxOn_ = false;
     lookAtYaw_ = lookAtPitch_ = 0.0f;
+
     // The steering's init (0x102827D0): the puppet's DYN (+0x1BC) handed to the puppet's vt+0xB8
     // (0x1005EB50: nothing for the enemies), its gravity 0 and sphere 0 off; a rabbids::BunnyPuppet's
     // (+0x23E: the class test, hash 0xC69212B6) sphere 1 off too; the variations' ten draws
@@ -143,6 +146,7 @@ void BaseEnemy_Puppet::baseEnemyInit(PuppetActions::GenericMapGet genericMap, i3
         ai.DYN_ZDMFlagsSet(dyn_, 0, 2, 0);
         if (bunny) ai.DYN_ZDMFlagsSet(dyn_, 1, 2, 0);
     }
+
     // The effects' init (0x1026B410), the obstacle avoidance's (0x1026FE80) and the soft
     // collision's (0x100130E0 with its reflected bits and curve)
     effects_.init(this);
@@ -153,6 +157,7 @@ void BaseEnemy_Puppet::baseEnemyInit(PuppetActions::GenericMapGet genericMap, i3
 void BaseEnemy_Puppet::afterDyna(f32 dt) {
     // 0x100D0200
     if (!sightSteering_) return;
+
     // 0x1027F1E0 -> 0x1027E6E0: the object's matrix turned toward the target's sight
     core::Mat4 m;
     object->zd_MatrixGetM44(&m);
@@ -160,6 +165,7 @@ void BaseEnemy_Puppet::afterDyna(f32 dt) {
     object->zd_MatrixSetM44(&m);
     yawSpeed_ = steering_.yawRate();
     steering_.frameEnd();  // 0x10280C20
+
     // The pending sight (+0xD4, the move-and-play's: set with the banking, vt+0x34 / vt+0x30) and
     // turn (+0xE0, the path following's turn on the spot: the sight turned about the up,
     // 0x10301500, then vt+0x30)

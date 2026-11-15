@@ -43,6 +43,7 @@ struct Geometry {
         u16 materialId = 0;          // +4: the visual material (RAY_MatIdGet)
         u16 flags = 0;               // +6
         std::vector<std::array<u16, 3>> triangles;  // +8: the point indices (the first 3 of 15 u16)
+
         // +0xC: face normals as the file has them; empty: the element is skipped. 0x7BA650 snaps a
         // triangle's in place (components under 1e-5 become 0) at its first test, so a neighbour the
         // mesh reaper reads before then is unsnapped: `snapped` marks the tested ones
@@ -52,10 +53,12 @@ struct Geometry {
     std::vector<Element> elements;
     std::vector<u32> firstTriangle;  // per element, the global index of its first triangle
     u32 triangleCount = 0;           // 0x512040
+
     // Per-triangle game-material ids (geo+0x8C): per element, per triangle, {layer 0, layer 1}.
     // Empty when the file has none (then every id is 0 and the crossable filter is off).
     std::vector<std::vector<std::pair<u16, u16>>> materials;
     k3d::Octree octree;  // no nodes: the triangles are tested one by one
+
     // The visual's bounding volume (geo+0x10), mesh space: the broadphase box (0x6B3CB0).
     core::Vec3 boundsMin, boundsMax;
 
@@ -95,11 +98,14 @@ struct Instance {
     mth::TrMatrix oldMatrix;  // its old transform (0x633B20): the same while nothing moves it
     u32 controlFlags = 0;     // the object's mu32_ControlFlags
     bool active = true;       // 0x602FE0's flags (see World); a run-time object's follow it (cob/modifier.h)
+
     // The object's sectors (obj+0x3C, count +0x4C), which 0x602FE0 tests against the sectors' update
     // counters; a linked run-time object's own are read instead (dyn/modifier.cpp)
     k3d::SectorList sectors;
+
     // Linked to a run-time object's collision modifier (cob/modifier.h): it follows that object
     bool zd_followsObject = false;
+
     // [I] The collision modifier it's linked to (a DYN report's COB, DYN_ReportGetI field 206 is that
     // modifier in the exe: MDF_OwnerGet gives its object); null for a level's COB no object runs
     void* zd_modifier = nullptr;

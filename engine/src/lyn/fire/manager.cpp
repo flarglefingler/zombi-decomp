@@ -11,6 +11,7 @@ namespace fire {
 namespace {
 // The movies' flags word: 4 the movie runs and draws (the interface's vt+0x30), 8 [I] loaded
 constexpr u32 kMovieRuns = 4, kMovieLoaded = 8;
+
 // The players' flags (+0x18): 1 screen space, 0x10 active, 0x100 drawn
 constexpr u32 kScreenSpace = 1, kActive = 0x10, kDrawn = 0x100;
 }  // namespace
@@ -37,6 +38,7 @@ Manager::Manager(const big::Library& library, const ManagerFile& file, const std
         p.index = u16(i);
         p.flags = e.a;
         p.display = i16(e.screen);
+
         // 0x62B900: the movie's index from its key
         for (size_t m = 0; m < movies_.size(); m++)
             if (movies_[m].key == e.movieKey) p.movie = u32(m);
@@ -61,6 +63,7 @@ void Manager::advance(f32 dt) {
         if (!p.player || !(p.flags & kActive) || !m ||
             (m->flags & (kMovieRuns | kMovieLoaded)) != (kMovieRuns | kMovieLoaded))
             continue;
+
         // 0x628990: a screen-space player takes the dt of every update ([I] a world one, which
         // sums it until its viewport's turn, isn't in the .fir)
         p.player->advance(dt);
@@ -94,6 +97,7 @@ std::vector<Player*> Manager::drawn(i16 display) {
         const MovieSlot* m = movieOf(p);
         if (!(p.flags & kActive) || !(p.flags & kDrawn) || !m || !(m->flags & kMovieRuns) || !(p.flags & kScreenSpace))
             continue;
+
         // 0x628900: the instance loaded, and the display's (0x480620: the render view's +0xC)
         if (!p.player) continue;
         if (p.display != -1 && p.display != display) continue;
@@ -104,14 +108,17 @@ std::vector<Player*> Manager::drawn(i16 display) {
 
 i32 Manager::elementCreate(PlayerSlot& p, const std::string& name) {
     if (!p.player) return -1;
+
     // 0x628CD0: an element of that name already
     for (size_t i = 0; i < p.elements.size(); i++)
         if (p.elements[i].used && p.elements[i].name == name) return i32(i);
+
     // 0x70D110 -> 0xAB3B00: its entry (none for an empty name)
     PlayerSlot::Element e;
     e.used = true;
     e.name = name;
     e.entry = name.empty() ? nullptr : p.player->dps().entry(name, true);
+
     // 0x628DD0: a free slot, else a new one
     for (size_t i = 0; i < p.elements.size(); i++)
         if (!p.elements[i].used) {

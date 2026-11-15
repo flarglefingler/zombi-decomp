@@ -86,6 +86,7 @@ PostProcessSettings readPost(res::Reader& r) {
     if (v > 5) p.saturation = r.readF32();
     if (v > 0xE) p.remapMaskDefault = r.readF32();  // +0x128
     if (v > 0x19) p.refractionFlags = r.readU32();  // +0x16C
+
     // remanence (slot 6): +0x190, +0x194 and +0x1A0 are in the file, +0x198 keeps the constructor's 1 (0x487390)
     if (v > 6) {
         p.remanenceWeight = r.readF32();
@@ -157,6 +158,7 @@ RenderSettings readSettings(res::Reader& r) {
     s.lightFactor = r.readF32();
     s.envIntensity = r.readF32();
     s.rimColor = r.readU32();
+
     // +0xB0..+0xBC (version 0x15 on), above 1 taken as 1 below version 0x17 (0x48A459)
     if (s.version > 0x14)
         for (f32& g : s.precompGroups) {
@@ -277,6 +279,7 @@ World parse(u32 key, const res::Resource& resource) {
             res::Reader r(resource.data());
             for (int i = 0; i < 4; i++) skipView(r);
             w.settings = readSettings(r);
+
             // zd_WOR_Load (0x6A39BA): the sectors follow when the settings have a version (0x6EA230)
             try {
                 readSettingsTail(r, *w.settings);

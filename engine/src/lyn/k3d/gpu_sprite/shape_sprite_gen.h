@@ -24,6 +24,7 @@ public:
     struct View {
         core::Vec3 eye, sight;
     };
+
     // A subsystem's run-time state (the file's 0x74-byte record)
     struct State {
         u32 flags = 0;   // +0: the file's, 0x10 on
@@ -36,10 +37,12 @@ public:
 
     // vt+0xC (0xC152E0): every subsystem's rate back to its file's and on as its flag 8 says
     void reset();
+
     // vt+4 (0xC16270), the render command list's message 0x100C01 (k3d/material_anim/
     // material_anim_commands.h) with (index << 24) | parameter: 0x1A sets flag 0x10 (on), 3 the
     // rate, 5 the rate as a factor of the file's (the others, the editor's, aren't mirrored)
     void command(u32 parameter, u32 index, u32 bits);
+
     // MDF_Geti / MDF_Getf through the modifier (0x834ED0, 0x834E60) read these at once
     u32 subsystemCount() const { return u32(states_.size()); }  // +0x34
     bool on(u32 index) const;                // 0xC15700: flag 0x10

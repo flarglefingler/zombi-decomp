@@ -22,6 +22,7 @@ void DpsRegistry::registerObject(const std::string& name, DisplayObject& object)
     Entry* e = entry(name, true);
     if (e->object == &object) return;
     if (e->object) e->object->dpsUnlink();  // 0xAD4E00(previous, 0)
+
     // [I] An object registered under another name before leaves that entry (FIRe's 0xAD4E00
     // only relinks the object, the old entry's +0x18 isn't traced)
     forget(object);

@@ -80,6 +80,7 @@ int motionOverlapCheck() {
     filter.ignored.push_back(&entity);
     check("box ignored", boxAt({3, 0, 0}, {4, 1, 1}), false, 0);
     filter.ignored.clear();
+
     // Against a given list of bodies (vt+0xB0, 0x8812B0): only that body, whatever else is in the world
     {
         mot::Transform frame;
@@ -116,6 +117,7 @@ int motionOverlapCheck() {
         check("mesh beside", boxAt({20.3f, 0, 0}, {0.25f, 0.25f, 0.25f}), false, 0);
         check("mesh past its edge", boxAt({20.0f, 2.3f, 0}, {0.25f, 0.25f, 0.25f}), false, 0);
         check("mesh at its corner", boxAt({20.0f, 1.9f, 1.9f}, {0.25f, 0.25f, 0.25f}), true, 1);
+
         // The sphere-mesh pair (0x91CF20, the sphere-then-mesh order's wrapper at 0x908DC9): the same
         // plane, the sphere's centre against the nearest point of a triangle (0x8CB7D0)
         auto sphereAt = [&](core::Vec3 at, f32 radius) {
@@ -232,6 +234,7 @@ int motionMprSweep() {
     mot::ShapeBox box({0.6f, 0.4f, 1.1f});
     mot::ShapeCapsule capsule(0.5f, 0.9f);
     mot::ShapeSphere sphere(0.7f);
+
     // Which shape each side of a pair kind is: 0 the box, 1 the capsule, 2 the sphere, 3 a hull (the draw's index)
     struct Kind {
         const char* name;

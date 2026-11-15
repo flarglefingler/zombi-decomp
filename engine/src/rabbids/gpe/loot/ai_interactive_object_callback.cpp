@@ -84,6 +84,7 @@ void AI_InteractiveObjectCallback::zd_Reset() {
     // 0x10178660
     RessourceSpawner::zd_Reset();  // 0x10238FB0
     flag54_ = 1;
+
     // InteractiveApplyOff_CB on the modifier's apply-off event 0x15FFFF (0x1000B280)
     g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
     enter_->objectSet(object, modifier);  // +0x88 the modifier, 0x1015E270
@@ -98,6 +99,7 @@ void AI_InteractiveObjectCallback::zd_Reset() {
     exit_->zd_Reset();
     exit_->activationSet([this] { exitActivate(); });  // +0x470: 0x10177610
     exit_->enable(false);  // +0x379
+
     // (m_Locks: each lock on the object (0x1000B810) and reset (vt+0x10): none in the data)
     partsState_ = 0;
     open_ = false;
@@ -109,6 +111,7 @@ void AI_InteractiveObjectCallback::zd_Reset() {
         return;
     }
     if (!randomGenerated_) return;
+
     // The draw: one step of the generator per item, the item kept when (s >> 8 ^ s) % 100 is below
     // its m_randomPercent and it isn't 0x219
     for (auto it = items_.begin(); it != items_.end();) {
@@ -166,6 +169,7 @@ void AI_InteractiveObjectCallback::zd_Update(f32 dt) {
         enter_->baseSet(p, s);
         exit_->baseSet(p, s);
     }
+
     // (The locks' updates, vt+0x48: none)
     partsUpdate(dt);
     // vt+0x50 (0x10176D80): the locks' 0x1016E060 (none)
@@ -225,6 +229,7 @@ bool AI_InteractiveObjectCallback::add(i32 type, i32 count) {
             remove(i32(it - items_.begin()));  // 0x10178060
             return true;
         }
+
         // The type's capacity from the inventory application's inventory (0x102AABF0(0xC) +0x90C,
         // 0x1024A450), 100 without
         i32 max = 100, unused = 0;
@@ -301,6 +306,7 @@ void AI_InteractiveObjectCallback::load(const std::vector<Saved>& saved, i32 pla
     // 0x10178170
     randomGenerated_ = false;
     items_.clear();
+
     // A player (not 4) given and not refused: the game player of that slot (0x102DBCF0) keeps only the
     // types its item table has seen (0x1019A210: +0x54 + 8 × the type's slot, 0x1019A2E0)
     const PlayerManager* players = PlayerManager::instance();

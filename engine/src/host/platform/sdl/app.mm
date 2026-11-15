@@ -79,6 +79,7 @@ public:
                 pollEvents();
             }
             if (!gRunning) break;
+
             // No frames while the window can't be seen (MTKView drew none either)
             if (SDL_GetWindowFlags(window_) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN | SDL_WINDOW_OCCLUDED)) {
                 syncCapture();
@@ -90,9 +91,11 @@ public:
                 std::chrono::duration<double, std::milli>(core::perf::Clock::now() - frameStart).count());
         }
         gRunning = false;
+
         // The last frame done (and so presented) before its layer goes with the window (a present to
         // a layer that's gone crashes, under the Metal HUD at least)
         [lastFrame_ waitUntilCompleted];
+
         // Never leave the cursor hidden and detached
         if (captured_) SDL_SetWindowRelativeMouseMode(window_, false);
         SDL_ShowCursor();
@@ -108,6 +111,7 @@ private:
                 break;
             case SDL_EVENT_WINDOW_FOCUS_LOST:
                 syncCapture();  // the mouse released at once
+
                 // A button held as the focus goes (Cmd-Tab, a click elsewhere) is let go somewhere else, so
                 // its release never comes here: it would stay down, and the next real press (no edge) and
                 // the GamePad applications' touch with it. The game pauses on a focus loss, which is
@@ -256,6 +260,7 @@ private:
     // mode: the cursor parked in the window's centre, NSEvent's deltas as before SDL)
     void syncCapture() {
         const bool focus = (SDL_GetWindowFlags(window_) & SDL_WINDOW_INPUT_FOCUS) != 0;
+
         // LyN creates its window with no class cursor (0x45B590) and hides
         // the system pointer over HTCLIENT (WM_SETCURSOR, 0x45BDB0). The
         // game's own STR glyph supplies the menu/inventory pointer.
@@ -265,6 +270,7 @@ private:
         else
             SDL_ShowCursor();
         const bool want = handler_.wantsMouseCapture() && focus;
+
         // 0x10004500 centres the absolute pointer each held frame. Relative
         // mode alone lets SDL's absolute coordinates drift to an edge; those
         // coordinates become the DRC cursor when an interaction releases it.
@@ -347,6 +353,7 @@ int run(const char* title, u32 width, u32 height, void* device, AppHandler& hand
         LOG_ERROR("SDL: %s", SDL_GetError());
         return 1;
     }
+
     // A window of that size in points, centred; its drawable in pixels (the backing scale: 2 on a
     // Retina screen)
     SDL_PropertiesID props = SDL_CreateProperties();

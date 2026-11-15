@@ -57,6 +57,7 @@ void motionDrop(const big::Library& lib, const std::vector<k3d::SceneMotionObjec
             LOG_WARN("motion: %08X of %s: %s", o.mtnKey, lib.nameOf(o.objectKey).c_str(), e.what());
         }
     }
+
     // The ragdoll's file twice as a level component at the identity, the hips (0) of the first and
     // the right thigh (1) of the second kept (the others disabled: so their joints stay out of the
     // islands, the two bodies apart), made physical and placed

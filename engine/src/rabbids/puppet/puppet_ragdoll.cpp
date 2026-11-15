@@ -54,6 +54,7 @@ void Puppet::ragdollStateUpdate() {
     ragdollSome_ = count != 0;
     if (ragdollIdle_ == idle) return;
     ragdollIdle_ = idle;
+
     // The AI manager's enemies (DAT_1038D7B4 +0x54) written without a check
     if (EnemyManager* m = EnemyManager::instance()) m->ragdollAwake(!idle);
 }
@@ -169,6 +170,7 @@ i32 Puppet::stanceFromBody(u32 body, f32 up, f32 down, f32 side) const {
     if (!e || body >= e->zd_BodyCountGet()) return 0;
     core::Mat4 m;
     e->zd_BodyGet(body)->zd_MatrixGet(&m);  // vt+0x7C
+
     // Each row's z through (m0 + m1) × 0 + m2, as the DLL computes it
     const f32 x = (m.m[1] + m.m[0]) * 0.0f + m.m[2];
     if (up < x) return 1;

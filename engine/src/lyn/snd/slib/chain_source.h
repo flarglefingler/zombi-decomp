@@ -22,19 +22,24 @@ public:
 
     // Game thread. A file (the wave's source, from the Streamer), its slot in the set.
     void push(std::shared_ptr<Source> wave, u32 slot);
+
     // A blank or a delay: `frames` frames of silence, belonging to a slot.
     void pushSilence(u64 frames, u32 slot);
+
     // XAudio2's FlushSourceBuffers (0x5E7D20 at a stop): what's queued after the segment playing is
     // dropped; the playing one goes on to its end
     void flush();
+
     // The voice stopped (vt+8) and started again with what's pushed next (vt+4): everything dropped,
     // the playing segment too
     void cut();
+
     // Nothing more will be pushed: the chain ends once its segments are read
     void seal();
 
     // Segments queued behind the playing one
     size_t queued() const;
+
     // The slot of the segment the playhead is in (SamplesPlayed against the queue's nodes, 0x5C8950),
     // -1 when there's none
     i32 playingSlot() const;

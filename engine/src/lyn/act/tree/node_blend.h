@@ -22,6 +22,7 @@ public:
     f32 goForward(f32 dt, u32 flags) override;            // 0x780D70
     f32 goForwardRatio(f32 dRatio, u32 flags) override;   // 0x780EB0
     u16 generateEdgeTree() override;                      // 0x780920
+
     // 0x7804D0 with the weight visitor (0x781520): the new side r of the node's share, the old
     // side the rest
     void weightsVisit() override;

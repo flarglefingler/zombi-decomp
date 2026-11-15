@@ -19,6 +19,7 @@ VisualModifier::VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const
     viewportVisibility_ = vi_ ? vi_->viewportVisibility : 0xFFFF;
     instanceColor_ = vi_ ? vi_->instanceColor : 0xFFFFFFFF;
     if (vi_) std::copy(vi_->extra, vi_->extra + 3, extra_.begin());
+
     // 0x63EBC0 at the load: the render flag (+0xC & 8) the header's bit 2, for every object's (a
     // copy takes its model's): CineCAM_mesh's camera mesh (header 0x21) doesn't draw though its
     // object renders once it's a game player's camera (0x1019A7C0)
@@ -38,6 +39,7 @@ std::unique_ptr<VisualModifier> VisualModifier::load(const big::Library& library
         return res::Resource(std::move(*bytes));
     };
     auto vi = std::make_shared<const VisualInstance>(parseVisualInstance(read(viiKey)));
+
     // The visual's skin (0x4D3200 looks it up on the instance's mesh, 0x4872A0(-1) -> 0x5255E0(2)):
     // a .lod's first level
     // and its bounding volume (+0x10; a .lod's is its first level's, 0x4DBA70)
@@ -55,6 +57,7 @@ std::unique_ptr<VisualModifier> VisualModifier::load(const big::Library& library
         if (v.type == VisualType::Mesh) {
             skin = v.mesh.skin;
             volume = meshVolume(v.mesh);
+
             // The elements' .mat entries (element +4), which MATANIM_CreateInstanceAnim looks among
             // (0x4D0B30: the geometry's +0x68 / +0x6C), and the mesh's .mat (the visual's +0x14: the
             // reference that is a MAT_, as k3d::Assets::mesh finds it). [I] A .lod's: its first level's
@@ -155,6 +158,7 @@ void VisualModifier::boneVolume() {
     if (!skeleton) return;
     const int index = skeleton->skeleton().find(bone);  // 0x635660
     if (index < 0 || size_t(index) >= skeleton->skeleton().invBind().size()) return;
+
     // The volume's box (vt+0x30) and the bone's inverse bind pose (skn +0x38 + index x 0x40)
     const core::Vec3 c = volume_.center;
     const core::Vec3 h = volume_.sphere ? core::Vec3{volume_.radius, volume_.radius, volume_.radius} : volume_.half;
@@ -173,6 +177,7 @@ void VisualModifier::boneVolume() {
             hi = {std::max(hi.x, q.x), std::max(hi.y, q.y), std::max(hi.z, q.z)};
         }
     }
+
     // 0xB6FBC0: the centre (min + max) x 0.5, the half max - centre; the instance's new volume
     // (0x4D0760)
     volume_ = RenderMesh::Volume{};
@@ -249,11 +254,13 @@ void VisualModifier::itemInto(VisualItem& it) const {
         it.skinned = true;
         it.skinTransform = binding_->matrix;
         it.skinPosition = binding_->position;
+
         // 0x519D60 / 0x5199A0, when the frame's render instances are made (the Skin modifier's
         // vt+0x34, 0x51A490): from the skeleton's matrices as they are
         paletteBuild(binding_->map, binding_->skeleton->skeleton().invBind(), binding_->skeleton->renderOwners(),
                      it.palette);
     }
+
     // vi +0xD4's instances, in their order (the renderer takes the first of an entry's, 0x4EAAA0)
     it.matAnims.resize(matAnims_.size());
     size_t at = 0;

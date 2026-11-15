@@ -23,8 +23,10 @@ public:
     // vt+0x10 (0x10192170): the bone's object forgotten (+0xAC), the base's reset, the object's
     // action kit (MDF 0xF, +0xB0), +0xB8 and +0xB4 cleared
     void zd_Reset() override;
+
     // vt+0x14 (0x10192030): the bone's object made and linked
     void zd_Init() override;
+
     // vt+0x54 (0x10192140): the bone's object when there's one, else its own
     zd_OBJ* viewObject() const override { return boneObject_ ? boneObject_ : object; }
 

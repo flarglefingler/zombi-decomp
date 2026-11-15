@@ -186,6 +186,7 @@ void installTextFieldClass(Runtime& rt, Object* global) {
     c.textFieldProto = proto;
     NativeFunction* ctor = rt.makeNative(nullptr, nullptr, proto);
     global->define("TextField", Value(static_cast<Object*>(ctor)), kDontEnum);
+
     // AsBroadcaster.initialize(TextField.prototype): its listeners are the prototype's
     const Value bArgs[1] = {Value(proto)};
     rt.global()->get(rt, "AsBroadcaster").object()->callMethod(rt, "initialize", bArgs);
@@ -207,6 +208,7 @@ void installTextFieldClass(Runtime& rt, Object* global) {
         TextField* f = fieldOf(thisVal);
         return f ? Value(makeTextFormat(rt, *f, false)) : Value();
     });
+
     // setTextFormat(format) / (index, format) / (begin, end, format): [I] over the whole text
     rt.defineMethod(proto, "setTextFormat", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         TextField* f = fieldOf(thisVal);
@@ -230,6 +232,7 @@ void installTextFieldClass(Runtime& rt, Object* global) {
             return Value();
         });
     }
+
     // TextField.StyleSheet: the credits supply their CSS through setStyle; 0xB1B230 consumes it.
     Object* sheetProto = rt.makeObject();
     NativeFunction* sheet =

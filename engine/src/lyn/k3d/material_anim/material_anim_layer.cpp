@@ -96,6 +96,7 @@ f32 MatAnimLayer::curveAt(int k) const {
 
 f32 MatAnimLayer::getFloat(u32 param) const {
     if (!splash_) return -1.0f;  // 0x4ED740 (BasicRabbids' own 0x4FF5E0 isn't mirrored: nothing reads it)
+
     // 0x500CA0
     switch (param) {
         case kSlot0Alpha:
@@ -119,6 +120,7 @@ f32 MatAnimLayer::getFloat(u32 param) const {
 
 bool MatAnimLayer::setFloat(u32 param, f32 value) {
     if (!splash_) return true;  // 0x5F7880 (BasicRabbids' own 0x4FFA20 isn't mirrored)
+
     // 0x501310
     switch (param) {
         case kSlot0Alpha:
@@ -173,8 +175,10 @@ void MatAnimLayer::update(f32 dt, const VisualModifier* renderInstance) {
         projector_->update((source().projector.flags & ProjectorFlags::kForce) != 0, renderInstance);
         return;
     }
+
     // [I] the other classes' updates set up their draws (BasicRabbids 0x4EDA10): nothing kept here
     if (!splash_) return;
+
     // 0x503580
     namespace F = SplashFlags;
     const SplashParams& p = source().splash;

@@ -261,6 +261,7 @@ public:
         if (!m || !m->actor() || !m->puppet()) return s;  // (no puppet until the actor's spawn)
         const PlayableActor& a = *m->actor();
         const HumanPuppet& p = *m->puppet();
+
         // (the first-person puppet's own readings: the roll, the air and landing times)
         const HumanPuppetFPS* f = p.puppetOfType(1);
         s.behaviour = a.controllerState();
@@ -333,6 +334,7 @@ public:
             s.selectedObject = iom->selection(0).object;
         }
         const PlayableActor& actor = *m->actor();
+
         // (+0xE40 stays after its interaction; a pickup's template goes with its object, so it's read
         // only while it's alive)
         if (const InteractiveTemplate* t = actor.currentTemplate(); t && actor.zd_CurrentTemplateAlive())
@@ -486,11 +488,13 @@ public:
         }
         zd_PafSend(target, type, dir, damage, 0.0f, nullptr, pos, -1, f2C, 0, zd_PafBodyPart{}, nullptr);
     }
+
     // The living zombie nearest the player (its body), for the test switches
     const Puppet* nearestZombie() const {
         const BunnyActor* best = nearestZombieActor();
         return best ? best->puppet() : nullptr;
     }
+
     // ... and its actor
     const BunnyActor* nearestZombieActor() const {
         const PlayerManager* m = PlayerManager::instance();
@@ -506,6 +510,7 @@ public:
         };
         for (const AI_Spawner_Template* sp : AI_Spawner_Template::zd_All())
             consider(sp->zombieObject() ? sp->zombie() : nullptr);
+
         // The enemy manager's live zombies too: a spawner a horde uses keeps only its last
         // (rabbids::AI_Horde)
         if (const EnemyManager* em = EnemyManager::instance())
@@ -1134,6 +1139,7 @@ public:
             matAnimPuppet_ = body;
             return sm->zd_ChannelEntries(channel, regions);
         }
+
         // The weapon in use's weapon puppet (vt+0x1D4, its +0xBC's vt+0x94(0), its object +0x1C), as
         // 0x100DC660 reaches it: 0x1005C470 with its calls, the level on (SetInt 0x10000001) and its clock
         // at 0 (SetFloat 0x1C); off, the switch alone (0x10010E20's). The levels matched are kept for the
@@ -1158,6 +1164,7 @@ public:
             out[2] = matAnimPuppet_->channelFloatGet(matAnimChannel_, 0x1E);
             return true;
         }
+
         // As 0x1027AB70 reads one: the first level that's on (MATANIM_GetInt 0x10000001) of an object
         // that renders (OBJ_IsRender)
         for (const MatAnimLevel& l : matAnimLevels_) {

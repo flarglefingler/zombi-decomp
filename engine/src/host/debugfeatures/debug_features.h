@@ -28,6 +28,7 @@ public:
 
     // Whether any feature that needs the window (the developer menus, the displays) is on
     bool on() const;
+
     // Once the renderer and the play session exist (the session may be made later)
     void attach(render::Renderer* renderer, std::function<tools::PlayerSession*()> session);
     struct Impl;

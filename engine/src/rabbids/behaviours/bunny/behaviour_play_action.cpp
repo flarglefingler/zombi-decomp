@@ -35,6 +35,7 @@ void zd_BehaviourPlayAction::enter(bool) {
     if (action_ == -1) {
         if (generic_ != -1 && p) {
             p->stopAction(p->actions().action());  // 0x1025BFC0
+
             // 0x1000EC20 -> 0x1025BF90
             p->playGenericAction(generic_, b1_, b2_, 0);
             kitAction_ = p->actions().kitAction();

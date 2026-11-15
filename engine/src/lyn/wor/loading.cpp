@@ -16,6 +16,7 @@ void Loading::zd_Request(const u32* keys, u32 count) {
         committedFrames_ = 0;
         return;
     }
+
     // [I] Another state: loaded at once, the current worlds kept until the commit
     if (!swap_) {
         LOG_ERROR("loading: %08X: another level state can't be loaded (no swap)", state);
@@ -70,6 +71,7 @@ void Loading::frameEnd() {
         status_ = loading::kLoaded;
         return;
     }
+
     // [I] Committed for the rest of the request's frame and the next one, which the loading manager's
     // update sees it in; idle after that
     if (status_ != loading::kCommitted) return;

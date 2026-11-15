@@ -119,6 +119,7 @@ void Renderer::Impl::setupTextureProjection() {
     textureProjectionPass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
     if (!textureProjectionPass)
         throw core::LoadError(std::string("texture projection pipeline: ") + error.localizedDescription.UTF8String);
+
     // The stencil volume's draws: core/utils.fx's tech_QuadStencil and tech_GeomStencil (renderer
     // +0x1388, +0x1389; 0x4829D0) with blend state 0x14 (no colour writes)
     for (int k = 0; k < 2; k++) {
@@ -136,6 +137,7 @@ void Renderer::Impl::setupTextureProjection() {
             throw core::LoadError(std::string("stencil volume pipeline: ") + error.localizedDescription.UTF8String);
         (k == 0 ? quadStencilPass : geomStencilPass) = ps;
     }
+
     // Depth-stencil state (0, 6) (0x518E00): depth ALWAYS; stencil ALWAYS, REPLACE with 0 into bit
     // 0x02. (1, 7) (0x518EC0): depth LESSEQUAL; stencil ALWAYS, INVERT bit 0x02 where the depth test
     // fails, read mask 0x01. (0, 5) (0x519000): depth ALWAYS; stencil EQUAL to 0x82 under read mask
@@ -153,6 +155,7 @@ void Renderer::Impl::setupTextureProjection() {
     boxMeshIndices = [device newBufferWithBytes:kBoxTriangles
                                          length:sizeof(kBoxTriangles)
                                         options:MTLResourceStorageModeShared];
+
     // Sampler state 8: bilinear, address 4 (D3DTADDRESS_BORDER). [I] Its border colour (taken as the
     // default 0, transparent black) and its mip filter (none: the base level)
     MTLSamplerDescriptor* sd = [MTLSamplerDescriptor new];
@@ -190,6 +193,7 @@ void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const Fram
         pass.colorAttachments[i].loadAction = MTLLoadActionLoad;
         pass.colorAttachments[i].storeAction = MTLStoreActionStore;
     }
+
     // The G-buffer's depth (as its draws wrote it, depth ranges included) and stencil
     pass.depthAttachment.texture = depthRT;
     pass.depthAttachment.loadAction = MTLLoadActionLoad;
@@ -210,6 +214,7 @@ void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const Fram
         TextureProjectionUniforms u{};
         std::copy(p->worldToTexture.m, p->worldToTexture.m + 16, u.worldToTexture);
         screenRect(*p, vp, u.rect);
+
         // 0x518D00: the rectangle's bit 0x02 cleared (0x518D30: state (0, 6), tech_QuadStencil,
         // the quad 0x4C30F0), as the device's +0x6C7C bit 3 is never set (0x5A2D00)
         [enc setRenderPipelineState:quadStencilPass];
@@ -217,6 +222,7 @@ void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const Fram
         [enc setStencilReferenceValue:0];
         [enc setVertexBytes:u.rect length:sizeof(u.rect) atIndex:3];
         [enc drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
+
         // 0x519420: the box mesh through the volume (0x5230C0: the box x 1.05 about its centre, the
         // origin + Z x (near + far) / 2, its axes scaled by the half extents) and the view's
         // projection (0xB6A550 with the renderer's +0x1A0), no culling (0x4AC7B0(0, 0)), state
@@ -242,6 +248,7 @@ void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const Fram
                        indexBuffer:boxMeshIndices
                  indexBufferOffset:0];
         stats.drawCalls += 2;
+
         // 0x4AB820(0x1D, 0, 5): blend 0x1D (SrcAlpha / InvSrcAlpha, RGB) and state (0, 5): the
         // pixels with bits 0x80 and 0x02
         [enc setRenderPipelineState:textureProjectionPass];

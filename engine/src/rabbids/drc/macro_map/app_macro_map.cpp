@@ -96,6 +96,7 @@ bool APPMacroMap::manholeOpened(i32 level) const {
     // 0x10215A80
     if (kLevels - 1 < level) return false;
     const GameManager* gm = GameManager::instance();
+
     // ([I] a negative level: the DLL reads before the table; none in the data)
     return gm && 0 <= level && gm->shortcutDiscovered(levelToMapId_[size_t(level)]);  // 0x101B3520
 }

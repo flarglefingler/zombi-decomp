@@ -22,6 +22,7 @@ namespace act {
 class NodeAnim final : public Node {
 public:
     explicit NodeAnim(Tree* tree) : Node(tree, kAnim) {}
+
     // 0x781740: the track list let go (0x782640 with none), which cuts the signals it still holds
     ~NodeAnim() override;
 
@@ -37,6 +38,7 @@ public:
     f32 goForward(f32 dt, u32 flags) override;            // 0x781FE0
     f32 goForwardRatio(f32 dRatio, u32 flags) override;   // 0x7821E0
     u16 generateEdgeTree() override;                      // 0x781D20
+
     // 0x785F40 -> 0x782820: only the magic box: marked visited the first time (or with a share of
     // 0); after that, with a share, the previous sample taken again at the current time
     void weightsVisit() override;
@@ -48,6 +50,7 @@ public:
     f32 speed = 1;                         // +0x118
     f32 averageSpeed = 0;                  // +0x11C: the track list's m_speed
     u16 invokingAction = 0xFFFF;           // +0x120: the action it plays for (0x77BB10's visitor)
+
     // The magic box (act/magic_box.h): +0xC4 the previous sample is to be taken again at the
     // current time before the next advance (set by a reset, a setRatio, a new track list); +0xC5
     // visited once; +0xD0 the previous sample (identity from the constructor)
@@ -59,20 +62,26 @@ private:
     // 0x6E3AA0 on the tree's skeleton: the magic box at the player's current time (identity without
     // an animation or a skeleton)
     core::Mat4 magicBoxSampleNow() const;
+
     // 0x7818B0: this goForward's move (+0x50) from the previous sample to the new one, which becomes
     // the previous
     void magicBoxMove();
     f32 length() const;   // 0x781EA0: the range's length
+
     // 0x6E3940: the player's time forward by d, clamped to the duration, and the signals crossed
     // on the way gathered (0x6E3840); returns what's past the end.
     f32 advance(f32 d);
+
     // 0x7829B0: what the signals it crosses carry (the player's +0xC..+0x14): the node's share of
     // the pose, its action, its handle.
     void signalsCarry();
+
     // 0x776E50: the signals of one list crossed between the times.
     void signalsCross(const anim::SignalList& list, f32 from, f32 to);
+
     // 0x776D00: every signal the map holds is cut (flags 6, no anim) and the map emptied.
     void signalsCut();
+
     // 0x797040: the map cut and deleted.
     void signalMapDelete();
 

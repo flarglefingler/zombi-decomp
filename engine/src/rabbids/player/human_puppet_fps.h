@@ -37,10 +37,12 @@ public:
     // vt+0x10 (0x10276570, the base Puppet's: the vtable's slot 0x10322B08 names it): the category
     // tree, the draw mask bit 0x1000000 cleared, the ground timer 0.1 s, the speeds 0
     void zd_Reset() override { puppetReset(); }
+
     // vt+0x14 (0x1007B560): the object's skeleton (component 6) and DYN (21), the after-apply
     // callback hooked onto its action kit, the sound helper on its object's sound kits (the base's
     // 0x10275DC0), the DYN's spheres (0x1007B780).
     void zd_Init() override;
+
     // vt+0x18 (0x1007B520): (0x101FFEF0: nothing) BeforeDestroy_CB on its AI modifier, the
     // listener (+0x300, vtable 0x10322D00) on event 0x2000 (the object pass's end). [I] The
     // BeforeDestroy_CB's body isn't mirrored: the destructor takes the listener out
@@ -56,6 +58,7 @@ public:
     // 0x10075D60 (the after-apply callback, after the steering): the speed-timed steps and their
     // foley, the scuffs of turning in place.
     void footsteps(f32 dt);
+
     // The walk behaviour's first move (0x10100CC0 writes +0x7B8 = 10000 and +0x7BC = 1): a step
     // on the next frame, without its foley.
     void footstepForce() {
@@ -65,25 +68,31 @@ public:
 
     // The actor it's the puppet of (+0xBC, Puppet::setActor 0x10274B00): the player's
     PlayableActor* actor() const;
+
     // vt+0x60 (0x100747E0): a list-7000 signal (the ladder's rungs) with id 0 queues the actor's
     // m_Rumble_Default; the first-person puppet's vt+0x5C is the Puppet's nothing (0x1019F8A0)
     void rumbleSignal(i32 id) override;
+
     // vt+0x58 (0x100746F0): a list-4000 signal's id 0x69 (the first-person grab's crunch)
     void effectSpawnSignal(i32 id) override;
 
     // vt+0x128 (0x100762D0): plays a kit action (Puppet::PlayAction, rabbids/puppet/puppet_actions.h).
     void playAction(i32 action, bool b1, bool b2, i32 flags) override;
+
     // vt+0x144 (0x10074D10): the first-person puppets' generic-action map (global map 9), filled
     // once from the kit.
     static GenericActionMap* genericActionsGet(zd_MDF* kit);
+
     // vt+0x108 (0x1007A720): the look (+0x6A8) and its up (+0x6B4) set, and the pitch (+0x6A0), as
     // they are (the look isn't marked to be rebuilt)
     void lookSet(core::Vec3 look, core::Vec3 up, f32 pitch) override;
+
     // vt+0xD8 (0x1007A850): placed by a target block: 0x10072BF0 -> 0x10275080 (the sight and
     // banking, object vt+0x30; the position as a move from the old one, OBJ_OldPosGet,
     // OBJ_PosSetCut and vt+0x1C, or placed with its +0x51; the object's MOTION bodies each put on
     // their targets; the target the block), the steering's reset (0x10282410), the head frame cached
     void place(const SteeringTarget& cmd) override;
+
     // vt+0x14C (0x1007B210): the first-person depth range (draw mask 0x100) set or cleared on the
     // visuals of the table's shape objects (VIS_DrawMaskSet), or on the object's own without a
     // table (0x10275430, with `shapes`). The weapon's raising sets it, the lowering's end clears
@@ -92,6 +101,7 @@ public:
 
     // HumanPuppet::setMatrix's, then the look rebuilt from the pitch
     void setMatrix(const core::Mat4& m) override;
+
     // vt+0xFC (0x10076670): the look direction (+0x6A8), rebuilt from the pitch when it changed
     // (0x1007A630: up pitched about the body's X, crossed with X).
     core::Vec3 look() override;
@@ -99,10 +109,13 @@ public:
     // vt+0x1A0 (0x1007A5F0): the gait (HumanPuppet +0x2B0), 1 running; the steering's maximum speed
     // follows it.
     void setGait(int gait) override;
+
     // vt+0xA4: the steering's maximum speed.
     f32 maxSpeed() const override { return steering_.maxSpeed(); }
+
     // vt+0xB0: the velocity the DYN measured.
     core::Vec3 steeringVelocity() const override { return steering_.measuredVelocity(); }
+
     // vt+0xC0 / +0xBC: the steering's acceleration scale.
     f32 accelScale() const override { return steering_.accelScale; }
     void accelScaleSet(f32 s) override { steering_.accelScale = s; }
@@ -114,12 +127,16 @@ public:
         canStand_ = false;
         standTest_ = false;
     }
+
     // vt+0x16C (0x10075D50): stand up (+0x6D0 = 0), which the IK applies when there's headroom.
     void requestStand() override { crouchRequested_ = false; }
+
     // vt+0x170 (0x10075D40): the IK tests the headroom every frame while crouched (+0x6D3).
     void standTestRequest() override { standTest_ = true; }
+
     // vt+0x174 (0x10075CF0): the last headroom test passed (+0x6D2).
     bool canStand() const override { return canStand_; }
+
     // vt+0x1C8 (0x1007A5C0) / vt+0x1CC: the view mode (+0x6C4; 2 while an interaction's action has
     // signal list 1009), whose change blends the IK's pitch over `time` s (+0x6C8, +0x6CC).
     void viewModeSet(i32 mode, f32 time) override;
@@ -131,26 +148,33 @@ public:
     // SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex): CamProp1's world matrix (vt+0x15C,
     // 0x10074C50), after the IK. Columns: X right, Y the view direction, Z up; translation: the eye.
     core::Mat4 headFrame() const override;
+
     // vt+0xF4 (0x10076690): the same matrix as the end of the after-apply callback cached it
     // (+0x6D8), which the torch follows.
     const core::Mat4& headFrameCached() const override { return headCache_; }
+
     // vt+0x184 (0x1007A840): a shot was fired (+0x75C), which the IK's recoil reads
     void shotFeedbackSet() override { shotFeedback_ = true; }
+
     // vt+0x188 (0x1007B350): SetWeapon, then the weapon's recoil curves (human_puppet_fps_recoil.cpp)
     void weaponSet(Weapon_Entity* weapon) override;
+
     // The recoil's gauge at the last shot (+0x768, decaying) and now (+0x764), which the weapon
     // controller's press makes the weapon's automatic precision (0x100F1A90: +0x768, else half
     // +0x764)
     f32 recoilGaugeAtShot() const { return recoilGaugeAtShot_; }
     f32 recoilGaugeNow() const { return recoilGaugeNow_; }
+
     // The kick the last IK added to CamProp1's pitch (the vertical offset × the level's factor,
     // +0x7B0, with the vertical animation's) and yaw, for the tools
     f32 recoilPitch() const { return recoilPitch_; }
     f32 recoilYaw() const { return recoilYaw_; }
+
     // vt+0x190 (0x10074960): the kit merge (rabbids/player/human_puppet_fps.cpp)
     void kitMerge() override;
 
     f32 airTime() const { return airTime_; }  // +0x734
+
     // vt+0x180 (0x1007A570): in the air. The DYN's newest ground report (kind 2, n 0) without a COB (field
     // 206) is the air, and clears the jump flag (+0x6D4); with one it answers that flag, which only the
     // jump sets (vt+0x17C, 0x1007A500, called by the player's jump 0x100DD520, the behaviour 0x1C that
@@ -158,22 +182,27 @@ public:
     // it, DYN_HasGroundReport is the test here: the engine's field 206 is the COB's modifier, which a
     // level's COB may lack)
     bool inAir();
+
     // vt+0x17C (0x1007A500): the jump flag set and the DYN's vertical speed set to `z`
     void jumpSpeedSet(f32 z);
     u32 handIkRuns() const { return handIkRuns_; }
     f32 handIkGap() const { return handIkGap_; }
     f32 landingTime() const { return landT_; }  // +0x728: the landing curves' time, −1 when none
     f32 pitch() const override { return pitch_; }   // +0x6A0 (vt+0x104)
+
     // 0x100F68A0 (called with this puppet by the interaction behaviour's wait, 0x101049C0): the
     // pitch eased toward 0 by 5 per second (at most all of it), the look marked to be rebuilt
     void pitchEase(f32 dt);
+
     // vt+0x100 (0x10076660): the look's up (+0x6B4), the body's up pitched about its X (as look())
     core::Vec3 lookUp() override;
     f32 roll() const { return roll_; }     // +0x738
     const Steering& steering() const { return steering_; }
     Steering& steeringMutable() override { return steering_; }  // vt+0xD4
+
     // vt+0xCC (0x1007A7F0): the steering's yaw and pitch rates (+0x204, +0x208) set
     void steeringRatesSet(f32 yawRate, f32 pitchRate) override { steering_.ratesSet(yawRate, pitchRate); }
+
     // vt+0xE0: the soft collision (the interactions' enters and exits exclude bits 2 and 4 with
     // 0x100130C0)
     sharedLib::SoftCol& softCol() { return softCol_; }
@@ -189,6 +218,7 @@ private:
     };
     void objectPassEnd();
     User user_;  // +0x300
+
     // Callback_Action_AfterApply (0x10073C00 -> 0x10074AE0): after the action kit's apply, the
     // steering, what it pushes into the DYN for the next frame (0x1027F580, 0x1027FB50), then the
     // IK (0x10079530), the head's cache and the repulsive zone's switch (0x10276F90).
@@ -196,6 +226,7 @@ private:
     void afterApply(f32 dt);
     void updateLook(f32 dt);   // the AI update's turn and pitch (vt+0x6C, 0x1007AEC0)
     void animationUpdate(f32 dt);  // vt+0x78 (0x1007A8A0)
+
     // The idle variations (human_puppet_fps_idle_variations.cpp, docs/formats/animation.md 5.2):
     // m_GenericActionVariations (+0x694): per action, the variations that may replace it after a
     // delay. 0x100762D0's end arms one (the timer +0x828, the variation +0x82C in the actions);
@@ -204,6 +235,7 @@ private:
     void idleVariationsArm(i32 previousAction, i32 action);  // 0x100762D0's end
     void idleVariationsUpdate(f32 dt);                       // 0x100765B0
     void ik(f32 dt);
+
     // 0x10077BB0 (human_puppet_fps_hand_ik.cpp): the holding arm onto the weapon's attachment bone,
     // the IK's first step
     void handIk();
@@ -214,6 +246,7 @@ private:
     // IK's recoil (0x10079530's part): the kick's pitch added to `pitch`, its yaw into `yaw`
     void recoilDefaultsRead(const reflx::View& values);
     void recoil(f32 dt, f32& pitch, f32& yaw);
+
     // human_puppet_fps_arms.cpp: the arms' fields (the constructor); the strafe's tilt of Spine2
     // (0x10078E90's part); 0x10076760's offsets into `arms` (world; true when the strafe applies
     // them whatever their size); the weapon in hand's IK coefficient on a value
@@ -221,24 +254,30 @@ private:
     void strafeTilt(f32 dt, core::Mat4& spine);
     bool armsOffset(f32 dt, core::Vec3& arms);
     f32 weaponIkCoef(bool strafe, f32 value) const;
+
     // human_puppet_fps_crouch.cpp: 0x10077E10's crouch part (the switch and the headroom test,
     // the ZDMs, the hips curves), added to `hips`
     void crouchUpdate(core::Vec3& hips);
+
     // 0x10076760's crouch part: the arms' (Spine2's) offset by the camera curves, then the clock
     void crouchClock(f32 dt, core::Vec3& armsOffset);
+
     // The headroom test (0x10077E10, 0x10062230 / 0x10064DA0): a 0.35 m sphere swept from 0.4 m to
     // the head's centre over the feet, against what query mask 2 sees: blocked when it hits before
     // 0.9 of the way
     bool headroomBlocked();
+
     // FUN_10075D00: the procedural crouch's hips and arms apply (no signal list 6009, no custom
     // flag 0x40, not action 267 GRAB_CROUCH_ESCAPE)
     bool crouchAllowed() const;
+
     // vt+0x54 (0x10074860 -> 0x10071D10 -> Puppet 0x10271420: the animation's sound signals,
     // puppet_signals.cpp), then the lower body's
     void signals() override {
         humanSignals();
         lowerBodyUpdate();
     }
+
     // vt+0x54's own part (0x10074860, after the base's signals; human_puppet_fps_lower_body.cpp):
     // the outfit's lower body shown or hidden by the animation (signal list 6000) or the action's
     // custom flag 0x10
@@ -276,6 +315,7 @@ private:
     f32 foleyDelay_ = 0;                       // m_Footsteps_FolleyDelay (+0x578)
     u8 scuffFrequency_ = 0;                    // m_SpinningTopFootsteps_ScuffFrequency (+0x57C)
     zd_MTH_tt_Curve* spinDelayCurve_ = nullptr;  // m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed (+0x580)
+
     // The crouch's curves, X / Y / Z each (+0x5A8, +0x5C0, +0x5D8, +0x5F0)
     zd_MTH_tt_Curve* upCamera_[3] = {};    // m_IK_CrouchingUp_CameraCurve
     zd_MTH_tt_Curve* downCamera_[3] = {};  // m_IK_CrouchingDown_CameraCurve
@@ -294,6 +334,7 @@ private:
         core::Vec3 centre;
     };
     Zdm head_{1, 0.35f, {0, 0, 1.4f}}, torso_{2, 0.35f, {0, 0, 0.9f}}, feet_{0, 0.4f, {0, 0, 0.4f}};
+
     // The crouch (+0x6D0..+0x6D3, +0x72C; the constructor 0x10073C30: applied 0, can stand 1)
     bool crouchRequested_ = false;  // +0x6D0
     bool crouchApplied_ = false;    // +0x6D1
@@ -304,6 +345,7 @@ private:
 
     // Footsteps (the init 0x1007B560)
     f32 stepTime_ = 0;       // +0x7B8
+
     // The idle variations (rabbids::GenericActionVariation, 0x24 bytes at +0x694)
     struct IdleVariation {   // rabbids::GenericActionVariationAnimation (0x10 bytes)
         i32 action = -1;     // animVariation
@@ -328,17 +370,22 @@ private:
     u8 scuffCount_ = 0;      // +0x7C4: steps left before the next scuff (the frequency at the init)
 
     bool shotFeedback_ = false;  // +0x75C
+
     // The recoil (human_puppet_fps_recoil.cpp; the constructor 0x10073C30 zeroes them, +0x744 −1)
     // +0x608 m_IK_ShootRecoil_VerticalOffsetCurve_Default
     zd_MTH_tt_Curve* recoilVerticalOffsetDefault_ = nullptr;
+
     // +0x610 m_IK_ShootRecoil_HorizontalOffsetCurve_Default
     zd_MTH_tt_Curve* recoilHorizontalOffset_ = nullptr;
     zd_MTH_tt_Curve* recoilGaugeDefault_ = nullptr;                    // +0x618 m_IK_ShootRecoil_GaugeCurve_Default
     zd_MTH_tt_Curve* recoilGaugeFactorDefault_ = nullptr;              // +0x620 m_IK_ShootRecoil_GaugeFactor_Default
+
     // +0x628 m_IK_ShootRecoil_VerticalAnimCurve_Default
     zd_MTH_tt_Curve* recoilVerticalAnimDefault_ = nullptr;
+
     // +0x630 m_IK_ShootRecoil_VerticalAnimGaugeFactor_Default
     zd_MTH_tt_Curve* recoilVerticalAnimGaugeFactorDefault_ = nullptr;
+
     // +0x638 m_IK_ShootRecoil_VerticalRestoreSpeedCurve_Default
     zd_MTH_tt_Curve* recoilVerticalRestoreSpeedDefault_ = nullptr;
     f32 recoilTime_ = -1;          // +0x744: since the last shot, −1 before any
@@ -361,6 +408,7 @@ private:
     f32 recoilVertical_ = 0;       // +0x7B0
     bool recoilEnded_ = false;     // +0x7B4
     f32 recoilPitch_ = 0, recoilYaw_ = 0;  // (tools: the last kick)
+
     // State (the puppet's kind, +0x288, is 1: first person)
     core::Mat4 headCache_;  // +0x6D8
     f32 pitch_ = 0;         // +0x6A0

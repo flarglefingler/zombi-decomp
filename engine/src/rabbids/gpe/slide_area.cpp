@@ -72,6 +72,7 @@ void SlideArea::frame() {
         frameT_ = {frameT_.x + frameZ_.x * 0.6f, frameT_.y + frameZ_.y * 0.6f, frameT_.z + frameZ_.z * 0.6f};
         return;
     }
+
     // T the object's position, Y its horizontal sight, Z up (DAT_1035C0E8), X = Y × Z
     const core::Vec3 T = object->zd_PosGet();
     core::Vec3 Y{m.at(0, 1), m.at(1, 1), 0.0f};
@@ -79,10 +80,12 @@ void SlideArea::frame() {
     const f32 n = 1.0f / std::sqrt(Y.x * Y.x + Y.y * Y.y + Y.z * Y.z);
     Y = {n * Y.x, n * Y.y, n * Y.z};
     core::Vec3 X{Z.z * Y.y - Z.y * Y.z, Z.x * Y.z - Z.z * Y.x, Z.y * Y.x - Z.x * Y.y};
+
     // Turned toward the player's side
     const core::Vec3 P = player_->actor->object->zd_PosGet();
     const f32 dx = P.x - T.x, dy = P.y - T.y;
     if (Y.y * dy + dx * Y.x + Y.z * 0.0f < 0.0f) turnHalf(X, Y);
+
     // Within 1 m, facing it widens the cone and the allowed angle: f = π/2 − the angle between Y
     // and the player's back (MTH_VecAngle about Z), (1 − d²)·100·f and (1 − d²)·30·f degrees more
     const f32 d2 = dy * dy + dx * dx;
@@ -101,6 +104,7 @@ void SlideArea::frame() {
         angle_ = a;
         allowedAngle_ = k * 30.0f * f + allowedAngleInit_;
     }
+
     // Across the width: the player's offset along X, within ±max(W − 0.6, 0)
     f32 halfW = width_ - 0.6f;
     if (halfW < 0.0f) halfW = 0.0f;
@@ -109,6 +113,7 @@ void SlideArea::frame() {
     lat = std::fabs(lat);
     if (halfW - lat < 0.0f) lat = halfW;
     lat = lat * sign;
+
     // The point: 0.25 m out along Y, at the offset, raised by 0.6 × (the eye − the feet) (the eye
     // the head joint the puppet cached, PA vt+0x5C)
     const f32 feetZ = P.z;

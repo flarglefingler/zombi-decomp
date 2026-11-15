@@ -19,18 +19,24 @@ public:
     // A display object was made (by a timeline, a script or the player for its root): its script
     // object, with its symbol's registered class as prototype
     virtual void created(DisplayObject& d) = 0;
+
     // A clip a timeline placed: its registered class's constructor queued (before the frame's
     // actions, Flash's construct bucket)
     virtual void queueConstructor(MovieClip& clip) = 0;
+
     // A clip enters its first frame: its load event (onLoad) queued
     virtual void loaded(MovieClip& clip) = 0;
+
     // A display object leaves the display list (RemoveObject, a goto, removeMovieClip): its
     // unload event (onUnload), its script object detached
     virtual void removing(DisplayObject& d) = 0;
+
     // A frame's DoAction: queued
     virtual void frameScript(MovieClip& clip, std::span<const u8> code) = 0;
+
     // A frame's DoInitAction: run once per sprite, before the frame's other tags
     virtual void initAction(MovieClip& clip, u16 spriteId, std::span<const u8> code) = 0;
+
     // A clip is destroyed
     virtual void destroyed(MovieClip& clip) = 0;
 };

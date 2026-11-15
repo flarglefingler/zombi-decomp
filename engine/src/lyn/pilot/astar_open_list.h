@@ -24,9 +24,11 @@ public:
 
     // 0x4192D0: the head taken out (the node's in-list flag cleared)
     AStarNode* pop();
+
     // 0x436F10: the node (taken out first if it's in) put before the first node of f not below
     // its own, so after those of lower f and before those of equal f
     void insertSorted(AStarNode* node);
+
     // 0x436FA0: a node already in stays where it is (its f may have changed: it isn't moved); one
     // that isn't goes to the head, whatever its f
     void pushFrontIfAbsent(AStarNode* node);

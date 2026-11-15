@@ -48,10 +48,12 @@ public:
     bool registered() const { return registered_; }
     TrailItem item() const;
     const TrailDef& def() const { return *def_; }
+
     // Ordered from oldest to newest. Repeated positions and their degenerate quads are retained,
     // as in the XMen ring and buffer builder (0x543F40 / 0x53B300).
     const std::vector<core::Vec3>& points() const { return points_; }
     const std::vector<f32>& alpha() const { return alpha_; }
+
     // 0x53B300: four refined edge pairs per history entry, in oldest-to-newest order.
     std::vector<TrailEdge> smoothedEdges() const;
     const SectorList& sectors() const { return sectors_; }

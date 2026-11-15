@@ -181,6 +181,7 @@ void APPWorkbench::kitsMake() {
     // 0x10196AF0); ([I] without the quest items' application, the DLL reads a null one: 0 here)
     kitZonesRemove();
     PlayerManager* in = controller_;
+
     // 0x1021E5D0's rectangles: x from 0x3F080000 / 0x3F14CCCD / 0x3F21CAC1 / 0x3F2E978D to
     // 0x3F1232F4 / 0x3F1EFFC1 / 0x3F2C0831 / 0x3F38CE70, y 0.65 to 0x3F382A99
     struct Def {
@@ -276,6 +277,7 @@ void APPWorkbench::fit() {
         *s = 3;
         statsRefresh_ = kitsRefresh_ = true;
     }
+
     // (0x10054F80 on the listed weapon: its texts read the bits; on the weapon in hand)
     if (hand) hand->perksPass();
 }
@@ -324,6 +326,7 @@ void APPWorkbench::kitsInput(f32 dt) {
         return;
     }
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // A touch pressed this frame (+0x33A8's 8: on PC the left mouse button) on an available kit's zone
     // with a count, the current weapon held: that kit picked and selected
     if (in->touchFlags() & 8) {
@@ -337,11 +340,13 @@ void APPWorkbench::kitsInput(f32 dt) {
         }
     }
     buttons_[0].element->framePlaySet(1, false);  // (+0x140)
+
     // The close: Q (0x119 in the menus' set: its binding held and changed, with the pad's slot and
     // the game manager's 0x10288D60), Escape just pressed (IO_KeyboardKeyJustPressed(0x1B)), the close
     // button (the manager's 0x102ABEA0(0, 0))
     if (in->menuPressed(0x119) || ai.IO_KeyboardKeyJustPressed(0x1B) != 0) closeAsked_ = true;
     if (manager_ && manager_->buttonReleased(0, 0)) closeAsked_ = true;
+
     // The left stick (action 0x110, with the menus' keys over it: A / D) past 0.8, 20 after the last
     // move (its wait blended to 50 at 3 a second): the selected kit one to the right past x 0.7, to the
     // left below −0.7, 0..3; a change: every kit's line, the sound 0xE (0x101CF150), the statistics'
@@ -366,6 +371,7 @@ void APPWorkbench::kitsInput(f32 dt) {
             }
         }
     }
+
     // E (0x103 in the menus' set): the selected kit picked when it has a count and is available
     if (in->menuPressed(0x103) && size_t(kitSelected_) < kits_.size()) {
         const Kit& k = kits_[size_t(kitSelected_)];

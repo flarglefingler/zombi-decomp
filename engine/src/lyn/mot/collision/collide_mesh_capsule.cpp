@@ -25,6 +25,7 @@ u32 collideMeshCapsule(const CollisionPair& pair, Contact* out, u32 max) {
                      {box.max.x * inv.x, box.max.y * inv.y, box.max.z * inv.z}};
     std::vector<u16> triangles;
     data.query(query, triangles);
+
     // [I] The per-triangle material filter always passes (as in 0x91B920)
     u32 count = 0;
     for (u16 t : triangles) {

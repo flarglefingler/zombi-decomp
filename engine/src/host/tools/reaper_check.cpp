@@ -73,6 +73,7 @@ int reaperCheck(const char* file) {
             for (int i = 0; i < 12; i++) m.m[i] = m.r[i] = asFloat(t[1 + i]);
             m.t = readVec(t, 13);
             mesh.matrix = m;
+
             // The adjacency, against the exe's, once per mesh
             if (!mesh.adjacencyChecked) {
                 mesh.adjacencyChecked = true;

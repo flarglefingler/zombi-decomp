@@ -135,6 +135,7 @@ void SupportMap::build(const Vec3* p, u16 count, const HullTriangle* triangles, 
         for (auto it = around[v].rbegin(); it != around[v].rend(); ++it) fan.push_back(normals[*it]);
         if (cornerVertex(std::move(fan))) cell.insert(cell.begin(), v);
     }
+
     // 0x8FA0A0: a list of one is stored in the cell itself, longer ones in `lists`
     cells.assign(1, 0);
     lists.clear();

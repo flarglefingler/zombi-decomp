@@ -81,6 +81,7 @@ std::vector<InputStep> parseInputScript(const std::string& text) {
     while (std::getline(in, line)) {
         lineNo++;
         if (const size_t hash = line.find('#'); hash != std::string::npos) line.resize(hash);
+
         // Steps may also be separated by ';' (a script given inline)
         std::istringstream parts(line);
         std::string part;

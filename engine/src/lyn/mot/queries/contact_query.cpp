@@ -76,6 +76,7 @@ void testBody(const ContactQuery& q, Body& b, Collector& out, bool& go) {
         if (!e.shape) continue;
         const FilterMasks masks{e.group, e.rules, e.localGroup, e.localRules};
         if (!rulesPass(q, masks, b.entity(), b.proxy.flags & Proxy::LocalOnly)) continue;
+
         // 0x8E1020's second test: the materials' own pair filter (its group and rules against the
         // cast shape's)
         if (q.material && !materialsMeet(*q.material, *e.shape->hitMaterial())) continue;
@@ -86,6 +87,7 @@ void testBody(const ContactQuery& q, Body& b, Collector& out, bool& go) {
             const SphereDescriptor& d = q.sphere;
             const Vec3 centre = f.rotateInverse(d.centre - f.t);
             const Vec3 dir = f.rotateInverse(d.dir);
+
             // the box about the new centre: centre -/+ the radius, its half extents max - (max + min) * 0.5
             const f32 r = d.radius;
             const Vec3 lo{centre.x - r, centre.y - r, centre.z - r}, hi{r + centre.x, centre.y + r, centre.z + r};

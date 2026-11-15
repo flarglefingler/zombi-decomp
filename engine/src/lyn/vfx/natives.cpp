@@ -78,6 +78,7 @@ i64 subFxGeti(const Emitter& e, u32 param, i64 index) {
             return (e.particles.empty() && e.state == 4) || e.state == 5;
         case 0xF:
             return (flags & 0x400) != 0;
+
         // 0x84A030: key 0x3F uses jump-table slot 16 at 0x84A498, which lands at
         // 0x84A422 (the byte at emitter +8). Ghidra's truncated switch labels this
         // as case 0x10, but key 0x10 actually takes the default slot 23.
@@ -130,6 +131,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const i32 param = i32(e.popWord());
         const u32 token = e.popWord();
         if (!token) return scr::NativeResult{};  // 0x7EE810: a null sub-FX does nothing
+
         // MDF_Geti's token: its emitter, while its PAR modifier still has it
         const auto subFx = env->subFx(token);
         auto* par = subFx ? dynamic_cast<Modifier*>(env->modifier(subFx->modifier)) : nullptr;

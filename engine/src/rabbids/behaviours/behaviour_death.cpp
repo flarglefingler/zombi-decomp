@@ -30,10 +30,12 @@ void zd_BehaviourDeath::enter(bool) {
     jammerCamera_ = core::Mat4{};
     owner_->deathStart();  // vt+0x1A8
     started_ = false;
+
     // The enemy puppet's (vt+0xA4) blood mouth stopped (its m_CharacterVFX's 0x10265500)
     if (auto* e = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet())) e->effects().mouthStop();
     if (Puppet* p = owner_->puppet())
         if (sharedLib::SoftCol* s = p->softColGet()) s->applySet(false);  // vt+0xE0, 0x10012C80(0)
+
     // A jammer (her object's rabbids::BunnyActor, 0x10049490, +0x478): her puppet's action stopped
     // (0x1025BFC0) and her BoohDeath played (0x1025BF90(0x10001E, 0, 1)), the actor following its
     // puppet (+0x1A4 = 2), her first puppet in category 2 (vt+0x94(0)'s vt+0x120), the phase 1
@@ -64,6 +66,7 @@ i32 zd_BehaviourDeath::update(f32 dt, bool abort) {
             s->bitsSet(8, 0);    // 0x10012CC0(8, 0)
         }
     }
+
     // 0x10262D80: a NeedBooh jammer waits for a scan/search, plays the
     // scare through CamProp1, then marks her death finished and starts decay.
     if (state_ > 0 && owner_->enemyPuppet()) {
@@ -144,6 +147,7 @@ bool zd_BehaviourDeath::jammerUpdate(BunnyActor& jammer) {
     zd_Player* player = scarePlayer();
     if (!done) {
         if (f0C_ <= 1 || !player) return false;
+
         // 0x10273DD0 uses SKL_GlobalGet, not the owner-space
         // 0x10273E90 helper. A missing bone leaves the identity frame.
         core::Mat4 frame;

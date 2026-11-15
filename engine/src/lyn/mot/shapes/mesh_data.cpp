@@ -10,6 +10,7 @@ MeshData::MeshData(std::vector<Vec3> points, const std::vector<u16>& indices) : 
         triangles_.push_back({indices[i], indices[i + 1], indices[i + 2]});
     dropDegenerates();
     buildPatches();
+
     // 0x889880: the tree (its bounds are the data's +0x44 size and +0x50 minimum, which the mesh shape's
     // box 0x8F38B0 reads)
     if (triangles_.size() >= 2) {
@@ -18,6 +19,7 @@ MeshData::MeshData(std::vector<Vec3> points, const std::vector<u16>& indices) : 
         size_ = tree_->size();
         return;
     }
+
     // [I] Fewer than two triangles: the exe's build reads past its arrays, so no shipped mesh has so
     // few; the points' box stands in for the tree's bounds
     if (points_.empty()) return;
@@ -98,6 +100,7 @@ void MeshData::buildPatches() {
         filed.push_back({e, from, head[to]});
         head[to] = i32(filed.size() - 1);
     }
+
     // 0x889A10: a flood over the twins from each triangle not yet in a patch, in order (ids from
     // 2); a neighbour joins when the four points are coplanar (|triple product| ≤ 1e−6) and is then
     // queued. When the seed is the last triangle, the loop ends before its queue is worked through

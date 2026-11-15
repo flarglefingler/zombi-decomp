@@ -56,6 +56,7 @@ public:
     void apply(f32 dt) override;
     void enterWorld() override;
     void zd_Reinit() override;
+
     // zd_OBJ::zd_Reinit's vt+0x1C (0x6DFF10): the same rewind as the world's reinit, its callbacks freed first
     void zd_ObjectReinit() override {
         callbacksClear();
@@ -78,18 +79,23 @@ public:
         applyCue_ = std::move(apply);
         stopTrack_ = std::move(stop);
     }
+
     // 0x770770's walk of the tracks, with DAT_00DAD3B8 set while it runs (zd_eventCueScale)
     void advance(f32 dt);
+
     // The frame time of the advance in progress (DAT_00D93A64, which the sound track's apply tests: eve/tracks/sound.h)
     f32 frameDt() const { return frameDt_; }
     std::vector<EventVideoFrame> videoFrames() const;
+
     // Adds the frames videoFrames() gives to `out`; whether its list has video tracks at all (the file's, which never
     // changes: an event without any gives no frames)
     void videoFramesAppend(std::vector<EventVideoFrame>& out) const;
     bool hasVideos() const { return !file_->videos.empty(); }
+
     // The object a track is bound to (0x6FE970): the event's own for index 0xFFFF or without
     // bindings; null for a binding that's gone
     obj::GameObject* targetObject(size_t track) const;
+
     // The modifier a track is linked to (0x6FE970's +0xC): with the track's u32_Modifier bit 0, of
     // its class (bits 17 up) and, by bits 1–15, the bound object's of that rank (0x6339A0), the
     // main world's of that rank (track flag 0x40, 0x6A2980), the bound object's of that ID (0x20,

@@ -14,6 +14,7 @@ int viewPointerCheck() {
     struct Size {
         i32 w, h;
     };
+
     // 16:9 (identity), taller (letterboxed), wider (pillarboxed), and the shapes between
     const Size sizes[] = {{1280, 720},  {1440, 900}, {2560, 1080}, {1920, 1200}, {3440, 1440},
                           {1000, 1000}, {1366, 768}, {800, 600},   {2880, 1800}, {1728, 1117}};
@@ -27,16 +28,19 @@ int viewPointerCheck() {
             const f32 cx = std::floor(f32(vp.x) + f * f32(vp.width)), cy = std::floor(f32(vp.y) + f * f32(vp.height));
             f32 px = 0, py = 0;
             io::zd_PointerInWindow(cx, cy, s.w, s.h, px, py);
+
             // what the menus see, in viewport pixels, against where the cursor is in the viewport
             const f32 ex = std::fabs(px * f32(vp.width) - (cx - f32(vp.x)));
             const f32 ey = std::fabs(py * f32(vp.height) - (cy - f32(vp.y)));
             worst = std::max(worst, std::max(ex, ey));
         }
+
         // a cursor in a bar reads outside 0..1 (the window's corner, when there are bars)
         f32 bx = 0, by = 0;
         io::zd_PointerInWindow(0, 0, s.w, s.h, bx, by);
         const bool bars = !vp.covers(u32(s.w), u32(s.h));
         const bool barOut = !bars || bx < 0 || by < 0;
+
         // The exe's two rectangles differ by their own roundings: the pointer's is the window's height / 9 x 16
         // and width >> 4 x 9 in integers (0x45EE70), the viewport's round(H x A + 0.5) (0x48D2D0), so the
         // sizes that aren't multiples of 16 and 9 differ by up to that many pixels, plus the origin's pixel

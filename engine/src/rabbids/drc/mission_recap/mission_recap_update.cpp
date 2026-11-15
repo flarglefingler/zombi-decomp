@@ -46,6 +46,7 @@ void MissionRecap::zd_Update(f32 dt) {
         if (const zd_HudElement* recap = hud->drcPart()->element(4))  // dps_missionRecap (the part's +0x18)
             fire->movieElementSetPosXY(kPlayer, recap->element(), 0.0f, (1.0f - 1.0f) * 480.0f);  // 0x102AAF80: 1
     PlayerManager* c = controller_;
+
     // An item's zone released: its mission selected
     for (u32 i = 0; i < zones_.size(); i++)
         if (c && c->zoneReleased(zones_[i]) && selection_ != i) {  // (+0x2A6 free, 0x10288D60, +0x2A3)

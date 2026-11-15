@@ -25,6 +25,7 @@ std::atomic<u64> gpuMs{0}, gpuFrames{0};  // the offscreen frames' GPU time so f
 f64 Renderer::submitOffscreenFrame(u32 width, u32 height,
                                    const std::function<void(void* commandBuffer, void* pass)>& encode) {
     Impl& r = *impl_;
+
     // The window's frame is an autorelease pool (platform/sdl/app.mm): what the encoding makes and drops
     // goes when the frame's encoding ends
     @autoreleasepool {
@@ -102,6 +103,7 @@ struct Counters {
     std::atomic<u64> pipelineStates{0}, depthStencilStates{0}, textureBinds{0}, bufferBinds{0}, bytesBinds{0},
         samplerBinds{0};
     std::atomic<u64> bufferCreates{0}, bufferCreateBytes{0}, textureCreates{0};
+
     // Calls that set what the encoder already had (the same pipeline, depth state, texture or buffer as the last set
     // on that encoder and slot): what a state cache would skip
     std::atomic<u64> pipelineRedundant{0}, depthStencilRedundant{0}, textureRedundant{0}, bufferRedundant{0};

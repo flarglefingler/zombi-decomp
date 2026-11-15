@@ -100,6 +100,7 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
     } else {
         return;
     }
+
     // The cast: a 0.1 m sphere from the start to the view, the puppet's own bodies left out, the
     // query flags any 0x1047 and all 0x30000, one hit in world 0 (0x10062230, 0x10064DA0(1, 0))
     const core::Vec3 d{m.m[12] - start.x, m.m[13] - start.y, m.m[14] - start.z};
@@ -127,6 +128,7 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
             m.m[12] = u.x * dist + start.x;
             m.m[13] = u.y * dist + start.y;
             m.m[14] = u.z * dist + start.z;
+
             // Mode 5, blocked within 0.3 of the way after 2 s on an action and with another to go
             // to: the custom camera's pick (0x101936C0), played when it's another (ACT_CurSet)
             if (camMode_ == 5 && inv * dist < 0.3f && customTime_ > 2.0f && customActions_.size() > 1) {
@@ -142,6 +144,7 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
             }
         }
     }
+
     // 0x10062630
     if (result) physics.zd_ResultRelease(result);
     physics.zd_QueryParamsRelease(params);

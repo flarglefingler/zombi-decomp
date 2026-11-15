@@ -41,6 +41,7 @@ void zd_BehaviourScanner::modelUnlink() {
     zd_OBJ* o = linked_ ? ai.SCR_ObjRefResolve(linked_) : nullptr;
     Puppet* p = o ? instanceOf<Puppet>(o) : nullptr;
     if (!p) return;
+
     // 0x102722D0: the link undone when it exists (TBL_LinkExists, TBL_LinkDestroy), −1
     if (zd_MDF* table = p->table(); table && ai.TBL_LinkExists(table, link_) != 0) ai.TBL_LinkDestroy(table, link_);
     link_ = -1;
@@ -51,6 +52,7 @@ void zd_BehaviourScanner::modelUnlink() {
 bool zd_BehaviourScanner::keyHeld(const PlayableActor& a) {
     // 0x100E2350
     const PlayerManager* in = a.manager();
+
     // The Fly cheat's combination (LB and RB, action 1) answers "not held" first (0x100DD180, 0x101242A0)
     if (zd_CheatFlyHeld(in)) return false;
     const HumanPuppet* p = a.puppet();
@@ -88,6 +90,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
     const CAM_PlayableActorCamera* cam = a.camera();
     DRCManager* drc = DRCManager::instance();
     i32 result = kRunning;
+
     // The camera's blend (+0xBC4's +0x38) over: the scanner may be let down
     const bool camSettled = !cam || cam->blend() == 0.0f;
     switch (state_) {
@@ -121,6 +124,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
                         linked_ = third->object ? ai.OBJ_ObjRefGet(third->object) : nullptr;
                         if (model) model->zd_ControlRenderSet(true);
                     }
+
             // The scanner's sight (0x101D7F00: its view's +0x1FC) kept (+0x14)
             if (APPAim* s = scanner(); s && s->object) aim_ = s->object->zd_SightGet();
             Puppet* first = puppet ? puppet->puppetOfKind(0) : nullptr;  // (+0xBC vt+0x94(0))
@@ -188,6 +192,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
                         break;
                 }
             }
+
             // The command: the body's sight kept, the look along the scanner's (0x1000CBA0, 0x1025A4C0
             // twice, 0x1025B880)
             zd_EntityCommand c;
@@ -238,6 +243,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
         default:
             break;
     }
+
     // Aborted, or the pad jammed (the DRC manager's +0x660): 3
     if (abort || (drc && drc->jammed())) result = kAborted;
     return result;
@@ -256,6 +262,7 @@ void zd_BehaviourScanner::exit(bool) {
             if (Puppet* k = p->puppetOfKind(kind); k && k->category(5)) k->categorySet(0);
         if (p->gait() == 2) a.setGait(0);  // (vt+0x90 -> vt+0x1A4; 0x100E0780(0))
     }
+
     // The scanner's model unlinked (0x102722D0) and its render off (m_scannerObject vt+0x74(0))
     modelUnlink();
     a.raiseWeapon(true);  // 0x100E5870(1)

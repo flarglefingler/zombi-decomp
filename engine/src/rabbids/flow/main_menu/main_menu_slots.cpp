@@ -80,6 +80,7 @@ void MainMenu::slotsShow(bool force) {
     a[0] = "1";
     a[1] = "0";                                      // 0x102DC9D0(0): the online skin
     a[2] = std::to_string(selection_ + 1);
+
     // The banner under the logo: the selected slot's mode (0x10008830: rank 0xA1 + (selection != 0),
     // "In NORMAL mode, ..." / "In SURVIVAL mode, ...")
     a[3] = zd_MenuText(selection_ != 0 ? 0xA2 : 0xA1);
@@ -94,15 +95,18 @@ void MainMenu::slotsShow(bool force) {
     }
     a[9] = playtime(s1);
     a[10] = date(s1, "NOPE");
+
     // Slot 1's score: its record's, else the global's survivorHighScore when there's one (0x28: Best
     // Survivor Score), else "NOPE"
     const u32 score = s1.present ? s1.score : s->survivorHighScore();
     a[11] = s1.present || i32(score) >= 1 ? zd_MenuText(0x28) + " " + std::to_string(score) : std::string("NOPE");
     a[12] = "4";
     a[13] = zd_MenuText(0x52);  // BACK
+
     // OK (style 5, rank 99) on an empty or playable slot, none otherwise
     a[14] = "5";
     a[15] = zd_MenuText(99);
+
     // DELETE (style 2, rank 0x19) on a saved slot while +0xCE allows it
     const bool erasable = force && selected.present;
     a[16] = erasable ? "2" : "10";
@@ -203,6 +207,7 @@ void MainMenu::slotsUpdate() {
                     finishedPopup_ = false;
                     return;
                 }
+
                 // Yes: the finished game erased, then a new one on the slot
                 s->eraseRequest(u32(popupRow_));
                 erasing_ = true;
@@ -249,6 +254,7 @@ void MainMenu::slotsUpdate() {
                 difficultyPopup_ = popup_ = finishedPopup_ = false;
                 return;
             }
+
             // Back to the top menu: the outgame camera's transition 4 and cue 6
             if (OutgameManager* out = OutgameManager::instance())
                 if (out->transition(4)) zd_MenuSound(6);

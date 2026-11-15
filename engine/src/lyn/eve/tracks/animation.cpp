@@ -26,6 +26,7 @@ void animationPose(const anim::TrackList& list, const skl::Skeleton& skeleton, f
                    std::vector<core::Mat4>& locals, std::vector<core::Mat4>& owners) {
     if (!list.hasAnimation() || !skeleton.edge()) return;
     const f32 duration = list.duration();
+
     // 0x841F30 (its loops for the cue's list and for the blend's previous one): the time
     // less the list's duration while it passes it by more than 0.0001, then kept within
     // [0, duration]. A cue as long as its list ends on the list's last frame, not its first.
@@ -91,6 +92,7 @@ void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, obj::Ga
         playerTime_ = 0.0f;
         base = mth::rigidInverse(act::magicBoxSample(list.animation(), skeleton, 0.0f));
     }
+
     // the player's advance (0x6E3940): its time plus the step, kept at the list's end
     playerTime_ = playerTime_ + (poseTime - playerTime_);
     if (duration < playerTime_) playerTime_ = duration;
@@ -125,6 +127,7 @@ void AnimationTrack::stop(EventModifier& event) {
 
 void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fraction) {
     (void)fraction;
+
     // The type-17 vt+0x38 is 0x841F30. Its zero-blend route takes the
     // serialized TRL, converts startFrame through the TRL frame
     // delay and the cue frequency, and calls 0x6E92F0 to evaluate that
@@ -168,6 +171,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         time_ = 0;
     }
     const auto& skel = skeleton->skeleton();
+
     // 0x841F30: the time within the list, less its duration while it passes it by more than 0.0001
     // (the cue's base time, its start frame's, then going to 0), then kept within [0, duration]
     f32 poseTime = time;
@@ -182,6 +186,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     std::vector<core::Mat4> l, o;
     animationPose(list, skel, poseTime, l, o);
     if (l.empty()) return;
+
     // The cue's spec flag 4 (its payload's first u16, the cue record's +8): the magic box moves the object
     const bool rootMotion = (core::readU16(data.data() + p) & 4) != 0;
     const core::Mat4 magicBoxNow = l[0];  // before the blend: the exe puts the new list's back in local 0
@@ -218,6 +223,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     skeleton->poseSet(l, o);
     skeleton->zd_PosedSet();
     if (rootMotion) rootMotionApply(event, track, *target, list, *skel.edge(), baseTime, poseTime, magicBoxNow);
+
     // 0x841F30 calls 0x6E92F0, which visits the TRL signal lists through
     // 0x6E3840/0x776E50. For each crossed type-1 sound, 0x835A10 invokes
     // 0x84BDA0: kIn plays the target's class-22 kit bank/item with

@@ -29,6 +29,7 @@ inline f32 acosPoly(f32 x) {
     const f32 x2 = x * x;
     return p1 * (x2 * x2) + p2;
 }
+
 // √(1 − x): y = 1 − x, r = rsqrtps(y) (0 where y is 0: CMPEQPS, ANDNPS), u = y·r, then
 // ((0.5 − u·(r·0.5))·u) + u
 inline f32 sqrtOneMinus(f32 x) {
@@ -37,6 +38,7 @@ inline f32 sqrtOneMinus(f32 x) {
     const f32 u = y * r;
     return (0.5f - u * (r * 0.5f)) * u + u;
 }
+
 // 1/√y refined: r = rsqrtps(y), then ((0.5 − (r·r)·(0.5·y))·r) + r
 inline f32 rsqrtRefined(f32 y) {
     const f32 r = rsqrtps(y);

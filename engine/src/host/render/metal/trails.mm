@@ -34,6 +34,7 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
         d.zList = def.zList;
         d.center = center;
         d.diffuse = layer->slotKey(0) ? texture(layer->slotKey(0), *assets) : white;
+
         // 0x4F6930 picks tech_Transparency_NoLighting for the active layer (+0x190 = 1).
         // The PC cache has only the plain VS for that technique (file 35, tech 1,
         // key 01840000000000A3); its USE_UV_TRANSFORM bit is absent even though
@@ -50,6 +51,7 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
         };
         for (size_t i = 0; i + 1 < points.size(); i++) {
             const f32 segment = core::length(points[i + 1] - points[i]);
+
             // 0x53B300 writes four pairs for each history sample. Its alpha is the sample's
             // ring value across those four pairs; the UV follows the unsmoothed distance ring.
             for (int step = 0; step < 4; step++) {
@@ -99,6 +101,7 @@ id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<vfx::P
         const f32 uv[4][2] = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
         const u8 rgba[4] = {u8(line.color), u8(line.color >> 8), u8(line.color >> 16), u8(line.color >> 24)};
         const u32 first = u32(vertices.size());
+
         // 0x4DAEA0: two triangles, indices 0,1,2,2,3,0.
         for (u32 corner : {0u, 1u, 2u, 2u, 3u, 0u}) {
             const core::Vec3 p = corners[corner];

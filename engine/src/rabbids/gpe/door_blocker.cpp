@@ -33,6 +33,7 @@ DoorBlocker::DoorBlocker(const reflx::View& values) {
     synchroOffset_ = t.f("m_CommodeSynchroOffset");
     pickingTemplate_ = t.i("m_templateID");
     digicodeUnlockNumber_ = t.i("m_Digicode_UnlockNumber");
+
     // m_Visual (rabbids::DoorBlocker::BlockerStruct), stored as a one-element array
     reflx::View visual = values.structField("m_Visual");
     if (!visual.valid() && values.arraySize("m_Visual") > 0) visual = values.element("m_Visual", 0);
@@ -58,6 +59,7 @@ void DoorBlocker::init(zd_MDF* owner) {
     for (ai::Trigger& trigger : lockExec_) trigger.bind(owner);
     for (ai::Trigger& trigger : unlockExec_) trigger.bind(owner);
     InteractiveCallback& cb = *callback_;
+
     // The callback on the door's object: its AI modifier none (+0x128), its object and initial
     // frame the door's (0x1015E270), its reset (vt+0x10); the begin and activation delegates
     // (+0x290 0x1016D660, +0x2A0 0x1016D960). (The commode's push never activates it: behaviour 0x4C
@@ -85,9 +87,11 @@ void DoorBlocker::init(zd_MDF* owner) {
         visualSet(1, true);
         visualSet(2, false);
         visualSet(3, false);
+
         // m_Visual.m_Position: 1.5 high, ±0.02 across by its sign
         visualPosition_.z = 1.5f;
         visualPosition_.y = (visualPosition_.y < 0.0f ? -1.0f : 1.0f) * 0.02f;
+
         // On: the removal's generic action in the third person (cb vt+0xF8, +0x34)
         if (on_) {
             cb.genericActionSet(0x1000035);
@@ -218,6 +222,7 @@ bool DoorBlocker::barricadeBegin(zd_Player* player) {
         refuse(player, 0x20);
         return false;
     }
+
     // Removing: with the hammer, the removal's generic action (0x1000035) in the third person,
     // walked to
     if (inv && 0 < inv->countOf(0x1FF)) {
@@ -374,6 +379,7 @@ void DoorBlocker::update(f32 dt) {
             else
                 visualPlace();  // (the others: nothing without a visual object)
         }
+
         // The GamePad application's second flag (+0x3E0): cleared (the callback's +0xAC cleared with
         // it is a word nothing reads, T158). The GamePad's application the use went through (0x102AABF0): 0xE
         // (DRC_AppDoorInteraction, which the table's init never fills), else the type's: 0x1E for a
@@ -383,6 +389,7 @@ void DoorBlocker::update(f32 dt) {
         const i32 appType = lockType_ == 3 ? 17 : lockType_ == 9 ? 29 : (lockType_ == 4 || lockType_ == 6) ? 30 : 16;
         const DRCApplication* app = drc ? drc->applicationAt(0xE) : nullptr;
         if (!app && drc) app = drc->applicationAt(appType);
+
         // Its step once it's done (+0xD0's 1), with a use (+0x3E1) through it (+0x3E3), once
         // (+0x3E2): a bar plays the removal's end (0x1000039 succeeded, its bar then neither applied
         // nor rendered; else 0x100003A); a barricade being removed plays the removal's end
@@ -409,9 +416,11 @@ void DoorBlocker::update(f32 dt) {
             // barricade (0x1016C0C0's test: the application, or types 5, 6, 10, 8, 4)
             if (app || lockType_ == 5 || lockType_ == 6 || lockType_ == 10 || lockType_ == 8 || lockType_ == 4) {
                 useEnd(succeeded_);  // 0x1016E110
+
                 // (0x102ACBE0(the application, 1): none current when it is, the callback's +0xAC
                 // cleared: a word nothing reads, T158)
                 if (drc) drc->currentClear(appType);
+
                 // A use that failed shows m_Text_FailUnlock for 1.5 s (0x1016CC78). Padlocks only
                 // without a lockpick (0x1016D570); a bar without the door's sound (its "Blocked
                 // Door"); a digicode has its own screen and shows none; every other type (a key
@@ -488,6 +497,7 @@ void DoorBlocker::activation() {
                 succeeded_ = true;
                 inv->itemRemove(inventoryItem_);  // 0x101F94C0
             }
+
             // The door's 0x1016D2B0: item 0x14 accepted, 0x15 refused (0x1003A180 on its helper)
             if (d) d->sounds().playItem(succeeded_ ? 0x14 : 0x15, false, nullptr, 0, false, i64(0xFFFFFFFFu));
             break;
@@ -610,6 +620,7 @@ void DoorBlocker::failShow(bool sound) {
     } else {
         cb.timedTextShow(textFailUnlock_, 1.5f);
     }
+
     // The door's sound 10 (0x1003A180 on the helper of the door of 0x100F6650)
     if (!sound) return;
     if (Door* d = door()) d->sounds().playItem(10, false, nullptr, 0, false, i64(0xFFFFFFFFu));
@@ -644,12 +655,14 @@ void DoorBlocker::commodePlace() {
     ai.OBJ_ControlRenderSet(b, on_ ? 1 : 0);
     Door* d = door();  // 0x100A6800 (+0x434)
     if (!d) return;
+
     // The door's interaction point (its callback's vt+0x70, 0x100F65B0) in the door's axes
     const core::Vec3 doorPos = d->object->zd_PosGet();
     const core::Vec3 pt = d->callback().point();
     const core::Vec3 rel{pt.x - doorPos.x, pt.y - doorPos.y, pt.z - doorPos.z};
     core::Vec3 local;
     ai.OBJ_VecGlobalToLocal(d->object, &rel, &local);
+
     // The door's initial frame (0x102FF6F0 from D+0x5AC, D+0x5B8): the places on its floor
     core::Vec3 r[3];
     frameRows(d->initSight(), d->axis(), r);
@@ -668,6 +681,7 @@ void DoorBlocker::commodePlace() {
     if (!broken) {
         ai.OBJ_ControlApplySet(b, 1);
         ai.OBJ_ControlRenderSet(b, 1);
+
         // +0x424: m_CommodeDistance along the door's X (side 0) or back (side 1)
         offPosition_ = at(commodeSide_ == 0 ? commodeDistance_ + fx : fx - commodeDistance_, fy);
         b->zd_PosSet(on_ ? &onPosition_ : &offPosition_);  // vt+0x1C
@@ -704,6 +718,7 @@ void DoorBlocker::hackArm() {
         dm->ownerPlay(door_, 0, false, prepperHackDialogInit_, 0, 3);  // 0x10298830
     hackArmed_ = true;  // +0x43C
     zd_ScannerLog(5, door_);  // (tools)
+
     // The lock written off for the door's save record (0x101BFB20 through 0x100A6800), then on again
     enable_ = 0;
     on_ = false;
@@ -721,6 +736,7 @@ void DoorBlocker::hackEnd() {
     hackDone_ = true;  // +0x43D
     zd_ScannerLog(6, door_);  // (tools)
     useEnd(true);      // 0x1016E110(1)
+
     // The door's sound 0x1A (0x1003A180(0x1A, 0, 0, 0, 0, -1, 0) on its helper)
     if (Door* d = door()) d->sounds().playItem(0x1A, false, nullptr, 0, false, i64(0xFFFFFFFFu));
 }
@@ -728,6 +744,7 @@ void DoorBlocker::hackEnd() {
 void DoorBlocker::hackUpdate(f32 dt) {
     // 0x1016C0C0's end (0x1016CD65)
     if (!hackArmed_ || hackDone_) return;
+
     // The Prepper's test: m_PrepperHack_trigTest's run (0x102FE8D0) when it has a method (+0x98, the
     // trigger's +0x28), else the door's gate (0x10152680)
     bool ok = false;

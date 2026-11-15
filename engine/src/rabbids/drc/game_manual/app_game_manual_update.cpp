@@ -88,6 +88,7 @@ void APPGameManual::zd_Update(f32 dt) {
 void APPGameManual::input() {
     // 0x10235940
     PlayerManager* c = controller_;
+
     // Action 0x110's vector in the menus' set (the left stick, W / S / D / A over it)
     core::Vec3 stick{};
     if (c) c->menuStick(&stick);

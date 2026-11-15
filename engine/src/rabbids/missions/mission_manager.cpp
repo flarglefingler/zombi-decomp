@@ -140,6 +140,7 @@ void MissionManager::genericObjectiveAdd() {
         if (!active_.empty()) pick = active_.front();
     }
     if (!pick) return;
+
     // 0x102E68A0: the generic objectives' index of type 1
     const auto g = std::find_if(genericObjectives_.begin(), genericObjectives_.end(),
                                 [](const s_objective& o) { return o.genericObjectiveType == 1; });
@@ -225,6 +226,7 @@ void MissionManager::zd_Init() {
     recapReset();
     sounds_.init(object);                    // 0x10039B30 (+0xD0)
     soundList_ = zd_SoundInstanceList{{-1}, -1};  // 0x10039B10 (+0x114)
+
     // 0x102E8A60 ends with 0x101BE270: apply the saved mission state after WOR_Reinit's reset.
     if (Universe* u = Universe::instance()) u->saves().missionsRestore();
 }
@@ -357,6 +359,7 @@ void MissionManager::objectiveStart(s_objective& o, f32 delay) {
     if (!was) missionLog(missions_[size_t(o.missionIndex)].enumID, o.enumID, 1);
     if (Universe* universe = Universe::instance()) universe->saves().missionsCapture();
     entryAdd(1, 1, o.missionIndex, o.index, delay);
+
     // The Prepper's line for the objective (m_OasisRank_Voice, +0x1C, unless -1): entry `voice` of file 2
     // of the menus' text owner (the same file as the objectives' texts), sub-entry 0, priority 0
     // (0x10298830). The shipped PC file holds no entry at those ranks but one (M22), a line without a
@@ -398,6 +401,7 @@ bool MissionManager::validate(i32 missionID, i32 objectiveID) {
         o->active = o->validated = true;
         recapChanged();
         missionLog(m->enumID, o->enumID, 2);
+
         // Each active player (0x102DBCF0 over the four slots, PM+0x10C8 + 8 × i set) gets the
         // objective's m_ScoreReward ("Objective reward": 0x10024280, 0x102A8160)
         if (ScoreManager* score = ScoreManager::instance())
@@ -454,6 +458,7 @@ bool MissionManager::reset(i32 missionID) {
     // 0x102E7560
     s_mission* m = mission(missionID);
     if (!m || std::find(active_.begin(), active_.end(), m) == active_.end()) return false;
+
     // 0x102E74B0
     m->active = m->validated = false;
     for (s_objective& o : m->objectives) objectiveReset(o);
@@ -531,6 +536,7 @@ void MissionManager::objectiveComplete(s_objective& o) {
     o.active = false;
     o.validated = true;
     missionLog(missions_[size_t(o.missionIndex)].enumID, o.enumID, 5);
+
     // 0x102E83F0 compares the list indices (+0x48/+0x4C), not the enum IDs.
     if (AchievementManager* achievements = AchievementManager::instance()) {
         if (o.missionIndex == 5 && o.index == 6)
@@ -612,6 +618,7 @@ void MissionManager::zd_Update(f32 dt) {
             reminderDone_ = true;
         }
     }
+
     // +0xB4 from the DRC manager's +0x2A0 (AIManager +0x5C), once it has one
     if (!player_ && recapApplication()) player_ = true;
     for (size_t i = 0; i < active_.size();) {

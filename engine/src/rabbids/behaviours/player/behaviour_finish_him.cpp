@@ -164,6 +164,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
             const f32 ez = (T.m[6] * l.y + T.m[2] * l.x) + T.m[10] * l.z;
             core::Vec3 d{(T.m[12] + ex) - from.x, (T.m[13] + ey) - from.y, (T.m[14] + ez) - from.z};
             if (!(1e-07f < std::fabs(d.x) || 1e-07f < std::fabs(d.y) || 1e-07f < std::fabs(d.z))) continue;
+
             // 0x10011710: the length, the direction made unit
             const f32 len = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
             if (0.0f < len) {
@@ -219,6 +220,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
 
     if (generic_ != generic) pp->playGenericAction(generic, false, false, 0);  // 0x1025BF90
     generic_ = generic;
+
     // Done once the generic action isn't waiting for its request (0x1025BEE0 -> 0x10273530) and
     // has played (0x1025BEA0)
     const PuppetActions& acts = pp->actions();

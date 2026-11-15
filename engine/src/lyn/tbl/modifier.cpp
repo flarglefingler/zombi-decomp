@@ -24,6 +24,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 tblKey
         if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
         return res::Resource(std::move(*bytes));
     };
+
     // 0x73B780: the modifier header (0x6ECBB0), the group (big::RefSerializer, loaded with
     // 0x7A66B0) and shape (0x73BCA0) references, u32 po_New->mu32_Default, u32
     // po_New->mu32_DefaultSkl, the modifier's tail (0x6ECC40)
@@ -67,6 +68,7 @@ void Modifier::shapeSet(i32 shape) {
     // 0x69EC70 (with shape + 1)
     obj::GameObject* o = owner();
     if (!o || !skeleton_ || skeleton_->skeleton().bones().empty() || !group_ || !shapes_) return;
+
     // 0x6A0460: each shape link's object loses its apply and render bits and is destroyed
     // (0x632A60), and the link goes; the others stay
     for (size_t i = 0; i < links_.size();) {
@@ -92,10 +94,12 @@ void Modifier::shapeSet(i32 shape) {
             if (!model || bone < 0) continue;
             obj::GameObject* copy = objectCopy(*model);  // 0x6A0760
             if (!copy) continue;
+
             // At the bone: the entry's offset times the bone's world matrix (0x6379F0, 0x4B0EE0),
             // set with 0x62F880 (1, 1)
             const core::Mat4 m = mth::mul(e.offset, boneWorld(bone));
             copy->zd_MatrixSetM44(&m);
+
             // 0x6A06F0(channel, id, object, 2), its offset the entry's (0x476350)
             links_.push_back({nextSerial_++, e.channel, e.id, e.offset, copy, 2});
             // (The copy's initialisation, 0x632250, queued every change flag for the flush,
@@ -103,6 +107,7 @@ void Modifier::shapeSet(i32 shape) {
             // link made, so a skinned visual's volume goes into this bone's space, 0x63EDD0)
         }
     }
+
     // 0x69EE43: 0x63DB30(0x104) on the owner: 0x100, with which this table's vt+0x40 hands 0x104 on
     // to the shape objects with control bit 2 (their volumes in their bones' space, 0x63EDD0),
     // then flag 4: the table's +0x68 around them (stateChange), and the owner's volume from it
@@ -125,6 +130,7 @@ obj::GameObject* Modifier::objectCopy(obj::GameObject& model) {
     copy->dynamicState = owner->dynamicState;
     copy->sectors = owner->sectors;
     skeleton_->bind(*copy);
+
     // The second initialisation (0x632250, the link made) recomputes its effective apply
     // and render bits (0x632BA0, 0x632D10), following the table owner.
     copy->zd_AppliedUpdate();
@@ -153,6 +159,7 @@ void Modifier::prepare() {
             l.object->zd_MatrixSetM44(&m);
         }
     }
+
     // then the shape links' objects with +0x14 & 0x400008 pass their modifiers' vt+0x3C
     for (const Link& l : links_)
         if (!(l.type & 1) && (l.object->control & obj::GameObject::kControlApplied))
@@ -170,6 +177,7 @@ void Modifier::stateChange(u32 flags) {
     // 0x69EF20, flag 0x100: only the shape links (+0x4C bit 0 clear); the objects TBL_LinkCreate
     // linked are placed in the sectors by themselves (linkCreate)
     if (!owner()) return;
+
     // (A shape object keeps the sectors its copy took from the owner, 0x6A0760 -> 0x63D960: it
     // isn't placed, 0x63E1E0 skipping +0x18 & 0x200, and nothing else writes an object's +0x3C /
     // +0x4C but its construction, 0x630215, its initialisation, 0x6323DD, and that placement; so a
@@ -180,6 +188,7 @@ void Modifier::stateChange(u32 flags) {
             l.object->stateChange(flags);
         }
     if (!(flags & 4)) return;
+
     // Flag 4: +0x68 around the shape objects' volumes in the owner's space
     box_.reset();
     const core::Mat4 inverse = mth::invertAffine(owner()->matrix);  // 0x4B0A90
@@ -218,11 +227,13 @@ u32 Modifier::linkCreate(u32 channel, obj::GameObject& o) {
     }
     if (type == 3) {
         skeleton_->bind(o);  // 0x638050
+
         // 0x63DB30(4): the link isn't made yet (0x6A06F0 below), so the volume stays the visual's
         // own (0x63EDD0 finds no bone); the flags its initialisation queued give it its bone's at
         // the flush (an OBJ_Duplicate copy's, obj::GameObject::kInitChanges)
         o.stateChange(4);
     }
+
     // Its sectors stay its own: 0x6A0580 doesn't hand it its owner's (a shape's copy does, 0x6A0760
     // -> 0x63D960) and doesn't make it a shape object (+0x18 & 0x200), so it's placed by itself
     // like any object in the world (+0x18 & 0x400000, set when it entered it, 0x610030): at the

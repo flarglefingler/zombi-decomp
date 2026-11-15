@@ -59,6 +59,7 @@ void Puppet::puppetReset() {
     // 0x10276570
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     actions_.cancel();
+
     // The category tree: {parent, random, has children} x 45 (0x10276C50 with {-1, 0, 0})
     categoryParents_.assign(45, -1);
     categoryRandom_.assign(45, 0);
@@ -82,6 +83,7 @@ void Puppet::puppetReset() {
         if (categoryParents_[i] != -1) categoryHasChildren_[size_t(categoryParents_[i])] = 1;
     categorySet(0);  // vt+0x120
     soundsAlways_ = true;  // +0x1C8
+
     // The object's own visuals' draw mask bit 0x1000000 cleared
     const i64 n = ai.OBJ_MdfCountGet(object);
     for (i64 r = 0; r < n; r++)
@@ -161,6 +163,7 @@ void Puppet::actionTakeOver(const Puppet& old) {
             playAction(a.action(), a.b1(), a.b2(), 4);  // vt+0x128
         else
             playGenericAction(a.generic(), a.b1(), a.b2(), 4);  // vt+0x140
+
         // The node's ratio, so the action goes on where the old puppet's was (+0x100: 0 while the
         // old one's request is still pending, +0xF4), the end callback (+0x208..+0x214), the
         // generic action asked for (+0x21C), and the update's delegate (+0x220..+0x22C)
@@ -195,6 +198,7 @@ bool Puppet::signalIdNow(i64 list, i64 id, i64 flags) const {
 bool Puppet::hasCommand() {
     // FUN_10272BF0
     const bool c = category(0) || category(4) || category(5) || category(3);
+
     // The actor's vt+0xAC (the entity) -> vt+0x12C: the playable actor, itself for the player's
     // (0x100DF6B0), none for the others (0x1005E910)
     if (actor_ && actor_->zd_PlayableGet()) {
@@ -220,6 +224,7 @@ void Puppet::placeObject(const SteeringTarget& cmd) {
     } else {
         ai.OBJ_PosSetCut(object, &cmd.pos);
     }
+
     // Each MOTION component of the object (physics::Interface vt+0x2C), its bodies each put on their
     // target with their velocities zeroed (the entity's vt+0x40, 0x72CD10): the repulsive zone, the
     // ragdoll's bodies follow the placement as a teleport
@@ -438,6 +443,7 @@ void Puppet::weaponSet(Weapon_Entity* w) {
     Puppet* wp = w->puppet() ? w->puppet()->puppetOfKind(kind_) : nullptr;  // vt+0x94(+0x288)
     if (wp && ai.SKL_BoneExists(skeleton_, bone) != 0) {
         weaponLink_ = ai.TBL_LinkCreate(table_, bone, wp->object);
+
         // FUN_103004A0 on the identity (DAT_1035C090): a uniform scale
         const f32 s = debugWeaponScale_ / debugScale_;
         core::Mat4 offset = core::Mat4::identity();

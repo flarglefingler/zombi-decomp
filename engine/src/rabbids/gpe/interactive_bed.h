@@ -26,8 +26,10 @@ public:
     // point the object's position and the base direction its sight, the point's height 0, on
     // (+0x338)
     void zd_Reset() override;
+
     // vt+0x14 (0x1017CA80): the object's vt+0xC passed to an empty function (0x1019F8A0): nothing
     void zd_Init() override {}
+
     // vt+0x1C (0x1017CAA0): the callback enabled as the bed is (cb+0xA1 = +0x338), then its update
     // (vt+0x48)
     void zd_Update(f32 dt) override;
@@ -35,10 +37,13 @@ public:
     // +0x338: offered or not (the sleep's enter clears it, its stop sets it, 0x100F81A0 / 0x100FA230)
     void onSet(bool on) { on_ = on; }
     bool on() const { return on_; }
+
     // 0x101B1F40 on m_ResumeWogByMission (+0x320): the state the bed's save resumes (0x100F5150)
     u32 resumeWog() const { return resume_.key(); }
+
     // 0x1017CA40 (on) / 0x1017CA60 (off): m_CineToActivate's object applied or not (its vt+0x6C)
     void cineApplySet(bool on);
+
     // 0x1017C880: m_CineToActivate's class-0x45 rank-0 instance no longer active (+0xF4); true
     // without one
     bool cineReady() const;

@@ -52,6 +52,7 @@ bool has(const std::vector<i32>& v, i32 x) {
 
 Shape_Manager::Shape_Manager(const reflx::View& values) {
     headsList_ = enumValue(values, "m_HeadsListId");
+
     // m_Objects (0x10277B20: rabbids::ObjectDefinition, 0x24 bytes each)
     for (size_t i = 0, n = values.arraySize("m_Objects"); i < n; i++) {
         const reflx::View d = values.element("m_Objects", i);
@@ -65,6 +66,7 @@ Shape_Manager::Shape_Manager(const reflx::View& values) {
             objects_.back().subs.emplace_back(ts.i("m_SubEnum"), ts.i("m_SubIndex"));
         }
     }
+
     // m_ShapesTab (rabbids::ShapeData)
     for (size_t i = 0, n = values.arraySize("m_ShapesTab"); i < n; i++) {
         const reflx::View d = values.element("m_ShapesTab", i);
@@ -89,6 +91,7 @@ Shape_Manager::Shape_Manager(const reflx::View& values) {
         }
         shapes_.push_back(std::move(s));
     }
+
     // m_SpawnData (rabbids::Entity_ChoosenSpawnData): what the reset (0x1026E790) leaves
     const reflx::View sd = values.structField("m_SpawnData");
     spawn_.skinColor = enumValue(sd, "m_SkinColor");
@@ -102,6 +105,7 @@ void Shape_Manager::zd_Reset() {
     puppetType_ = 0;
     headLink_ = -1;
     head_ = nullptr;
+
     // 0x1026E790
     spawn_.shape = -1;
     spawn_.head = 0;
@@ -182,6 +186,7 @@ void Shape_Manager::picksMake(i32, i32 variant, i32 head, i32 skinSet, i32 skinC
     for (Variation& v : s.variants[size_t(variant)]) {
         if (v.key == kSkinSetEnum) {
             v.materialSet = ccm ? ccm->listPick(2, v.id) : 0;
+
             // 0x102BD1F0: the material set's textile set (the characters manager's +0xE8, 0x102C84E0;
             // the DLL has no null test, every level's kit has one), whose materials become the body's
             // material picks (0x102FE270: the enum copied), the lower body's for body part 2, the
@@ -300,6 +305,7 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
         const i64 n = ai.TBL_NumShapesGet(table);
         bool linked = false;
         if (spawn_.shape < n) ai.TBL_SetShape(table, spawn_.shape);
+
         // The rest only when m_ShapesTab has as many shapes as the table (+0x50 == n)
         if (spawn_.shape < n && i64(shapes_.size()) == n) {
             auto materialSet = [&](zd_OBJ* part, i32 id, i32 sub) {
@@ -321,6 +327,7 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                     ai.VIS_InstanceColorSet(visual, rgba);
                 }
             };
+
             // The colours and materials: with no material or colour picked (+0x8C, +0x84, +0x7C,
             // +0x74 all 0), each variation's (0x10278F60, no random); else the body's materials
             // (0x10279D90(+0x74, +0x84)) and colours (0x102794E0(+0x7C, +0x8C), no random).
@@ -338,6 +345,7 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                 };
                 materialColour(spawn_.upBodyMat, spawn_.upBodyColor);    // +0x74, +0x7C
                 materialColour(spawn_.lowBodyMat, spawn_.lowBodyColor);  // +0x84, +0x8C
+
                 // 0x10279D90 puts the garments' material on the sub-material their part
                 // definition gives the garment (0x1027AA10(definition, 1)), none without one;
                 // 0x102794E0 sets their textile colour through VIS_InstanceExtraSet. ([I, T20]
@@ -362,6 +370,7 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                     const EnumSkinSetManager::SkinSet* set = sets ? sets->find(spawn_.skinSet) : nullptr;
                     colorSet(partObject(2), spawn_.skinColor, false);
                     zd_OBJ* arms = partObject(4);
+
                     // COLOR_SetRGBA (ABI 254, 0x64B130) packs r | g << 8 | b << 16 | a << 24 (the
                     // table has no COLOR_ entries; colorSet unpacks its colours itself likewise)
                     constexpr u32 kPoliceArms = 0xFF757989u;
@@ -373,6 +382,7 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                     // The shape's default head (Neck, id 1) out of sight
                     if (zd_OBJ* def = ai.TBL_ObjGetById(table, kNeck, 1)) ai.OBJ_ControlRenderSet(def, 0);
                     head_ = ai.OBJ_ObjRefGet(ai.OBJ_Duplicate(headTemplate));
+
                     // Its skin set and the head material's colour (0x102BCE90, 0x102BD180(2, …),
                     // 0x102BD1E0, 0x102BCE70, 0x102BD180(3, …)); their application follows
                     // 0x10279880 and 0x1027A0C0 below.
@@ -383,6 +393,7 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                         const EnumMtaManager* mta = ccm->mtaManager();
                         const i32 colours = mta ? mta->dependancy(set->head) : 0;
                         if (spawn_.skinColor == 0) spawn_.skinColor = ccm->listPick(3, colours);
+
                         // 0x10279880 puts the skin on the sub-material each part definition (the
                         // head 1, the upper body 4, the lower 2) gives the skin
                         // (0x1027AA10(definition, 0)), 0 without one. 0x1027A0C0 colours all

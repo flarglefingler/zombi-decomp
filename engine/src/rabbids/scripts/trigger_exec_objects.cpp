@@ -62,6 +62,7 @@ i32 mdfFlagSet(const reflx::zd_MethodParams* p, bool render) {
     if (!v) return 0;
     zd_OBJ* o = paramObject(*v, "m_object");
     if (!o) return 0;
+
     // (two-byte fields: read at their width)
     const i64 type = i16(v->u32Field("m_mdfType").value_or(0));
     const i64 rank = i16(v->u32Field("m_mdfRank").value_or(0));
@@ -194,6 +195,7 @@ i32 duplicateObj(ai::Model*, const reflx::zd_MethodParams* p) {
             const bool on = v->i32Field("m_how").value_or(0) != 0;
             g_AIFunctionTable->OBJ_ControlRenderSet(made, on ? 1 : 0);
             g_AIFunctionTable->OBJ_ControlApplySet(made, on ? 1 : 0);
+
             // (an int)
             if (v->i32Field("m_hierarchyWithWhere").value_or(0) != 0) g_AIFunctionTable->OBJ_HieSetFather(made, where);
         }
@@ -216,6 +218,7 @@ i32 playSnd(ai::Model* instance, const reflx::zd_MethodParams* p) {
                             i32(stockWord(stock, 4)), false, 0xFFFFFFFF, -1, -1, 0);
         return 0;
     }
+
     // 0x10021870 {m_objSnd, m_objPositionSnd, m_indice, m_sndbnk_id}: the instance's sound helper (+0x70)
     // on m_objSnd (0x10039B30), its list (+0x7C) untracked (0x10039B10), item m_indice of the kit of rank
     // m_sndbnk_id played following m_objPositionSnd (else m_objSnd) (0x10039F00(list, item, owner, rank,

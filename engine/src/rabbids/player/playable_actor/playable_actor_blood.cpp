@@ -37,6 +37,7 @@ void PlayableActor::headshotBlood() {
     e.kind = zd_GoreEvent::kBlood;
     e.owner = object;
     e.count = -1;
+
     // m_Headshot_BloodScreen (+0xB60, a loaded reference) copied, in the viewports 0x200020 / 0x300070,
     // its reference (the copy's vt+0x14, 0x10006150) listed (+0xF68, 0x10042350)
     if (zd_OBJ* model = headshotBloodScreen_ ? g_ai_EngineInterface->zd_ObjectGet(headshotBloodScreen_) : nullptr) {
@@ -47,6 +48,7 @@ void PlayableActor::headshotBlood() {
             e.templateKey = headshotBloodScreen_;
         }
     }
+
     // The arms: the first-person puppet's object's Shape_Manager (vt+0x12C's +0xBC, its vt+0x94(0),
     // 0x100717C0): the blood channel off first when it's on (0x1027B550(0xE, 0, 4)), then on in the
     // arms' region and its clock at 0 (0x1027B490(0xE, 0x1C, 0))
@@ -56,6 +58,7 @@ void PlayableActor::headshotBlood() {
         m->channelFloatSet(kBloodGroup, 0x1C, 0.0f);
         e.count = m->zd_ChannelEntries(kBloodGroup, kArmsRegion);
     }
+
     // The weapon in hand (vt+0x1D4): its weapon puppet's first visual's levels of group 0xE off first
     // when the blood is on (0x10010E20), then on with their clock at 0 (0x1005C470 with the functors
     // SetInt 0x10000001 = 1 and SetFloat 0x1C = 0); the channel (+0xF90) set here only
@@ -81,6 +84,7 @@ void PlayableActor::headshotBloodUpdate() {
             bloodOnCam_.erase(bloodOnCam_.begin() + std::ptrdiff_t(i));
             continue;
         }
+
         // The player's cameras (+0x328's +0x38 and +0x3C), the first there is; its view object
         // (vt+0x54: the player camera's 0x10192140, m_EmptyObject's copy, which it hasn't, else its
         // own object). Without any the DLL asks the camera manager something and calls through a
@@ -114,6 +118,7 @@ void PlayableActor::headshotBloodUpdate() {
         if (arms && bloodChannel_ != 0) bloodOn_ = arms->channelFloatGet(bloodChannel_, 0x1E) != 0.0f;
         return;
     }
+
     // On: each frame the arms' opacity reads 0 counts one of the four (+0xF84); the fourth switches
     // the arms' channel off in regions 4 and 2
     f32 opacity = 1.0f;
@@ -136,6 +141,7 @@ void PlayableActor::headshotBloodUpdate() {
     }
     e.to = bloodCount_;
     e.alpha = opacity;
+
     // The weapon in hand's group off too (0x100D8A40: 0x1005C470's walk with one functor, SetInt
     // 0x10000001 = 0), unless the arms still read an opacity
     if (zd_OBJ* w = puppetObject(weaponInHand())) {

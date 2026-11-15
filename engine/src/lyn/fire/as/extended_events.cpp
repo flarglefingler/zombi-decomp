@@ -97,6 +97,7 @@ bool ExtendedEvents::dispatch(Runtime& rt, const std::string& name, const std::v
         target->callMethod(rt, "onEvent", values);
         called = true;
     }
+
     // [I] what the handlers queued (a goto's frame scripts) runs before the call returns
     rt.queue().run(rt);
     return called;

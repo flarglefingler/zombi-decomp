@@ -20,6 +20,7 @@ public:
 
     // 0x1017AE70 with the reflected fields (0x1017AF00)
     explicit Dialog(const reflx::View& values);
+
     // 0x1017AF00's methods (vt+0x28): Exec_Dialog_Play (0x1017A6C0 -> 0x1017A800)
     static void methodsRegister();
 
@@ -28,6 +29,7 @@ public:
     // it), each on its text file (TeXTs vt+0x20) of the survivor's gender: player 0's +0x3E8 (0 or 1)
     // modulo the modifier's file count (vt+0x24), the last modifier's taken for all
     void zd_Reset() override;
+
     // vt+0x1C (0x10251910): vt+0x48 (0x1017A7C0: with m_RandomSpeech, a random line of the entry
     // m_RandomSpeech_TxtRank from m_RandomSpeech_TxdRank, priority 0, each time the timer is over); vt+0x4C
     // and vt+0x50 nothing (0x1019F8A0)

@@ -58,6 +58,7 @@ struct SoundKit {
     u32 stopActivator = 0;
     u32 stopArg = 0;             // stop mode 7: the scene-mix group index
     f32 stopDelay = 0;           // (+0x30)
+
     // mu_LocalizerMode (+0x38): how the sound is placed (0x6E0D70 at its start, then every update of 0x6E0240):
     // 0 / 1 static at the object (1 with the zone's random offset: +0x3C), 2 following the object, 3 at the
     // weighted centre of the localizer objects, 4 (and 7) in the direction of that centre at the nearest

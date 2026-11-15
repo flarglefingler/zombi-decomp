@@ -62,6 +62,7 @@ void zd_Hud::gamerTagRemove(i32 id, bool partsDelete) {
             tags_.erase(tags_.begin() + i);  // 0x10131290
             return;
         }
+
         // The zombie, if its reference still resolves, no longer holds the element (+0xEB4)
         if (entry.zombie && g_AIFunctionTable)
             if (zd_OBJ* object = g_AIFunctionTable->SCR_ObjRefResolve(entry.zombie))

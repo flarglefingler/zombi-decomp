@@ -81,6 +81,7 @@ void PlayableActor::weatherWeaponApply(bool exposed) {
     }
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* weapon = puppet->object;
+
     // 0x10010E20(object, 0, 1, on) then (.., 2, on): the first visual's group 1 (light) and group 2
     // (heavy) levels, each on only while the weapon is exposed to that state. [I] One pass over the
     // entries for both groups: the DLL walks them twice, and its second MATANIM_CreateInstanceAnim
@@ -189,6 +190,7 @@ void PlayableActor::switchWeapon() {
         throwableReplacing_ = false;
     }
     HumanPuppet* p = puppet();
+
     // A take-out that hasn't played a tenth of a second yet isn't lowered: the new weapon comes out
     // (0x102731E0 × 0x1025BDC0: [I] of the current action, their arguments aren't read)
     if (p && (p->actions().action() == kTakeOut || p->actions().action() == 0x33)) {
@@ -197,6 +199,7 @@ void PlayableActor::switchWeapon() {
     }
     weaponInUse_->swapOutSound();  // 0x100DD480 on the weapon in use (+0xDE0)
     if (lower) p->playAction(a, true, false, 0);  // 0x1025BF60
+
     // Its speed: 3 with the front kick out, else the weapon in use's handling modifiers' Switch_In
     // (+4; 1 without)
     f32 speed = 3.0f;
@@ -352,6 +355,7 @@ void PlayableActor::shoot(i32 attack, const zd_WeaponHits& hits) {
     const core::Mat4& m = w->matrix();
     w->shoot(attack, {m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]});
     w->pafRecordsFrom(hits);
+
     // 0x100E6760's own: the empty clip's flag (+0xDEF), and with a shot the first-person puppet's
     // vt+0x184 (+0x75C, the shot's feedback); (the DRC's and the empty clip's: [I] not mirrored)
     emptyClip_ = w->clipEmpty();
@@ -432,6 +436,7 @@ void PlayableActor::weaponAimUpdate(f32 dt) {
     // request after a dry shot: playable_actor_reload.cpp)
     if (!weaponInUse_) return;
     core::Mat4 m = core::Mat4::identity();
+
     // The sniper the GamePad's current application (0x102ABD10(7)): its view's matrix (0x101D7F00,
     // copied by 0x10044650)
     const DRCManager* drc = DRCManager::instance();

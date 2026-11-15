@@ -328,6 +328,7 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
             stopped = true;
             std::printf("t %5.2f s  stop\n", t);
         }
+
         // The world's pause and resume (level 0, SLib's 0xC31AA0 codes 0 / 1) and its reinit (0x5C0D60)
         if (pauseAt >= 0 && t >= pauseAt) {
             system.worldPause(0);
@@ -369,6 +370,7 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
             out.push_back(i16(std::clamp(s, -1.0f, 1.0f) * 32767.0f));
         }
         rms = std::sqrt(rms / mix.size());
+
         // A line whenever what plays changes, and every quarter second while something does.
         std::string now;
         for (const auto& v : system.voices(id)) {
@@ -714,6 +716,7 @@ int selfTestKeyedProbes(const big::Library& lib, snd::System& system) {
         std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
         if (!ok) failures++;
     };
+
     // A set whose filter insert has the propagation flag and whose category has no polyphony limit (64 of them play at once)
     u32 key = 0;
     for (const auto& a : lib.archives())
@@ -789,6 +792,7 @@ int selfTestKeyedProbes(const big::Library& lib, snd::System& system) {
     expect(system.keyedGraceCount() == 1, "...and it waits again");
     settle(5.2f);
     expect(system.keyedProbeCount() == 0, "the grace time out, the probe is freed");
+
     // slib::ai vt+0x150 (0xC33640 -> 0x5CD200, the door shake's call): a probe made ahead of any sound
     system.keyedWarm(&objects[70], 0xFF, nullptr);
     expect(system.keyedProbeCount() == 1 && system.keyedGraceCount() == 1,
@@ -809,6 +813,7 @@ int selfTestKeyedProbes(const big::Library& lib, snd::System& system) {
            "the grace list takes 10 (0x5CF550): an 11th is refused");
     settle(5.2f);
     expect(system.keyedProbeCount() == 0, "...and they all go when the time is out");
+
     // 0x40 objects fill the table; a 65th is refused (its sound keeps its own probe)
     std::vector<snd::System::InstanceId> ids;
     for (int i = 0; i < 64; i++) ids.push_back(follow(&objects[i]));
@@ -821,10 +826,12 @@ int selfTestKeyedProbes(const big::Library& lib, snd::System& system) {
     const snd::System::InstanceId again = follow(&objects[65]);
     expect(system.keyedProbeCount() == 64 && system.probeFollowsKeyed(again),
            "a probe on the grace list is freed for a new object");
+
     // an object's death frees its probes and the sets that followed them go back to their own
     system.objectEvent(snd::System::ObjectEvent::Destroyed, &objects[5]);
     expect(system.keyedProbeCount() == 63 && !system.probeFollowsKeyed(ids[5]),
            "an object's death frees its keyed probe and its sounds' follow");
+
     // 0x5CD200 makes room as 0x5CFC50 does: at 0x40 live probes it frees one on the grace list, with none there is no room
     for (int i = 10; i < 15; i++) system.destroy(ids[i]);  // five probes to the grace list (the instances are gone)
     settle(0.1f);
@@ -837,6 +844,7 @@ int selfTestKeyedProbes(const big::Library& lib, snd::System& system) {
     const snd::System::InstanceId held = follow(&objects[67]);
     expect(held && system.probeFollowsKeyed(held) && system.keyedGraceCount() == 5,
            "...and a sound of that object takes it");
+
     // the instance's vt+0x1C (0x5C8370 -> 0x5D01C0 with no object, 0x5D58A0): a position set ends the follow, the keyed
     // probe is let go of and the sound's own probe runs at the position (the localizers of the sound kits do this); the
     // position the object's follow gives (the instance's +0x9C) leaves it
@@ -869,6 +877,7 @@ int selfTestPropagationFollowers(snd::System& system) {
         "config: perceived angle %.3f distance %.3f, follow every %.2f s for %.2f s within %.1f degrees, height %.3f\n",
         c.perceivedAngle, c.perceivedDistance, c.followInterval, c.followTime, c.followAngle, c.listenerHeight);
     const f32 pi = 3.14159265f;
+
     // The point heard 10 m east, the path pointing north: it turns towards it by (1 - angle share) of 90 degrees
     {
         core::Vec3 perceived{10, 0, 0};
@@ -890,6 +899,7 @@ int selfTestPropagationFollowers(snd::System& system) {
         expect(std::fabs(std::hypot(far.x, far.y) - 10.0f * scale) < 0.01f,
                "...and its distance changes by the config's share of the change of squared distance");
     }
+
     // The followers by angle
     auto probe = [&](f32 degrees, f32 distance, u32 result) {
         snd::Propagation::Probe p;
@@ -916,6 +926,7 @@ int selfTestPropagationFollowers(snd::System& system) {
     propagation.join(blocked, leaders);
     expect(blocked.leader == &first,
            "...but one whose result is a path follows the first leader in range, not the clear one");
+
     // Following: the leader's direction at the follower's own distance, its result and listener
     first.listener = {1, 2, 0};
     first.perceived = {1, 2 + 10, 0};  // due north of its listener
@@ -961,8 +972,10 @@ int selfTestObjectEvents(const big::Library& lib, snd::System& system) {
         for (int i = 0; i < 3; i++) system.update(1.0f / 60);
         return id;
     };
+
     // (a stop request: what SND_InstanceStop and the events make; the sound may play on for its release or its file's end)
     auto stopped = [&](snd::System::InstanceId id) { return system.stopRequested(id); };
+
     // 0x200: stopped when the object stops applying (0xF)
     snd::System::InstanceId id = start("Mus_Gen_Menu_Screen_Start_Lp", thing);
     expect(id && system.playing(id), "a flag 0x200 set plays");
@@ -974,11 +987,13 @@ int selfTestObjectEvents(const big::Library& lib, snd::System& system) {
            "the sector event is not its (0x800 / 0x1000 are clear)");
     system.objectEvent(Event::Deactivated, thing);
     expect(stopped(id), "the object's apply going off (0xF) stops it");
+
     // 0x300: the object's death (0xE) stops it
     id = start("GPE_Door_Metal_Shutter_Safehouse_Slide_Lp", thing);
     expect(id && system.playing(id), "a flag 0x300 set plays");
     system.objectEvent(Event::Destroyed, thing);
     expect(stopped(id), "the object's death (0xE) stops it (flag 0x100)");
+
     // 0x1000: held while the object's sector is inactive (0x11), released with it (0x12)
     id = start("Amb_Sfx_Neon_Buzz_Lp_02", thing);
     expect(id && system.playing(id) && system.instancePauseFlags(id) == 0, "a flag 0x1000 set plays");
@@ -989,12 +1004,14 @@ int selfTestObjectEvents(const big::Library& lib, snd::System& system) {
     system.objectEvent(Event::SectorActive, thing);
     expect(system.instancePauseFlags(id) == 0 && system.playing(id), "its sector going active (0x12) releases it");
     system.destroy(id);
+
     // 0x800: stopped when the sector goes inactive
     id = start("Amb_Sfx_LowRumble_Mines_Lp", thing);
     expect(id && system.playing(id), "a flag 0x800 set plays");
     expect(!stopped(id), "...and it is not stopped before the event");
     system.objectEvent(Event::SectorInactive, thing);
     expect(stopped(id), "its sector going inactive (0x11) stops it");
+
     // a set without the flags is not touched by any of the events
     id = start("Wea_Imp_Bullet_Dirt", thing);
     for (Event e : {Event::Deactivated, Event::SectorInactive, Event::Destroyed}) system.objectEvent(e, thing);
@@ -1012,6 +1029,7 @@ int selfTestMicAngle(const big::Library& lib, snd::System& system) {
         std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
         if (!ok) failures++;
     };
+
     // The first shipped set with the insert and a 3D volume (a Zmb_ voice), and one with a 3D volume but no insert
     u32 withKey = 0, withoutKey = 0;
     u32 withCount = 0;
@@ -1023,6 +1041,7 @@ int selfTestMicAngle(const big::Library& lib, snd::System& system) {
             if (!set || !set->insert(snd::Insert::kVolume3d)) continue;
             if (set->insert(snd::Insert::kMicAngle)) {
                 withCount++;
+
                 // (a set with a propagation probe is silent until its probe has a result, which this tool has no
                 // physics world to give)
                 const snd::Insert* filter = set->insert(snd::Insert::kFilter);
@@ -1042,6 +1061,7 @@ int selfTestMicAngle(const big::Library& lib, snd::System& system) {
     const auto filter = system.curve(micros.micros[0].angleInsert.filterAngle);
     expect(volume && filter && !micros.micros[0].angleInsert.volumeDistance,
            "the angle curves load, the distance curves are none");
+
     // The listener at the origin looking along +Y; the source 5 m away at 0, 90 and 180 degrees
     snd::Listener listener;
     listener.position = {0, 0, 0};
@@ -1070,6 +1090,7 @@ int selfTestMicAngle(const big::Library& lib, snd::System& system) {
         system.destroy(id);
         return id != 0;
     };
+
     // The first candidate that is audible 5 m in front (the loops and one-shots of the flies, steps and cloth)
     for (u32 key : candidates) {
         i32 l;
@@ -1132,6 +1153,7 @@ int selfTestMixState(const big::Library& lib, snd::System& system) {
     system.update(1.0f / 60);
     expect(!system.groupActive(35) && !system.groupActive(4), "after the line ends the next update clears them");
     expect(!system.groupActive(64) && !system.groupActive(0xFFFFFFFFu), "a group past 63 is never active");
+
     // The signal insert's end (event 5, 0x5F6DA0, sent by the set instance's release 0x5C83C0): a set with a signal
     // insert raises its signal while it plays and drops it as the instance is destroyed, not at the next update
     const u32 shot = findByName(lib, "Wea_ShotGun_Shoot_Gen", ".set");
@@ -1142,6 +1164,7 @@ int selfTestMixState(const big::Library& lib, snd::System& system) {
     system.destroy(signalId);
     expect(!system.signalTest(0xFFFF, 0), "the destroy drops the signal at once (0x5C72B0 releases the set first)");
     system.update(1.0f / 60);
+
     // The custom limit: a kit that has played once (count 1) against a limit of 1: the first test adds nothing yet
     // registered, the next ones add its count again (the registry is the cumulative total)
     expect(system.customLimitHolds(0x1234, 0, 1), "custom limit: count 0 holds (total 0)");
@@ -1168,6 +1191,7 @@ int selfTestChain() {
             all.insert(all.end(), block.begin(), block.begin() + n);
             if (n == 0) break;
         }
+
         // before it is sealed the queue only starves; once sealed it ends
         const bool unsealedEnded = chain.ended();
         chain.seal();
@@ -1183,6 +1207,7 @@ int selfTestChain() {
             all.size(), same ? "yes" : "NO", ends ? "yes" : "NO", !unsealedEnded && earlyEnd == 0 ? "yes" : "NO");
         failures += !same || !ends || unsealedEnded || earlyEnd != 0;
     }
+
     // a flush keeps the segment playing and drops what's queued; a cut drops that too
     {
         snd::ChainSource chain(1, 32000);
@@ -1416,6 +1441,7 @@ int scanPlayModes(const big::Library& lib, snd::System& system) {
             }
         }
     for (const auto& [mode, keys] : byMode) std::printf("play mode %u: %zu sets\n", mode, keys.size());
+
     // The random mode's first-play draw (0x5C9260): a set's mode flags start as 0x80000000 (constructor 0x5D64A0)
     // and its tag 11 or its parent's replaces them, so the top bit survives only for a set whose chain has no
     // tag 11, and that set's first instance draws its current slot (and clears the bit)
@@ -2006,6 +2032,7 @@ int main(int argc, char** argv) {
                         const snd::SoundField field = snd::parseSoundField(res::Resource(std::move(*bytes)));
                         std::printf("field %08X %s: flags %u, layer areas %zu/%zu\n", e.key, e.name.c_str(),
                                     field.flags, field.layers[0].areas.size(), field.layers[1].areas.size());
+
                         // the binds' shape classes (m_loadedBindType, 0x835C40); -1: a shared slot, no shape of its own
                         for (int l = 0; l < 2; l++) {
                             std::map<u32, u32> types;
@@ -2051,6 +2078,7 @@ int main(int argc, char** argv) {
         auto found = wor::worldsToLoad(lib, key);
         worlds.insert(worlds.end(), found.begin(), found.end());
     }
+
     // The world-render probe can use the same SLib globals as --kit. WeatherManager
     // writes 0x9B/0x9C (global parameters 5/6) each frame (DLL 0x102BB140).
     for (const std::string& a : item.globals) {
@@ -2067,6 +2095,7 @@ int main(int argc, char** argv) {
     std::printf("%zu objects, %zu with sound components\n", scene.objectCount, scene.soundObjects.size());
     snd::SoundWorld world(system, scene);
     world.setSourceOnly(sourceOnly);
+
     // Diagnostic snapshots use the same instance/fade path as sound-field room mixes.
     for (const std::string& entry : snapshots) {
         const auto comma = entry.find_last_of(',');

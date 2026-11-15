@@ -62,6 +62,7 @@ void Renderer::Impl::pickSun(const Camera& cam) {
     sun.light = *chosen;
     sun.drawn = true;
     const k3d::Light& l = *sun.light.placed.light;
+
     // 0x4B0330: c0 the light's +0x30 (its Y axis, unnormalised) in view space, c1 the colour
     // (0xB60270, bytes / 255; 0x5B0720 leaves it, device flag 0x80 being off on PC) x |multiplier|,
     // blend 6 (subtractive) for a negative one
@@ -73,10 +74,12 @@ void Renderer::Impl::pickSun(const Camera& cam) {
     sun.consts.color[2] = rgb.z * intensity;
     sun.consts.color[3] = 1.0f;
     sun.consts.flags[0] = sun.light.flags;
+
     // 0x4B0710: with no +0x3E0 (only constructors write it, to 0) and the view-space z below
     // -0.70710677, tech_SunStencil marks the pixels facing the light and only they are lit
     sun.consts.flags[1] = core::dot(dir, cam.forward()) < -0.70710677f ? 1u : 0u;
     sun.consts.flags[3] = sun.light.multiplier < 0.0f ? 1u : 0u;
+
     // 0x4B0330: shadowed when flag 0x40 is set (the view's sun is this one); 0x4B3F30 draws the
     // buffer only for a sun with cascades (pt_Sun +0). [I] pt_Sun +3 = 1 (a sun without cascades,
     // 0x4B3BF0's zeroed constants and 0x4B5230's other define) isn't mirrored: no shipped sun has it.
@@ -96,6 +99,7 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
     const core::Mat4& m = sun.light.placed.transform;
     const core::Vec3 lx = row(m, 0), ly = row(m, 1), lz = row(m, 2);
     const core::Vec3 lp{m.m[12], m.m[13], m.m[14]};
+
     // The light's view (0x506E10's rows X, Z, Y and the position, inverted): x along X, y along Z,
     // depth along Y
     core::Mat4 view;
@@ -120,6 +124,7 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
     const f32 nearFrac = clamp01(clipNear / maxDist);
     core::Vec3 nearC[4];
     for (int c = 0; c < 4; c++) nearC[c] = cam.position + (far[c] - cam.position) * nearFrac;
+
     // The splits: 1 at the far end, each earlier one f_CascadeFactor x f_CascadeVP x the next, 0 at the near plane
     f32 split[5] = {};
     split[n] = 1.0f;
@@ -149,12 +154,14 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
     const core::Vec3 vc = (l.sunVolumeMin + l.sunVolumeMax) * 0.5f;
     const f32 reach = core::length(l.sunVolumeMax - vc);
     const f32 zNear = vc.z - reach, zFar = vc.z + reach;
+
     // The caster bias's texel scale: pt bAD (0x4A0330) / 64, squared
     const f32 biasScale = (f32(l.bAD) / 64.0f) * (f32(l.bAD) / 64.0f);
     for (u32 i = 0; i < n; i++) {
         SunCascade& c = sun.cascades[i];
         c.viewportY = i * kSunShadowWidth;  // +0xC4: the viewports stacked down the atlas
         if (!sun.update[i]) continue;
+
         // ortho NDC -> atlas (+0x80, +0x94, +0xB0, +0xB4)
         c.texScale[0] = W * 0.5f * invW;
         c.texScale[1] = W * -0.5f * invH;
@@ -165,6 +172,7 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
             LOG_INFO("sun cascade %u: casters under view distance %.2f left out (f_ThresholdFarCulling %.3f)", i,
                      c.sizeThreshold / objectDistanceScale, l.sunThresholdFarCulling);
         c.view = view;
+
         // The slice's eight corners in the light's view: its near quad, then its far one
         core::Vec3 p[8];
         for (int k = 0; k < 8; k++) {
@@ -183,6 +191,7 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
         c.left = texel * cx - half, c.right = texel * cx + half;
         c.bottom = texel * cy - half, c.top = texel * cy + half;
         c.zNear = zNear, c.zFar = zFar;
+
         // The bias (+0xD4, +0xD8, +0xDC): cascade 0's texel x the light's bias scale x the
         // cascade's factors (cascade 0's extent for every cascade, as there)
         const SunCascade& c0 = sun.cascades[0];
@@ -190,11 +199,13 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
         c.biasBase = l.sunBiasBase[i] * texel0;
         c.biasSlope = l.sunBiasSlope[i] * texel0;
         c.biasDist = l.sunBiasDist[i] * 0.02f;
+
         // +0x10C..+0x118: the ortho projection with the atlas scale and offset
         c.projScale[0] = 2.0f / (c.right - c.left) * c.texScale[0];
         c.projScale[1] = c.texScale[1] * (2.0f / (c.top - c.bottom));
         c.projOffset[0] = c.texScale[0] * ((c.right + c.left) / (c.left - c.right)) + c.texOffset[0];
         c.projOffset[1] = c.texScale[1] * ((c.top + c.bottom) / (c.bottom - c.top)) + c.texOffset[1];
+
         // The casters' camera (0x4B4290 -> 0xB63A40, D3D's off-centre ortho, depth 0..1)
         core::Mat4 proj;
         proj.at(0, 0) = 2.0f / (c.right - c.left);
@@ -204,6 +215,7 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
         proj.at(2, 2) = 1.0f / (c.zFar - c.zNear);
         proj.at(2, 3) = c.zNear / (c.zNear - c.zFar);
         c.viewProj = proj * c.view;
+
         // [I] The cascade's hull planes (+0x60, the collection's volume, 0xB72F10 / 0xB72650) aren't
         // mirrored: its box is the volume. The casters' least view distance (+0x11C) is applied below.
         if (sectorSystem && debug.sectors && !sectorSystem->empty())
@@ -234,9 +246,11 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
     s.vpValidMad[1] = (invH * 4.0f + 1.0f) * -26.666666f;
     s.vpValidMad[2] = 3.3333333f;
     s.vpValidMad[3] = f32(l.sunFarShadow) * 0.003921569f;
+
     // The jitter: the Rabbids project (DAT_00D935F8 = 1, 0x4628E0) zeroes JitteringConst1, so the
     // four taps sit on a fixed grid a texel apart
     s.jittering2[2] = invW * -1.0f, s.jittering2[3] = invH * -1.0f;
+
     // 0x4B5230: SUN_SHADOW_2 / 3_VIEWPORTS by the cascade count, else 4
     s.viewports[0] = (n == 2 || n == 3) ? n : 4;
 }
@@ -279,6 +293,7 @@ void Renderer::Impl::renderSunShadowMap(id<MTLCommandBuffer> cb, const Camera& c
         ShadowUniforms u{};
         copyMatrix(c.viewProj, u.viewProj);
         u.ortho[0] = dir.x, u.ortho[1] = dir.y, u.ortho[2] = dir.z, u.ortho[3] = 1.0f;
+
         // f4_WorldUserView_TransformZ_Pos: the player's camera's view depth
         u.cameraZ[0] = fwd.x, u.cameraZ[1] = fwd.y, u.cameraZ[2] = fwd.z, u.cameraZ[3] = -core::dot(fwd, cam.position);
         u.bias[0] = c.biasBase * 5.0f;
@@ -288,6 +303,7 @@ void Renderer::Impl::renderSunShadowMap(id<MTLCommandBuffer> cb, const Camera& c
         const Frustum frustum(c.viewProj);
         auto kept = [&](const DrawItem& d) {
             if (!casterKept(d, c.sectors)) return false;
+
             // 0x4A2230 (0x47D820): a sector's items are sorted by view distance and those below the cascade's
             // least (+0x11C, view +0x2D4) / the view's scale (+0x2F0) are left out; the cascade's collection
             // has flag 0x11, so no item's own far distance applies (the view is orthographic: the scale is the

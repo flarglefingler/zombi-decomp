@@ -37,6 +37,7 @@ i32 EnumListEnumManager::pick(i32 id) const {
             break;
         }
     if (!list || list->choices.empty()) return 0;
+
     // The weights' sum: four at a time into one running sum when there are more than three, then
     // the rest in order
     const size_t n = list->choices.size();

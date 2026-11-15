@@ -33,6 +33,7 @@ void ScriptTrack::apply(EventModifier& event, size_t track, size_t cue, f32 frac
     const scr::Variables empty{};
     scr::Evaluator eval(empty, nullptr, nullptr, &env, world.scrObjectWord(target));
     const auto& words = it->cues[cue].words;
+
     // EVE's script runner (0x839450) seeds the current OBJ from the
     // track binding. When the compiled expression starts with a literal
     // zero followed by select-OBJ, it skips that three-word header before
@@ -40,6 +41,7 @@ void ScriptTrack::apply(EventModifier& event, size_t track, size_t cue, f32 frac
     // select a null OBJ instead of the bound one.
     const bool boundObjectHeader =
         words.size() >= 3 && words[0] == 0x00190000 && words[1] == 0 && words[2] == 0x080C0000;
+
     // After it, more than six words starting with a null modifier literal (0x001A0000, 0) and
     // ultramdf (0x080D0000): that header skipped too, and ultramdf's selection (+0x24010) the
     // track's linked modifier (the state's +0xC, 0x6FE970), for the first native that consumes one.
@@ -51,6 +53,7 @@ void ScriptTrack::apply(EventModifier& event, size_t track, size_t cue, f32 frac
     const size_t header = linkedModifierHeader ? 6 : boundObjectHeader ? 3 : 0;
     if (linkedModifierHeader) eval.selectModifier(env.handle(event.linkedModifier(track)));
     const std::span<const u32> body(words.data() + header, words.size() - header);
+
     // 0x839450 runs the words until any status; status 3 (the bound object destroyed
     // itself, 0x6CDDC0) ends the cue's script as a return does.
     const scr::EvalResult result = eval.run(body);

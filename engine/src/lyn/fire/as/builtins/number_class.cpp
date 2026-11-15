@@ -34,6 +34,7 @@ void installNumberClass(Runtime& rt, Object* global) {
     ctor->define("NaN", Value(f64(NAN)), constant);
     ctor->define("POSITIVE_INFINITY", Value(f64(INFINITY)), constant);
     ctor->define("NEGATIVE_INFINITY", Value(f64(-INFINITY)), constant);
+
     // FIRe's bootstrap (0xCFE390) pushes these, not IEEE's extremes: about 1e-13 and 2^47 (doubles
     // 0x3D3C25C268497682 and 0x42DFFFFFFFFFF900)
     auto fromBits = [](u64 bits) {
@@ -49,6 +50,7 @@ void installNumberClass(Runtime& rt, Object* global) {
         const Value* v = primitiveOf(thisVal, Object::Class::Number);
         return v ? *v : Value();
     });
+
     // toString(radix): radix 10 as ToString, another (2-36) the integer part in it
     rt.defineMethod(proto, "toString", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         const Value* p = thisVal.isNumber() ? &thisVal : primitiveOf(thisVal, Object::Class::Number);

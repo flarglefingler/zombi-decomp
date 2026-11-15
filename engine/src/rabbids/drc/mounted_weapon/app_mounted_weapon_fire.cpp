@@ -110,6 +110,7 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
         auto* result = physics.zd_CastRayWorld(0, physics.zd_WorldGet(0), ray, 1, params);
         physics.zd_QueriesRun(0);
         if (result && result->zd_CountGet()) endpoint = result->zd_HitGet(0)->position;
+
         // 0x1020CF09..0x1020CF4D subtracts the shot origin even on a ray miss.
         const core::Vec3 direction = endpoint - origin;
         if (auto* projectile = instanceOf<Projectile_Base>(projectileObject)) {

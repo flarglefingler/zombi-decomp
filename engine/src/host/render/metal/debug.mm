@@ -72,6 +72,7 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
         [enc setFragmentBytes:&id length:sizeof(id) atIndex:4];
         drawIndexed(enc, d, unused);
     }
+
     // The transparent draws again without the depth test: SplashRabbids vertex shaders can move
     // vertices (noise), so their depth may not match the plain transform
     dd.depthCompareFunction = MTLCompareFunctionAlways;
@@ -91,6 +92,7 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
     [cb waitUntilCompleted];
     const u32* hit = static_cast<const u32*>(hits.contents);
     LOG_INFO("pick %u,%u:", x, y);
+
     // Particle quads covering the pixel (on the CPU, without the depth test)
     if (particleWorld) {
         std::vector<vfx::ParticleVertex> quads;
@@ -145,6 +147,7 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
                 : d.uniforms.params[0] > 0
                     ? core::format(", SH %.2f %.2f %.2f", d.uniforms.sh[0], d.uniforms.sh[1], d.uniforms.sh[2])
                     : std::string(", ambient only");
+
         // its precomputed-light group and the factor this frame scales it by (0x529FF0, 0x5AF630)
         if (d.uniforms.lmScale[3] > 0 || d.uniforms.params[0] > 0)
             what += core::format(" (precomputed group %u x%.2f)", unsigned(d.precompGroup), precompFactor(d));
@@ -315,6 +318,7 @@ bool Renderer::Impl::ensureNavMesh() {
             triangles++;
         }
     }
+
     // the path as a ribbon 0.1 m wide, 5 cm over its points, and a post at each point
     std::vector<Vertex> lines;
     auto quad = [&lines](core::Vec3 a, core::Vec3 b, core::Vec3 c, core::Vec3 d) {

@@ -109,6 +109,7 @@ void EncoderState::vertexBuffer(id<MTLBuffer> buffer, NSUInteger offset, NSUInte
     const u32 bit = 1u << index;
     if ((bufferKnown_ & bit) && buffers_[index] == buffer && !disabled()) {
         if (offsets_[index] == offset) return;
+
         // The same buffer at another offset: Metal's own call for it, which doesn't rebind the buffer
         [encoder_ setVertexBufferOffset:offset atIndex:index];
         offsets_[index] = offset;

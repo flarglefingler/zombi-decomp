@@ -31,6 +31,7 @@ void Projectile_Ray::launchEnter() {
     if (zd_OBJ* tpl = trailTemplate_ ? g_ai_EngineInterface->zd_ObjectGet(trailTemplate_) : nullptr) {
         const core::Vec3 p = object->zd_PosGet();
         trail_ = ai.OBJ_DuplicatePosSet(tpl, &p);
+
         // (an SFX_ParticuleAutoDestroy trail's 0x1011FDF0(0, 0): [I] that class isn't mirrored yet,
         // docs/gameplay/gore.md 13, package 1; the bullet has no trail template)
         ai.OBJ_ControlApplySet(trail_, 1);
@@ -46,6 +47,7 @@ void Projectile_Ray::flightUpdate(f32 dt) {
     const core::Vec3 q{dir_.x * speed_ * dt + p.x, dir_.y * speed_ * dt + p.y, dir_.z * speed_ * dt + p.z};
     object->zd_PosSet(&q);  // vt+0x1C
     if (trail_) trail_->zd_PosSet(&q);
+
     // A real record (an entity, a distance above 0, a material ≥ 0 as a signed word), or else the
     // flight's squared length (+0x144, accumulated here) past the damage curve's reach squared or
     // the record's distance squared; and the order 0 or order (unsigned) × the penetration's timer
@@ -73,6 +75,7 @@ void Projectile_Ray::impactEnter() {
     } else {
         end();
     }
+
     // (with a sound kit, +0x94: its item 2 into its list; [I] the bullet has none)
     if (trail_) {
         g_AIFunctionTable->OBJ_DestroyRequest(trail_);
@@ -88,6 +91,7 @@ void Projectile_Ray::impact() {
     zd_OBJ* o = ai.OBJ_DuplicatePosSet(effect_, &pos);
     Effect_Base* fx = o ? instanceOf<Effect_Base>(o) : nullptr;  // 0x10043F50
     if (!fx) return;
+
     // (an effect of class 0xAFDED677, the ones with a radius: its vt+0x7C, then vt+0x84 with the
     // distance flown; not the bullet's impact)
     // +0x74 from the template's instance (0x10043F50 of +0x104): [I] a template read on demand has

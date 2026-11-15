@@ -34,18 +34,23 @@ public:
     // vt+0x10 (0x10192170): the base's (0x10190E80: apply and render ranks 50, no blend, no zoom,
     // the blend's start matrix the identity), the camera object's action kit, not dead.
     void zd_Reset() override;
+
     // vt+0x14 (0x10195860): first person, the data's blend times kept, no request.
     void zd_Init() override;
+
     // vt+0x1C (0x10195AC0): the base's update (0x10190C40: the target puppet's head frame, the
     // modes, the blend; the player's spawn also runs it, with no time).
     void zd_Update(f32 dt) override;
+
     // vt+0x50 (0x10193660): the base's; then, with the game flags' bits 3, 4 and 8 clear and the game
     // manager's HUD gauges shown (0x10288C10), the game manager's 0x10289BA0 (its +0x4EC list's
     // scanned objects, 0x101DF630: each one's marker, scanner_pickable_marker.cpp)
     void frameEnd() override;
+
     // vt+0x54 (0x10192140, the cinematic camera's): m_EmptyObject's copy (+0xAC) when there's one,
     // else its own object. [I] m_EmptyObject is null in CineCAM_mesh's data: its own
     zd_OBJ* viewObject() const override { return object; }
+
     // vt+0x58 (0x101944A0): the base's (0x10190A00), then for context 0 mode 1 (+0x1E8, +0x1E4),
     // for 1 mode 2 with no blend and +0x1EC set, for another no blend and +0x1EC set. The camera's
     // own switches call the base's alone
@@ -54,8 +59,10 @@ public:
     // The requests, taken by the view's next update (0x10194DE0; the last one asked wins):
     // 0x101935F0: back to mode 1; `noBlend` (+0x2A8) keeps +0x1EC clear.
     void firstPersonRequest(bool noBlend);
+
     // 0x10193630: mode 2 with m_CamMode `camMode`.
     void thirdPersonRequest(i32 camMode);
+
     // 0x10193610: mode 2 with these parameters.
     void thirdPersonRequest(const zd_CamModeParams& params);
 
@@ -68,10 +75,13 @@ public:
     bool dead() const { return dead_; }
     f32 shakeDuration(i32 action) const;  // 0x10191ED0
     void shakeAction(i32 action);        // 0x10191F30 / 0x10191DA0 / 0x10191F80 / 0x10191FE0
+
     // +0x1E8: 1 first person, 2 the other modes.
     i32 mode() const { return mode_; }
+
     // +0x1ED (the parameters' +0x2D)
     void zd_Flag1EDSet(bool on) { flag1ED_ = on; }
+
     // +0x154..+0x160: the view's limits, the lag's input's scales (left, right, down, up: −1, 1,
     // −1, 1 from the init; behaviour 0x43 sets them again)
     void zd_LimitsSet(f32 a, f32 b, f32 c, f32 d) {
@@ -85,30 +95,39 @@ private:
     // 0x10195AC0's end: the water on the lens started or let fade as the view goes under the
     // target's water or its actor under a water curtain, or out (docs/gameplay/water.md 4)
     void waterScreenCheck();
+
     // vt+0x44 (0x10194DE0): the requests, the view relative to the puppet, the modes' changes.
     void view(core::Mat4& m, f32 dt) override;
+
     // 0x10194DE0's part for a third-person puppet (kind 2): m_CamMode's view
     // (cam_playable_actor_camera_third.cpp)
     void thirdView(core::Mat4& m, HumanPuppet& p, const core::Mat4& pm, f32 dt);
+
     // 0x10194DE0's lag (modes 0, 3, 4 and 5): the pad's look (the actor's +0xC24, with +0x1ED) by
     // the limits, smoothed at 3.3 / s into +0x1F0 / +0x1F4, turns the view about the world's Z
     // (0x10195BE0) and its own X (0x10024A40)
     void lagApply(core::Mat4& m, HumanPuppet& p, f32 dt);
+
     // vt+0x48 (0x101945F0): for a third-person puppet with +0x238, a sphere cast from the puppet
     // toward the view brings the view in front of what it hits (cam_playable_actor_camera_collision.cpp)
     void viewAfter(core::Mat4& m, f32 dt) override;
+
     // 0x101936C0: the custom camera's action whose view the puppet sees best (none to keep the
     // current one), cam_playable_actor_camera_custom.cpp
     i32 customPick();
+
     // 0x10193060's mode-5 part: the custom camera put on the block's object and its actions
     void customSet(const zd_CamModeParams& p);
+
     // 0x10195860's part: the custom camera's object (m_CustomCam_Object) applied just before the
     // camera, its action kit and skeleton
     void customInit();
+
     // 0x10192FE0, 0x101934B0, 0x10193060: the switches the view makes from the requests.
     void firstPersonSet(bool noBlend);
     void thirdPersonSet(i32 camMode);
     void thirdPersonSet(const zd_CamModeParams& p);
+
     // The end of a switch to mode 2 (0x101934B0 / 0x10193060): the pad's rumble m_Rumble_Decorpo
     // ([I] not mirrored, 0x10194510).
     void thirdPersonEnd();

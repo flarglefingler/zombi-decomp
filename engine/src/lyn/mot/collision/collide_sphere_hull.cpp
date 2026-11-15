@@ -15,6 +15,7 @@ u32 collideSphereHull(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const V4 one = V4::splat(1.0f);                                   // 0xD25210
     const V4 r = V4::splat(sphere.radius);
     const V4 c = fs.t;
+
     // 0x926BC0: the GJK distance from the hull to the centre; none beyond the radius
     const GjkResult g = gjkHullPoint(fh, hull, c, 0x10);
     if (r.x < g.distance.x) return 0;
@@ -31,6 +32,7 @@ u32 collideSphereHull(const CollisionPair& pair, Contact* out, u32 /*max*/) {
         k.pointB = g.onA.xyz();
         return 1;
     }
+
     // 0x926D6A: the centre inside: the hull's face it's least deep behind (its plane in the world,
     // the depth −(c·n − d); the first of equals), the normal into that face
     const Polytope& poly = hull.polytope();

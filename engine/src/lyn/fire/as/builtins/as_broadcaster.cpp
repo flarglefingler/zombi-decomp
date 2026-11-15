@@ -49,6 +49,7 @@ void hide(Object* o, std::initializer_list<const char*> names) {
 void installAsBroadcaster(Runtime& rt, Object* global) {
     NativeFunction* b = rt.makeNative(nullptr, nullptr, rt.makeObject());
     global->define("AsBroadcaster", Value(static_cast<Object*>(b)), kDontEnum);
+
     // addListener(x): this.removeListener(x); this._listeners.push(x); true (a listener added again
     // moves to the end)
     NativeFunction* add = rt.makeNative([](Runtime& rt, const Value& thisVal, Args args) -> Value {
@@ -67,6 +68,7 @@ void installAsBroadcaster(Runtime& rt, Object* global) {
         Object* self = rt.toObject(thisVal);
         return self ? broadcast(rt, self, args) : Value();
     });
+
     // initialize(o): broadcastMessage, AsBroadcaster's addListener and removeListener as they are
     // now and an empty _listeners set on o, then hidden
     NativeFunction* init = rt.makeNative([message](Runtime& rt, const Value&, Args args) -> Value {
@@ -84,6 +86,7 @@ void installAsBroadcaster(Runtime& rt, Object* global) {
     b->define("addListener", Value(static_cast<Object*>(add)));
     b->define("removeListener", Value(static_cast<Object*>(remove)));
     b->define("initialize", Value(static_cast<Object*>(init)));
+
     // ASSetPropFlags(AsBroadcaster, null, 131)
     for (auto& [name, p] : b->properties().entries()) p.attributes |= kHidden;
 }

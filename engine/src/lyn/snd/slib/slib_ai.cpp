@@ -56,6 +56,7 @@ void SlibAi::zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32
     system_->followObject(System::InstanceId(instance), obj::GameObject::from(object),
                           obj::GameObject::from(object)->ref(), u32(mode),
                           position != 0);  // the instance's +0x84 (vt+0x2C's first argument)
+
     // (the instance's position object and bone, 0x5D5700: the object when the position is not asked for, or the bone)
     following_.push_back({System::InstanceId(instance), obj::GameObject::from(object)->ref(), u32(mode)});
 }
@@ -109,6 +110,7 @@ const zd_SNK_Bank* SlibAi::zd_BankMerge(const zd_SNK_Bank* target, const zd_SNK_
     auto merged = std::make_unique<Bank>(*t);
     for (size_t i = 0; i < s->items.size(); i++) {
         if (s->items[i].key == 0) continue;
+
         // Bit 0 set: the source's item wins; clear: only where the target has none
         if ((flags & 1) != 0 || merged->items[i].key == 0) merged->items[i] = s->items[i];
     }
@@ -165,6 +167,7 @@ void SlibAi::update() {
                                         return !system_->playing(f.instance) || !obj::GameObject::resolve(f.object);
                                     }),
                      following_.end());
+
     // 0x5D6220: the place of the instance's position object (0x5CD8E0: its bone's, when it has the bone)
     for (const Following& f : following_) {
         core::Vec3 where;

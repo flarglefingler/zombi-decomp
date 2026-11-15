@@ -64,6 +64,7 @@ constexpr f32 kByteToUnit = 0.003921569f;  // 0xC6A7B0: 1/255 as the job holds i
 // weights) α' = α and every new weight is 255.
 void blend(Pose& left, const Pose& right, f32 alpha) {
     const size_t joints = left.joints.size();
+
     // The weights are written over the left pose's own: each joint's is read before it is written, and a pose
     // without weights reads none
     std::vector<u8>& weights = left.weights;
@@ -186,6 +187,7 @@ Matrix compose(const Matrix& l, const Matrix& P) {
 void evaluate(std::span<const Branch> branches, std::span<const Leaf> leaves, const Skeleton& skeleton,
               std::span<const i32> parents, std::vector<Matrix>& local, std::vector<Matrix>& owner) {
     static bool warnedOp = false;
+
     // 0xC34F70: the root is branch 0, or leaf 0 when there are no branches. (The command list and the pose stack
     // are kept between calls: a pose keeps its vectors, and a pop only lowers the depth.)
     static thread_local std::vector<Command> commands;
@@ -196,6 +198,7 @@ void evaluate(std::span<const Branch> branches, std::span<const Leaf> leaves, co
         build(0, branches, leaves, commands);
     else if (!leaves.empty())
         commands.push_back({2, 0});
+
     // 0xC34750: the commands on a stack of poses
     for (const Command& c : commands) {
         if (c.op == 2) {
@@ -221,6 +224,7 @@ void evaluate(std::span<const Branch> branches, std::span<const Leaf> leaves, co
         }
     }
     if (depth == 0) return;
+
     // The top pose's joint matrices, joint by joint in bone order. With weights (the pose's flag
     // bits 0 or 1) a joint weighed 0xFF is the pose's, 0 the skeleton's bind pose, any other the
     // pose's towards the bind pose

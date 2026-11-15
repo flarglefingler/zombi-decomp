@@ -87,6 +87,7 @@ void readBindShape(res::Reader& r, SoundField::Bind& b) {
                 throw core::LoadError(core::format("bind shape tag %u not supported", tag));
         }
     }
+
     // Older data (0x859860's tail): a type 4 shape before version 7 has four depths, the last two copying the
     // first two; a type 5 line before version 8 has one depth, the second copying it; a shape without depths
     // gets the type's: four of 2.0 for a door quad, (2, 4, 2, 4) for a type 3, (0.25, 0.5, 0.25, 0.5) for a
@@ -161,6 +162,7 @@ SoundField parseSoundField(const res::Resource& resource) {
     res::Reader r(resource.data());
     k3d::readModifierHeader(r);
     SoundField f;
+
     // Layers (0x835360).
     f.dataVersion = r.readU32();
     u32 shareAllBinds = 0;
@@ -184,6 +186,7 @@ SoundField parseSoundField(const res::Resource& resource) {
     f.meshKey = resource.keyAt(at, r.readU32());  // m_ref.m_key
     for (f32& m : f.matrix) m = r.readF32();
     f.offset = readVec3(r);
+
     // Tail (0x7A48D0).
     if (v < 6) {
         r.readU32();          // u_Id

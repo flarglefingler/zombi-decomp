@@ -23,6 +23,7 @@ struct MultiPlayer {
     std::vector<u16> chances; // Random: per child
     u8 history = 0;           // Random, version >= 3: no-repeat depth
     u16 variable = 0;         // Switch (+0x2C): the sound variable (Variables_SWITCH.sva)
+
     // Switch, version >= 6 (+0x34): non-zero registers the instance on the variable
     // (0x5CACA0), so a change while it plays stops its child and starts the new one
     // (0x5E5FE0). No shipped multi-player sets it.

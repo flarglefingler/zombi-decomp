@@ -49,6 +49,7 @@ void zd_BehaviourHit::apply() {
     Entity* attacker = paf_.sender.get();  // 0x1025C1C0
     Actor* attackerPlayer = attacker ? dynamic_cast<Actor*>(attacker->zd_PlayableGet()) : nullptr;  // vt+0xAC
     f32 damage = paf_.damage;
+
     // (the attacker's damage statistic, +0x370, and a damage power-up's ×(1 + boost) on a zombie:
     // not mirrored)
     const f32 before = owner_->healthOf(head_);
@@ -63,12 +64,14 @@ void zd_BehaviourHit::apply() {
     killed_ = wasAlive && !(0.0f < owner_->healthOf(head_));
     if (killed_) owner_->killed(paf_.type);                  // vt+0x15C
     owner_->damageDone(attackerPlayer, damage, killed_);     // vt+0x164
+
     // 0x1025FDE0 tests health BEFORE the hit, not killed_: an eligible nonlethal
     // head hit also earns award 3. 0x10054160 accepts 1..3 and 11..20, plus 10 here.
     const i32 weapon = paf_.weaponType;
     const bool headWeapon = weapon == 10 || (weapon >= 1 && weapon <= 3) || (weapon >= 11 && weapon <= 20);
     if (wasAlive && head_ && headWeapon)
         if (AchievementManager* manager = AchievementManager::instance()) manager->award(3);
+
     // The attacker's credit: a player's playable attacker, a kill, the owner a zombie (0x10049490: its
     // object's rabbids::BunnyActor), outside the versus modes (the game flags' bit 6),
     // the attacker's game player (+0x328)
@@ -78,12 +81,14 @@ void zd_BehaviourHit::apply() {
     auto* playable = dynamic_cast<PlayableActor*>(attackerPlayer);
     zd_Player* gp = playable ? playable->player() : nullptr;
     if (!gp || !zombie) return;
+
     // The score's event: 7 a former survivor's zombie (+0xE7A), else 2 a special one (0x10054120),
     // else 1 (0x10024280 -> 0x102A80E0 with the game player's +0x1C)
     const i32 event = zombie->playerZombie() ? ScoreManager::kFormerSurvivor
                       : zombie->special()    ? ScoreManager::kSpecial
                                              : ScoreManager::kInfected;
     if (ScoreManager* s = ScoreManager::instance()) s->award(gp->index, event);
+
     // The weapon's handling category (0x10009250 -> 0x10059710 with the paf's weapon type, +0x48): a
     // kill more (0x1019AB40)
     if (const GameManager* g = GameManager::instance()) {
@@ -114,6 +119,7 @@ i32 zd_BehaviourHit::update(f32, bool abort) {
                (p->actions().zd_NotPlaying(action_) && generic_ == -1)) {      // 0x1025BE80
         r = kDone;
     }
+
     // Killed standing: the death's generic action instead (category 2 first)
     if (p->category(0) && owner_->healthOf(false) == 0.0f && deathGeneric_ != -1 && generic_ != deathGeneric_ &&
         r == kDone) {

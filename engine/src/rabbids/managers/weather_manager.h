@@ -24,9 +24,11 @@ public:
     static WeatherManager* instance();
 
     void stateSet(i32 target);  // 0x102B91D0 / 0x102B8700 / 0x102B8570
+
     // 0x102B8750 from the loading manager's 0x10284D70 once a streamed load commits: the lists
     // rebuilt and the current state applied again over them
     void zd_AreaLoaded();
+
     // 0x102B8A60: the DRC cone's gate, which each aim application's activation sets (0x101DB490)
     void drcGateSet(bool on);
     bool drcGate() const { return drcGate_; }  // +0x11C
@@ -41,6 +43,7 @@ public:
     i32 cameraRainActiveLayers() const;
     u32 cameraRainGroups() const;
     u32 onLensEmitterMask() const { return onLensEmitterMask_; }  // tool: last 0x102BA5F0 selection
+
     // tool: the DRC cone (+0x68) rendered, its active layers, its X axis's length (its scale)
     bool drcRainRendered() const;
     i32 drcRainActiveLayers() const;

@@ -64,6 +64,7 @@ void BunnyActor::playerZombieRecordSet(bool fake, const std::vector<PlayerZombie
     fakePlayerZombie_ = fake;
     if (fake) {
         stuckSet(true, 1);
+
         // 0x10098870: the maximum health 100, the health that × the difficulty's coefficient
         maxHealth_ = 100.0f;
         healthSet(healthCoefficient() * maxHealth_, false, true);

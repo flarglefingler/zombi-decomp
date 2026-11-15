@@ -138,6 +138,7 @@ int motionPairsCheck(const char* file) {
         for (std::string w; words >> w;) t.push_back(w);
         if (t.empty()) continue;
         cases++;
+
         // name, shape A's parameters, shape B's, "|", frame A (16), "|", frame B (16), "|", count, contacts
         const std::string& name = t[0];
         const char kindA = name[0] == 's' ? 's' : 'c';

@@ -25,6 +25,7 @@ LightModifier::LightModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const L
       current_(std::make_shared<Light>(*file_)) {
     flags_ = file_->flags;
     multiplier_ = file_->multiplier;
+
     // 0x7592F0 -> 0x63EBC0 (vt+0x1C, the object's init 0x632250): the render flag (+0xC & 8) the
     // header's bit 2
     renderedSet(fileRendered());
@@ -134,6 +135,7 @@ void LightModifier::stateChange(u32 changes) {
         const bool live = (flags_ & LightFlags::kBakeOnly) == 0 && file_->b91 != 1;  // 0x507140
         inactive_ = !((flags_ & LightFlags::kEnabled) && (live || file_->type == LightType::PointCloud));
     }
+
     // 0x63F550 for a light item (+0x71 == 1)
     const obj::GameObject* o = owner();
     if (!o) return;
@@ -178,6 +180,7 @@ void LightModifier::zd_Setf(u64 key, f32 value) {
         current_->multiplier = value;
         return;
     }
+
     // The exe's per-type switch checks the light type before changing the type data. The four
     // radii are the values animated by GFX_LightAnim (0x1013CB50/0x1013C840).
     const LightType type = current_->type;
@@ -204,6 +207,7 @@ void LightModifier::zd_Setf(u64 key, f32 value) {
             return;
         }
     }
+
     // [I] The key/type/offset pairs are verified at 0x7E7730 and 0x7E8750; the names of the
     // type-struct fields are inferred from the .lig loader's order (deviations.md T67).
     if (type == LightType::BoxDir && key >= 202 && key <= 204) {

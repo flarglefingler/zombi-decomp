@@ -26,6 +26,7 @@ struct zd_CurSignal {
     f32 weight = 1;                        // +0x20: the anim's share of the pose then
     u16 invokingAction = 0xFFFF;           // +0x24: the action the anim belongs to
     u32 animHandle = 0xFFFFFFFF;           // +0x28: the anim node's handle, −1 once it ended
+
     // [I] Not in the exe, whose 0x84BE60 only plays: that the 0x10000 flag's consumer (signal_sounds.h)
     // has started this crossing's sound, kept on the crossed signal itself so that it goes with it
     // (a table by the signal's address took a new signal made where a dropped one had been for that
@@ -38,18 +39,22 @@ public:
     // 0x786D30: a new crossed signal at the end of list `listId` (the list made when it's missing,
     // 0x786E40), with the defaults of the constructor.
     zd_CurSignal* add(u32 listId, const anim::Signal* signal);
+
     // 0x787100: the list's signals, null when there's no such list.
     const std::vector<std::unique_ptr<zd_CurSignal>>* list(u32 listId) const;
+
     // 0x805DE0's walk (flag 0x10000): each list's signals in order
     template <class F>
     void each(F&& visit) const {
         for (const List& list : lists_)
             for (const auto& signal : list.signals) visit(*signal);
     }
+
     // 0x7878D0 (the component's vt+0x3C, 0x806040): in every list (0x8385F0) each signal's weight
     // becomes 0 and the ones that ended (flag 2) are deleted, the last taking a deleted one's
     // place; the lists left empty are dropped the same way.
     void prepare();
+
     // 0x786E90 (the component's (re)init)
     void clear() { lists_.clear(); }
 

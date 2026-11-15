@@ -11,6 +11,7 @@ Echo::Echo(u32 sampleRate) : sampleRate_(sampleRate) {
 
 void Echo::process(f32* output, const f32* sends, u32 frames) {
     const size_t size = line_[0].size();
+
     // The repeat of an input is the input `delay` ago, plus the feedback times the repeat `delay` ago:
     // out[n] = in[n − D] + feedback · out[n − D]. The line holds in[n] + feedback · out[n] (what the
     // delayed read returns), so the wet signal is the line's value D samples back.

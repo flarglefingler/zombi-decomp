@@ -49,6 +49,7 @@ void installColorClass(Runtime& rt, Object* global) {
         const ColorTransform& c = d->colorTransform();
         return Value(f64(u32(c.add[0] & 255) << 16 | u32(c.add[1] & 255) << 8 | u32(c.add[2] & 255)));
     });
+
     // {ra, rb, ga, gb, ba, bb, aa, ab}: the multipliers in percent, the additions
     rt.defineMethod(proto, "setTransform", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         DisplayObject* d = targetOf(rt, thisVal);

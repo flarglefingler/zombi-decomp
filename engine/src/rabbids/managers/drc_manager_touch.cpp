@@ -22,10 +22,12 @@ void DRCManager::closeButtonInput() {
     // 0x102AD010's end
     if (!currentGroupOne() || !controller_) return;
     if (!(controller_->touchFlags() & 0x20)) return;  // (+0x620's +0x33A8)
+
     // The zone not free (+0x2A6), the inputs not locked (0x10288D60), released there (+0x2A3; as
     // 0x101D3560 reads them) and pressed there (0x10196CC0)
     if (!controller_->zoneReleased(zones_[kZoneClose])) return;
     if (!controller_->zoneStartInside(zones_[kZoneClose])) return;
+
     // The macro map current: nothing while its popup is shown or closed this frame (0x10214850,
     // 0x10217C20)
     APPMacroMap* map = macroMap();

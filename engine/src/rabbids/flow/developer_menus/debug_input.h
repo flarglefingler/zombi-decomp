@@ -14,10 +14,13 @@ public:
     // kFlyCombo is not a menu button: it stands for the pad's LB and RB held together (the Fly cheat's
     // combination, action 1), which a keyboard has no key for; the host sends it every frame the key is held
     enum Button : u8 { kUp, kDown, kLeft, kRight, kConfirm, kBack, kStart, kX, kY, kFlyCombo, kCount };
+
     // A key the host saw (any thread of the frame's update)
     static void hostPress(Button button);
+
     // Once a frame: the pads' presses and the host's become this frame's
     static void frame();
+
     // This frame's press of the button
     static bool pressed(Button button);
 };

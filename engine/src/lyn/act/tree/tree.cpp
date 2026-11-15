@@ -15,6 +15,7 @@ Tree::~Tree() = default;
 
 Node* Tree::adopt(std::unique_ptr<Node> n) {
     Node* p = n.get();
+
     // (the factory marks a new node changed, 0x77A2C0, before it has a father)
     p->flagsSet(Node::kAllDirty);
     nodes_.emplace(p, std::move(n));

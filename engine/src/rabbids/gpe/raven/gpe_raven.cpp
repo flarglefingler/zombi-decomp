@@ -48,6 +48,7 @@ void GPE_Raven::zd_Init() {
     zd_PafListenerAdd(pafTarget_, this, &paf);
     pickup_.objectSet(object, modifier);
     pickup_.zd_Reset();
+
     // 0x10161D40 registers the owner's BeforeDestroy_InteractiveTemplate_CB (0x10180E70).
     g_ai_EngineInterface->zd_CallbackRemove(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
     g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);

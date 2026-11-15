@@ -227,8 +227,10 @@ void APPAim::scannerActiveSet(bool on) {
         if (scannerShown_) scannerLook(false);  // 0x101D88C0
         return;
     }
+
     // On: the main puppet out of viewport 0 (0x101D8090, the time on not counted yet)
     sightViews();
+
     // The ambient (item 1 into +0x528) and the look (0x101D8640), once (+0x55C's 8)
     if (!ambientPlaying_) {
         sounds_.play(ambient_, 1, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);  // 0x10039F00
@@ -240,12 +242,14 @@ void APPAim::scannerActiveSet(bool on) {
     bestScreen_ = 99.9f;  // (0x42C7CCCD)
     previousFocus_.clear();
     scanning_.clear();
+
     // The DRC manager's elements (0x102AF880 with this one)
     if (manager_) {
         manager_->elementsShow(this);
         manager_->applicationInputClear();  // 0x102AC460: the pending pull and key requests cleared
     }
     scannerShown_ = true;  // +0x3B9 (never cleared: every later close hides the look again)
+
     // (+0x3C0 cleared) 0x101D83E0(0, 1): the HUD's blue light button hidden
     scannerLightPage(0, true);
     lootState_ = 0;
@@ -258,6 +262,7 @@ void APPAim::scannerLook(bool on) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (zd_MDF* m = ai.WOR_MDFGetByID(0x28, 0xCB)) ai.MDF_ControlApplySet(m, on ? 0 : 1);
     if (zd_MDF* m = ai.WOR_MDFGetByID(0x28, 0xCC)) ai.MDF_ControlApplySet(m, on ? 1 : 0);
+
     // The blue light (m_BlueLight_Object, ScannerBlueLight.obj: a blue spot and omni) rendered and placed
     // (0x101D8520), or hidden and its matrix the identity (DAT_1035C090); its flares on the pad
     // (VFX_BlueLight_Third(_Flare).obj, resolved by their keys when not held, ai::EngineInterface vt+0x18)
@@ -273,6 +278,7 @@ void APPAim::scannerLook(bool on) {
     }
     for (u32 key : {kBlueFlare, kBlueFlare2})
         if (zd_OBJ* f = blueFlare(key)) ai.OBJ_ControlRenderSet(f, on ? 1 : 0);
+
     // (+0x320 cleared)
     PlayableActor* actor = player_ ? player_->actor : nullptr;
     if (on) {
@@ -315,9 +321,11 @@ void APPAim::scannerOpening() {
     sightViews();  // 0x101D8090
     scanning_.clear();
     if (focus_.pickable) focusClear();  // 0x101DB310(0)
+
     // (The GamePad's touch zone 0x10196AF0: [I] not mirrored)
     openingZoom_ = scannerFocal_;  // +0x2B8 = m_ScannerFocal (+0xEC)
     viewOpen();  // the common part
+
     // The object's CAM_BaseCamera (0x1001AE70) in the game player's camera slot 1 with that zoom, and
     // the views laid out (0x102DF440)
     camera_ = instanceOf<CAM_BaseCamera>(object);
@@ -326,6 +334,7 @@ void APPAim::scannerOpening() {
         if (player_->cameras[1]) player_->cameras[1]->zoom = openingZoom_;
     }
     if (ViewportManager* views = ViewportManager::instance()) views->layout();
+
     // After vt+0x98 in the original: the candidates emptied; the zombies alive (the enemy manager's
     // m_type 9, 0x10291E90), dead (0x10291550) and cadavers (0x10291480) that carry the virucide (their
     // body puppet's actor, 0x100974D0) lit green: their body's Shape_Manager (0x100717C0) channels
@@ -362,8 +371,10 @@ void APPAim::scannerOpening() {
 void APPAim::scannerClosing() {
     // 0x101D74B0's end: the DRC manager's 0x800000 once the scanner was shown (+0x3B9; +0x3B8 its copy)
     if (scannerShown_ && manager_) manager_->eventSet(0x800000u);
+
     // Its mode-3 part
     display(false, 1, nullptr, 1);  // 0x101D9960(0, 1, 0, −1, 1)
+
     // (the HUD part's +0x14 element hidden: [I] its element isn't made here)
     // The zombies alive (m_type 9, 0x10291E90; not the dead nor the cadavers, which keep their green)
     // with their body's Shape_Manager: channels 0x20, 0x1F (Scanner) and 0x21 off
@@ -371,6 +382,7 @@ void APPAim::scannerClosing() {
         std::vector<Entity*> zombies;
         em->entitiesOfType(9, zombies);
         const size_t aliveCount = zombies.size();
+
         // Deviation 12: clear the same corpse channels opening enabled. Visible retail parity
         // remains open (#216); this switch restores the DLL's live-list-only close exactly.
         const char* pcCorpses = std::getenv("ZD_PC_SCANNER_CORPSES");
@@ -401,6 +413,7 @@ void APPAim::scannerClosing() {
                 if (PickableObject* p = instanceOf<PickableObject>(o)) p->display(p->shown34(), p->shown33(), false);
     scanning_.clear();
     if (focus_.pickable) focusClear();
+
     // The scanned pickables that aren't persistent retired (+0xC3)
     if (gm)
         for (zd_OBJRef* r : gm->scannables())

@@ -44,6 +44,7 @@ struct zd_ZombiTunning {
     bool stimulusSmell = true;      // +0x5A m_Stimulus_Smell
     bool stimulusFlashLight = true; // +0x5B m_Stimulus_FlashLight
     bool stimulusLastKnown = true;  // +0x5C m_Stimulus_LastKnownPosition
+
     // (the special types: docs/gameplay/zombie_types.md; the flags are ints, tested != 0)
     bool spitter = false;           // +0x60 m_Spitter
     bool explosif = false;          // +0x64 m_Explosif

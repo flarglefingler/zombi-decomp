@@ -21,6 +21,7 @@ bool GPE_Raven::pickup() {
         pickup_.promptShow(false);
         pickup_.enable(false);
         g_AIFunctionTable->OBJ_ControlRenderSet(object, 0);
+
         // 0x100DC1E0 -> 0x1024A1C0, the campaign path. The game-flags bit-6 versus path
         // calls 0x100E1B10 instead; versus remains outside the PC campaign (T18).
         inventory->add(item, 1, 1, true);

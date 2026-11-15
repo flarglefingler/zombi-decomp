@@ -209,6 +209,7 @@ inline constexpr const char* kParts[20] = {
     "dps_church_catacomb_part",
     "dps_church_courtyard_part",
 };
+
 // 0x1035A2A8
 inline constexpr const char* kZombies[20] = {
     "dps_safehouse_zombie",
@@ -232,6 +233,7 @@ inline constexpr const char* kZombies[20] = {
     "dps_church_catacomb_zombie",
     "dps_courtyard_zombie",
 };
+
 // 0x1035A2F8
 inline constexpr const char* kObjectives[20] = {
     "dps_safehouse_objective",
@@ -255,6 +257,7 @@ inline constexpr const char* kObjectives[20] = {
     "dps_church_catacomb_objective",
     "dps_church_courtyard_objective",
 };
+
 // 0x1035A348
 inline constexpr const char* kSewers[20] = {
     "dps_safehouse_sewer",
@@ -278,6 +281,7 @@ inline constexpr const char* kSewers[20] = {
     "dps_church_catacomb_sewer",
     nullptr,
 };
+
 // 0x1035A398
 inline constexpr const char* kSewerButtons[20] = {
     "dps_safehouse_sewer_button",
@@ -301,6 +305,7 @@ inline constexpr const char* kSewerButtons[20] = {
     "dps_church_catacomb_sewer_button",
     nullptr,
 };
+
 // 0x1035A3E8
 inline constexpr const char* kGlows[20] = {
     "dps_safehouse_glow",
@@ -324,6 +329,7 @@ inline constexpr const char* kGlows[20] = {
     "dps_church_catacomb_glow",
     "dps_church_courtyard_glow",
 };
+
 // 0x1035A438
 inline constexpr const char* kPins[20] = {
     "dps_safehouse_pin",
@@ -347,6 +353,7 @@ inline constexpr const char* kPins[20] = {
     "dps_church_catacomb_pin",
     "dps_church_courtyard_pin",
 };
+
 // 0x1035A4D8
 inline constexpr const char* kShelters[20] = {
     "dps_safehouse_shelter",
@@ -370,6 +377,7 @@ inline constexpr const char* kShelters[20] = {
     nullptr,
     nullptr,
 };
+
 // 0x1035A528
 inline constexpr const char* kShelterFlags[20] = {
     "dps_safehouse_shelterflag",
@@ -393,12 +401,14 @@ inline constexpr const char* kShelterFlags[20] = {
     nullptr,
     nullptr,
 };
+
 // 0x1035A578
 inline constexpr const char* kLinks[10] = {
     "dps_bunker_front",           "dps_bunker_palace",         "dps_bunker_ravensflat",      "dps_front_tower",
     "dps_safehouse_front",        "dps_safehouse_church",      "dps_supermarket_gasstation", "dps_gasstation_nursery",
     "dps_ravensflat_supermarket", "dps_supermarket_safehouse",
 };
+
 // 0x1035A5A0
 inline constexpr const char* kRegions[10] = {
     "dps_safehouse_name",        "dps_supermarket_name", "dps_buckinghamfront_name", "dps_buckinghambunker_name",

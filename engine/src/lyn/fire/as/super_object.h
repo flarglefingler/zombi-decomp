@@ -16,8 +16,10 @@ public:
     Class cls() const override { return Class::Super; }
 
     Object* thisObject() const { return this_; }
+
     // super(args)
     Value construct(Runtime& rt, Args args);
+
     // super.name(args)
     Value callMethod(Runtime& rt, const std::string& name, Args args);
 

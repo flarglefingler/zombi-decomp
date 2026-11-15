@@ -27,6 +27,7 @@ struct SnapshotCue {
     u32 flags = 0;
     std::optional<mth::TrMatrix> offset;
 };
+
 // A cue's source transform: its object's, or its bone's world transform (0x6379F0 -> 0xB64820);
 // none when the object or the bone doesn't resolve
 using SnapshotSource = std::function<std::optional<core::Mat4>(size_t cue)>;

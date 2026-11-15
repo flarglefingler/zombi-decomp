@@ -303,6 +303,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                 break;
             case 0xFFFFFFFF:
                 mix.complete = true;
+
                 // 0x5EA460's end: older versions are exempt from the world's pause, and before 0x100B a flag
                 // bit 0x40 is set
                 if (mix.version < 0x1003) mix.flags |= 0x18;

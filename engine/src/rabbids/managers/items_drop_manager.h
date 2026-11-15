@@ -25,12 +25,14 @@ public:
     // 0x102C99D0 with the reflected fields (the instance's over rabbids_ItemsDropManager.rflxi)
     explicit ItemsDropManager(const reflx::View& values);
     ~ItemsDropManager() override;
+
     // The AI manager's +0xA0, null without one
     static ItemsDropManager* instance();
 
     // vt+0x10 (0x102CB690): the seen types to list again (+0x288), the lists emptied, the AI manager's
     // +0xA0 this, the timer and the corpses' count 0
     void zd_Reset() override;
+
     // vt+0x1C (0x102CB0F0): once after the reset the seen types listed (+0x270); the timer (+0x280)
     // counted; past 5 s, with the game player's actor and inventory and a zombie registered, the need
     // (+0x40) decided and its data dealt, the timer 0; then the lists emptied and the corpses' count 0;
@@ -49,6 +51,7 @@ private:
         f32 weight = 0;      // +4 m_Weight
         i32 quantity = 0;    // +8 m_Quantity
     };
+
     // rabbids::PlayerNeedsData (0x98)
     struct NeedData {
         // m_NbItemsProba (rabbids::ProbabilitiesNbItems, +0)
@@ -56,12 +59,15 @@ private:
         bool simulate = false;             // +8 m_SimulateProba
         i32 nbZombies = 0;                 // +0xC m_NbZombies
         std::vector<f32> probas;           // +0x10 m_Probas
+
         // m_CategoryProba (rabbids::ProbabilitesItemsCategories, +0x20): medicines and food,
         // ammunition, shooting weapons, throwing weapons, traps
         std::array<f32, 5> categories{};
+
         // +0x34..+0x74: m_Medipack_Food_TypeProba, m_Ammo_, m_Shooting_Weapon_, m_Throwing_Weapon_,
         // m_Trap_TypeProba
         std::array<std::vector<WeightedItem>, 5> types;
+
         // m_NbMaxItemsBySpawn (rabbids::NbMaxItemsCategoriesBySpawn, +0x84), −1 none
         std::array<i32, 5> maxBySpawn{};
     };
@@ -72,19 +78,25 @@ private:
     // m_AmmonRatio_Min_Need_Ammo)), else 2; the guns, their inventory entries, their rounds and the
     // medicines counted on the way
     i32 decide();
+
     // 0x102CA290: `count` zombies' worth of items dealt from `need`
     void deal(const NeedData& need, i32 count);
+
     // 0x102CAB40: the item counts' probabilities, m_NbMaxItemsbyZombie × count + 1 of them from the
     // curve (each the mean of two samples, the second at most 1), normalised
     void countProbabilities(const NeedData& need, std::vector<f32>& out, i32 count) const;
+
     // 0x102C9FD0: a category's weights: a type a held gun takes for ammunition (once) × the current
     // weapons' factor; a type not seen 0
     void weightsAdjust(std::vector<f32>& weights, const std::vector<WeightedItem>& list) const;
+
     // 0x102CA150: the values over `sum` (its own sum for −1)
     static void normalise(std::vector<f32>& v, f32 sum);
+
     // 0x102CB020: a need's simulation asked (m_SimulateProba with a curve and a zombies' count): its
     // m_Probas made for the count, the request cleared
     void simulationUpdate();
+
     // 0x102CB3E0: the type's template pickup's m_Pickable_CapacityMax (+0x438), 0 without
     i32 capacityMax(i32 type) const;
 
@@ -98,6 +110,7 @@ private:
     zd_MTH_tt_Curve* ammoQuantityCurve_ = nullptr;  // +0x174 m_AmmoQuantity_Curve
     u32 nbMaxItemsByZombie_ = 2;    // +0x214 m_NbMaxItemsbyZombie
     f32 currentWeaponsFactor_ = 3;  // +0x218 m_CurrentWeaponsFactor
+
     // The state
     std::vector<zd_OBJRef*> ordinary_;  // +0x21C (count +0x224)
     std::vector<zd_OBJRef*> special_;   // +0x22C (count +0x234)

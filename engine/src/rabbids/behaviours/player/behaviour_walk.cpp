@@ -16,6 +16,7 @@ i32 zd_BehaviourWalk::update(f32 dt, bool abort) {
     // 0x10100CC0: the move and the turn (0x100F5A50), then the foley
     PlayableActor& a = *actor_;
     a.walkCommand();
+
     // Moving faster than m_FoleyWalkFirstMoveSpeed (compared with the squared speed) while armed:
     // item 69 (PC_Fol_Walk_FirstMove) through vt+0x98, and the first-person puppet (vt+0x94(1))
     // steps on its next frame; at or below it, re-armed once m_FoleyWalkFirstMoveTime has passed
@@ -26,12 +27,14 @@ i32 zd_BehaviourWalk::update(f32 dt, bool abort) {
     } else if (firstMoveTimer_ <= 0.0f && firstMoveTimer_ != 0.0f) {
         zd_SoundInstanceList list{{0}, 0};  // 0x1000D3F0
         a.playSound(69, list, -1, -1, 0);
+
         // (0x10100CC0 writes +0x7B8 / +0x7BC of the actor's puppet's kind 1, vt+0x94(1): the first
         // person's, when there's one)
         if (HumanPuppet* p = a.puppet())
             if (auto* first = dynamic_cast<HumanPuppetFPS*>(p->puppetOfKind(1))) first->footstepForce();
         firstMoveTimer_ = 0.0f;
     }
+
     // The crouched breath: in a crouch area (vt+0x134), voice item 15 on the frame of the first
     // move's foley (+8 = 0) into the walk's own list; stopped (0x1025C080) when it holds one and
     // the speed (vt+0x6C) has dropped to 1e-4, or out of the area

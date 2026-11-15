@@ -104,6 +104,7 @@ void PhysicsShape::setDetects(bool on) {
     if (detects() == on) return;
     e.flags = u8(on ? e.flags | mot::ShapeEntry::Detects : e.flags & ~mot::ShapeEntry::Detects);
     refresh(body_);
+
     // Switching it on makes its body ignore what it overlaps (0x726080, only with the .mtn flag 0x800)
     if (on) body_.ignoreOverlappedBodies();
 }

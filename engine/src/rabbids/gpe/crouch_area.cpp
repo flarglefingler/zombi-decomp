@@ -23,6 +23,7 @@ CrouchArea::CrouchArea(const reflx::View& values) : InteractiveTemplate(values, 
 void CrouchArea::zd_Reset() {
     // 0x10179BB0
     InteractiveTemplate::zd_Reset();
+
     // (Callback_ControlApplyOn / Off hooked on the object's apply events 0x14FFFF / 0x15FFFF, which
     // enable and disable the area: no such events here, the area stays enabled)
     type_ = 2;
@@ -32,10 +33,12 @@ void CrouchArea::zd_Reset() {
     const core::Vec3 X{m.at(0, 0), m.at(1, 0), m.at(2, 0)}, Y{m.at(0, 1), m.at(1, 1), m.at(2, 1)};
     frameZ_ = {m.at(0, 2), m.at(1, 2), m.at(2, 2)};
     const core::Vec3 T{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+
     // X and Y turned by π about Z: cos and sin of π as a double (0x1032B2C0), to float
     const f32 c = f32(std::cos(3.1415927410125732)), s = f32(std::sin(3.1415927410125732));
     frameX_ = {Y.x * s + X.x * c, Y.y * s + X.y * c, Y.z * s + X.z * c};
     frameY_ = {Y.x * c - X.x * s, Y.y * c - X.y * s, Y.z * c - X.z * s};
+
     // The anchor: (T + Z·0.9) + Y'·0.03 = T + 0.9·Z − 0.03·Y
     anchor_ = {T.x + frameZ_.x * 0.9f + frameY_.x * 0.03f, T.y + frameZ_.y * 0.9f + frameY_.y * 0.03f,
                T.z + frameZ_.z * 0.9f + frameY_.z * 0.03f};

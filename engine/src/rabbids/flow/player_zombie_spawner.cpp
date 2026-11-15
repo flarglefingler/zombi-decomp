@@ -114,6 +114,7 @@ void PlayerZombieSpawner::ready(Entity* entity) {
     zombie_ = dynamic_cast<BunnyActor*>(entity);
     if (!zombie_) return;
     zombieRef_ = g_AIFunctionTable->OBJ_ObjRefGet(entity->object);
+
     // 0x102373B0: the previous survivor wears the saved backpack level on body part 8.
     // The human outfit table links the physical flashlight separately at Spine2/id 1;
     // the zombie outfit tables do not list it. TBL_SetShape (0x69EC70) makes that
@@ -135,6 +136,7 @@ void PlayerZombieSpawner::ready(Entity* entity) {
     }
     std::vector<BunnyActor::PlayerZombieLootItem> loot;
     for (const SaveManager::ZombieItem& item : record->inventory) loot.push_back({item.type, item.count});
+
     // 0x102373B0 compares ScoreWhenDead (+0x98) with the ScoreManager's +0x54/+0x58,
     // then calls 0x100960D0 or 0x100993E0. The shipped Mng_Score.reflx has 500 and 2000.
     // The fake John Doe takes the stuck branch before this comparison. [I] Without a score manager
@@ -155,6 +157,7 @@ void PlayerZombieSpawner::ready(Entity* entity) {
             note(variant);
         }
     }
+
     // The tag's index is the spawner's request index (0x10236ED0 puts it in the request's +4: 0, the only
     // record offline), its score the record's, its name 0x102DA810's of the record's DNA
     const PlayerManager* players = PlayerManager::instance();

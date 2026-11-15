@@ -108,6 +108,7 @@ int aimSnapCheck(PlayerSession& session, const std::string& goldenFile) {
             (c.kind == "V3" ? cam::CAM_View3Dto2D : cam::CAM_View2Dto3D)(0, &in, &out);
             const f32 got[3] = {out.x, out.y, out.z};
             f64 worst = 0;
+
             // A world point is the eye plus terms as large as the screen point's distance: a unit in the last place of
             // the scale (the tangent) is that much of the eye's size
             const f64 floor =
@@ -115,6 +116,7 @@ int aimSnapCheck(PlayerSession& session, const std::string& goldenFile) {
                     ? 1.0 + std::max({std::fabs(f(c.in[10])), std::fabs(f(c.in[11])), std::fabs(f(c.in[12]))})
                     : 1.0;
             for (int i = 0; i < 3; i++) worst = std::max(worst, error(got[i], f(c.out[i]), floor));
+
             // The 2^31 an off-screen point gets is the same number in both
             char what[200];
             std::snprintf(what, sizeof what, "%s got %g %g %g want %g %g %g (focal %g)", c.kind.c_str(), got[0], got[1],
@@ -139,6 +141,7 @@ int aimSnapCheck(PlayerSession& session, const std::string& goldenFile) {
             }
             f32 out[2];
             session.aimSnapVector(a, out);
+
             // Angles, within 1e-5 rad of each other (absolute: the pitch is 0 for a case that didn't clamp)
             f64 worst = 0;
             for (int i = 0; i < 2; i++) {

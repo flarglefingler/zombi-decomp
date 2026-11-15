@@ -159,6 +159,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         system.destroy(a);
         system.destroy(b);
         frames(system, 3);
+
         // A mix without the flag stacks (the control)
         const u32 beat = keyOf(lib, "Smx_NoMoreLife_HeartBeat.smx");
         const auto beatMix = system.sceneMixResource(beat);
@@ -178,6 +179,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
     {
         const u32 mixKey = keyOf(lib, "Animals_ShutUp_6s.smx");
         const auto listMix = system.sceneMixResource(mixKey);
+
         // the first of the snapshot's files that sounds at once (some start after a delay)
         u32 listed = 0;
         if (listMix) {
@@ -219,6 +221,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         const auto needleId = system.play(needle, mixType, halfWeight);
         frames(system, 24);  // into its 0.5 s fade in; the weight is read below
         const f32 w = system.voices(needleId).empty() ? 0.0f : system.voices(needleId).front().weight;
+
         // the snapshot also ducks buses (15, 29, 33) by its weight: the set's bus level is what the record moves
         const u32 bus = system.set(speaker)->group;
         const snd::Millibel busNow = system.busLevel(bus);
@@ -237,6 +240,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         const u32 focus = keyOf(lib, "Focus_Chill.smx");
         const u32 gate = keyOf(lib, "GPE_Doors_WallGate_Open.set");
         const auto gateSet = system.set(gate);
+
         // a set on the same bus that the list does not name
         u32 control = 0;
         for (const auto& archive : lib.archives()) {
@@ -335,6 +339,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
             const auto curve = system.curve(v.curves[0]);
             snd::Millibel measured[3] = {};
             const f32 distances[3] = {2.0f, 9.0f, 26.0f};
+
             // one instance moved along the x axis: its random volume stays, and so do all but the distance's terms
             snd::PlayParams p;
             p.positioned = true;
@@ -343,6 +348,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
             for (int i = 0; i < 3; i++) {
                 system.setPosition(id, {distances[i], 0, 0});
                 frames(system, 3);
+
                 // the level without the user inserts' (some of these sets also read the distance, source 0x33)
                 const auto voices = system.voices(id);
                 measured[i] = voices.empty() ? 0 : voices.front().level - voices.front().userVolume;
@@ -382,6 +388,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
             const auto v = system.voices(id);
             weights.push_back(v.empty() ? 0.0f : v.front().weight);
         }
+
         // the timer runs out on update `expiry`; the stop (the fade out's first step) is the next update's
         c.expect(expiry > 0 && weights[expiry - 1] == 1.0f && weights[expiry] == 1.0f && weights[expiry + 1] < 1.0f,
                  "SA-022 the timer that runs out on update " + std::to_string(expiry) +
@@ -421,6 +428,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
                         bus = g.id;
                         for (size_t i = 0; i < 4; i++) words[i] = std::bit_cast<f32>(in.data[i]);
                     }
+
         // a positioned set on that bus (or below it) whose 3D volume has no curve
         u32 setKey = 0;
         for (const auto& archive : lib.archives()) {
@@ -568,6 +576,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
             const auto id = system.play(choir, setType);
             frames(system, 2);
             const f32 early = system.voices(id).front().wetSend;
+
             // 5 s: the insert's clock starts at the curve's first x (0x5CC160 clamps it) and runs on
             const int count = 300;
             f32 t = 0;
@@ -587,6 +596,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
             system.destroy(id);
             frames(system, 3);
         }
+
         // target 3 on a set with no pan insert: a whisper at coordinate -1 is heard on the left only
         const u32 whisper = keyOf(lib, "Amb_Sfx_Whisper_Child1_Rd.set");
         const auto id = system.play(whisper, setType);

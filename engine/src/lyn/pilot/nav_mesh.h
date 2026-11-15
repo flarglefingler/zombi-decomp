@@ -59,6 +59,7 @@ public:
     u8 layer() const { return layer_; }           // +0x1F8
     i32 actorId() const { return actorId_; }      // +0x114 (vt+0x18)
     i32 kind() const { return kind_; }            // +0x11C (vt+0x20)
+
     // vt+0x10 (0x42B170): it moves with an actor (or its kind is 2 or 4).
     void actorsSet(const ActorManager* actors) { actors_ = actors; }
     core::Mat4 frame() const;  // vt+0x14, 0x42ADE0: actor frame, then kind-2/4 local frame
@@ -70,24 +71,30 @@ public:
     bool isMoving() const { return actorId_ != -1 || kind_ == 2 || kind_ == 4; }
     f32 agentRadius() const { return agentRadius_; }  // +0x1E8
     f32 agentHeight() const { return agentHeight_; }  // +0x1EC
+
     // vt+0x60 (0x426AA0): the agent's radius in whole voxel cells, and one more
     f32 erosion() const;
 
     u32 triangleCount() const { return u32(triangles_.size()); }
+
     // vt+0x6C (0x426A80): null past the end
     const Triangle* triangle(u32 i) const { return i < triangles_.size() ? &triangles_[i] : nullptr; }
+
     // vt+0xF0 (0x426820): a vertex's position (w 0)
     const Vec4& vertex(u32 i) const { return vertices_[i].pos; }
     u32 vertexCount() const { return u32(vertices_.size()); }
     u32 valence(u32 i) const { return vertices_[i].valence; }
+
     // vt+0x70 (0x42A0E0): the neighbour across edge `edge` of triangle `tri` (mesh index, triangle)
     void neighbour(u16 tri, u32 edge, u16* meshIndex, u16* triOut) const {
         const u32 n = triangles_[tri].neighbour[edge];
         *triOut = u16(n);
         *meshIndex = u16(n >> 16);
     }
+
     // vt+0x74 (0x429C60): the triangle's unit normal, (v2 − v1) × (v0 − v1) normalised (0x40A230)
     Vec4 normal(u16 tri) const;
+
     // The bounding box of the vertices (the partitioner's, NavMeshOrganizer: [I] its tree isn't
     // traced, the box stands in for its cells).
     const Vec4& boundsMin() const { return min_; }
@@ -101,15 +108,18 @@ public:
     // triangle, appended in index order (nav_mesh_query.cpp). [I] The partitioner's quadtree isn't
     // reproduced (T31): every triangle is tested.
     void queryBox(const BoxQuery& q, std::vector<u32>* hits) const;
+
     // The mesh as a candidate of that query: the layer, the kind against the surface, the box's
     // bounds meeting the mesh's (0x424340)
     bool meetsBox(const BoxQuery& q) const;
+
     // +0x118 (vt+0x24, 0x4268C0): a word the loader reads after the matrix (version 0x83 and up);
     // the navlinks' ids hash it
     u32 word118() const { return word118_; }
 
     // vt+0x84 (0x428110): the endpoint located on this mesh (nav_mesh_locate.cpp).
     bool locate(const PathEndpoint& endpoint, NavIndex* out, bool allowNear) const;
+
     // 0x4282A0: the near search alone (the manager's hint mesh, tried last)
     bool locateNear(const PathEndpoint& endpoint, NavIndex* out) const;
 

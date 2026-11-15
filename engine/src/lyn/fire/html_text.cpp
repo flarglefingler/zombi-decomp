@@ -192,6 +192,7 @@ std::vector<TextParagraph> parseHtmlText(const std::string& html, const TextForm
                 continue;
             }
             TextFormat f = stack.back();
+
             // 0xB1B770: element style, then a span class via 0xB1B230 (a dot-prefixed selector).
             if (style) {
                 style(t.name, f);

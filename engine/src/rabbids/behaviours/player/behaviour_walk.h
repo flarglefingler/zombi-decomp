@@ -19,6 +19,7 @@ public:
 
 private:
     f32 firstMoveTimer_ = -1;  // +8: −1 armed
+
     // +0xC: the crouched breath (voice 15). The constructor (0x1000CD80) makes it a tracked list
     // (one slot 0, item 0), so its instance is kept and stopped; an untracked one ({-1}, -1) would
     // play through SND_Play and never stop

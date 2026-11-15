@@ -33,6 +33,7 @@ Modifier::~Modifier() {
     // vt+0x14 (0x751E80), then the entity destroyed (0x750E90) with its bodies (and so the
     // library joints); the constraints after
     removeFromWorld();
+
     // The other modifiers' constraints attached to its bodies (+0x70) let go of it (vt+0x14 0x751E80:
     // their joint wrappers released), and its pending effectors leave the world's list (the reset
     // 0x751FD0 destroys each: 0x7A0F20 -> 0x7A1050 -> 0x7315F0). [I] Its evolving bodies leave the
@@ -83,6 +84,7 @@ void Modifier::enterWorld() {
     constraints_.clear();
     for (const Constraint& c : file_->constraints) constraints_.push_back(std::make_unique<MtnConstraint>(c, *this));
     for (auto& c : constraints_) c->link();
+
     // The effectors (0x7A0D70 each, at the load in the exe)
     effectors_.clear();
     for (const Effector& e : file_->effectors) effectors_.push_back(std::make_unique<MtnEffector>(*this, e));
@@ -96,6 +98,7 @@ void Modifier::createPhysics() {
         bodies_.push_back(std::make_unique<MotionBody>(*this, file_->bodies[i], i));
         bodies_.back()->create(*entity_);
     }
+
     // The analysis (entity vt+0x4C) before its bodies (0x752420: the list cleared, vt+0x58, then each
     // added, vt+0x54, which turns its contact reports on); its thresholds (0x72F040 .. 0x72F180)
     ContactAnalysis& a = entity_->analysis;
@@ -108,6 +111,7 @@ void Modifier::createPhysics() {
     a.persistence = file_->contactAnalyzePersistenceDuration;
     a.sounds = file_->soundsOnContacts != 0;
     a.impactStopsOthers = file_->soundImpactStopsOtherSounds != 0;
+
     // 0x752500: the impact's and the slide's sounds (the resource loaded by its key and type into
     // +0x64 / +0x68)
     for (int i = 0; i < 2; i++) contactSounds_[i] = {file_->sounds[i].key, file_->sounds[i].fileType};
@@ -190,6 +194,7 @@ void Modifier::addToWorld() {
     for (auto& b : bodies_)
         if (b->wrapper()) b->wrapper()->setInserted(true);  // 0x752160(1)
     for (auto& c : constraints_) c->createJoint();  // 0x7C3590
+
     // Then the constraints attached to its bodies (+0x70): another object's, made before it entered
     for (size_t i = 0; i < attached_.size(); i++) attached_[i]->createJoint();
 }

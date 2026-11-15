@@ -18,9 +18,11 @@ u32 Renderer::Impl::sectorListIndex(const k3d::SectorList& s) {
 void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, f32 aspect, bool capture) {
     if (sectorSystem && debug.sectors && !sectorSystem->empty()) {
         k3d::SectorCamera sc = k3d::SectorCamera::fromViewProj(vp, cam.position, clipNear, clipFar);
+
         // DAT_00D93CA4: 1.05 x the view's object distance or the clip range, whichever is less
         // (depthCull's distance while a view is drawn)
         if (depthCull.distance > 0) sc.farDistance = depthCull.distance;
+
         // The sectors' occluders (0x4A1FE0 with the device camera, 0x4A5860): the view's matrices from this camera
         // (k3d/occluder/occlusion_view.h). The shadow views and the sun's cascades don't take them [I]: their
         // device cameras aren't traced.
@@ -49,6 +51,7 @@ void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, f32 
             loggedSectors = line;
         }
     }
+
     // A light is an item of its object's sectors too (0x63F550), tested with its volume, and with its
     // viewport bits against the view's masks like any item (0x47D820: none of the shipped lights is in
     // the minimap's picture in picture, viewSees)
@@ -70,6 +73,7 @@ void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, f32 
     for (size_t i = 0; i < lights.size() && i < lightSectors.size(); i++) {
         const GpuLight& g = lights[i];
         const core::Vec3 pos{g.position[0], g.position[1], g.position[2]};
+
         // The pair (in traversal order) it is collected through, which orders the view's lists (0x47DDD0 hands the
         // pairs to 0x47D820 in the order the traversal recorded them)
         i32 pair;
@@ -127,6 +131,7 @@ Renderer::Impl::LightmapSet Renderer::Impl::lightmapSet(const LightmapKeys& keys
     auto t = assets.texture(keys.key);
     set.lightmap = t ? texture(keys.key, assets) : nil;
     if (!set.lightmap) return {};
+
     // ZD_NO_RNM=1: the first map as a plain lightmap, as the engine drew RNM sets before OT-0132 (to compare)
     static const bool noRnm = std::getenv("ZD_NO_RNM") != nullptr;
     const bool rnm = keys.rnm[0] != 0 && !noRnm;
@@ -181,6 +186,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                                     (c & 4) ? mesh->render.boundsMax.z : mesh->render.boundsMin.z};
             radius = std::max(radius, core::length(inst.transform.transformPoint(corner) - center));
         }
+
         // The geometry's bounding sphere (0xB66420, from the points: the box centre and the
         // farthest point), per mesh
         auto [bv, fresh] = bvRadii.try_emplace(meshKey, 0.0f);
@@ -192,6 +198,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
             }
             bv->second = std::sqrt(r2);
         }
+
         // 0x5A8540: culled when the .vii's draw mask has 0x4 (the view collection's +0xA0,
         // 0x47F5E0: the .vii's mask with bit 0x8 flipped per mirrored axis, instanceFlags bits
         // 1, 2, 4) and the part isn't double-sided (.mta flag 0x80); 0x8 flips the direction
@@ -231,6 +238,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 item.viewDistance = viewDistance;
                 item.farCullFactor = inst.farCullFactor;
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
+
                 // Spot shadow maps (pass 2, 0x5A6580), for instances whose .vii casts
                 // (0x400000, the collector 0x4A9850): a part in its mesh's depth batch is drawn
                 // once, material-less (no alpha test), culled by the draw mask alone (the double-
@@ -293,6 +301,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                         break;
                 }
             }
+
             // The part's K3D_material_Refraction layers: the refraction list (pass bit 0x10)
             for (const GpuMaterial* mat : refractionLayers(mtaKey, assets)) {
                 DrawItem item{&gm, &gm.parts[p], mat, white, du, center, radius, inst.objectKey, mtaKey, 0};
@@ -318,6 +327,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
                 refractionItems.push_back(item);
             }
+
             // The part's layers of the two post-chain lists, which draw into their own buffers: K3D_material_LDRBloom
             // (pass bit 0x100000: the bloom's batch buffer) and K3D_material_PostProcessMask (0x80000: the mask texture)
             auto postListItem = [&](const GpuMaterial* mat, int layer) {
@@ -346,6 +356,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
             for (const GpuMaterial* mat : ldrBloomLayers(mtaKey, assets)) ldrBloomItems.push_back(postListItem(mat, 0));
             for (int layer : postProcessMaskLayers(mtaKey, assets))
                 postProcessMaskItems.push_back(postListItem(gpuMaterial(mtaKey, layer, assets), layer));
+
             // The part's K3D_material_CastShadowOnly layers: the spot shadow maps only (the layer's pass mask is 2,
             // or 3 with flags 1: 0x4FB2E0; nothing in the colour passes), when the instance casts (0x400000, the
             // collector 0x4A9850), through the shadow pass's own shader (0x5A8A00), solid or masked by the texture
@@ -403,6 +414,7 @@ void Renderer::Impl::placeItem(DrawItem& d, const core::Mat4& objectMatrix) {
         }
         d.radius = radius;
         if (d.boxVolume) volumeWorldBox(m, mesh->render.volume, d.boundsMin, d.boundsMax);
+
         // the view distance follows the matrix's scale (0x4D1D70 on the object's update flag 0x10)
         if (auto first = d.instanceMeshKey ? assets->mesh(d.instanceMeshKey) : nullptr)
             d.viewDistance = k3d::cullDistance(&first->render.volume, m, d.farCullFactor);
@@ -451,6 +463,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
         }
         auto [it, fresh] = placedObjects.try_emplace(p.objectKey);
         PlacedObject& po = it->second;
+
         // 0x63F550 takes a level object's lights out of the visibility manager when
         // OBJ_ControlRenderSet clears its render bit. The event's SCR render commands
         // use this for the Safe House generator and other cinematic light changes.
@@ -485,6 +498,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                 }
                 lightRenderMask[index] = mask;
             }
+
         // Its lens flares: registered while the object's lens flare modifier's render instance is
         // (0x76D550 -> 0x63F550: the modifier renders and the object draws its visuals, so the
         // events' OBJ_ControlRenderSet takes them out with their lights), at its intensity (MDF_Setf 1)
@@ -501,6 +515,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                         break;
                     }
             }
+
         // A scene sun the same way: shown with its object's lights, at its modifier's multiplier
         // (sun.mm collects it every frame)
         for (SunCandidate& s : sceneSuns) {
@@ -527,6 +542,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                 po.hidden = {~0u};  // (the first placement sets every draw's: those not rendered from load are hidden)
             }
         }
+
         // 0x63F550 updates a child light's registered item after its hierarchy
         // matrix changes. The scene's light is static in this host renderer, so
         // move that item's omni position and sector with the child's placement.
@@ -546,6 +562,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
             }
         }
         if (po.items.empty()) continue;
+
         // Its matrix: every draw moved, and the spot shadow maps redrawn when one casts (the game
         // redraws them every frame; the engine when its casters change, shadows.mm)
         if (std::memcmp(po.transform.m, p.transform.m, sizeof(po.transform.m)) != 0) {
@@ -555,6 +572,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                 d->placedAt = ++placementSeq;
             }
         }
+
         // Its sectors (placed by its volume, as the scene placed it): its draws in an entry of
         // their own
         const bool sameSectors = po.sectors.count == p.sectors.count &&
@@ -569,6 +587,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
             sectorLists[po.sectorList] = p.sectors;
             for (DrawItem* d : po.items) d->sectors = po.sectorList;
         }
+
         // Its visuals' viewport bits
         if (po.viewports != p.viewports) {
             po.viewports = p.viewports;
@@ -576,6 +595,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                 for (const auto& [vii, bits] : po.viewports)
                     if (d->viiKey == vii) d->viewports = bits;
         }
+
         // Its visuals that don't render
         if (po.hidden != p.hiddenVisuals) {
             po.hidden = p.hiddenVisuals;
@@ -584,6 +604,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                 d->hidden = std::find(po.hidden.begin(), po.hidden.end(), d->viiKey) != po.hidden.end();
                 shown += !d->hidden;
             }
+
             // ZD_LOG_HIDDEN=<text>: the objects whose name has the text, as their hidden visuals change (a script or an
             // event shows them: tools/check_nursery_plaster.py)
             static const char* logHidden = std::getenv("ZD_LOG_HIDDEN");

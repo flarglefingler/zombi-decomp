@@ -26,6 +26,7 @@ public:
     // vt+0xC (0x10010BC0), event 4: the world's reinit empties the list (the instances' resets and inits,
     // which run after, put their records back: an AI_MineTrap's reset adds one at each reset)
     void zd_WorldReinitBegin() override { listeners().clear(); }
+
     // vt+0x30 (0x10010BD0), event 0x8000000: every record of the destroyed modifier taken out, each
     // replaced by the last one (which is then checked in its place)
     void zd_ModifierDestroyed(zd_MDF* modifier) override {
@@ -102,6 +103,7 @@ void zd_PafSend(zd_MDF* target, u32 type, core::Vec3 dir, f32 damage, f32 impuls
     paf.parts.push_back(part);
     paf.f50 = f50;
     sent().push_back(paf);
+
     // Every listener of that modifier, the list's count read again each time
     for (size_t i = 0; i < listeners().size(); i++) {
         const Listener r = listeners()[i];

@@ -51,6 +51,7 @@ void PlayableActor::breathe() {
         if (puppet_) soundListStop(breath_);
         return;
     }
+
     // vt+0x98 (0x1025C000 -> the puppet's 0x10274DE0): not restarted while the list holds that item
     // and it plays, so a breath starts again when the last one ended; a change of item stops the
     // other. Then instance parameter 5 is the stamina on the list's instances (0x10039E00).

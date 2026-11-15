@@ -32,6 +32,7 @@ struct ThreadCpu {
     std::string name;
     f64 seconds = 0;  // user + system
 };
+
 // Every live thread's CPU time (threads that have exited are only in the process total)
 std::vector<ThreadCpu> threadCpu();
 
@@ -46,6 +47,7 @@ struct AllocCounts {
 void startAllocCounting(bool sites);
 void resetAllocCounts();
 AllocCounts allocCounts();
+
 // The `count` call stacks the main thread allocated from most since the reset, as text lines
 // "<allocations> <bytes> <frame> < <frame> < ..." (symbolised as far as the executable's symbols go)
 std::vector<std::string> allocSites(size_t count);

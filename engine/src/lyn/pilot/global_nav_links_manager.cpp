@@ -16,6 +16,7 @@ bool GlobalNavLinksManager::add(std::unique_ptr<NavLink> link) {
     NavLink* l = link.get();
     links_[l->id] = std::move(link);
     clients_[l->layer & 7][l->clientId].push_back(l);  // 0x41DD50
+
     // 0x41D610: the triangles' lists (keyed by the triangle's low half)
     MeshLinks& m0 = meshes_[u16(l->side[0].tri >> 16)];
     m0.all[u16(l->side[0].tri)].push_back(l);

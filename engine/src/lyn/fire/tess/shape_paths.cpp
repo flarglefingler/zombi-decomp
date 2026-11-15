@@ -296,6 +296,7 @@ ShapePaths buildShapePaths(const fire::Shape& shape) {
     for (const Edge& e : shape.edges) {
         const i32 now[3] = {e.fill0 ? fillId[e.fill0] : 0, e.fill1 ? fillId[e.fill1] : 0, e.line ? lineId[e.line] : 0};
         const Point start{i32(e.x0), i32(e.y0)};
+
         // a style record: the styles changed, or the pen was moved
         if (now[0] != previous[0] || now[1] != previous[1] || now[2] != previous[2] || !(start == pen)) {
             pen = start;

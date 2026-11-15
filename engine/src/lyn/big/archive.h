@@ -38,6 +38,7 @@ public:
 
     // Throws core::LoadError (a file the chunk table doesn't map: none in the shipped data).
     std::vector<u8> read(const Entry& entry) const;
+
     // Part of a file: `size` bytes from `offset` (clamped to the file). Used to stream sounds
     // from the SndStream archives without unpacking the whole file.
     std::vector<u8> read(const Entry& entry, u64 offset, u64 size) const;
@@ -51,6 +52,7 @@ private:
     };
 
     std::shared_ptr<const std::vector<u8>> chunkData(const Chunk& chunk) const;
+
     // How a chunk is read and decoded (the LZO block, big/lzo.h); the shared cache runs it
     std::function<std::shared_ptr<const std::vector<u8>>()> chunkDecoder(const Chunk& chunk) const;
 
@@ -71,11 +73,13 @@ public:
     };
 
     std::optional<Location> find(u32 key) const;
+
     // nullopt if the key isn't in any archive. A copy that can't be read (a chunk table that
     // doesn't map it: none in the shipped data since the chained blocks are followed) is read
     // from another archive's copy.
     std::optional<std::vector<u8>> read(u32 key) const;
     std::string nameOf(u32 key) const;                    // "" if unknown
+
     // The key of the file with this exact name (case-insensitive, extension included), 0 if none.
     // The first archive's copy wins, like find().
     u32 keyByName(std::string_view name) const;

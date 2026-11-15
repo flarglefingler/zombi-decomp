@@ -26,8 +26,10 @@ public:
     f32 goForward(f32 dt, u32 flags) override;            // 0x77CE10
     f32 goForwardRatio(f32 dRatio, u32 flags) override;   // 0x77D0B0
     u16 generateEdgeTree() override;                      // 0x77C8F0
+
     // 0x77C6F0 with the weight visitor (0x77D530): its tree's root gets its share
     void weightsVisit() override;
+
     // 0x77C6F0 with the action visitor: its tree's nodes
     void actionVisit(u16 action) override;
 

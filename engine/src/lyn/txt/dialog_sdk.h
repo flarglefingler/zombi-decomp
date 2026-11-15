@@ -29,6 +29,7 @@ public:
         audioLanguage_ = languageMap(audio, true);
         textLanguage_ = languageMap(text, false);
     }
+
     // 0x6A1A60 (LyN's language table): 0, 2, 3, 4, 5 and 0x1A stay; 6, 7 and 0xB stay for the texts and
     // become 0 for the voices (`audio`); every other value, a negative one too, becomes 0
     static i32 languageMap(i32 language, bool audio);
@@ -46,9 +47,11 @@ private:
     i32 audioLanguage_ = 0, textLanguage_ = 0;
 
     const TextFile* file(u32 key);
+
     // 0x6E2680 then 0x6E2950: the entry of a TXT modifier's file of that rank with that rank field,
     // or its variant `sub` when it has that many (vt+0x2C; vt+0x30 passes −1, past any count)
     const TextFile::Entry* entry(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub);
+
     // 0x6E2950 on a cursor: its entry, null without one
     static const TextFile::Entry* resolve(TeXTs::zd_TextCursor& cursor);
     const Line* line(u32 key);
@@ -56,6 +59,7 @@ private:
     const big::Library& library_;
     std::unordered_map<u32, std::unique_ptr<TextFile>> files_;  // null: failed
     std::unordered_map<u32, std::unique_ptr<Line>> lines_;
+
     // The voices handed out (zd_LineVoiceGet): the sound slib::ai plays stands for its resource as a
     // bank's item does (snd/slib/smp.h: its key and SLib type), [I] where the exe hands the loaded .set
     std::unordered_map<u32, snd::Bank::Item> voices_;

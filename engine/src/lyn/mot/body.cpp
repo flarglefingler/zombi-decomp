@@ -32,6 +32,7 @@ bool Body::containsPoint(u32 entry, Vec3 p) const {
 
 Transform ShapeEntry::transformIn(const Transform& b) const {
     if (!local) return b;
+
     // 0x8E6D60 with 0x8E8540: the rows of the local rotation through the body's, the local origin
     // through the body's transform
     Transform w;
@@ -58,6 +59,7 @@ u32 Body::addShape(std::unique_ptr<Shape> shape, const Transform& t) {
     while (index < entries_.size() && entries_[index].shape) index++;
     if (index == entries_.size()) entries_.emplace_back();
     ShapeEntry& e = entries_[index];
+
     // A local transform only when it differs from the identity by more than 1e−6 in a term
     auto off = [](f32 v, f32 want) { return 1e-6f < std::fabs(v - want); };
     if (off(t.x.x, 1) || off(t.x.y, 0) || off(t.x.z, 0) || off(t.y.x, 0) || off(t.y.y, 1) || off(t.y.z, 0) ||
@@ -67,6 +69,7 @@ u32 Body::addShape(std::unique_ptr<Shape> shape, const Transform& t) {
         e.local.reset();
     e.queryFlags = e.group = e.rules = ~0ull;
     e.localGroup = e.localRules = ~0u;
+
     // A volumetric shape's mass at density 1000 (vt+0x30 × 1000)
     e.mass = shape && shape->volumetric() ? shape->volume() * 1000.0f : 0.0f;
     e.flags = u8((e.flags & ~ShapeEntry::Flag10) | 0xF);
@@ -147,6 +150,7 @@ void Body::setShapeTransform(u32 entry, const Transform& t, bool update) {
         e.local.reset();
     else
         e.local = std::make_unique<Transform>(t);
+
     // [I] +0x70, set to !update, isn't read by anything mirrored
     if (update) changed();
 }

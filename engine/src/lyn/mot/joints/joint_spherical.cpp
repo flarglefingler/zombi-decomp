@@ -34,6 +34,7 @@ Matrix3 Spherical::clampedTarget() const {
     const M34 rows = rowsOf(t);
     const V4 u = mulRows(rows, d.axisA);
     const V4 v = mulRows(rows, d.secondaryA);
+
     // The swing: the angle of A's axis (through the target) from B's
     const V4 c = cross4(u, d.axisB);
     const V4 len = sqrt4(dot4(c, c));
@@ -51,6 +52,7 @@ Matrix3 Spherical::clampedTarget() const {
         if (swing.x > radius) t = product(t, axisAngle(n.xyz(), radius - swing.x));
     }
     if (!d.useTwistLimit) return t;
+
     // The twist: B's secondary axis against A's, the swing undone
     const V4 turned = mulRows(rowsOf(axisAngle(n.xyz(), swing.x)), v);
     const f32 twist = angleAbout(d.axisB, d.secondaryB, turned).x;
@@ -74,6 +76,7 @@ void Spherical::setupRows(JointRowContext& c) {
     const V4 secA = mulRows(ra, d.secondaryA);
     const V4 secB = mulRows(rb, d.secondaryB);
     addAnchorBlock(c, j, d.anchorA, d.anchorB);
+
     // The swing's axis A × B (B × X, then B × Y, when the axes are within 1e−4 of parallel)
     V4 axis = cross4(axisA, axisB);
     if (tiny(axis)) {
@@ -110,6 +113,7 @@ void Spherical::setupRows(JointRowContext& c) {
     const M34 rel = mulBA(inverse3(rb), ra);
     const Matrix3 relative{{rel.r0.xyz(), rel.r1.xyz(), rel.r2.xyz()}};
     addOrientationMotor(c, j, V4::splat(d.maxVelocity), V4::splat(d.maxForce), target, relative, ra);
+
     // 0x8782E0(2) on body A in an island: the listeners' event 2, a wake (0x890C60)
     if (bodyA->island)
         if (World* w = bodyA->world()) w->wakeBody(*bodyA);

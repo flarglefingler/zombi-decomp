@@ -18,6 +18,7 @@ std::shared_ptr<const Kit> Kit::load(const big::Library& library, u32 ackKey) {
     };
     const res::Resource ack = read(ackKey);
     ack.expectTag("ACK");
+
     // version >= 4: u32 numActions; the actions are the first numActions entries of the reference
     // table, each loaded (0x807460) into the slot its role names. (Version 0 kits, a table of 0x200
     // entries in the data, don't occur.)

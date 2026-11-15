@@ -54,6 +54,7 @@ i64 MATANIM_GetInt(i64 inst, i64 level, i64 param) {
 
 void MATANIM_SetFloat(i64 inst, i64 level, i64 param, f32 value) {
     if (!inst) return;
+
     // command 4: {instance, level, parameter, value} (0x4EAF10)
     MatAnimInstance* i = instanceOf(inst);
     if (zd_MatAnimCommands* commands = i->commands()) {
@@ -76,6 +77,7 @@ void MATANIM_SetFloat4(i64 inst, i64 level, i64 param, f32 x, f32 y, f32 z, f32 
 
 void MATANIM_SetInt(i64 inst, i32 level, i64 param, i32 value) {
     if (!inst) return;
+
     // command 7: {instance, level, parameter, value} (0x4EAF40)
     MatAnimInstance* i = instanceOf(inst);
     if (zd_MatAnimCommands* commands = i->commands()) {
@@ -99,6 +101,7 @@ i64 MATANIM_CustomBitsGetInst(zd_MDF* m, i64 inst, i64 level) {
 
 i64 MATANIM_TestType(i64 inst, i64 level, const char* typeName) {
     if (!inst || !typeName || level < 0 || level >= instanceOf(inst)->count()) return 0;
+
     // 0x7D70B0 -> 0x7D71D0: the level's material (vt+0x5C), its class's full name (vt+0x10:
     // "K3D_material_" and the class, 0x4F4BA0's for Refraction) compared exactly (strcmp). The
     // shipped .mta stores the short class name, so the prefix is matched here and the rest compared.
@@ -130,6 +133,7 @@ void zd_MatAnimScrRegister(scr::Registry& r) {
         obj::Modifier* selected = env->modifier(handle);
         if (handle && !selected) return scr::NativeResult::stop("SCR material animation modifier is unresolved");
         const i64 value = MATANIM_CreateInstanceAnim(selected ? selected->handle() : nullptr, sub);
+
         // the instance's pointer: a handle here, checked through a weak reference (T108)
         e.pushWord(value ? env->animHandle(reinterpret_cast<MatAnimInstance*>(value)) : 0);
         return scr::NativeResult{};

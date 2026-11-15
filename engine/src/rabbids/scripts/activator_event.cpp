@@ -25,6 +25,7 @@ ActivatorEvent::ActivatorEvent(const reflx::View& values)
       stopExec_(triggersRead(values, "m_Stop_TriggerExec")) {
     startFade_ = FadeParams::read(values.structField("m_Start_Fade"));
     stopFade_ = FadeParams::read(values.structField("m_Stop_Fade"));
+
     // 0x1014EA50 registers the fields at their original offsets.
     kind_ = values.i32Field("m_Kind").value_or(0);
     priority_ = values.i32Field("m_Priority").value_or(0);
@@ -102,6 +103,7 @@ void ActivatorEvent::zd_Reset() {
     if (reinitAtEnd_) save_ = false;
     if (kind_ == 0) {
         priority_ = 0;
+
         // 0x1014E960 zeros two whole words at +0x28 and +0x2C.
         lockInputs_ = lockPlayers_ = hidePlayers_ = lockNPCs_ = false;
         hideNPCs_ = hideHUD_ = hideCrosshair_ = displayCinematicInterface_ = false;

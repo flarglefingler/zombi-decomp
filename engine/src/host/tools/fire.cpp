@@ -572,6 +572,7 @@ int runMovie(const big::Library& lib, std::shared_ptr<const fire::Movie> movie, 
         } else if (a == "--event") {
             const std::string name = value();
             std::vector<std::string> args;
+
             // '' stands for an empty argument (for scripts that can't pass one)
             while (i + 1 < argc && std::string(argv[i + 1]).rfind("--", 0) != 0) {
                 const std::string arg = argv[++i];
@@ -604,6 +605,7 @@ int runMovie(const big::Library& lib, std::shared_ptr<const fire::Movie> movie, 
                     continue;
                 }
             }
+
             // the matrix down to `from`
             std::vector<const fire::DisplayObject*> chain;
             for (const fire::DisplayObject* d = from->parent(); d; d = d->parent()) chain.push_back(d);
@@ -686,31 +688,38 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "usage: zd_fire <Data dir> [--check] [--movie name|key ...] [--run name|key steps...]\n");
         return 2;
     }
+
     // FIRe's tessellator against the exe's: no data needed (docs/formats/fire.md 8.7)
     for (int i = 1; i + 1 < argc && i < 3; i++)
         if (std::string(argv[i]) == "--tess-check") return tools::fireTessCheck(argv[i + 1]);
+
     // FIRe's number arithmetic and conversions against the exe's: no data needed (docs/formats/fire.md 8.11)
     for (int i = 1; i + 1 < argc && i < 3; i++)
         if (std::string(argv[i]) == "--number-check") return tools::fireNumberCheck(argv[i + 1]);
+
     // FIRe's 16.16 matrices against the exe's: no data needed (docs/formats/fire.md 8.13)
     for (int i = 1; i + 1 < argc && i < 3; i++)
         if (std::string(argv[i]) == "--matrix-check") return tools::fireMatrixCheck(argv[i + 1]);
+
     // FIRe's gradient ramp against the exe's, and one ramp printed (docs/formats/fire.md 8.9)
     for (int i = 1; i + 1 < argc && i < 3; i++) {
         if (std::string(argv[i]) == "--ramp-check") return tools::fireRampCheck(argv[i + 1]);
         if (std::string(argv[i]) == "--ramp") return tools::fireRampPrint(argc - i - 1, argv + i + 1);
     }
+
     // the tessellator's branches reached, printed when the run ends
     for (int i = 1; i < argc; i++)
         if (std::string(argv[i]) == "--tess-coverage")
             std::atexit(
                 [] { std::printf("tessellator branches reached:\n%s", fire::tess::coverage().describe().c_str()); });
+
     // the actions and natives the run's scripts reached, printed when it ends (docs/formats/fire.md 8.10)
     for (int i = 1; i < argc; i++)
         if (std::string(argv[i]) == "--as-coverage") {
             fire::as::coverage().enabled = true;
             std::atexit([] { std::printf("%s", fire::as::describeCoverage().c_str()); });
         }
+
     // the masks the draws met, by what they put in the stencil
     for (int i = 1; i < argc; i++)
         if (std::string(argv[i]) == "--mask-coverage")
@@ -840,6 +849,7 @@ int main(int argc, char** argv) {
             std::shared_ptr<const fire::Movie> movie = loadMovie(lib, key);
             fire::Player player(movie, lib);
             player.root().gotoFrame(frame - 1);
+
             // 60 engine frames a second
             for (f32 t = 0; t + 1e-6f < advance; t += 1.0f / 60.0f) player.advance(1.0f / 60.0f);
             if (!setArg.empty()) fire::applyElementSettings(player.root(), setArg);

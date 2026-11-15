@@ -87,6 +87,7 @@ Matrix Matrix::concat(const Matrix& p1, const Matrix& p2) {
     r.c = sum(fixedMultiply(p1.c, p2.a), fixedMultiply(p1.d, p2.c), 0);
     r.tx = sum(fixedMultiply(p1.tx, p2.a), fixedMultiply(p1.ty, p2.c), p2.tx);
     r.ty = sum(fixedMultiply(p1.ty, p2.d), fixedMultiply(p1.tx, p2.b), p2.ty);
+
     // 0xB02EA0's short path (b and c of both zero) leaves the cross terms out: they are zero products
     return r;
 }
@@ -118,6 +119,7 @@ Matrix Matrix::inverse() const {
         r.ty = ty == 0 ? 0 : i32(0u - u32(fixedMultiply(kOne, fixedDivide(ty, d))));
         return r;
     }
+
     // the elements' magnitude brings the working scale: the leading zeros of their OR, in sixes then ones
     u32 bits = u32(absolute(d)) | u32(absolute(a)) | u32(absolute(c)) | u32(absolute(b));
     if (bits != 0) {

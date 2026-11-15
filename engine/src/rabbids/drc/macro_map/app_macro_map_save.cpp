@@ -38,6 +38,7 @@ void APPMacroMap::stateRestore(const MacromapState& in) {
         for (size_t i = 0; i < size_t(kLevels); i++) levels_[i].shelter = flag(in.visibleShelter, i);
     if (!in.visibleSewer.empty())
         for (size_t i = 0; i < size_t(kLevels); i++) levels_[i].sewer = flag(in.visibleSewer, i);
+
     // The links and the names: as many as the array has, ten at most
     for (size_t i = 0; i < in.visibleLinks.size() && i < size_t(kLinks); i++) links_[i].open = in.visibleLinks[i] != 0;
     for (size_t i = 0; i < in.visibleNames.size() && i < size_t(kRegions); i++)
@@ -53,6 +54,7 @@ void APPMacroMap::stateRestore(const MacromapState& in) {
         currentPlace_ = kLevels;
         for (Level& l : levels_) l.current = false;
     }
+
     // A place set before (0x102153B0's pending +0x1A4, +0x1A8): current and visited again, its
     // region (0x10215430); a link opened before (+0x1AC, +0x1B0): open again
     if (placePending_ && placeNotice_ < kLevels) {

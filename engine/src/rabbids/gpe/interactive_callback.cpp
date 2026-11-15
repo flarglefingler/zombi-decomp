@@ -94,8 +94,10 @@ void InteractiveCallback::update(f32 dt) {
     }
     const core::Vec3 g{globalPosition_.x + local.x, globalPosition_.y + local.y, globalPosition_.z + local.z};
     position_ = {basePosition_.x + g.x, basePosition_.y + g.y, basePosition_.z + g.z};
+
     // The base direction turned by m_Direction about Z (FUN_10301500, DAT_1035C0E8)
     direction_ = rotateCW(baseDirection_, directionDeg_ * 0.017453292f, core::Vec3{0, 0, 1});
+
     // A timed text's end: for the user it was shown to, the HUD's message hidden when its slots
     // are empty (0x1012F9B0, then 0x1012E530(0, "", 10)), the text it replaced back, the prompt
     // shown again with it when it was showing. [I] Player 0's actor's vt+0x12C and 0x100E6330
@@ -219,6 +221,7 @@ void InteractiveCallback::promptShow(bool show) {
     const i32 type = user()->controller ? user()->controller->inputType() : 0;
     const i32 icon = zd_Hud::icon(type, primaryAction(), pressMode());
     if (icon == -1) return;
+
     // ZD_LOOT_TRACE: the prompts of the loot containers and bodies
     const bool lootPrompt = loot_trace::on() && object && instanceOf<AI_InteractiveObjectCallback>(object);
     if (!show) {

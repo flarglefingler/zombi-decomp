@@ -79,6 +79,7 @@ i32 zd_BehaviourScream::update(f32, bool abort) {
             scream();
         }
     }
+
     // Facing and looking at the target (0x10259FC0.., 0x1025A4E0 twice, 0x1025B880)
     zd_EntityCommand c;
     c.sight.entity(target);
@@ -102,6 +103,7 @@ void zd_BehaviourScream::scream() {
     auto* zombie = dynamic_cast<BunnyActor*>(owner_);
     if (!zombie) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // His listed spawners (0x100AD8C0); one of them gone: nothing at all
     std::vector<zd_OBJ*> list;
     if (!zombie->screamerSpawners(list)) return;
@@ -120,6 +122,7 @@ void zd_BehaviourScream::scream() {
     } else {
         n = u32(list.size());
     }
+
     // The first n copied at their spawner's position (OBJ_DuplicatePosSet) and applied (vt+0x6C),
     // marked a screamer's (+0x16C), kept (0x100AD830), while his copies are fewer than his maximum
     for (u32 i = 0; i < n; i++) {
@@ -132,6 +135,7 @@ void zd_BehaviourScream::scream() {
         if (AI_Spawner_Template* s = instanceOf<AI_Spawner_Template>(copy)) s->screamerSpawnSet();  // 0x100931F0
         zombie->screamerCopyAdd(copy);
     }
+
     // The sleepers within m_Screamer_AwakeSleepersRadius (the enemy manager's 0x10291D10, 2D) whose
     // first puppet lies (category 6) wake (0x100963E0)
     if (EnemyManager* m = EnemyManager::instance())
@@ -140,6 +144,7 @@ void zd_BehaviourScream::scream() {
             if (!first || !first->category(6)) continue;
             if (auto* b = dynamic_cast<BunnyActor*>(a)) b->sleeperWake();
         }
+
     // The first player (0x102DB610): a paf 0x200000, no damage, from the screamer, along the screamer to the
     // player, at his position, on his first puppet's object (OBJ_MdfByRankGet(0), 0x10010780)
     PlayableActor* pa = nullptr;

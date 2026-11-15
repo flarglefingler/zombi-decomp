@@ -14,6 +14,7 @@ u32 collideSphereCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const f32 rs = sphere.radius, rc = capsule.radius;
     const f32 h = capsule.halfLength;
     const f32 low = -h, span = h + h;
+
     // The segment: p0 = (0, −h, 0) and d = (0, 2h, 0) through the frame, each as the exe adds the
     // zero products of the other two rows
     const V4 p0 = ((fc.r2 * zero + fc.r0 * zero) + fc.t) + V4::splat(low) * fc.r1;

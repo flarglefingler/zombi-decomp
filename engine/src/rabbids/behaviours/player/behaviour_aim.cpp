@@ -56,12 +56,14 @@ i32 zd_BehaviourAim::update(f32 dt, bool abort) {
     // 0x100FA8F0
     PlayableActor* pa = actor_;
     if (!pa || !pa->aiming()) return kDone;
+
     // Aborted: unless the weapon in hand's shot runs (vt+0x1F4 = 0x10255F20: its vt+0x138)
     if (abort) {
         Weapon_Entity* w = pa->weaponInHand();
         if (!(w && w->shotRunning())) return kAborted;
     }
     HumanPuppet* p = pa->puppet();
+
     // While the aim's zoom curve (the running zoom's slot, +0xBB4) hasn't reached its last x, none
     // of this: the gait 2 (0x100E0780(2)) when the puppet's isn't; the first-person puppet's
     // category 5; the weapon in use (+0xDE0) armed for the re-fire (+0x4B8, +0x4B9) with a round:
@@ -77,6 +79,7 @@ i32 zd_BehaviourAim::update(f32 dt, bool abort) {
             pa->startDirect(h, std::make_unique<zd_BehaviourRefire>());
         }
     }
+
     // 0x100FA8F0: after the aim zoom has completed, the held action 5 opens application 7
     // for a weapon with m_DRC_HaveAimApplication. Behaviour 0x22 (reload) blocks the switch.
     if (Weapon_Entity* w = pa->weaponInHand(); w && w->drcHaveAimApplication()) {
@@ -89,11 +92,13 @@ i32 zd_BehaviourAim::update(f32 dt, bool abort) {
             hud_ = false;
         }
     }
+
     // Mode 0: the take-out's action blended into 51 over a third of a second (vt+0x13C on 51)
     if (mode_ == 0 && p) {
         f32 b = dt * 3.0f + blend_;
         if (1.0f - b < 0.0f) b = 1.0f;
         blend_ = b;
+
         // 0x100FA8F0: the active puppet's action 51 blends its take-out
         // and aim branches through tree variables 0 and 1 (vt+0x13C, 0x10273630).
         if (Puppet* active = p->puppetOfKind(0)) {
@@ -113,6 +118,7 @@ i32 zd_BehaviourAim::stop(i32 reason) {
     if (pa) {
         if (Weapon_Entity* w = pa->weaponInHand()) {
             w->aimingSet(false);
+
             // 0x100F8C10: close application 7 and restore the two opening angles on aim exit.
             if (w->drcHaveAimApplication()) {
                 if (DRCManager* drc = DRCManager::instance(); drc && drc->current() == DRCManager::kSniper) {

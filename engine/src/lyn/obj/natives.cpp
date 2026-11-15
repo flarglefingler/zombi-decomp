@@ -388,6 +388,7 @@ void OBJ_BankingSet(zd_OBJ* object, const core::Vec3* banking, const core::Vec3*
     auto cross = [](core::Vec3 a, core::Vec3 b) {  // 0x498B10: a × b
         return core::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
     };
+
     // 0xB63390: Y the sight, Z the banking, both normalised; X = Y × Z (Y.x + 1 first when that's
     // within 1e-7 of zero, 0x498CB0), normalised (0x498C00); then Y = Z × X
     core::Vec3 y = unit(*sight);
@@ -476,6 +477,7 @@ void OBJ_PosSetCut(zd_OBJ* object, const core::Vec3* position) {
     o.zd_PosSet(position);
     if (auto* d = static_cast<dyn::Modifier*>(o.modifier(dyn::kComponent, 0))) {
         d->dyn.cut();
+
         // The flag is OFF by default until a retail timing of a straight walk settles it (OT-1195):
         // with it the player's 3.0 m/s keyboard walk covers 3.31 m/s (about 10% faster than the
         // retail feel the user has verified in play); ZD_CUT_SKIP_REST=1 sets it as the trace says
@@ -544,6 +546,7 @@ void zd_ScrRegister(scr::Registry& r) {
         OBJ_RotateGlobal(target, 0.0f, 0.0f, angle);
         return NativeResult{};
     });
+
     // OBJ_RotateLocalX / Z (0x6D1790 / 0x6D1930 -> 0x6D1820 / 0x6D19C0 -> 0x6D1A00)
     for (const u32 word : {0x1BC2FFFFu, 0x1BC4FFFFu}) {
         r.add(word, [word](Evaluator& e) {
@@ -559,6 +562,7 @@ void zd_ScrRegister(scr::Registry& r) {
             return NativeResult{};
         });
     }
+
     // OBJ_RotateLocal (0x6D1670, x y z) and OBJ_RotateLocalY (0x6D1860 -> 0x6D18F0) -> 0x6D1A00;
     // the event cue's scale (DAT_00DAD3BC) is the native's
     for (const u32 word : {0x1BBCFFFFu, 0x1BC3FFFFu}) {
@@ -574,6 +578,7 @@ void zd_ScrRegister(scr::Registry& r) {
             return NativeResult{};
         });
     }
+
     // OBJ_Rejoin / OBJ_RejoinAndOrient (0x6D0B20 / 0x6D0BA0): 0x6D0C70 passes only the target's
     // translation to zd_OBJ_SetPosition, 0x6D0C20 its transform to 0x62F880
     for (const u32 word : {0x1BC0FFFFu, 0x1BC1FFFFu}) {
@@ -600,12 +605,14 @@ void zd_ScrRegister(scr::Registry& r) {
         GameObject* a = selectedObject(e, *env);
         GameObject* b = env->object(target);
         if (!a || !b) return NativeResult::stop("SCR object distance target is unresolved");
+
         // the two translations subtracted, then 0x478EA0's squared length and its square root
         const core::Vec3 pa = a->zd_PosGet(), pb = b->zd_PosGet();
         const f32 x = pa.x - pb.x, y = pa.y - pb.y, z = pa.z - pb.z;
         e.pushFloat(std::sqrt((x * x + y * y) + z * z));
         return NativeResult{};
     });
+
     // OBJ_Duplicate (0x6CE090 -> 0x6CE3F0) at the model's transform, OBJ_DuplicatePosSet
     // (0x6CE260 -> 0x6CE340) at a position: the copy's SCR word, a live-serial token (T108)
     for (const u32 word : {0x19C8FFFFu, 0x1C23FFFFu}) {
@@ -633,12 +640,14 @@ void zd_ScrRegister(scr::Registry& r) {
         scr::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR object destroy has no world host");
         const u32 selected = e.takeObject();
+
         // 0x6CDCF0 does nothing for a null object.
         if (selected) {
             GameObject* target = env->object(selected);
             if (!target) return NativeResult::stop("SCR destroyed object is unresolved");
             OBJ_DestroyRequest(target);
         }
+
         // 0x6CDDC0 returns status 3 when it destroyed the frame's own object (+0x2400C): every
         // procedure returns it (0x6F46C0) and the tick ends.
         return selected == e.baseObject() ? NativeResult{NativeResult::Aborted, {}} : NativeResult{};
@@ -648,11 +657,13 @@ void zd_ScrRegister(scr::Registry& r) {
         if (!env) return NativeResult::stop("SCR object resurrect has no world host");
         GameObject* target = selectedObject(e, *env);
         if (!target) return NativeResult::stop("SCR resurrect object is unresolved");
+
         // control +0x14 bits 0x8 and 0x20 set, each refresh only when its bit was off
         if (!(target->control & GameObject::kControlApply)) target->zd_ControlApplySet(true);
         if (!(target->control & GameObject::kControlRender)) target->zd_ControlRenderSet(true);
         return NativeResult{};
     });
+
     // OBJ_PosGet (0x6D04B0 -> 0x6D0510), OBJ_PosInitGet (0x6D0560), OBJ_HorizonGet (0x6CEAF0: the
     // matrix's X), OBJ_SightGet (0x6D3070), OBJ_BankingGet (0x6CD010)
     for (const u32 word : {0x189CFFFFu, 0x189DFFFFu, 0x18A2FFFFu, 0x18A3FFFFu, 0x18A4FFFFu}) {
@@ -682,6 +693,7 @@ void zd_ScrRegister(scr::Registry& r) {
             return NativeResult{};
         });
     }
+
     // OBJ_PosSet (0x6D05F0 -> 0x6D0A50 -> 0x710F40) and OBJ_PosSetCut (0x6D06A0 -> 0x6D0730)
     for (const u32 word : {0x18A0FFFFu, 0x18A1FFFFu}) {
         r.add(word, [word](Evaluator& e) {
@@ -697,6 +709,7 @@ void zd_ScrRegister(scr::Registry& r) {
             return NativeResult{};
         });
     }
+
     // OBJ_HorizonSet (0x6CEBD0 -> 0x6CEC90 -> 0xB62F00) and OBJ_BankingSet (0x6CD150 -> 0x6CD210)
     for (const u32 word : {0x18A8FFFFu, 0x18AAFFFFu}) {
         r.add(word, [word](Evaluator& e) {
@@ -728,11 +741,13 @@ void zd_ScrRegister(scr::Registry& r) {
         const i32 index = i32(e.popWord());
         const u32 type = e.popWord();
         GameObject* target = selectedObject(e, *env);
+
         // null when the object or the modifier is absent
         zd_MDF* found = target ? OBJ_MDFGet(target, type, index) : nullptr;
         e.pushWord(env->handle(Modifier::from(found)));
         return NativeResult{};
     });
+
     // OBJ_ControlGet (0x6CD4B0: control +0x14) and OBJ_CustomBitsGet (0x6CD9A0 -> 0x6CDA30)
     for (const u32 word : {0x1901FFFFu, 0x1B59FFFFu}) {
         r.add(word, [word](Evaluator& e) {
@@ -744,6 +759,7 @@ void zd_ScrRegister(scr::Registry& r) {
             return NativeResult{};
         });
     }
+
     // OBJ_ControlApplySet (0x6CD3D0) and OBJ_ControlRenderSet (0x6CD620)
     for (const u32 word : {0x1902FFFFu, 0x1903FFFFu}) {
         r.add(word, [word](Evaluator& e) {
@@ -777,6 +793,7 @@ void zd_ScrRegister(scr::Registry& r) {
         e.pushWord((u32(OBJ_CustomBitsGet(target)) & mask) != 0);
         return NativeResult{};
     });
+
     // MDF_ControlApplySet / MDF_ControlRenderSet (0x7527D0 / 0x752AE0): a null modifier is the
     // natives' no-op
     for (const u32 word : {0x3A9AFFFFu, 0x3A9BFFFFu}) {
@@ -830,6 +847,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const core::Vec3 value = vec3(e.popVector());
         const i32 index = i32(e.popWord());
         const i32 param = i32(e.popWord());
+
         // 0x7545E0 calls its selected modifier's vt+0x84 without a check
         Modifier* selected = env->modifier(e.takeModifier());
         if (!selected || !selected->zd_Setv(u64(u32(param)) | (u64(u32(index)) << 16), value))

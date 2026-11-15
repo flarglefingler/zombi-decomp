@@ -59,6 +59,7 @@ bool mprOverlap(const CollisionPair& pair) {
     const Frame fa = masked(pair.frameA), fb = masked(pair.frameB);
     const Shape& sa = *pair.shapeA;
     const Shape& sb = *pair.shapeB;
+
     // The difference B − A's point farthest along n: B's support along n (its direction in B's frame,
     // the rows' sums) minus A's along −n, both into the world
     auto support = [&](V4 n) {
@@ -66,6 +67,7 @@ bool mprOverlap(const CollisionPair& pair) {
         const V4 pb = fb.apply(sb.support(rowDots(fb.rotation(), n)));
         return pb - pa;
     };
+
     // The portal's start: the centres' difference (vt+0x34 into the world)
     const V4 ca = fa.apply(V4::from(sa.centerOfMass()).masked());
     const V4 cb = fb.apply(V4::from(sb.centerOfMass()).masked());
@@ -84,6 +86,7 @@ bool mprOverlap(const CollisionPair& pair) {
         std::swap(v1, v2);  // 0x87BE80
         n = -n;
     }
+
     // The portal: a third point whose triangle with v1 and v2 the ray from v0 through the origin
     // crosses
     V4 v3;
@@ -104,6 +107,7 @@ bool mprOverlap(const CollisionPair& pair) {
         }
         break;
     }
+
     // Its refinement: the origin inside the portal is an overlap; a support point not beyond it,
     // or the portal not moving, a miss
     for (u32 step = 0;; step++) {

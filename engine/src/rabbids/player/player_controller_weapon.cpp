@@ -50,6 +50,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
     if (!in) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     Weapon_Entity* w = a.weaponInUse();           // +0xDE0
+
     // --- The GamePad aim application's keys (0x100F1AAB..0x100F1F0F) ---
     // With the DRC manager (the AI manager's +0x5C), the weapon in use's m_DRC_HaveAimApplication
     // (+0x286) and the sniper the current application (0x102ABD10(7)): its actions in the
@@ -67,6 +68,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
         drcPress = in->menuHeld(0x10D) && in->menuChanged(0x10D);
     }
     Weapon_Entity* h2h = w ? w->handToHand() : nullptr;  // vt+0x120
+
     // The player's selection's first template answers to action 22 (its button 3: vt+0x98 / +0x9C)
     bool interaction = false;
     if (const AIManager* am = AIManager::instance(); am && am->interactiveObjects()) {
@@ -87,6 +89,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
         attacking = drcFire || in->held(action::Fire);
         if (attacking) attackTime_ = attackTime_ + dt;  // +0x58
         bool pressed = false;
+
         // A continuous attack fires while held; the others on the attack's change (its press:
         // action 6's, or 0x10B's with the scope's shot)
         const bool continuous = w && w->attack(0).shootIsContinue && !w->clipEmpty();
@@ -106,6 +109,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
             attackTime_ = 0.0f;
         }
         fire = 0.0f <= attackPress_ && ai.TIME_Elapsed(attackPress_, kBuffer) == 0;
+
         // With an interaction on action 22 and a hand-to-hand weapon: a quick press only
         // (m_Shoot_MaxInputTimeWhenInteraction)
         if (interaction && h2h) {
@@ -152,6 +156,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
                 fire = true;
             }
         }
+
         // (The game flags' bit 6, RTS, with a one-by-one reload's wait: [I] the flags are 0)
         if (chain || fire) {
             const bool shooting = a.isRunning(0x20);
@@ -170,6 +175,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
                     }
                     w->pressHits(0, hits);
                 }
+
                 // 0x100E5C30(0): the weapon in hand's action for the attack (vt+0x118), 40 for −1,
                 // 41 with an empty clip
                 i32 action = -1;
@@ -281,6 +287,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
             Weapon_Entity* boots = a.frontKick();  // +0xE18
             if (boots) {
                 boots->armedBy(&a);  // vt+0x14C
+
                 // Its aim matrix the view's (PA vt+0x200, 0x100E4EC0); its object joins the actor's
                 core::Mat4 view = core::Mat4::identity();
                 if (a.camera()) a.camera()->object->zd_MatrixGetM44(&view);
@@ -307,6 +314,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
         // aim in mode 1 (93 / 94 ReloadToAim)
         const Weapon_Entity* held = a.weaponInHand();
         const bool b = a.isRunning(0x22) && in->changed(action::Aim) && held && held->reloadOneByOne();
+
         // and only once the camera's blend is over (its +0x38, 0x100F3307; no camera: [I] none to wait for)
         const CAM_PlayableActorCamera* camera = a.camera();
         if (a.canDo(0x32, b) && !a.isRunning(0x32) && (!camera || camera->blend() == 0.0f)) {
@@ -363,6 +371,7 @@ void zd_PlayerController::cycleControl(bool drcPress) {
     if (!in) return;
     PlayableActor::SpoolableAction& next = a.spoolableAction(1);      // +0xB84 / +0xB88
     PlayableActor::SpoolableAction& previous = a.spoolableAction(2);  // +0xB8C / +0xB90
+
     // The presses, unless the scope (action 5) is held: action 23 (the wheel up, the d-pad's up)
     // held and changed (its binding's vt+0x1C and vt+0x20) arms the next weapon's timer with its
     // delay; else action 30 (the wheel down, the d-pad's down) the previous one's. ([I] The pad's
@@ -373,6 +382,7 @@ void zd_PlayerController::cycleControl(bool drcPress) {
         else if (in->held(action::PreviousWeapon) && in->changed(action::PreviousWeapon))
             previous.timer = previous.delay;
     }
+
     // The cycle, unless the inventory's application (the DRC manager's 12) has its +0xA4 (a GamePad
     // screen's flag: [I] clear, no screen here), out of a crouch area (vt+0x134) and with the puppet
     // (+0xBC's vt+0x94(0)) not in deep water (0x10273F60): with a timer running or the scope's

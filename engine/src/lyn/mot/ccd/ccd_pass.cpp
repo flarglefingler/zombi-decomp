@@ -64,6 +64,7 @@ std::vector<ContactQuery> CcdPass::casts(const RigidBody& rb, f32 h) {
             // 0x8E8540), the reach Σ|he·(axis·dir)| (each axis·dir summed (y + x) + z, the terms
             // (he.y·|a1| + he.x·|a0|) + he.z·|a2|) under the margin; then the descriptor 0x87CD10
             const Vec3 he = static_cast<const ShapeBox&>(*e.shape).halfExtents;
+
             // (an entry without a local transform goes through 0x8E8540 with the identity all the
             // same: unlike the narrowphase's frames, no shortcut: a -0 of the body's rows becomes +0)
             const Transform frame{t.rotate(local.x), t.rotate(local.y), t.rotate(local.z), t.apply(local.t)};

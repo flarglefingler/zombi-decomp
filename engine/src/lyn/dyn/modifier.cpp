@@ -23,6 +23,7 @@ public:
         // A COB the world runs is its object's, with the sectors it is in now; the others' are the
         // scene's
         if (obj::GameObject* o = objectOf(cob)) return o->world().sectorsActive(o->sectors, o->control);
+
         // (the scene keeps the file's control flags; 0x602FE0 reads the object's run-time ones, whose
         // 0x40000, "active whatever the sectors", 0x632250 sets from the file's 0x20000)
         return owner_.world().sectorsActive(cob.sectors, (cob.controlFlags & 0x20000u) ? 0x40000u : 0u);
@@ -38,6 +39,7 @@ public:
         }
         obj::GameObject* father = objectOf(cob);
         if (!father || father == &owner_ || father == owner_.father) return;
+
         // 0x62ED80 / 0x62F1D0: the COB's object becomes the father and the owner keeps its place:
         // its local is its matrix in the father's space (0x62EC80)
         owner_.zd_FatherSet(father);
@@ -69,6 +71,7 @@ void Modifier::apply(f32 dt) {
     core::Mat4 next = o.matrix;
     OwnerHierarchy hierarchy(o);
     dyn.apply(dt, next, o.world().collision(), &hierarchy);
+
     // 0x7BEC80 commits the contact transform through 0x62F880 or 0x62FA40.
     // [I, T288] Publish the final transform once. The flush places the skin with it.
     if (!std::equal(std::begin(next.m), std::end(next.m), std::begin(o.matrix.m))) o.zd_MatrixSetM44(&next);

@@ -32,6 +32,7 @@ public:
 
 protected:
     i32 rank() const override { return 30; }  // Entity's 0x100A09B0
+
     // vt+0xB4 (0x10295E60): its stimuli of type 0x1000 taken out of the manager (it keeps no puppet)
     void teardown() override;
 

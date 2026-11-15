@@ -48,6 +48,7 @@ void migrateNativeRecord(reflx::Node& value) {
             }
         }
     }
+
     // Older native ProfileInfo accidentally embedded Score instead of the u32
     // registered by 0x101C7450. Its currentScore is the value 0x101BF100 writes.
     if (value.hash == reflx::hashName("rabbids_save::ProfileInfo")) {

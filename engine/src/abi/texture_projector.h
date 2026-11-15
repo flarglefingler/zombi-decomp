@@ -35,19 +35,26 @@ public:
     // start: 0x523970), its id the next of a counter from 0 (0xD9505C); -1 when the description
     // has a lifetime, though the projector is made.
     virtual i32 zd_Create(const zd_TextureProjectorDesc* desc) = 0;
+
     // vt+0x10 (0x523D60): the projector taken out of its sectors and deleted, at once with `now`,
     // else by command 1 (0x523E20).
     virtual void zd_Release(i32 id, i32 now) = 0;
+
     // vt+0x14 (0x523E80): filled again from the description (command 2, 0x523F20); its sectors stay.
     virtual void zd_Update(i32 id, const zd_TextureProjectorDesc* desc) = 0;
+
     // vt+0x18 (0x404A00): how many projectors there are
     virtual i32 zd_CountGet() = 0;
+
     // vt+0x1C (0x523BD0 -> 0x523C40): the box's full width and height (command 3)
     virtual void zd_SizeSet(i32 id, const f32* size) = 0;
+
     // vt+0x20 (0x523B10 -> 0x4C2B00): the matrix (command 4); the texture matrix isn't rebuilt
     virtual void zd_MatrixSet(i32 id, const core::Mat4* matrix) = 0;
+
     // vt+0x24 (0x523CB0 -> 0x523D10): the far plane (command 5)
     virtual void zd_FarSet(i32 id, f32 farPlane) = 0;
+
     // vt+0x28 (0x523A70 -> 0x523AD0): the alpha (command 6, +0xEC)
     virtual void zd_AlphaSet(i32 id, f32 alpha) = 0;
 

@@ -126,6 +126,7 @@ std::optional<mth::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues
         if (flags & 0x10) scaleSet(out, scaleMatrix(src));   // the scale (0x4B5C50, 0x62FD60)
         return out;
     }
+
     // Flag 0x20: between keys. The keys are the cues from this one on that carry each channel
     // (4 position, 8 rotation, 0x10 scale): the first such at or after it (`from`), then the
     // first after it (`to`), each sampled by the same snapshot without interpolation at its own
@@ -137,6 +138,7 @@ std::optional<mth::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues
     core::Vec3 posA, posB;
     mth::Quat rotA{}, rotB{};
     Rows scaleA{}, scaleB{};
+
     // The snapshot buffer the sampled keys share (local_23c): a key that reuses another's
     // time reads the buffer as the last sample left it.
     mth::TrMatrix buffer = snapshotBlock(target);
@@ -175,6 +177,7 @@ std::optional<mth::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues
             scaleA = scaleMatrix(buffer);
         }
     }
+
     // The original's loop ends once the next position and scale and the first rotation
     // (not the next one) are found (docs/known-bugs.md #140)
     for (size_t c = cue + 1; c < last && !(posTo != none && rotFrom != none && scaleTo != none); ++c) {

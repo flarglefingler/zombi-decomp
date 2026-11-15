@@ -55,6 +55,7 @@ const Switches& switches() {
             const std::string name = remove ? word.substr(1) : word;
             for (size_t i = 0; i < 4; ++i)
                 if (name == "all" || name == kNames[i]) r.on[i] = !remove;
+
             // `cheatson` / `displayson`: the flags themselves on from the start (never part of `all`)
             if (name == "cheatson") {
                 cheatsOn = !remove;
@@ -73,6 +74,7 @@ const Switches& switches() {
             r.on[size_t(DebugFeature::Cheats)] = true;
         if (!r.displays.empty() && !(r.displays.size() == 1 && r.displays[0] == "0"))
             r.on[size_t(DebugFeature::Displays)] = true;
+
         // "1" and "all" mean every flag. ZD_DEBUG=all alone leaves the lists empty: the tools are available, every
         // flag starts off, as in retail (the user turns them on in the pages)
         if (cheatsOn) r.cheats.push_back("all");
@@ -81,6 +83,7 @@ const Switches& switches() {
         if (r.displays.size() == 1 && r.displays[0] == "1") r.displays = {"all"};
         if (const char* region = std::getenv("ZD_REGION")) {
             const std::string v = lower(region);
+
             // DAT_00D326E4 as /Region: sets it (0x005FEA10): EU 0x70, US 1, JP 2, GER 0x40
             if (v == "eu")
                 r.region = 0x70;

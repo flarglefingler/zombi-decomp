@@ -74,6 +74,7 @@ u32 filterClipped(f32* sep, ClipPoint* poly, u32 n, const ClipPlane& plane, bool
             kept++;
         }
     }
+
     // 0x9102F0 (1e−4 at 0x38D1B717, squared): a point within it of an earlier one replaced by the
     // last
     const f32 eps = std::bit_cast<f32>(0x38D1B717u);
@@ -89,6 +90,7 @@ u32 filterClipped(f32* sep, ClipPoint* poly, u32 n, const ClipPlane& plane, bool
             j++;
         }
     }
+
     // 0x90FED0: four kept
     if (reduce && 4 < kept) {
         u32 pick[4];

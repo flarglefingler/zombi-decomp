@@ -91,6 +91,7 @@ bool Implementation::zd_LinkInfoGet(u64 id, zd_LinkInfo* out) {
     out->type = l->typeLo;     // +8
     out->flag10 = l->flags & 1;  // +0x25 bit 0: one-way
     out->enabled = (l->state & 1) != 0;
+
     // The layer of side 0's mesh (0x4041C0: mesh vt+0xC, +0x1F8), 0xFF once it's gone
     const pilot::NavMesh* m = meshes_.meshOf(l->side[0].tri);
     out->layer = m ? m->layer() : 0xFF;

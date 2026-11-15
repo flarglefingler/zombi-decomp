@@ -52,6 +52,7 @@ std::unique_ptr<obj::Modifier> zd_NmobModifier::copy() const {
     Nmob file = file_;
     file.id = u16(core::crtRand().next() & 0x7FFF);
     auto result = std::make_unique<zd_NmobModifier>(fileKey(), objectKey(), file);
+
     // The common modifier copy (0x63EB50) carries flags and the modifier id too.
     result->appliedSet(applied());
     result->renderedSet(rendered());
@@ -87,6 +88,7 @@ void zd_NmobModifier::place() {
         frame_ = owner()->matrix;
         editor_->actorPlace(file_.id, this, frame_);
     }
+
     // 0x76CC10 refreshes the spatial entries only after its error/time tests.
     // Pilot's 0x40C950 -> 0x40CAC0 removes/reinserts actor-owned meshes;
     // our candidate scan reads their live transformed bounds instead (T31).

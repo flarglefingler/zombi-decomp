@@ -35,6 +35,7 @@ void zd_BehaviourPrepareAttack::configure(const Entity* target, i32 generic, i32
 void zd_BehaviourPrepareAttack::enter(bool resumed) {
     // 0x100AB0B0
     BaseEnemy_Puppet* p = puppet();
+
     // 0x1025BDF0 -> 0x10273300: the length of the kit action the generic action gives (0 without a
     // puppet or its map)
     duration_ = p ? p->actionDuration(p->genericLookup(generic_)) : 0.0f;
@@ -78,6 +79,7 @@ i32 zd_BehaviourPrepareAttack::update(f32 dt, bool) {
     const bool alive = 0.0f < pa->health();  // +0x1B4
     BaseEnemy_Puppet* p = puppet();
     const bool crawling = p && p->category(4);  // (vt+0x94(0): its own puppet) 0x102720B0(4)
+
     // The dodge's prompt for the types with the push, once its start is reached
     if (!prompted_ && !crawling && (avoidType_ == 4 || avoidType_ == 5 || avoidType_ == 6 || avoidType_ == 7) &&
         qteStart_ <= timer_) {
@@ -121,6 +123,7 @@ i32 zd_BehaviourPrepareAttack::update(f32 dt, bool) {
                 break;
         }
         if (close && !crawling) pa->avoidWindowClose();  // 0x100DF170
+
         // (0x1006E130: the actor's AI model fetched, nothing done)
         auto* det = dynamic_cast<ActorDetector*>(&a);
         const bool sight = det && det->lineOfSight(*pa, 3.1415927f);  // 0x10097AB0(π)
@@ -132,6 +135,7 @@ i32 zd_BehaviourPrepareAttack::update(f32 dt, bool) {
         decided_ = true;
     }
     if (decided_ && window_ <= timer_) finish(&ret);  // vt+0x3C
+
     // Facing the target: sight and look at it (0x1000CBA0, 0x1025A4E0 twice), submitted (0x1025B880)
     if (zd_EntityOfRef(target_)) {
         zd_EntityCommand c;
@@ -139,19 +143,23 @@ i32 zd_BehaviourPrepareAttack::update(f32 dt, bool) {
         c.look.entity(pa);
         a.commandSubmit(c);
     }
+
     // The turn's rate: m_PrepareGrab_RotationSpeedCoeffCurve at the timer into the steering's sight
     // scale (+0x218). (MTH_FloatCurveMarkerSet first: the curve editor's marker, not mirrored)
     auto* bunny = dynamic_cast<BunnyActor*>(&a);
     if (p && bunny && bunny->prepareTurnCurve())
         p->steeringMutable().sightScaleSet(g_AIFunctionTable->MTH_FloatCurve(bunny->prepareTurnCurve(), timer_));
+
     // (+0x31C: the debug display of the dodge's cone, 0x100AA9F0: not mirrored)
     return ret;
 }
 
 void zd_BehaviourPrepareAttack::decided(PlayableActor* target) {
     if (id() != 0x3B || result_ != 2) return;  // the punch's 0x10272340 does nothing
+
     // 0x100AAC50: the miss
     generic_ = variant_ == 1 ? 0x2000007 : 0x2000002;
+
     // 0x100AAD90: the player's camera shakes by the side the zombie is on (0x100E31B0). Then the
     // target's playable actor (vt+0x12C) queues m_Rumble_GrabNearly (+0xB0C..+0xB24 to
     // 0x102BE6B0, 0x100AACD6)
@@ -168,6 +176,7 @@ void zd_BehaviourPrepareAttack::finish(i32* ret) {
         *ret = result_;  // 0x100AAD70
         return;
     }
+
     // 0x100AAD00
     if (result_ == 1) {
         *ret = 1;

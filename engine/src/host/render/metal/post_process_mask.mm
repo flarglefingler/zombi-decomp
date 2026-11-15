@@ -17,6 +17,7 @@ void Renderer::Impl::setupPostProcessMask(GpuMaterial& gm, const k3d::MaterialLa
     m->texture = white;
     if (!l.slotParams.empty() && l.slotParams[0].enabled && !l.textureSlots.empty() && l.textureSlots[0])
         if (id<MTLTexture> t = texture(l.textureSlots[0], assets)) m->texture = t;
+
     // The layer is in the list only while it is active and enabled (postProcessMaskLayers, visual_items.mm), so the
     // draw is set up with both (0x4F3C20's +0x17C = 1 case reads them)
     m->classData = l.postProcessMask;
@@ -140,6 +141,7 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
     fu.mask[0] = (use & 0x10) ? 1.0f : 0.0f;
     fu.mask[1] = (use & 0x200) ? 1.0f : 0.0f;
     fu.mask[2] = (use & 0x8000) ? 1.0f : 0.0f;
+
     // The fullscreen colour left out: its keys cleared from the pass (0x4B9120, slot 15's +0x28). The remap left out
     // clears slot 9's keys instead of its own (known-bugs.md #6): the remap still runs, unmasked
     fu.mask[3] = (left & 0x8000) ? 1.0f : 0.0f;

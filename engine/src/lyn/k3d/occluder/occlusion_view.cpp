@@ -138,6 +138,7 @@ void matrixInverse(f32 r[16], const f32 m[16]) {
 OcclusionView makeOcclusionView(const DeviceCamera& dev, const f32 nearPlane[4], f32 farDistance) {
     const f32* c = dev.cameraToWorld;
     const f32* P = dev.projection;
+
     // The camera turned about the vertical only (device +0x120 ...): rows right, up, forward, position
     f32 W[16];
     W[3] = c[3];   // +0x12C
@@ -171,6 +172,7 @@ OcclusionView makeOcclusionView(const DeviceCamera& dev, const f32 nearPlane[4],
     }
     f32 V[16];
     matrixRigidInverse(V, W);
+
     // The projection, narrowed: x scaled by the up axis' lean against the lens (not below 0.1) and 0.8,
     // the depth range fixed (z' = 1.01 z - 1.01 over w = z)
     f32 Pn[16];

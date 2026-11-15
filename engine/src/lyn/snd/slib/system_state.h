@@ -57,21 +57,26 @@ struct System::ChainPlan {
 struct System::SetPlay {
     u32 key = 0;
     Propagation::Probe propagation;  // 0x5CFBA0: belongs to the requesting set, including SMP children
+
     // 0x5F5250 event 0 -> 0x5CFBA0 gave the set a probe (the instance's flag 0x80000); the filter
     // insert instance's +0xC (propagationMb) starts at -10000 and, once the probe has a cutoff, loses
     // two bits a frame (0x5F52A0); it is added to the voice's level register all the while
     bool propagationRegistered = false;
+
     // The probe is on the propagation object's lists (the instance's flag 0x80000, set by 0x5CFBA0, cleared by 0x5D0630)
     bool probeListed = false;
     Millibel propagationMb = 0;
+
     // 0x5D5CE0, each update: +0x78 = (position - last position) / frame time, 0 on the first update (flag 0x2000000);
     // +0x6C the last position. The position is the set instance's (+0x3C): the probe's perceived point when it has one.
     core::Vec3 velocity, lastPosition;
     bool hasLastPosition = false;
+
     // The bus's low-pass insert (group insert type 1, 0x5F52A0's last step) as last applied, for tools: the cutoff before
     // it, its frequency (0: none on the set's buses) and its snapshot weight
     u32 preBusLowpass = 20000, busInsertHz = 0;
     f32 busInsertWeight = 0;
+
     // The world pause: the levels whose fade it takes (+4's 4 << l, set by a level's pause, 0x5C4070),
     // its pause flags (+0x18: 4 << l a level's hold, 0x800 SND_InstancePause; it isn't updated while
     // any is set, 0x5C24E0) and the levels it's exempt from (its resource's flags +0xA: 0x8 level 0,
@@ -89,6 +94,7 @@ struct System::SetPlay {
     u64 startOrder = 0;                   // +0x290 (start time), ordered within one frame
     Millibel userMb = 0;                  // this update's user-insert volume (+0x24)
     std::array<Millibel, 8> userChannelMb{};  // 0x5CB710 -> 0x5E1B70, mask +8 on a multichannel source
+
     // Target 3 (0x5E1DF0 / 0x5E1D30): the pan coordinate a user insert sets for every source channel, or (an insert with
     // a channel mask) for the channels of the mask
     std::optional<f32> userPanAll;
@@ -96,9 +102,11 @@ struct System::SetPlay {
     f32 wetSend = 0, echoSend = 0;  // the aux sends applyGains last used (linear, before the voice level)
     std::array<Millibel, 4> userSendMb{};  // 0x5CB710 targets 5..8: this update's aux send levels (+0x150..+0x15C)
     f32 pitch = 1;  // this update's pitch factor (+0x28, x the base +0x20 = 1)
+
     // This update's cutoffs from the user inserts (+0x30 the low-pass, +0x34 the high-pass; the
     // filter insert takes the lowest and the highest with its own, 0x5F52A0)
     u32 userLowCut = 20000, userHighCut = 0;
+
     // Sequences (modes 5, 6, 9) and chains (2, 3): the set instance's own state (play_modes.cpp)
     bool sequence = false;  // modes 5, 6, 9: a file after another, each its own voice
     i32 seqSlot = -1;  // +0x280: the slot playing (or last), -1 none
@@ -106,6 +114,7 @@ struct System::SetPlay {
     std::vector<f32> seqWeights;  // +0x288: the weights the random modes draw by
     std::vector<f32> seqWeightsHeld;  // +0x28C: mode 3's second copy
     f32 wait = 0;  // sequences: blank time before the next slot
+
     // The state (+0x29C): 1 the files before the loop region, 2 in it, 3 after it (0 without a loop
     // count); and the instance's stop (state 3, +0x10)
     u16 seqState = 0;
@@ -113,12 +122,14 @@ struct System::SetPlay {
     std::shared_ptr<ChainSource> chain;  // modes 2, 3: the one voice's queue
     bool chainSealed = false;  // nothing more will be queued on it
     ChainPlan plan;  // what's left to queue on it
+
     // The urgent stop (0x5C8500, SND_UrgentFadeOutFrames): +0x2B8 is the step in mB the set's level register takes each
     // update, doubled after every one (urgentStep), 0 when the set isn't being cut; urgentMb is this update's share. The set
     // stops counting for the playing limits at once (+0x290 cleared) and is destroyed when the register is below -10000
     i32 urgentStep = 0;
     Millibel urgentMb = 0;
     bool urgent = false;
+
     // The emulation (0x5C8CC0, SND_EmulationThreshold / SND_VirtualizationTime): a set below the threshold for the whole
     // virtualisation time gives up its platform voices (+0x2B0) and takes them back when it is loud enough again. The
     // timer (+0x2B4) is the time left; 0 when it isn't running
@@ -142,6 +153,7 @@ struct System::Snapshot {
     Millibel fade = 0;  // +0x158 (in) or +0x15C (out)
     f32 weight = 0;  // the linear gain its levels are scaled by
     ParamVolumeState paramVolume;  // +0x168: tag 19's state, made at the start (0x5DC280)
+
     // +0x14 = 2: the timer asked for the stop (0x5D5560), SLib runs it at the next update
     bool stopRequested = false;
 };
@@ -163,10 +175,12 @@ struct System::Instance {
     std::vector<SetPlay> sets;
     std::vector<Snapshot> snapshots;
     std::vector<MultiGroup> multiGroups;
+
     // +0x84: the object the instance follows (the instance's vt+0x2C, slib::ai's InstanceOwnerSet and every kit's start,
     // 0x6E0D70), which the object system's events name (0xC31AA0's cases 0xE..0x12, system_objects.cpp); an opaque handle
     const void* trackedObject = nullptr;
     f32 instanceParams[16] = {};  // +0xDC (a multi-player copies them to its children, 0x5DAD30)
+
     // +0x9C / +0x90: the object the instance's position follows and its bone (the instance's vt+0x2C, 0x5D5700), none /
     // 0xFF; a position set clears them (0x5D58A0)
     const void* positionObject = nullptr;
@@ -176,12 +190,14 @@ struct System::Instance {
     f32 stopAge = 0;
     f32 stopDuration = 0;
     bool ended = false;
+
     // A deferred play (flag 0x20): its start request (+0x14) waits for an update, and for its delay
     // (+0xD0, startDelaySet)
     bool pending = false;
     f32 startDelay = 0;
     Millibel frameVolume = 0;  // +0x24 from volumeAdd, this update's
     Millibel committed = 0;  // +0x128, the last update's commit
+
     // A hole (SLib_hole_instance, 0x5DB6E0): +0x200 its duration, +0x204 its time, +0x208 playing
     // (its start 0x5DB770 sets it, its update 0x5DB840 clears it at the duration without the loop)
     struct Hole {

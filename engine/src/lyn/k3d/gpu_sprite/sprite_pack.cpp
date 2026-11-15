@@ -72,6 +72,7 @@ void SpritePack::add(const SpriteRecord* sprites, u32 n, f64 clock) {
             max_.z = (max_.z - min_.z) * 0.1f + (z + m);
         }
     }
+
     // The pack's time, then the slots from (head + count) % capacity, wrapping (0x4EBA80 twice)
     const f32 time = age(clock);
     u32 slot = (head_ + count_) % kCapacity;

@@ -27,6 +27,7 @@ struct ColorTransform {
     i32 add[4] = {0, 0, 0, 0};
 
     bool isIdentity() const;
+
     // this after `inner` (a parent's transform after its child's)
     ColorTransform operator*(const ColorTransform& inner) const;
 };

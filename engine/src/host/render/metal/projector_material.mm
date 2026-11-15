@@ -43,6 +43,7 @@ void Renderer::Impl::setupProjector(GpuMaterial& gm, const k3d::MaterialLayer& l
         }
     }
     if (m.p.uv.transforms()) f |= Proj::kUvTransform;
+
     // [I] A planar mapper's projection isn't made here (none of the two shipped layers' is planar)
     // Blend states 0x25..0x28: the forward blend modes 1..4 (alpha, premultiplied, additive, One/One);
     // [I] another state (none shipped) draws as 0x25
@@ -72,6 +73,7 @@ void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawIt
     f32 rows[8];
     k3d::uvMatrix(m.p.uv, uvClock, rows);
     std::copy(rows, rows + 8, &u.uvMat[0][0]);
+
     // c5, c6: per slot (1 / f) × −1 and 1 / f, f its depth-fade fraction clamped to 0.01..1 (an unused
     // slot's, zero, as 0.01); c7: the slots' fades
     for (u32 k = 0; k < 4; k++) {
@@ -91,6 +93,7 @@ void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawIt
     u.specParam[1] = m.p.specPower;
     u.specParam[2] = m.p.envBlur;
     u.specParam[3] = m.p.envIntensity;
+
     // ps_GlobalLighting.mViewI (0x4CF530, c28..c30): the view's axes in the world, the camera's matrix
     // (0x4B5B40: X, −Z, Y) through the context's +0xE0 / +0x120 (0x482F90)
     const core::Vec3 forward = cam.forward(), right = cam.right(), up = core::cross(right, forward);
@@ -112,6 +115,7 @@ void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawIt
     [enc setDepthStencilState:depthDecal];  // the list's default: LESSEQUAL, no depth writes
     [enc setVertexBytes:&u length:sizeof(u) atIndex:2];
     [enc setFragmentBytes:&u length:sizeof(u) atIndex:2];
+
     // Samplers 0..3 the projections' textures with the manager's +0x141C (clamped, bilinear: the
     // forward pass's sampler 1), or Internal/White; 4 the diffuse, 5 the normal map
     for (u32 k = 0; k < 4; k++) {

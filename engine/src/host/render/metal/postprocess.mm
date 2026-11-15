@@ -16,6 +16,7 @@ void Renderer::Impl::makeNoiseTexture() {
     auto next = [&rnd]() { return rnd.step() % 0xFF; };
     for (u32& p : px) {
         u32 a = next(), b = next(), c = next(), d = next();
+
         // A8R8G8B8: a, d & a, a & c, a & b
         p = (a << 24) | ((d & a) << 16) | ((a & c) << 8) | (a & b);
     }
@@ -88,6 +89,7 @@ void Renderer::Impl::encodeDof(QuadPass& quadPass, const ViewSettings& vs) {
     const ViewSettings::Dof& d = vs.dof;
     const f32 hw = f32(halfRT.width);
     BloomPassUniforms p{};
+
     // f4_DOFParams: near = saturate((d - F8) / (F8 - F4)), far = saturate((d - F104) / (F104 - F100))
     const f32 nearD = d.nearRamp[1] - d.nearRamp[0], farD = d.farRamp[1] - d.farRamp[0];
     p.params[0] = 1.0f / nearD;
@@ -95,6 +97,7 @@ void Renderer::Impl::encodeDof(QuadPass& quadPass, const ViewSettings& vs) {
     p.params[2] = 1.0f / farD;
     p.params[3] = -d.farRamp[1] / farD;
     quadPass(dofRT, dofFirst, halfRT, &p, postDepth, "post: DOF");
+
     // f4_DOFBorderParams = (F10C/W, F10C/W, -F10C/2W, -F10C/2W), taps at +/-xw and +/-zy
     p = {};
     p.params[0] = d.border / hw;
@@ -102,6 +105,7 @@ void Renderer::Impl::encodeDof(QuadPass& quadPass, const ViewSettings& vs) {
     p.params[2] = -0.5f * d.border / hw;
     p.params[3] = d.border / hw;
     quadPass(dofTempRT, dofBorder, dofRT, &p, nil, "post: DOF");
+
     // f4_LogBlurParams = (-F108/640, -F108/240), four taps at +/-0.25 of it (fixed UV units)
     p = {};
     p.params[0] = 0.25f * -d.blurSpread / 640.0f;
@@ -116,6 +120,7 @@ void Renderer::Impl::encodeBloom(QuadPass& quadPass, const ViewSettings& vs, Aft
     BloomPassUniforms p{};
     p.params[0] = dx;
     p.params[1] = dy;
+
     // Feedback (+0x14) blends the brightpass into last frame's bloom with BLENDFACTOR +0x5C,
     // but the target is cleared first, so on PC it only scales the brightpass (not on the
     // first frame it's on).
@@ -172,10 +177,12 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [e endEncoding];
     };
+
     // The mask texture first (0x4B8BE0 calls 0x4B8950 before the chain's passes: it reads the scene's depth, which the
     // refraction and bloom draws below leave alone); the main pass reads it as samp_Mask when an effect uses it
     const bool hasMask = encodePostProcessMask(cb, fu, Frustum(vp), vs, w, h);
     quadPass(sceneRT, scenePass, hdrRT, nullptr, nil, "post: scene");
+
     // The post chain runs up to three passes (0x4B8830, 0x4B9120): AA, then everything
     // else, then chromatic aberration. Each reads the previous pass's output.
     id<MTLTexture> source = sceneRT;
@@ -183,11 +190,13 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         quadPass(aaRT, aaPass, sceneRT, nullptr, nil, "post: AA");
         source = aaRT;
     }
+
     // Slot 17's downscale runs when bloom, DOF, the zoom blur or remanence needs it (effect flag 0x20000). The remanence
     // test always passes (0x521BE0), so the settings' bit is the effect's switch.
     const bool remanenceOn = (vs.effects & 0x40) != 0 && !debug.noRemanence;
     const bool downscaled = fu.bloom[0] > 0 || fu.dof[0] > 0 || fu.zoomBlur[0] > 0 || remanenceOn;
     if (downscaled) encodeDownscale(quadPass, source);
+
     // The downscaler's ping-pong (0x51C090, 0x51C460): the half-size scene is kept for the next frame while the effect is
     // on, and given up by a run without it. `remanenceKept` is its +0x78 at the start of the run.
     const bool prevKept = remanenceKept && remanencePrev[std::min(viewIndex, 3u)] != nil;
@@ -223,11 +232,13 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         encodeBloom(quadPass, vs, [&](id<MTLTexture> brightpass) {
             if (ldrBatch) encodeLdrBloomComposite(cb, brightpass);
         });
+
         // Lens flares are drawn by the bloom effect (0x4BAC30), so only when bloom runs.
         if (encodeLensFlares(cb, fu, vp, cam, w, h)) fu.bloom[1] = 1;
     } else {
         bloomFeedbackPrev = false;
     }
+
     // Refraction (slot 3, pass 1: 0x51F0A0): the perturbation texture, when the settings switch
     // the effect on and a refraction draw is in view
     if ((vs.effects & 0x8) && !debug.noRefraction &&
@@ -236,6 +247,7 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         fu.refraction[0] = 1;
         fu.refraction[1] = (vs.refractionFlags & 2) ? 1.0f : 0.0f;  // REFRACTION_MASK
     }
+
     // Chromatic aberration is its own last pass (0x522120) unless nothing else runs.
     const bool mainEffects = fu.zoomBlur[0] > 0 || fu.bloom[0] > 0 || fu.dof[0] > 0 || fu.post[3] > 0 ||
                              fu.post[0] != 1.0f || fu.post[1] != 0.0f || fu.vignette[3] > 0 || fu.fullscreen[3] > 0 ||
@@ -256,6 +268,7 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
     [enc setFragmentTexture:source atIndex:0];
     [enc setFragmentTexture:noiseTexture atIndex:1];
+
     // 0x521DF0: the new texture is samp_Vignetting, or the old one when the new one is gone; the old one is
     // samp_VignettingPrevious with both
     [enc setFragmentTexture:vs.vignette ? vs.vignette : vs.vignetteOld ? vs.vignetteOld : white atIndex:2];

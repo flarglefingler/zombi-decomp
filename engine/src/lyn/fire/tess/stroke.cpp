@@ -97,6 +97,7 @@ public:
             offset(s);
         } else {
             coverage().strokeLines++;
+
             // a line straight along a row or a column, of 4 or 12 units (a pixel, three) snapped to
             // the centres of the pixels, of 8 to their edges
             Segment h = s;

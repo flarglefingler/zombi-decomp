@@ -82,6 +82,7 @@ bool AppInventory::screenElementsMake() {
         char name[16];
         for (i32 i = 0; i < kSlots; i++) {
             std::snprintf(name, sizeof name, "%d", i);
+
             // 0x10129C90: AddBagItemEvent(bag_<n>, bagContent_<n>, bagCount_<n>, bagMax_<n>,
             // bagSelection_<n>, "0"), then the bag item
             const std::string n(name);
@@ -143,13 +144,16 @@ bool AppInventory::screenElementsMake() {
     made(scrollbar_, "dps_scrollbar");
     made(bottomTab_, "dps_loot_bottom_tab");
     made(topTab_, "dps_loot_top_tab");
+
     // The trash's place and size (FIRe vt+0x9C, vt+0x94: its _x, _y, _width, _height; +0x990..+0x99C)
     if (fire) {
         fire->zd_MovieElementPosGet(kPlayer, trash_, &trashX_, &trashY_);
         fire->zd_MovieElementSizeGet(kPlayer, trash_, &trashW_, &trashH_);
     }
+
     // (In the versus modes, 0x1010A540: [I] the campaign's)
     frameSet(*scrollbar_, 1);
+
     // (0x10201320: true)
     letterTimer_ = 0;
     return true;
@@ -171,6 +175,7 @@ void AppInventory::screenLayout(f32 dt) {
     };
     place(slotScreen_.data(), nbSlot_);
     place(lootScreen_.data(), lootCount_);
+
     // Dragging: the dragged item's scale toward 1.2 (blended by 8 dt) and its place (+0x81C,
     // +0x820), the last move's on the GamePad's 854 x 480 within (126, 227)..(731, 332)
     if (dragged_ != -1) {
@@ -227,6 +232,7 @@ void AppInventory::screenUpdate(f32 dt) {
     lootSize_ = 0.1f;
     slotSize_ = 0.0995f;  // (0x3DCB9A33)
     if (!controller_) return;
+
     // The slots' position: "0", looting "1" on the loot side and "2" on the slots' side with a chest
     // (0x101F89A0); with them the empty slots' text (+0x93C): "%ls %i", the application's object's
     // file 0 entry m_OasisEmptySlot (+0x128) and on the loot side the bag's empty slots (counted
@@ -256,12 +262,15 @@ void AppInventory::screenUpdate(f32 dt) {
         }
     }
     event("setSlotPositionEvent", {position});
+
     // The drop notices' latches cleared once their zones aren't held (the second tests the bag's
     // zone's 0x80 with the chest's held, as the DLL does)
     // +0xA00
     if (bagZoneTop_ == 0x80 || !(controller_ && controller_->zoneHeld(bagZoneTop_))) bagDropNoticed_ = false;
+
     // +0xA04
     if (bagZoneTop_ == 0x80 || !(controller_ && controller_->zoneHeld(bagZoneBottom_))) chestDropNoticed_ = false;
+
     // The holsters' (m_NbHolster: 0 in the data, so none)
     DRCManager* drc = manager_;
     const bool asked = drc && drc->askedIs(type_);  // 0x102ABF60(+0xC8)
@@ -281,10 +290,12 @@ void AppInventory::screenUpdate(f32 dt) {
         }
         e->visibleSet(true);
         e->typeSet(s.type);
+
         // (An unknown icon, 2: the debug text "/S0.7/UNKNOWN" at its place, STR_DisplayViewport_W: [I]
         // not drawn)
         e->partsVisibleSet(s.type != -1);
         frameSet(*e, dragged_ == equipped_ && equipped_ != -1 ? 3 : 2);
+
         // Selected: the selection's slot, or while dragging the slot the touch is held in (0x10196F30;
         // 0x101254E0's size read, the size set already) (the notice 8 once)
         const bool held = dragged_ != -1 && controller_->zoneHeld(e->zone());
@@ -323,6 +334,7 @@ void AppInventory::screenUpdate(f32 dt) {
             }
             e->countsSet(count, max, countMode, maxMode);
         }
+
         // The alpha (flag 0x80): 1, while dragging the blended one (+0x900) unless the dragged item
         // goes onto it (0x101F3870)
         e->alphaSetIfChanged(dragged_ == -1 || goesOnto(draggedItem_.type, s.type) ? 1.0f : alpha_);
@@ -334,6 +346,7 @@ void AppInventory::screenUpdate(f32 dt) {
         hide(*e);
         e->update(dt);
     }
+
     // The quick slots: the hotkeys' slots sent when they change (setQuickSlotEvent: the slot's old
     // icon cleared with "10" unless another hotkey still holds it or it blinks, its new icon 24, 25,
     // 35 or 36)
@@ -353,6 +366,7 @@ void AppInventory::screenUpdate(f32 dt) {
             quickSent_[i] = hotkeys_[i];
         }
     }
+
     // The loot entries: while looting on the loot side and on or asked, those within the loot's
     // entries (+0x130) shown: an empty one at frame 2 with no content, a held one at frame 2 (3
     // while dragging) with its type; placed as the slots (the selected one with the notice 8 once),
@@ -419,6 +433,7 @@ void AppInventory::screenUpdate(f32 dt) {
         e->alphaSetIfChanged(dragged_ == -1 ? 1.0f : alpha_);
         e->update(dt);
     }
+
     // The dragged item (dps_dragNdrop, +0x824): nothing dragged, its content none and hidden; else at
     // the drag's place (+0x81C, +0x820) less half its scaled size and (3, 1.68) scaled, its scale
     // (+0x8DC), frame 1 for the equipped slot's (2 else), its type and counts as a slot's (the count
@@ -464,6 +479,7 @@ void AppInventory::screenUpdate(f32 dt) {
         }
         drag_->update(dt);
     }
+
     // The trash (+0x920): shown while on or asked, dragging from another slot than the equipped one
     // an item that may go (not 0x101F8A80's) for more than 0.2 s (+0x9A4); held in its zone, 1.18 its
     // size (DAT_1035A028; the notice 0xE as it grows), else its own
@@ -488,6 +504,7 @@ void AppInventory::screenUpdate(f32 dt) {
             fire->movieElementSetSize(kPlayer, trash_, w, h);  // vt+0x6C
         }
     }
+
     // The application's backpack element shown while on or asked (+0x92C stays 0)
     if ((on_ || asked) && drc)
         if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface)
@@ -500,6 +517,7 @@ void AppInventory::screenUpdate(f32 dt) {
     }
     if (drc && fire->isMovieElementValid(kPlayer, drc->backpackElement())) {
         fire->movieElementSetVisible(kPlayer, background_, true);
+
         // (0x102AAF80: 1, so y 1 × 384 − 384)
         fire->movieElementSetPosXY(kPlayer, drc->backpackElement(), 0.0f, 0.0f);
     }
@@ -518,6 +536,7 @@ void AppInventory::screenBackpackUpdate() {
             if (fire && manager_) fire->movieElementGotoFrame(kPlayer, manager_->backpackElement(), frame, false);
             backpackFrame_ = frame;
         }
+
         // The loot type (+0x948) shown at the container's m_lootPicto (2 without), and the container's
         // text (+0x940): the players list's menu bank (+0x1000), file 0, by the picto: 1, 10, 11
         // 0x2F; 3 9; 4 0xF; 5 0xD; 6 0xB (0x33 for the previous survivor's, type 9); 8 0xC; 9 10;
@@ -579,6 +598,7 @@ void AppInventory::screenBackpackUpdate() {
             return t.text();
         };
         if (fire) fire->movieElementSetText(kPlayer, lootableText_, bankText(0, entry).c_str());  // vt+0x80
+
         // The backpack type (+0x94C): a dragged quest item's frame 7 (and the title 0x10C), a letter
         // or map piece's 0x10; else the backpack's size (0xB big, 10 medium, 1); the title (+0x944):
         // the menu bank's file 5 entry 0xE6 (0x10C)
@@ -658,6 +678,7 @@ void AppInventory::screenBackpackUpdate() {
         if (dim) dim->alphaSetIfChanged(full ? 0.8f : 1.0f);
         backpackType_->visibleSet(true);
         backpackType_->update(dt);
+
         // The sides' zones: the bag's pressed on the loot side goes to the slots' side, else the
         // chest's (the loot type's) pressed on the slots' side to the loot side (the notice 3 each)
         if (bagZoneTop_ != 0x80 && controller_) {

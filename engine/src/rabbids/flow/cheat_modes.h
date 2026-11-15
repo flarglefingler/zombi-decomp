@@ -21,6 +21,7 @@ struct CheatModes {
     bool displayPlayerShakeCamChannels = false;       // +0x1068
     bool displayPlayerJumpRecord = false;             // +0x1069
     bool displayEngineSpeedFactorRequests = false;    // +0x106A
+
     // m_CheatMode_*
     bool god = false;                  // +0x106B
     bool buddha = false;               // +0x106C
@@ -34,6 +35,7 @@ struct CheatModes {
     bool staminaUnlimited = false;     // +0x1074
     i32 weaponXPLevel = -1;            // +0x1078 (-1 inactive, 0..4)
     i32 drcUpgradeLevel = -1;          // +0x107C (-1 inactive, 0..5)
+
     // m_DebugMode_*
     bool enemyCount = false;           // +0x1080
     bool feedbackDisplay = false;      // +0x1081

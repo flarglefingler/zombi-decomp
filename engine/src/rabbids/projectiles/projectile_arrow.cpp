@@ -59,8 +59,10 @@ void Projectile_Arrow::impactEnter() {
     zd_EventRecord({true, object, object->zd_PosGet(), dir_, speed_, life_, record_.order});
     impact();  // 0x1004CFE0: damage and the projectile reference in the paf
     if (!breaks) return;
+
     // 0x1004BD14: the arrow object's sound-kit item 0 plays only when the bolt breaks.
     if (soundKit_) g_AIFunctionTable->SND_Play(soundKit_, 0, object, -1);
+
     // 0x1004BD68..0x1004BF80: the break effect is VFX_Explo_Arrow.obj (0x5800BAA4)
     // for the shipped crossbow's projectile type. It is a visual object, not a pickable bolt.
     if (zd_OBJ* tpl = g_ai_EngineInterface->zd_ObjectGet(0x5800BAA4u)) {

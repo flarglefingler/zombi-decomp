@@ -36,6 +36,7 @@ bool sweepMesh(const ShapeMesh& m, Vec3 dir, f32 length, Vec3 c, Vec3 e, const B
     const MeshData& data = *m.data;
     const Vec3 s = m.scale;  // (1, 1, 1) without the shape
     const f32 dx = dir.x, dy = dir.y, dz = dir.z;
+
     // the leading point's projection and the radius ((x·dx + y·dy) + z·dz) + r
     const f32 base = ((lead.x * dx + lead.y * dy) + lead.z * dz) + radius;
     auto project = [&](Vec3 v) { return ((s.x * v.x) * dx + (v.y * s.y) * dy) + (v.z * s.z) * dz; };
@@ -48,6 +49,7 @@ bool sweepMesh(const ShapeMesh& m, Vec3 dir, f32 length, Vec3 c, Vec3 e, const B
         if (!(p1 - least >= 0.0f)) least = p1;
         if (!(p2 - least >= 0.0f)) least = p2;
         const f32 key = least - base;
+
         // the binary search (0x8C5673): past a greater key, before a smaller one; an equal (or
         // unordered) key goes where the search meets it
         i32 hi = i32(keyed.size()), lo = -1;
@@ -93,6 +95,7 @@ bool sweepMesh(const ShapeMesh& m, Vec3 dir, f32 length, Vec3 c, Vec3 e, const B
         const V4 v0{a.x * s.x, a.y * s.y, a.z * s.z, 0.0f};
         const V4 v1{s.x * bb.x, bb.y * s.y, bb.z * s.z, 0.0f};
         const V4 v2{cc.x * s.x, cc.y * s.y, cc.z * s.z, 0.0f};
+
         // facing the sweep: ((n.x·dx + n.y·dy) + n.z·dz) at most 0 (a NaN passes), n = e1 × e2
         const f32 e1x = v1.x - v0.x, e1y = v1.y - v0.y, e1z = v1.z - v0.z;
         const f32 e2x = v2.x - v0.x, e2y = v2.y - v0.y, e2z = v2.z - v0.z;

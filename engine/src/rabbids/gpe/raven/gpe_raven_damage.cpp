@@ -37,6 +37,7 @@ void GPE_Raven::die(core::Vec3 direction) {
     corpse_ = ai.OBJ_ObjRefGet(corpse);
     ai.OBJ_ControlRenderSet(corpse, 1);
     ai.OBJ_ControlApplySet(corpse, 1);
+
     // The original instance also keeps the copy's ACT, not its own old ACT.
     action_ = ai.OBJ_MDFGet(corpse, 0xF, 0);
     ai.ACT_CurSet(action_, deathAction_, 0);

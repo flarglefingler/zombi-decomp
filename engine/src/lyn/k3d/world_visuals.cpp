@@ -60,6 +60,7 @@ std::vector<u32> tableParts(const big::Library& library, const res::Resource& ta
 std::vector<u32> worldVisuals(const big::Library& library, const std::vector<u32>& worldKeys, bool withOutfits) {
     std::vector<u32> visuals;
     std::unordered_set<u32> seen, visited;
+
     // An object's visuals, then those of the objects its gamecode instance's values name: the .reflx of a
     // manager lists the objects it spawns from (the heads, the accessories, the templates, which name theirs)
     std::function<void(u32, int)> visit = [&](u32 key, int depth) {
@@ -70,6 +71,7 @@ std::vector<u32> worldVisuals(const big::Library& library, const std::vector<u32
             const obj::Object object = obj::parse(res::Resource(*bytes));
             for (const res::Ref* visual : object.components(obj::kComponentVisual))
                 if (seen.insert(visual->key).second) visuals.push_back(visual->key);
+
             // An outfit's parts: the visuals of the objects its table's shapes name
             if (withOutfits) {
                 for (const res::Ref* table : object.components(tbl::kComponent)) {

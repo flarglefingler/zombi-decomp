@@ -88,9 +88,11 @@ private:
     // the frame's pass and the display being recorded, encoded at EndDisplay
     id<MTLCommandBuffer> cb_ = nil;
     u64 frame_ = 0;
+
     // The render pass open for the frame's displays (finish() ends it) and the target it draws into
     id<MTLRenderCommandEncoder> encoder_ = nil;
     id<MTLTexture> encoderTarget_ = nil;
+
     // The view's rectangle in the target's pixels (0x48CDA0: each edge round(size x r + 0.5)), left,
     // top, width, height
     u32 rect_[4] = {0, 0, 0, 0};

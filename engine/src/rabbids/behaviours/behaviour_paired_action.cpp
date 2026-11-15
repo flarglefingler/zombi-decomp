@@ -16,6 +16,7 @@ namespace rabbids {
 namespace {
 
 constexpr core::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
+
 // The reference bones by +0x58
 constexpr u32 kReferenceBones[4] = {0x9BD6CFAB, 0x02DF9E11, 0x75D8AE87, 0x9D9EEAFF};
 
@@ -125,6 +126,7 @@ i32 zd_BehaviourPairedAction::pairedUpdate(bool abort, bool player, void (*hook)
         default:
             break;
     }
+
     // In states 1 and 2, pass the paired action's vertical root-motion scale to the steering.
     if (state_ == 1 || state_ == 2) {
         if (auto* human = dynamic_cast<HumanPuppet*>(p))
@@ -159,11 +161,13 @@ bool zd_BehaviourPairedAction::align() {
     if (!p || !partner) return false;
     Puppet* pp = partner->puppet();
     if (!pp || !late) return false;
+
     // (the DLL reads the first 0x3D record's behaviour without a null check: a partner without one
     // never meets this here)
     zd_BehaviourRecord* rec = partner->behavioursMutable().first(0x3D);
     auto* other = rec ? dynamic_cast<zd_BehaviourPairedAction*>(rec->behaviour.get()) : nullptr;
     if (!other) return false;
+
     // Both still ask for their generic actions (0x100966E0: the puppet's +0x21C)
     if (generic_ != p->actions().generic() || other->generic_ != pp->actions().generic()) return false;
     if (p->signalNow(0x1F40) || pp->signalNow(0x1F40)) {
@@ -186,6 +190,7 @@ bool zd_BehaviourPairedAction::align() {
             return true;
         case 3: {
             core::Mat4 x = matrixSlerp(row_, rpw, 0.5f);  // 0x102FEFB0
+
             // 0x10042BF0: the translations halfway
             const core::Vec3 a = row(row_, 3), b = row(rpw, 3);
             rowSet(x, 3, {(b.x - a.x) * 0.5f + a.x, (b.y - a.y) * 0.5f + a.y, (b.z - a.z) * 0.5f + a.z});

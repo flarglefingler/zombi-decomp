@@ -59,6 +59,7 @@ i32 zd_BehaviourShoot::update(f32 dt, bool abort) {
     PlayableActor* pa = actor_;
     if (pa) {
         Weapon_Entity* w = pa->weaponInHand();
+
         // 0x1025E900 -> 0x1025BE60 -> 0x100F5080: list 1011, signal id 0. Read before the puppet's
         // animation advances this frame, so a release window crossed in one step is never seen
         // (docs/known-bugs.md #203); and until it, nothing keeps the aim (#202).

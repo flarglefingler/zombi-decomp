@@ -100,6 +100,7 @@ bool perimeterInside(const SoundField::Bind& s, core::Vec3 local) {
     const u32 count = vertexCount(s);
     if (!(2 < count)) return false;
     const f32 x = local.x, y = local.y;
+
     // The record of this position, none yet (kind 3, no leaf)
     PerimeterRecord& rec = nextRecord(s);
     rec.x = x;
@@ -107,11 +108,13 @@ bool perimeterInside(const SoundField::Bind& s, core::Vec3 local) {
     rec.kind = 3;
     rec.index = 0;
     rec.node = nullptr;
+
     // [I] A shape without tag 1's tree: the exe reads a null root (no shipped type 4 shape lacks one)
     if (!s.tree) return false;
     const BindTreeNode* node = descend(s.tree.get(), x, y);
     if (node->vertices.empty()) return false;
     const V3 p{x, y, 0.0f};
+
     // Within the reach of an edge's line, between its ends
     const f32 r = reach(s);
     const f32 r2 = r * r;
@@ -127,6 +130,7 @@ bool perimeterInside(const SoundField::Bind& s, core::Vec3 local) {
             }
         }
     }
+
     // Else within the reach of a vertex of the list, either end of its edge
     for (u32 i = 0; i < node->vertices.size(); i++) {
         u32 v = node->vertices[i];
@@ -157,6 +161,7 @@ void perimeterProgression(const SoundField::Bind& s, core::Vec3 local, core::Vec
         rec = findRecord(s, local.x, local.y);
         if (!rec) return;
     }
+
     // [I] A record without a leaf (the constructor's, or a position the test found nothing at) isn't one the
     // exe's code can use: it reads the leaf's list through a null pointer
     if (rec->kind == 3 || !rec->node) return;

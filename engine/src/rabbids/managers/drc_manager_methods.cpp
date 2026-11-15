@@ -42,6 +42,7 @@ i32 displayDrcTutorial(ai::Model* instance, const reflx::zd_MethodParams* p) {
     const reflx::View* v = methodParams(p);
     if (!m || !v) return 0;
     const i32 type = v->i32Field("m_Type").value_or(0);
+
     // ([I] a type past the five slots: the DLL writes past the array; ignored)
     if (type >= 0 && type < 5) m->tutorialSet(type, v->boolField("m_visible").value_or(false));
     return 1;

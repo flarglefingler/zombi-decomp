@@ -57,6 +57,7 @@ struct Particle {
     u32 palette[8] = {};        // +0xE4
     f32 transferTime = 0;       // +0x108: advanced by dt on every record the particle sends
     f32 transferAccum = 0;      // +0x10C: continuous transfers' fraction
+
     // Mesh particles (render type 2)
     f32 tumble[2] = {};         // +0xD0, +0xD4: the angles about y and z (angle is about x)
     f32 tumbleSpeed[2] = {};    // +0xDC, +0xE0
@@ -99,6 +100,7 @@ struct ParticleSystem {
     u32 objectKey = 0;
     u32 parKey = 0;
     core::Vec3 position;
+
     // Its render item's matrix (+0x20: the object's, which the PAR modifier hands it when its object's matrix
     // changes, 0x7E9C00 flag 2 -> 0x4C2B90) and its volume object (+0x60, vt+0x10 / vt+0x24: the sort centre and
     // the sector cull, 0x4D10D0 and 0x47D820). The volume is the box of no size at the origin 0xB6EF90 makes until
@@ -110,6 +112,7 @@ struct ParticleSystem {
     u32 globalColor = 0xFFFFFFFF;   // the .par's global colour (gen+0x98): multiplies the quads' colour
     f32 globalSize = 1;             // the .par's global size (gen+0x94)
     u8 zList = 3;                   // the .par's u8_ZList (visual instance +0x92): the transparent sort's first key
+
     // the .par's u32_DrawMask, its visual instance's (vt+0x18 at 0x7EA4D0; 0x4DC540's default)
     u32 drawMask = 0x014E4231;
     bool stepped = false;
@@ -155,6 +158,7 @@ struct ParticleBatch {
     const ParticleSystem* system = nullptr;
     u32 mtaKey = 0;
     u32 firstVertex = 0, vertexCount = 0;  // 4 per quad
+
     // the system's position (the forward lights' pick); the sort and the cull take itemCentre / its volume
     core::Vec3 center;
 };
@@ -175,16 +179,20 @@ private:
 // the element's index (the game's particles draw the engine's shared LCG, DAT_00D91CC0).
 ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKey, const core::Mat4& transform,
                           k3d::Assets& assets, EmitterDefs& defs, bool emittingOnly, u32 seedKey);
+
 // Its emitters at a new object matrix (object × element), as the PAR modifier hands its object's
 // matrix to each sub-system (0x7E9C00 flag 2 -> 0x849990). The element's 0x200 flag stores
 // particles in emitter space; a .pam with 0x1040 moves its live particles at the next step.
 void systemPlace(ParticleSystem& sys, const core::Mat4& transform);
+
 // One step of every emitter in element order (the frame function 0x538480's work for each element:
 // the spawn driver 0x4DF4A0, then the update 0x4E6FD0); after the first, the .par's global size
 // reaches the quad emitters (0x4E6D60).
 void systemStep(ParticleSystem& sys, f32 dt);
+
 // The prewarm (mf32_SimTimeInit): steps of `step` up to each emitter's own time, in element order.
 void systemPrewarm(ParticleSystem& sys, f32 step);
+
 // The emitter's state is 5 (dead), what PAR_AreAllSubFXDead (0x7ED360) tests of each sub-system.
 inline bool emitterDead(const Emitter& e) { return e.state == 5; }
 
@@ -192,6 +200,7 @@ inline bool emitterDead(const Emitter& e) { return e.state == 5; }
 void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 camPos, core::Vec3 camRight,
                 core::Vec3 camUp, core::Vec3 camForward, std::vector<ParticleVertex>& vertices,
                 std::vector<ParticleBatch>& batches);
+
 // The mesh particles (render type 2) of these systems (0x4E6330).
 void meshesBuild(const std::vector<const ParticleSystem*>& systems, std::vector<MeshParticle>& out);
 
@@ -203,6 +212,7 @@ public:
 
     // Advances the simulation in fixed 1/30 s steps (the remainder carries over).
     void update(f32 dt);
+
     // The scene's self-starting emitters are object children too (PAR 0x7E9C00 -> 0x849990).
     void placeObjects(const std::vector<k3d::ObjectPlacement>& placements);
     bool hasAttachedObjects() const { return attached_; }
@@ -231,6 +241,7 @@ private:
     std::vector<const ParticleSystem*> list() const;
 
     std::vector<ParticleSystem> systems_;
+
     // What the preparation needs of each system's object (parallel to systems_)
     struct Prepared {
         k3d::SectorList sectors;      // the object's sectors, as it was placed

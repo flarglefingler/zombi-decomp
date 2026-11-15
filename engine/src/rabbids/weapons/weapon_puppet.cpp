@@ -37,12 +37,14 @@ void Weapon_Puppet::zd_Init() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     recordedItem_ = recordedInstance_ = -1;
     table_ = ai.OBJ_MDFGet(object, kTable, 0);
+
     // (0x1005F1C0's own: action 0 on the node, ACT_NodeActionSet with the flags +0x104, 0 here)
     actions_.init(object, nullptr, 0);
     sounds_.init(object);
     dyn_ = ai.OBJ_MDFGet(object, kDyn, 0);
     visual_ = ai.OBJ_MDFGet(object, kVisual, 0);    // +0x354
     skeleton_ = ai.OBJ_MDFGet(object, kSkeleton, 0);  // +0x1FC
+
     // (The slave puppet: [I] not mirrored. The second visual's swap needs the game flags' bit 6,
     // [I] 0.) Its actor a weapon of type 0xF, and a copy: the shells made
     const auto* w = dynamic_cast<const Weapon_Entity*>(entity());
@@ -91,6 +93,7 @@ void Weapon_Puppet::muzzleFlash(u32 muzzleBone, i32 weaponType) {
     if (zd_OBJ* fx = ai.OBJ_DuplicatePosSet(tpl, &pos)) {
         const core::Vec3 banking = object->zd_BankingGet();
         fx->zd_SightBankingSet(&sight, &banking);
+
         // PAR_ResetOldMatrix (AI table 1207): a fresh PAR instance starts with this matrix.
         ai.OBJ_ControlApplySet(fx, 1);
         ai.OBJ_ControlRenderSet(fx, 1);

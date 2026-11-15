@@ -48,6 +48,7 @@ obj::GameObject* EventModifier::targetObject(size_t track) const {
     const auto it = std::find_if(file_->bindings.begin(), file_->bindings.end(),
                                  [id](const EventComponent::Binding& b) { return b.id == id; });
     if (it == file_->bindings.end()) return nullptr;
+
     // 0x6FE970 -> 0x6FFBF0: type 1 is a direct OBJ pointer; type 2 is
     // resolved through OBJRef (0x606D50), which may have gone null.
     if (it->type == 1) return owner()->world().levelObject(it->key, false);
@@ -67,6 +68,7 @@ obj::Modifier* EventModifier::linkedModifier(size_t track) const {
     switch (ref.flags & 0x60) {
         case 0x00:
             return target->modifier(type, size_t(v));  // 0x6339A0: its rank of the class
+
         // 0x6A2980 on the main world (PTR_DAT_00D32724 +0xC). [I] The host's combined list of the
         // worlds' own modifiers stands in for the main world's, as for SCR's packed references (T108)
         case 0x40:
@@ -136,6 +138,7 @@ std::unique_ptr<EventModifier> EventModifier::load(const big::Library& library, 
     event.expectTag("EVE");
     if (event.version() != 4 || event.data().size() < 0x16)
         throw core::LoadError("EVE: unsupported version or short component");
+
     // 0x6C9C50 registers EVE as the class-13 modifier. The common MDF header
     // occupies 0x12 bytes (0x6ECC80); the next reference resolves to TRE_.
     const u32 stored = core::readU32(event.data().data() + 0x12);
@@ -154,6 +157,7 @@ std::unique_ptr<EventModifier> EventModifier::load(const big::Library& library, 
     if (data.size() < 0x1e) throw core::LoadError("EVE: short binding header");
     const u32 flags = core::readU32(data.data() + 0x16);
     if (flags & ~7u) throw core::LoadError("EVE: unknown binding header flags");
+
     // [I, T112] The optional prefixes' sizes are fitted to the 250 shipped files; their own
     // serializer isn't traced.
     const size_t countOffset = 0x1a + ((flags & 1) ? 44 : 0) + ((flags & 2) ? 88 : 0) + ((flags & 4) ? 176 : 0);

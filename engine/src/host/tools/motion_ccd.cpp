@@ -115,6 +115,7 @@ size_t checkRow(const Tokens& t, size_t line) {
     pB = readV4(t, i + 4);
     n = readV4(t, i + 8);
     i += 12;
+
     // after the bar: the counters and the row
     const size_t bar = i;
     mot::CcdConstraint c(a, *b, {0, 0, 0}, {0, 0, 1}, 0.0f);
@@ -151,6 +152,7 @@ size_t checkRow(const Tokens& t, size_t line) {
         got.insert(got.end(), 4, 0u);
         got.insert(got.end(), {r.patch ? 1u : 0u, 0u, 0u, 0u});
     }
+
     // t[bar] is the bar, then n2', n3', slot' (the next λ block), the words
     if (std::strtoul(t[bar + 3].c_str(), nullptr, 10) != s.nextSlot) bad++;
     bad += compare("row", line, t, bar + 4, got);
@@ -163,6 +165,7 @@ size_t checkCtor(const Tokens& t, size_t line) {
     const mot::Vec3 P = readVec3(t, 33), N = readVec3(t, 37);
     const f32 d = asFloat(t[41]);
     const bool firstIsA = t[42] == "1", hitMoves = t[43] == "1";
+
     // The bodies' serials are their creation order: the lower is the pair's A when both move
     std::unique_ptr<mot::Body> hit, body;
     auto makeHit = [&] {
@@ -208,6 +211,7 @@ size_t checkContact(const Tokens& t, size_t line) {
     else
         mot::contactsCapsule(*target, readV4(t, queryAt + 1), readV4(t, queryAt + 5), asFloat(t[queryAt + 9]), motion,
                              out);
+
     // t[i] is the bar, then the count and the words
     const size_t count = std::strtoul(t[i + 1].c_str(), nullptr, 10);
     if (count != out.size()) {
@@ -423,6 +427,7 @@ size_t checkPass(const Tokens& t, size_t line) {
         i += 32;
     }
     const std::vector<mot::ContactQuery> casts = mot::CcdPass::casts(rb, h);
+
     // t[i] is the bar
     const size_t count = std::strtoul(t[i + 1].c_str(), nullptr, 10);
     if (count != casts.size()) {
@@ -438,6 +443,7 @@ size_t checkPass(const Tokens& t, size_t line) {
             std::printf("  pass line %zu: engine queued a %c, exe a %c\n", line, mine, kind);
             return 1;
         }
+
         // the filter block: +0 the flags, +8 / +0x10 the group and rules, +0x18 / +0x1C the local ones,
         // +0x20 the cast material's group and rules
         std::vector<u32> block(16, 0);
@@ -618,6 +624,7 @@ int motionCcdWorld() {
     for (const Shot& s : shots) {
         const ShotResult without = fire(s, false);
         const ShotResult with = fire(s, true);
+
         // the wall is at x = 1: held, the body stays before it (its surface may sink 1 cm in, the
         // allowed penetration); not flagged, the contacts miss the wall and the body goes through (a
         // box turned 30 degrees into the plane is caught by the ordinary contacts at its centre: it

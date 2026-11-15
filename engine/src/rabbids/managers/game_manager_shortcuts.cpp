@@ -69,6 +69,7 @@ void GameManager::shortcutDiscover(i32 shortcutId) {
     if (APPMacroMap* map = macroMap()) map->sewersSet(item->targetMapId, true);  // 0x102159D0
     item->discovered = true;
     recordToSave(*this);
+
     // Each active player (0x102DBCF0 over the four slots, set) gets the score's event 3
     // (0x10024280, 0x102A80E0)
     if (ScoreManager* score = ScoreManager::instance())

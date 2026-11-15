@@ -24,6 +24,7 @@ void NodeAction::switchTo(u32 a) {
     curItem = act && !act->items.empty() ? 0 : 0xFF;
     finished = false;
     ratio = 0;
+
     // The visitor 0xCA7124 tells every anim under the node its action (+0x120)
     actionVisit(number);
     flagsSet(kAllDirty);
@@ -86,6 +87,7 @@ void NodeAction::transitionApply(const Transition& t, u32 a) {
         if (t.flags & 0x20) setRatio(1.0f - old);
         return;
     }
+
     // The old action's state moves to a new action node, which takes this one's place
     auto* old = static_cast<NodeAction*>(tree->nodeMake(kAction));
     old->action = action;
@@ -103,6 +105,7 @@ void NodeAction::transitionApply(const Transition& t, u32 a) {
     }
     father = nullptr;
     switchTo(target);
+
     // Above the old side, the blends of earlier transitions still running
     Node* top = old;
     Node* p = old->father;

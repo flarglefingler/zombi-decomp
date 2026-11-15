@@ -202,6 +202,7 @@ i32 ItemsDropManager::decide() {
                 medicines_++;
             }
         }
+
         // Each gun's rounds (its slots', 0x101F6DD0) and ammunition (0x101F6CD0)
         const DRCManager* drc = DRCManager::instance();
         const AppInventory* app = drc ? drc->inventory() : nullptr;  // 0x102AABF0(0xC)
@@ -211,8 +212,10 @@ i32 ItemsDropManager::decide() {
             gunRounds_.push_back(rounds + ammo);
         }
     }
+
     // The health (0x10255200(0) over 0x10255240(0)) below its ratio without a medicine: the health
     if (actor->healthOf(false) / actor->maxHealth() < healthRatioMin_ && medicines_ == 0) return 0;
+
     // The ammunition when every gun's rounds are at most max(m_NbAmmoMin, its pickup's count ×
     // the ratio) (a gun whose pickup doesn't resolve isn't asked)
     bool need = !guns_.empty();
@@ -314,6 +317,7 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
     std::vector<f32> probas;
     countProbabilities(need, probas, count);  // 0x102CAB40
     if (count < 1) return;
+
     // How many items: the first count whose cumulated probability passes the table's next value
     const u32 at = g_zd_RandomTable.cursor++ & 0x7FF;
     const f32 draw = g_zd_RandomTable.values[at];
@@ -327,6 +331,7 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
         if (n <= items) return;
     }
     if (items < 1) return;
+
     // The categories' draws: each a category by its probability; a category with a maximum that's
     // reached dropped out and the rest normalised again
     std::vector<f32> categories(need.categories.begin(), need.categories.end());
@@ -357,6 +362,7 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
             }
         }
     }
+
     // Each category's items: a type by the weights (the guns' ammunition favoured, the unseen
     // types out); an ammunition's quantity from m_AmmoQuantity_Curve at the next value (in percent
     // of the type's m_Pickable_CapacityMax, at least 1), another's its m_Quantity
@@ -393,6 +399,7 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
     }
     if (drops.empty()) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // The special zombies first, one drop each in their order
     i32 given = 0;
     for (size_t z = 0; z < special_.size() && given < i32(drops.size()); z++) {
@@ -404,6 +411,7 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
         (void)loot->itemTotal();                                             // vt+0x5C
         given++;
     }
+
     // Then a list at random (both: the table's next value below 0.5 the special ones), an entry of it
     // by the generator: its loot takes the next drop and leaves the list at m_NbMaxItemsbyZombie items;
     // an entry that's gone leaves it (more than 20 such misses end the dealing)

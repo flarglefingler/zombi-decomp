@@ -10,6 +10,7 @@ namespace tbl {
 void TBL_SetShape(zd_MDF* table, i64 shape);                         // 0x73AD90 -> 0x69EC70(shape + 1)
 i64 TBL_NumShapesGet(zd_MDF* table);                                 // 0x73AA40 -> 0x6A0DF0
 zd_OBJ* TBL_ObjGetById(zd_MDF* table, i64 channel, i64 id);          // 0x73AC20 -> 0x6A0D50
+
 // 2724 (0x739D00): a copy of the table's shape object of that bone and id (0x6A0D50; copied
 // 0x633320(1, 0, 1) and initialised 0x632560); with the table's skeleton (+0x3C) knowing the bone
 // (0x635660): `bind` = the bone's bind matrix in the object's space (the .skn's +0x18, 0x476350),

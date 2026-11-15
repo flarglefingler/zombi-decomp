@@ -21,6 +21,7 @@ struct SceneMix {
     struct ReverbPreset {
         bool defined = false;
         u32 type = 1;
+
         // Type 1, EA55 version 3 (0x5F8C30): the 13 native parameter words read by the PC
         // executable. Word 0 is the wet level in millibels; 1 is reflections delay in ms;
         // words 2..4 pack 12 byte parameters; 5..12 are room filter, gains, decay, density
@@ -42,6 +43,7 @@ struct SceneMix {
     };
     std::array<ReverbPreset, 4> reverb;  // aux slots, tag 3 / type 1
     std::array<u32, 4> auxTypes{};       // tag 3: the effect class of each slot, its type + 1 (0: none) [tools]
+
     // A group-level insert (factory 0x5F24D0; each class's Load at its vtable + 4).
     struct GroupInsert {
         u32 type = 0;          // 0: 6 floats (defaults 1, 1, -1, -1, 1, 1), 1: one u32 (5000 by
@@ -67,6 +69,7 @@ struct SceneMix {
     };
     u16 version = 0;
     std::vector<Group> groups;  // by group index
+
     // Snapshot fields (the resource's offsets; constructor 0x5D6640 gives the defaults).
     u32 fadeInCurve = 0;        // tag 4 (+0x18), over mf_InTime (+0x2C)
     u32 fadeOutCurve = 0;       // tag 5 (+0x1C), over mf_OutTime (+0x30)
@@ -80,6 +83,7 @@ struct SceneMix {
     u32 excludedFiles = 0;      // tag 14 mu_ExcludedFileCount (+0x50)
     std::vector<u32> excludedKeys;  // its keys (+0x54): the sets this snapshot's group levels do not touch
     u32 mixFiles = 0;           // tag 17 mu_MixFileCount (+0x58)
+
     // The per-file levels (0x5E04B0): the keys (+0x5C) and the levels (+0x60)
     struct MixFile {
         u32 key = 0;
@@ -87,11 +91,13 @@ struct SceneMix {
     };
     std::vector<MixFile> mixFileLevels;
     u32 overriding = 0;         // tag 18 mb_MixIsOverriding (+0x64): the per-file levels replace instead of add
+
     // Tag 19 (+0x68; object 0x5EABC0, loader 0x5F7250): a curve of one of the game's values (time, an instance
     // parameter or a global parameter) whose y, in dB, is added to the snapshot's volume while it lives.
     // The exe gives the object no name; zd_ParamVolume is ours.
     struct zd_ParamVolume {
         bool present = false;
+
         // +0x00 beyond the curve's x range: 0 wraps, 1 holds the end, 3 moves to `target`, else clamps
         u32 mode = 2;
         u32 mute = 0;      // +0x04 not 0: the curve is followed but the volume is not changed

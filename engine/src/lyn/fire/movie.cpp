@@ -220,6 +220,7 @@ void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
                 break;
         }
     }
+
     // the frames after the last ShowFrame hold nothing
     if (sprite.frames.size() > 1 && sprite.frames.back().empty()) sprite.frames.pop_back();
     if (sprite.frames.size() < sprite.frameCount) sprite.frames.resize(sprite.frameCount);

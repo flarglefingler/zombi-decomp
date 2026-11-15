@@ -33,6 +33,7 @@ CobFile parseCob(const res::Resource& resource) {
         if (v <= 0x1A) r.skip(2);
     }
     if (v >= 0x1A) c.crossable = r.readU32();
+
     // 4 <= v <= 0x1A: legacy navmesh data (0x7B1D60), read and discarded; no shipped file has it
     if (v >= 4 && v <= 0x1A) throw core::LoadError(core::format("COB version %u with navmesh data not supported", v));
     return c;
@@ -46,6 +47,7 @@ u16 Geometry::materialId(int layer, u32 element, u32 triangle) const {
 const std::vector<std::vector<Geometry::Adjacent>>& Geometry::adjacency() const {
     if (adjacencyBuilt_) return adjacency_;
     adjacencyBuilt_ = true;
+
     // 0x52A5D0: every point's corners (element, triangle) in element and triangle order, then per
     // triangle edge the last other triangle in the first point's list that also has the second point
     struct Corner {
@@ -116,6 +118,7 @@ Geometry buildGeometry(const k3d::GeometricMesh& mesh) {
     if (g.triangleCount == 0) throw core::LoadError("collision mesh without triangles");
     g.materials = mesh.triangleMaterials;
     g.octree = mesh.octree;
+
     // The bounding volume (the loader's +0x10): the stored box or sphere, else the points' box
     constexpr f32 inf = std::numeric_limits<f32>::infinity();
     g.boundsMin = {inf, inf, inf};
@@ -189,6 +192,7 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionO
             inst.coiKey = o.coiKey;
             inst.name = lib.nameOf(o.objectKey);
             inst.cob = parseCob(res::Resource(std::move(*bytes)));
+
             // 0x6B9D60 -> 0x63EBC0: the loader sets runtime bits 2/8,
             // then initialization derives them from the authored bits 1/4.
             // Static COBs use these instances without a live Modifier.
@@ -197,6 +201,7 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionO
             inst.oldMatrix = o.transform;
             inst.controlFlags = o.controlFlags;
             inst.sectors = o.sectors;
+
             // 0x602FE0's flags: the run-time applied bit 0x400 (the initialisation's, from the
             // file's 0x4 and the fathers', not the file's 0x400) without 0x20000000
             inst.active = o.applied && !(o.controlFlags & 0x20000000);

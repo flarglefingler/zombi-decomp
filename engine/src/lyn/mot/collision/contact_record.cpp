@@ -74,6 +74,7 @@ void ContactRecord::updateMeshManifolds(Contact* c, u32 n, u16 shapeA, u16 shape
         while (e < n && keyOf(e) == k) e++;
         return e;
     };
+
     // The shape pair's manifolds, in order, each looked for among the runs from where the last one
     // was found; one not found (the runs exhausted) is freed, the last slot taking its place and
     // going unexamined
@@ -91,6 +92,7 @@ void ContactRecord::updateMeshManifolds(Contact* c, u32 n, u16 shapeA, u16 shape
             pos = runEnd(pos);
         }
     }
+
     // One manifold per run
     const u8 respond = shapesRespond(shapeA, shapeB) ? Manifold::Active : 0;
     for (u32 start = 0; start < n;) {

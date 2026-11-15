@@ -58,6 +58,7 @@ struct UvMapper {
 
     // The UV block's flag 0x40000 (0x5A5190) that turns USE_UV_TRANSFORM on: any modifier, or planar.
     bool transforms() const { return !modifiers.empty() || type == 1; }
+
     // A planar mapper the engine projects. 0x4ED360 turns the gizmo nibble into the UV block's gizmo
     // type, which 0x5A51E0 turns into a matrix G (row vectors: the position goes through G before
     // the plane picks two of its coordinates):
@@ -144,16 +145,19 @@ struct MaterialLayer {
     std::string className;  // e.g. "BasicRabbids" -> K3D_material_BasicRabbids
     std::string name;
     u32 headerFlags = 0;  // layer +0x08 (bit 0: inactive)
+
     // layer +0x14: 1 LightRain, 2 HeavyRain, 11 Putrefaction, 12 Burning, ... (MAT_ActivateMaterialMask)
     u32 groupId = 0;
     u32 subMaterialKey = 0;
     u32 classVersion = 0;
     u32 classFlags = 0;
+
     // Texture keys in shader-sampler order where known; for every decoded class,
     // textureSlots[0] is the diffuse (samp_DiffuseMap). 0 = empty slot.
     std::vector<u32> textureSlots;
     AlphaMode alpha = AlphaMode::Opaque;
     bool classDecoded = false;
+
     // Bit 0 of the first word after the class name: the layer isn't drawn (0x4D3DE0; the draw
     // loop 0x5A6580 skips it). Scripts can switch layers on (MAT_ActivateMaterialMask).
     bool inactive = false;
@@ -220,6 +224,7 @@ struct MaterialLayer {
     // BasicRabbids fields (defaults from its constructor, 0x4FFBB0); how its shader key
     // builder (0x4FFDC0) uses them is in the comments.
     u32 blendMode = 0;  // +0x58: 0 G-buffer, 1..4 forward with blend states 0x25..0x28
+
     // (the same four as SplashRabbids)
     u32 rgbaoMode = 0;  // +0x5C: slot 3 as 1 USE_AO, 2 USE_SELFILLUM, 3 both
     f32 rim[4] = {1, 4, 0.5f, 0};  // +0xF0: rim mul, rim power, normal tweening, spec cube intensity
@@ -336,6 +341,7 @@ struct MaterialLayer {
         u32 mode174 = 0;  // +0x174: its y, the same way
         u32 mode17C = 0;  // +0x17C (version > 3): its z / w: 1..4, read by the draw setup
         u32 enabled = 1;  // +0x180: 1 by the constructor (0x4F3BC0), the loader doesn't read it; MATANIM_SetInt
+
         //   0x1000001 sets it (0x4F3B90); without it the layer's pass mask loses 0x80000
         UvMapper uv;  // +0xDC
     } postProcessMask;
@@ -352,6 +358,7 @@ struct MaterialLayer {
         bool destColorBlend = false;  // +0x17C == 4 (the state at +0x1C4)
     };
     static MaskDraw maskDraw(const PostProcessMask& p, bool active);
+
     // The layer's refresh (vt+0x1C, 0x4F42A0 -> 0x4F42C0): the view's mask bits (view80+0x8) as this layer sets them.
     // Bits 1 / 2: it writes R = 1 / 0 (x = +0x178 1 / 2; the pair's other bit is cleared), 4 / 8: G = 1 / 0 (y),
     // 0x10 / 0x20 / 0x40: B = 1 (+0x17C 1 or 3) / 0 (2) / 0.5 then the blend (4), the last three only for an
@@ -458,10 +465,12 @@ struct Material {
     bool doubleSided() const { return (flags & 0x80) != 0; }
     u32 passFlags = 0;  // +0x18: bit 2 adds the spot shadow-map pass to every layer (0x499AA0)
     bool castsSpotShadow() const { return (passFlags & 2) != 0; }
+
     // +0x20 (data offset 18): the surface's sound id, a value of the Material switch variable
     // (MAT_SoundTypeIdGet, ABI 648; what a ray's hit on a mesh reads, 0x645540)
     u32 soundTypeId = 0;
     bool allLayersRead = false;  // every layer's class data was read to its end
+
     // The class name of the layer zd_MTA_Load (0x54CAF0) stopped at: the exe's class registry
     // (0xC6AA94..0xC70710: the K3D_material_ classes of the exe) has no such class, so the factory
     // returns null, the layer count becomes the index and the load ends there (the unread bytes

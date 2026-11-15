@@ -72,6 +72,7 @@ void AchievementManager::award(u32 index) {
     // 0x102B12E0: set the profile bit after requesting the platform unlock.
     const u32 mask = 1u << (index & 31);
     if (earned_ & mask) return;
+
     // [I] T128: native builds have no Steam/Uplay award transport. The DLL's
     // saved mask remains independent of success (exe 0x464D00 -> 0x462F30).
     zd_FlowEvent event{zd_FlowEvent::kNote};

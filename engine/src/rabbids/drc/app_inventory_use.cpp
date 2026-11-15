@@ -67,6 +67,7 @@ bool AppInventory::use(i32 slot, bool forced) {
     PlayableActor* a = player_ ? player_->actor : nullptr;
     if (!a) return false;
     const Weapon_Entity* inHand = a->weaponInHand();  // vt+0x12C, vt+0x1D4
+
     // A weapon or a throwable taken out: the tests (a weapon already in hand, the crouch area
     // vt+0x134, the ladder vt+0x138, deep water through the puppet's vt+0x94(0) and 0x10273F60),
     // then CanDo(0x25), forced unless behaviour 0x2B runs (0x1025DA10), skipped when `forced`;
@@ -82,6 +83,7 @@ bool AppInventory::use(i32 slot, bool forced) {
         if (throwable && (slot == equipped_ || slot == currentSlot_)) return false;
         if (!forced && !a->canDo(0x25, !running2B)) return false;
         if (p && p->signalNow(0x177C)) return true;
+
         // The equipped slot's type: [I] with nothing equipped (−1) the DLL reads the word before the
         // slots (+0x128), taken as no match
         if (!throwable && 0 <= equipped_ && slots_[size_t(equipped_)].type == type) return true;
@@ -164,6 +166,7 @@ bool AppInventory::use(i32 slot, bool forced) {
         case 0xD5: {
             if (!medicineUse(type)) return false;
             consume(s, 1);
+
             // The hotkey moved to the next medicine without one: by the slot (0x101F69A0 returns the
             // slot, which the DLL then takes for the hotkey's index: docs/known-bugs.md #107)
             const i32 held = hotkeyHolding(slot);
@@ -196,6 +199,7 @@ bool AppInventory::medicineUse(i32 type) {
     const f32 health = a->healthOf(false);  // 0x10255200(0)
     const f32 max = a->maxHealth();          // 0x10255240(0)
     if (health == max || a->isRunning(0x3D)) return false;
+
     // The template's pickup's values (0x1024A530, 0x100D9000): the heal set through the actor's
     // vt+0xE0 (not the head's, notified)
     bool lower = false;
@@ -214,6 +218,7 @@ bool AppInventory::medicineUse(i32 type) {
             a->healthSet(max - h < 0.0f ? max : h, false, true);  // 0x10006C80: the lower
         }
     }
+
     // Its sounds: the puppet's next item (the actor's vt+0x9C) after the item played (vt+0x90),
     // which the puppet keeps; (0x102E1280(0x19 / 0x1A / 0x1B): the statistics, [I] not mirrored)
     i32 item = 0, next = 0;

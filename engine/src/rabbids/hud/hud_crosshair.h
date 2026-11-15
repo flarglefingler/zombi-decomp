@@ -14,22 +14,31 @@ class zd_Crosshair {
 public:
     explicit zd_Crosshair(u32 player) : player_(player) {}
     virtual ~zd_Crosshair() = default;
+
     // vt+0x04: the position as ratios of the screen
     virtual void positionSet(f32, f32) {}
+
     // vt+0x08: the alpha (+0x1C)
     virtual void alphaSet(f32) {}
+
     // vt+0x0C: the scale and whether it's sent (flag 4)
     virtual void scaleSet(f32, f32, bool) {}
+
     // vt+0x10: the frame (+0x28)
     virtual void frameSet(i32) {}
+
     // vt+0x14: shown or not (flag 1)
     virtual void visibleSet(bool) {}
+
     // vt+0x18: shown
     virtual bool visible() const { return false; }
+
     // vt+0x1C: the frame's second set (flag 2: +400)
     virtual void alternateSet(bool) {}
+
     // vt+0x20: the update
     virtual void update(f32) {}
+
     // vt+0x24: its movie elements made
     virtual void elementCreate() {}
 
@@ -44,8 +53,10 @@ class zd_Viseur : public zd_Crosshair {
 public:
     // 0x101284C0: at (0, 0), alpha 100, scale 1, frame 1, hidden
     zd_Viseur(const std::string& dpsId, u32 player);
+
     // 0x10128670 -> 0x101285B0: its element removed while its player is active
     ~zd_Viseur() override;
+
     // 0x10128720: x 1280, y 720 (the stage's pixels)
     void positionSet(f32 x, f32 y) override;
     void alphaSet(f32 a) override { alpha_ = a; }  // 0x10127590

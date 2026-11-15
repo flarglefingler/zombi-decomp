@@ -84,6 +84,7 @@ std::vector<Vec3> convexHull(const std::vector<Vec3>& input, f32 weld) {
     std::vector<Vec3> p = input;
     const u16 given = u16(input.size());
     u16 c = given;
+
     // The weld: a point within `weld` of an earlier one goes
     for (u16 i = 0; i < c; i++) {
         u16 j = u16(i + 1);
@@ -98,11 +99,13 @@ std::vector<Vec3> convexHull(const std::vector<Vec3>& input, f32 weld) {
     }
     if (given < 3) return {};
     p.resize(c);
+
     // The centre
     Vec3 sum{0, 0, 0};
     for (u16 i = 0; i < c; i++) sum = {sum.x + p[i].x, sum.y + p[i].y, sum.z + p[i].z};
     const f32 inv = 1.0f / f32(c);
     const Vec3 centre{sum.x * inv, sum.y * inv, sum.z * inv};
+
     // The plane normal: the edge normals about the centre, added with the sign of agreeing with the sum
     Vec3 n{0, 0, 0};
     for (u16 i = 0; i < c; i++) {
@@ -114,17 +117,20 @@ std::vector<Vec3> convexHull(const std::vector<Vec3>& input, f32 weld) {
     }
     normalize3(n);
     const Plane4 plane = planeAt(centre, n);
+
     // Flattened onto it (0x4BC970: p += n * -distance)
     for (u16 i = 0; i < c; i++) {
         const f32 d = planeValue(plane, p[i]);
         const f32 s = -d;
         p[i] = {p[i].x + plane.n.x * s, p[i].y + plane.n.y * s, p[i].z + plane.n.z * s};
     }
+
     // The in-plane axes: U towards the first point, V = U x n
     Vec3 u{p[0].x - centre.x, p[0].y - centre.y, p[0].z - centre.z};
     normalize3(u);
     Vec3 v = cross3(u, plane.n);
     normalize3(v);
+
     // The angle key about the centre, from the cosine against U, split by the side of V
     std::vector<SortKey> keys(c);
     for (u16 i = 0; i < c; i++) {
@@ -138,6 +144,7 @@ std::vector<Vec3> convexHull(const std::vector<Vec3>& input, f32 weld) {
     }
     crt::qsort(keys.data(), c, sizeof(SortKey), compareKeys);
     for (u16 i = 0; i < c; i++) p[i] = keys[i].p;
+
     // The start: least along U, then least along V
     u16 start = 0;
     for (u16 i = 0; i < c; i++) {
@@ -155,6 +162,7 @@ std::vector<Vec3> convexHull(const std::vector<Vec3>& input, f32 weld) {
             start = i;
         }
     }
+
     // Every point that does not turn with its neighbours goes; the walk restarts at 0
     for (u16 i = start; u32(i) < u32(c) + u32(start) && c > 0; i++) {
         const u16 a = u16(i % c), b = u16((i + 1u) % c), e = u16((i + 2u) % c);

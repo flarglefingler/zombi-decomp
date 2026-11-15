@@ -142,6 +142,7 @@ Door::Door(const reflx::View& values) : Entity(values, kClassName) {
     audioCrossableType_ = t.i("m_Audio_CrossableType");
     impactSoundBind_ = t.b("m_IsDoorImpactSoundBind");
     forceFullUpdate_ = t.b("m_ForceFullUpdate");
+
     // The constructor's run-time state
     flags_ = kFlagFieldDoorUnknown;  // +0x690 = 0x8000
     machineBuild();                  // 0x10152FA0
@@ -200,6 +201,7 @@ void Door::zd_Reset() {
     shakeSoundOnce_ = false;  // +0x61C (0x10157FCC), the shake's probe latch (door_zombies.cpp)
     turned_ = 0;
     direction_ = 1.0f;
+
     // The initial frame (vt+0x2C the sight, vt+0x34 the rotation axis, vt+0x24 X, vt+0x18 the position)
     initSight_ = object->zd_SightGet();
     axis_ = object->zd_BankingGet();
@@ -209,8 +211,10 @@ void Door::zd_Reset() {
     flags_ &= ~0x800u;
     damageTimerOn_ = false;
     updates_ = 0;
+
     // (+0x668, the broken door's template: none)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // The padlock (visual ID 10), rendered while a padlock lock is active
     padlock_ = ai.OBJ_MDFGetByID(object, 3, 10);
     if (padlock_) ai.MDF_ControlRenderSet(padlock_, lockActiveOfType(3) ? 1 : 0);
@@ -221,12 +225,14 @@ void Door::zd_Reset() {
     special_ = false;
     specialId_ = -1;
     saveOnState_ = true;
+
     // The navigation link: the object's first rabbids::Crossable_Gen (0x10151390)
     navlink_ = aiOf<Crossable_Gen>(object);
     flags_ = (flags_ & ~kFlagFieldDoorOpen) | kFlagFieldDoorUnknown;
     fieldBind_[0] = fieldBind_[1] = -1;
     field_[0] = field_[1] = nullptr;  // (+0x628..+0x634, the handles released)
     fieldHandle_[0] = fieldHandle_[1] = nullptr;
+
     // The sound navigation: the AI modifier of ID 6, if it's a rabbids::Crossable_Gen
     soundNav_ = nullptr;
     if (zd_MDF* m = ai.OBJ_MDFGetByID(object, 0x45, 6)) {
@@ -236,6 +242,7 @@ void Door::zd_Reset() {
         audioCrossableType_ = 1;
     }
     damage_ = damagePrev_ = damageExtra_ = 0;
+
     // The two open sights (rotations only): the initial sight turned by ±m_RotationAngle about the axis
     if (openingType_ == 0) {
         openSightPlus_ = rotateCW(initSight_, rotationAngle_ * kDegToRad, axis_);
@@ -245,6 +252,7 @@ void Door::zd_Reset() {
     smashTimer_ = smashDelay_;
     hitEnemies_ = false;
     shaking_ = false;
+
     // flags = (~((f & 0xFFFFFC7C) << 8) & 0x1000) | (f & 0xFFFFCC5C) | 0x400
     flags_ = (~((flags_ & 0xFFFFFC7Cu) << 8) & 0x1000u) | (flags_ & 0xFFFFCC5Cu) | 0x400u;
     // CallbackPaf on the object's modifier of rank 0 (0x100106E0): [I] the hits it reports (zombies)
@@ -262,6 +270,7 @@ void Door::zd_Init() {
         cb.rangeSet(2.5f);
         cb.globalPositionSet({});
         cb.zoneSet({-0.6f, 0.0f, -0.3f}, {0.6f, 0.0f, 0.5f});
+
         // The locks' callbacks but the commodes' the same; a bar's or a barricade's with the camera's
         // default mode 0 also its mode −1 (L+0x174) and DOF_Barricade's render parameter (0x203,
         // L+0x25C)
@@ -291,6 +300,7 @@ void Door::zd_Init() {
         l.objectSet(object);  // +0x3D8 (0x1000B810)
         l.init(modifier);  // vt+0x10 (0x1016E250)
     }
+
     // 0x101BDFA0 -> 0x10156330: the state, release bits and the digicode's number.
     bool savedCode = false;
     if (object)
@@ -303,6 +313,7 @@ void Door::zd_Init() {
                     if (locks_[i].type() == 9) locks_[i].digicodeUnlockNumberSet(r->digicodeUnlockNumber);
                 }
             }
+
     // 0x101BDFA0: without a saved nonnegative code, draw once for every door, including
     // doors without a keypad. Share that number among its negative type-9 blockers and save it.
     if (!savedCode) {
@@ -316,6 +327,7 @@ void Door::zd_Init() {
         }
         if (assigned) saveRecord();
     }
+
     // The barricade rule: with two or more barricade slots (type 4), or an active key card, card
     // lock, digicode, hack or padlock (types 7, 8, 9, 10, 3), every barricade slot is enabled when
     // none of those is active (and then usable more than once). The call to 0x1016CFE0 in the
@@ -339,6 +351,7 @@ void Door::zd_Init() {
             if (free) l.useOneTimeSet(false);
         }
     }
+
     // The gates: a rabbids::SynchroLoading AI on the door (0x101514D0: flag 0x4000); the streaming
     // objects, each m_DynLoadingObject's object's rabbids::DynLoading (0x10151430: +0x670 / +0x674),
     // any of which makes a streaming door (+0x66C); the special doors 1 and 2 (+0x678)
@@ -360,6 +373,7 @@ void Door::zd_Init() {
         saveOnState_ = false;
         initialState_ = 0;
     }
+
     // The navigation link placed at m_NavlinkOffset through the object, with its initial sight
     if (navlink_ || soundNav_) {
         core::Vec3 off;
@@ -374,8 +388,10 @@ void Door::zd_Init() {
         if (soundNav_) soundNav_->placeSet(at, initSight_);
     }
     if (motion81_) g_AIFunctionTable->MDF_ControlApplySet(motion81_, 1);
+
     // The MOTION bodies: the kinematic body on, the door zone off
     bodiesSet(true, false);
+
     // The machine started, and the first event: closed (10), or opened (9) at once
     machine_.start();  // 0x10014660
     i32 event = -1;
@@ -435,6 +451,7 @@ void Door::zd_Start() {
 void Door::zd_Update1(f32 dt) {
     // 0x10152090
     entityUpdate(dt);  // 0x1025B790
+
     // Within 10 m of player 0 (after the 6th update), or always with m_ForceFullUpdate
     const core::Vec3 p = object->zd_PosGet();
     const core::Vec3 q = playerPosition(player0());
@@ -448,11 +465,13 @@ void Door::zd_Update1(f32 dt) {
     const i32 mask = locksOnMask();
     const bool locksChanged = locksMask_ != mask;
     locksMask_ = mask;
+
     // 0x10152090 -> 0x101BFB20: lock changes always write, including streaming doors.
     // +0x680 gates open/closed state changes only (door_states.cpp).
     if (locksChanged) saveRecord();
     if (near) {
         callback_->update(dt);  // cb vt+0x48 (0x1015D790)
+
         // The commode's and the bar's side (0x101529D0), for the barricades' prompt
         bool commodeHere = false, barHere = false;
         for (DoorBlocker& l : locks_) {
@@ -463,6 +482,7 @@ void Door::zd_Update1(f32 dt) {
             else if (l.type() == 6)
                 barHere = lockSideHere(l);
         }
+
         // Each lock's update (vt+0x48, 0x1016C0C0) and whether its prompt is offered:
         // active and not used up; a commode's
         // also while on; the others only while the door is closed, a barricade's not with a commode
@@ -479,11 +499,13 @@ void Door::zd_Update1(f32 dt) {
             }
             l.offeredSet(offered);
         }
+
         // The navigation link one-way while a commode holds the door (0x1014C760: its
         // m_NavLink_IsUniDirectional)
         if (navlink_) navlink_->uniDirectionalSet(commodeOn);
     }
     machine_.tick(dt);  // 0x10014800
+
     // Unless broken: visual 0 rendered by m_displayVisual, the COB applied unless hidden and unlocked
     if (!(flags_ & kFlagBroken)) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -495,6 +517,7 @@ void Door::zd_Update1(f32 dt) {
     }
     navigationUpdate(dt);
     fieldDoorUpdate(!impactSoundBind_ || (flags_ & (kFlagOpening | kFlagOpen)) != 0);
+
     // In the players list's doors (DAT_103952F4 +0x1118) once (0x20); the damage bookkeeping
     if (!(flags_ & kFlagListed)) {
         if (PlayerManager* pm = PlayerManager::instance()) pm->doorAdd(this);
@@ -558,6 +581,7 @@ void Door::use() {
     zd_Player* opener = callback_->user();  // cb+0xA8
     if (state_ == kClosed) {
         if (machine_.currentIs(kWaitLoading)) return;  // 0x10013B30(8)
+
         // Running into it (behaviour 0x2D, the run) bashes a door that isn't metal open
         if (opener && opener->actor && opener->actor->isRunning(0x2D) && doorType_ != 1) {
             open(opener, true, false, 0);
@@ -578,6 +602,7 @@ void Door::use() {
         machine_.post(kClose);  // 0x100144C0
         return;
     }
+
     // Moving, half way or more: reversed. (Unreachable from the callback: disabled while moving.)
     if (0.5f <= progress_) {
         if ((flags_ & kFlagOpening) && previousState_ == kClosed) {
@@ -633,6 +658,7 @@ void Door::open(zd_Player* opener, bool force, bool sound, i32 direction) {
         machine_.dispatch(kOpen);
         return;
     }
+
     // With an opener: the streaming objects' request (0x10156820), and a SynchroLoading door's
     // opener's puppet (vt+0x94(0), then 0x102713F0(1): [I] not mirrored)
     streamingRequest(opener);
@@ -719,6 +745,7 @@ void Door::unstick() {
         if (!puppet) continue;
         zd_MDF* dyn = ai.OBJ_MDFGet(puppet->object, 0x15, 0);
         if (!dyn || !(ai.DYN_FlagsGet(dyn) & 0x10000000)) continue;
+
         // Beside the door: 0.6 m along its leaf (X) and 0.8 m out on the puppet's side of its sight
         core::Vec3 s = object->zd_SightGet();  // vt+0x2C
         const core::Vec3 pp = puppet->object->zd_PosGet(), dp = object->zd_PosGet();
@@ -728,6 +755,7 @@ void Door::unstick() {
         const core::Vec3 a{x.x * 0.6f, x.y * 0.6f, x.z * 0.6f};  // 0x1031E214
         const core::Vec3 p = object->zd_PosGet();
         const core::Vec3 to{p.x + a.x + s.x, p.y + a.y + s.y, p.z + a.z + s.z};
+
         // The puppet's actor (+0xBC), placed facing the puppet's sight, Z up (0x1035C0E8), with
         // its puppet (0x1025C8C0(to, sight, up, 1, 0, 1, 1))
         if (PlayableActor* actor = puppet->playableActor()) {
@@ -812,6 +840,7 @@ void Door::locksOff() {
         l.onSet(false);
         l.enableSet(0);
     }
+
     // 0x10155FC8: the door's record is written here, at once (0x101BFB20), not at the next update's comparison of the
     // locks' mask: a door scanned with the door hacking device, or opened by a script, whose update doesn't come
     // before its state is left must still be saved unlocked
@@ -927,6 +956,7 @@ void Door::fieldDoorUpdate(bool open) {
             }
         }
     }
+
     // The open level of each layer's bind: 1 open, 0 shut (vt+0x1C), while its field's object is there
     for (u32 layer = 0; layer < 2; layer++)
         if (fieldBind_[layer] != -1 && fieldHandle_[layer])

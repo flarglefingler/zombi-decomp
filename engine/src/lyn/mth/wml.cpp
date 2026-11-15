@@ -93,6 +93,7 @@ int findLineCapsule(Vec3 origin, Vec3 direction, const Capsule& capsule, f32 t[2
         }
         if (q == 2) return 2;
     }
+
     // Bottom hemisphere
     b = p.z * d.z + b;
     c = p.z * p.z + c;
@@ -114,6 +115,7 @@ int findLineCapsule(Vec3 origin, Vec3 direction, const Capsule& capsule, f32 t[2
             if (++q == 2) return 2;
         }
     }
+
     // Top hemisphere
     b = b - d.z * wLength;
     discr = b * b - ((wLength - p.z * 2.0f) * wLength + c);
@@ -228,6 +230,7 @@ bool findSphereVertexIntersection(Vec3 vertex, const Sphere& sphere, Vec3 sphVel
     const f32 dDotV = wml::dot(d, vel);
     const f32 diff = wml::squaredLength(d) - rSq;
     const f32 inv = invSqrt(std::fabs(dDotV * dDotV - vSq * diff));
+
     // No check of the direction: a sphere moving away gets a negative time (the exe's behaviour).
     tFirst = (diff * inv) / (1.0f - dDotV * inv);
     if (!(tFirst <= tMax)) return false;
@@ -382,6 +385,7 @@ bool findIntersection(const Triangle& tri, Vec3 triVelocity, const Sphere& spher
         return edge(1);
     }
     if (!inside[2]) return edge(2);
+
     // The centre is over the face: LyN's code 666 (Wml returns no intersection here). The point is
     // the centre projected onto the plane.
     Vec3 unit = n;

@@ -55,6 +55,7 @@ void BunnyActor::jammerTorchUpdate(PlayableActor& player, f32 d, f32 dt) {
         player.jammerCurveClear();
         return;
     }
+
     // Within her radius (0x100982E0: m_RadarJammer_Radius while her death isn't handled), the DRC manager's
     // jamming with her object and type (0x102AC2E0, called twice)
     if (d < jammerRadius_) {

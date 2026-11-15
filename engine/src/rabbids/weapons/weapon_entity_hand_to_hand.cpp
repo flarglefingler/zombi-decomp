@@ -43,6 +43,7 @@ void Weapon_Entity_HandToHand::zd_Init() {
     lastValid_ = false;                    // +0x784 = 0, +0x785 = 1
     missAllowed_ = true;
     wallAllowed_ = true;                   // +0x786
+
     // The visual variant: the bat's (type 6) the online unlock's (0x102DC9D0(1)), [I] 0; the others
     // 0. Of the weapon puppet's object's visuals (else the entity's), only that one renders
     variant_ = 0;
@@ -97,6 +98,7 @@ i32 Weapon_Entity_HandToHand::shootAction(i32 index) {
     Puppet* p = owner_->puppet() ? owner_->puppet()->puppetOfKind(0) : nullptr;
     if (!p) return kStrike;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // The view's pitch (vt+0x104: the first person's 0x10076680, +0x6A0; the third person's
     // 0x1007EE90, +0x6EC; another puppet's 0x1005E860, 0)
     const auto* human = dynamic_cast<const HumanPuppet*>(p);
@@ -163,6 +165,7 @@ bool Weapon_Entity_HandToHand::pafSend(const zd_WeaponPafRecord& record) {
         }
         return true;
     }
+
     // The target's modifier: its puppet's object's (vt+0x94(0)), else its own, rank 0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     Puppet* p0 = target->puppet() ? target->puppet()->puppetOfKind(0) : nullptr;
@@ -180,6 +183,7 @@ bool Weapon_Entity_HandToHand::pafSend(const zd_WeaponPafRecord& record) {
         if (zombie) {
             // The head, always (body part 6)
             part.flags = u16((part.flags & 7) | 0x30);
+
             // Unless a special zombie (0x10054120 on the actor, 0x10065CB2): the critical
             // (0x10053AA0) into a bonus of 0 added
             const auto* z = dynamic_cast<const BunnyActor*>(actor);
@@ -192,6 +196,7 @@ bool Weapon_Entity_HandToHand::pafSend(const zd_WeaponPafRecord& record) {
     } else if (zombie && (part.flags & 0xFFF8) == 0x30) {
         part.flags = u16(part.flags & 7);
     }
+
     // 0x10010780: the projectile type, the owner's sight (its object's vt+0x2C), the damage, the
     // primary attack's impulse (+0x1E0), the owner, where, the weapon type
     const core::Vec3 dir = owner_ ? owner_->object->zd_SightGet() : core::Vec3{};

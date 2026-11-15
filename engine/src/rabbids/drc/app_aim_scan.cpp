@@ -44,6 +44,7 @@ void APPAim::scanUpdate(f32 dt) {
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     textsLoad();  // 0x101DB200
+
     // The DRC manager's dps_application_scanner shown (FIRe vt+0x74 on player 4)
     if (manager_ && g_FIRe_FIRe_Interface)
         g_FIRe_FIRe_Interface->movieElementSetVisible(4, manager_->scannerElement(), true);
@@ -54,6 +55,7 @@ void APPAim::scanUpdate(f32 dt) {
     }
     analysing_ = false;  // +0x398
     tagsUsed_ = 0;       // +0x358
+
     // (+0x3C8 cleared)
     // Once a frame (the AI manager's update count, +0x558)
     const AIManager* am = AIManager::instance();
@@ -63,6 +65,7 @@ void APPAim::scanUpdate(f32 dt) {
     focusTested_ = 0;
     scanningSound_ = decreasingShown_ = false;  // +0x344 as a word
     rays_ = 0;
+
     // The camera's position (CAM_ViewPosGet(0)). (The pad's cursor in 3D, CAM_View2Dto3D with +0x30C, isn't
     // read: the GamePad's)
     core::Vec3 camera;
@@ -75,9 +78,11 @@ void APPAim::scanUpdate(f32 dt) {
         // light placed (0x101D8520)
         if (manager_) manager_->zd_EventBitSet(0x1000000u, scannerShown_);
         if (scannerShown_) blueLightPlace();
+
         // The player's position (the game player's 0x1019A150: its actor's)
         const core::Vec3 player = player_->actor ? player_->actor->object->zd_PosGet() : core::Vec3{};
         const f32 range2 = distanceDetection_ * distanceDetection_;
+
         // The game manager's list (0x100446C0's copy)
         if (const GameManager* gm = GameManager::instance())
             for (zd_OBJRef* r : gm->scannables()) list.push_back({r, nullptr});
@@ -87,6 +92,7 @@ void APPAim::scanUpdate(f32 dt) {
             if (ai.OBJ_IsApply(o) == 0) continue;  // (the object's vt+0x68)
             ScannerPickable* p = instanceOf<ScannerPickable>(o);  // 0x1001B0F0
             if (!p) continue;
+
             // A minimap objective's always within reach, once (with the players list, DAT_103952F4) its
             // objectives list it (0x101D8210: +0x1124, which the objective's start and ApplyOn_CB /
             // ApplyOff_CB fill and empty)
@@ -134,6 +140,7 @@ void APPAim::scanUpdate(f32 dt) {
                     detect = detectBlockers_;
                 }
                 if (!detect) continue;
+
                 // A destructible's (0x50, 0x51) its own point (0x1004EA90, 0x10181990: [I] not mirrored, the
                 // zero vector); the others' their object's position
                 if (type != ScannerPickable::kDestructible && type != ScannerPickable::kDestructibleAlt)
@@ -149,6 +156,7 @@ void APPAim::scanUpdate(f32 dt) {
                 if (!known) candidates_.push_back({ref, p});
             }
         }
+
         // The candidates' tests (0x101D8B20), after 0.05 s on; one whose object is gone dropped (0x101D4810)
         if (0.05f < scanTime_) {
             for (size_t i = 0; i < candidates_.size();) {
@@ -184,6 +192,7 @@ void APPAim::scanUpdate(f32 dt) {
                 focusP = nullptr;
             }
         }
+
         // With a focus: analysed at this level (0x101D8A10, +0x398); it may be scanned unless the game
         // flags' bit 4 is set ([I] the game flags are 0, docs/deviations.md T18)
         bool mayScan = false;
@@ -219,6 +228,7 @@ void APPAim::scanUpdate(f32 dt) {
             else if (focusObj)
                 notOver = !scanOver(focusP);
         }
+
         // The pickable shown: the scanned one, else the decreasing one, else the focus
         const Target* shown = scanningObj ? &scanning_ : decreasingObj ? &decreasing_ : focusObj ? &focus_ : nullptr;
         if (lootState_ == 1) {
@@ -305,6 +315,7 @@ void APPAim::scanUpdate(f32 dt) {
                     if (p->persistant()) p->mark(object, contents, nullptr, 0, 0);
                     display(true, 0x66, &target, notOver ? 1 : 0);
                     scanning_.clear();
+
                     // The scan's sound into +0x514: 5 for an item 0x33 / 0x34, 4 for a zombie, else 3
                     const i32 item = (type == 0x33 || type == 0x34) ? 5 : type == ScannerPickable::kZombie ? 4 : 3;
                     sounds_.play(oneShots_, item, object, 0, false, kNoFlags, -1, -1, 0);
@@ -329,6 +340,7 @@ void APPAim::scanUpdate(f32 dt) {
             display(true, 1, nullptr, 1);
             linesClear(4);
         }
+
         // The tags past those used this frame removed (RemoveScanTagEvent("scanTag_%d") on player 4)
         while (tagsUsed_ < tags_.size()) {
             const std::string name = "scanTag_" + std::to_string(tags_.size() - 1);
@@ -338,14 +350,17 @@ void APPAim::scanUpdate(f32 dt) {
             }
             tags_.pop_back();
         }
+
         // A new focus: the sound 2
         if (focus_.object() && focus_.object() != previousFocus_.object())
             sounds_.play(oneShots_, 2, object, 0, false, kNoFlags, -1, -1, 0);
         inCircle_ = inCircle;  // +0x550
     }
+
     // LAB_101DCBCC: the minimap's application cached (+0x2A0) once the DRC manager has one
     if (!minimap_ && manager_)
         if (DRCApplication* a = manager_->applicationAt(DRCManager::kMiniMap)) minimap_ = static_cast<MiniMap*>(a);
+
     // The scan's loop (item 10 into +0x53C) while scanning
     if (!scanningSound_) {
         if (scanPlaying_) {
@@ -357,6 +372,7 @@ void APPAim::scanUpdate(f32 dt) {
         scanPlaying_ = true;
     }
     previousFocus_ = focus_;
+
     // The ambient's parameter 0x6E: 1 while the device moves, 0 once still for 0.25 s. On PC (no
     // GamePad, io vt+0x18 −1) the motion is the Xbox pad's right stick's x (only rightward counts)
     if (io::Interface* io = g_io_Interface) {
@@ -367,6 +383,7 @@ void APPAim::scanUpdate(f32 dt) {
             m = stick.x;
             if (m - 0.0f < 0.0f) m = 0.0f;
         }
+
         // (the GamePad's gyro, its +0x2D04 / +0x2D08 / +0x2D0C: [I] none on PC)
         if (0.25f < m) stillTime_ = 0.0f;
         const f32 before = stillTime_;

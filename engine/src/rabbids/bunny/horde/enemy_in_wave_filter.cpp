@@ -30,15 +30,18 @@ void EnemyInWave::filterRebuild() {
     PlayerManager* players = PlayerManager::instance();
     zd_Player* player = players ? players->slot(0) : nullptr;  // (FUN_102DBCF0(0): its slot active)
     if (!player || !player->actor || !player->actor->object) return;  // (player 1's: the host has one player)
+
     // Player 0's actor's position, the distance's origin
     const core::Vec3 playerPosition = player->actor->object->zd_PosGet();
     if (playerPosition.x == 0.0f && playerPosition.y == 0.0f && playerPosition.z == 0.0f) return;
+
     // The camera's object (the view's, vt+0x54): the rays' origin and the cone's axis
     CAM_BaseCamera* camera = player->cameras[0];
     zd_OBJ* viewObject = camera ? camera->viewObject() : nullptr;
     if (!viewObject) return;
     const core::Vec3 cameraPosition = viewObject->zd_PosGet();  // vt+0x18
     const core::Vec3 cameraSight = viewObject->zd_SightGet();   // vt+0x2C
+
     // The opening of the view: the playable actor's m_ViewDetection_OpeningAngleDegree_Max
     const f32 opening = player->actor->viewDetectionAngleMax() * kDegreesToRadians;
 
@@ -56,6 +59,7 @@ void EnemyInWave::filterRebuild() {
         if (!point) continue;
         if (ai.OBJ_CustomBitsGet(point) & kPointBusy) continue;
         const core::Vec3 position = point->zd_PosGet();  // vt+0x18
+
         // Its squared distance from the player's actor, between the radii squared
         const f32 px = position.x - playerPosition.x;
         const f32 py = position.y - playerPosition.y;
@@ -63,6 +67,7 @@ void EnemyInWave::filterRebuild() {
         const f32 distanceSquared = py * py + px * px + pz * pz;
         if (searchMax_ * searchMax_ < distanceSquared) continue;
         if (distanceSquared < searchMin_ * searchMin_) continue;
+
         // The way from the camera to the point, normalised
         const f32 wx = position.x - cameraPosition.x;
         const f32 wy = position.y - cameraPosition.y;
@@ -79,6 +84,7 @@ void EnemyInWave::filterRebuild() {
             if (opening < angle) filter_.push_back(u32(i));
             continue;
         }
+
         // Inside the view: listed when static geometry stops the ray from the camera to the point (short
         // of it by a tenth of a metre) and the ray of the same length as the player's distance to the
         // point along the camera's sight

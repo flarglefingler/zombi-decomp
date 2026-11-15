@@ -26,12 +26,15 @@ public:
     // free ones of any group (0x4991A0) or made, each centred on its first sprite
     void submit(const SpriteRecord* sprites, u32 n, u32 materialKey, const MaterialLayer::GpuSprite& material,
                 u32 viewportMask);
+
     // 0x499180: +0x18 += dt
     void advance(f32 dt) { clock_ += f64(dt); }
     f64 clock() const { return clock_; }
+
     // The packs by material, for the draw (render/metal/gpu_sprites.mm), which drops each drawn
     // pack's expired sprites first (0x548A90 -> 0x4EBE20)
     const std::vector<std::unique_ptr<Group>>& groups() const { return groups_; }
+
     // The tools' probes: the packs, and the sprites in them still within their lifetime at the
     // clock (without dropping any: only a pack's draw and its adds' tests do, 0x4EBE20)
     u32 zd_PackCount() const;

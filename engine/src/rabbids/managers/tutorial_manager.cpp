@@ -65,6 +65,7 @@ void TutorialManager::zd_Init() {
     time_ = 0;
     shown_ = nullptr;
     windowEvent(false, "");
+
     // 0x101BE730 -> 0x102F18E0: restore before any tutorial is offered.
     if (Universe* universe = Universe::instance())
         universe->saves().tutorialsRestore();
@@ -126,6 +127,7 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
             break;
         }
     if (!t) return false;
+
     // The text: the manager's object's TXT modifier, file 0, entry m_oasisId, sub-entry 0 (0x100061D0,
     // 0x1004EF70, 0x10010D10)
     auto text = [this, t] { return StringStruct::textOf(object, 0, i32(t->oasisId), 0); };

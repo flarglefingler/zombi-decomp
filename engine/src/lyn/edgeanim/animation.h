@@ -22,6 +22,7 @@ public:
     f32 duration() const { return duration_; }    // +0x04
     f32 frequency() const { return frequency_; }  // +0x08: 29.999994 in every file
     u16 headerSize() const { return headerSize_; }  // +0x0C, which the leaf copies (0x781D20)
+
     // Per-joint weight bytes (+0x28 size, at the offset +0x34 holds from the animation's start; the
     // pointer at +0x2C is a run-time field, 0 in the files): `MC1_FGH_W01_STD_Select_In` and
     // `MC1_FGH_W02_STD_Select_In`, the first-person take-in animations, have them. The job copies
@@ -35,6 +36,7 @@ public:
     // with the animation's channels written over it (0xAA3E90). User channels aren't evaluated
     // (no skeleton the engine animates has any).
     void evaluate(f32 time, const Skeleton& skeleton, std::vector<JointPose>& pose) const;
+
     // One joint at `time` (0xAA45B0, the runtime's single-joint evaluate, which the anim player's
     // magic-box sample and ACT_MBFinalPosGet use): the joint's bind pose with the channels whose list
     // entry equals `index` written over it. The entries are indices into the animation's hash table,
@@ -54,8 +56,10 @@ private:
     bool frameLocate(f32 time, Frame& f) const;
     u32 keyBit(const Frame& f, u32 channel, u32 p) const;
     u32 keyCount(const Frame& f, u32 channel) const;
+
     // Animated channel `channel` (the c-th of its kind) interpolated at the frame into jp
     void keyInterpolate(const Frame& f, int kind, u32 c, u32 channel, u32 run, JointPose& jp) const;
+
     // 0xC376C0 -> 0xC37620: each channel of a list (its padded count) to a skeleton joint by
     // hash, numJoints when there's none.
     void remap(const Skeleton& skeleton, std::vector<u16> joints[8]) const;

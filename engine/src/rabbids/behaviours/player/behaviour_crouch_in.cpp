@@ -26,11 +26,13 @@ void zd_BehaviourCrouchIn::enter(bool) {
     HumanPuppet* p = a.puppet();
     if (p) p->requestCrouch();  // vt+0x168
     a.lowerWeapon(1.5f);        // 0x100E5A40: 52 Weapon_StandToCrouch
+
     // PC_Fol_Crouch (74, the effects) and ONO_EFF_CROUCH (14, the voice), into local lists
     zd_SoundInstanceList foley{{0}, 0}, voice{{0}, 0};
     a.playSound(74, foley, -1, -1, 0);
     a.playSound(14, voice, -1, -1, 1);
     timer_ = 0.0f;
+
     // The puppet's soft collision excludes the custom bits 2 | 4 (vt+0xE0 -> 0x100130C0)
     if (p) p->softColGet()->excludedSet(6, 0);
 }
@@ -40,6 +42,7 @@ i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
     if (!area_) return kFailed;
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
+
     // The point: the area's anchor on the ground (−0.9, vt+0x60), 0.1 m into the crawl direction
     core::Vec3 pt = area_->point();  // vt+0x70
     pt.z = pt.z - area_->pointHeight();
@@ -57,6 +60,7 @@ i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
     }
     const core::Vec3 u{s.y * f.z - s.z * f.y, s.z * f.x - s.x * f.z, s.x * f.y - s.y * f.x};
     pt = {pt.x + f.x * 0.1f, pt.y + f.y * 0.1f, f.z * 0.1f + pt.z};
+
     // The view pitches toward 3 m ahead of the anchor (from the eye) at most π rad/s, about the
     // actor's X
     const core::Vec3 anchor = area_->point();
@@ -75,6 +79,7 @@ i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
             cur = rotateCW(cur, moveToward0(diff, dt * 3.1415927f), x);  // FUN_103016D0
         }
     }
+
     // The command: to the point within 1e-4, arriving at the current speed's share of the
     // maximum (the area's vt+0x64 is −1), cruising at the maximum; facing the crawl direction (not
     // at once) with the area's up; the look
@@ -105,6 +110,7 @@ i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
             // +0xD4 too ([I] its reader isn't traced)
             a.object->zd_SightBankingSet(&f, &u);
         }
+
         // (the command's look set to v after the submit: never used)
         if (p) p->standTestRequest();  // vt+0x170
         r = kDone;
@@ -131,6 +137,7 @@ i32 zd_BehaviourCrouchIn::stop(i32 reason) {
         a.crouchAreaClear();  // 0x100DD6E0
         if (reason == kFailed) a.raiseWeapon(true);
     }
+
     // The soft collision's excluded bits 6 cleared, then exit (nothing)
     if (p) p->softColGet()->excludedSet(0, 6);
     exit(reason == kAborted);

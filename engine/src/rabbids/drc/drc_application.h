@@ -33,8 +33,10 @@ public:
 
     // vt+0x10 (0x101CF890): not ready, +0xC4 cleared, no game player or controller
     void zd_Reset() override;
+
     // vt+0x14 (0x101CF6D0): off
     void zd_Init() override { on_ = false; }
+
     // vt+0x1C (0x101CF6E0): ready once vt+0x80 says so (+0xD0's 2); while ready and on, the
     // phase's vt+0x8C, +0x90 or +0x94 (+0xD0's 8, 0x10, 0x20) and the time on (+0x8C) counted
     void zd_Update(f32 dt) override;
@@ -46,24 +48,31 @@ public:
     // application of group 1 (0x102ABD30) slots 5 and 6 actions 11 and 12 (the carousel's two
     // keys), then shown (0x101CF510)
     virtual void iconsUpdate();
+
     // 0x101CE310: the seven icons' actions 0, slot 4's 1
     void iconsClear();
+
     // 0x101CF4D0: icon `slot`'s action (+0x70 + 4 × slot)
     void iconSet(i32 slot, i32 action) { icons_[size_t(slot)] = action; }
+
     // 0x101CF510: displayIconsEvent on FIRe's player 2: "1" and each icon's glyph code
     // (0x101CEB70, by its action and whether the controller's buttons are the keyboard's, its
     // +0x2C5C 0) and label (0x101CEDD0: the menu bank's file 5), or "0" and seven empty pairs
     // ("10" and "")
     void iconsShow(bool show) const;
+
     // 0x101CEB70 / 0x101CEDD0: an action's glyph code and label (the CCTV's help icons, 0x10224480,
     // read them too)
     static const char* iconGlyph(i32 action, bool keyboard);
     static std::string iconLabel(i32 action);
+
     // vt+0x68 (0x101CED20): its name, m_nameID's entry of the players list's menu bank (file 7),
     // "Unamed Application" without one
     virtual std::string name() const;
+
     // vt+0x6C (0x1000E5E0): 1. The DRC manager never calls it (checked over the whole DLL, 2026-11-12)
     virtual bool zd_Vt6C() const { return true; }
+
     // vt+0x70 (0x101CF350): on or off. The base: rabbids::TrackingGlobalManager's time on of the
     // type's tracked slot (0x102E10C0(type) and 0x102E1280(0x24, …): the rendezvous tracking's, [I]
     // not mirrored); unless the inventory (type 12, which keeps its own):
@@ -72,51 +81,65 @@ public:
     // but for 11, 19, 7 and 18: the cursor's flag (0x1035C184's +0x428 toggled, 0x10001BA0 /
     // 0x100044E0: [I] not mirrored) and, with a controller, its action set (0x10196A90) 3 on, 0 off
     virtual void activeSet(bool on);
+
     // vt+0x74 (0x1000B910 in the base: false): asked by the manager's update before it closes the
     // current application ([I] taken as "busy")
     virtual bool busy() const { return false; }
+
     // vt+0x78 (0x10254C80 in the base: true): asked by the manager's update before it opens one
     // by the GamePad's touch ([I] taken as "may open")
     virtual bool mayOpen() const { return true; }
+
     // vt+0x7C (0x101CF330): +0xAC
     virtual void zd_FlagACSet(bool on) { flagAC_ = on; }
+
     // vt+0x80 (0x101CF0B0): the game player 0 (0x102DBCF0, the players list's +0x10C8) and its
     // controller (+0x34) found (+0x98, +0xA0): the views manager's +0x8C 2 (its 4 cleared) and its
     // layout (0x102DF440), the opening phase; false without them. The touch's set-up (+0x9C =
     // 0x1000E540(), the constant 2: the GamePad view's index, which the base's debug screens draw on)
     // isn't kept; +0x68 (the manager's +0x410) is the notice's sound helper
     virtual bool ready();
+
     // vt+0x84 (0x1000B910 in the base: false). The DRC manager never calls it either
     virtual bool zd_Vt84() const { return false; }
+
     // vt+0x88 (0x101CF4C0 in the base: the base's vt+0x70 body, 0x101CF350)
     virtual void activeSetBase(bool on) { DRCApplication::activeSet(on); }
+
     // vt+0x8C (0x101CE340): the opening phase. The base's debug screen ("PRESS BUTTON" / "START"
     // and a rectangle, STR_DisplayViewport_W, 0x101CE680: [I] not drawn); its touch zone pressed
     // (+0x6C, the controller's +0x2A1): vt+0x98
     virtual void openingPhase(f32 dt) { (void)dt; }
+
     // vt+0x90 (0x101CE470): the shown phase: past +0x90 seconds (when > 0), vt+0xA0; the time
     // (+0x8C) counted; with +0xAD, the debug rectangle ([I] not drawn)
     virtual void shownPhase(f32 dt);
+
     // vt+0x94 (0x101CE500): the closing phase. The base's debug screen ([I] not drawn); its touch
     // zone or the pad's button 0x200 just pressed: done (+0xD0's 1) ([I] the GamePad's: never)
     virtual void closingPhase(f32 dt) { (void)dt; }
+
     // vt+0x98 (0x101CF050): the shown phase (+0xD0: 0x10, 8 and 0x20 cleared)
     virtual void shownStart(f32 dt) {
         (void)dt;
         flags_ = (flags_ & ~0x28u) | 0x10;
     }
+
     // vt+0x9C (0x101CF030): the opening phase (+0xD0: 8, 0x10 and 0x20 cleared), m_status 3
     virtual void openingStart(f32 dt) {
         (void)dt;
         flags_ = (flags_ & ~0x30u) | 8;
         status_ = 3;
     }
+
     // vt+0xA0 (0x101CF070): once, the closing phase (+0xD0: 0x20, 8 and 0x10 cleared), m_status 2,
     // vt+0x94
     virtual void closingStart(f32 dt);
+
     // vt+0xA4 (0x1000B910 in the base: false): asked by the manager's update on the current
     // application before its touch's own handling (0x102AEA00, its only caller; taken as "handles the touch itself")
     virtual bool zd_Vt_A4() const { return false; }
+
     // vt+0xA8 (0x101CF500): +0xC0
     virtual void zd_FieldC0Set(i32 v) { fieldC0_ = v; }
 
@@ -125,6 +148,7 @@ public:
     // [I] what writes through it isn't traced)
     void resultPointerSet(bool* p) { resultPointer_ = p; }
     void closedPointerSet(bool* p) { closedPointer_ = p; }
+
     // +0xD0's 1 cleared (a door lock's use, before its application opens)
     void doneClear() { flags_ &= ~1u; }
 

@@ -64,6 +64,7 @@ struct SoundField {
         // read. vects[4], vects[5] of a type 6 / 7 shape are rewritten into its mid-line.
         f32 corner[4] = {0, 0, 0, 0};    // +0x50..+0x5C (types 6, 7): the progression at each face corner
         core::Vec3 apex[6];              // type 7 +0x90..: per face the along-start, apex and along-end points
+
         // Type 4 (a perimeter): the polygon is the first `count` of the vects (the loader reads 2 x count points
         // and keeps them all), tag 1's bind-space tree (+0x88) and the ring of records (+0x90.., the cursor at
         // +0x150) its inside test and progression share. The ring is the shape's state, written by const

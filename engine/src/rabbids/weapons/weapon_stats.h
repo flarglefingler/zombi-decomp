@@ -44,6 +44,7 @@ struct zd_WeaponStats {
     // +0x434, +0x450, +0x468) set when the weapon can have it, 7 every one it can have; the pass
     // (0x10054F80) changes none of the values the texts read
     void perkSet(u32 perk, bool on);
+
     // 0x100545C0: the weapon can have the perk (its m_<perk>_CanHave); any other index true
     bool canHave(u32 perk) const {
         return perk < WeaponPerkForUpdagrade::kPerks ? perks.perks[perk].canHave != 0 : true;
@@ -53,10 +54,12 @@ struct zd_WeaponStats {
     std::string firingSpeedText() const;  // 0x10054950
     std::string precisionText() const;    // 0x10054E40
     std::string capacityText() const;     // 0x10054630
+
     // 0x10054AC0(perk): 0 the fire power, 1 the firing speed, 2 the capacity, 3 the precision (the
     // four above); 4 the scope and 5 the silencer: the players list's menu bank, file 7, entry 0x2F
     // when the weapon can have it (or forced), else 0x30; any other ""
     std::string statText(u32 perk) const;
+
     // 0x10059530(perk): the figure with the perk, whatever the weapon's bits: 0 the projectiles of a
     // shot times m_Damage_Normal_Perk (every type), truncated, "%u"; 1 m_ShootAnimTimer_BeforeSkip_
     // WithPerk, below 0 m_Firing_AnimationSpeed − 0.06 when the init's timer is below 0, else 0,

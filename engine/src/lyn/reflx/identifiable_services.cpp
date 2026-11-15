@@ -81,6 +81,7 @@ Node IdentifiableServices::zd_Construct(u32 classHash) const {
     value.type = 0x20;
     value.flags = 4;
     value.attributes = 0;
+
     // 0xBB2570: zero storage before invoking a newly allocated element's constructor.
     for (const auto& descriptor : record->fields) {
         Node child;
@@ -119,6 +120,7 @@ Node IdentifiableServices::writeClass(const Node& value, u32 classHash, u32 kind
     output.flags = u8(kind << 2);
     output.attributes = 0;
     const Node constructed = zd_Construct(classHash);
+
     // 0xBB34A0 walks the descriptor list, which registration prepends to.
     for (auto it = record->fields.rbegin(); it != record->fields.rend(); ++it) {
         const auto& descriptor = *it;
@@ -191,6 +193,7 @@ void IdentifiableServices::readClass(const Node& source, Node& target, u8 mask) 
         }
         if (type == 0x20) {
             const size_t count = input.isArray() ? input.children.size() : 1;
+
             // 0xBB2200: a fixed array reads the shared prefix and skips surplus
             // stream elements. A shorter stream leaves the destination tail intact.
             const size_t destinationCount = definition.fixedCount ? definition.fixedCount : count;

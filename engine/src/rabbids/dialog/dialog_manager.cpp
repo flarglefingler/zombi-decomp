@@ -45,6 +45,7 @@ void DialogManager::zd_Reset() {
     subtitles_.clear();  // 0x10299270 on +0x60 (and the lines' list +0x74 emptied)
     cineTimer_ = cineTimer2_ = -1.0f;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // The radio's object (ai::EngineInterface vt+0x18), its handle (+0x104) and the sound helper on it
     zd_OBJ* radio = g_ai_EngineInterface->zd_ObjectGet(kRadioObject);
     radio_ = radio ? ai.OBJ_ObjRefGet(radio) : nullptr;
@@ -103,6 +104,7 @@ void DialogManager::zd_Update(f32 dt) {
         priority_ = 0;
     }
     cineUpdate(dt);  // 0x10298370
+
     // More than three subtitles kept: the oldest dropped (+0x70)
     if (subtitles_.size() > 3) subtitles_.pop_back();
     subtitlesExpire();   // 0x10298E10
@@ -171,6 +173,7 @@ void DialogManager::play(zd_MDF* txt, TeXTs::zd_TextCursor* cursor, bool random,
     u32 lines[4] = {};
     const u32 n = sdk->zd_EntryLinesGet(cursor, lines);  // vt+0x34 into +0x74
     if (n == 0) return;
+
     // (the loop's counter never moves: the line taken is the last of the entry's)
     const u32 line = lines[n - 1];
     linePlay(line);  // 0x102988A0

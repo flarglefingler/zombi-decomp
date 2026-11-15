@@ -75,6 +75,7 @@ zd_PickableValues pickableValues(zd_OBJ* model) {
         zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
         if (!m) break;
         const char* c = g_ai_EngineInterface->zd_ModelClassNameGet(m);
+
         // 0x100D9000 accepts PickableObject subclasses (the mine is AI_Trap's subclass).
         if (!c || (std::string_view(c) != PickableObject::kClassName && std::string_view(c) != "rabbids::AI_Trap" &&
                    std::string_view(c) != "rabbids::AI_MineTrap"))
@@ -254,6 +255,7 @@ i32 Inventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMax, 
             }
         }
     }
+
     // (the minimum compared unsigned, as the DLL's: a countMax of −1 leaves the count)
     const i32 placed = app_ ? app_->add(type, matrix, u32(count) < u32(countMax) ? count : countMax, countMax) : 0;
     itemInstance(type, flag);  // 0x10249EC0
@@ -294,6 +296,7 @@ i32 Inventory::itemInstance(i32 type, bool flag) {
         return free;
     }
     items_.push_back({type, ref});
+
     // (the DLL returns the old count, as it was before the new entry: the index it took)
     return i32(items_.size()) - 1;
 }

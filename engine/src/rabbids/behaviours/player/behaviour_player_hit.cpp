@@ -16,6 +16,7 @@ void zd_BehaviourPlayerHit::hitEnter(bool resumed) {
     zd_BehaviourHit::enter(resumed);                          // 0x10260620
     const bool dead = owner_->healthOf(false) == 0.0f;
     if (!wasAlive) return;
+
     // The reaction (vt+0x140 with level 2: the player's 0x100DF5C0 gives the generic 0x80000 and no
     // sound), played only with +0x7D
     zd_HitReaction r;
@@ -23,6 +24,7 @@ void zd_BehaviourPlayerHit::hitEnter(bool resumed) {
     r.dead = dead;
     owner_->hitAction(paf_, r);
     if (animate_ && r.generic != -1) playGeneric(r.generic, genericB1_, false);  // 0x1000EC20
+
     // The voices, each into a list of its own (0x1000D3F0), not followed after
     if (dead) {
         zd_SoundInstanceList voice{{0}, 0};

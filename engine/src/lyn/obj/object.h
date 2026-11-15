@@ -12,6 +12,7 @@ namespace obj {
 
 constexpr u32 kControlApplyInit = 0x4;    // mu32_ControlFlags: applied from load (0x632250 sets 0x8 from it)
 constexpr u32 kControlRenderInit = 0x10;  // mu32_ControlFlags: rendered from load (0x6322AC)
+
 // mu32_ControlFlags: active whatever its sectors (0x632250 sets 0x40000 from it)
 constexpr u32 kControlActiveInit = 0x20000;
 constexpr u32 kControlSectoByCenter = 0x800000;  // mu32_ControlFlags: placed by its volume's centre (0x63E1E0)

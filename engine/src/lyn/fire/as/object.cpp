@@ -182,6 +182,7 @@ Value Object::callMethod(Runtime& rt, const std::string& name, std::span<const V
     if (!find(rt, name, thisVal, fn, depth, true)) return Value();
     Function* f = fn.object() ? fn.object()->asFunction() : nullptr;
     if (!f) return Value();
+
     // a method found on the object itself runs as if found on its prototype
     return f->call(rt, thisVal, args, std::max<u8>(depth, 1));
 }

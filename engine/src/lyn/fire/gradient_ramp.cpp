@@ -97,6 +97,7 @@ GradientRamp makeGradientRamp(const GradientKey& key, u32 format) {
     gradientRampSize(key, ramp.width, ramp.height);
     ramp.pixels.assign(size_t(ramp.width) * ramp.height, kInitialTexel);
     const u32 W = ramp.width, H = ramp.height;
+
     // 0xAB51D0's checks: the width at least 2 (0xFFFFFFF4 otherwise), the height at least 1 for a
     // row and 2 for a square, both powers of two up to 0x1000
     const u32 minHeight = (key.mode != 0) + 1;
@@ -150,6 +151,7 @@ GradientRamp makeGradientRamp(const GradientKey& key, u32 format) {
             }
         }
     }
+
     // after the loop `i` is the stop past the last one used: the tail is the colour before it
     const u8* tail = key.rgba[i - 1];
     for (u32 k = filled; k < N; k++) putColor(k, tail);

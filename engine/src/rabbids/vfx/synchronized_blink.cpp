@@ -91,6 +91,7 @@ void SynchronizedBlink::update(f32 dt) {
         soundListParamSet(blink_, 0x6E, r);  // 0x10039E00
         played_ = true;
         ratio = r;
+
         // Item 1 when the value leaves or reaches (about) 0; the value is kept only then
         if ((std::fabs(last_) <= 0.01f && last_ != v) || (std::fabs(v) <= 0.01f && last_ != v)) {
             last_ = v;

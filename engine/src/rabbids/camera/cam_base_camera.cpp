@@ -52,6 +52,7 @@ void CAM_BaseCamera::update(f32 dt) {
     view(m, dt);       // vt+0x44
     blendStep(m, dt);  // 0x10190AD0
     viewAfter(m, dt);  // vt+0x48
+
     // Orthonormalised keeping X: Y = Z × X, Z = X × Y, each normalised
     f32* a = m.m;
     const f32 y1 = a[0] * a[10] - a[8] * a[2];

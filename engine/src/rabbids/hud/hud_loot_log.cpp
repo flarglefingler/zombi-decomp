@@ -37,6 +37,7 @@ void zd_Hud::lootAdd(const std::string& text, i32 kind, i32 type, i32 count) {
     // 0x1012D4C0
     const i32 levelUp = kind == kLevelUp ? 1 : kind == kReplacing ? count : 0;
     std::string name = text;
+
     // 0x1012D4C0 -> 0x102B1310: items 532..534, before resolving the name.
     if (type != -1) {
         if (u32(type - 532) < 3)
@@ -62,6 +63,7 @@ void zd_Hud::lootAdd(const std::string& text, i32 kind, i32 type, i32 count) {
         l.ratio = 0.0f;
         l.row++;
     }
+
     // 0x1012D210: AddLogLootEvent(the line's name, the kind, the text, the count, the level up), the
     // line's element (0x101252B0) made and shown
     const i32 id = lootNextId_;
@@ -101,6 +103,7 @@ void zd_Hud::lootUpdate(f32 dt) {
                 e.frameSet(i32(f));
                 e.flagsSet((e.flags() & ~4u) | 8u);
             }
+
             // (y steps by 5 from a whole row, so it's never 34: the "2" is never sent,
             // docs/known-bugs.md)
             if (y == kSecondY && lootFirst_) {

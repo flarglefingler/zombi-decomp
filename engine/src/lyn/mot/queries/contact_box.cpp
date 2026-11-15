@@ -20,6 +20,7 @@ const u32 kEdges[12][2] = {{0, 1}, {0, 2}, {0, 3}, {7, 6}, {7, 5}, {7, 4},
 
 u32 silhouetteEdges(const BoxCast& box, V4 n, BoxEdge out[12]) {
     V4 corner[8];
+
     // The two largest products with n (the first of equals), tracked as the loop does: a corner above
     // the largest becomes it and the old largest the second; else a corner above the second replaces it
     f32 best = kLowest, second = kLowest;

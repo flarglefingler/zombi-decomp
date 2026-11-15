@@ -49,6 +49,7 @@ bool capsuleCapsule(const ShapeCapsule& ca, const Frame& fa, const ShapeCapsule&
     const f32 hb = cb.halfLength;
     const f32 ubx = hb * fb.r1.x, uby = hb * fb.r1.y, ubz = hb * fb.r1.z;
     const f32 d2x = ubx * 2.0f, d2y = uby * 2.0f, d2z = ubz * 2.0f;
+
     // r = (P1 − uA) − (P2 − uB)
     const f32 rx = (fa.t.x - uax) - (fb.t.x - ubx);
     const f32 ry = (fa.t.y - uay) - (fb.t.y - uby);
@@ -127,11 +128,14 @@ bool boxBox(const ShapeBox& ba, const Frame& fa0, const ShapeBox& bb, const Fram
         const V4 m = abs4(v);
         return m.x <= r.x && m.y <= r.y && m.z <= r.z && m.w <= r.w;
     };
+
     // A's axes
     if (!within(t, rowDots({q0, q1, q2}, hb) + ha)) return false;
+
     // B's axes
     const V4 tb = t.zzzz() * r2 + (t.yyyy() * r1 + t.xxxx() * r0);
     if (!within(tb, (ha.zzzz() * q2 + (ha.yyyy() * q1 + ha.xxxx() * q0)) + hb)) return false;
+
     // A's axes × B's (|R|'s rows against B's half extents turned: 0x9122C0's sum for the last)
     auto across = [&](V4 q) { return q.yzx() * hb.zxy() + q.zxy() * hb.yzx(); };
     if (!within(t.zzzz() * r1 - t.yyyy() * r2, (ha.yyyy() * q2 + ha.zzzz() * q1) + across(q0))) return false;
@@ -163,12 +167,14 @@ bool overlapShapes(const CollisionPair& p) {
     if (ta == 3 && tb == 3)  // 0x92A050
         return boxBox(static_cast<const ShapeBox&>(*p.shapeA), p.frameA, static_cast<const ShapeBox&>(*p.shapeB),
                       p.frameB);
+
     // MPR (0x91ACF0): the box–capsule pair and every pair with a hull, written for the lower type
     // first; the other order swaps the pair into it (0x906B80 for capsule–box, the hull rows'
     // likewise)
     const bool hull = (ta == 5 || tb == 5) && ta >= 2 && ta <= 5 && tb >= 2 && tb <= 5;
     if ((ta == 3 && tb == 4) || (hull && ta <= tb)) return mprOverlap(p);
     if ((ta == 4 && tb == 3) || (hull && tb < ta)) return mprOverlap(p.swapped());
+
     // The meshes' pairs (the zones' overlaps, vt+4): a sphere or a box with a mesh, whose triangles
     // are filtered by the materials' groups and rules (0x91C940, 0x91E730; the other order's
     // wrappers 0x907940 and 0x907520 swap the pair into them)
@@ -177,6 +183,7 @@ bool overlapShapes(const CollisionPair& p) {
     if (ta == box && tb == mesh) return overlapMeshBox(p.swapped(), MeshOverlapFilter::pair());
     if (ta == mesh && tb == sphere) return overlapMeshSphere(p, MeshOverlapFilter::pair());
     if (ta == sphere && tb == mesh) return overlapMeshSphere(p.swapped(), MeshOverlapFilter::pair());
+
     // [I] the capsule's and the hull's mesh pairs (0x920EA0, 0x925560's neighbours) and type 7's aren't transcribed (overlap_tests.h)
     return false;
 }

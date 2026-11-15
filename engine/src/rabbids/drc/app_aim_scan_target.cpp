@@ -33,6 +33,7 @@ i32 tagFrame(const MiniMap* minimap, zd_OBJ* object, const ScannerPickable* p) {
     i32 frame = 1;
     if (!p) return frame;
     const i32 t = p->type();
+
     // A minimap objective's: 0x16 off the minimap's floor (0x101EBAA0(object, 0)), else 0x15
     if (t == ScannerPickable::kMiniMapObjective) return minimap && !minimap->shownOnFloor(object, 0) ? 0x16 : 0x15;
     if (p->scanKnown()) {
@@ -84,6 +85,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     // 0x101D8B20
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // The three references it resolves first, in this order: the one being scanned (+0x328), the focus
     // (+0x370) and the decreasing one (+0x330, only released). The one being scanned is the one the test
     // favours (its range and circle with their hysteresis, no sight ray, the focus kept), not the focus
@@ -91,6 +93,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     zd_OBJ* focusObj = focus_.object();
     zd_OBJ* obj = c.object();
     if (!obj) return false;
+
     // Rendered, or its custom bit 2
     if (ai.OBJ_IsRender(obj) == 0 && (ai.OBJ_CustomBitsGet(obj) & 2) == 0) return false;
     f32 range = distanceDetection_;
@@ -105,6 +108,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
         objective = instanceOf<MiniMap_Objective>(obj);  // 0x1001AFB0
         if (objective && (ai.OBJ_IsApply(objective->object) == 0 || objective->hiddenByLostItems())) return false;
     }
+
     // Its point. A zombie's (type 1; the candidate's object is its puppet's, whose rabbids::Puppet
     // 0x10140E70 finds): the puppet's Spine1 (bone 0x8F39FA4E) world matrix (0x10273E30) moved 0.2 m
     // along its horizon (MTH_M44TranslationGet, MTH_M44HorizonGet), at the torso. The others':
@@ -126,8 +130,10 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
         zombiePuppet->boneMatrixGet(kSpine1, &m);
         pos = {m.m[12] + m.m[0] * 0.2f, m.m[13] + m.m[1] * 0.2f, m.m[14] + m.m[2] * 0.2f};
     }
+
     // Its scan's duration (+0x288)
     progressDuration_ = scanDuration(p);
+
     // On screen: its distance from the centre; within the validation circle (+0x14C, + its hysteresis
     // for the one being scanned), unless another is being scanned
     core::Vec3 s;
@@ -139,6 +145,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     if (scanningObj && scanningObj == obj) radius = validation2DHysteresis_ + radius;
     bool circle = false;
     if (screen < radius) circle = !scanningObj || scanningObj == obj;
+
     // In reach: within the range (an objective's: outside its circle's radius − 1 for icon 1, else always)
     const core::Vec3 d{pos.x - player.x, pos.y - player.y, pos.z - player.z};
     const f32 dist2 = d.y * d.y + d.x * d.x + d.z * d.z;
@@ -164,6 +171,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
         const core::Vec3 delta{pos.x - camera.x, pos.y - camera.y, pos.z - camera.z};
         r->zd_Set(&camera, &delta);
         q->zd_IgnoreObject(obj);
+
         // (Its group's members, OBJ_MDFGet class 4 with GRP_ObjGetCount / GRP_ObjGetByRank (526 / 525),
         // those not dying: [I] the group natives aren't implemented, docs/deviations.md T90)
         // (the loot callback's parts, then m_excludedObjects)
@@ -198,6 +206,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     core::Vec3 s2;
     ai.CAM_View3Dto2D(0, &pos, &s2);
     if (s2.z < 0.0f) return false;
+
     // (A zombie analysed with a virucide gland (m_ZombieVirucideGland): its marker, +0x3B4: [I] the
     // virucide isn't mirrored)
     // Its tag on the HUD (player 4): scanTag_<n>, made with AddScanTagEvent when there are too few,
@@ -226,6 +235,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     tag.update(dt);  // vt+0x10
     if (!circle) return false;
     if (0.0f < s2.x && s2.x < 1.0f && 0.0f < s2.y && s2.y < 1.0f) (*inCircle)++;
+
     // The focus (0x101D978A): while one is being scanned, that one at the distance 0 (the others aren't
     // in the circle then), else one nearer the centre than the best so far (+0x38C); while none is, the
     // focus again at its own distance, else one nearer the centre than the best so far. So once a scan

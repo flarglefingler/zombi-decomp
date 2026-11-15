@@ -18,6 +18,7 @@ constexpr f32 kEps = 9.99999997e-07f;  // 0xD25058
 bool prepare(const NavMesh& mesh, PathEndpoint* e) {
     if (!(e->surface & u32(mesh.kind()))) return false;  // the mesh's kind (+0x11C) against the surface
     if (mesh.triangleCount() == 0) return false;        // vt+0x68
+
     // the ray starts Backlength back along its direction and reaches that much farther
     e->pos = e->pos - e->dir * e->backlength;
     e->length = e->backlength + e->length;
@@ -85,6 +86,7 @@ bool NavMesh::hitTriangle(bool vertical, u16 index, const PathEndpoint& e, NavIn
     const Triangle* tri = triangle(index);
     if (!passable(*tri, e)) return false;
     const u32 id = (u32(index_) << 16) | index;
+
     // 0x426690: the point is one of the triangle's vertices: taken as it is (its t isn't set)
     for (u32 v : tri->v) {
         if (vertices_[v].pos == e.pos) {
@@ -104,6 +106,7 @@ bool NavMesh::hitTriangle(bool vertical, u16 index, const PathEndpoint& e, NavIn
         const Vec4 n = normalizeNewton(cross(p2 - p1, p0 - p1));
         hit = rayTriangle(e.pos, e.dir, p0, p1, p2, n, &t, e.flags & 1);
     }
+
     // the nearest along the ray within Length; a later one must be nearer by 1e-4 (0xD25064)
     if (hit && e.length > t && out->t - 9.99999975e-05f > t) {
         out->tri = id;
@@ -158,6 +161,7 @@ bool NavMesh::locateVertical(const PathEndpoint& e, NavIndex* out, std::vector<u
     out->t = kFltMax;
     u32 tried[3] = {kNoTriangle, kNoTriangle, kNoTriangle};  // the hint's neighbours the walk tested
     if (e.hint != kNoTriangle && locateHint(e, out, tried)) return true;
+
     // 0x428AF0: the candidates, each tested but the hint and its neighbours already tried
     const bool vertical = std::fabs(e.dir.z) > 0.9961947f;  // within 5° of vertical
     gatherCandidates(e, candidates);
@@ -182,6 +186,7 @@ bool NavMesh::locateNearest(const PathEndpoint& e, NavIndex* out, const std::vec
     // 0x429260
     if (!(e.surface & u32(kind_))) return false;
     out->posLocal = {};
+
     // 0x429540 over the vertical search's candidates, or, without them, 0x429700 / 0x4297D0 /
     // 0x429910 over the quadtree's cells around the point within Radius. [I] Both take the
     // triangles whose XY bounds meet the square of half-size Radius (gatherCandidates)
@@ -208,6 +213,7 @@ bool NavMesh::locateNearest(const PathEndpoint& e, NavIndex* out, const std::vec
         }
     }
     if (bestTri == 0xFFFF) return false;
+
     // 0x429470: the point of the triangle's edges nearest the endpoint (0x434450), moved toward the
     // centre by half the way or 0.02 m, whichever is less
     const Triangle& t = triangles_[bestTri];
@@ -227,6 +233,7 @@ bool NavMesh::locateNearest(const PathEndpoint& e, NavIndex* out, const std::vec
     const f32 half = len * 0.5f;
     const f32 step = half > 0.0199999996f ? 0.0199999996f : half;
     out->posLocal = dir * step + cp;
+
     // within Radius of the endpoint's segment (Backlength behind, Length ahead)
     if (!(kEps > e.radius - 0.0f)) {
         const Vec4 a = e.pos - e.dir * e.backlength;

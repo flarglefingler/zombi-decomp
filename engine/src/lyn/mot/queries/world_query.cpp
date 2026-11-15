@@ -33,6 +33,7 @@ void QueryHits::insert(const ShapeHit& h, Body& body, u32 entry, const Transform
     q.position = f.apply(h.point);
     q.normal = f.rotate(h.normal);
     q.distance = d;
+
     // the first kept hit no nearer than it (an equal distance goes before)
     if (wasFull) order_.pop_back();
     i32 lo = -1, hi = i32(order_.size());
@@ -91,6 +92,7 @@ void testRayBody(QueryRecord& q, Body& b, const QueryFilter& filter, QueryHits& 
         const ShapeEntry& e = entries[i];
         if (!e.shape) continue;
         if (!entryPasses(q, e)) continue;
+
         // the ray in the shape's frame (the shape's world frame: its local one through the body's)
         const Transform f = e.transformIn(b.transform());
         q.ray.origin = f.rotateInverse(saved.origin - f.t);

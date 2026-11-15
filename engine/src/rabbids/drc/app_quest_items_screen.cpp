@@ -104,6 +104,7 @@ void APPQuestItems::activeSet(bool on) {
         el.placeRead();       // 0x101258C0
         el.visibleSet(true);  // (inline)
         if (!c || 15 <= i) continue;
+
         // The quest items' zones: the element's rectangle, its place its centre (0x101254E0: its size)
         el.placeKnow();  // 0x101253C0
         const f32 w = el.width(), h = el.height();
@@ -145,6 +146,7 @@ void APPQuestItems::zd_Update(f32 dt) {
     }
     if (!on_ && !(manager_ && manager_->askedIs(type_))) return;  // 0x102ABF60
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // The stick's repeat clock toward 50, three times the frame's time (TIME_GetDT)
     repeat_ = ai.MTH_FloatBlend(repeat_, 50.0f, ai.TIME_GetDT() * 3.0f);
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
@@ -189,6 +191,7 @@ void APPQuestItems::zd_Update(f32 dt) {
         }
     }
     selectedType_ = entries_[size_t(selection_)].type;
+
     // The 15 quest items' slots: the selected one at frame 2, the others 1 (0x10096440), updated
     for (i32 i = 0; i < 15; i++) {
         zd_HudElement& el = *slots_[size_t(i)].element;

@@ -25,6 +25,7 @@ int compareArea(const void* a, const void* b) {
 void gatherOccluders(const OcclusionView& view, const std::vector<Occluder*>& inSector, const VolumePlanes& volume,
                      u32 stamp, std::vector<Occluder*>& list) {
     if (!(-0.9f <= view.direction[2] && view.direction[2] <= 0.9f)) return;
+
     // the volume's planes as a flat array for 0x4A5B70
     core::InlineVec<f32, 64> flat;  // (on the stack: a volume has a few planes)
     for (const auto& p : *volume.planes)
@@ -89,6 +90,7 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
             if (!changed) break;
         }
     }
+
     // an occluder wholly inside the strip of an earlier one is dropped
     for (size_t i = 0; i < n;) {
         Occluder* a = list[i];
@@ -138,6 +140,7 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
         }
         i++;
     }
+
     // the planes, then the screen areas (0x4A4C80 always answers 1)
     for (size_t i = 0; i < n;) {
         if (!list[i]->buildPlanes(view)) {

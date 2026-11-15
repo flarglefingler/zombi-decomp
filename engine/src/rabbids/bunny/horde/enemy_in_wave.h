@@ -37,11 +37,14 @@ public:
     // at start; each micro wave's timer and done cleared and its count added; the delay at least
     // 0.12 (when it's 0.06 or less). The count at start plus the micro waves' counts.
     u32 reset(const std::vector<u32>& points, zd_OBJ* hordePoint);
+
     // The wave's reset's end (0x10171410): the delay's timer 0.12, nothing spawned or asked for
     void counters();
+
     // The wave's filter 1 (0x10171410): its spawn point indices (m_Wave_Filter_ListSpawnPointIndex,
     // into +0x80, 0x10093360), then the reset, the filter type 1 and the delay's minimum again
     u32 resetFiltered(const std::vector<u32>& points, zd_OBJ* hordePoint, const std::vector<u32>& indices);
+
     // The wave's filter 2 (0x10171280): the reset, the filter type 2, the search's radii (+0x90 the
     // maximum, +0x94 the minimum), the points the engine's object list 0 (LST_ObjectNbGet /
     // LST_ObjectGet; scriptedPoints_). docs/gameplay/zombies.md 3.4
@@ -50,12 +53,15 @@ public:
     // 0x10171A10: after the wait, a spawn each time the delay's timer is out while fewer were asked
     // for than the count; then the micro waves
     void update(f32 dt);
+
     // 0x10172F40: the spawned that are gone or dead (their actor's health at 0 and not reviving,
     // vt+0x180) dropped; with m_EnemyInWave_Spawn_IsPersistent, another spawned for each
     void prune();
+
     // How many it spawned still stand: their objects there and without an actor, or alive, or
     // reviving (the tests' loop: 0x101720A0, 0x101724C0)
     u32 standing() const;
+
     // Exec_KillWave's (0x10170B40): each spawned object there destroyed (an actor's through the
     // entity manager's destroy list, 0x102A7010; another's OBJ_DestroyRequest), the list emptied
     void kill();
@@ -78,13 +84,16 @@ private:
     // the filter's (by the seeded generator, MTH_IntRandSeed) or the list's (0x10046D90), a point
     // with custom bit 0x20000000 passed over for the first without it
     zd_OBJ* pick();
+
     // 0x10171C00: `count` spawns of `model` at `point` (moved by up to `radius` on a random
     // bearing, then down to the ground under it); false without a model or a point
     bool spawn(zd_OBJ* model, zd_OBJ* point, f32 radius, i32 count);
+
     // The point list's element (its object loaded), null past the end; with filter 2 the engine's
     // object list 0's (scriptedPoints_)
     zd_OBJ* point(size_t i) const;
     size_t pointCount() const;
+
     // 0x10172780 (enemy_in_wave_filter.cpp): filter 2's indices rebuilt from the list-0 points that lie
     // between the search radii (squared distances from player 0's actor, else player 1's) and are
     // out of the player's view (past m_ViewDetection_OpeningAngleDegree_Max of the camera's sight) or

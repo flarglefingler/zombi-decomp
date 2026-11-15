@@ -22,12 +22,16 @@ class PlayableActor;
 class zd_BehaviourGrab final : public zd_Behaviour {
 public:
     i32 id() const override { return 0x39; }
+
     // 0x100AE6F0: the target (its object's reference; none, 0x100B0510 passes it for a dead one)
     void configure(const Entity* target);
+
     // 0x100A1BD0
     void enter(bool resumed) override;
+
     // 0x100A20A0: 3 aborted; 2 without the target or its playable actor; the phase's step
     i32 update(f32 dt, bool abort) override;
+
     // 0x100A1E80
     void exit(bool aborted) override;
 
@@ -38,6 +42,7 @@ private:
     // (0x10253F60), its handle kept in `keep` or dropped
     void pair(Actor& on, bool zombie, Actor& partner, i32 generic, u32 update, i32 align, bool done,
               zd_BehaviourHandle* keep);
+
     // 0x100A3440: the bite, once (+0x18)
     void bite(Actor& player);
 

@@ -27,8 +27,10 @@ void gotoFrameNumber(Runtime& rt, MovieClip& clip, i32 frame1);
 void gotoLabel(Runtime& rt, MovieClip& clip, const std::string& label);
 void nextFrame(Runtime& rt, MovieClip& clip);
 void prevFrame(Runtime& rt, MovieClip& clip);
+
 // A copy of a clip in its parent at a script depth (AS depth), named; nullptr if it can't be made
 MovieClip* duplicateClip(Runtime& rt, DisplayObject& source, const std::string& name, i32 depth);
+
 // removeMovieClip: only what's at a script depth goes (Flash's rule)
 void removeClip(Runtime& rt, DisplayObject& d);
 

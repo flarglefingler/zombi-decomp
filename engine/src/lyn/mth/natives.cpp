@@ -148,6 +148,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const f32 last = e.popFloat();
         const f32 middle = e.popFloat();
         const f32 first = e.popFloat();
+
         // The exe's comparison order, including min > max and NaNs
         const f32 lower = first < middle ? middle : first;
         e.pushFloat(last < first ? last : lower);
@@ -180,6 +181,7 @@ void zd_ScrRegister(scr::Registry& r) {
         scr::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR curve has no world host");
         const f32 x = e.popFloat();
+
         // 0 for a null curve; the world resolved a non-null .crv reference to its pointer
         const auto loaded = curve(*env, e.popWord());
         if (!loaded) return NativeResult::stop("SCR curve reference is unresolved");
@@ -208,6 +210,7 @@ void zd_ScrRegister(scr::Registry& r) {
         }
         return NativeResult{};
     });
+
     // 0x64F920 / 0x64F9A0 / 0x64F820 / 0x64F8A0: the curve's +0 / +8 / +4 / +0xC, 0 for null
     for (const u32 word : {0x20270000u, 0x20280000u, 0x20290000u, 0x202A0000u}) {
         r.add(word, [word](Evaluator& e) {
@@ -224,6 +227,7 @@ void zd_ScrRegister(scr::Registry& r) {
             return NativeResult{};
         });
     }
+
     // COLOR_GetRed / Green / Blue (0x64B110 / 0x64B050 / 0x64AF90): a packed colour's byte
     for (const auto [word, shift] :
          {std::pair{0x1C210000u, 0u}, std::pair{0x1C220000u, 8u}, std::pair{0x1C230000u, 16u}}) {

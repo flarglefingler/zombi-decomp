@@ -99,6 +99,7 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
     const core::Vec3 position = object->zd_PosGet();
     const f32* m = view.m;
     const core::Vec3 eye{m[12], m[13], m[14]};
+
     // In front of the view's sight
     if (!(0.0f < (position.y - eye.y) * m[5] + (position.x - eye.x) * m[4] + (position.z - eye.z) * m[6])) return false;
     core::Vec3 local;
@@ -113,6 +114,7 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
     const f32 dx = (p.x - eye.x) * (p.x - eye.x);
     const f32 distance = std::sqrt(((p.y - eye.y) * (p.y - eye.y) + dx) + (p.z - eye.z) * (p.z - eye.z));
     distance_ = distance;
+
     // The shape's size by the distance curves (the snap box's by its own), the aiming scale on the first only
     f32 sizeX = ai.MTH_FloatCurve(distanceScaleX_, distance) * shapeSize_.x;
     f32 sizeY = ai.MTH_FloatCurve(distanceScaleY_, distance) * shapeSize_.y;
@@ -152,6 +154,7 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
             snapHalfY = (snapSizeY / sizeY) * halfY;
         }
         const f32 offsetX = std::fabs(point.x - centre.x);
+
         // 0x102B3960: the record's score, ratio and snap numbers cleared
         score_ = 0.0f;
         ratio_ = 0.0f;

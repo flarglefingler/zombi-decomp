@@ -57,6 +57,7 @@ void installMath(Runtime& rt, Object* global) {
                         return Value(std::log(x));
                     case Sqrt:
                         return Value(std::sqrt(x));
+
                     // 0xB32D90: x + 0.5 in the registers
                     case Round:
                         return Value(arith::made(std::floor(arith::add(x, 0.5))));

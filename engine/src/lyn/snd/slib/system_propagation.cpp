@@ -71,9 +71,11 @@ void System::probeFollowers() {
 void System::propagationUpdate(f32 dt) {
     if (instanceProbes_ == 0 && keyed_.empty()) return;  // 0x5CD310's first test: no probe, no step, no timers
     probeSources();
+
     // The listener (0x5CD310: its object's position, the environment listener, plus the config's height)
     core::Vec3 listener = listener_.position;
     listener.z += propagation_.config().listenerHeight;
+
     // The probes that step: those without a leader step themselves, those with one are moved by it
     for (Propagation::Probe* p : probes_) {
         if (!p->leader)
@@ -81,6 +83,7 @@ void System::propagationUpdate(f32 dt) {
         else
             propagation_.follow(*p, *p->leader, dt);
     }
+
     // The followers of a keyed probe sit where it does, plus their own offset from its source, and share its cutoff
     for (Propagation::Probe* f : followers_) {
         const KeyedProbe* k = keyedFind(f->keyObject, f->keyBone);
@@ -93,6 +96,7 @@ void System::propagationUpdate(f32 dt) {
         leaderTimer_ = propagation_.config().followInterval;
         probeFollowers();
     }
+
     // The grace list: a probe whose time is out is let go of once more, which frees it
     for (size_t i = 0; i < grace_.size();) {
         const f32 left = grace_[i].time - dt;

@@ -48,6 +48,7 @@ bool padActivity(const Input& before, const Input& now) {
 
 void zd_LastDeviceUpdate(const Input& before, const Input& now) {
     if (!now.windowActive) return;
+
     // Both in one frame: the pad (a mouse's tiny moves are noise next to a stick or a button)
     if (padActivity(before, now))
         g_last = LastDevice::Pad;

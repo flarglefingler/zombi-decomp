@@ -24,6 +24,7 @@ namespace rabbids {
 
 namespace {
 bool melee(i32 t) { return t == 6 || t == 0x16 || t == 0x15; }
+
 // 0x100E0630's range: 0..0x55, 0x12E, 0x12F; the searches' own tests use 0..0x56
 bool weaponSlot(i32 t) { return (-1 < t && t < 0x57) || t == 0x12E || t == 0x12F; }
 }  // namespace
@@ -36,6 +37,7 @@ AppInventory::AppInventory(const reflx::View& values) : DRCApplication(values) {
     nbSlotBackpack_[1] = values.i32Field("m_NbSlotMediumBackpack").value_or(0);
     nbSlotBackpack_[2] = values.i32Field("m_NbSlotBigBackpack").value_or(0);
     oasisEmptySlot_ = values.i32Field("m_OasisEmptySlot").value_or(0);  // (+0x128)
+
     // m_OasisItemInfos (+0x11C): the items' texts for the screen's information (84 in the data)
     for (size_t i = 0, n = values.arraySize("m_OasisItemInfos"); i < n; i++) {
         const reflx::View e = values.element("m_OasisItemInfos", i);
@@ -82,6 +84,7 @@ void AppInventory::zd_Init() {
     quickBlink_ = -1;                       // (+0x8C4)
     screenZoneMade_ = slotZonesMade_ = false;  // (+0x96C, +0x96D)
     trashZone_ = screenZone_ = bagZoneTop_ = bagZoneBottom_ = 0x80;
+
     // The drop targets' pulses (+0x95C 1, +0x960 1.2, +0x964 1, +0x968 1.2)
     bagPulse_ = chestPulse_ = 1.0f;
     bagPulseTarget_ = chestPulseTarget_ = 1.2f;
@@ -109,6 +112,7 @@ void AppInventory::zd_Update(f32 dt) {
     touchZones();  // 0x101F39A0
     screenUpdate(dt);  // 0x101F4790
     letterTimer_ = std::max(letterTimer_ - dt, 0.0f);
+
     // 0x101FF6A0: without a backpack, medicines in the first twelve slots are used automatically.
     if (naked_) {
         for (i32 i = 0; i < 12; ++i) {
@@ -143,6 +147,7 @@ void AppInventory::tutorialStates() {
         if (m.tutorialActive(1)) m.tutorialStateSet(1, 4);
         if (m.tutorialActive(4)) m.tutorialStateSet(4, 4);
     }
+
     // (LAB_101ffc97) Not on the loot's side, or the touch held: the badge's goes on to 4
     if (!lootRight_ || touching) {
         if (m.tutorialActive(4)) m.tutorialStateSet(4, 4);
@@ -156,6 +161,7 @@ bool AppInventory::ready() {
     if (!actor || !actor->puppet() || !actor->inventory()) return false;  // (+0xBC's vt+0x94(0))
     zd_Hud* hud = zd_GameHud();
     if (!hud) return false;
+
     // (0x102DB5C0: the first game player of state 1 with an actor, unused)
     hudDrc_ = hud->drcPart();
     if (!hudDrc_) return false;
@@ -184,6 +190,7 @@ void AppInventory::activeSet(bool on) {
                 actor->startResumable(h, std::make_unique<zd_BehaviourWeaponSwitch>());  // 0x100D8920, 0x10253DA0
             }
         }
+
         // 0x101F9ED0 clears the looting here and nothing else: a screen that goes off while it is looting (a
         // zombie's attack slot, 0x101FD4B0 -> 0x102ACC70(0, 0)) never closes its container, so the exit callback
         // never starts and the player's use (behaviour 0x34) waits for it. ZD_LOOT_STALL_GUARD closes it now, as

@@ -149,6 +149,7 @@ struct SegmentTest {
             if ((h[k] + reach[k]) - std::fabs(m[k]) < 0.0f) return true;
         f32 tolerance[3];
         for (int k = 0; k < 3; k++) tolerance[k] = reach[k] * 0.0001f + h[k];
+
         // (m x half) against (T.yzx * R.zxy + T.zxy * R.yzx)
         const f32 cross[3] = {half[2] * m[1] - half[1] * m[2], half[0] * m[2] - half[2] * m[0],
                               half[1] * m[0] - half[0] * m[1]};
@@ -174,6 +175,7 @@ u32 MeshTree::querySegment(Vec3 origin, Vec3 dir, f32 length, Vec3 extents, Vec3
     const f32 size[3] = {scale.x * size_.x, size_.y * scale.y, size_.z * scale.z};
     const f32 start[3] = {scale.x * origin_.x, origin_.y * scale.y, origin_.z * scale.z};
     const f32 d[3] = {dir.x * length, dir.y * length, dir.z * length};
+
     // Along an axis (two of the direction's components at most 1e-4: 1e-4 − |c| is not below 0): the
     // box of the segment grown by the extents, through the box walk (0x8844D0)
     int flat = 0;
@@ -191,6 +193,7 @@ u32 MeshTree::querySegment(Vec3 origin, Vec3 dir, f32 length, Vec3 extents, Vec3
         }
         return walk(nodes_, size, start, maxCount, out, test);
     }
+
     // Else the segment's test: the middle and half of the displacement (the half the displacement
     // times 0.5)
     SegmentTest test;

@@ -14,6 +14,7 @@ GMatManager* g_instance = nullptr;
 
 GMatManager::GMatManager(const reflx::View& manager) {
     directionCoefAdd_ = Tuning(manager, kClassName).f("m_Direction_CoefAdd");
+
     // m_ListPenetratingCoefByGMat (+0x30: a fixed array of 24 rabbids::GMat_Paramaters, 8 bytes
     // each: m_PenetratingCoef, m_LookThrough)
     for (size_t i = 0, n = manager.arraySize("m_ListPenetratingCoefByGMat"); i < n && i < penetratingCoef_.size(); i++)
@@ -22,6 +23,7 @@ GMatManager::GMatManager(const reflx::View& manager) {
     for (size_t i = 0, n = manager.arraySize("m_ListPenetratingCoefByGMat"); i < n && i < lookThrough_.size(); i++)
         lookThrough_[i] =
             Tuning(manager.element("m_ListPenetratingCoefByGMat", i), "rabbids::GMat_Paramaters").b("m_LookThrough");
+
     // m_Materials (+0xF0: a list of 16-byte records, the damage by game material)
     for (size_t i = 0, n = manager.arraySize("m_Materials"); i < n; i++) {
         const Tuning record(manager.element("m_Materials", i), "rabbids::GMatManager::m_Materials");
@@ -32,6 +34,7 @@ GMatManager::GMatManager(const reflx::View& manager) {
         d.timer = record.f("m_Timer_Damages");
         damages_.push_back(d);
     }
+
     // m_AudioStimulusData (+0x104: 12-byte records, the main character's noise by game material)
     for (size_t i = 0, n = manager.arraySize("m_AudioStimulusData"); i < n; i++) {
         const Tuning record(manager.element("m_AudioStimulusData", i),

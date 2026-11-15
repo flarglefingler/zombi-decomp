@@ -73,6 +73,7 @@ i32 SoundManager::weaponBindAreas(i32& first, i32& second) const {
     for (const Field& f : fields_) {
         if (g_snf_Interface->zd_BindCurrentGet(f.field, 1) == -1) continue;
         found = true;
+
         // (vt+0x14 returns how many of the bind's area slots are filled: the weapons need exactly the two sides)
         count = g_snf_Interface->zd_BindAreasGet(f.field, 1, sides);
         break;
@@ -80,6 +81,7 @@ i32 SoundManager::weaponBindAreas(i32& first, i32& second) const {
     if (!found || count != 2) return -1;
     first = sides[0];
     second = sides[1];
+
     // (the debug display, m_DEBUG_DisplayInformation_Sound: "Sound Area1: ", "Area2: ", "ToPlay": not mirrored)
     return areaPairClass(first, second);
 }
@@ -98,6 +100,7 @@ void SoundManager::zd_Init() {
     // 0x102A5770 (the managers' block has no null check)
     if (AIManager* m = AIManager::instance()) m->soundSet(this);
     fields_.clear();
+
     // 0x102A4C00's impacts
     for (int i = 0; i < kImpactCount; i++) {
         zd_OBJ* o = impactObjects_[i] ? g_ai_EngineInterface->zd_ObjectGet(impactObjects_[i]) : nullptr;
@@ -175,6 +178,7 @@ void SoundManager::update(f32 dt) {
         fieldsTraced_ = fields_.size();
         std::fprintf(stderr, "sound fields %zu\n", fieldsTraced_);
     }
+
     // 0x102A51A0: the impacts' play limits
     if (dt <= impactTime_) {
         impactTime_ = 0;
@@ -186,6 +190,7 @@ void SoundManager::update(f32 dt) {
         frameCounter_ = 0;
         impactBlocked_ = false;
     }
+
     // (The sound zones' fade with global parameter 0: not mirrored, [I] above.)
     // 0x102A5370: the first field whose layer 1 has a current bind (snf::Interface vt+0x10) gives
     // its progression (vt+0x18) to +0x84 and to global parameter 16 (slib::ai +0x88, id 0xA6); with

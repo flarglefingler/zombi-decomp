@@ -133,6 +133,7 @@ f32 NodeMix::goForward(f32 dt, u32 goFlags) {
         warnMode(mode);
         return 0.0f;
     }
+
     // Other modes: every weighted child by dt
     f32 left = 0.0f;
     for (size_t i = 0; i < children.size() && i < weights.size(); i++)

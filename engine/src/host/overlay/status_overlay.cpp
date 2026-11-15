@@ -84,6 +84,7 @@ std::vector<std::string> StatusOverlay::lines() {
         const render::Camera& c = source_.camera();
         out.push_back(format("camera: %.3f %.3f %.3f (flying)", c.position.x, c.position.y, c.position.z));
         out.push_back(format("yaw: %.1f  pitch: %.1f", c.yaw * kRadToDeg, c.pitch * kRadToDeg));
+
         // The viewer's status, as the window title showed it: the camera as --camera takes it, the
         // draws, the camera's sector and the sound areas, one per line (its first part, the frame
         // rate, is above). Its separators and the game's Latin-1 names drawn as ASCII.

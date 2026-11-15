@@ -61,6 +61,7 @@ void zd_BehaviourPathMove::enter(bool) {
     }
     action_ = -1;  // (+0x2F0 −1, +0x2F8 0)
     state_ = 0;
+
     // (an actor whose AI is class 0xCC86324C gets +0xF22 = 0: not a zombie's)
     request();  // 0x100A6E50
 }
@@ -106,6 +107,7 @@ void zd_BehaviourPathMove::request() {
     request_.areaMask = a.pathAreaMask();     // +0x1DC: vt+0xF4
     request_.partial = 0;                     // +0x1DE
     request_.linkTypeLow = a.pathLinkTypes() | 1u;  // +0x1E4: vt+0xF0 | 1
+
     // The two cost entries (+0x1F0: any link with state bit 8, then 4, cost 1000)
     filter_[0] = {0, 0xFFFFFFFFu, 8, 1000.0f};
     filter_[1] = {0, 0xFFFFFFFFu, 4, 1000.0f};
@@ -132,6 +134,7 @@ void zd_BehaviourPathMove::request() {
             hasPoint_ = path_->zd_HasPath() && path_->zd_PointFirst(&next_);
         }
     }
+
     // No point: straight at the destination
     if (!hasPoint_) next_ = freshPoint(request_.dest);
     if (same(start, request_.dest, 1e-07f)) state_ = 1;
@@ -335,6 +338,7 @@ void zd_BehaviourPathMove::command() {
                 }
             }
         }
+
         // To the waypoint within 0.3 arriving at the cruise speed, the last within 0.01 stopping
         f32 radius = 0.01f, arrive = 0.0f;
         if ((more_ || netCurrent_) && (cur_.isLink != 1 || crossing_ == 4)) {
@@ -344,6 +348,7 @@ void zd_BehaviourPathMove::command() {
             arrive = s.value;
         }
         work_.goToValue(w_, radius, arrive);  // 0x1025A460
+
         // The sight: halfway between the way in and the way out (0x10300CA0)
         core::Vec3 in{w_.x - p0_.x, w_.y - p0_.y, w_.z - p0_.z};
         if (std::fabs(in.x) <= 0.0001f && std::fabs(in.y) <= 0.0001f && std::fabs(in.z) <= 0.0001f) in = sight;
@@ -388,6 +393,7 @@ void zd_BehaviourPathMove::command() {
             work_.sight.exact = false;
         }
     }
+
     // The side of the way the actor is on: +0x194 (the command's +0xC4, the obstacle avoidance's
     // k) = ± half its distance to the line through the two waypoints, at most 1, positive on its
     // right (its X)
@@ -408,6 +414,7 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
             if (BaseEnemy_Puppet* p = puppet()) p->stopAction(action_);
             action_ = -1;
         }
+
         // After a NET's crossing (+0x2F8 3 or 4) the path asked for again
         if (crossing_ == 0 && (linkStep_ == 3 || linkStep_ == 4)) {
             if (BaseEnemy_Puppet* p = puppet(); p && p->category(3)) p->categorySet(2);
@@ -417,6 +424,7 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
         const f32 r = work_.radius();
         const core::Vec3 up = crossing_ != 4 ? core::Vec3{0, 0, 1} : core::Vec3{};
         bool reached = a.reachedOnPath(p0_, w_, atLink_ ? w_ : n_, up, r);  // 0x102564B0
+
         // At a link's start, also facing the way of the command's sight within 0.5° (vt+0xEC,
         // 0x102566B0: the object's sight and the puppet's)
         if (reached && atLink_) reached = a.facing(work_.sight.dir, 0.008726646f);
@@ -429,6 +437,7 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
                 state_ = 1;
                 return;
             }
+
             // A partial path's end: failed when the target is on the navmesh; within 1.5 m of it,
             // the last stretch straight
             const core::Vec3 t = work_.targetPosition();
@@ -468,6 +477,7 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
         return;
     }
     if (playing) return;
+
     // Stuck: under a fifth of the maximum speed or held by an actor right ahead
     const f32 sp = a.speed();      // vt+0x6C
     const f32 mx = a.maxSpeed();   // vt+0x64
@@ -506,6 +516,7 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
             recompute_ = 0.0f;
         }
     }
+
     // Near a go-to's target or the next waypoint, when no other enemy is nearer to it: the
     // steering's share of the move against the root motion's (the submitted command's +0xC0; the
     // root motion 0x10280320 keeps it of the steering's speed, capped at the category's maximum)
@@ -593,6 +604,7 @@ i32 zd_BehaviourPathMove::update(f32 dt, bool abort) {
     if (state_ != 0) return state_;
     if (command_.targetType == 3 && !command_.targetEntity()) return state_;  // 0x100A77C0
     if (!p) return state_;
+
     // Out of its default category (vt+0x124): its generic 0 (or 1 for 4) played first, locked
     const i32 cat = p->categoryDefault();
     if (crossing_ == 0 && !p->category(3) && !p->category(cat)) {

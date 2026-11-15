@@ -17,6 +17,7 @@ public:
     // className: the instance's class ("rabbids::PlayableActor"). Throws core::LoadError if the
     // instance can't be read; a missing defaults file only logs.
     ReflectionFiles(const big::Library& library, u32 reflxKey, std::string_view className);
+
     // A class's defaults alone as the instance's values: an instance made by its class's name, with
     // no .ai (the FIRe localizer's, 0x7081F0). Throws core::LoadError without the class's .rflxi.
     ReflectionFiles(const big::Library& library, std::string_view className);

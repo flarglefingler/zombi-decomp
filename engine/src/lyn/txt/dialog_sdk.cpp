@@ -157,6 +157,7 @@ const zd_SLIB_Sound* DialogSdk::zd_LineVoiceGet(u32 key) {
     if (!l || i >= l->languages.size()) return nullptr;
     const u32 voice = l->languages[i].voice;
     if (voice == 0 || voice == 0xFFFFFFFFu) return nullptr;
+
     // (every line's voice in the data is a .set, SLib type 3)
     auto it = voices_.try_emplace(voice, snd::Bank::Item{voice, u32(snd::SlibType::Set)}).first;
     return reinterpret_cast<const zd_SLIB_Sound*>(&it->second);

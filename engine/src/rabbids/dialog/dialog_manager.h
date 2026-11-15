@@ -26,16 +26,20 @@ public:
     // 0x10297EC0 (the global DAT_1038EAFC) with the reflected fields
     explicit DialogManager(const reflx::View& values);
     ~DialogManager() override;
+
     // DAT_1038EAFC
     static DialogManager* instance();
+
     // 0x10299A40's methods (vt+0x28): Exec_PlayDialog (0x10297E90 ->
     // 0x10298490) and Exec_PlayCineDialog (0x10297E60 -> 0x10298420).
     static void methodsRegister();
 
     // vt+0x10 (0x102997E0)
     void zd_Reset() override;
+
     // vt+0x1C (0x102992D0)
     void zd_Update(f32 dt) override;
+
     // 0x10298CC0: the subtitles cleared and hidden, the voice stopped, the cinematic's state cleared
     // (also the game flow's, at its return to the front end, 0x1019F710)
     void cineEnd();
@@ -46,27 +50,34 @@ public:
     // its last line (vt+0x34) played (0x102988A0) and kept (+0xE0) with the priority. A rank to skip
     // (+0xEC, skipRankSet) equal to `txdRank` is skipped once, before the priority is looked at
     void play(zd_MDF* txt, TeXTs::zd_TextCursor* cursor, bool random, i32 txdRank, i32 sub, i32 priority);
+
     // Exec_PlayDialog's body (0x10298490): the text owner kept (+0xD0), the speaker when there's one
     // (+0xE8), the owner's TXT modifier's file `rank` (TeXTs vt+0x20) and its line played (0x10298AC0)
     void scriptPlay(zd_OBJ* owner, zd_OBJ* speaker, i32 rank, bool random, i32 txdRank, i32 sub, i32 priority);
+
     // 0x10298420, from an EVE type-21 A423B612 cue stock: OLI key at +0,
     // cue duration at +0x14. The voice's duration and cinematic timer are
     // held separately, and the next update ends the shorter one.
     void cineLinePlay(u32 lineKey, f32 cueDuration);
+
     // 0x10298830: with `owner` and its TXT modifier (OBJ_MDFGet class 8), its file `rank` (TeXTs vt+0x20)
     // and that file's line played (0x10298AC0); the text owner and the speaker as they were (a door's
     // Prepper hack, docs/gameplay/scanner.md 5)
     void ownerPlay(zd_OBJ* owner, i32 rank, bool random, i32 txdRank, i32 sub, i32 priority);
+
     // What Exec_Dialog_Play (0x1017A800) and Test_IsDialogFinished (0x10030CC0) test first: the missions
     // at the mission manager's list's indices 0x13 and 0x12 (0x102E6B80 then 0x102E6E90; in the data
     // Load out, M16, and Retrieve Panacea, M15) either active; then the game flow's flag 0x200 or its
     // FIRe players 0x240 (6 and 9, a video's)
     static bool heldMissionsActive();
     static bool flowHoldsDialogues();
+
     // 0x10298800: its voice (+0x84) still plays (SND_InstanceIsPlaying)
     bool voicePlaying() const;
+
     // +0xE8: the speaker the next line's voice is placed at (Exec_Dialog_Play's m_Speaker, Exec_PlayDialog's)
     void speakerSet(zd_OBJ* speaker);
+
     // +0xEC: the rank the next play of that rank skips (once). The one writer in the DLL is the former
     // survivor's loot handover (0x10097CD7: 0x8F, the pistol's discovery line, PlayerItemDiscovery.txd)
     void skipRankSet(i32 rank) { skipRank_ = rank; }
@@ -81,20 +92,26 @@ private:
     // and the radio's static are stopped; a radio speaker's click first (the voice paused until it's
     // over); placed at the speaker; its subtitle (unless the universe's option +0x10D5 hides it)
     void linePlay(u32 line);
+
     // 0x10298620 / 0x10298660: the speaker's radio bank (m_dialogSpecificBank's m_ID of its type), −1
     // for none
     i32 speakerBank(const char* output) const;
+
     // 0x10298BF0: the radio's static stopped and its end (item 2 of the bank) played
     void radioEnd();
+
     // The subtitles (rabbids/dialog/dialog_manager_subtitles.cpp)
     // 0x10298D60: shown on the HUD (0x1012ED30) when m_Subtitles_Display and player 0, and kept with
     // its time: the voice's × m_Subtitles_Overtime below m_Subtitles_Max_Duration, else plus
     // m_Long_Subtitles_Overtime
     void subtitleAdd(const char* text, f32 duration);
+
     // 0x10298E10: the subtitles whose time is over dropped, the HUD's hidden when none is left
     void subtitlesExpire();
+
     // 0x10299000: their times counted down (a negative one to 0)
     void subtitlesCount(f32 dt);
+
     // 0x10298370: a cinematic's line's timers (+0xD4, +0xD8), its end (0x10298CC0) when the shorter is
     // over.
     void cineUpdate(f32 dt);

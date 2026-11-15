@@ -98,6 +98,7 @@ GjkResult runGjk(const Support& support, i32 maxIterations) {
         }
         solve(s);
         if (s.count == 4) break;  // the origin inside
+
         // the closest point, its length², the progress test (0.999999 of the last)
         V4 closest = s.v[0].w;
         if (s.count >= 2) {
@@ -112,6 +113,7 @@ GjkResult runGjk(const Support& support, i32 maxIterations) {
         if (++iteration >= maxIterations) break;
         previous = length2;
     }
+
     // the closest points by the weights, their distance
     GjkResult out;
     if (s.count == 1) {

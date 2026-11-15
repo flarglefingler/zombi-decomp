@@ -24,6 +24,7 @@ void DisplayObject::markAlphaScripted() {
 DisplayObject::~DisplayObject() {
     if (scriptObject_) scriptObject_->detach();
     if (dpsRegistry_) dpsRegistry_->forget(*this);
+
     // [I] the node destructor's own unlinking of the mask pair isn't traced; a node that goes
     // frees its partner
     if (maskPartner_) unlinkMask();

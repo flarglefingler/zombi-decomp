@@ -33,6 +33,7 @@ bool BroadPhase::test(const Body& body1, const Body& body2, u32 step) {
     const Proxy& b = body2.proxy;
     const bool aStatic = !a.movable(), bStatic = !b.movable();
     const bool aAsleep = asleep(a), bAsleep = asleep(b);
+
     // "Active": a static body moved this step, a moving one awake
     const bool aActive = aStatic ? a.movedStep == step : !aAsleep;
     const bool bActive = bStatic ? b.movedStep == step : !bAsleep;
@@ -106,6 +107,7 @@ void BroadPhase::update() {
                                       }),
                        current_.end());
     }
+
     // 0x912970: the merge of the old list and the new one, both taken as sorted
     added_.clear();
     removed_.clear();
@@ -129,6 +131,7 @@ void BroadPhase::update() {
         }
     }
     for (; j < current_.size(); j++) added_.push_back(current_[j]);
+
     // 0x915660: the lost pairs of the bodies removed since the last update are not lost ones (the
     // world drops their records itself, World::removeEntity), each serial's in turn, last to first,
     // the list's last entry taking the place

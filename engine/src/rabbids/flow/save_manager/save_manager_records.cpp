@@ -36,6 +36,7 @@ void SaveManager::treeUpdate() {
     if (!usedCharacters_.empty()) {
         charactersSet(profile_, usedCharacters_);
     }
+
     // 0x101B6F20: QuestItemsState's items, missionItems (QuestItem arrays), lostItems (QuestItemLost)
     // and backPackItem
     Node& quest = objectField(player, "questItemsState", "rabbids_save::QuestItemsState");
@@ -50,6 +51,7 @@ void SaveManager::treeUpdate() {
     };
     putQuestArray("items", quest_.items);
     putQuestArray("missionItems", quest_.missionItems);
+
     // rabbids_save::QuestItemLost (0x101B6E10): items (QuestItems), world (data::EnumRef), position
     // (a vec3), id (a u32)
     Node& lost = array(quest, "lostItems");
@@ -71,6 +73,7 @@ void SaveManager::treeUpdate() {
     setI32(backpack, "type", quest_.backpack.type);
     setU32(backpack, "count", u32(quest_.backpack.count));
     setI32(player, "DRC_Level", drcLevel_);  // 0x101C4160's field at +0x23C (type 5)
+
     // Profile +0x2BC (0x101C6930): rabbids_save::GameManual's five lists of rabbids_save::PageGameManual
     // (0x101C6E50: m_PageId, a data::EnumRef, +0; m_Pageacquired, a bool, +8)
     static constexpr const char* kGameManualLists[5] = {"m_controlList", "m_survivalRulesList", "m_prepperPadList",
@@ -87,6 +90,7 @@ void SaveManager::treeUpdate() {
             list.children.push_back(std::move(n));
         }
     }
+
     // Profile +0x30C (0x101C6C00): rabbids_save::Notebook's six lists of rabbids_save::PageNotebook
     // (0x101C6F00: m_PageId, a data::EnumRef, +0; m_Pageacquired, a bool, +8)
     static constexpr const char* kNotebookLists[6] = {"m_letterDeeList",     "m_newspapersList",
@@ -104,6 +108,7 @@ void SaveManager::treeUpdate() {
             list.children.push_back(std::move(n));
         }
     }
+
     // rabbids_save::MacromapState (0x101B6AF0): the macro map's record (+0xCC8), every field a u32
     Node& macromap = objectField(player, "macromapState", "rabbids_save::MacromapState");
     u32sSet(macromap, "visibleLevelParts", macromap_.visibleLevelParts);
@@ -117,11 +122,13 @@ void SaveManager::treeUpdate() {
     setU32(macromap, "missionItemsLevel", u32(macromap_.missionItemsLevel));
     setU32(macromap, "currentShelter", u32(macromap_.currentShelter));
     setU32(macromap, "currentLevel", u32(macromap_.currentLevel));
+
     // rabbids_save::Shortcuts (0x101C7980): unlockedShortcuts, the ids of +0xD50
     Node& unlocked = field(objectField(profile_, "shortcuts", "rabbids_save::Shortcuts"), "unlockedShortcuts", 5, 0x14);
     unlocked.flags |= 0x10;
     unlocked.arrayHeader[8] = 1;
     i32sSet(unlocked, shortcuts_);
+
     // Profile +0x298 (0x101C7840): rabbids_save::RessourceDistribution's ressourceDistribution, each a
     // rabbids_save::Ressource (0x101C7730: qty +0, ressourceType +4, mapId +8, areaId +0xC, u32s);
     // deeLettersUnlocked (+0x10) is the CCTV filter unlocked by Exec_CCTV_UnlockDeeLetters.
@@ -136,6 +143,7 @@ void SaveManager::treeUpdate() {
         setU32(n, "areaId", u32(r.area));
         ressources.children.push_back(std::move(n));
     }
+
     // Profile +0x2AC (0x101C78F0): rabbids_save::ScannedHUB's scannedHub, packed i32s (0x101C5D10)
     Node& hubs = field(objectField(profile_, "HUBStatus", "rabbids_save::ScannedHUB"), "scannedHub", 5, 0x14);
     hubs.flags |= 0x10;
@@ -159,6 +167,7 @@ void SaveManager::treeUpdate() {
         Node& spawners = array(n, "spawnerTemplates");
         for (const auto& [key, value] : record.spawners)
             spawners.children.push_back(flagNode("rabbids_save::SpawnerTemplate", key, "dontRespawn", value));
+
         // 0x101CA380: rabbids_save::ActivatorEvent is {aiRef, done}; the
         // list lives at rabbids_save::World+0x48 (0x101CAD00).
         Node& activators = array(n, "activatorEvents");
@@ -170,6 +179,7 @@ void SaveManager::treeUpdate() {
         Node& pickups = array(n, "pickableObjects");
         for (const auto& [key, value] : record.pickups)
             pickups.children.push_back(flagNode("rabbids_save::PickableObject", key, "taken", value));
+
         // rabbids_save::LootInventory (0x101CA8B0: aiRef +0, inventory +4) and
         // rabbids_save::DialogByMission (0x101CA4E0: aiRef +0, index +4, a u32)
         Node& walls = array(n, "C4Walls");
@@ -479,6 +489,7 @@ void SaveManager::profileFilesPrepare() {
     const reflx::View player = p.structField("player");
     const reflx::View state = player.structField("state");
     const reflx::View stats = player.structField("stats");
+
     // [I] T276: 0x101BF100 never initializes ProfileInfo.version on its stack.
     // Use zero for that unused payload field; the STMF header has its traced version 2.
     setU32(info, "version", 0);
@@ -486,11 +497,13 @@ void SaveManager::profileFilesPrepare() {
     setBool(info, "dead", hasHealth_ && health_ == 0.0f);
     setBool(info, "easyMode", casual_);
     setBool(info, "survivorMode", survivorMode_);
+
     // 0x101BF100: current play time plus the survivor stats' combined time, score and deaths.
     setF32(info, "playTime", state.f32Field("playTime").value_or(0) + stats.f32Field("combinedPlayTime").value_or(0));
     setU32(info, "score", state.structField("score").u32Field("currentScore").value_or(0));
     setU32(info, "head", state.structField("character").u32Field("name").value_or(0));
     setU32(info, "deaths", stats.u32Field("deaths").value_or(0));
+
     // 0x103019D0 provides local time; 0x101BF100 retains year, month, day, hour, min, sec.
     const std::time_t now = std::time(nullptr);
     std::tm local{};
@@ -502,6 +515,7 @@ void SaveManager::profileFilesPrepare() {
     setU32(date, "hour", local.tm_hour);
     setU32(date, "min", local.tm_min);
     setU32(date, "sec", local.tm_sec);
+
     // 0x101BF100: visitedLevelParts (+0x30), a bit per set entry of the macro map's record's
     // visibleLevelParts (SM+0xCCC, its count +0xCD0). Head above is the DNA's name index (SM+0xB04).
     u32 visited = 0;
