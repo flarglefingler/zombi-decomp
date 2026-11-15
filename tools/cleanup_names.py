@@ -22,8 +22,9 @@ Columns (docs/after-finishing/facelift-tools.md says the same):
                 file or folder)
   new_file      for a file or folder: the repo-relative path after the move
   original_name the game's own name when one is known (the DLL's, the exe's, the AI table's, the reflected field)
-  source        where new_name comes from: dll-string, exe-string, reflx-field, abi-map, data-name, lyn-jd4, lyn-wiiu,
-                docs, invented
+  source        where new_name comes from: dll-string, exe-string, reflx-field, abi-map, data-name, ps4-eboot, ps4-prx,
+                lyn-jd4, lyn-wiiu, docs, invented (ps4-eboot / ps4-prx: a string only the PS4 build has, see
+                docs/after-finishing/ps4-names.md; a name the Windows build has too is exe-string / dll-string)
   evidence      free text for a reviewer: an address, a doc, `virtual-override`, `enum class Name`...
   reason        why (a rule id such as D1, D2, D3, D5, or a sentence)
   status        proposed (rule output, nothing decided), approved (reviewed: the applier may apply it), applied
@@ -50,9 +51,11 @@ NAMES_CSV = os.path.join(cc.ROOT, "docs", "names.csv")
 FIELDS = ["kind", "scope", "old_name", "new_name", "old_file", "new_file", "original_name", "source", "evidence",
           "reason", "status"]
 KINDS = ["namespace", "type", "function", "method", "member", "constant", "enumerator", "macro", "folder", "file"]
-SOURCES = ["dll-string", "exe-string", "reflx-field", "abi-map", "data-name", "lyn-jd4", "lyn-wiiu", "docs", "invented"]
+SOURCES = ["dll-string", "exe-string", "reflx-field", "abi-map", "data-name", "ps4-eboot", "ps4-prx", "lyn-jd4",
+           "lyn-wiiu", "docs", "invented"]
 STATUSES = ["proposed", "approved", "applied"]
-GAME_SOURCES = {"dll-string", "exe-string", "reflx-field", "abi-map", "data-name"}  # the game's own spelling
+# the game's own spelling: the strings of the PC build's files and the data, and of the PS4 build of the same game
+GAME_SOURCES = {"dll-string", "exe-string", "reflx-field", "abi-map", "data-name", "ps4-eboot", "ps4-prx"}
 ABBREVIATIONS = {  # conventions: section 4.2 (a new name should spell these out)
     "idx": "index", "cnt": "count", "num": "count", "tmp": "(name what it holds)", "chk": "check", "mgr": "manager",
     "buf": "buffer", "len": "length", "res": "result", "ret": "result", "val": "value", "cur": "current",
