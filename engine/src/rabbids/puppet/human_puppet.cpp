@@ -42,10 +42,12 @@ void HumanPuppet::zd_InteractionFrameAdjust(core::Mat4& frame, i32 action, i32 l
                 frame.m[i * 4 + 2] = axes[i].z;
                 frame.m[i * 4 + 3] = 0.0f;
             }
+
             frame.m[15] = 1.0f;
             offset = direction * length;
         }
     }
+
     frame.m[12] -= offset.x;
     frame.m[13] -= offset.y;
     frame.m[14] -= offset.z;
@@ -86,10 +88,12 @@ void HumanPuppet::humanInit() {
         syringe_ = ai.OBJ_Duplicate(t);
         if (syringe_) syringe_->zd_ControlRenderSet(false);  // vt+0x74(0)
     }
+
     if (zd_OBJ* t = engine.zd_ObjectGet(hammerTemplate_)) {
         hammer_ = ai.OBJ_Duplicate(t);
         if (hammer_) hammer_->zd_ControlRenderSet(false);
     }
+
     syringeShown_ = false;
     keepSyringeShown_ = false;
     syringeLink_ = -1;
@@ -124,6 +128,7 @@ void HumanPuppet::otherSet(HumanPuppet* other) {
         other_ = other;
         return;
     }
+
     slave_ = nullptr;
     other_ = nullptr;
 }
@@ -185,6 +190,7 @@ void HumanPuppet::humanSignals() {
         held->heldSet(signalNow(0x1772));
         held->weaponHiddenSet(signalNow(0x3F5));
     }
+
     autoRefireSignals();
     cameraSignals();
     if (signalNow(0x3F4))
@@ -246,6 +252,7 @@ void HumanPuppet::syringeSet(bool show, i32 action) {
         boneUnlink(syringeLink_);
         return;
     }
+
     if (!syringeShown_) {
         syringeShown_ = true;
         if (!syringe_) return;
@@ -257,6 +264,7 @@ void HumanPuppet::syringeSet(bool show, i32 action) {
         syringeLink_ = boneLink(syringe_, 0x9820BF06, &grip);
         if (zd_MDF* kit = g_AIFunctionTable->OBJ_MDFGet(syringe_, 0xF, 0)) g_AIFunctionTable->ACT_CurSet(kit, 0, 0);
     }
+
     if (syringe_ && action >= 0) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         if (zd_MDF* kit = ai.OBJ_MDFGet(syringe_, 0xF, 0); kit && ai.ACT_CurGet(kit) != action)
@@ -292,6 +300,7 @@ void HumanPuppet::stateFrom(Puppet& oldPuppet) {
         syringeHoldSet(old->keepSyringeShown_);
         syringeSet(old->syringeShown_, -1);
     }
+
     targetSet(old->target());  // vt+0x110
     setGait(old->gait());      // vt+0x90 (0x100DF6B0: itself) -> vt+0x1A4, then vt+0x1A0
     if (sharedLib::SoftCol* mine = softColGet())
@@ -303,6 +312,7 @@ void HumanPuppet::stateFrom(Puppet& oldPuppet) {
         h->zd_ControlRenderSet(false);
         old->hammerUnlink();
     }
+
     if (dyn_ && old->dyn_) {
         core::Vec3 v;
         ai.DYN_SpeedGet(old->dyn_, &v);

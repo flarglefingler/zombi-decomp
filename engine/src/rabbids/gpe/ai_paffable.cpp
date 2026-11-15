@@ -44,6 +44,7 @@ void AI_Paffable::zd_Reset() {
             break;
         }
     }
+
     banking_ = initialBanking_ = object->zd_BankingGet();
     sight_ = initialSight_ = object->zd_SightGet();
     initialPosition_ = object->zd_PosGet();
@@ -65,11 +66,13 @@ void AI_Paffable::receive(const zd_Paf& paf) {
         const i32 type = sender->type();
         if (type != 0x15 && type != 0x1B && type != 0x1C && type != 0x1D) return;
     }
+
     if (execTimer_ <= 0.0f) {
         execTimer_ = execFrequency_;
         trigger_.run();
         for (const auto& trigger : extraTriggers_) trigger.run();
     }
+
     constexpr f32 epsilon = 0.0001f;
     if (impact_ && (std::abs(paf.dir.x) > epsilon || std::abs(paf.dir.y) > epsilon || std::abs(paf.dir.z) > epsilon)) {
         const core::Vec3 direction = core::normalize(paf.dir);
@@ -83,6 +86,7 @@ void AI_Paffable::receive(const zd_Paf& paf) {
         offset_.z += g_zd_RandomTable.next() * 0.1f;
         impactTime_ = 1.0f;
     }
+
     paffed_ = paffedThisFrame_ = true;
     onHit(paf);
 }
@@ -94,6 +98,7 @@ void AI_Paffable::zd_Update1(f32 dt) {
         paffed_ = paffedThisFrame_;
         paffedThisFrame_ = false;
     }
+
     if (execTimer_ >= 0.0f) execTimer_ -= dt;
     if (!impact_ || impactTime_ <= 0.0f || kinematic_) return;
 

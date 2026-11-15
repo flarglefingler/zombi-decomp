@@ -149,6 +149,7 @@ public:
             bones[k].factor = c.boneFactor[k];
             bones[k].position = c.bonePosition[k];
         }
+
         core::Vec2 yawPitch;
         AimingHelper::snapVectorOf(&yawPitch, {c.point[0], c.point[1]}, c.view, bones, c.offsets, c.frame);
         out[0] = yawPitch.x;
@@ -161,6 +162,7 @@ public:
             o.puppet = m->puppet() ? m->puppet()->object : nullptr;  // (none until its spawn)
             o.camera = m->camera()->object;
         }
+
         return o;
     }
     zd_SurvivorLook zd_SurvivorLookGet() override {
@@ -181,6 +183,7 @@ public:
                     s.boundVoiceObject = bank->object->zd_SaveKeyGet();
             }
         }
+
         if (actor) {
             s.first = actor->puppetContextObject(0);
             s.third = actor->puppetContextObject(1);
@@ -197,6 +200,7 @@ public:
                         s.firstSkinRgba = colors->color(s.firstSkinColor);
                 }
             }
+
             if (const Shape_Manager* shapes = s.third ? instanceOf<Shape_Manager>(s.third) : nullptr) {
                 s.head = shapes->headObject();
                 s.accessory = shapes->accessoryObject();
@@ -209,6 +213,7 @@ public:
                 shapes->zd_LookGet(&s.skinSet, &s.skinColor, &upMat, &upColor, &lowMat, &lowColor, &hat);
             }
         }
+
         if (pm) {
             s.cine = pm->zd_CinePlayer();
             s.cineBagLevel = pm->zd_CineBackpackLevel();
@@ -222,6 +227,7 @@ public:
                 s.cineBagVisible = s.cineBag && s.cineBag->zd_ControlRenderGet();
             }
         }
+
         const zd_GameFlow* flow = zd_GameFlow::instance();
         const SaveManager::LastZombie* record = saves && flow ? saves->lastZombieForMap(flow->mapId()) : nullptr;
         if (record) {
@@ -247,9 +253,11 @@ public:
                             s.corpseTorchVisible = s.corpseTorch && s.corpseTorch->zd_ControlRenderGet();
                         }
                     }
+
                     break;
                 }
         }
+
         return s;
     }
     bool zd_ActionHeld(u32 action) override {
@@ -302,6 +310,7 @@ public:
                 }
             }
         }
+
         s.torchOn = a.flashLightOn();
         s.torchHighBeam = a.flashLightHighBeam();
         s.torchBattery = a.flashLightBattery();
@@ -320,6 +329,7 @@ public:
             const ai::AIFunctionTable& table = *g_AIFunctionTable;
             if (zd_MDF* kit = table.OBJ_MDFGet(camera->object, 0xF, 0)) s.cameraKitAction = i32(table.ACT_CurGet(kit));
         }
+
         s.puppetKind = p.kind();
         s.puppetViews = p.viewportMask() & 0xF;
         s.animSpeed = p.animationSpeed();
@@ -329,11 +339,13 @@ public:
                 if (!hud->slot(i).empty()) prompt += (prompt.empty() ? "" : " / ") + hud->slot(i);
             std::snprintf(s.prompt, sizeof(s.prompt), "%s", prompt.c_str());
         }
+
         const InteractiveObjectsManager* iom = nullptr;
         if (const AIManager* am = AIManager::instance(); am && am->interactiveObjects()) {
             iom = am->interactiveObjects();
             s.selectedObject = iom->selection(0).object;
         }
+
         const PlayableActor& actor = *m->actor();
 
         // (+0xE40 stays after its interaction; a pickup's template goes with its object, so it's read
@@ -370,6 +382,7 @@ public:
                 s.sweepHits = sw.hits;
             }
         };
+
         weapon(actor.frontKick(), s.kickObject, s.kickState, s.kickPuppetAction, s.kickShots, s.kickEntitiesHit);
         weapon(actor.weaponInUse(), s.weaponObject, s.weaponState, s.weaponPuppetAction, s.weaponShots,
                s.weaponEntitiesHit);
@@ -396,6 +409,7 @@ public:
                 s.recoilYaw = fp->recoilYaw();
             }
         }
+
         return s;
     }
     i32 zd_BulletsGet(zd_BulletInfo* out, i32 max) override {
@@ -432,6 +446,7 @@ public:
             auto add = [&](const zd_ShotRecordInfo& r) {
                 if (i.count < i32(std::size(i.records))) i.records[i.count++] = r;
             };
+
             if (!p.shot) {
                 for (const zd_WeaponHit& h : p.hits) {
                     const Entity* e = h.entity.get();
@@ -448,6 +463,7 @@ public:
                          r.position, r.normal, r.order, r.distance});
             }
         }
+
         return n;
     }
     bool zd_PlayerWeaponGive(u32 entityKey, i32 clip, i32 reserve) override {
@@ -470,6 +486,7 @@ public:
             if (n >= max) break;
             out[n++] = {st.position, st.type, st.timer, st.radius, st.priority};
         }
+
         return n;
     }
     void zd_PlayerPafSend(u32 type, f32 damage, i32 f2C, f32 fromDegrees) override {
@@ -489,6 +506,7 @@ public:
             pos = {pos.x + from.x * 3.0f, pos.y + from.y * 3.0f, pos.z};
             dir = {-from.x, -from.y, 0.0f};
         }
+
         zd_PafSend(target, type, dir, damage, 0.0f, nullptr, pos, -1, f2C, 0, zd_PafBodyPart{}, nullptr);
     }
 
@@ -512,6 +530,7 @@ public:
             const f32 d = (p.x - at.x) * (p.x - at.x) + (p.y - at.y) * (p.y - at.y) + (p.z - at.z) * (p.z - at.z);
             if (!best || d < bestD) best = a, bestD = d;
         };
+
         for (const AI_Spawner_Template* sp : AI_Spawner_Template::zd_All())
             consider(sp->zombieObject() ? sp->zombie() : nullptr);
 
@@ -532,6 +551,7 @@ public:
                 a->explosive(), a->spitter(), a->superZombie(), a->evolved(), a->screamer(), a->armoured(), a->d2e(),
                 f64(a->rage()), a->hitReceived(), a->phasesLoop());
         };
+
         char before[256], after[256];
         flags(before, sizeof(before));
         a->zd_Reset();
@@ -550,6 +570,7 @@ public:
             s.enterPoint = c->enterCallback().globalPosition();
             s.exitPoint = c->exitCallback().globalPosition();
         }
+
         return n;
     }
     bool zd_GamerTagGet(char* text, i32 size) override {
@@ -564,6 +585,7 @@ public:
                           hud ? hud->gamerTagCount() : size_t(0));
             return true;
         }
+
         return false;
     }
     bool zd_ZombiePafSend(u32 type, f32 damage, i32 weaponType, i32 part) override {
@@ -582,6 +604,7 @@ public:
             record.position = pos;
             record.count = 1;
         }
+
         zd_PafSend(target, type, m->puppet()->sight(), damage, 20.0f, m->actor(), pos, weaponType, 0, 0, record,
                    nullptr);
         return true;
@@ -597,6 +620,7 @@ public:
             record.position = object->zd_PosGet();
             record.count = 1;
         }
+
         zd_PafSend(target, type, m->puppet()->sight(), damage, 0.0f, m->actor(), object->zd_PosGet(), weaponType, 0, 0,
                    record, nullptr);
         return true;
@@ -613,6 +637,7 @@ public:
             const char* name = g_ai_EngineInterface->zd_ModelClassNameGet(m);
             if (name && reflx::hashName(name) == classId && found++ == rank) modifier = m;
         }
+
         ai::Model* instance = modifier ? g_ai_EngineInterface->zd_ModelGet(modifier) : nullptr;
         if (!instance) return -2;
         const reflx::zd_Method* record =
@@ -625,6 +650,7 @@ public:
             const u32 word = g_ai_EngineInterface->zd_ScrObjectWordGet(stockObject);  // the SCR object word at +0x28
             std::memcpy(stock.data() + 0x28, &word, sizeof(word));
         }
+
         const reflx::zd_MethodParams params{stock.data(), u32(stock.size()), 0xA423B612u, false};
         return record->function(instance, &params);
     }
@@ -638,6 +664,7 @@ public:
             for (const ai::Trigger& trigger : execution ? sequence.execution : sequence.activation)
                 if (trigger.hasMethod() && trigger.run() != 0) passed++;
         }
+
         return passed;
     }
     bool zd_ZombieOmniscientSet(zd_OBJ* spawner) override {
@@ -648,6 +675,7 @@ public:
             a->omniscientSet(1, -1.0f);  // vt+0x150
             return true;
         }
+
         return false;
     }
     bool zd_ZombieSpawnerEvolvedSet(zd_OBJ* spawner) override {
@@ -657,6 +685,7 @@ public:
             sp->zd_EvolvedForCheckSet();
             return true;
         }
+
         return false;
     }
     bool zd_ZombieSpawnerRoamingRadiusSet(zd_OBJ* spawner, f32 radius) override {
@@ -666,6 +695,7 @@ public:
             sp->zd_RoamingRadiusForCheckSet(radius);
             return true;
         }
+
         return false;
     }
     bool zd_ZombieSpawnerItemAdd(zd_OBJ* spawner, i32 type, i32 count) override {
@@ -675,6 +705,7 @@ public:
             sp->zd_ItemForCheckAdd(type, count);
             return true;
         }
+
         return false;
     }
     i32 zd_PafsGet(zd_PafInfo* out, i32 max) override {
@@ -698,6 +729,7 @@ public:
                 i.partMaterial = paf.parts[0].material;
             }
         }
+
         return n;
     }
     i32 zd_DoorsGet(zd_DoorState* out, i32 max) override {
@@ -729,12 +761,14 @@ public:
                 std::snprintf(l.text, sizeof(l.text), "%s", lock.callback().text().text().c_str());
                 std::snprintf(l.failText, sizeof(l.failText), "%s", lock.failText().text().c_str());
             }
+
             s.fieldBind[0] = d->fieldBind(0);
             s.fieldBind[1] = d->fieldBind(1);
             s.unstickRuns = d->zd_unstick().runs;
             s.unstickFound = d->zd_unstick().found;
             s.unstickPlaced = d->zd_unstick().placed;
         }
+
         return n;
     }
 
@@ -767,6 +801,7 @@ public:
             std::snprintf(out[n].text, sizeof(out[n].text), "%s", line.text.c_str());
             ++n;
         }
+
         return n;
     }
     void zd_SaveServiceStart() override {
@@ -834,6 +869,7 @@ public:
             if (n >= max) break;
             out[n++] = e;
         }
+
         return n;
     }
     bool zd_MissionAct(i32 action, i32 mission, i32 objective) override {
@@ -868,6 +904,7 @@ public:
             m->zd_InventoryStateSet(nullptr);
             return;
         }
+
         zd_InventoryLayout l;
         l.nbSlot = state->nbSlot;
         l.nbHolster = state->nbHolster;
@@ -929,15 +966,18 @@ public:
             out.pickingTolerance = app->zd_Tolerance();
             out.pickingBlend = app->zd_Blend();
         }
+
         if (auto* app = dynamic_cast<const APPDigicode*>(d->applicationAt(29)); app && app->on()) {
             out.keypadDigits = app->zd_Digits();
             out.keypadAccepted = app->zd_Accepted();
         }
+
         PlayerManager* m = PlayerManager::instance();
         if (const zd_Player* p = m ? m->slot(0) : nullptr) {
             out.level = p->drcLevel;
             out.display = p->drcDisplay;
         }
+
         if (m) out.actionSet = m->actionSet();
         if (m) out.mouseHeld = m->zd_MouseHeld();
         if (m) {
@@ -948,6 +988,7 @@ public:
             out.touchX = m->zd_TouchPosition().x;
             out.touchY = m->zd_TouchPosition().y;
         }
+
         if (const AppInventory* inv = d->inventory()) {
             out.selection = inv->selection();
             out.dragged = inv->dragged();
@@ -955,6 +996,7 @@ public:
             out.trashShown = inv->trashShown();
             for (i32 i = 0; i < 4; i++) out.hotkeys[i] = inv->hotkey(i);
         }
+
         const PlayableActor* a = m ? m->actor() : nullptr;
         out.searching = a && a->isRunning(0x43);
         if (const APPQuestItems* q = d->questItems())
@@ -970,6 +1012,7 @@ public:
             out.benchEnded = bench->ended();
             out.prompt = bench->callback().offered();
         }
+
         const DRCManager* d = DRCManager::instance();
         if (const auto* app =
                 d ? dynamic_cast<const APPWorkbench*>(d->applicationAt(DRCManager::kWorkbenchApplication)) : nullptr) {
@@ -987,11 +1030,13 @@ public:
                 for (int i = 0; i < 4; i++) out.weapon[out.weapons].states[i] = w.states[size_t(i)];
                 out.weapons++;
             }
+
             for (const APPWorkbench::zd_KitLine& k : app->zd_Kits()) {
                 if (out.kits >= 4) break;
                 out.kit[out.kits++] = {k.index, k.icon, k.count, k.type, k.available};
             }
         }
+
         const PlayerManager* pm = PlayerManager::instance();
         const PlayableActor* actor = pm ? pm->actor() : nullptr;
         if (const Weapon_Entity* w = actor ? actor->weaponInHand() : nullptr) {
@@ -1005,6 +1050,7 @@ public:
             out.handCapacity = w->clipCapacityNow();
             out.handClip = w->clip();
         }
+
         return out;
     }
     zd_MacroMapInfo zd_MacroMapGet() override {
@@ -1030,6 +1076,7 @@ public:
             if (m->zd_Sewer(i)) out.sewers |= 1u << i;
             if (m->zd_ShelterFlag(i)) out.shelters |= 1u << i;
         }
+
         return out;
     }
     zd_CctvInfo zd_CctvGet() override {
@@ -1087,6 +1134,7 @@ public:
                 }
             }
         }
+
         return out;
     }
     bool zd_WeatherSet(i32 target) override {
@@ -1116,6 +1164,7 @@ public:
             const AppInventory::Slot& sl = app->slot(i);
             out.slots[i] = {sl.type, sl.count, sl.countMax};
         }
+
         out.itemCount = inv->itemCount() < 64 ? inv->itemCount() : 64;
         for (i32 i = 0; i < out.itemCount; i++) out.items[i] = {inv->itemType(i), inv->itemObject(i)};
         return out;
@@ -1127,6 +1176,7 @@ public:
             if (n >= max) break;
             out[n++] = e;
         }
+
         return n;
     }
 
@@ -1185,6 +1235,7 @@ public:
             out[2] = ai.MATANIM_GetFloat(l.inst, l.level, 0x1E);
             return true;
         }
+
         return false;
     }
 
@@ -1215,6 +1266,7 @@ public:
             s.zombieType = sp->tuning().zombieType;
             if (const BunnyActor* a = sp->zombieObject() ? sp->zombie() : nullptr) zombieFill(s, a);
         }
+
         return n;
     }
 
@@ -1230,6 +1282,7 @@ public:
             out->decayOpacity = puppet->channelFloatGet(0xB, 0x1E);
             out->decayThreshold = puppet->channelFloatGet(0xB, 0x1D);
         }
+
         return true;
     }
 
@@ -1244,6 +1297,7 @@ public:
             s.applied = ai.OBJ_IsApply(sp->object) != 0;
             if (const BunnyActor* a = sp->zombie()) zombieFill(s, a);
         }
+
         return n;
     }
 
@@ -1268,12 +1322,14 @@ public:
                         s.waypoint = pm->waypoint();
                     }
                 }
+
                 if (const Entity* t = c->target(false)) s.target = t->object;
                 s.pointValid = c->pointValid();
                 s.point = c->point();
                 s.pointStimulus = c->pointStimulus();
                 s.phase = c->phase();
             }
+
             const std::string bt = a->behaviours().text();
             std::snprintf(s.behaviours, sizeof s.behaviours, "%s", bt.c_str());
             s.perceived = a->perceived();
@@ -1292,6 +1348,7 @@ public:
                     s.penetrationShift = bunny->penetrationShift();
                 }
             }
+
             s.hits = a->zd_lastHit().count;
             s.boltLootCount = a->boltLootCount();
             s.hanging = a->zd_Hanging();
@@ -1306,6 +1363,7 @@ public:
                         if (ai.OBJ_IsRender(bolt)) ++s.visibleBolts;
                     }
                 }
+
                 s.rainChannel = body->effects().rainChannel();
                 s.rainVisible = body->effects().rainVisible();
                 s.rainFxCount = body->effects().rainFxCount();
@@ -1313,6 +1371,7 @@ public:
                 s.curtainFxCount = body->effects().curtainFxCount();
                 if (zd_OBJ* bolt = body->effects().stuckProjectileObject(0)) s.firstBoltPosition = bolt->zd_PosGet();
             }
+
             s.lastHitBone = a->zd_lastHit().bone;
             s.lastHitDamage = a->zd_lastHit().damage;
             s.lastHitLevel = a->zd_lastHit().level;
@@ -1332,6 +1391,7 @@ public:
                 for (const char* h : body->zd_EffectHooksTake()) hooks += (hooks.empty() ? "" : ", ") + std::string(h);
                 std::snprintf(s.effects, sizeof(s.effects), "%s", hooks.c_str());
             }
+
             s.timeDead = a->timeDead();
             s.cheap = a->cheap();
             s.released = a->released();
@@ -1341,6 +1401,7 @@ public:
                 s.deadCount = u32(em->dead().size());
                 s.cadaverCount = u32(em->cadavers().size());
             }
+
             if (Puppet* rp = a->puppet()) {
                 std::string cmds;
                 for (const auto& [c, v] : rp->zd_RagdollCommandsTake()) {
@@ -1348,10 +1409,12 @@ public:
                     std::snprintf(one, sizeof one, "%s0x%X(%.3f)", cmds.empty() ? "" : " ", u32(c), v);
                     cmds += one;
                 }
+
                 std::snprintf(s.ragdollCommands, sizeof(s.ragdollCommands), "%s", cmds.c_str());
                 s.ragdollFlags = rp->zd_RagdollFlagsGet();
                 rp->zd_RagdollBodies(s);
             }
+
             const Puppet* p = a->puppet();
             if (!p) return;
             s.puppet = p->object;
@@ -1423,6 +1486,7 @@ public:
                 s.items[i][1] = c->item(i).count;
             }
         }
+
         return n;
     }
 
@@ -1460,6 +1524,7 @@ public:
                 p->modifier && g_AIFunctionTable->MDF_IsApply && g_AIFunctionTable->MDF_IsApply(p->modifier) != 0;
             s.copy = p->object && g_AIFunctionTable->OBJ_IsDuplicated(p->object) != 0;
         }
+
         return n;
     }
 

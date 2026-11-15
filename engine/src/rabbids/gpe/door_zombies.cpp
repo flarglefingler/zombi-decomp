@@ -39,12 +39,15 @@ void Door::zombieHit(f32 amount, bool hit) {
             hitLatch_ = false;
             return;
         }
+
         if (!hitLatch_) {
             hitLatch_ = true;
             sounds_.playItem(kItemBoom, false, nullptr, 0, false, kNoFlags);  // 0x1003A180(6, 0, ...)
         }
+
         return;
     }
+
     if (!(flags_ & kFlagLate)) return;  // once a frame (the late update sets it)
     if (!hit) {
         hitLatch_ = false;
@@ -55,6 +58,7 @@ void Door::zombieHit(f32 amount, bool hit) {
         sounds_.playItem(damage_ <= damageExtra_ + breaking1_ ? kItemBoom : kItemCrac, false, nullptr, 0, false,
                          kNoFlags);
     }
+
     flags_ &= ~kFlagLate;
     damage_ = amount + damage_;
 
@@ -105,6 +109,7 @@ void Door::shake(f32 dt) {
         shaking_ = true;
         sounds_.playItem(kItemShake, true, nullptr, 0, false, kNoFlags);
     }
+
     f32 offset = 0.0f;
     f32 side = 1.0f;
     if (shaking_) {
@@ -115,6 +120,7 @@ void Door::shake(f32 dt) {
             shakeSoundOnce_ = true;
             g_slib_ai->zd_EmitterRegister(object, 0xFF);
         }
+
         shakeTimer_ = shakeTimer_ + dt;
         offset = shakeCurve_ ? g_AIFunctionTable->MTH_FloatCurve(shakeCurve_, shakeTimer_) : 0.0f;  // 0x10011490
         const f32 maxX = shakeCurve_ ? g_AIFunctionTable->MTH_FloatCurveMaxXGet(shakeCurve_) : 0.0f;
@@ -123,6 +129,7 @@ void Door::shake(f32 dt) {
             hitLatch_ = false;
         }
     }
+
     const core::Vec3 zero{};
     if (1e-07f < std::fabs(offset) &&
         (storedOpener_.x != zero.x || storedOpener_.y != zero.y || storedOpener_.z != zero.z)) {

@@ -97,6 +97,7 @@ zd_PickableValues pickableValues(zd_OBJ* model) {
             &v);
         break;
     }
+
     return v;
 }
 
@@ -130,6 +131,7 @@ bool weaponCapacity(u32 weaponKey, const zd_Player* gp, i32* out) {
         *out = i32(s.perks.passActive(WeaponPerkForUpdagrade::kClipCapacity) ? s.clipCapacityPerk : s.clipCapacity);
         return true;
     }
+
     return false;
 }
 
@@ -152,6 +154,7 @@ bool weaponStats(u32 weaponKey, zd_WeaponStats* out) {
             },
             out);
     }
+
     return false;
 }
 
@@ -210,6 +213,7 @@ void Inventory::pickableCapacity(i32 type, i32* count, i32* countMax) const {
             if (count) *count = v.count;
             if (countMax) *countMax = v.max;
         }
+
         return;
     }
 }
@@ -288,6 +292,7 @@ i32 Inventory::itemInstance(i32 type, bool flag) {
         if (items_[i].type == type) return i32(i);
         if (free == -1 && items_[i].type == -1) free = i32(i);
     }
+
     zd_OBJ* prefab = itemTemplate(type);
     if (!prefab) return -1;
     zd_OBJ* copy = ai.OBJ_Duplicate(prefab);
@@ -296,6 +301,7 @@ i32 Inventory::itemInstance(i32 type, bool flag) {
         items_[size_t(free)] = {type, ref};
         return free;
     }
+
     items_.push_back({type, ref});
 
     // (the DLL returns the old count, as it was before the new entry: the index it took)

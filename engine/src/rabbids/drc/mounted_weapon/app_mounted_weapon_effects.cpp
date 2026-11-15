@@ -53,6 +53,7 @@ void AppMountedWeapon::cartridgeUpdate() {
         if (weapon_->animation_) ai.TBL_LinkCreate(weapon_->animation_, 0xF70A8149, cartridge);
         return;
     }
+
     cartridgeEmissionSet(true);
     cartridge->zd_PosSet(&position);
     cartridge->zd_SightBankingSet(&sight, &bank);
@@ -108,6 +109,7 @@ void AppMountedWeapon::cameraShake() {
         lastPosition_ = position;
         shakeFirst_ = false;
     }
+
     const f32 x = 2.0f * shakeAmplitude_ * g_zd_RandomTable.next() - shakeAmplitude_;
     const f32 zMin = -shakeAmplitude_ * (1.0f / 3.0f);
     const f32 z = (shakeAmplitude_ - zMin) * g_zd_RandomTable.next() + zMin;

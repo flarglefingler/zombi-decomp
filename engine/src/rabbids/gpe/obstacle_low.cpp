@@ -67,6 +67,7 @@ void ObstacleLow::frame() {
         frameT_ = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
         return;
     }
+
     object->zd_MatrixGetM44(&m);
     const core::Vec3 T = object->zd_PosGet();
     core::Vec3 Y{m.at(0, 1), m.at(1, 1), 0.0f};
@@ -85,6 +86,7 @@ void ObstacleLow::frame() {
         Xp = Xp * -1.0f;
         Yp = Yp * -1.0f;
     }
+
     f32 halfW = width_ - 0.6f;
     if (halfW < 0.0f) halfW = 0.0f;
     f32 lat = (Xp.x * d.x + Xp.y * d.y) + Xp.z * d.z;
@@ -120,6 +122,7 @@ bool ObstacleLow::canInteract(zd_Player* player) {
         if (width_ + 0.1f < std::fabs((frameX_.y * d.y + frameX_.x * d.x) + frameX_.z * d.z)) return false;
         return r;
     }
+
     const core::Vec3 Pa = player->actor->object->zd_PosGet();
     if (g_AIFunctionTable->ZDE_OverlapBvPos(zoneF_, &Pa) == 0) return false;
     return r;

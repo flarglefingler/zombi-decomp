@@ -67,6 +67,7 @@ void ViewportManager::displayModeSet(zd_View& v, u32 mode) {
                 break;
         }
     }
+
     displays |= (1u << (u32(v.index) & 0x1F)) & 0xF;
 
     // With the game manager (the AI manager's +0x44): 0x10000 unless its 0x10288CB0 allows, 0x20000
@@ -75,6 +76,7 @@ void ViewportManager::displayModeSet(zd_View& v, u32 mode) {
         if (!gm->zd_Allows2A()) displays2 |= 0x10000;
         if (!gm->zd_Allows2C()) displays2 |= 0x20000;
     }
+
     g_lynutils_DisplayInterface->zd_ViewDisplaySet(u32(v.index), displays, 0xFFFFFFFFu);    // vt+0x18
     g_lynutils_DisplayInterface->zd_ViewDisplay2Set(u32(v.index), displays2, 0xFFFFFFFFu);  // vt+0x1C
     g_lynutils_DisplayInterface->zd_ViewDisplayOnSet(u32(v.index), true);                   // vt+0x40

@@ -91,6 +91,7 @@ void zd_BehaviourPairedPlayer::place() {
             casts[2 - i].params = physics.zd_QueryParamsNew();  // vt+0xF4
             casts[2 - i].ray = physics.zd_RayNew();             // vt+0xBC
         }
+
         zd_MDF* dyn = p->dyn();  // +0x1F8
         const std::vector<zd_OBJ*> ignored = p->unColList();  // a copy of +0x254 (0x10041F60)
         const f32* M = before.m;
@@ -120,6 +121,7 @@ void zd_BehaviourPairedPlayer::place() {
                 const f32 inv = 1.0f / len;
                 d = {inv * d.x, inv * d.y, inv * d.z};
             }
+
             const f32 size = ai.DYN_ZDMSizeGet(dyn, i);
             c.size = size;
             const f32 k = size + len;
@@ -133,6 +135,7 @@ void zd_BehaviourPairedPlayer::place() {
             if (c.result) physics.zd_ResultRelease(c.result);
             c.result = physics.zd_CastRayWorld(2, world, c.ray, 1, c.params);  // vt+0x84
         }
+
         physics.zd_QueriesRun(2);  // vt+0xFC
         f32 share = 1.0f;
         for (int i = 0; i < 3; i++) {
@@ -143,6 +146,7 @@ void zd_BehaviourPairedPlayer::place() {
             if (hit && hit->distance > c.size) h = hit->distance / c.ray->zd_LengthGet();  // the ray's +0x1C
             if (share > h) share = h;
         }
+
         f32 s = 0.0f <= share ? share : 0.0f;
         if (1.0f - share < 0.0f) s = 1.0f;
         pos = {(pos.x - from.x) * s + from.x, (pos.y - from.y) * s + from.y, (pos.z - from.z) * s + from.z};
@@ -153,6 +157,7 @@ void zd_BehaviourPairedPlayer::place() {
             if (c.ray) physics.zd_RayRelease(c.ray);             // vt+0xC0
         }
     }
+
     SteeringTarget t;  // (0x100909D0's defaults)
     t.pos = pos;
     t.dir = {m.m[4], m.m[5], m.m[6]};
@@ -182,6 +187,7 @@ void zd_BehaviourPairedPlayer::exit(bool) {
         if (pa && raise) pa->raiseWeapon(true);  // 0x100E5870(1)
         if (pa) pa->grabLetGo();
     }
+
     if (s) s->excludedSet(0, 6);
 }
 

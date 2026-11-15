@@ -107,6 +107,7 @@ void APPWorkbench::carouselLeft(i32 steps) {
         if (--steps < 1) break;
         if (n <= ++k) return;
     }
+
     carousel_ = v;
     if (asked_ == c) asked_ = v;
 }
@@ -140,6 +141,7 @@ void APPWorkbench::carouselIconsSend(const std::array<i32, 7>& weapons, const st
         else
             texts[u] = icon;
     }
+
     const char* argv[8];
     for (size_t i = 0; i < 8; i++) argv[i] = texts[i].c_str();
     fire->zd_EventCall(kPlayer, "CarouselSetIconEvent", 8, argv);
@@ -169,6 +171,7 @@ void APPWorkbench::carouselStart() {
         carouselIconsSend(neighbours_, title);
         slide_ = 0;
     }
+
     switchSkip_ = true;
     sliding_ = true;
 }
@@ -182,11 +185,13 @@ void APPWorkbench::carouselUpdate() {
         fire->movieElementSetPosXY(kPlayer, carouselEl_, 854.0f * 0.5f, 0.0f);  // vt+0x64
         if (carouselFrame_ != -1) fire->movieElementGotoFrame(kPlayer, carouselEl_, carouselFrame_, false);
     }
+
     carouselFrame_ = -1;
     if (switching_ != 0) {
         carouselSwitch();  // 0x10220D50
         return;
     }
+
     if (slideDone_) slide_ = 0;
     slideDone_ = false;
     if (sliding_) {
@@ -205,6 +210,7 @@ void APPWorkbench::carouselUpdate() {
             slide_ = ai.MTH_FloatBlend(slide_, 0.0f, dt * 20.0f);
             done = slide_ < 0.01f;
         }
+
         if (done) {
             field2DE_ = false;
             sliding_ = false;
@@ -217,6 +223,7 @@ void APPWorkbench::carouselUpdate() {
                 carouselRight(1);
                 movedRight_ = true;
             }
+
             slideDone_ = true;
         }
     }
@@ -234,6 +241,7 @@ void APPWorkbench::carouselUpdate() {
     } else {
         titled = carousel_;
     }
+
     iconsSend_ = true;
     if (fire) fire->movieElementGotoFrame(kPlayer, carouselEl_, frame, false);  // vt+0x84
     if (iconsSend_) {
@@ -256,6 +264,7 @@ void APPWorkbench::carouselSwitch() {
         switchSkip_ = false;
         return;
     }
+
     const bool two = switching_ == 2 || switching_ == -2;
     slide_ = ai.MTH_FloatBlend(slide_, 1.1f, ai.TIME_GetDT() * (two ? 2.5f : 5.0f));
     slide_ = ai.MTH_FloatMax(slide_, 0.0f);
@@ -265,6 +274,7 @@ void APPWorkbench::carouselSwitch() {
             carouselIconsSend(neighbours_, carouselTitle(neighbours_[size_t(neighbour)]));
             switchSkip_ = true;
         };
+
         switch (switching_) {
             case -2:
                 frame = truncated(101.0f - slide_ * 100.0f);
@@ -272,10 +282,12 @@ void APPWorkbench::carouselSwitch() {
                     title(3);  // (+0x300)
                     titleFar_ = false;
                 }
+
                 if (frame <= 0x1A && titleNext_) {
                     title(4);  // (+0x304)
                     titleNext_ = false;
                 }
+
                 break;
             case -1:
                 frame = truncated(101.0f - slide_ * 50.0f);
@@ -283,6 +295,7 @@ void APPWorkbench::carouselSwitch() {
                     title(3);
                     titleNext_ = false;
                 }
+
                 break;
             case 1:
                 frame = truncated(slide_ * 50.0f + 1.0f);
@@ -290,6 +303,7 @@ void APPWorkbench::carouselSwitch() {
                     title(3);
                     titleNext_ = false;
                 }
+
                 break;
             case 2:
                 frame = truncated(slide_ * 100.0f + 1.0f);
@@ -297,17 +311,21 @@ void APPWorkbench::carouselSwitch() {
                     title(3);
                     titleNext_ = false;  // (as the DLL: the far one's test, the next one's flag)
                 }
+
                 if (0x4C <= frame && titleFar_) {
                     title(2);  // (+0x2FC)
                     titleFar_ = false;
                 }
+
                 break;
             default:
                 break;
         }
+
         if (fire) fire->movieElementGotoFrame(kPlayer, carouselEl_, frame, false);
         return;
     }
+
     slide_ = ai.MTH_FloatMin(slide_, 1.0f);
     switch (switching_) {
         case -2:
@@ -325,6 +343,7 @@ void APPWorkbench::carouselSwitch() {
         default:
             break;
     }
+
     switching_ = 0;
     slide_ = 0;
     const i32 n = i32(weapons_.size());
@@ -354,6 +373,7 @@ void APPWorkbench::carouselInput(f32 dt) {
         } else {
             return;
         }
+
         notice(0x11);  // 0x101CF150
         carouselStart();
         titleNext_ = true;
@@ -382,12 +402,14 @@ void APPWorkbench::carouselInput(f32 dt) {
             switching_ = 2;
             titleFar_ = true;
         }
+
         if (switching_ != 0) {
             notice(0x11);
             carouselStart();
             titleNext_ = true;
         }
     }
+
     field2DE_ = false;
 }
 

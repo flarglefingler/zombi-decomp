@@ -44,6 +44,7 @@ bool nearestFaceAbove(const ShapeConvex& hull, V4 p, u32& face) {
             found = true;
         }
     }
+
     return found;
 }
 

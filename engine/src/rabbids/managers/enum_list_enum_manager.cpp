@@ -19,6 +19,7 @@ EnumListEnumManager::EnumListEnumManager(const reflx::View& values) {
             const reflx::View c = l.element("m_EnumList", k);
             list.choices.push_back({enumValue(c, "m_Id"), c.f32Field("m_Weight").value_or(0.0f)});
         }
+
         lists_.push_back(std::move(list));
     }
 }
@@ -50,12 +51,14 @@ i32 EnumListEnumManager::pick(i32 id) const {
             sum = sum + list->choices[i].weight + list->choices[i + 1].weight + list->choices[i + 2].weight +
                   list->choices[i + 3].weight;
     }
+
     for (; i < n; i++) sum = sum + list->choices[i].weight;
     f32 r = g_zd_RandomTable.next() * sum;
     for (const Choice& c : list->choices) {
         r = r - c.weight;
         if (r <= 0.0f) return c.id;
     }
+
     return 0;
 }
 

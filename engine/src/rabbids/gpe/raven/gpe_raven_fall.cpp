@@ -43,6 +43,7 @@ void GPE_Raven::fallUpdate(f32 dt) {
         query.params->zd_Commit();
         query.result = physics.zd_CastRayWorld(2, physics.zd_WorldGet(0), query.ray, 1, query.params);
     }
+
     physics.zd_QueriesRun(2);
     const auto hitAt = [&](size_t i) -> const physics::zd_CastHit* {
         const auto* result = queries[i].result;
@@ -57,6 +58,7 @@ void GPE_Raven::fallUpdate(f32 dt) {
             }
         }
     };
+
     const auto land = [&] {
         object->zd_PosSet(&groundPosition_);
         const core::Vec3 sight = object->zd_SightGet();
@@ -72,6 +74,7 @@ void GPE_Raven::fallUpdate(f32 dt) {
             if (AIManager* manager = AIManager::instance(); manager && manager->sound())
                 manager->sound()->animalWater(object);
         }
+
         groundPosition_ = hit->position;
         groundNormal_ = hit->normal;
         groundFind();
@@ -88,11 +91,13 @@ void GPE_Raven::fallUpdate(f32 dt) {
             groundFind();
             if (grounded_) land();
         }
+
         if (!grounded_) {
             const core::Vec3 next = position + delta;
             object->zd_PosSet(&next);
         }
     }
+
     fallTime_ += dt;
     for (Query& query : queries) {
         if (query.result) physics.zd_ResultRelease(query.result);

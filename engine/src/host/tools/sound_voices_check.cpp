@@ -72,6 +72,7 @@ std::pair<std::string, u32> pickPlain(const big::Library& lib, snd::System& syst
         if (length < seconds || length > atMostSeconds || (channels && ch != channels)) continue;
         return {name, key};
     }
+
     return {"", 0};
 }
 
@@ -84,6 +85,7 @@ std::pair<std::string, u32> pickStealing(const big::Library& lib, snd::System& s
         if (firstFileSeconds(system, *set) < 2.0f) continue;
         return {name, key};
     }
+
     return {"", 0};
 }
 
@@ -159,6 +161,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
                 levels.push_back(levelOf(system, a));
                 alive.push_back(system.playing(a));
             }
+
             c.expect(b != 0 && system.playing(b), "the stealing play starts");
             c.expect(alive[0] && alive[1] && alive[2],
                      "the stolen set is not cut: it plays on for three updates (0x5C8500)");
@@ -193,6 +196,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
                 else
                     refused++;
             }
+
             frame(system);
             const u32 limit = system.config().polyphonyThreshold;
             c.expect(ids.size() == limit, "of 120 plays of a mono set " + std::to_string(ids.size()) +
@@ -227,6 +231,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
             streamed = {name, key};
             break;
         }
+
         c.expect(streamed.second != 0, "a set streamed from a SndStream archive is shipped: " + streamed.first);
         if (streamed.second) {
             system.worldReinit();
@@ -261,6 +266,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
                     if (!v.snapshot) return v.left + v.right;
                 return -1.0f;
             };
+
             for (int i = 0; i < 20; i++) frame(system);
             const float early = gain();
             for (int i = 0; i < 50; i++) frame(system);
@@ -288,6 +294,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
             flagged = {name, key};
             break;
         }
+
         c.expect(flagged.second != 0, "a long set with the flag 0x2000 is shipped: " + flagged.first);
         if (flagged.second) {
             system.worldReinit();
@@ -322,10 +329,12 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
                     system.update(kFrame, wallDt);
                     n++;
                 }
+
                 system.stop(id);
                 for (int i = 0; i < 6; i++) frame(system);
                 return n;
             };
+
             const int steady = updatesToStart(-1.0f);
             const int slow = updatesToStart(0.1f);
             c.expect(steady >= 30 && steady <= 32,
@@ -355,6 +364,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
                 std::vector<float> pcm(system.outputRate() / 60 * 2);
                 system.render(pcm.data(), u32(pcm.size() / 2));
             }
+
             const auto playing = system.playPosition(id);
             c.expect(playing && std::fabs(*playing - 1.0f) < 0.02f,
                      "one second of audio pulled: the clock reads 1.00 s (" +
@@ -365,6 +375,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
                 std::vector<float> pcm(system.outputRate() / 60 * 2);
                 system.render(pcm.data(), u32(pcm.size() / 2));
             }
+
             const auto held = system.playPosition(id);
             c.expect(held && playing && *held == *playing, "a paused instance's clock holds where it is");
             system.setOutputPresent(false);
@@ -386,6 +397,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
                 std::vector<float> pcm(system.outputRate() / 60 * 2);
                 system.render(pcm.data(), u32(pcm.size() / 2));
             }
+
             const auto played = system.playPosition(id);
             c.expect(played && *played > 0.4f,
                      "a played-out voice reads the wave's length before the instance is let go: " + shortName + " " +
@@ -394,6 +406,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
             c.expect(!system.playing(id) && !system.playPosition(id),
                      "and nothing once the update has let the instance go");
         }
+
         const u32 mix = keyOf(lib, "SMX_CINE.smx");
         if (mix) {
             const auto id = system.play(mix, u32(snd::SlibType::SceneMix));

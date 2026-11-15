@@ -43,6 +43,7 @@ void probeSides(GlobalSnf& g, u32 layer, Field& winner, int bindIdx, const std::
                     break;
                 }
             }
+
             if (probe && (entry.kind == 0 || entry.z < probe->world.z))
                 entry = {other, probe->world.z, 1, i32(probe->area[layer])};
         }
@@ -85,6 +86,7 @@ void applyPick(System& system, GlobalSnf& g, u32 layer, const Candidate& best, c
             st.uid = -1;
             changed = true;
         }
+
         if (changed) layerChanged(system, *f, layer, &g);
         layerUpdate(system, *f, layer, &g);
     }
@@ -109,6 +111,7 @@ void globalSnfUpdate(System& system, std::vector<Field*>& fields) {
                 best[l] = cand[l];
         }
     }
+
     for (u32 l = 0; l < 2; l++) {
         std::vector<Field*> list = fields;
         if (best[l].field && best[l].kind == 2) {
@@ -121,6 +124,7 @@ void globalSnfUpdate(System& system, std::vector<Field*>& fields) {
                 *at = list[0];
                 list[0] = winner;
             }
+
             int bind = -1;
             const auto& binds = winner->field.layers[l].binds;
             for (size_t i = 0; i < binds.size(); i++)
@@ -130,6 +134,7 @@ void globalSnfUpdate(System& system, std::vector<Field*>& fields) {
                 }
             if (bind >= 0) probeSides(g, l, *winner, bind, list);
         }
+
         applyPick(system, g, l, best[l], list);
     }
 }

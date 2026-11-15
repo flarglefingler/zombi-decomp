@@ -134,6 +134,7 @@ bool PhysicsWorld::listRemove(std::vector<T*>& list, T* p) {
         list.erase(it);
         return true;
     }
+
     return false;
 }
 

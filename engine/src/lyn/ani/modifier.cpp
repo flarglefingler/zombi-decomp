@@ -86,6 +86,7 @@ void Modifier::apply(f32) {
                 past = s.time - trl.duration();
                 s.time = trl.duration();
             }
+
             left = past;
         }
 
@@ -128,6 +129,7 @@ void Modifier::apply(f32) {
                 current_ = 0;
                 while (current_ < 3 && !slots_[current_].trl) current_++;
             }
+
             slots_[current_].time = 0.0f;
         }
     }

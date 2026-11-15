@@ -81,6 +81,7 @@ void PhysicsBody::setFloatingZone(PhysicsBody* zone) {
             savedSleeping[i] = -1.0f;
         }
     }
+
     floatingZone = zone;
     if (zone) {
         // Into the new one (flag 0x1000): its own kept, the zone's applied: the linear damping
@@ -100,6 +101,7 @@ void PhysicsBody::setFloatingZone(PhysicsBody* zone) {
             if (movable && r) r->sleepThresholds[i] = zoneSleep[i];
         }
     }
+
     updateLists(false);  // 0x729E10(0)
 }
 
@@ -111,6 +113,7 @@ void PhysicsBody::releaseFloatingZone() {
         if (rep.state == 3 || !rep.other) continue;
         if (rep.other->floatingZone == this) rep.other->setFloatingZone(nullptr);
     }
+
     stopRipples(nullptr);
 }
 
@@ -150,6 +153,7 @@ void PhysicsBody::applyBuoyancy(f32 h) {
 
         wave = crt::libm_sse2_cosf((m / length) * 6.2831855f);  // 0xAA20CC
     }
+
     const f32 level = wave * zone->floating.waveHalfAmplitude + zoneBox[1].z;
 
     // The submerged fraction (+0xBC): 1 with the box's top under the line, else the part below it
@@ -260,6 +264,7 @@ void PhysicsBody::updateFloatingZone() {
                 spawnFloatingEffect(0, *other, at, splashScale);  // 0x79BC20(0, …)
                 playFloatingSound(0, *other, parameter);          // 0x79BB30(0, …)
             }
+
             spawnFloatingEffect(1, *other, at, rippleScale);  // 0x79BC20(1, …): the ripples
         } else if (rep.state == 2) {
             // Parted: out of the zone (0x79C0F0(0)), its ripples let go (0x79BD50)
@@ -280,6 +285,7 @@ void PhysicsBody::updateFloatingZone() {
             removeRipple(i);
             continue;
         }
+
         const PhysicsBody* body = ripples_[i].body;
         const Vec3 p = {body->buoyancyPoint.x, body->buoyancyPoint.y, zoneBox[1].z};
         effect->zd_PosSet(&p);

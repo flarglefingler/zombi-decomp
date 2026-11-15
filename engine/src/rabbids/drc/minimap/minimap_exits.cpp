@@ -40,6 +40,7 @@ void MiniMap::exitsUpdate() {
                         s.subRank = 0;
                         name = s.text();
                     }
+
                     break;
                 }
             const GameManager* gm = GameManager::instance();
@@ -71,6 +72,7 @@ void MiniMap::exitsUpdate() {
             n++;
         }
     }
+
     exitCount_ = n;
 
     // The pairs past them hidden

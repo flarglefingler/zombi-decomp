@@ -69,6 +69,7 @@ void MiniMap::doorsUpdate(f32 dt) {
         } else {
             icon->visibleSet(false);
         }
+
         icon->update(dt);  // vt+0x10
     }
 }

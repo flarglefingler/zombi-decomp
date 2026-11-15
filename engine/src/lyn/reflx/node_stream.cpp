@@ -23,6 +23,7 @@ void write(std::vector<u8>& bytes, const Node& node) {
         put(body, count);
         if (node.children.empty()) body.insert(body.end(), node.value.begin(), node.value.end());
     }
+
     for (const Node& child : node.children) write(body, child);
     put(bytes, node.hash);
     put(bytes, u32(node.type) | (u32(node.flags) << 8) | (u32(node.attributes) << 16));
@@ -51,6 +52,7 @@ Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
         cursor += size;
         return node;
     }
+
     if (bytes.size() - cursor < 4) throw core::LoadError("reflection: missing child count");
     const u32 children = core::readU32(bytes.data() + cursor);
     cursor += 4;
@@ -83,8 +85,10 @@ Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
             cursor = end;
             return node;
         }
+
         if (children != count) throw core::LoadError("reflection: invalid struct array count");
     }
+
     for (u32 i = 0; i < children; ++i) node.children.push_back(read(bytes.first(end), cursor, depth + 1));
     if (cursor != end) throw core::LoadError("reflection: container payload size mismatch");
     return node;

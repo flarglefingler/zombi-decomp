@@ -38,11 +38,13 @@ void DynLoading::zd_Update(f32) {
         if (trigger_.hasMethod() && trigger_.run() != 0) load();
         return;
     }
+
     if (lm->isLoaded(picked_)) {
         if (!lm->isWantedLoad(lm->wanted())) return;
     } else if (lm->isWantedLoad(picked_)) {
         return;
     }
+
     if (trigger_.hasMethod()) trigger_.run();
     loadingLog(*this, 0, picked_);
     picked_ = 0;
@@ -57,6 +59,7 @@ void DynLoading::load() {
         if (lm) lm->request(picked_, 3, true);  // 0x101B2310(state, 3, 1) (0x101B24D0 before it, unread)
         return;
     }
+
     g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
 }
 

@@ -93,6 +93,7 @@ void ScannerPickable::zd_Update(f32 dt) {
         if (drc && drc->applicationAt(DRCManager::kAim)) hasScanner_ = true;
         if (!hasScanner_) return;
     }
+
     time_ = time_ + dt;
     classify();  // 0x101E08D0
 
@@ -112,12 +113,15 @@ void ScannerPickable::zd_Update(f32 dt) {
                 }
             }
         }
+
         if (!saved && ldMarkedAndAnalyzed_) {
             state_ = kAnalysed;
             restored_ = true;
         }
+
         restoreRead_ = true;
     }
+
     if (restored_) {
         flagE6_ = flagE7_ = true;  // (+0xE6 as the word 0x101)
         if (door_ && state_ == kAnalysed && (door_->initialState() == 1 || door_->initialState() == 2)) {
@@ -158,6 +162,7 @@ void ScannerPickable::focusRelease() {
         stateSet(kNone, true);
         scanning_ = false;
     }
+
     focused_ = false;
 }
 
@@ -175,6 +180,7 @@ core::Vec3 ScannerPickable::point(bool local, const core::Vec3& from) const {
     if (door_ && (from.x != 0.0f || from.y != 0.0f || from.z != 0.0f)) {
         if (0.0f < (from.y - p.y) * y.y + (from.x - p.x) * y.x + (from.z - p.z) * y.z) sign = -1.0f;
     }
+
     const f32 f = yOffset_ * sign;
     return {p.x + x.x * horizontalOffset_ + f * y.x, p.y + x.y * horizontalOffset_ + y.y * f,
             p.z + verticalOffset_ + x.z * horizontalOffset_ + y.z * f};

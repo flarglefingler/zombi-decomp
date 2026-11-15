@@ -37,6 +37,7 @@ void ObstacleAvoidance::init(Puppet* puppet) {
         if (!r.ray) r.ray = physics.zd_RayNew();
         if (!r.params) r.params = physics.zd_QueryParamsNew();
     }
+
     reset();
 }
 
@@ -78,6 +79,7 @@ void ObstacleAvoidance::contrib(core::Vec3 p, f32 near, bool* flag) {
         angles_ = c * w * (1.5707964f - std::fabs(a)) * sign + angles_;
         weights_ = weights_ + c * w;
     }
+
     if (dist < near) *flag = true;
 }
 
@@ -125,6 +127,7 @@ f32 ObstacleAvoidance::compute(f32 distance, f32 k) {
             physics.zd_ResultRelease(r.result);
             r.result = nullptr;
         }
+
         r.ray->zd_Set(&origins[i], &delta);
         r.params->zd_QueryMaskSet(0x1002, 0);
         physics::zd_World* world = physics.zd_WorldGet(0);
@@ -132,6 +135,7 @@ f32 ObstacleAvoidance::compute(f32 distance, f32 k) {
         r.params->zd_Commit();
         r.result = physics.zd_CastRayWorld(1, world, r.ray, 1, r.params);
     }
+
     bothRaysHit_ = hit[0] && hit[1];
     f32 yaw = angles_;
     if (1.0f < weights_) yaw = yaw / weights_;

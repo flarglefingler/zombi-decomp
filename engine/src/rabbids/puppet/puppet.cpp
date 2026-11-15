@@ -35,6 +35,7 @@ bool Puppet::category(i32 c) const {
         if (cur == 0xFFFFFFFFu) break;
         if (cur == u32(c)) return true;
     }
+
     return false;
 }
 
@@ -80,6 +81,7 @@ void Puppet::puppetReset() {
         categoryParents_[size_t(e.index)] = e.parent;
         categoryRandom_[size_t(e.index)] = e.random ? 1 : 0;
     }
+
     for (size_t i = 0; i < categoryParents_.size(); i++)
         if (categoryParents_[i] != -1) categoryHasChildren_[size_t(categoryParents_[i])] = 1;
     categorySet(0);  // vt+0x120
@@ -136,8 +138,10 @@ bool Puppet::hasDepthRange() const {
             zd_MDF* m = ai.OBJ_MdfByRankGet(o, r);
             if (m && ai.MDF_GetType(m) == 3 && (ai.VIS_DrawMaskGet(m) & kDepthRange) != 0) return true;
         }
+
         return false;
     };
+
     if (!table_) return ranged(object);
     const i64 count = ai.TBL_NumShapeObjsGet(table_);
     if (count <= 0) return false;
@@ -173,6 +177,7 @@ void Puppet::actionTakeOver(const Puppet& old) {
         delegateFn_ = old.delegateFn_;
         return;
     }
+
     if (actions_.action() != -1) stopAction(actions_.action());  // vt+0x12C
 }
 
@@ -193,6 +198,7 @@ bool Puppet::signalIdNow(i64 list, i64 id, i64 flags) const {
         if (flags == -1) return true;
         if ((u32(flags) & u32(ai.ACT_CurSignalFlagsGet(kit, list, i))) != 0) return true;
     }
+
     return false;
 }
 
@@ -208,8 +214,10 @@ bool Puppet::hasCommand() {
                 if (!signalNow(6005)) return false;
             }
         }
+
         return c;
     }
+
     return c && commanded_;  // (& +0x1F0)
 }
 
@@ -250,6 +258,7 @@ void Puppet::boneMatrixGet(u32 bone, core::Mat4* m) const {
         ai.SKL_GlobalGet(skeleton_, i64(u64(bone)), m);
         return;
     }
+
     object->zd_MatrixGetM44(m);  // vt+0x3C
 }
 
@@ -290,6 +299,7 @@ void Puppet::zdmOff(i64 index) {
         ai.DYN_ZDMFlagsSet(dyn_, index, 2, 0);
         return;
     }
+
     for (i64 i = 0; ai.DYN_ZDMTypeGet(dyn_, i) != -1; i++) ai.DYN_ZDMFlagsSet(dyn_, i, 2, 0);
 }
 
@@ -301,6 +311,7 @@ void Puppet::zdmOn(i64 index) {
         ai.DYN_ZDMFlagsSet(dyn_, index, 0, 2);
         return;
     }
+
     for (i64 i = 0; ai.DYN_ZDMTypeGet(dyn_, i) != -1; i++) ai.DYN_ZDMFlagsSet(dyn_, i, 0, 2);
 }
 
@@ -354,6 +365,7 @@ i32 Puppet::playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, 
         if (recordedItem_ >= 0 && item == recordedItem_) recordedInstance_ = instance;
         if (followMode_ != 0) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
     }
+
     return instance;
 }
 
@@ -430,15 +442,18 @@ void Puppet::weaponSet(Weapon_Entity* w) {
         weapon_ = w;
         return;
     }
+
     if (weaponLink_ != -1) {
         if (ai.TBL_LinkExists(table_, weaponLink_) != 0) ai.TBL_LinkDestroy(table_, weaponLink_);
         weaponLink_ = -1;
     }
+
     if (weapon_) weapon_->attachTo(nullptr);  // vt+0x12C(0)
     if (!w) {
         weapon_ = nullptr;
         return;
     }
+
     const i32 index = w->attachIndex();  // 0x10053460
     const u32 bone = 0 <= index && index < 3 ? attachBones_[index] : u32(-1);
     Puppet* wp = w->puppet() ? w->puppet()->puppetOfKind(kind_) : nullptr;  // vt+0x94(+0x288)
@@ -452,6 +467,7 @@ void Puppet::weaponSet(Weapon_Entity* w) {
         offset.m[0] = offset.m[5] = offset.m[10] = s;
         ai.TBL_LinkOffsetSet(table_, weaponLink_, &offset);
     }
+
     w->attachTo(this);  // vt+0x12C(this)
     weapon_ = w;
 }

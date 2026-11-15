@@ -52,6 +52,7 @@ void BodyBoxQuery::setBox(PhysicsBody& body) {
             break;
         }
     }
+
     params_->zd_QueryMaskSet(mask, 0);
 }
 

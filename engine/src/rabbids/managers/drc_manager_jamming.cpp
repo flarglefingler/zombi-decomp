@@ -63,6 +63,7 @@ void DRCManager::jammingUpdate() {
         if (jammed_) fire->movieElementSetPosXY(2, elements_[kJam], 0.0f, 0.0f);  // vt+0x64
         fire->movieElementSetVisible(2, elements_[kJam], jammed_);
     }
+
     jamMask_ = 0;
     jamSource_ = nullptr;
 }

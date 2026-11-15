@@ -26,10 +26,12 @@ i32 levelOf(const MicAngleMicro& m, f32 distance, f32 angle) {
         const f32 v = m.volumeAngle->evaluate(clampTo(*m.volumeAngle, angle)) * 100.0f;
         level = i32(v <= 0.0f ? v - 0.5f : v + 0.5f);
     }
+
     if (m.volumeDistance) {
         const f32 v = m.volumeDistance->evaluate(clampTo(*m.volumeDistance, distance)) * 100.0f;
         return i32(0.0f < v ? v + 0.5f : v - 0.5f) + level;
     }
+
     return level;
 }
 
@@ -74,6 +76,7 @@ MicAngleResult micAngle(core::Vec3 source, std::span<const MicAngleMicro> micros
         } else {
             radians = std::acos(0.0f);  // (a source on the micro, or an axis of no length: acosf(0), 90 degrees)
         }
+
         const f32 angle = radians * kRadiansToDegrees;
         const i32 level = levelOf(m, distance, angle);
         if (m.filterAngle || m.filterDistance) {
@@ -83,14 +86,17 @@ MicAngleResult micAngle(core::Vec3 source, std::span<const MicAngleMicro> micros
                 const f32 byDistance = m.filterDistance->evaluate(clampTo(*m.filterDistance, distance));
                 if (!(cutoff <= byDistance)) cutoff = byDistance;
             }
+
             weightSum = weight + weightSum;
             weightedSum = cutoff * weight + weightedSum;
         }
+
         if (m.index < 6) {
             out.levels.push_back({m.index, 0});
             levels[m.index] = std::max(levels[m.index], level);
         }
     }
+
     if (out.levels.empty()) return out;
     out.applied = true;
 

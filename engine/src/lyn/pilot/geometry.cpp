@@ -51,6 +51,7 @@ bool rayTriangle(const Vec4& origin, const Vec4& dir, const Vec4& v0, const Vec4
         i1 = 0;
         i2 = 1;
     }
+
     auto lane = [](const Vec4& v, int i) { return i == 0 ? v.x : i == 1 ? v.y : v.z; };
     const f32 u0 = (lane(dir, i1) * t + lane(origin, i1)) - lane(v0, i1);
     const f32 w0 = (lane(dir, i2) * t + lane(origin, i2)) - lane(v0, i2);
@@ -69,6 +70,7 @@ bool rayTriangle(const Vec4& origin, const Vec4& dir, const Vec4& v0, const Vec4
         if (0.0f > beta || beta > 1.0f) return false;
         alpha = (w0 - beta * w2) / w1;
     }
+
     if (0.0f > alpha) return false;
     if (alpha + beta > 1.0f) return false;
     return true;
@@ -82,12 +84,14 @@ f32 closestOnSegment(const Vec4& p, const Vec4& a, const Vec4& b, Vec4* out) {
         *out = a;
         return dot(pa, pa);
     }
+
     const f32 l = dot(ba, ba);
     if (!(d < l)) {
         *out = b;
         const Vec4 e = pa - ba;
         return dot(e, e);
     }
+
     const Vec4 q = ba * (d / l);
     *out = a + q;
     const Vec4 e = pa - q;
@@ -103,12 +107,14 @@ f32 closestOnSegment(const Vec4& p, const Vec4& a, const Vec4& b, Vec4* out, f32
         *out = a;
         return dot(pa, pa);
     }
+
     const f32 l = dot(ba, ba);
     if (!(d < l)) {
         *out = b;
         const Vec4 e = pa - ba;
         return dot(e, e);
     }
+
     *t = d / l;
     const Vec4 q = ba * *t;
     *out = a + q;
@@ -158,6 +164,7 @@ f32 segmentDistanceSq(const Vec4& p, const Vec4& a, const Vec4& b) {
         const Vec4 e = pa - ba;
         return dot(e, e);
     }
+
     const Vec4 e = pa - ba * (d / l);
     return dot(e, e);
 }
@@ -303,6 +310,7 @@ f32 triangleDistanceSq(const Vec4& p, const Vec4& v0, const Vec4& v1, const Vec4
             }
         }
     }
+
     return std::fabs(sq);
 }
 

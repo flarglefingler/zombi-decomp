@@ -46,6 +46,7 @@ void SoundAction::zd_Update(f32) {
         soundListStop(list);
         return true;
     });
+
     if (!kit_) return;
     const auto& ai = *g_AIFunctionTable;
     constexpr i64 kSounds = 2000;
@@ -63,10 +64,12 @@ void SoundAction::zd_Update(f32) {
 
             if (instance > 0 && channel != 0xFF) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, channel);
         };
+
         if (!ai.ACT_CurSignalSoundIsStopOnOut(kit_, kSounds, i)) {
             if (flags & 5) play(oneShot_);
             continue;
         }
+
         const auto found =
             std::find_if(active_.begin(), active_.end(), [item](const auto& list) { return list.item == item; });
         if (flags & 6) {

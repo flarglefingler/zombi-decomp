@@ -41,12 +41,14 @@ void zd_BehaviourAim::enter(bool resumed) {
             const u32 level = pa->player() ? pa->player()->weaponLevel(u32(w->handlingCategory())) : 0;
             if (pa->expertReload(i32(level))) a = 0x5E;
         }
+
         p->playAction(a, true, false, 0);
     } else {
         if ((current == 0x2C || current == 0x35) && p->hasAction(kRushToAim, true)) a = kRushToAim;
         p->playAction(a, true, false, 0);
         mode_ = 2;
     }
+
     blend_ = 0.0f;
     if (const zd_WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand()); m && p)
         p->actions().speedSet(a, m->aimOut);
@@ -62,6 +64,7 @@ i32 zd_BehaviourAim::update(f32 dt, bool abort) {
         Weapon_Entity* w = pa->weaponInHand();
         if (!(w && w->shotRunning())) return kAborted;
     }
+
     HumanPuppet* p = pa->puppet();
 
     // While the aim's zoom curve (the running zoom's slot, +0xBB4) hasn't reached its last x, none
@@ -74,6 +77,7 @@ i32 zd_BehaviourAim::update(f32 dt, bool abort) {
             if (p->gait() != 2) pa->setGait(2);
             if (Puppet* first = p->puppetOfKind(1); first && !first->category(5)) first->categorySet(5);
         }
+
         if (const Weapon_Entity* w = pa->weaponInUse(); w && w->autoRefireReady() && !w->clipEmpty()) {
             zd_BehaviourHandle h;
             pa->startDirect(h, std::make_unique<zd_BehaviourRefire>());
@@ -106,6 +110,7 @@ i32 zd_BehaviourAim::update(f32 dt, bool abort) {
             active->actionVariableSet(kTakeOutToAim, 1, blend_);
         }
     }
+
     return kRunning;
 }
 
@@ -127,6 +132,7 @@ i32 zd_BehaviourAim::stop(i32 reason) {
                 }
             }
         }
+
         mode_ = 2;
         exit(reason == kAborted);
         if (pa->aiming()) pa->aimSet(false);
@@ -139,6 +145,7 @@ i32 zd_BehaviourAim::stop(i32 reason) {
                 p->actions().speedSet(kAimToNeutre, m->aimIn);
         }
     }
+
     return reason == kAborted ? kFailed : reason;
 }
 

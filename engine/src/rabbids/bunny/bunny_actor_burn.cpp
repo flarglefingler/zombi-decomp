@@ -28,6 +28,7 @@ void BunnyActor::burnStart(const zd_Paf& paf, bool quiet) {
         zd_BehaviourHandle handle;
         startDirect(handle, std::move(reaction));
     }
+
     Actor::burnStart(paf, quiet);
 }
 

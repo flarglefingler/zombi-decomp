@@ -66,6 +66,7 @@ QueryResult overlapShape(const std::vector<Body*>& candidates, const Shape& shap
             if (result.hits.size() == maxHits) return result;
         }
     }
+
     return result;
 }
 

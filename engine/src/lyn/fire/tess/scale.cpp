@@ -29,8 +29,10 @@ int scaleExponent(i32 request, i32 cached) {
             half = cached >> ((e + 2) & 31);
             e++;
         }
+
         e = -e;
     }
+
     return e;
 }
 
@@ -39,6 +41,7 @@ i32 scaleAtExponent(i32 cached, int exponent) {
         i32 s = cached >> ((-exponent) & 31);
         return s < 0x20 ? 0x20 : s;
     }
+
     i32 s = i32(u32(cached) << (exponent & 31));
     return s > 0x8000000 ? 0x8000000 : s;
 }

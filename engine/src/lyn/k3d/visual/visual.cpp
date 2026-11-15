@@ -33,6 +33,7 @@ f32 halfToFloat(u16 h) {
     } else {
         v = std::ldexp(f32(frac | 0x400), int(exp) - 25);
     }
+
     return sign ? -v : v;
 }
 
@@ -60,28 +61,34 @@ VertexLayout layoutFor(u32 fmt) {
         l.compressedPosition = (fmt & 0x4800) == 0x4800;
         off += l.compressedPosition ? 8 : 12;
     }
+
     l.halfUv = (fmt & 0x800) != 0;
     if (fmt & 0x2) {
         l.uv0 = int(off);
         off += l.halfUv ? 4 : 8;
     }
+
     if (fmt & 0x4) {
         l.uv1 = int(off);
         off += l.halfUv ? 4 : 8;
     }
+
     if (fmt & 0x8) {
         l.color0 = int(off);
         off += 4;
     }  // UBYTE4N
+
     if (fmt & 0x8000) off += 4;  // color1
     if (fmt & 0x10) {
         l.normal = int(off);
         off += 4;
     }
+
     if (fmt & 0x20) {
         l.tangent = int(off);
         off += 4;
     }  // UBYTE4N, * 2 - 1 like the normal
+
     if (fmt & 0x40) {
         // The blend weights (usage BLENDWEIGHT 0: FLOAT4, or UBYTE4N with 0x800) and indices
         // (BLENDWEIGHT 1, UBYTE4: the shader's int4 f4_Geom1). [I] The packed variant (0x40000000:
@@ -93,6 +100,7 @@ VertexLayout layoutFor(u32 fmt) {
         l.blendIndices = int(off);
         off += 4;
     }
+
     l.stride = off;
     l.ok = l.position >= 0;
     return l;
@@ -114,6 +122,7 @@ bool readGpu(res::Reader& r, GeometricMesh& m) {
         if (id != kMeshModifierSkin || m.skin) return false;
         m.skin = std::make_shared<const Skin>(Skin::read(r));
     }
+
     if (r.readU32() != 0) r.skip(400);            // normal blend params
     r.readU32();                                  // +0xC0
     r.skip(4);
@@ -127,6 +136,7 @@ bool readGpu(res::Reader& r, GeometricMesh& m) {
             }
         }
     }
+
     GpuMesh g;
     bool usable = true;                           // both GPU blocks present, in a layout read here
     if (r.readU32() != 0) {                       // vertex buffer (0x4A1950)
@@ -155,6 +165,7 @@ bool readGpu(res::Reader& r, GeometricMesh& m) {
             r.readU32();
             g.groups.push_back(gr);
         }
+
         for (u32 b = 0; b < nBuffers; b++) {       // 0x4A1070
             u32 bm = r.readU32();
             u32 count = r.readU32();
@@ -168,6 +179,7 @@ bool readGpu(res::Reader& r, GeometricMesh& m) {
                 usable = false;
                 continue;
             }
+
             g.vertexCount = vertexCount;
             g.indices.resize(count);
             for (u32 i = 0; i < count; i++) {
@@ -178,6 +190,7 @@ bool readGpu(res::Reader& r, GeometricMesh& m) {
     } else {
         usable = false;
     }
+
     if (!usable) {
         // Nothing to draw from; the tail still has the collision octree. A tail that doesn't read
         // costs only the octree (the DYN then tests every triangle).
@@ -187,9 +200,11 @@ bool readGpu(res::Reader& r, GeometricMesh& m) {
         } catch (const core::LoadError&) {
             m.octree = {};
         }
+
         m.gpu = std::move(g);
         return false;
     }
+
     readTail(r, m, g);
     m.tailRead = true;
     m.gpu = std::move(g);
@@ -217,6 +232,7 @@ void readTail(res::Reader& r, GeometricMesh& m, GpuMesh& g) {
         g.boundsHalf = {r.readF32(), r.readF32(), r.readF32()};
         g.hasBounds = true;
     }
+
     {
         // Then (version > 0x1F) a u16 node count and, when it isn't 0, the octree (0x52AF40: m_Min,
         // m_Max, then per node 3 + 3 quantised bytes and a u16 whose low bits 0 give info >> 2 lists
@@ -241,6 +257,7 @@ void readTail(res::Reader& r, GeometricMesh& m, GpuMesh& g) {
                     }
                 }
             }
+
             u8 batch[4];
             for (u8& b : batch) b = r.readU8();
 
@@ -313,6 +330,7 @@ void readGeometric(res::Reader& r, GeometricMesh& m) {
             const u8* rec = r.take(0x12);
             tag = u32(core::readU16(rec + 14)) | (u32(core::readU16(rec + 16)) << 16);
         }
+
         if (m.flags & 0x4000) e.faceNormals = readVec3s(r, nTris);  // collision meshes (COB)
         if (e.flags & 0x80) r.skip(nTris);
         if (e.flags & 0x20) r.skip(size_t(nTris) * 6);
@@ -328,6 +346,7 @@ void readGeometric(res::Reader& r, GeometricMesh& m) {
         r.skip(8);
         m.streams.push_back(std::move(s));
     }
+
     readGpu(r, m);
 }
 
@@ -350,9 +369,11 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out, bool skinned = false)
             lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)};
             hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
         }
+
         center = (lo + hi) * 0.5f;
         half = (hi - lo) * 0.5f;
     }
+
     f32 scale = std::max({half.x, half.y, half.z}) / (32767.0f * 32767.0f);
 
     out.vertices.resize(g.vertexCount);
@@ -371,11 +392,13 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out, bool skinned = false)
         } else {
             for (int c = 0; c < 3; c++) o.position[c] = beF32(p + 4 * c);
         }
+
         if (l.normal >= 0) {
             for (int c = 0; c < 3; c++) o.normal[c] = (f32(v[l.normal + c]) - 127.5f) / 127.5f;
         } else {
             o.normal[2] = 1;
         }
+
         if (l.tangent >= 0) {
             for (int c = 0; c < 4; c++) o.tangent[c] = (f32(v[l.tangent + c]) - 127.5f) / 127.5f;
             o.tangent[3] = o.tangent[3] < 0 ? -1.0f : 1.0f;
@@ -383,6 +406,7 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out, bool skinned = false)
             o.tangent[0] = 1;
             o.tangent[3] = 1;
         }
+
         for (int c = 0; c < 4; c++) o.color[c] = l.color0 >= 0 ? f32(v[l.color0 + c]) / 255.0f : 1.0f;
         if (skinned) {
             // UBYTE4N weights are byte / 255, FLOAT4 ones big-endian floats (0x4C4AA0 swaps them, not
@@ -393,6 +417,7 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out, bool skinned = false)
                 b.indices[c] = v[l.blendIndices + c];
             }
         }
+
         int uvs[2] = {l.uv0, l.uv1};
         f32* dst[2] = {o.uv0, o.uv1};
         for (int u = 0; u < 2; u++) {
@@ -402,9 +427,11 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out, bool skinned = false)
             dst[u][1] = l.halfUv ? halfToFloat(be16(q + 2)) : beF32(q + 4);
         }
     }
+
     for (u32 idx : g.indices) {
         if (idx >= g.vertexCount) return false;
     }
+
     out.indices = g.indices;
 
     // With a depth batch the last group is the batch, not a part (0x529D70)
@@ -423,9 +450,11 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out, bool skinned = false)
         } else if (!m.elements.empty()) {
             part.materialId = m.elements[std::min(i, m.elements.size() - 1)].materialId;
         }
+
         part.depthBatch = i < g.depthBatchGroups;
         if (part.indexCount) out.parts.push_back(part);
     }
+
     return true;
 }
 
@@ -450,9 +479,11 @@ Visual parseVisual(const res::Resource& resource) {
                 v.lod.levels[i] = r.readU32();
             }
         }
+
         if (!v.lod.hasLevels || !v.lod.levels[0]) throw core::LoadError("LOD set without a first level");
         return v;
     }
+
     if (type != u32(VisualType::Mesh)) throw core::LoadError(core::format("visual type %u not supported", type));
     v.mesh.visFlags = r.readU16();
     r.skip(0x28);  // bounding volume
@@ -470,18 +501,21 @@ RenderMesh::Volume meshVolume(const GeometricMesh& m) {
         v.half = m.gpu.boundsHalf;
         return v;
     }
+
     if (m.hasGpu && m.gpu.boundsType == 0) {
         v.sphere = true;
         v.center = m.gpu.boundsCenter;
         v.radius = m.gpu.boundsRadius;
         return v;
     }
+
     if (m.points.empty()) return v;
     core::Vec3 lo = m.points[0], hi = m.points[0];
     for (const core::Vec3& p : m.points) {
         lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)};
         hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
     }
+
     v.center = (lo + hi) * 0.5f;
     v.half = hi - v.center;
     return v;
@@ -503,9 +537,11 @@ RenderMesh buildRenderMesh(const GeometricMesh& m) {
             out.boundsMax = {std::max(out.boundsMax.x, v.position[0]), std::max(out.boundsMax.y, v.position[1]),
                              std::max(out.boundsMax.z, v.position[2])};
         }
+
         out.volume = meshVolume(m);
         return out;
     }
+
     out = RenderMesh{};
     out.boundsMin = {inf, inf, inf};
     out.boundsMax = {-inf, -inf, -inf};
@@ -526,6 +562,7 @@ RenderMesh buildRenderMesh(const GeometricMesh& m) {
                     (!m.normals.empty() && n >= m.normals.size())) {
                     throw core::LoadError("triangle index out of range");
                 }
+
                 u16 tg = m.tangents.empty() ? 0 : t.tangent[c];
                 u16 bn = m.binormals.empty() ? 0 : t.binormal[c];
                 u64 key = u64(p) | (u64(uv) << 16) | (u64(n) << 32) | (u64(tg) << 48);
@@ -552,22 +589,27 @@ RenderMesh buildRenderMesh(const GeometricMesh& m) {
                             v.tangent[3] = core::dot(core::cross(nrm, tv), m.binormals[bn]) < 0 ? -1.0f : 1.0f;
                         }
                     }
+
                     if (!m.uv1.empty()) {
                         v.uv0[0] = m.uv1[uv].x;
                         v.uv0[1] = m.uv1[uv].y;
                     }
+
                     out.vertices.push_back(v);
                     out.boundsMin = {std::min(out.boundsMin.x, pos.x), std::min(out.boundsMin.y, pos.y),
                                      std::min(out.boundsMin.z, pos.z)};
                     out.boundsMax = {std::max(out.boundsMax.x, pos.x), std::max(out.boundsMax.y, pos.y),
                                      std::max(out.boundsMax.z, pos.z)};
                 }
+
                 out.indices.push_back(it->second);
             }
         }
+
         part.indexCount = u32(out.indices.size()) - part.firstIndex;
         if (part.indexCount) out.parts.push_back(part);
     }
+
     return out;
 }
 
@@ -583,6 +625,7 @@ RenderMesh buildSkinnedRenderMesh(const GeometricMesh& m) {
         out.boundsMax = {std::max(out.boundsMax.x, v.position[0]), std::max(out.boundsMax.y, v.position[1]),
                          std::max(out.boundsMax.z, v.position[2])};
     }
+
     out.volume = meshVolume(m);
     return out;
 }
@@ -594,6 +637,7 @@ VisualInstance parseVisualInstance(const res::Resource& resource) {
     if (version < 0x1B || version > 40) {
         throw core::LoadError(core::format("visual instance version %u not supported", version));
     }
+
     res::Reader r(resource.data());
     VisualInstance vi;
     vi.modifierFlags = readModifierHeader(r).flags;  // zd_FileHeader
@@ -623,8 +667,10 @@ VisualInstance parseVisualInstance(const res::Resource& resource) {
             if (v == 3) r.skip(4);
             r.skip(12);
         }
+
         r.skip(4);
     }
+
     vi.instanceFlags = r.readU32();
     if (vi.instanceFlags & 0xEBD008) vi.instanceFlags &= 0xFF142FF7;
     r.skip(4);  // mu32_EditorDrawFlags
@@ -647,6 +693,7 @@ f32 cullDistance(const RenderMesh::Volume* volume, const core::Mat4& m, f32 fact
         const f32 squared = x * x + y * y + z * z;
         if (widest - squared < 0.0f) widest = squared;
     }
+
     constexpr f32 kPerRadius = 100.0f;  // 0xC6B154
     return std::sqrt(widest) * (radius * kPerRadius) * factor;
 }

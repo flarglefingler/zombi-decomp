@@ -67,6 +67,7 @@ bool BunnyActor::lootRefresh(const core::Vec3& finishPoint, bool& finishOn) {
                              doctor_ ? -1 : (lootable ? 1 : 0));
         }
     }
+
     if (!doctor_) g_AIFunctionTable->MDF_ControlApplySet(loot_->modifier, lootable ? 1 : 0);
     if (lootable && !fakePlayerZombie_ && p->ragdollFull()) {
         // The corpse's point at the bone's height over the object (its m_PositionGlobal, x and y 0)
@@ -75,6 +76,7 @@ bool BunnyActor::lootRefresh(const core::Vec3& finishPoint, bool& finishOn) {
         const f32 dz = m.at(2, 3) - object->zd_PosGet().z;
         loot_->pointOffsetSet({0.0f, 0.0f, dz});  // 0x100986E0
     }
+
     finishOn = finishOn && !loot_->enterCallback().inUse();  // 0x10161CB0
     return lootable;
 }

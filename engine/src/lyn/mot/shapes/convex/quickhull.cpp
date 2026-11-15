@@ -121,6 +121,7 @@ i32 QuickHull::run(const Vec3* points, u32 count, std::vector<Vec3>& vertices, s
         removeFlagged(1);
         addHorizonFaces(eye);
     }
+
     output(vertices, triangles);
     return 0;
 }
@@ -161,6 +162,7 @@ i32 QuickHull::simplex(i32& a, i32& b, i32& c, i32& d) const {
             b = i;
         }
     }
+
     const f32 inv = 1.0f / std::sqrt(best);
     const Vec3 pa = p[a];
     const Vec3 dir{(p[b].x - pa.x) * inv, (p[b].y - pa.y) * inv, (p[b].z - pa.z) * inv};
@@ -179,6 +181,7 @@ i32 QuickHull::simplex(i32& a, i32& b, i32& c, i32& d) const {
             c = i;
         }
     }
+
     if (1e-4f >= std::fabs(std::sqrt(farthest))) return -0x5E;
     const Vec3 e1{p[b].x - pa.x, p[b].y - pa.y, p[b].z - pa.z};
     const Vec3 e2{p[c].x - pa.x, p[c].y - pa.y, p[c].z - pa.z};
@@ -195,6 +198,7 @@ i32 QuickHull::simplex(i32& a, i32& b, i32& c, i32& d) const {
             d = i;
         }
     }
+
     if (d < 0 || 1e-4f >= std::fabs(height)) return -0x5D;
 
     // The fourth point below the first three's plane, as the faces' winding wants
@@ -240,6 +244,7 @@ void QuickHull::assign(u32 face, u16 point) {
         f.far = point;
         f.farDistance = d;
     }
+
     outsideCount_[point]++;
 }
 
@@ -311,11 +316,13 @@ void QuickHull::extendVisible(Vec3 p, u16 flag) {
                         auto parallel = [](Vec3 v) {
                             return std::fabs(v.x) <= 1e-7f && std::fabs(v.y) <= 1e-7f && std::fabs(v.z) <= 1e-7f;
                         };
+
                         degenerate =
                             parallel(mot::cross(a, b)) || parallel(mot::cross(b, c)) || parallel(mot::cross(c, a));
                     }
                 }
             }
+
             if (nb.flags & flag) continue;
             const f32 dot = (f.normal.y * nb.normal.y + nb.normal.x * f.normal.x) + f.normal.z * nb.normal.z;
             if (!(dot > 0.5f) && !degenerate) continue;
@@ -339,6 +346,7 @@ void QuickHull::removeFlagged(u16 flag) {
         else
             i++;
     }
+
     visible_.clear();
 }
 
@@ -362,6 +370,7 @@ void QuickHull::removeFace(u32 index) {
                 neighbourSlot(nb, edgeFrom(nb, f.v[(k + 1) % 3])) = u16(index);
             }
     }
+
     faces_.pop_back();
 }
 
@@ -399,6 +408,7 @@ void QuickHull::addHorizonFaces(u16 eye) {
             i++;
         }
     }
+
     for (u32 f = old; f < now; f++) {
         u32 g = 0, k = 0;
         walk(f, g, k);

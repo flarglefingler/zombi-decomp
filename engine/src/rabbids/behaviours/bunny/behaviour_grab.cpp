@@ -67,6 +67,7 @@ void zd_BehaviourGrab::pair(Actor& on, bool zombie, Actor& partner, i32 generic,
         else
             b = std::make_unique<zd_BehaviourPairedPlayer>();
     }
+
     if (auto* p = dynamic_cast<zd_BehaviourPairedAction*>(b.get()))
         p->configure(generic, &partner, update, 0, align, done);
     zd_BehaviourHandle h;
@@ -86,6 +87,7 @@ void zd_BehaviourGrab::enter(bool resumed) {
         if (pa->inCrouchArea()) crouchArea_ = true;  // vt+0x134
         syringeHold(*pa, true);  // 0x100A1CC7 -> 0x100724C0(1)
     }
+
     auto* bunny = dynamic_cast<BunnyActor*>(owner_);
     Puppet* zp = owner_->puppet();  // (+0xBC, vt+0x94(0))
     const bool crawling = zp && zp->category(4);  // 0x102720B0(4)
@@ -102,6 +104,7 @@ void zd_BehaviourGrab::enter(bool resumed) {
         if (zd_GameFlow* flow = zd_GameFlow::instance(); lethal_ && flow)
             flow->deathBookkeeping(0, true);  // 0x100A1BD0 -> 0x101A03E0(0, 1)
     }
+
     if (zp)
         if (sharedLib::SoftCol* s = zp->softColGet()) s->excludedSet(6, 0);  // vt+0xE0, 0x100130C0(6, 0)
     if (resumed) target_ = nullptr;  // (a resumed grab has no target: it fails)
@@ -139,6 +142,7 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                     pair(*player, false, zombie, crawling ? 0x20000A : 0x200009, f, 5, false, nullptr);
                     more = crawling;
                 }
+
                 phase_ = (more || (struggle_ && !(bunny && bunny->jammer()))) ? 2 : 4;
             } else {
                 pair(zombie, true, *player, 0x200022, f, 4, true, &paired_);
@@ -167,6 +171,7 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                 pair(zombie, true, *player, 0x200023, f, 4, true, &paired_);
                 pair(*player, false, zombie, struggle_ ? 0x200045 : 0x200023, f, 5, false, nullptr);
             }
+
             if (struggle_) {
                 // 0x100A20A0: menu file 5, ranks 0x9B (injector) and 0x9C (crawler).
                 const PlayerManager* controller = pa->player() ? pa->player()->controller : nullptr;
@@ -182,6 +187,7 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                     prompt_ = true;
                 }
             }
+
             phase_ = 3;
             thrownOff_ = false;
             return 0;
@@ -198,6 +204,7 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                     prompt_ = false;
                 }
             }
+
             if (!paired_.ended()) return 0;
             if (zd_Hud* h = zd_GameHud()) h->activeTextSet(false, "", -1);  // 0x1012E530(0, "", −1)
             prompt_ = false;
@@ -213,12 +220,14 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                     pair(zombie, true, *player, 0x200025, f, 4, true, &paired_);
                     pair(*player, false, zombie, 0x200025, f, 4, false, nullptr);
                 }
+
                 bites_ = true;
                 if (zd_GameFlow* flow = zd_GameFlow::instance(); lethal_ && flow)
                     flow->deathBookkeeping(0, true);  // 0x100A20A0 -> 0x101A03E0(0, 1)
                 phase_ = 4;
                 return 0;
             }
+
             syringeHold(*pa, false);  // 0x100A29A3
             if (crouchArea_ || !crawling) {
                 // 0x100A20A0: the successful stab uses a dose and restarts carrier counting.
@@ -227,6 +236,7 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                     if (EnemyManager* enemies = EnemyManager::instance()) enemies->registrationsReset();
                 }
             }
+
             if (!crouchArea_) {
                 pair(zombie, true, *player, 0x200014, f, 4, true, &paired_);
                 i32 g = 0x200014;
@@ -236,6 +246,7 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                 pair(zombie, true, *player, 0x200024, f, 4, true, &paired_);
                 pair(*player, false, zombie, 0x200024, f, 5, true, nullptr);
             }
+
             phase_ = 5;
             return 0;
         }
@@ -272,6 +283,7 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                         if (kills && cam) cam->thirdPersonRequest(0);
                         pair(zombie, true, *player, g, f, 4, true, &paired_);
                     }
+
                     pair(*player, false, zombie, g, f, 5, done, nullptr);
                     phase_ = 5;
                 }
@@ -299,6 +311,7 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                     phase_ = 6;
                     return 0;
                 }
+
                 return 1;
             }
 
@@ -325,14 +338,17 @@ void zd_BehaviourGrab::bite(Actor& player) {
             v = player.healthOf(false) - (bunny ? bunny->biteDamage() : 0.0f);  // 0x10255200(0)
             if (v < 0.0f) v = 0.0f;
         }
+
         player.healthSet(v, false, true);                  // vt+0xE0(v, 0, 1)
         if (player.health() <= 0.0f) player.killed(0x1008001);  // vt+0x15C
     }
+
     if (bunny) {
         // +0xE54 = m_PrepareGrab_RepelCooldown (+0xB78), +0xE58 = it ≤ 0
         bunny->idleExtraSet(bunny->repelCoolDown());
         bunny->grabCoolDownOverSet(bunny->repelCoolDown() <= 0.0f);
     }
+
     if (struggle_ && thrownOff_) {
         // Thrown off: the zombie killed (vt+0xE0(0, 0, 1), 0x10254E80(0): +0x2C4 cleared); with a
         // live player (+0x1B4) and its game player (+0x328), the score's event 7 for a former
@@ -352,6 +368,7 @@ void zd_BehaviourGrab::bite(Actor& player) {
             gp->kills++;
         }
     }
+
     bitten_ = true;
 }
 
@@ -362,12 +379,14 @@ void zd_BehaviourGrab::exit(bool aborted) {
         if (!paired_.ended()) paired_.kill(true);
         paired_.release();
     }
+
     auto* player = dynamic_cast<Actor*>(zd_EntityOfRef(target_));
     PlayableActor* pa = player ? dynamic_cast<PlayableActor*>(player->zd_PlayableGet()) : nullptr;
     if (pa) {
         if (prompt_ && pa->player()) {  // (its game player, +0x328)
             if (zd_Hud* h = zd_GameHud()) h->activeTextSet(false, "", -1);
         }
+
         prompt_ = false;
         if (bites_ && !bitten_) bite(*player);
         syringeHold(*pa, false);  // 0x100A2012
@@ -383,6 +402,7 @@ void zd_BehaviourGrab::exit(bool aborted) {
             player->startDirect(h, std::move(b));
         }
     }
+
     if (Puppet* zp = owner_->puppet())
         if (sharedLib::SoftCol* s = zp->softColGet()) s->excludedSet(0, 6);
 }

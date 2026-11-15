@@ -180,6 +180,7 @@ i64 ACT_NodeAdd(zd_MDF* kit, i64 tree, i64 type, i64 parent) {
         p = nodeOf(t, parent);
         if (!p || !t->nodeByHandle(p->handle)) return 0;
     }
+
     Node* n = t->nodeAdd(u32(type), p);
     return n ? i64(reinterpret_cast<uintptr_t>(n)) : 0;
 }
@@ -301,11 +302,13 @@ f32 ACT_ActionDurationGet(zd_MDF* kit, i64 action, i64 item) {
         if (it.freqMul <= 0.0f) return 0.0f;
         return (f32(it.repeats) * (span.end - span.start)) / it.freqMul;
     };
+
     if (item == -1) {
         f32 sum = 0.0f;
         for (const Item& it : a->items) sum = length(it) + sum;
         return sum;
     }
+
     return u64(item) < a->items.size() ? length(a->items[size_t(item)]) : 0.0f;
 }
 

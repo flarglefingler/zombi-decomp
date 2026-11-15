@@ -68,6 +68,7 @@ void PlayableActor::headshotBlood() {
         e.material = zd_MatAnimGroupApply(
             w, 0, kBloodGroup, {zd_MatAnimSetIntCall(0x10000001, 1), zd_MatAnimSetFloatCall(0x1C, 0.0f)}, false);
     }
+
     bloodOn_ = true;  // +0xF88
     bloodCount_ = 4;  // +0xF84
     e.to = bloodCount_;
@@ -106,12 +107,15 @@ void PlayableActor::headshotBloodUpdate() {
             e.position = p;
             zd_GoreLogAdd(e);
         }
+
         if (ai.OBJ_IsApply(fx) == 0) {
             ai.OBJ_ControlApplySet(fx, 1);
             if (ai.OBJ_IsRender(fx) == 0) ai.OBJ_ControlRenderSet(fx, 1);
         }
+
         i++;
     }
+
     const Shape_Manager* arms = instanceOf<Shape_Manager>(puppetObject(this));  // 0x100717C0
     if (!bloodOn_) {
         // Off: on again when the arms' channel (+0xF90) reads an opacity (param 0x1E, 0x1027AB70)
@@ -139,6 +143,7 @@ void PlayableActor::headshotBloodUpdate() {
             }
         }
     }
+
     e.to = bloodCount_;
     e.alpha = opacity;
 
@@ -149,10 +154,12 @@ void PlayableActor::headshotBloodUpdate() {
         if (bloodChannel_ != 0 && bloodCount_ == 0)
             e.material = zd_MatAnimGroupApply(w, 0, bloodChannel_, {zd_MatAnimSetIntCall(0x10000001, 0)}, false);
     }
+
     if (opacity == 0.0f && bloodCount_ == 0) {
         bloodOn_ = false;
         bloodChannel_ = 0;
     }
+
     if (e.from != e.to) zd_GoreLogAdd(e);
 }
 

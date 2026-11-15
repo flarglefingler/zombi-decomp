@@ -20,6 +20,7 @@ void Weapon_Entity::trapPlace() {
         from.y += forward.y * size;
         from.z += forward.z * size;
     }
+
     from.z += .5f;
     const core::Vec3 delta{0, 0, -2.5f};
     auto& phys = *g_physics_Interface;
@@ -51,9 +52,11 @@ void Weapon_Entity::trapPlace() {
                 ai.OBJ_ControlRenderSet(copy, 1);
                 if (zd_OBJ* parent = hit->zd_ObjectGet()) ai.OBJ_HieSetFather(copy, parent);
             }
+
             shotCounted();
         }
     }
+
     if (result) phys.zd_ResultRelease(result);
     phys.zd_QueryParamsRelease(params);
     phys.zd_RayRelease(ray);

@@ -16,6 +16,7 @@ const TextFile* DialogSdk::file(u32 key) {
     } catch (const std::exception& e) {
         LOG_WARN("text file %08X (%s): %s", key, library_.nameOf(key).c_str(), e.what());
     }
+
     return files_.emplace(key, std::move(f)).first->second.get();
 }
 
@@ -29,6 +30,7 @@ const Line* DialogSdk::line(u32 key) {
     } catch (const std::exception& e) {
         LOG_WARN("line %08X (%s): %s", key, library_.nameOf(key).c_str(), e.what());
     }
+
     return lines_.emplace(key, std::move(l)).first->second.get();
 }
 
@@ -87,6 +89,7 @@ const TextFile::Entry* DialogSdk::resolve(TeXTs::zd_TextCursor& c) {
         c.entry = 0xFFFFFFFFu;
         return nullptr;
     }
+
     const TextFile::Entry* e = f->byRank(u32(c.txdRank));
     if (!e) return nullptr;
     if (u32(c.sub) < e->variants.size()) e = f->byId(e->variants[u32(c.sub)]);

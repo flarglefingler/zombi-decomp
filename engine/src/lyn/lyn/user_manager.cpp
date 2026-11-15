@@ -12,6 +12,7 @@ void UserManager::zd_UserAdd(zd_LyNUser* user, u32 events) {
             return;
         }
     }
+
     users_.push_back({user, events});
 }
 
@@ -21,6 +22,7 @@ void UserManager::zd_UserRemove(zd_LyNUser* user) {
         removed_.push_back(user);
         return;
     }
+
     users_.erase(std::remove_if(users_.begin(), users_.end(), [&](const auto& u) { return u.first == user; }),
                  users_.end());
 }

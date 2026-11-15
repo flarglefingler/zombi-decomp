@@ -149,8 +149,10 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
             if (idleFx_) g_AIFunctionTable->OBJ_ControlRenderSet(idleFx_, 0);
             g_AIFunctionTable->OBJ_DestroyRequest(object);
         }
+
         boxCentre_ = c;  // +0x328
     }
+
     if (collReaction_ == 1) {
         collTimer_ = collTimer_ + dt;
         if (collReactTimer_ <= collTimer_) impact = true;
@@ -164,6 +166,7 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
         b->zd_LinearVelocityGet(&v);
         impact = std::fabs(v.x * v.x + v.y * v.y + v.z * v.z) <= 0.15f;
     }
+
     bool moved = false;  // local_5
     if (touched_) {
         if (!damped_) {
@@ -171,6 +174,7 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
             b->zd_LinearDampingSet(linearDamping_);  // vt+0x68
             damped_ = true;
         }
+
         if (!stimuli_)
             if (InterestManager* interest = InterestManager::instance()) {
                 // 0x100498B0: once after first contact, following this projectile.
@@ -187,8 +191,10 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
             soundTimer_ = 0.0f;
             impactPlayed_ = true;
         }
+
         moved = true;
     }
+
     if (soundImpactDelay_ <= soundTimer_) impactPlayed_ = false;
     soundTimer_ = soundTimer_ + dt;
     core::Vec3 v;
@@ -207,6 +213,7 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
         sounds_.play(roll_, 2, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);  // (silent: no bank)
         rollPlaying_ = true;
     }
+
     rolling_ = moved;
     if (impact) machine_.dispatch(7);  // 0x100144F0
 }
@@ -258,12 +265,14 @@ void Projectile_SentFromHand::impactEnter() {
                            -1, 0, 0, zd_PafBodyPart{}, nullptr);  // 0x10010780 (the part 0x1001D380(0))
         }
     }
+
     soundListStop(roll_);  // 0x1003A440 on +0x270
     if (idleFx_) {
         if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(idleFx_); fx && !drop) {
             fx->canBeDestroyedSet(true, true);  // 0x1011FDF0(1, 1): it dies out where it lies
             return;
         }
+
         ai.OBJ_DestroyRequest(idleFx_);
     }
 }

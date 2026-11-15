@@ -42,6 +42,7 @@ void gmatCensus(const big::Library& lib, const cob::World& world, const std::vec
                 if (wanted(ids, id)) n[id]++;
             }
         }
+
         if (n.empty()) continue;
         cobObjects++;
         std::string line;
@@ -49,8 +50,10 @@ void gmatCensus(const big::Library& lib, const cob::World& world, const std::vec
             line += " gmat " + std::to_string(id) + " x" + std::to_string(count);
             cobTotal[id] += count;
         }
+
         std::printf("cob    %-52s %08X%s\n", inst.name.c_str(), inst.objectKey, line.c_str());
     }
+
     std::printf("cob    totals:");
     for (u32 id : ids) std::printf(" gmat %u: %zu triangles", id, cobTotal[id]);
     std::printf(" in %zu of %zu collision objects\n", cobObjects, world.instances.size());
@@ -67,6 +70,7 @@ void gmatCensus(const big::Library& lib, const cob::World& world, const std::vec
             LOG_WARN("motion: %08X of %s: %s", o.mtnKey, lib.nameOf(o.objectKey).c_str(), e.what());
             continue;
         }
+
         std::map<u32, size_t> n, hit;
         for (const motion::Body& b : m->file().bodies) {
             for (const motion::Shape& s : b.shapes) {
@@ -87,6 +91,7 @@ void gmatCensus(const big::Library& lib, const cob::World& world, const std::vec
                 }
             }
         }
+
         if (n.empty()) continue;
         mtnObjects++;
         std::string line;
@@ -96,8 +101,10 @@ void gmatCensus(const big::Library& lib, const cob::World& world, const std::vec
             mtnTotal[id] += count;
             mtnHit[id] += hit[id];
         }
+
         std::printf("motion %-52s %08X%s\n", lib.nameOf(o.objectKey).c_str(), o.objectKey, line.c_str());
     }
+
     std::printf("motion totals:");
     for (u32 id : ids)
         std::printf(" gmat %u: %zu triangles or shapes, %zu the ground ray meets", id, mtnTotal[id], mtnHit[id]);

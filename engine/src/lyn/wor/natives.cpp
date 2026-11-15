@@ -28,6 +28,7 @@ void WOR_PauseApply(i64 level, i64, i64 now, i64 flag) {
         g_world->pauseDeferredSet(i32(level) + 1);  // +0x7608
         return;
     }
+
     g_world->pauseDeferredSet(0);
     g_world->pauseApply(i32(level));  // 0x601720
 }
@@ -40,6 +41,7 @@ void WOR_UnPauseApply(i64 level, i64, i64 now, i64 flag) {
         g_world->unpauseDeferredSet(i32(level) + 1);  // +0x760C
         return;
     }
+
     g_world->unpauseDeferredSet(0);
     g_world->unpauseApply(i32(level));  // 0x6021F0
 }
@@ -100,6 +102,7 @@ void zd_ScrRegister(scr::Registry& r) {
         e.pushWord(env->handle(env->world().worldModifierByIndex(source->objectKey(), type, index)));
         return scr::NativeResult{};
     });
+
     r.add(0x3AABFFFF, [](scr::Evaluator& e) {  // 0x755890 -> 0x6CC350: WOR_MDFGetByID(type, id)
         scr::Environment* env = e.environment();
         if (!env) return scr::NativeResult::stop("SCR WOR_MDFGetByID has no world host");
@@ -110,6 +113,7 @@ void zd_ScrRegister(scr::Registry& r) {
         e.pushWord(env->handle(env->world().worldModifierById(type, id)));
         return scr::NativeResult{};
     });
+
     r.add(0x2777FFFF, [](scr::Evaluator& e) {  // 0x6B30C0 -> 0x6B3160: WOR_PauseIsActive(level)
         scr::Environment* env = e.environment();
         if (!env) return scr::NativeResult::stop("SCR world pause has no host");

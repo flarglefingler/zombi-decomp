@@ -67,6 +67,7 @@ struct Stream::Impl {
             default:
                 return AVERROR(EINVAL);
         }
+
         if (offset < -base || offset > int64_t(self.encoded.size()) - base) return AVERROR(EINVAL);
         self.cursor = size_t(base + offset);
         return int64_t(self.cursor);
@@ -82,6 +83,7 @@ struct Stream::Impl {
             av_free(buffer);
             throw std::bad_alloc();
         }
+
         format = avformat_alloc_context();
         if (!format) throw std::bad_alloc();
         format->pb = io;
@@ -94,6 +96,7 @@ struct Stream::Impl {
             if (p->codec_type == AVMEDIA_TYPE_VIDEO && videoIndex < 0) videoIndex = int(i);
             if (p->codec_type == AVMEDIA_TYPE_AUDIO && audioIndex < 0) audioIndex = int(i);
         }
+
         if (videoIndex < 0) throw std::runtime_error("BinkOpen: no video track");
         video = openDecoder(videoIndex);
         if (audioIndex >= 0) audio = openDecoder(audioIndex);
@@ -112,6 +115,7 @@ struct Stream::Impl {
             avcodec_free_context(&context);
             throw std::runtime_error("BinkOpen: decoder rejected track");
         }
+
         return context;
     }
 
@@ -142,9 +146,11 @@ struct Stream::Impl {
                         default:
                             throw std::runtime_error("Bink audio: unsupported PCM format");
                     }
+
                     chunk.samples[size_t(i) * channels + c] = value;
                 }
             }
+
             chunks.push_back(std::move(chunk));
             av_frame_unref(frame);
         }
@@ -156,6 +162,7 @@ struct Stream::Impl {
             av_frame_unref(frame);
             throw std::runtime_error("Bink video: unsupported pixel layout");
         }
+
         out.width = u32(frame->width);
         out.height = u32(frame->height);
         int64_t pts = frame->best_effort_timestamp;
@@ -180,11 +187,14 @@ struct Stream::Impl {
                         avcodec_send_packet(audio, nullptr);
                         collectAudio();
                     }
+
                     flushed = true;
                     return collectVideo(out);
                 }
+
                 return false;
             }
+
             if (packet->stream_index == videoIndex) {
                 result = avcodec_send_packet(video, packet);
                 av_packet_unref(packet);

@@ -34,6 +34,7 @@ Quat4 matrixToQuat(const core::Mat4& M) {
             S[0] = S[1] = -1;
         }
     }
+
     const f32 v[4] = {m(0, 0) * S[0], m(1, 1) * S[1], m(2, 2) * S[2], 1.0f * S[3]};
     const f32 s6[4] = {v[0] + v[2], v[1] + v[3], v[2] + v[0], v[3] + v[1]};
     const f32 rad = s6[0] + s6[1];  // (every lane the same: 4 × the largest component squared)
@@ -50,6 +51,7 @@ Quat4 matrixToQuat(const core::Mat4& M) {
     } else {
         sel[0] = k[1], sel[1] = k[0], sel[2] = k[3], sel[3] = k[2];
     }
+
     const f32 r = rsqrt(rad);
     f32 q[4];
     for (int i = 0; i < 4; i++) {
@@ -57,6 +59,7 @@ Quat4 matrixToQuat(const core::Mat4& M) {
         const f32 u = r * h;
         q[i] = u + (0.5f - (r * r) * (0.5f * rad)) * u;
     }
+
     return {q[0], q[1], q[2], q[3]};
 }
 
@@ -87,6 +90,7 @@ Quat4 slerp(Quat4 a, const Quat4& b, f32 t) {
 
         return poly * std::copysign(m, alpha);  // ORPS with α's sign
     };
+
     const f32 w0 = sine((1.0f - t) * theta) * k, w1 = sine(t * theta) * k;
     return {a.x * w0 + b.x * w1, a.y * w0 + b.y * w1, a.z * w0 + b.z * w1, a.w * w0 + b.w * w1};
 }

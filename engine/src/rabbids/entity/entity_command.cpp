@@ -67,6 +67,7 @@ void mergeOrientation(zd_CommandOrientation& to, const zd_CommandOrientation& fr
         default:
             break;
     }
+
     to.up = from.up;
     to.exact = from.exact;
 }
@@ -118,6 +119,7 @@ void zd_CommandOrientation::resolve(core::Vec3 origin, core::Vec3 fallback, bool
                 const f32 n = 1.0f / std::sqrt(l2);
                 dir = {n * d.x, n * d.y, n * d.z};
             }
+
             type = 1;
             return;
         }
@@ -132,6 +134,7 @@ void zd_CommandOrientation::resolve(core::Vec3 origin, core::Vec3 fallback, bool
                 const core::Vec3 p = look ? e->eye() : e->object->zd_PosGet();
                 d = {p.x - origin.x, p.y - origin.y, p.z - origin.z};
             }
+
             const f32 l2 = d.y * d.y + d.x * d.x + d.z * d.z;
             if (std::fabs(l2) <= 1e-07f) {
                 dir = fallback;
@@ -139,6 +142,7 @@ void zd_CommandOrientation::resolve(core::Vec3 origin, core::Vec3 fallback, bool
                 const f32 n = 1.0f / std::sqrt(l2);
                 dir = {n * d.x, n * d.y, n * d.z};
             }
+
             type = 1;
             return;
         }
@@ -206,6 +210,7 @@ void zd_EntityCommand::merge(const zd_EntityCommand& c) {
         default:
             break;
     }
+
     if (c.f50 != -1) f50 = c.f50;
     if (c.f54 != -1) f54 = c.f54;
     mergeOrientation(sight, c.sight);
@@ -250,6 +255,7 @@ void zd_EntityCommand::resolveTarget(core::Vec3 pos, f32 maxSpeed) {
         default:
             break;
     }
+
     if (f50 == -1) f50 = 0;
     if (f54 == -1) f54 = 0;
 }

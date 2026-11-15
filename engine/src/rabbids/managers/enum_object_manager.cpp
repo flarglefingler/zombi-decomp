@@ -64,8 +64,10 @@ zd_OBJ* EnumObjectManager::pick(i32* id) const {
             s2 = s2 + objects_[i + 2].weight;
             s3 = s3 + objects_[i + 3].weight;
         }
+
         sum = (s2 + s0) + (s3 + s1);
     }
+
     for (; i < n; i++) sum = sum + objects_[i].weight;
     f32 r = g_zd_RandomTable.next() * sum;
     for (const ObjectId& e : objects_) {
@@ -75,6 +77,7 @@ zd_OBJ* EnumObjectManager::pick(i32* id) const {
             return object(e);
         }
     }
+
     return nullptr;
 }
 

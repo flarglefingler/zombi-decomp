@@ -44,6 +44,7 @@ u32 collideSphereCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
         separation = (sqrt4(d2) - V4::splat(sum)).x;
         n = (one / sqrt4(dot4(toAxis, toAxis))) * toAxis;
     }
+
     Contact& k = out[0];
     k.normal = n.xyz();
     k.separation = separation;

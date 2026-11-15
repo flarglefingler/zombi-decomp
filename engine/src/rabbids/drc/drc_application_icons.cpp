@@ -102,6 +102,7 @@ void DRCApplication::iconsShow(bool show) const {
         texts[1 + 2 * i] = show ? iconGlyph(icons_[i], keyboard) : "10";
         texts[2 + 2 * i] = show ? iconLabel(icons_[i]) : "";
     }
+
     const char* argv[15];
     for (i32 i = 0; i < 15; i++) argv[i] = texts[i].c_str();
     fire->zd_EventCall(2, "displayIconsEvent", 15, argv);  // vt+0xC
@@ -118,6 +119,7 @@ void DRCApplication::iconsUpdate() {
         icons_[5] = 0xB;  // +0x84
         icons_[6] = 0xC;  // +0x88
     }
+
     iconsShow(true);
 }
 

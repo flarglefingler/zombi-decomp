@@ -42,12 +42,14 @@ MicroConfig parseMicroConfig(const res::Resource& resource) {
                         const size_t at = r.pos();
                         return resource.keyAt(at, r.readU32());
                     };
+
                     def.hasAngleInsert = true;
                     def.angleInsert.volumeAngle = key();
                     def.angleInsert.filterAngle = key();
                     def.angleInsert.volumeDistance = key();
                     def.angleInsert.filterDistance = key();
                 }
+
                 break;
             }
             case 0x10004:
@@ -69,6 +71,7 @@ MicroConfig parseMicroConfig(const res::Resource& resource) {
                 throw core::LoadError(core::format(".mic: tag %#x", tag));
         }
     }
+
     return config;
 }
 

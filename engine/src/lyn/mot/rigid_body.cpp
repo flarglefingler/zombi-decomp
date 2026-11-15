@@ -22,6 +22,7 @@ Inertia mul3(const Inertia& b, const Inertia& l) {
                       (r.x * b.row[0].y + r.y * b.row[1].y) + r.z * b.row[2].y,
                       (r.x * b.row[0].z + r.y * b.row[1].z) + r.z * b.row[2].z};
     }
+
     return out;
 }
 
@@ -55,6 +56,7 @@ u32 RigidBody::addShape(std::unique_ptr<Shape> shape, const Transform& local) {
         flags6E |= MassPending;
         return index;
     }
+
     updateCenter();
     updateInertia();
     flags6E &= u8(~MassPending);
@@ -74,6 +76,7 @@ void RigidBody::keyframedMassProperties() {
         flags6E |= MassPending;
         return;
     }
+
     updateCenter();
     updateInertia();
     flags6E &= u8(~MassPending);
@@ -86,6 +89,7 @@ const Matrix3& RigidBody::inertiaRead() {
         updateInertia();
         flags6E &= u8(~MassPending);
     }
+
     return inertia_;
 }
 
@@ -154,6 +158,7 @@ void RigidBody::updateSleepTimer(f32 h, f32 duration, f32 linear, f32 angular) {
         if (dur < sleepTimer) proxy.state = u8((proxy.state & 0xF1) | 1);
         return;
     }
+
     sleepTimer = 0;
     proxy.state &= 0xF0;
 }
@@ -175,6 +180,7 @@ void RigidBody::sumMass() {
         mass_ = inverseMass_ = 0;
         return;
     }
+
     mass_ = m;
     inverseMass_ = 1.0f / m;
 }
@@ -188,6 +194,7 @@ void RigidBody::updateCenter() {
         const Vec3 p = localPoint(e, e.shape->centerOfMass());
         s = {p.x * e.mass + s.x, p.y * e.mass + s.y, p.z * e.mass + s.z};
     }
+
     com_ = {inverseMass_ * s.x, s.y * inverseMass_, s.z * inverseMass_};
 }
 
@@ -275,6 +282,7 @@ void RigidBody::applyImpulse(Vec3 j, Vec3 p) {
         out.y = (at(r[0], i) * inv.row[0].y + at(r[1], i) * inv.row[1].y) + at(r[2], i) * inv.row[2].y;
         out.z = (at(r[0], i) * inv.row[0].z + at(r[1], i) * inv.row[1].z) + at(r[2], i) * inv.row[2].z;
     }
+
     const Inertia m = product(tmp, {{transform_.x, transform_.y, transform_.z}});
 
     // The centre of mass in the world: ((R[1]·c.y + R[0]·c.x) + R[2]·c.z) + t, lane by lane
@@ -314,6 +322,7 @@ void RigidBody::setShapeDensity(u32 index, f32 density) {
     } else {
         flags6E |= MassPending;
     }
+
     if (World* w = world()) w->wakeBody(*this);
 }
 

@@ -31,11 +31,13 @@ void ObjectVolume::add(const ObjectVolume& v) {
         *this = v;
         return;
     }
+
     if (kind == Kind::Infinite) return;
     if (v.kind == Kind::Infinite) {  // only replaces a merged box (0x63DB30)
         if (merged) *this = v;
         return;
     }
+
     core::Vec3 lo, hi, vlo, vhi;
     box(lo, hi);
     v.box(vlo, vhi);
@@ -62,6 +64,7 @@ WorldBox coneBox(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle) {
         lo = {std::min(lo.x, c.x - span.x * r), std::min(lo.y, c.y - span.y * r), std::min(lo.z, c.z - span.z * r)};
         hi = {std::max(hi.x, c.x + span.x * r), std::max(hi.y, c.y + span.y * r), std::max(hi.z, c.z + span.z * r)};
     }
+
     return {(lo + hi) * 0.5f, (hi - lo) * 0.5f};
 }
 
@@ -120,6 +123,7 @@ ObjectVolume lightVolume(const Light& l) {
         default:
             break;
     }
+
     return v;
 }
 
@@ -185,6 +189,7 @@ ObjectVolume objectVolume(Assets& assets, const obj::Object& o, bool prepared) {
                                                                             : vfx::initialVolume());
         }
     }
+
     return volume;
 }
 

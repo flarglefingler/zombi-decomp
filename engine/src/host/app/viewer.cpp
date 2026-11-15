@@ -130,6 +130,7 @@ std::vector<u32> worldsMatching(const std::string& logPath, const std::string& p
             keys.push_back(u32(std::stoul(m[1].str(), nullptr, 16)));
         }
     }
+
     return keys;
 }
 
@@ -140,6 +141,7 @@ u32 findByName(const big::Library& lib, const std::string& text, const std::stri
         for (char& c : s) c = char(std::tolower(u8(c)));
         return s;
     };
+
     const std::string want = lower(text), wantExt = lower(ext);
     std::vector<std::pair<u32, std::string>> partial;
     for (const auto& archive : lib.archives()) {
@@ -152,6 +154,7 @@ u32 findByName(const big::Library& lib, const std::string& text, const std::stri
             if (name.find(want) != std::string::npos) partial.push_back({e.key, e.name});
         }
     }
+
     std::sort(partial.begin(), partial.end());
     partial.erase(std::unique(partial.begin(), partial.end()), partial.end());
     if (partial.size() == 1) return partial[0].first;
@@ -173,6 +176,7 @@ std::unique_ptr<fire::Player> makeFirePlayer(const big::Library& library, const 
         name = spec.substr(0, colon);
         frame = u32(std::max(1, std::atoi(spec.c_str() + colon + 1)));
     }
+
     char* end = nullptr;
     u32 key = u32(std::strtoul(name.c_str(), &end, 16));
     if (!(end && *end == 0 && library.find(key))) key = findByName(library, name, ".feu");
@@ -180,6 +184,7 @@ std::unique_ptr<fire::Player> makeFirePlayer(const big::Library& library, const 
         LOG_ERROR("ZD_FIRE=%s: no such movie", spec.c_str());
         return nullptr;
     }
+
     try {
         auto bytes = library.read(key);
         if (!bytes) throw core::LoadError("not in the archives");
@@ -208,6 +213,7 @@ std::unique_ptr<fire::Player> makeFirePlayer(const big::Library& library, const 
                            : nullptr;
             }
         }
+
         if (const char* set = std::getenv("ZD_FIRE_SET")) fire::applyElementSettings(player->root(), set);
         LOG_INFO("ZD_FIRE: %s (%08X), frame %u", library.nameOf(key).c_str(), key, frame);
         return player;
@@ -289,8 +295,10 @@ std::vector<render::Renderer::Display> pcPlayerDisplays(tools::PlayerSession& pl
             d.excluded = view->displayFlags2;
             d.params = player.renderParams(v);
         }
+
         out.push_back(std::move(d));
     }
+
     return out;
 }
 
@@ -338,6 +346,7 @@ core::Mat4 cameraStart(const render::Camera& camera) {
         m.at(1, k) = axes[k].y;
         m.at(2, k) = axes[k].z;
     }
+
     m.at(0, 3) = camera.position.x;
     m.at(1, 3) = camera.position.y;
     m.at(2, 3) = camera.position.z;
@@ -363,8 +372,10 @@ void placePlayerAtCamera(tools::PlayerSession& player, const render::Camera& cam
             const f32 local = feet.at(0, axis) * delta.x + feet.at(1, axis) * delta.y + feet.at(2, axis) * delta.z;
             rotated += m.at(row, axis) * local;
         }
+
         m.at(row, 3) -= rotated;
     }
+
     player.teleport(m);
 }
 
@@ -438,6 +449,7 @@ void applySpawners(tools::PlayerSession& player, const big::Library& library, co
             player.spawnerPlace(library, v.substr(0, comma), at, yaw) == 0)
             LOG_ERROR("--play-zplace %s: no such spawner, or not name,x,y,z,yawDeg", v.c_str());
     }
+
     for (const std::string& v : zevolved)
         if (player.spawnerEvolved(library, v) == 0) LOG_ERROR("--play-zevolved %s: no such spawner", v.c_str());
     for (const std::string& v : zapply)
@@ -458,6 +470,7 @@ bool startSession(Play& play, const render::Camera& camera) {
         LOG_WARN("play: no Player_Start_LD in the loaded worlds; the player starts at the camera");
         start = cameraStart(camera);
     }
+
     try {
         // A test run (a --play-start, a scripted --play-input) is a direct start past the M01
         // opening, as the headless mode's runs are (--play-opening keeps it; interactive play from the
@@ -476,6 +489,7 @@ bool startSession(Play& play, const render::Camera& camera) {
                 !player.objectApply(*play.library, spec.substr(0, comma), spec[comma + 1] == '1', true))
                 LOG_ERROR("--play-obj-apply %s: no such object or invalid switch", spec.c_str());
         }
+
         for (const std::string& spec : play.lights) {
             const size_t comma = spec.rfind(',');
             const f32 multiplier = comma == std::string::npos ? 0.0f : std::strtof(spec.c_str() + comma + 1, nullptr);
@@ -483,6 +497,7 @@ bool startSession(Play& play, const render::Camera& camera) {
                 !player.lightMultiplierSet(*play.library, spec.substr(0, comma), multiplier))
                 LOG_ERROR("--play-light %s: no such object or it has no light", spec.c_str());
         }
+
         player.runToPlay(1.0f / 60.0f);
         for (const std::string& event : play.events)
             if (!player.eventPlay(*play.library, event))
@@ -495,6 +510,7 @@ bool startSession(Play& play, const render::Camera& camera) {
         LOG_ERROR("play: %s", e.what());
         return false;
     }
+
     giveWeapon(player, *play.library, play.give);
     for (const auto& m : play.missions)
         if (!player.missionAct(m[0], m[1], m[2])) LOG_ERROR("--play-mission %d,%d,%d: refused", m[0], m[1], m[2]);
@@ -545,6 +561,7 @@ public:
                 play_.player->startFrontEnd();
                 frontEndStarted_ = true;
             }
+
             io::Input input = rawInput(in);
             if (frontEscapeQueued_) input.vk[0x1B] = true;
             play_.player->frontEndFrame(gameDt(dt, !frontEndFrameSeen_), input);
@@ -604,6 +621,7 @@ public:
                             "area's mission level states (M##_..., docs/levels.md, Playing), which include its Common world");
                         fallWarned_ = true;
                     }
+
                     camera_ = pcPlayerCamera(*play_.player);
                 } else {
                     spawnActor_ = nullptr;
@@ -615,6 +633,7 @@ public:
                     if (const cam::View* v = cam::view(u32(cam::windowView())); v && v->hasCamera)
                         camera_ = pcPlayerCamera(*play_.player);
                 }
+
                 firstPlayFrame_ = false;
 
                 // FIRe's players over the view (the HUD), unless ZD_FIRE draws a movie of its own
@@ -637,6 +656,7 @@ public:
                 const auto [required, excluded] = pcPlayerViewMasks();
                 renderer_.setViewMasks(required, excluded);  // the level's draws' (0x47D820)
             }
+
             renderer_.setRuntimeParticles(play_.player->particleItems());  // the effects
             renderer_.setTrailItems(play_.player->trailItems());
             renderer_.setEffectItems(play_.player->effectItems());
@@ -651,11 +671,13 @@ public:
             particles_.prepare(play_.player->sectorGate());
             renderer_.setObjectPlacements(placements);  // the doors and their children
         }
+
         if (in.key('p') && !captureHeld_ && captureLeft_ == 0) startCapture();
         if (captureAt_ >= 0 && (runTime_ += dt) >= captureAt_) {  // ZD_CAPTURE=seconds
             captureAt_ = -1;
             startCapture();
         }
+
         captureHeld_ = in.key('p');
         dt_ = dt;
         clock_ += std::min(dt, 1.0f / 6.0f);  // the renderer's clamp
@@ -669,6 +691,7 @@ public:
             core::perf::Scope scope(core::perf::Particles);
             particles_.update(std::min(dt, 1.0f / 6.0f));
         }
+
         {
             core::perf::Scope scope(core::perf::Sound);
             if (snd::SoundWorld* const sound = sound_.get()) {
@@ -679,6 +702,7 @@ public:
                 soundUpdated_ = true;
             }
         }
+
         fps_ = dt > 0 ? fps_ * 0.9f + (1.0f / dt) * 0.1f : fps_;
         if (hud_ && hudPlays_) hud_->advance(dt);  // ZD_FIRE_PLAY: the movie's timelines run
     }
@@ -728,6 +752,7 @@ public:
                 st.pitch / kDegToRad, camera_.fovY / kDegToRad);
             return status_;
         }
+
         if (playing_) {
             std::snprintf(status_, sizeof(status_), "%.0f fps · play · loading", fps_);
             return status_;
@@ -753,6 +778,7 @@ public:
             frontEscapeQueued_ = true;
             return true;
         }
+
         if (!playing_) return false;
 
         // SDL reserves Escape for the app handler; forward it to the game's
@@ -800,6 +826,7 @@ private:
             camera_.pitch -= in.mouseDY * 0.004f;
             camera_.pitch = std::fmax(-1.55f, std::fmin(1.55f, camera_.pitch));
         }
+
         if (in.scroll != 0) speed_ = std::fmax(0.5f, std::fmin(200.0f, speed_ * std::pow(1.05f, in.scroll)));
         f32 step = speed_ * dt * (in.shift ? 4.0f : 1.0f);
         core::Vec3 move;
@@ -817,6 +844,7 @@ private:
             LOG_ERROR("play: the gamecode library isn't loaded");
             return;
         }
+
         play_.player->setPadRumbleOutput(platform::rumble);
         if (!syncLoading_) play_.player->enableAsyncLoading();
 
@@ -829,6 +857,7 @@ private:
         } else if (play_.player->puppetObject()) {
             placePlayerAtCamera(*play_.player, camera_);
         }
+
         playing_ = true;
         firstPlayFrame_ = true;
         if (play_.player->puppetObject()) camera_ = playerCamera(*play_.player);
@@ -841,6 +870,7 @@ private:
             renderer_.setVisualItems(pcPlayerVisuals(*play_.player));
             renderer_.prepareVisualItems();
         }
+
         LOG_INFO(
             "play: W/A/S/D to move, hold Left Shift to run, mouse to look, F torch; Esc pauses, backslash flies, Enter drops the player at the camera");
     }
@@ -866,6 +896,7 @@ private:
             LOG_ERROR("capture: can't write to %s", captureDir_.c_str());
             return;
         }
+
         captureLeft_ = kCaptureFrames;
         LOG_INFO("capture: %u frames to %s", kCaptureFrames, captureDir_.c_str());
     }
@@ -880,6 +911,7 @@ private:
             std::snprintf(line, sizeof(line), "# size %ux%u fov %.9g\n", width, height, camera_.fovY / kDegToRad);
             captureLog_ << line;
         }
+
         std::snprintf(line, sizeof(line), "%.9g,%.9g,%.9g,%.9g,%.9g %.9g %.9g\n", camera_.position.x,
                       camera_.position.y, camera_.position.z, camera_.yaw / kDegToRad, camera_.pitch / kDegToRad, dt_,
                       clock_);
@@ -1119,6 +1151,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 LOG_ERROR("--display wants 0, 1 or 2");
                 return 2;
             }
+
             captureDisplay = u32(v[0] - '0');
         } else if (a == "--camera")
             cameraArg = value();
@@ -1152,6 +1185,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 LOG_ERROR("--play-teleport needs T,x,y,z,yawDeg");
                 return 2;
             }
+
             t.camera = a == "--play-fly-to";
             playTeleports.push_back(t);
         } else if (a == "--play-load") {
@@ -1163,6 +1197,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 LOG_ERROR("--play-load needs T,level state");
                 return 2;
             }
+
             l.time = std::strtof(v.c_str(), nullptr);
             l.state = v.substr(comma + 1);
             playLoads.push_back(l);
@@ -1175,6 +1210,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 LOG_ERROR("--front-end-play-area-change needs FRAME,STATE,MAP");
                 return 2;
             }
+
             c.frame = u32(std::strtoul(v.c_str(), nullptr, 10));
             c.state = v.substr(first + 1, second - first - 1);
             c.map = i32(std::strtol(v.c_str() + second + 1, nullptr, 10));
@@ -1188,6 +1224,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 LOG_ERROR("--front-end-play-bed needs FRAME,OBJECT");
                 return 2;
             }
+
             b.frame = u32(std::strtoul(v.c_str(), nullptr, 10));
             b.object = v.substr(comma + 1);
             playBeds.push_back(b);
@@ -1271,9 +1308,11 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 LOG_ERROR("not a world key: %s", a.c_str());
                 return 2;
             }
+
             worlds.push_back(key);
         }
     }
+
     if (captureDisplay && (!play || screenshot.empty())) {
         LOG_ERROR("--display 1/2 requires --play and --screenshot");
         return 2;
@@ -1296,13 +1335,16 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                             &f.pose[4], &f.dt, &f.clock) == 7)
                 replay.push_back(f);
         }
+
         if (replay.empty()) {
             LOG_ERROR("--replay: no frames in %s", replayArg.c_str());
             return 2;
         }
+
         if (screenshot.empty()) screenshot = (std::filesystem::path(replayArg).parent_path() / "replay.png").string();
         if (startTime < 0) startTime = replay[0].clock;  // the clocks as the first frame saw them
     }
+
     const app::DataPrompt dataPrompt = plainBoot ? app::DataPrompt::picker : app::DataPrompt::never;
     dataDir = app::findDataFolder(dataArg, dataPrompt);
     if (dataDir.empty()) return 1;
@@ -1320,6 +1362,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         LOG_INFO("--map \"%s\": %zu worlds", mapPart.c_str(), found.size());
         worlds.insert(worlds.end(), found.begin(), found.end());
     }
+
     big::Library library(dataDir);
     LOG_INFO("%zu archives, %zu keys", library.archiveCount(), library.keyCount());
     if (listWogs) {
@@ -1328,6 +1371,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             for (char& c : s) c = char(std::tolower(u8(c)));
             return s;
         };
+
         std::vector<std::pair<std::string, u32>> wogs;
         for (const auto& archive : library.archives())
             for (const big::Entry& e : archive->entries()) {
@@ -1344,13 +1388,16 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             if (lower(name) == lower(listFilter))  // an exact name: its worlds too
                 for (u32 w : keys) std::printf("    %08X %s\n", w, library.nameOf(w).c_str());
         }
+
         return 0;
     }
+
     if (bootTime >= 0) {
         if (screenshot.empty() || !worlds.empty() || !wogArg.empty() || !mapPart.empty()) {
             LOG_ERROR("--boot-time needs --screenshot and no world selection");
             return 2;
         }
+
         k3d::Assets bootAssets(library);
         k3d::Scene bootScene;
         void* bootDevice = platform::createMetalDevice();
@@ -1368,6 +1415,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                  ok ? screenshot.c_str() : "render failed");
         return ok ? 0 : 1;
     }
+
     u32 bootState = 0;  // the level state the boot loaded (the loader's current state)
     std::vector<u32> stateWorlds;  // its slot-0 worlds
     if (!wogArg.empty()) {
@@ -1382,12 +1430,14 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             LOG_ERROR("--wog \"%s\": no such world group", wogArg.c_str());
             return 2;
         }
+
         auto found = wor::worldsToLoad(library, key, allSlots);
         LOG_INFO("--wog %s: %zu worlds%s", library.nameOf(key).c_str(), found.size(), allSlots ? " (every slot)" : "");
         worlds.insert(worlds.end(), found.begin(), found.end());
         bootState = key;
         stateWorlds = wor::worldsToLoad(library, key);  // (slot 0: the session's, whatever --all-slots shows)
     }
+
     const bool retailBoot = worlds.empty() && wogArg.empty() && mapPart.empty() &&
                             (screenshot.empty() || !frontEndScreen.empty() || !frontEndPlay.empty());
     if (worlds.empty() && !retailBoot) {
@@ -1420,6 +1470,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         for (unsigned char c : strTest) wide.push_back(char16_t(c));
         str::system().display(wide, {0.5f, 0.5f, 0}, 0, std::bit_cast<u32>(-1.0f));  // (a negative time stays)
     }
+
     vfx::ParticleWorld particles(scene, assets);
     renderer.setParticles(&particles, assets);
 
@@ -1457,8 +1508,10 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 LOG_WARN("ZD_NAV_PATH: x,y,z:x,y,z");
             }
         }
+
         renderer.setNavMesh(&navigation.meshes(), pathPoints);
     }
+
     std::unique_ptr<fire::Player> hud;
     if (const char* spec = std::getenv("ZD_FIRE")) hud = makeFirePlayer(library, spec);
     if (hud) renderer.setFire({hud.get()});
@@ -1474,6 +1527,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         camera.yaw = yawDeg * kDegToRad;
         camera.pitch = pitchDeg * kDegToRad;
     }
+
     if (fovDeg > 0) camera.fovY = fovDeg * kDegToRad;
 
     // Play mode: the gamecode library, loaded now like the exe loads the DLL at start-up, and
@@ -1511,6 +1565,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 playState.start.at(1, col) = axes[col].y;
                 playState.start.at(2, col) = axes[col].z;
             }
+
             playState.start.at(0, 3) = x;
             playState.start.at(1, 3) = y;
             playState.start.at(2, 3) = z;
@@ -1519,6 +1574,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             LOG_ERROR("--play-start needs x,y,z,yawDeg");
         }
     }
+
     try {
         playState.player =
             std::make_unique<tools::PlayerSession>(library, &collision, !screenshot.empty() && !frontEndPlayAsync);
@@ -1549,6 +1605,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             particles = vfx::ParticleWorld(s, assets);
             renderer.setParticles(&particles, assets);
         });
+
         if (!std::getenv("ZD_NO_SCENE_PREWARM") &&
             (screenshot.empty() || std::getenv("ZD_ASYNC_LOADING") || frontEndPlayAsync))
             playState.player->setLevelPrepared([&](const k3d::Scene& s, u64 generation) {
@@ -1557,6 +1614,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     } catch (const std::exception& e) {
         LOG_ERROR("play mode unavailable: %s", e.what());
     }
+
     if (playInput.empty())
         if (const char* s = std::getenv("ZD_PLAY_INPUT")) playInput = s;
     playState.scripted = !playInput.empty();
@@ -1586,6 +1644,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 LOG_ERROR("--front-end-screen needs a menu page and the gamecode");
                 return 2;
             }
+
             tools::PlayerSession& player = *playState.player;
             player.fireUseEngineClock(true);
             player.startFrontEnd();
@@ -1622,10 +1681,12 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     if (frontEndScreen == "remap")
                         input.vk[0x28] = input.vk[0x28] || frame == enterCategory + 20 || frame == enterCategory + 35;
                 }
+
                 player.frontEndFrame(1.0f / 60.0f, input);
                 renderer.advance(1.0f / 60.0f);
                 particles.update(1.0f / 60.0f);
             }
+
             renderer.setFire(pcPlayerFire(player));
             renderer.setDisplays(pcPlayerDisplays(player));
             renderer.setDisplayGamma(player.displayGamma());
@@ -1644,6 +1705,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             renderer.advance(std::min(1.0f / 30.0f, runFor - t));
             particles.update(std::min(1.0f / 30.0f, runFor - t));
         }
+
         LOG_INFO("ran %.1f s of game time: %zu particles", runFor, particles.particleCount());
         if (std::getenv("ZD_LIST_PARTICLES")) {  // every running system and its emitters
             for (const vfx::ParticleSystem& s : particles.systems()) {
@@ -1665,6 +1727,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 }
             }
         }
+
         if (play) {
             // --play: the player spawns, plays the scripted input (--play-input or ZD_PLAY_INPUT,
             // tools/input_script.h) at 60 frames per second with the game clocks running, and
@@ -1678,6 +1741,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 LOG_ERROR("play: %s", e.what());
                 return 1;
             }
+
             tools::PlayerSession& player = *playState.player;
 
             // getTimer from the engine's clock, so the HUD's tweens repeat (docs/deviations.md T33)
@@ -1727,10 +1791,12 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     const std::string t = target;
                     ms.target = t == "zombie" ? 0 : t == "weapon" ? 1 : t == "arms" ? 2 : -1;
                 }
+
                 if (ms.target < 0) {
                     LOG_ERROR("--play-matanim wants target,channel,on,start (target zombie, weapon or arms)");
                     continue;
                 }
+
                 matSwitches.push_back(ms);
             }
 
@@ -1747,6 +1813,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                             m.at(1, col) = axes[col].y;
                             m.at(2, col) = axes[col].z;
                         }
+
                         m.at(0, 3) = t.x;
                         m.at(1, 3) = t.y;
                         m.at(2, 3) = t.z;
@@ -1766,6 +1833,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     player.playerPaf(pafType, pafDamage, pafF2C, pafFrom);
                     pafSent++;
                 }
+
                 for (const ZPaf& z : zpafs)
                     for (i32 k = 0; k < z.count; k++)
                         if (played == size_t(std::lround((z.start + f32(k) * z.period) / dt)))
@@ -1795,6 +1863,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     placementsNow = player.placements();
                     particles.placeObjects(placementsNow);
                 }
+
                 particles.prepare(player.sectorGate());  // the object pass's preparation (0x63B9C0), before the render
                 particles.update(dt);
                 if (log && player.puppetObject()) {
@@ -1825,6 +1894,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     const auto [required, excluded] = pcPlayerViewMasks(captureDisplay);
                     renderer.setViewMasks(required, excluded);  // the level's draws' (0x47D820)
                 }
+
                 renderer.setRuntimeParticles(player.particleItems());
                 renderer.setTrailItems(player.trailItems());
                 renderer.setEffectItems(player.effectItems());
@@ -1841,6 +1911,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     renderer.setDisplays(pcPlayerDisplays(player, captureDisplay));
                 }
             };
+
             if (playShots > 0) {
                 // Every Nth frame rendered as it's played (out_000.png: the spawn)
                 const std::string stem =
@@ -1854,6 +1925,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     std::snprintf(path, sizeof(path), "%s_%03zu.png", stem.c_str(), paths.size());
                     paths.push_back(path);
                 }
+
                 showPlayer();
                 auto tick = [&](size_t i) {
                     if (i == 0) return;
@@ -1861,10 +1933,12 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     showPlayer();
                     shots[i] = pcPlayerCamera(player, captureDisplay == 2 ? 0 : captureDisplay);
                 };
+
                 if (!renderer.renderSequenceToPngs(shots, width, height, paths, tick)) return 1;
                 LOG_INFO("wrote %zu frames to %s_NNN.png", paths.size(), stem.c_str());
                 return 0;
             }
+
             if (playHistory > 1 && inputs.size() >= playHistory) {
                 // The last K frames rendered, as the window would: the first K-1 are drawn and let go (no paths), so the post
                 // chain's history (the remanence's accumulation buffer) is what K frames of the run make it
@@ -1878,6 +1952,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     showPlayer();
                     history[i] = pcPlayerCamera(player, captureDisplay == 2 ? 0 : captureDisplay);
                 };
+
                 if (!renderer.renderSequenceToPngs(history, width, height, {}, tick)) return 1;
             }
             while (played < inputs.size()) playFrame();
@@ -1891,6 +1966,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 camera.look = camera.up = {};
                 if (fovDeg > 0) camera.fovY = fovDeg * kDegToRad;
             }
+
             showPlayer();
         }
 
@@ -1901,6 +1977,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             camera.look = camera.up = {};
             if (fovDeg > 0) camera.fovY = fovDeg * kDegToRad;
         }
+
         if (!replay.empty()) {
             const std::string stem = screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;
             std::vector<render::Camera> cams;
@@ -1916,15 +1993,18 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 std::snprintf(path, sizeof(path), "%s_%03zu.png", stem.c_str(), i);
                 paths.push_back(path);
             }
+
             auto tick = [&](size_t i) {
                 if (i == 0) return;
                 renderer.advance(replay[i].dt);
                 particles.update(std::min(replay[i].dt, 1.0f / 6.0f));
             };
+
             if (!renderer.renderSequenceToPngs(cams, width, height, paths, tick)) return 1;
             LOG_INFO("wrote %zu frames to %s_NNN.png", replay.size(), stem.c_str());
             return 0;
         }
+
         if (!pathArg.empty()) {
             // --path: the camera moves from the first pose to the second over the frames, one
             // frame each, and every frame is written (out.png -> out_000.png, ...), for problems
@@ -1938,6 +2018,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 LOG_ERROR("--path wants \"x,y,z,yaw,pitch;x,y,z,yaw,pitch\"");
                 return 2;
             }
+
             const std::string stem = screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;
             std::vector<render::Camera> cams;
             std::vector<std::string> paths;
@@ -1967,11 +2048,14 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     renderer.advance(1.0f / 60.0f);
                     particles.update(1.0f / 60.0f);
                 };
+
                 if (!renderer.renderSequenceToPngs(cams, width, height, paths, tick)) return 1;
             }
+
             LOG_INFO("wrote %u frames to %s_NNN.png", frames, stem.c_str());
             return 0;
         }
+
         bool ok = renderer.renderToPng(camera, width, height, screenshot, frames);
         LOG_INFO("%s %s", ok ? "wrote" : "failed to write", screenshot.c_str());
         return ok ? 0 : 1;
@@ -1996,6 +2080,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             soundGeometry = std::make_unique<snd::PropagationWorld>(library, scene, worlds);
             soundSystem->setPropagationInterfaces(&soundGeometry->physics(), &soundGeometry->navigation());
         }
+
         soundWorld = std::make_unique<snd::SoundWorld>(*soundSystem, scene);
         if (std::getenv("ZD_SND_LIST")) soundWorld->list();
         snd::System* system = soundSystem.get();
@@ -2045,6 +2130,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 renderer.setNavMesh(nullptr, {});
                 renderer.setNavMesh(&playState.player->navigation().meshes(), {});
             }
+
             if (soundSystem) {
                 auto next = std::make_unique<snd::SoundWorld>(*soundSystem, s);
                 next->takeRetainedFrom(*soundWorld);
@@ -2078,6 +2164,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             std::printf("%s\n", line.c_str());
             if (!untilSeen && line.find(frontEndPlayUntil) != std::string::npos) untilSeen = true;
         };
+
         const size_t endFrame = inputs.size() + (frontEndPlayUntil.empty() ? 0 : frontEndPlayUntilFrames);
         f32 dt = frontEndPlayDt;
         auto lastFrame = std::chrono::steady_clock::now();
@@ -2106,6 +2193,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             if (!core::perf::enabled()) LOG_WARN("--bench: set ZD_CPU_PROFILE=1 for the CPU phases");
             bench = std::make_unique<app::bench::Run>(renderer, u32(benchWarmup), benchAllocSites);
         }
+
         for (frame = 1; frame <= endFrame; ++frame) {
             if (frame > inputs.size() && untilSeen) break;  // the script's over and the line came
             core::perf::frameBegin();
@@ -2128,6 +2216,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 dt = frame == 1 ? 0.0f : f32(std::chrono::duration<double>(now - lastFrame).count());
                 lastFrame = now;
             }
+
             for (const PlayTeleport& t : playTeleports)
                 if (frame == u32(std::lround(t.time / frontEndPlayDt))) {
                     render::Camera target;
@@ -2180,6 +2269,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 say(core::format("front-end-play frame %u videos %zu", frame, videos));
                 previousVideos = videos;
             }
+
             if (frontEndPlayStalls && updateMs > 250.0)
                 std::printf("front-end-play frame %u held %.0f ms\n", frame, updateMs);
             for (snd::System::InstanceId id : playState.player->takeStartedSounds())
@@ -2191,6 +2281,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     ++it;
                     continue;
                 }
+
                 const std::string what = soundSystem->describe(*it);
                 if (!what.empty() || soundSystem->playing(*it))
                     std::printf("front-end-play frame %u sound %s\n", frame, what.c_str());
@@ -2213,12 +2304,14 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     if (core::perf::enabled()) core::perf::current[core::perf::AudioMixer] += mixMs;
                 }
             }
+
             if (bench) {
                 const f64 frameMs =
                     std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - benchFrameStart).count();
                 core::perf::frameEnd(frameMs);
                 bench->endFrame(frameMs);
             }
+
             const i32 state = playState.player->flowState();
             if (state != previous) {
                 if (soundSystem)
@@ -2288,11 +2381,13 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
                 if (!renderer.renderToPng(c, width, height, path)) return 1;
             }
+
             if (viewer.quitAsked()) {
                 std::printf("front-end-play frame %u quit\n", frame);
                 break;
             }
         }
+
         if (bench) bench->finish(width, height);
         if (!untilSeen)
             std::printf("front-end-play: no line with \"%s\" in %u frames after the script\n",
@@ -2307,10 +2402,12 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             probeCamera.yaw = yaw * kDegToRad;
             probeCamera.pitch = pitch * kDegToRad;
         }
+
         const bool ok = renderer.renderToPng(probeCamera, width, height, screenshot);
         LOG_INFO("front-end-play: %s", ok ? screenshot.c_str() : "render failed");
         return ok ? 0 : 1;
     }
+
     viewer.setHud(hud.get(), std::getenv("ZD_FIRE_PLAY") != nullptr);
     viewer.setStatusOverlay(&statusOverlay);
     statusOverlay.setStatus([&viewer] { return viewer.status(); });

@@ -33,6 +33,7 @@ void subFxSeti(Emitter& e, u32 param, i64 index, i64 value) {
             } else if (flags & ElementFlags::kEmitting) {
                 flags &= ~ElementFlags::kEmitting;  // 0x490C60(0, 4)
             }
+
             break;
         case 0x3D:  // 0x7E96E0(0), then 0x490C60(8, 0)
             flags &= ~ElementFlags::kEmitting;
@@ -44,6 +45,7 @@ void subFxSeti(Emitter& e, u32 param, i64 index, i64 value) {
             } else if (!(flags & 0x400)) {
                 flags &= ~0x400u;
             }
+
             break;
         default:  // [I] 3, 0x3C and the generator's own setter (0x48FB50) aren't traced
             break;
@@ -144,6 +146,7 @@ void zd_ScrRegister(scr::Registry& r) {
                 }
         return scr::NativeResult::stop("SCR PAR sub-FX handle is unresolved");
     });
+
     r.add(0x0010000A, [](scr::Evaluator& e) {  // 0x7EDD30 -> 0x7EDE40: PAR_ResetOldMatrix
         scr::Environment* env = e.environment();
         if (!env) return scr::NativeResult::stop("SCR PAR_ResetOldMatrix has no world host");

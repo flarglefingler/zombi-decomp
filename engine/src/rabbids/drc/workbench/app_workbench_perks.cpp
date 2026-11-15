@@ -118,6 +118,7 @@ std::string weaponName(i32 type) {
         default:
             return "Weapon not localized";
     }
+
     return menuText(0, rank);
 }
 
@@ -230,6 +231,7 @@ void APPWorkbench::statsSend() const {
         if (t.size() > 0x3F) t.resize(0x3F);
         return t;
     };
+
     const i32 icon = (inventory_ && inventory_->holds(w.type) ? 0 : 0xD) + weaponIcon(w.type);
     const std::string a[16] = {weaponName(w.type),  number(icon),        number(w.states[0]), cut(s.statText(0)),
                                cut(s.perkText(0)),  number(w.states[1]), cut(s.statText(1)),  cut(s.perkText(1)),
@@ -328,6 +330,7 @@ void APPWorkbench::kitsInput(f32 dt) {
         popupInput();
         return;
     }
+
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
 
     // A touch pressed this frame (+0x33A8's 8: on PC the left mouse button) on an available kit's zone
@@ -342,6 +345,7 @@ void APPWorkbench::kitsInput(f32 dt) {
             }
         }
     }
+
     buttons_[0].element->framePlaySet(1, false);  // (+0x140)
 
     // The close: Q (0x119 in the menus' set: its binding held and changed, with the pad's slot and
@@ -380,6 +384,7 @@ void APPWorkbench::kitsInput(f32 dt) {
         const Kit& k = kits_[size_t(kitSelected_)];
         if (0 < k.count && k.available) kitPick(size_t(kitSelected_));
     }
+
     (void)dt;
     if (kitsRefresh_) {
         // Each kit's availability again (the current weapon's state 1 or 4, the weapon held), its line
@@ -389,6 +394,7 @@ void APPWorkbench::kitsInput(f32 dt) {
             kitSend(k);
         }
     }
+
     if (statsRefresh_) {
         statsRefresh_ = false;
         fittingRefresh();  // 0x10222420
@@ -410,9 +416,11 @@ void APPWorkbench::popupInput() {
             popupYes();
             return;
         }
+
         if (460.0f / 854.0f < p.x && p.x < 570.0f / 854.0f && row) popupNo();
         return;
     }
+
     popupStick_ = ai.MTH_FloatBlend(popupStick_, 50.0f, ai.TIME_GetDT() * 3.0f);
     core::Vec3 v;
     if (player_->pad != -1 && in->menuStick(&v)) {
@@ -431,6 +439,7 @@ void APPWorkbench::popupInput() {
             }
         }
     }
+
     if (in->menuPressed(0x103)) {
         if (popupChoice_ == 0)
             popupYes();
@@ -438,6 +447,7 @@ void APPWorkbench::popupInput() {
             popupNo();
         return;
     }
+
     if (ai.IO_KeyboardKeyJustPressed(0x1B) != 0) popupNo();
 }
 

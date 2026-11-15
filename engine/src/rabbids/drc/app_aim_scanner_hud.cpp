@@ -119,6 +119,7 @@ i32 APPAim::itemIcon(i32 item) {
                 return 2;
         }
     }
+
     if (0x266 < item) return 2;
     if (0x259 <= item) return 0x22;
     switch (item) {
@@ -218,6 +219,7 @@ void APPAim::textsLoad() {
         for (i32 i = 0; i < 0x2F; i++) texts_.push_back(text(1, i));
         scannerInitSent_ = false;
     }
+
     if (!scannerInitSent_ && player_ && hudPart()) {
         zd_HudDrc::scannerInit(texts_[14], texts_[15], texts_[16], texts_[17]);
         scannerInitSent_ = true;
@@ -261,6 +263,7 @@ void APPAim::lineShow(const std::string& text, i32 icon, bool flag) {
         linesShown_[0] = true;
         part->scannerLineDisplay(true, 0, text, icon, flag);
     }
+
     linesClear(3);
 }
 
@@ -284,8 +287,10 @@ std::string APPAim::messageCode(const ScannerPickable& p) {
             units += w;
             at += len;
         }
+
         messageCode_ = full.substr(0, at);
     }
+
     if (p.messageLdType() == 2) {
         const u32 code = u32(p.code());
         const u32 lowThree = code % 1000, lowTwo = lowThree % 100;
@@ -297,8 +302,10 @@ std::string APPAim::messageCode(const ScannerPickable& p) {
             if (i) out += "-";
             out += p.mask(i) ? std::to_string(digits[i]) : std::string("X");
         }
+
         messageCode_ = out;
     }
+
     return messageCode_;
 }
 
@@ -329,6 +336,7 @@ void APPAim::targetInfo(const Target& t, std::string* name, std::string* details
         *lineIcon = 1;
         return;
     }
+
     if (type == ScannerPickable::kZombie) {
         // A zombie: "Infected" (0x101DB050(1, 1)); with the virucide (0x100974D0) +0x440, a previous
         // survivor's +0x444; a previous survivor's without it the menus' text (0, 0x33), or (1, 0x2D) laid
@@ -379,15 +387,18 @@ void APPAim::targetInfo(const Target& t, std::string* name, std::string* details
                         *name = texts_[0];
                         break;
                 }
+
                 *lineIcon = entityLineIcon(type);
             } else {
                 *name = entityName(type, true);
             }
+
             if (const PickableObject* pick = instanceOf<PickableObject>(obj); pick && index < 1) {
                 const i32 item = pick->inventoryType();  // +0x430
                 *details += itemName(item, true);
                 if (*lineIcon == 2) *lineIcon = itemIcon(item);
             }
+
             t.pickable->typeSet(type);  // (+0x30, its own)
             return;
         }
@@ -428,6 +439,7 @@ void APPAim::contentsShow(const Target& t, i32 count) {
             count = 3;
         }
     }
+
     for (i32 i = 0; i < count; i++) {
         std::string name, details;
         i32 n = 0, icon = 0;
@@ -440,21 +452,26 @@ void APPAim::contentsShow(const Target& t, i32 count) {
             part->scannerLineDisplay(true, i, details, icon, true);
         }
     }
+
     const i32 type = t.pickable->type();
     if ((type == ScannerPickable::kZombie || APPAim::containerType(type)) && count == 0) {
         if (part) {
             linesShown_[0] = true;
             part->scannerLineDisplay(true, 0, text(1, 0x12), 1, true);
         }
+
         count = 1;
     }
+
     if (more) {
         if (part && !linesShown_[3]) {
             linesShown_[3] = true;
             part->scannerLineDisplay(true, 3, text(1, 0x13), 1, true);
         }
+
         return;
     }
+
     for (; count < 4; count++) {
         if (part && linesShown_[size_t(count)]) {
             linesShown_[size_t(count)] = false;
@@ -498,6 +515,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
             text = texts_[1];
             flag = true;
         }
+
         lineIcon = 1;
     } else if (type == ScannerPickable::kMiniMapObjective) {
         // Its objective's line (0x102E6BB0 by its mission and objective numbers, else 0x102E6B00;
@@ -520,6 +538,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
                 text = texts_[7];
                 flag = true;
             }
+
             lineIcon = 1;
         } else {
             text = texts_[23];
@@ -563,6 +582,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
             contentsShow(*t, count);  // 0x101DA1B0
             return send();
         }
+
         if (p->scanning()) {
             text = texts_[4];
         } else if (count < 1) {
@@ -570,6 +590,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
         } else {
             text = texts_[1];
         }
+
         flag = true;
         lineIcon = 1;
     } else {
@@ -593,12 +614,14 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
                         text = texts_[7];
                         flag = true;
                     }
+
                     lineIcon = 1;
                 } else {
                     text = texts_[10];
                     flag = true;
                     lineIcon = 0x19;
                 }
+
                 break;
             case 0x4B:
                 line1 = texts_[3];
@@ -609,6 +632,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
                         flag = true;
                     }
                 }
+
                 lineIcon = 1;
                 break;
             case 0x4C:
@@ -619,12 +643,14 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
                         text = texts_[12];
                         flag = true;
                     }
+
                     lineIcon = 1;
                 } else {
                     text = texts_[37];
                     flag = true;
                     lineIcon = 0x2B;
                 }
+
                 break;
             case 0x4D:
                 line1 = texts_[3];
@@ -638,6 +664,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
                     text = texts_[38];
                     flag = true;
                 }
+
                 lineIcon = 1;
                 break;
             case 0x4E:
@@ -647,6 +674,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
                     text = texts_[41];
                     flag = true;
                 }
+
                 lineIcon = 1;
                 break;
             default:
@@ -658,14 +686,17 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
                         text = texts_[4];
                         flag = true;
                     }
+
                     lineIcon = 1;
                 } else {
                     text = details;
                     flag = true;
                 }
+
                 break;
         }
     }
+
     lineShow(text, lineIcon, flag);  // 0x101DA140
     send();
 }

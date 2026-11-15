@@ -82,6 +82,7 @@ u32 Body::addShape(std::unique_ptr<Shape> shape, const Transform& t) {
         const bool collidable = !proxy.movable() || keyframed();
         e.flags = u8((e.flags & ~ShapeEntry::Collidable) | (collidable ? ShapeEntry::Collidable : 0));
     }
+
     updateFilter();
     updateAabb();  // vt+0x38
     if (World* w = world()) w->bodyChanged(*this);  // the listeners' event 0 (DAT_00DB5AC0)
@@ -100,6 +101,7 @@ void Body::updateFilter() {
         localGroup |= e.localGroup;
         localRules |= e.localRules;
     }
+
     proxy.queryFlags = query;
     proxy.group = group;
     proxy.rules = rules;
@@ -121,6 +123,7 @@ void Body::updateCcd() {
             break;
         }
     }
+
     if (any) {
         if (ccd_) return;
         ccd_ = true;
@@ -169,6 +172,7 @@ void Body::updateAabb() {
         proxy.aabb = {transform_.t, transform_.t};
         return;
     }
+
     size_t first = 0;
     while (first < entries_.size() && !entries_[first].shape) first++;
     if (first == entries_.size()) first = 0;  // [I] every entry empty: the exe reads entry 0's shape
@@ -176,6 +180,7 @@ void Body::updateAabb() {
         proxy.aabb = {transform_.t, transform_.t};
         return;
     }
+
     Aabb box = entries_[first].shape->aabb(entries_[first].transformIn(transform_));
     for (size_t i = first + 1; i < entries_.size(); i++) {
         if (!entries_[i].shape) continue;
@@ -187,6 +192,7 @@ void Body::updateAabb() {
         if (!(b.max.y - box.max.y < 0.0f)) box.max.y = b.max.y;
         if (!(b.max.z - box.max.z < 0.0f)) box.max.z = b.max.z;
     }
+
     proxy.aabb = box;
 }
 
@@ -197,6 +203,7 @@ void Body::setKeyframed(bool on) {
         proxy.flags = u8(on ? proxy.flags | Proxy::Keyframed : proxy.flags & ~Proxy::Keyframed);
         if (World* w = world()) w->bodyKeyframed(*this, on);
     }
+
     for (ShapeEntry& e : entries_) {
         const bool collidable = (e.flags & ShapeEntry::Volumetric) || on;
         e.flags = u8((e.flags & ~ShapeEntry::Collidable) | (collidable ? ShapeEntry::Collidable : 0));
@@ -211,6 +218,7 @@ void Body::setEnabled(bool on) {
         if (World* w = world()) w->bodyEnabled(*this, true);  // 0x8782E0(6)
         return;
     }
+
     if (World* w = world()) w->bodyEnabled(*this, false);  // 0x8782E0(7)
     proxy.flags |= Proxy::Disabled;
 }

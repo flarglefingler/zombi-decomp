@@ -85,8 +85,10 @@ void Section_LD::LD_Path::apply(bool on, u32 sectionKey) {
                 if (at == n) at = 0;
                 if (at == start) break;
             }
+
             picked[size_t(at)] = 1;
         }
+
         if (trace()) {
             std::printf("section-ld %08X random state %u count %d min %d max %d map-type %d n %d picks", sectionKey,
                         stateBefore, count, lo, hi, mapType, n);
@@ -94,6 +96,7 @@ void Section_LD::LD_Path::apply(bool on, u32 sectionKey) {
                 if (picked[size_t(i)]) std::printf(" %d", i);
             std::printf(" state-after %u\n", g_zd_Random.state);
         }
+
         for (i32 i = 0; i < count; i++) {
             if (!picked[size_t(i)]) continue;
             const u32 key = random.objectsList[size_t(i)];

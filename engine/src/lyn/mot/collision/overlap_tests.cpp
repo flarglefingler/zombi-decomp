@@ -85,6 +85,7 @@ bool capsuleCapsule(const ShapeCapsule& ca, const Frame& fa, const ShapeCapsule&
             tD = e;
         }
     }
+
     f32 sc = 0.0f, tc = 0.0f;
     if (tN < 0.0f) {
         tc = 0.0f;
@@ -98,6 +99,7 @@ bool capsuleCapsule(const ShapeCapsule& ca, const Frame& fa, const ShapeCapsule&
         sc = sN / sD;
         tc = tN / tD;
     }
+
     const f32 px = (sc * d1x + rx) - tc * d2x;
     const f32 py = (sc * d1y + ry) - tc * d2y;
     const f32 pz = (sc * d1z + rz) - tc * d2z;

@@ -43,6 +43,7 @@ bool zd_BunnyController::engageSpit(Entity* target, f32 d, bool crawling, bool h
     } else {
         b = std::make_unique<zd_BehaviourGenericAction>(0);
     }
+
     b->configure(0x2000003, -1, s, true, false, 0.0f);
     start(std::move(b));
     return true;
@@ -57,12 +58,14 @@ void zd_BunnyController::spitEnter() {
         const auto* a = dynamic_cast<const Actor*>(t->zd_ActorGet());  // vt+0xAC
         if (a && a->health() <= 0.0f) t = nullptr;
     }
+
     std::unique_ptr<zd_Behaviour> made = actor_.behaviourTable().create(0x55);
     auto* spit = dynamic_cast<zd_BehaviourSpit*>(made.get());
     if (!spit) {
         made = std::make_unique<zd_BehaviourSpit>();
         spit = static_cast<zd_BehaviourSpit*>(made.get());
     }
+
     spit->configure(t);
     start(std::move(made));  // 0x10253DA0, 0x100942F0 into +0x58
     actor_.spitRearm();

@@ -31,6 +31,7 @@ WeaponPerkForUpdagrade WeaponPerkForUpdagrade::read(const reflx::View& values) {
         e.fake.withPerkName = fake.stringField("m_WithPerk_Name").value_or("");
         e.fake.bonusPerkName = fake.stringField("m_BonusPerk_Name").value_or("");
     }
+
     return w;
 }
 
@@ -42,6 +43,7 @@ bool WeaponPerkForUpdagrade::counts(u32 perk) const {
             if (perks[i].canHave == 0 || !perks[i].onWeapon) return false;
         return perks[kScope].canHave != 0 && perks[kSilencer].canHave != 0;
     }
+
     if (perk > kSilencer) return false;
 
     // The jump table's cases: 0 and 1 end without the perk; 2 falls into 3 and 3 into 4
@@ -51,6 +53,7 @@ bool WeaponPerkForUpdagrade::counts(u32 perk) const {
         if (e.canHave != 0) return e.onWeapon || forceUpgrade;
         if (p <= kFiringSpeed) return false;
     }
+
     return false;
 }
 

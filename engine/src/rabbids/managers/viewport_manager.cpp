@@ -66,6 +66,7 @@ void ViewportManager::zd_Update(f32) {
         const f32 f = focalOf(v);
         if (0.0f < f) ai.CAM_ViewFocalSet(v.index, f);
     }
+
     u8 n = 0;
     for (const zd_View& v : views_) n = u8(n + (v.camera != nullptr));
     if (1 < n && volume66_) {
@@ -73,6 +74,7 @@ void ViewportManager::zd_Update(f32) {
         ai.K3D_LodOffsetSet(2 < n ? 2 : 1);
         return;
     }
+
     if (volume66_) {
         ai.MDF_ControlApplySet(volume66_, 0);
         ai.K3D_LodOffsetSet(0);
@@ -87,6 +89,7 @@ void ViewportManager::frameEnd() {
         if (v.camera) {
             if (zd_OBJ* o = v.camera->viewObject()) ai.CAM_ViewMatrixSet(v.index, o);
         }
+
         CAM_BaseCamera* cam = v.camera;
         if (cam) cam->frameEnd();  // vt+0x50
         zd_OBJ* o = v.camera ? v.camera->viewObject() : nullptr;
@@ -120,6 +123,7 @@ u32 ViewportManager::cameraKinds(const CAM_BaseCamera* camera) const {
             if (c == 4 || (c != 2 && c != 3)) kinds |= 2;
         }
     }
+
     return kinds;
 }
 
@@ -140,6 +144,7 @@ core::Mat4 currentViewFrame() {
         frame.at(1, c) = columns[c].y;
         frame.at(2, c) = columns[c].z;
     }
+
     return frame;
 }
 }  // namespace
@@ -169,6 +174,7 @@ bool ViewportManager::cinematicCameraStop(CAM_BaseCamera* camera, f32 blendDurat
 
         if (returning) returning->blendStart(currentViewFrame(), blendDuration, -1, nullptr);
     }
+
     return true;
 }
 
@@ -197,6 +203,7 @@ void ViewportManager::playerSet(zd_View& v, i32 player) {
         if (p && p->view == &v) p->view = nullptr;
         v.player = player;
     }
+
     p = pm && 0 <= v.player ? pm->player(u32(v.player)) : nullptr;
     if (!p) return;
     if (p->view && p->view->rank < v.rank) playerSet(*p->view, -1);

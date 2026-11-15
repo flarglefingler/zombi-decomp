@@ -26,6 +26,7 @@ f32 NodeBlend::totalPlayTime() {
                 cachedTotal = t0 < 0.0f ? t0 * r + (1.0f - r) * t1 : t0;
         }
     }
+
     flags &= ~kTotalDirty;
     return cachedTotal;
 }
@@ -71,6 +72,7 @@ f32 NodeBlend::goForwardApart(f32 dt, u32 goFlags) {
         left = children[0]->goForward(dt, goFlags);
         ratio = children[0]->ratio;
     }
+
     if (!(blendFlags & kOldFrozen)) {
         const f32 l = children[1]->goForward(dt, goFlags);
         if (newFrozen) {
@@ -78,6 +80,7 @@ f32 NodeBlend::goForwardApart(f32 dt, u32 goFlags) {
             left = l;
         }
     }
+
     magicBoxCombine();
     return left;
 }
@@ -100,6 +103,7 @@ f32 NodeBlend::goForwardInStep(f32 dt, u32 goFlags) {
         ratio = children[0]->ratio;
         children[1]->goForwardRatio(d, goFlags);
     }
+
     magicBoxCombine();
     return totalPlayTime() * left;
 }

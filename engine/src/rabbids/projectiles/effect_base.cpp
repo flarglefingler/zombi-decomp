@@ -19,6 +19,7 @@ Effect_Base::Effect_Base(const reflx::View& values, const char* className) {
         Tuning e(values.element("m_EffectsType", i), "rabbids::Effect_Type");
         effectTypes_.push_back({u32(e.i("m_EffectType_Type")), e.key("m_EffectType_SFX"), e.f("m_EffectType_Damage")});
     }
+
     for (size_t i = 0, n = values.arraySize("m_ListStimulus_Effect"); i < n; i++) {
         Tuning s(values.element("m_ListStimulus_Effect", i), "rabbids::InterestPoint_Stimuli");
         Stimulus st;
@@ -55,6 +56,7 @@ void Effect_Base::applyBase(core::Vec3 offset, const zd_WeaponPafRecord& record,
             ai.OBJ_ControlApplySet(projectile, 0);
             ai.OBJ_ControlRenderSet(projectile, 0);
         }
+
         if (orientationFromProjectile_) {
             core::Mat4 m;
             projectile->zd_MatrixGetM44(&m);  // vt+0x3C
@@ -63,6 +65,7 @@ void Effect_Base::applyBase(core::Vec3 offset, const zd_WeaponPafRecord& record,
             object->zd_PosSet(&p0);           // (vt+0x18, vt+0x1C)
         }
     }
+
     owner_ = owner;
     autoDelete_ = autoDelete && a10;
     a80_ = a9;

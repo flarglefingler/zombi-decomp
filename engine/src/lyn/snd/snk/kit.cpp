@@ -20,6 +20,7 @@ void parseLocalizers(SoundKit& k, res::Reader& r, const res::Resource& resource)
         l.weightMb = i32(r.readU32());
         return l;
     };
+
     switch (k.localizerMode) {
         case 3:
         case 4:
@@ -34,6 +35,7 @@ void parseLocalizers(SoundKit& k, res::Reader& r, const res::Resource& resource)
                 for (u32 j = 0; j < n; j++) c.objects.push_back(pair());
                 k.channelLocalizers.push_back(std::move(c));
             }
+
             break;
         default:
             break;
@@ -61,6 +63,7 @@ SoundKit parseSoundKit(const res::Resource& resource) {
             k.banks.push_back(resource.keyAt(at, r.readU32()));
         }
     }
+
     k.playMode = r.readU32();       // u_PlayMode
     if (k.mode() == SoundKit::None) {
         k.complete = true;          // no player data
@@ -89,6 +92,7 @@ SoundKit parseSoundKit(const res::Resource& resource) {
                 stock.refs.push_back({ref.key, ref.flags, u32(ref.role - start)});
         }
     };
+
     switch (k.mode()) {
         case SoundKit::Zone:
             k.playZone = r.readU32();  // mpt_PlayerData->mu_PlayActivationZde
@@ -103,6 +107,7 @@ SoundKit parseSoundKit(const res::Resource& resource) {
         default:
             break;
     }
+
     if (r.readU8() != 0) trigger(SoundKit::PlayExec);
     k.playDelay = r.readF32();
     k.playLimit = r.readU16();          // mu_PlayLimit
@@ -122,6 +127,7 @@ SoundKit parseSoundKit(const res::Resource& resource) {
         default:
             break;
     }
+
     if (r.readU8() != 0) trigger(SoundKit::StopExec);
     k.stopDelay = r.readF32();
     k.localizerMode = r.readU16();      // mu_LocalizerMode

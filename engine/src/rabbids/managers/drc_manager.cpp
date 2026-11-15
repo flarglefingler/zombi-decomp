@@ -105,6 +105,7 @@ ai::Model* DRCManager::application(i32 type) const {
         zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0);
         return m ? g_ai_EngineInterface->zd_ModelGet(m) : nullptr;
     }
+
     return nullptr;
 }
 
@@ -236,24 +237,29 @@ void DRCManager::elementsShow(const DRCApplication* app) {
         show(1, kWorkbench, true);
         show(1, kBackWorkbench, true);
     }
+
     if (app == at(27)) {
         show(7, kMinimap, false);
         show(1, kCctv, true);
         show(1, kBackWorkbench, true);
     }
+
     if (app == at(28)) {
         show(7, kMinimap, false);
         show(1, kTags, true);
     }
+
     if (app == at(29)) {
         show(7, kMinimap, false);
         show(1, kDigicode, true);
         show(1, kBackWorkbench, true);
     }
+
     if (app == at(kMashingApplication)) {
         show(7, kMinimap, false);
         show(1, kMashing, true);
     }
+
     if (app == at(32)) show(1, kNotebookApp, true);
 }
 
@@ -298,6 +304,7 @@ void DRCManager::entryFill(i32 type) {
                 break;
         }
     }
+
     e.present = true;
     e.type = listed->type;
 
@@ -360,6 +367,7 @@ void DRCManager::update(f32 dt) {
             zd_LootTrace("state change");
         }
     }
+
     events_ &= 0xFE3FFFFFu;
     if (readyTest()) {
         backpackUpdate();
@@ -420,6 +428,7 @@ bool DRCManager::readyTest() {
         carouselEl_ = fire->zd_MovieElementCreate(2, "dps_carousel");
         fadeEl_ = fire->zd_MovieElementCreate(2, "dps_fade_screen");
     }
+
     current_ = -1;
     asked_ = 12;
     pm->zd_MouseHeldSet(true);  // the keyboard input's +0x428 (DAT_1035C184, 0x100044E0(1))
@@ -481,10 +490,12 @@ void DRCManager::lootOpen(AI_InteractiveObjectCallback* container) {
         loot_trace::line("loot screen open request REFUSED: the inventory application isn't present");
         return;
     }
+
     if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) {
         fire->movieElementSetVisible(2, elements_[kBackpack], true);
         fire->movieElementSetVisible(2, elements_[kAllItems], true);
     }
+
     if (AppInventory* inv = inventory()) inv->lootStart(container);  // (+0x1A4) 0x101FA320
     asked_ = kInventory;  // +0x650 (and +0x654: [I] its reader isn't traced)
     open_ = true;
@@ -622,6 +633,7 @@ void DRCManager::requests() {
         if (open_ || close_) zd_LootTrace("requests held back: the world's pause is on");
         return;
     }
+
     const bool mayOpen = groupOneMayOpen();  // local_5
 
     // local_6: the current application of group 1 (the macro map not travelling, its +0x8B4)
@@ -635,6 +647,7 @@ void DRCManager::requests() {
         close_ = true;
         open_ = false;
     }
+
     if (open_) {
         zd_LootTrace("open request taken");
         current_ = asked_;
@@ -668,6 +681,7 @@ void DRCManager::switchUpdate(f32 dt) {
         current_ = kMacroMap;
         return;
     }
+
     for (i32 i = 0; i < kTypes; i++) {
         zd_Entry& e = entries_[size_t(i)];
         if (e.present && i != current_ && e.on()) {
@@ -675,6 +689,7 @@ void DRCManager::switchUpdate(f32 dt) {
             groupOneOff_ = e.group == 1;
         }
     }
+
     for (i32 i = 0; i < kTypes; i++) {
         zd_Entry& e = entries_[size_t(i)];
         if (e.present && i == current_ && !e.on()) {
@@ -683,6 +698,7 @@ void DRCManager::switchUpdate(f32 dt) {
             if (e.group == 1 && !groupOneOff_) groupOneStart(i);
         }
     }
+
     for (i32 i = 0; i < kTypes; i++) {
         zd_Entry& e = entries_[size_t(i)];
         if (!e.present) continue;
@@ -690,10 +706,12 @@ void DRCManager::switchUpdate(f32 dt) {
         e.app->managerUpdate(dt);  // 0x101CF790
         e.app->zd_Update(dt);      // vt+0x1C
     }
+
     if (next != -1) {
         current_ = next;
         carouselUpdate();  // 0x102AD320
     }
+
     closeButtonInput();
 }
 
@@ -713,6 +731,7 @@ void DRCManager::groupOneStart(i32 type) {
             if (auto* b = dynamic_cast<zd_BehaviourBackpack*>(record->behaviour.get())) b->restart();
         return;
     }
+
     if (actor->canDo(0x43, true)) actor->startDirect(backpack_, zd_BehaviourBackpackMake());  // 0x102A9C40
 }
 

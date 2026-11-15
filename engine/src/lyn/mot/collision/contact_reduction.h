@@ -20,6 +20,7 @@ void pickFour(u32 n, Point point, Vec3 normalIn, u32 out[4]) {
         sum = sum + V4::from(point(i));
         num = num + V4::splat(1.0f);
     }
+
     const V4 centre = sum / num;
     const V4 normal = V4::from(normalIn);
     const V4 t = perpendicular(normal);
@@ -38,6 +39,7 @@ void pickFour(u32 n, Point point, Vec3 normalIn, u32 out[4]) {
             lo = proj;
             loPoint = p;
         }
+
         if (0.0f <= (proj - hi).x) {
             hi = proj;
             hiPoint = p;
@@ -57,14 +59,17 @@ void pickFour(u32 n, Point point, Vec3 normalIn, u32 out[4]) {
             minE = pe;
             out[0] = i;
         }
+
         if (0.0f <= pe - maxE) {
             maxE = pe;
             out[1] = i;
         }
+
         if (0.0f <= minF - pf) {
             minF = pf;
             out[2] = i;
         }
+
         if (0.0f <= pf - maxF) {
             maxF = pf;
             out[3] = i;

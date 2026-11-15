@@ -105,6 +105,7 @@ void readBindShape(res::Reader& r, SoundField::Bind& b) {
         else if (b.type == 5)
             b.depths.assign({1.0f, 0.0f});
     }
+
     finishBindShape(b);
 }
 
@@ -121,12 +122,14 @@ SoundField::Bind readBind(res::Reader& r) {
             r.readU32();  // data type
             readBindShape(r, b);
         }
+
         if (version < 3) r.skip(size_t(r.readU32()) * 4);
         if (version) b.sharedSlot = r.readU32();
     } else if (has) {
         b.sharedSlot = r.readU32();
         if (r.readU8()) readBindShape(r, b);
     }
+
     return b;
 }
 
@@ -140,6 +143,7 @@ SoundField::Area readArea(res::Reader& r) {
         if (version < 3) r.skip(size_t(r.readU32()) * 4);
         if (version) r.readU32();
     }
+
     return a;
 }
 
@@ -153,6 +157,7 @@ const SoundField::Bind* SoundField::shapeOf(u32 layer, const Bind& b) const {
             if (o.hasShape && o.sharedSlot == b.sharedSlot) return &o;
         }
     }
+
     return nullptr;
 }
 
@@ -179,9 +184,11 @@ SoundField parseSoundField(const res::Resource& resource) {
         } else {
             layer.binds = f.layers[0].binds;
         }
+
         const u32 n = r.readU32();  // m_layer[faceIndex].u_AreaCount
         for (u32 i = 0; i < n; i++) layer.areas.push_back(readArea(r));
     }
+
     size_t at = r.pos();
     f.meshKey = resource.keyAt(at, r.readU32());  // m_ref.m_key
     for (f32& m : f.matrix) m = r.readF32();
@@ -194,17 +201,20 @@ SoundField parseSoundField(const res::Resource& resource) {
         r.readU8();           // the activator (0x846F50): a micro id or an object
         r.readU32();
     }
+
     for (int i = 0; i < 2; i++) {
         at = r.pos();
         f.banks[i] = resource.keyAt(at, r.readU32());
         if (v < 2) break;
     }
+
     if (v != 0) f.activatorZ = r.readF32();
     if (v >= 3) {
         for (SoundField::Layer& layer : f.layers) {
             for (size_t i = 0; i < layer.binds.size(); i++) layer.sortedBinds.push_back(r.readU32());
         }
     }
+
     if (v > 3) f.flags = r.readU32();  // newSNF->m_snfFlags
     if (v > 6) f.rayDepth = r.readF32();
     for (SoundField::Layer& layer : f.layers) {
@@ -212,10 +222,12 @@ SoundField parseSoundField(const res::Resource& resource) {
             layer.sortedBinds.clear();
             for (u32 i = 0; i < layer.binds.size(); i++) layer.sortedBinds.push_back(i);
         }
+
         for (u32& i : layer.sortedBinds) {
             if (i >= layer.binds.size()) i = 0;
         }
     }
+
     return f;
 }
 

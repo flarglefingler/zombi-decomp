@@ -39,6 +39,7 @@ TriangleFace triangleFace(const V4 tri[3], V4 ref) {
 
         f.sides[i] = {n.x, n.y, n.z, sumXYZ(n * tri[i])};
     }
+
     const V4 t = normal * rel0;
     const V4 faceN = 0.0f < sumXYZ(t) ? -normal : normal;
     f.face = {faceN.x, faceN.y, faceN.z, sumXYZ(tri[0] * faceN)};
@@ -100,6 +101,7 @@ void eachTriangle(const ShapeMesh& mesh, const CastMotion& motion, std::vector<C
             const Material* m = mesh.materialOf(k);
             if (!materialsMeet(*motion.castMaterial, m ? *m : Material::defaultMaterial())) return;
         }
+
         const auto& t = data.triangles()[k];
         V4 tri[3];
         for (u32 i = 0; i < 3; i++) tri[i] = V4::from(data.points()[t[i]]) * scale;
@@ -109,6 +111,7 @@ void eachTriangle(const ShapeMesh& mesh, const CastMotion& motion, std::vector<C
             out[i].featureId = 0;
             out[i].key = u32(k) << 16 | data.patch(k);
         }
+
         if (out.size() == motion.maxHits) done = true;
     });
 }

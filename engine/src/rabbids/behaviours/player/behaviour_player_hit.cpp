@@ -31,6 +31,7 @@ void zd_BehaviourPlayerHit::hitEnter(bool resumed) {
         owner_->playSound(0x23, voice, -1, -1, 1);  // 35 ONO_DIE (kit 1, the voice)
         return;
     }
+
     const u32 t = paf_.type;
     i32 item = 0x1E;  // 30 ONO_ISHIT_GEN
     if (t & 0x1000) {
@@ -44,6 +45,7 @@ void zd_BehaviourPlayerHit::hitEnter(bool resumed) {
         zd_SoundInstanceList effect{{0}, 0};
         owner_->playSound((t & 0x400000) ? 0x4E : 0x1E, effect, -1, -1, 0);
     }
+
     zd_SoundInstanceList voice{{0}, 0};
     owner_->playSound(item, voice, -1, -1, 1);
 }

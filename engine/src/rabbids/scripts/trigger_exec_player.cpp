@@ -32,6 +32,7 @@ i32 switchPlayerFlashLightMode(ai::Model*, const reflx::zd_MethodParams* p) {
         if (!v) return 0;
         type = v->i32Field("m_FlashLightType").value_or(0);
     }
+
     PlayerManager* pm = PlayerManager::instance();
     zd_Player* first = nullptr;
     for (u32 slot = 0; pm && slot < 4 && !first; ++slot)
@@ -54,6 +55,7 @@ i32 resetPlayerHealthAndFlashLight(ai::Model*, const reflx::zd_MethodParams*) {
             return 1;
         }
     }
+
     return 0;
 }
 
@@ -83,10 +85,12 @@ i32 startPlayerAction(ai::Model*, const reflx::zd_MethodParams* p) {
         id = u32(v->i32Field("m_PlayerId").value_or(0));
         action = v->i32Field("m_ActionId").value_or(0);
     }
+
     if (PlayableActor* actor = playerActor(id)) {
         zd_BehaviourHandle h;
         actor->startDirect(h, std::make_unique<zd_BehaviourPlayerAction>(action));
     }
+
     return 1;
 }
 
@@ -109,6 +113,7 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::zd_MethodParams* params) {
         targeter = paramObject(*values, "m_Object_Targeter");
         onlyInFront = values->boolField("m_Target_HeadLookAtOnlyWhenTargeterIsInFront").value_or(false);
     }
+
     PlayableActor* actor = playerActor(0);
     if (!actor || !actor->puppet()) return 0;
 
@@ -117,6 +122,7 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::zd_MethodParams* params) {
         command.goToObject(mover, 0.0001f);  // 0x38D1B717
         command.speed.factor2(1.0f);
     }
+
     if (targeter) {
         command.sight.object(targeter);
         const core::Vec3 direction = targeter->zd_PosGet() - actor->eye();
@@ -128,6 +134,7 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::zd_MethodParams* params) {
             command.look.direction(vecSlerp(actor->puppet()->look(), direction, 0.1f, true));  // 0x103006B0
         }
     }
+
     actor->zd_ForcedMoveSet(command);
     return 1;
 }
@@ -147,6 +154,7 @@ i32 forcePlayerDyn(ai::Model*, const reflx::zd_MethodParams* p) {
         if (!v) return 0;
         forceTo = v->i32Field("m_ForceTo").value_or(0);
     }
+
     PlayableActor* actor = playerActor(0);
     HumanPuppet* puppet = actor ? actor->puppet() : nullptr;
 
@@ -177,6 +185,7 @@ i32 startPlayersound(ai::Model*, const reflx::zd_MethodParams* p) {
         sound = v->i32Field("m_SoundId").value_or(0);
         bank = v->i32Field("m_soundBank").value_or(0);
     }
+
     if (PlayableActor* actor = playerActor(id)) actor->playItem(sound, bank);
     return 1;
 }
@@ -202,6 +211,7 @@ i32 shakeCamOfPlayer(ai::Model*, const reflx::zd_MethodParams* p) {
         animation = v->i32Field("animation").value_or(0);
         duration = v->f32Field("duration").value_or(0.0f);
     }
+
     constexpr i32 kScriptChannel = 8;
     if (PlayableActor* actor = playerActor(id)) {
         actor->shakeAdd(animation, kScriptChannel, duration, false);
@@ -211,6 +221,7 @@ i32 shakeCamOfPlayer(ai::Model*, const reflx::zd_MethodParams* p) {
                       f64(duration));
         zd_FlowLogAdd(e);
     }
+
     return 1;
 }
 
@@ -239,6 +250,7 @@ i32 teleportObjectToPlayerBone(ai::Model*, const reflx::zd_MethodParams* p) {
         bone = u32(v->i32Field("m_Bone").value_or(0));
         offset = v->vec3Field("m_PositionOffset").value_or(core::Vec3{});
     }
+
     if (!object) return 0;
 
     // Player 0 (0x102DBCF0(0), the manager's +0x10C8), its actor's puppet (+0xBC) of kind 0

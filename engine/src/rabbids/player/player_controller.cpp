@@ -162,6 +162,7 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
     } else {
         uturnLatch_ = false;
     }
+
     lookInput(actor_.runRequested(), actor_.blendedStick(), *in_);  // 0x100EFA70
     const bool run = !actor_.staminaLow() && actor_.runRequested() && actor_.canDo(0x2D, true);
 
@@ -195,6 +196,7 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
         else
             ev = kEventIdle;
     }
+
     machine_.dispatch(ev);
 
     // The stamina's refill, whenever it may (the run blocks it)
@@ -231,6 +233,7 @@ void zd_PlayerController::runState() {
         if (!handle_.ended()) return;
         if (handle_.succeeded()) return;
     }
+
     if (actor_.canDo(0x2D, true)) {
         actor_.startResumable(handle_, 0x2D);
         runLatch_ = false;
@@ -243,6 +246,7 @@ void zd_PlayerController::crouchInState() {
         if (!handle_.ended()) return;
         if (handle_.succeeded()) return;
     }
+
     if (actor_.canDo(0x45, true)) actor_.startResumable(handle_, 0x45);
 }
 
@@ -301,6 +305,7 @@ void zd_PlayerController::lockedUpdate(f32 dt) {
         actor_.moveInput(dt, *in_);
         lookInput(actor_.runRequested(), actor_.blendedStick(), *in_);
     }
+
     actor_.rawLookSet(rawLook_);  // +0xC24 (0x100EE523)
 }
 

@@ -45,6 +45,7 @@ void DRCManager::closeButtonInput() {
     } else if (type == kInventory) {
         if (AppInventory* inv = inventory(); inv && inv->looting()) inv->lootEnd();  // 0x101FA320(0)
     }
+
     if (player_) player_->drcDisplaySet(false);  // 0x1019A8E0(0)
 }
 

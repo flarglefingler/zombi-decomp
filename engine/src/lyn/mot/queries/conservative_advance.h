@@ -43,6 +43,7 @@ bool conservativeAdvance(const A& a, f32 rA, V4 vA, const B& b, f32 rB, V4 vB, b
         out.t = 0.0f;
         return false;
     }
+
     V4 onA = g.onA, onB = g.onB;
     if (Rs.x < g.distance.x) {
         A pa = a;
@@ -66,6 +67,7 @@ bool conservativeAdvance(const A& a, f32 rA, V4 vA, const B& b, f32 rB, V4 vB, b
                 done = true;
                 break;
             }
+
             const V4 step = tNew - t;
             pa.move(vA * step);
             pb.move(step * vB);
@@ -75,6 +77,7 @@ bool conservativeAdvance(const A& a, f32 rA, V4 vA, const B& b, f32 rB, V4 vB, b
                 done = true;
                 break;
             }
+
             g = g2;
             if (!(Rs.x < g.distance.x)) {  // within the skin: these closest points
                 onA = g.onA;
@@ -83,11 +86,13 @@ bool conservativeAdvance(const A& a, f32 rA, V4 vA, const B& b, f32 rB, V4 vB, b
                 break;
             }
         }
+
         if (!done) {
             onA = g.onA;
             onB = g.onB;
         }
     }
+
     if (output) {
         out.t = t.x;
         const V4 nn = -n;
@@ -96,6 +101,7 @@ bool conservativeAdvance(const A& a, f32 rA, V4 vA, const B& b, f32 rB, V4 vB, b
         out.onA = (onA - V4::splat(rA) * m).xyz();
         out.onB = (V4::splat(rB) * m + onB).xyz();
     }
+
     return true;
 }
 

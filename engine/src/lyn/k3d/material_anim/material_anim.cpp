@@ -74,6 +74,7 @@ void MatAnimInstance::setInt(u32 level, u32 param, i32 value) {
         // (then vt+0x44; on an activity change the pass mask +0x14 again, 0x499AA0, the render
         // instance's vt+0x10 and its container's mask bit, 0x4EABD0: nothing here needs them)
     };
+
     if (level == 0xFFFFFFFFu) {
         for (MatAnimLayer& l : layers_) set(l);
     } else if (!layers_.empty()) {
@@ -181,6 +182,7 @@ i32 matAnimCustomBits(const std::vector<u32>& mat, u32 sub, i64 level, Assets& a
             l -= n;
         }
     }
+
     return 0;
 }
 

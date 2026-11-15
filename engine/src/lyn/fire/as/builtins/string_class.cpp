@@ -64,26 +64,31 @@ void installStringClass(Runtime& rt, Object* global) {
         for (char16_t& ch : s) ch = upper(ch);
         return Value(toUtf8(s));
     });
+
     rt.defineMethod(proto, "toLowerCase", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         std::u16string s = self(rt, thisVal);
         for (char16_t& ch : s) ch = lower(ch);
         return Value(toUtf8(s));
     });
+
     rt.defineMethod(proto, "charAt", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         const std::u16string s = self(rt, thisVal);
         const i32 i = rt.toInt32(arg(args, 0));
         return Value(i >= 0 && size_t(i) < s.size() ? toUtf8(s.substr(size_t(i), 1)) : std::string());
     });
+
     rt.defineMethod(proto, "charCodeAt", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         const std::u16string s = self(rt, thisVal);
         const i32 i = rt.toInt32(arg(args, 0));
         return Value(i >= 0 && size_t(i) < s.size() ? f64(s[size_t(i)]) : f64(NAN));
     });
+
     rt.defineMethod(proto, "concat", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         std::string s = rt.toString(thisVal);
         for (const Value& a : args) s += rt.toString(a);
         return Value(s);
     });
+
     rt.defineMethod(proto, "indexOf", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         if (args.empty()) return Value();
         const std::u16string s = self(rt, thisVal), p = toUtf16(rt.toString(args[0]));
@@ -92,6 +97,7 @@ void installStringClass(Runtime& rt, Object* global) {
         const size_t at = s.find(p, start);
         return Value(at == std::u16string::npos ? -1 : i32(at));
     });
+
     rt.defineMethod(proto, "lastIndexOf", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         if (args.empty()) return Value();
         const std::u16string s = self(rt, thisVal), p = toUtf16(rt.toString(args[0]));
@@ -101,9 +107,11 @@ void installStringClass(Runtime& rt, Object* global) {
             if (n < 0) return Value(-1);
             end = std::min(s.size(), size_t(n) + p.size());
         }
+
         const size_t at = s.substr(0, end).rfind(p);
         return Value(at == std::u16string::npos ? -1 : i32(at));
     });
+
     rt.defineMethod(proto, "slice", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         if (args.empty()) return Value();
         const std::u16string s = self(rt, thisVal);
@@ -113,6 +121,7 @@ void installStringClass(Runtime& rt, Object* global) {
 
         return Value(a < b ? toUtf8(s.substr(a, b - a)) : std::string());
     });
+
     rt.defineMethod(proto, "substring", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         if (args.empty()) return Value();
         const std::u16string s = self(rt, thisVal);
@@ -122,6 +131,7 @@ void installStringClass(Runtime& rt, Object* global) {
         if (b < a) std::swap(a, b);
         return Value(toUtf8(s.substr(a, b - a)));
     });
+
     rt.defineMethod(proto, "substr", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         if (args.empty()) return Value();
         const std::u16string s = self(rt, thisVal);
@@ -131,6 +141,7 @@ void installStringClass(Runtime& rt, Object* global) {
 
         return Value(a < b ? toUtf8(s.substr(a, b - a)) : std::string());
     });
+
     rt.defineMethod(proto, "split", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         const std::u16string s = self(rt, thisVal);
         size_t limit = SIZE_MAX;
@@ -151,13 +162,16 @@ void installStringClass(Runtime& rt, Object* global) {
                         parts.emplace_back(toUtf8(s.substr(start)));
                         break;
                     }
+
                     parts.emplace_back(toUtf8(s.substr(start, at - start)));
                     start = at + d.size();
                 }
             }
         }
+
         return Value(static_cast<Object*>(rt.makeArray(parts)));
     });
+
     rt.defineMethod(ctor, "fromCharCode", [](Runtime& rt, const Value&, Args args) -> Value {
         std::u16string s;
         for (const Value& a : args) {
@@ -165,6 +179,7 @@ void installStringClass(Runtime& rt, Object* global) {
             if (!ch) break;
             s.push_back(char16_t(ch));
         }
+
         return Value(toUtf8(s));
     });
 }

@@ -59,6 +59,7 @@ void zd_GameFlow::startScreenUpdate() {
         core::Vec3 at{0.5f, 0.9f, 0.0f};
         g_AIFunctionTable->STR_DisplayViewport_W(line.c_str(), &at, 0x3727C5AC, 0);
     }
+
     i32 selection = 0;
     f32 timer = 0.0f;
     const i32 code = zd_MenuInputRead(&selection, 0, &timer, false, 0xFFFF);
@@ -81,6 +82,7 @@ void zd_GameFlow::mainMenuUpdate(f32 dt) {
         u->saves().optionsApply();
         menuVolume_ = -1;
     };
+
     if (!mainMenu_.ready()) {
         if (!active) {
             if (menuVolume_ == -1 && u) {
@@ -104,6 +106,7 @@ void zd_GameFlow::mainMenuUpdate(f32 dt) {
             if (DialogManager* dialogs = DialogManager::instance()) dialogs->cineEnd();  // 0x10298CC0
         }
     }
+
     mainMenu_.overlayUpdate(dt);
 }
 

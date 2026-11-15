@@ -43,6 +43,7 @@ BoxFace boxFace(V4 p, V4 he) {
         const V4 w = (he * dir) * dir;
         f.sides[f.count++] = {dir.x, dir.y, dir.z, w.hsumYXZ()};
     }
+
     return f;
 }
 
@@ -65,6 +66,7 @@ void sphereAgainstFace(const CastMotion& motion, V4 centre, const V4* sides, u32
         const V4 s = dot4(sides[i].masked(), hit) - V4::splat(sides[i].w);
         if (0.0f < s.x) return;
     }
+
     Contact c;
     c.normal = v.xyz();
     c.separation = t.x - radius;
@@ -109,10 +111,13 @@ bool segmentAgainstFace(const CastMotion& motion, V4 p0, V4 p1, const V4* sides,
                 x.w = 0.0f < a ? cur[0].w : cur[1].w;
                 next[kept++] = x;
             }
+
             n = kept;
         }
+
         std::swap(cur, next);
     }
+
     if (n != 2) return false;
 
     // 0x8E0DA0: a contact for each end above the face plane by more than the radius
@@ -137,6 +142,7 @@ bool segmentAgainstFace(const CastMotion& motion, V4 p0, V4 p1, const V4* sides,
         added = true;
         if (out.size() == motion.maxHits) break;
     }
+
     return added;
 }
 

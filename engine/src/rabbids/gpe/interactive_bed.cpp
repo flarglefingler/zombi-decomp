@@ -104,6 +104,7 @@ void InteractiveBed::activate() {
     } else {
         sleep = std::make_unique<zd_BehaviourSleep>();
     }
+
     sleep->bedSet(object ? g_AIFunctionTable->OBJ_ObjRefGet(object) : nullptr);
     zd_BehaviourHandle handle;
     actor.startDirect(handle, std::move(sleep));

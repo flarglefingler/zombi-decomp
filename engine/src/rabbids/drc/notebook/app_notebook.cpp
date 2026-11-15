@@ -42,6 +42,7 @@ std::string firstCharacters(const std::string& text, size_t n) {
         at++;
         while (at < text.size() && (u8(text[at]) & 0xC0) == 0x80) at++;
     }
+
     return text.substr(0, at);
 }
 
@@ -88,6 +89,7 @@ APPNotebook::APPNotebook(const reflx::View& values) : DRCApplication(values) {
         std::snprintf(name, sizeof name, "dps_notebook_entry_%zu", i + 1);
         entries_[i].element = std::make_unique<zd_HudElement>(name, kPlayer);
     }
+
     scrollbar_ = std::make_unique<zd_HudElement>("dps_notebook_popup_scrollbar", kPlayer);
     popupContent_ = std::make_unique<zd_HudElement>("dps_notebook_popup_content", kPlayer);
 }
@@ -144,6 +146,7 @@ bool APPNotebook::pageAcquire(i32 pageId, u32 pageKey) {
                 std::snprintf(number, sizeof number, " %zu", i + 1);
                 text = firstCharacters(text + number, 0x1F);
             }
+
             hud->lootAdd(text, 7, -1, 1);  // 0x1012D4C0
             return true;
         }

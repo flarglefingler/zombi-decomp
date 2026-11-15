@@ -12,6 +12,7 @@ Vec3 vertexAverage(const Vec3* p, u16 count) {
         sy = p[i].y + sy;
         sz = p[i].z + sz;
     }
+
     const f32 inv = 1.0f / f32(count);
     return {inv * sx, sy * inv, sz * inv};
 }
@@ -78,6 +79,7 @@ HullMass hullMass(const Vec3* p, const HullTriangle* triangles, u32 count, Vec3 
         yz = ((Y.wa * a.z + Y.wb * b.z) + Y.wc * c.z) * n.y + yz;
         zx = ((Z.wa * a.x + Z.wb * b.x) + Z.wc * c.x) * n.z + zx;
     }
+
     HullMass m;
     const f32 volume = v * 0.16666667f;
     const f32 mx = cx * 0.041666668f, my = cy * 0.041666668f, mz = cz * 0.041666668f;

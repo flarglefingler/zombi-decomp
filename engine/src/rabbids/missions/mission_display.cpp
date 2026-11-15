@@ -63,6 +63,7 @@ void MissionManager::entryAdd(i32 kind, i32 phase, i32 missionIndex, i32 objecti
         objectiveEntries_.push_back(e);
         return;
     }
+
     if (phase == 0 && !missionEntries_.empty() && missionEntries_[0].phase == 1 &&
         missionEntries_[0].missionIndex == missionIndex)
         missionEntries_[0].skip = true;
@@ -89,6 +90,7 @@ void MissionManager::missionEntryAdd(i32 phase, i32 missionIndex) {
             missionEntries_[0].skip = true;
         showMissions_ = false;
     }
+
     missionEntries_.push_back(e);
 }
 
@@ -134,6 +136,7 @@ bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool mer
                 bannerLog(e, "displayRecapObjectiveEvent", state, ot);
                 if (state == kOn) sound(3);
             }
+
             if (line) {
                 text = m ? missionText(m->oasisRankName) : std::string();
                 have = !text.empty();
@@ -143,11 +146,13 @@ bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool mer
                     state = kOn;
             }
         }
+
         if (have && hud && (!merged || (state != kOff && state != kOffAll))) {
             hud->recapSubDisplay(text, state);
             bannerLog(e, "displayRecapSubEvent", state, text);
         }
     }
+
     e.send = false;
 
     // Its time over: going off (the deactivation's duration), unless it's going off already or
@@ -159,6 +164,7 @@ bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool mer
         e.send = true;
         e.duration = e.kind == 0 ? missionDeactivationDuration_ : objectiveDeactivationDuration_;
     }
+
     return e.duration < e.time;
 }
 
@@ -180,11 +186,13 @@ void MissionManager::treeDisplay() {
         for (const char* p = utf8; *p; ++p) wide += char16_t(static_cast<unsigned char>(*p));
         ai.STR_InsText_W(index, -1, wide.c_str());
     };
+
     f32 y = 0.1f;
     {
         const core::Vec3 at{0.03f, y, 0};
         ai.STR_DisplayViewport_W(u"/S1.5//CFFFFFFFF/MISSION MANAGER DEBUG DISPLAY", &at, 0, 0);
     }
+
     y += 0.06f;
     for (size_t i = 0; i < missions_.size(); ++i) {
         const s_mission& m = missions_[i];
@@ -194,10 +202,12 @@ void MissionManager::treeDisplay() {
             line(u"/S0.8/", 0.09f, y, u"/CFF00FF00/MISSION ", i32(i), text);
             continue;
         }
+
         if (!m.active) {
             line(u"/S0.8/", 0.09f, y, u"/CFF777777/MISSION ", i32(i), text);
             continue;
         }
+
         line(u"/S0.8/", 0.09f, y, u"/CFFFFFFFF/MISSION ", i32(i), text);
         for (size_t j = 0; j < m.objectives.size(); ++j) {
             const s_objective& o = m.objectives[j];
@@ -220,6 +230,7 @@ void MissionManager::displayUpdate(f32 dt) {
         bannerClock_ = 0;
         return;
     }
+
     bannerClock_ = bannerClock_ + dt;
     if (bannerClock_ <= 1.0f) return;
     zd_Hud* hud = zd_GameHud();  // 0x100241F0
@@ -262,6 +273,7 @@ void MissionManager::displayUpdate(f32 dt) {
                 missionEntries_[0].line = !merged;
                 if (missionEntries_[0].phase == 1) showMissions_ = true;
             }
+
             if (!objectiveEntries_.empty()) objectiveEntries_[0].line = !merged;
         }
     }

@@ -56,12 +56,14 @@ void Sweeper::removeEnded(i32 row) {
             } else {
                 e->prev->next = next;
             }
+
             if (e->next) e->next->prev = e->prev;
             e->next = nullptr;
             e->prev = nullptr;
             e->next = freeList;
             freeList = e;
         }
+
         e = next;
     }
 }
@@ -88,6 +90,7 @@ void Sweeper::sortPass(bool sameStartOnly) {
             } else {
                 e->prev->next = e->next;
             }
+
             if (e->next) e->next->prev = e->prev;
             e->prev = nullptr;
             e->next = nullptr;
@@ -107,14 +110,17 @@ void Sweeper::sortPass(bool sameStartOnly) {
                     break;
                 }
             }
+
             if (!placed) {
                 if (head) head->prev = e;
                 e->next = head;
                 e->prev = nullptr;
                 head = e;
             }
+
             e = before;
         }
+
         before = e;
     }
 }
@@ -131,6 +137,7 @@ void Sweeper::addStarting(i32 row) {
             arena.actives.emplace_back();
             e = &arena.actives.back();
         }
+
         e->start(*node, row);
         e->node = node;
         e->xInt = i32(i16(u32(e->xPrev) >> 16));
@@ -157,6 +164,7 @@ void Sweeper::addStarting(i32 row) {
                     n = n->next;
                 }
             }
+
             if (atHead) {
                 if (head) head->prev = e;
                 e->next = head;
@@ -170,6 +178,7 @@ void Sweeper::addStarting(i32 row) {
                 at->next = e;
             }
         }
+
         node = node->rec->bucketNext;
         at = e;
     }
@@ -183,6 +192,7 @@ void Sweeper::closeOpen() {
         while (last->next) last = last->next;
         last->next = open;
     }
+
     open = building;
     building = nullptr;
 }
@@ -213,13 +223,16 @@ void Sweeper::addPair(i32 y0, i32 y1, EdgeNode* left, EdgeNode* right) {
                 latest->yEnd = y1;
                 coverage().bandsExtended++;
             }
+
             *link = r->next;
             r->next = building;
             building = r;
             return;
         }
+
         link = &r->next;
     }
+
     coverage().regionsNew++;
     out.regions.emplace_back();
     Region* r = &out.regions.back();
@@ -240,6 +253,7 @@ void Sweeper::flush(i32 y0, i32 y1) {
         closeOpen();
         return;
     }
+
     struct Pair {
         EdgeNode* left;
         EdgeNode* right;
@@ -269,6 +283,7 @@ void Sweeper::flush(i32 y0, i32 y1) {
             }
         }
     }
+
     for (size_t i = pairs.size(); i-- > 0;) addPair(y0, y1, pairs[i].left, pairs[i].right);
     closeOpen();
 }
@@ -286,9 +301,11 @@ bool sweep(Arena& arena, EdgeNode* edges, i32 tolerance, RegionList& out) {
             n->rec = &arena.recs.back();
             n->rec->init(n, tolerance);
         }
+
         if (n->y0 < ymin) ymin = n->y0;
         if (ymax < n->y1) ymax = n->y1;
     }
+
     sw.base = ymin;
     sw.rows.assign(size_t(ymax - ymin) + 1, nullptr);
     for (EdgeNode* n = edges; n; n = n->order) {
@@ -313,6 +330,7 @@ bool sweep(Arena& arena, EdgeNode* edges, i32 tolerance, RegionList& out) {
                 if (doFlush) coverage().orderFlushes++;
             }
         }
+
         if (doFlush && row > ymin) {
             sw.sortPass(true);
             sw.flush(lastFlush << 16, row << 16);
@@ -320,6 +338,7 @@ bool sweep(Arena& arena, EdgeNode* edges, i32 tolerance, RegionList& out) {
         } else if (doFlush) {
             lastFlush = row;
         }
+
         sw.removeEnded(row);
         sw.sortPass(false);
         sw.addStarting(row);
@@ -334,6 +353,7 @@ bool sweep(Arena& arena, EdgeNode* edges, i32 tolerance, RegionList& out) {
             }
         }
     }
+
     if (row > ymin) sw.flush(lastFlush << 16, row << 16);
 
     // the regions that ended, then the ones still open
@@ -346,8 +366,10 @@ bool sweep(Arena& arena, EdgeNode* edges, i32 tolerance, RegionList& out) {
             reversed = b;
             b = next;
         }
+
         r->bands = reversed;
     }
+
     out.head = sw.done;
     return out.head != nullptr;
 }

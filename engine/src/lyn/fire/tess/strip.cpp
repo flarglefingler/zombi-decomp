@@ -53,6 +53,7 @@ struct Zipper {
             s0 = 1 - s0;
             s1 = 1 - s1;
         }
+
         return true;
     }
 
@@ -106,6 +107,7 @@ struct Zipper {
             out->push_back(f32(p.x) * k);
             out->push_back(f32(p.y) * k);
         }
+
         return 3;
     }
 
@@ -148,6 +150,7 @@ struct Zipper {
                     both = crossed(a, b, n);
                 }
             }
+
             if (both) {
                 if (!flag[s0] && !flag[s1]) return n;
                 advance(s0);
@@ -166,6 +169,7 @@ struct Zipper {
             s1 = 1 - s1;
             return true;
         }
+
         coverage().singleSteps++;
         if (pt[a].y >= nxt[b].y) {
             n += tri(pt[b], nxt[b], pt[a]);
@@ -174,6 +178,7 @@ struct Zipper {
             n += tri(nxt[a], pt[a], pt[b]);
             advance(a);
         }
+
         return false;
     }
 };
@@ -199,6 +204,7 @@ bool buildRowMask(const std::vector<const RegionList*>& shared, RowMask& mask) {
             }
         }
     }
+
     if (lo > hi) return false;
     mask.firstRow = lo >> 16;
     const i32 span = ((hi >> 16) - mask.firstRow) + 0x1F;
@@ -207,12 +213,14 @@ bool buildRowMask(const std::vector<const RegionList*>& shared, RowMask& mask) {
         const i32 index = i32(i16(u32(y) >> 16)) - mask.firstRow;
         mask.bits[size_t(index >> 5)] |= 1u << (index & 31);
     };
+
     for (const RegionList* list : shared) {
         for (const Region* r = list->head; r; r = r->next) {
             set(r->yStart);
             for (const Band* b = r->bands; b; b = b->next) set(b->yEnd);
         }
     }
+
     return true;
 }
 
@@ -275,9 +283,11 @@ void hairlines(const RegionList& regions, std::vector<f32>& out) {
             start = last->yEnd;
             last = last->next;
         }
+
         corners[last->yEnd].insert(xAtEnd(last->left, start, last->yEnd));
         corners[last->yEnd].insert(xAtEnd(last->right, start, last->yEnd));
     }
+
     for (Region* r = regions.head; r; r = r->next) {
         const Band* first = r->bands;
         if (!first) continue;
@@ -292,6 +302,7 @@ void hairlines(const RegionList& regions, std::vector<f32>& out) {
             start = last->yEnd;
             last = last->next;
         }
+
         lo = xAtEnd(last->left, start, last->yEnd);
         hi = xAtEnd(last->right, start, last->yEnd);
         if (lo > hi) std::swap(lo, hi);
@@ -321,6 +332,7 @@ void triangulate(const RegionList& regions, const RowMask* mask, std::vector<f32
                         y += kRow;
                     }
                 }
+
                 y = end;
                 if (mask && y < bandEnd) coverage().maskCuts++;
                 zip.start(band->left, band->right, pieceStart, y);

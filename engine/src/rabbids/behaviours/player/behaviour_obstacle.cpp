@@ -28,6 +28,7 @@ void zd_BehaviourObstacle::enter(bool) {
         lookStart_ = p->look();
         p->softColGet()->excludedSet(6, 0);  // vt+0xE0 -> 0x100130C0
     }
+
     moveBlend_ = 0.0f;
     state_ = 0;
 }
@@ -58,6 +59,7 @@ i32 zd_BehaviourObstacle::walkIn(f32 dt) {
         const f32 n = 1.0f / std::sqrt(y.y * y.y + y.x * y.x + y.z * y.z);
         y = {y.x * n, y.y * n, y.z * n};
     }
+
     const core::Vec3 d{y.x * -1.0f, y.y * -1.0f, y.z * -1.0f};
     core::Vec3 x{1, 0, 0};  // DAT_1035C0D0
     if (1e-07f < std::fabs(std::fabs(d.z) - 1.0f)) {
@@ -65,6 +67,7 @@ i32 zd_BehaviourObstacle::walkIn(f32 dt) {
         const f32 n = 1.0f / std::sqrt(d.y * d.y + mx * mx);
         x = {d.y * n, mx * n, n * 0.0f};
     }
+
     const core::Vec3 z{x.y * d.z - x.z * d.y, x.z * d.x - x.x * d.z, x.x * d.y - x.y * d.x};
     const core::Vec3 s{t.x - d.x * 0.5f, t.y - d.y * 0.5f, t.z - d.z * 0.5f};
 
@@ -86,6 +89,7 @@ i32 zd_BehaviourObstacle::walkIn(f32 dt) {
         const core::Vec3 dn{d.x * n, d.y * n, n * d.z};
         if (1e-07f < std::fabs(std::asin(lookT.z) - std::asin(dn.z))) lookT = vecSlerp(lookStart_, dn, ratio, true);
     }
+
     const core::Vec3 sightT = vecSlerp(sightStart_, d, ratio, true);
 
     // The command: to the stand point within 1e-4, arriving at the obstacle's speed ratio (1),
@@ -119,6 +123,7 @@ i32 zd_BehaviourObstacle::walkIn(f32 dt) {
         a.rumbleClimbObstacle();  // 0x10105E50
         state_ = 1;
     }
+
     a.commandSubmit(c);  // (the transition's frame too)
     if (u32(obstacle_->genericAction()) == kClimbOverInZde && p) p->steeringNoGravityFrame();  // st +0x23D
     return kRunning;
@@ -145,6 +150,7 @@ i32 zd_BehaviourObstacle::vault(f32 dt) {
         } else {
             moveBlend_ = moveBlend_ - dt * 10.0f;
         }
+
         moveBlend_ = moveBlend_ < 0.0f ? 0.0f : (1.0f - moveBlend_ < 0.0f ? 1.0f : moveBlend_);
     } else {
         moveBlend_ = 0.0f;
@@ -170,6 +176,7 @@ i32 zd_BehaviourObstacle::vault(f32 dt) {
             p->zdmOn(1);
         }
     }
+
     const f32 yaw = a.yawInput() * yawScale;  // +0x880
     const f32 cy = std::cos(yaw), sy = std::sin(yaw);
     const core::Vec3 x{r[4] * sy + r[0] * cy, r[5] * sy + r[1] * cy, r[6] * sy + r[2] * cy};
@@ -200,6 +207,7 @@ void zd_BehaviourObstacle::exit(bool aborted) {
         for (i32 i = 0; i < obstacle_->unColCount(); i++) p->unColRemove(obstacle_->unColObject(i));
         p->zdmOn(1);
     }
+
     a.raiseWeapon(true);
     a.landingReactionsSet(false);
     if (p) p->softColGet()->excludedSet(0, 6);  // vt+0xE0 -> 0x100130C0

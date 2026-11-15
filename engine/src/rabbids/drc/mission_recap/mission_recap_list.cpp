@@ -63,6 +63,7 @@ void MissionRecap::listUpdate(f32 dt) {
         remake_ = false;
         clear();  // 0x1020E200
     }
+
     MissionManager* mm = MissionManager::instance();  // DAT_1039602C
     const u32 count = mm ? mm->activeCount() : 0;     // 0x102E6A50 (+0xC0)
     PlayerManager* c = controller_;
@@ -72,6 +73,7 @@ void MissionRecap::listUpdate(f32 dt) {
         description_->placeKnow();  // 0x101253C0
         contentHeight_ = (description_->height() + description_->y()) - description_->y();
     };
+
     if (shown_ < count) {
         // The new active missions' items, each with its touch zone
         for (u32 i = shown_; i < count; i++) {
@@ -92,6 +94,7 @@ void MissionRecap::listUpdate(f32 dt) {
             const f32 y = f32(f64(i) * 0.112500004 + 0.36805555);
             zones_.push_back(c ? c->zoneAdd(0.0f, y, 0.45f, y + 0.08472222f) : 0x80);  // 0x10196AF0
         }
+
         heightRead();
     } else if (count < shown_) {
         // Fewer: the first item removed (only it, whichever mission went)
@@ -100,6 +103,7 @@ void MissionRecap::listUpdate(f32 dt) {
         rebuilt_ = true;
         heightRead();
     }
+
     shown_ = count;
     u32 lines = 0;
     if (items_.empty()) {
@@ -107,6 +111,7 @@ void MissionRecap::listUpdate(f32 dt) {
             rebuilt_ = false;
             return;
         }
+
         event("updateMissionDescriptionEvent", {"", "", "", "0"});  // 0x1012BDB0
     } else {
         for (u32 i = 0; i < items_.size(); i++) {
@@ -127,6 +132,7 @@ void MissionRecap::listUpdate(f32 dt) {
                     lines++;
                     heightRead();
                 };
+
                 if (m && !m->hasGenericObjective) {
                     for (i32 j = i32(m->objectives.size()) - 1; j >= 0; j--) {
                         const s_objective& o = m->objectives[size_t(j)];  // 0x102E6E00
@@ -153,13 +159,16 @@ void MissionRecap::listUpdate(f32 dt) {
                 const std::string description = m ? MissionManager::text(m->oasisRankDescription) : std::string{};
                 event("updateMissionDescriptionEvent", {name, text, description, "1"});  // 0x1012BDB0
             }
+
             item.update(dt);  // vt+0x10
         }
     }
+
     if (rebuilt_) {
         for (u32 j = lines; j < lines_; j++) event("RemoveRecapObjectiveEvent", {number(i32(j))});  // 0x1012AF70
         lines_ = lines;
     }
+
     rebuilt_ = false;
 }
 

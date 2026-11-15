@@ -111,6 +111,7 @@ void clipHits(const NavMeshManager& meshes, const Context& ctx, const std::vecto
                 if (!borderEdge(*mesh, tri, v, a, b, dir, len, &pts[0], &pts[1])) continue;
             }
         }
+
         rec.p0 = pts[0];
         rec.p1 = pts[1];
         emit(ctx, rec, e0, e1, radiusSq, out);
@@ -125,6 +126,7 @@ void dropCovered(std::vector<Segment>* list) {
             kept.push_back(r);
             continue;
         }
+
         f32 limit = r.dist - kEps;
         if (!(limit > 0.0f)) limit = 0.0f;
         bool covered = false;
@@ -143,8 +145,10 @@ void dropCovered(std::vector<Segment>* list) {
                 break;
             }
         }
+
         if (!covered) kept.push_back(r);
     }
+
     if (kept.size() < list->size()) *list = std::move(kept);
 }
 
@@ -187,6 +191,7 @@ NavLink::Side makeSide(const NavMeshManager& meshes, const Segment& s) {
         side.p0 = mesh->toLocal(s.p0);
         side.p1 = mesh->toLocal(s.p1);
     }
+
     return side;
 }
 
@@ -257,6 +262,7 @@ bool EdgeLinkBuilder::build(const NavLinkDesc& descIn, std::vector<std::unique_p
             }
         }
     }
+
     std::vector<Segment> source, destination;
     if (!findSegments(meshes_, ctx, desc.layer, desc.ends[0], desc.ends[1], &source)) {
         LOG_WARN("Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) source triangles not found",
@@ -264,6 +270,7 @@ bool EdgeLinkBuilder::build(const NavLinkDesc& descIn, std::vector<std::unique_p
                  double(desc.ends[0].pos.z));
         return false;
     }
+
     if (!findSegments(meshes_, ctx, desc.layer, desc.ends[2], desc.ends[3], &destination)) {
         LOG_WARN("Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) destination triangles not found",
                  (unsigned long long)desc.clientId, double(desc.ends[2].pos.x), double(desc.ends[2].pos.y),
@@ -278,6 +285,7 @@ bool EdgeLinkBuilder::build(const NavLinkDesc& descIn, std::vector<std::unique_p
                  (unsigned long long)desc.clientId, desc.edgeMode);
         return false;
     }
+
     std::vector<Record> records;
     for (const Segment& a : source)
         for (const Segment& b : destination) addPair(meshes_, desc, a, b, &records);
@@ -299,6 +307,7 @@ bool EdgeLinkBuilder::build(const NavLinkDesc& descIn, std::vector<std::unique_p
         link->id = (u64(meshes) << 32) | r.hash;
         out->push_back(std::move(link));
     }
+
     return true;
 }
 

@@ -33,6 +33,7 @@ std::u16string toUtf16(const std::string& s) {
             cp = (c & 0x07) << 18 | (u8(s[i + 1]) & 0x3F) << 12 | (u8(s[i + 2]) & 0x3F) << 6 | (u8(s[i + 3]) & 0x3F);
             n = 4;
         }
+
         i += n;
         if (cp >= 0x10000) {
             cp -= 0x10000;
@@ -42,6 +43,7 @@ std::u16string toUtf16(const std::string& s) {
             out.push_back(char16_t(cp));
         }
     }
+
     return out;
 }
 
@@ -74,8 +76,10 @@ std::string toUtf8(const std::u16string& s) {
             cp = 0x10000 + ((cp - 0xD800) << 10) + (s[i + 1] - 0xDC00);
             i++;
         }
+
         appendUtf8(out, cp);
     }
+
     return out;
 }
 

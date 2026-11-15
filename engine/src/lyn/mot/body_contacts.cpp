@@ -41,11 +41,13 @@ u32 bodyContacts(const Body& body, std::vector<BodyContact>& out) {
                     std::swap(c.point, c.otherPoint);
                     c.normal = {-c.normal.x, -c.normal.y, -c.normal.z};
                 }
+
                 out.push_back(c);
                 n++;
             }
         }
     }
+
     return n;
 }
 

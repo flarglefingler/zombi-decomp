@@ -56,6 +56,7 @@ Program Program::load(const big::Library& library, u32 key) {
         std::memcpy(out.globals.initial.data() + target->position,
                     out.instance.variables.initial.data() + source.position, bytes);
     }
+
     for (u32 ruleKey : out.model.ruleLists) out.rules.emplace_back(ruleKey, readRuleList(resource(library, ruleKey)));
     for (u32 libraryKey : out.model.libraries)
         out.libraries.emplace_back(libraryKey, readProcedureList(resource(library, libraryKey)));
@@ -86,6 +87,7 @@ Program Program::load(const big::Library& library, u32 key) {
         out.linkCalls(function.nodes);
         out.linkRules(function.nodes);
     }
+
     return out;
 }
 
@@ -117,8 +119,10 @@ void Program::linkRules(std::span<const u32> code) {
                 if (!c) break;
                 name.push_back(c);
             }
+
             if (name.size() < (word - ip) * 4) break;
         }
+
         if (name.empty() || !rule(name)) throw core::LoadError("SCR rule has no target: " + name);
         ++linkedRules;
         ip += 17;
@@ -142,6 +146,7 @@ void Program::linkCalls(std::span<const u32> code) {
                 name.push_back(c);
             }
         }
+
         if (!procedure(name)) throw core::LoadError("SCR call has no procedure: " + name);
         ++linkedCalls;
         ip += count + 2;

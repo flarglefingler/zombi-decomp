@@ -46,6 +46,7 @@ AI_InteractiveObjectCallback::AI_InteractiveObjectCallback(const reflx::View& va
         items_.push_back({e.i32Field("m_type").value_or(-1), e.i32Field("m_nbItem").value_or(0),
                           e.i32Field("m_randomPercent").value_or(0)});
     }
+
     for (size_t i = 0, n = values.arraySize("m_animatedParts"); i < n; i++) {
         const reflx::View e = values.element("m_animatedParts", i);
         Part p;
@@ -59,12 +60,14 @@ AI_InteractiveObjectCallback::AI_InteractiveObjectCallback(const reflx::View& va
         p.initPosition = e.vec3Field("m_initPosition").value_or(core::Vec3{});
         parts_.push_back(p);
     }
+
     for (size_t i = 0, n = values.arraySize("m_DialogByMission"); i < n; i++) {
         const reflx::View e = values.element("m_DialogByMission", i);
         dialogs_.push_back({e.structField("m_FromMission").i32Field("m_value").value_or(0),
                             e.structField("m_FromObjective").i32Field("m_value").value_or(0),
                             e.i32Field("m_TxdRank").value_or(-1)});
     }
+
     all().push_back(this);
 }
 
@@ -110,6 +113,7 @@ void AI_InteractiveObjectCallback::zd_Reset() {
         items_.clear();  // the resources manager's to fill ([I] not mirrored, T93)
         return;
     }
+
     if (!randomGenerated_) return;
 
     // The draw: one step of the generator per item, the item kept when (s >> 8 ^ s) % 100 is below
@@ -131,6 +135,7 @@ void AI_InteractiveObjectCallback::zd_Init() {
                                lootType_ == 0xD || lootType_ == 7 || lootType_ == 3))
             partsOpen();  // 0x10177E90
     }
+
     emptyShown_ = false;  // +0x5AD
 }
 
@@ -152,6 +157,7 @@ void AI_InteractiveObjectCallback::zd_Update(f32 dt) {
         const DRCManager* drc = DRCManager::instance();
         allowed = drc && drc->hasBackpack();
     }
+
     enter_->enable(partsState_ == 0 && !open_ && allowed);  // +0x109
     if (loot_trace::on() && (lootType_ == 2 || lootType_ == 9) &&
         (wasEnterOn != enter_->enabled() || wasExitOn != exit_->enabled()))
@@ -187,6 +193,7 @@ void AI_InteractiveObjectCallback::savedRead() {
         for (const SaveManager::LootItem& i : *record) items.push_back({i.type, i.count});
         load(items, 4, false, false);  // 0x10178170(record, 4, 0, 0)
     }
+
     if (const auto index = saves.dialogRead(key)) dialogIndex_ = i32(*index);  // 0x10178150
 }
 
@@ -243,6 +250,7 @@ bool AI_InteractiveObjectCallback::add(i32 type, i32 count) {
     } else if (count < 1) {
         return true;
     }
+
     items_.push_back({type, rest, 100});
     return true;
 }
@@ -290,11 +298,14 @@ i32 AI_InteractiveObjectCallback::putIn(i32 type, i32 count, i32 countMax, bool*
                     rest -= n;
                 }
             }
+
             *placed = rest == 0;
             count = rest;
         }
+
         if (*placed) return count;
     }
+
     if (0x1D < typedCount()) return count;  // vt+0x6C
     items_.push_back({type, count, 100});
     *placed = true;
@@ -318,6 +329,7 @@ void AI_InteractiveObjectCallback::load(const std::vector<Saved>& saved, i32 pla
             type = Inventory::ammunitionTypeOf(type);
             if (type == -1 || s.count == 0) continue;
         }
+
         if (type == -1) continue;
         if (seer && !seer->itemIsSeen(type)) continue;
         items_.push_back({type, s.count, 100});

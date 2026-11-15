@@ -44,6 +44,7 @@ void Reverb::process(f32* output, const f32* sends, u32 frames) {
         taps[c] = std::clamp<size_t>(size_t(delays[c] * size * sampleRate_), 1, combs_[c].delay.size() - 1);
         feedback[c] = std::pow(0.001f, f32(taps[c]) / (sampleRate_ * decay)) * (0.75f + 0.25f * density);
     }
+
     for (u32 f = 0; f < frames; f++) {
         const f32 input = 0.5f * (sends[size_t(f) * 2] + sends[size_t(f) * 2 + 1]);
         predelay_[preCursor_] = input;
@@ -59,6 +60,7 @@ void Reverb::process(f32* output, const f32* sends, u32 frames) {
             comb.cursor = advance(comb.cursor, comb.delay.size());
             sides[c & 1] += tap;
         }
+
         output[size_t(f) * 2] += early * reflected * 0.7f + late * sides[0] * 0.25f;
         output[size_t(f) * 2 + 1] += early * reflected * 0.7f + late * sides[1] * 0.25f;
     }

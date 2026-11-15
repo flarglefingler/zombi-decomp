@@ -797,7 +797,7 @@ class Paragraph(unittest.TestCase):
         self.assertEqual(lr.map_line(hunks, 20), 21)   # the first line of a rewritten block
         self.assertEqual(lr.map_line(hunks, 22), 24)   # after it: shifted by +2 so far
         self.assertEqual(lr.map_line(hunks, 31), 32)   # after a deletion
-        self.assertEqual(lr.RX_REF.findall("see lyn/k3d/light.cpp:120-130 and a.h:9")[0][:3], ("lyn/k3d/light.cpp", "120", "130"))
+        self.assertEqual(lr.RX_REF.findall("see lyn/k3d/light.cpp:124-135 and a.h:9")[0][:3], ("lyn/k3d/light.cpp", "120", "130"))
 
     def test_density_counts(self):
         r = Repo({"engine/src/lyn/m/a.cpp": "void f() {\n    a(); b();\n    if (x) return;\n\n    c();\n}\n"})

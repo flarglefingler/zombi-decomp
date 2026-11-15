@@ -32,6 +32,7 @@ mot::Frame readFrame(const std::vector<std::string>& t, size_t at) {
     auto row = [&](size_t i) {
         return mot::V4{asFloat(t[at + i]), asFloat(t[at + i + 1]), asFloat(t[at + i + 2]), asFloat(t[at + i + 3])};
     };
+
     mot::Frame f;
     f.r0 = row(0), f.r1 = row(4), f.r2 = row(8), f.t = row(12);
     return f;
@@ -59,6 +60,7 @@ std::vector<std::vector<std::string>> groups(const std::string& line) {
         else
             out.back().push_back(w);
     }
+
     return out;
 }
 
@@ -85,8 +87,10 @@ bool readMesh(const std::vector<std::vector<std::string>>& g, Mesh& m, u32& id, 
             readGroups(g[1], i + 1, *m.materials.back());
             m.shape->triangleMaterials.push_back(m.materials.back().get());
         }
+
         for (const auto& w : g[4]) m.shape->triangleMaterial.push_back(u8(std::stoul(w)));
     }
+
     return true;
 }
 
@@ -98,6 +102,7 @@ int motionMeshCheck(const char* path) {
         std::fprintf(stderr, "motion mesh: cannot read %s\n", path);
         return 2;
     }
+
     std::map<u32, Mesh> meshes;
     std::string line;
     int lineNo = 0, failures = 0;
@@ -115,6 +120,7 @@ int motionMeshCheck(const char* path) {
                 std::fprintf(stderr, "motion mesh: bad mesh line %d\n", lineNo);
                 return 2;
             }
+
             if (m.data->triangles().size() != kept && ++keptDiffer <= 10)
                 std::fprintf(stderr, "mesh %u: the exe kept %u triangles, the engine %zu\n", id, kept,
                              m.data->triangles().size());
@@ -133,6 +139,7 @@ int motionMeshCheck(const char* path) {
                 std::fprintf(stderr, "motion mesh: bad %s line %d\n", sphereLine ? "sphere" : "box", lineNo);
                 return 2;
             }
+
             mot::Material material;
             readGroups(g[2], shapeWords + 2, material);
             std::unique_ptr<mot::Shape> shape;
@@ -159,6 +166,7 @@ int motionMeshCheck(const char* path) {
                 ++boxes;
                 boxHits += expectedQuery;
             }
+
             if ((query != expectedQuery || zone != expectedZone) && ++failures <= 10)
                 std::fprintf(stderr, "mesh %s, line %d: exe vt+8 %d vt+4 %d, engine %d %d\n",
                              sphereLine ? "sphere" : "box", lineNo, int(expectedQuery), int(expectedZone), int(query),
@@ -170,6 +178,7 @@ int motionMeshCheck(const char* path) {
                 std::fprintf(stderr, "motion mesh: bad tree line %d\n", lineNo);
                 return 2;
             }
+
             const mot::MeshTree* tree = it->second.data->tree();
             ++trees;
             bool ok = tree && tree->nodes().size() == std::stoul(g[0][8]) && g[1].size() == tree->nodes().size();
@@ -194,6 +203,7 @@ int motionMeshCheck(const char* path) {
                     }
                 }
             }
+
             if (!ok) {
                 ++treesDiffer;
                 if (++failures <= 10)
@@ -206,6 +216,7 @@ int motionMeshCheck(const char* path) {
                 std::fprintf(stderr, "motion mesh: bad query line %d\n", lineNo);
                 return 2;
             }
+
             const mot::MeshTree* tree = it->second.data->tree();
             const mot::Aabb box{{asFloat(g[0][2]), asFloat(g[0][3]), asFloat(g[0][4])},
                                 {asFloat(g[0][5]), asFloat(g[0][6]), asFloat(g[0][7])}};
@@ -229,10 +240,12 @@ int motionMeshCheck(const char* path) {
                 std::fprintf(stderr, "motion mesh: bad segment line %d\n", lineNo);
                 return 2;
             }
+
             const mot::MeshTree* tree = it->second.data->tree();
             auto v3 = [&](size_t i) {
                 return core::Vec3{asFloat(g[0][i]), asFloat(g[0][i + 1]), asFloat(g[0][i + 2])};
             };
+
             const u32 limit = u32(std::stoul(g[0][15]));
             std::vector<u16> got(limit + 1);
             got.resize(tree ? tree->querySegment(v3(2), v3(5), asFloat(g[0][8]), v3(9), v3(12), limit, got.data()) : 0);
@@ -250,6 +263,7 @@ int motionMeshCheck(const char* path) {
             return 2;
         }
     }
+
     failures += keptDiffer;
     std::printf("mesh: %d meshes (%d differ in the triangles kept), %d trees (%d differ), %d box queries (%d differ), "
                 "%d segment queries (%d differ), %d sphere and %d box cases (%d and %d overlapping), %d differ%s\n",

@@ -86,6 +86,7 @@ void SFXManager::fade(const FadeParams& p) {
         fadeStart_ = 0;
         return;
     }
+
     fade_ = p;
     fadeStart_ = ai.TIME_Get();
 
@@ -104,6 +105,7 @@ void SFXManager::fade(const FadeParams& p) {
                 ai.MDF_Setf(m, 0x67, 0, p.duration);
                 if (p.duration == 0.0f) ai.MDF_Setf(m, 0x68, 0, 0.5f);
             }
+
             ai.MDF_ControlApplySet(m, p.way == 2 ? 1 : 0);
         }
 
@@ -112,15 +114,18 @@ void SFXManager::fade(const FadeParams& p) {
         sounds_.play(fadeList_, p.smx, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);  // 0x10039F00
         return;
     }
+
     if (p.way == 2 && p.duration > 0.0f) {
         if (zd_MDF* kit = ai.OBJ_MDFGet(object, 0x16, 0)) fadeOutInstance_ = ai.SND_InstanceRqPlay(kit, 0);
         return;
     }
+
     if (p.way != 1) return;
     if (ai.SND_InstanceIsPlaying(fadeOutInstance_) != 0) {
         ai.SND_InstanceStop(fadeOutInstance_);
         return;
     }
+
     sounds_.play(fadeList_, 1, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
 }
 
@@ -185,6 +190,7 @@ void SFXManager::impact(zd_OBJ* object, core::Vec3 position, core::Vec3 normal, 
         default:
             break;
     }
+
     const u32 key = lookup(*table, material);
     zd_OBJ* t = key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr;
     zd_OBJ* soundObject = nullptr;
@@ -201,6 +207,7 @@ void SFXManager::impact(zd_OBJ* object, core::Vec3 position, core::Vec3 normal, 
             zd_GoreLogAdd(e);
             return;
         }
+
         soundObject = this->object;  // +0x1C: the manager's own object
     } else if (weaponType == 4 || weaponType == 9 || (0x24 < material && material < 0x29)) {
         t->zd_PosSet(&position);  // vt+0x1C
@@ -208,6 +215,7 @@ void SFXManager::impact(zd_OBJ* object, core::Vec3 position, core::Vec3 normal, 
     } else {
         soundObject = spawn(t, position, normal);
     }
+
     e.object = soundObject;
     e.templateKey = key;
     e.count = count_;
@@ -248,6 +256,7 @@ void SFXManager::cap(zd_OBJRef* ref) {
                 }
             }
         }
+
         list_.erase(list_.begin());
     }
 }

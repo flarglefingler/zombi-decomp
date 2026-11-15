@@ -66,6 +66,7 @@ zd_OBJ* PlayableActor::puppetFixedPart(i32 kind) {
         copy = ai.OBJ_Duplicate(fixedPart);
         reference = copy ? ai.OBJ_ObjRefGet(copy) : nullptr;
     }
+
     return copy;
 }
 
@@ -101,6 +102,7 @@ HumanPuppet* PlayableActor::puppetOfContext(i32 kind, bool* made) {
         o = made_;
         if (made) *made = true;
     }
+
     return instanceOf<HumanPuppet>(o);  // 0x10140E70
 }
 
@@ -114,6 +116,7 @@ void PlayableActor::setupPuppets() {
         survivorAppearanceBound_ = true;
         if (PlayerManager* pm = PlayerManager::instance()) survivorLook_ = pm->survivorSpawnData();
     }
+
     CAM_BaseCamera* cam = gamePlayerCamera(4);  // 0x100DF330(4)
     u32 kinds = 2, mask = 0xF;
     if (cam)
@@ -144,6 +147,7 @@ void PlayableActor::setupPuppets() {
                     blood = true;
                     shapes->channelFloatGet(a <= 0.0f ? 0xF : 0xE, 0x1C);
                 }
+
                 bloodChannel = 0.0f < a ? 0xE : 0;
                 if (0.0f < b) bloodChannel = 0xF;
             }
@@ -154,6 +158,7 @@ void PlayableActor::setupPuppets() {
                 softColSet(oldMain, false);
                 softHanded = true;
             }
+
             changed = true;
             p->object->zd_ControlRenderSet(true);  // vt+0x74(1)
         }
@@ -174,6 +179,7 @@ void PlayableActor::setupPuppets() {
                 softOn = softColOn(oldMain);
                 softColSet(oldMain, false);
             }
+
             setUp = true;
         }
     } else if (!other || u32(other->kind()) != needOther) {
@@ -186,9 +192,11 @@ void PlayableActor::setupPuppets() {
                 softOn = softColOn(oldMain);
                 softColSet(oldMain, false);
             }
+
             setUp = true;
         }
     }
+
     if (!setUp || !cam) return;
 
     // The set-up after a change
@@ -213,6 +221,7 @@ void PlayableActor::setupPuppets() {
             // DNA had none) back into the actor's DNA, which the next puppet's set-up reads
             survivorLook_ = shapes->spawnDataGet();
         }
+
         backpackShow();  // 0x100E35F0
         if (blood) {
             shapes->channelSet(bloodChannel, true, 0x7F);
@@ -227,6 +236,7 @@ void PlayableActor::setupPuppets() {
         if (const WeatherManager* weather = WeatherManager::instance(); weather && weather->state())
             shapes->channelSet(weather->state(), true, 0x7F);
     }
+
     puppetChanged(oldMain);  // vt+0xC8
 
     // The views: the camera's (its first-person views), or, for a third-person camera or puppet,
@@ -239,6 +249,7 @@ void PlayableActor::setupPuppets() {
         w->viewportSet(mask, 0xF);            // vt+0xA0
         main->weaponSet(weaponInUse_);        // vt+0x188(+0xDE0)
     }
+
     if (main != oldMain && oldMain) main->stateFrom(*oldMain);  // vt+0xA0
     if (main->kind() == 1 && weaponInUse_) main->depthRangeSet(true, false);  // vt+0x14C(1, 0)
 
@@ -270,6 +281,7 @@ void PlayableActor::backpackShow() {
         shapes->zd_PartsShow(8, size >= 0);
         if (size >= 0) shapes->zd_PartMaterialLevelSet(8, 0, size);
     }
+
     if (size < 0) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* bag = p->backpackObject();

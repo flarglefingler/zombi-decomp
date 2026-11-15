@@ -101,11 +101,13 @@ bool mprOverlap(const CollisionPair& pair) {
             n = cross4(v1 - v0, v3 - v0);
             continue;
         }
+
         if (dot3(cross4(v3, v2), v0) < 0.0f) {
             v1 = v3;
             n = cross4(v3 - v0, v2 - v0);
             continue;
         }
+
         break;
     }
 

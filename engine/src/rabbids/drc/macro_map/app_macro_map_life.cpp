@@ -39,6 +39,7 @@ void APPMacroMap::zd_Reset() {
         l.shelter = false;
         l.pin = false;
     }
+
     for (Link& k : links_) k.open = false;
     for (Region& r : regions_) r.on = false;
     currentPlace_ = kLevels;
@@ -74,9 +75,11 @@ void APPMacroMap::activeSet(bool on) {
                 zone_ = 0x80;
             }
         }
+
         travel_ = quickView_ = false;
         return;
     }
+
     selection_ = currentPlace_;  // +0x8BC
     moving_ = false;
     stickDir_ = -1;
@@ -96,6 +99,7 @@ void APPMacroMap::activeSet(bool on) {
                 e->flagsSet((e->flags() & ~4u) | 8u);
             }
         };
+
         frame1(text_.get(), 1);
         frame1(yes_.get(), 1);
         frame1(no_.get(), 1);
@@ -124,6 +128,7 @@ void APPMacroMap::activeSet(bool on) {
         scrollX_ = macro_map::kScrolls[size_t(at)][0];
         scrollY_ = macro_map::kScrolls[size_t(at)][1];
     }
+
     velocity_ = {};
     sampleCount_ = 0;
     if (at < kLevels) {
@@ -145,6 +150,7 @@ void APPMacroMap::zd_Update(f32 dt) {
         readyKept_ = ready();  // (vt+0x80)
         if (!readyKept_) return;
     }
+
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     DRCManager* drc = manager_;
     const bool asked = drc && drc->askedIs(type_);  // 0x102ABF60
@@ -172,6 +178,7 @@ void APPMacroMap::zd_Update(f32 dt) {
                 }
             }
         }
+
         if (inertia_) {
             // The inertia: the scroll moved by the velocity, which blends to 0 at 4 a second, stopped below 9
             scrollX_ = ai.TIME_GetDT() * velocity_.x + scrollX_;
@@ -185,6 +192,7 @@ void APPMacroMap::zd_Update(f32 dt) {
             }
         }
     }
+
     if (shown_) {
         screenUpdate(dt);  // 0x10215B00
         if (quickView_ && quickViewModeDuration_ < ai.TIME_Get() - quickViewTime_) {
@@ -202,6 +210,7 @@ void APPMacroMap::iconsUpdate() {
         iconsShow(false);  // 0x101CF510(0)
         return;
     }
+
     const GameManager* gm = GameManager::instance();
     const bool other = gm && 0 <= selection_ && selection_ < kLevels &&
                        gm->shortcutDiscovered(levelToMapId_[size_t(selection_)]) && currentPlace_ != selection_;

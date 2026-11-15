@@ -86,6 +86,7 @@ void C4_Wall::activate() {
         layerSet(c, 0, true);
         layerSet(c, 1, false);
     }
+
     if (inventory_) inventory_->take(0x200, 1);
     callback_.promptOff();
     countdown_ = timeBeforeExplosion_;
@@ -111,10 +112,12 @@ void C4_Wall::stateApply(bool exploded) {
         const i64 count = ai.OBJ_MdfCountGetByType(object, type);
         for (i64 rank = 0; rank < count; ++rank) ai.MDF_ControlApplySet(ai.OBJ_MDFGet(object, type, rank), !exploded);
     }
+
     if (MiniMap_Danger* danger = instanceOf<MiniMap_Danger>(object)) {
         ai.MDF_ControlApplySet(danger->modifier, false);
         danger->goneSet();
     }
+
     countdown_ = -1;
     exploded_ = exploded;
     available_ = !exploded;
@@ -128,6 +131,7 @@ void C4_Wall::stateApply(bool exploded) {
             charge_ = ai.OBJ_ObjRefGet(c);
         }
     }
+
     if (zd_OBJ* c = charge()) {
         c->zd_ControlApplySet(!exploded);
         c->zd_ControlRenderSet(!exploded);
@@ -140,6 +144,7 @@ void C4_Wall::stateApply(bool exploded) {
             visualSet(c, 1, false);
         }
     }
+
     if (exploded) {
         if (GameManager* game = GameManager::instance()) game->markerRemove(object, nullptr);
         if (scanner_) scanner_->retiredSet(true);
@@ -169,6 +174,7 @@ void C4_Wall::zd_Update(f32 dt) {
                 effect->start();
             }
         }
+
         if (Universe* universe = Universe::instance()) universe->saves().c4Write(object->zd_SaveKeyGet(), true);
         stateApply(true);
     } else if (countdown_ <= 1.0f) {

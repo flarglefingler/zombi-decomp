@@ -60,6 +60,7 @@ bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, core::Vec3 right
         default:
             break;                                                // 0 and above 7: CONST_AXIS
     }
+
     if (bits == 0) return false;  // [the no-extrusion path isn't ported: no shipped pack layer uses it]
     u.features[1] = bits;
 
@@ -84,6 +85,7 @@ bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, core::Vec3 right
         default:
             break;
     }
+
     set4(u.extrusionDir1Anim, axis1.x, axis1.y, axis1.z, 0.0f);
     set4(u.extrusionDir2, axis2.x, axis2.y, axis2.z, 0.0f);
     set4(u.subSprScale, 0.0f, 0.0f, g.spriteScale[0], g.spriteScale[1]);  // +0x110
@@ -122,12 +124,14 @@ bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, core::Vec3 right
             u.animConst[2] = 1.0f / f32(i32(cols));
             u.animConst[3] = 1.0f / f32(i32(rows));
         }
+
         if (g.flags & F::kTexAnimClamp) f |= kGsTexAnimClamp;
     } else if (g.flags & F::kSubSprite) {
         u.subSprScale[0] = 1.0f / f32(i32(g.subSprites[0]));
         u.subSprScale[1] = 1.0f / f32(i32(g.subSprites[1]));
         f |= kGsSubSprite;
     }
+
     if (g.flags & F::kDepthTransparency) f |= kGsDepthTransparency;
     if (g.flags & F::kRotation) f |= kGsRotation;
     if (g.flags & F::kRotationMod) f |= kGsRotationMod;
@@ -194,6 +198,7 @@ id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<k3d
                     wb.half = (hi - lo) * 0.5f;
                     sectors = sectorSystem->objectSectors(0xFF, {}, &wb, false, center);
                 }
+
                 if (!sectorView.acceptsBox(sectors, lo, hi)) continue;
             }
 
@@ -214,6 +219,7 @@ id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<k3d
             draws.push_back(d);
         }
     }
+
     if (std::getenv("ZD_LOG_GPU_SPRITES"))
         LOG_INFO("gpu sprites: %zu draws, %zu sprites, clock %.3f", draws.size(), sprites.size(), clock);
     if (sprites.empty()) return nil;

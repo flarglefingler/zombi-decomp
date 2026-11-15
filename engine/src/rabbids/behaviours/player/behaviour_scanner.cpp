@@ -68,6 +68,7 @@ void zd_BehaviourScanner::enter(bool resumed) {
         timer_ = 0.0f;
         return;
     }
+
     link_ = -1;
     linked_ = nullptr;
     PlayableActor& a = *actor_;
@@ -103,6 +104,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
                 result = kDone;
                 break;
             }
+
             if (drc) drc->scannerOpen();
             if (puppet) puppet->playAction(kTakeOut, false, true, 0);
             state_ = 1;
@@ -122,6 +124,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
                             const core::Mat4 identity;
                             ai.TBL_LinkOffsetSet(table, link_, &identity);
                         }
+
                         linked_ = third->object ? ai.OBJ_ObjRefGet(third->object) : nullptr;
                         if (model) model->zd_ControlRenderSet(true);
                     }
@@ -164,6 +167,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
                                 f->actionVariableSet(kLoop, 0, 0.0f);
                                 f->actionVariableSet(kLoop, 1, 1.0f - right);
                             }
+
                             f->actionVariableSet(kLoop, 2, right);
                             f->actionVariableSet(kLoop, 3, 0.0f);
                             f->actionVariableSet(kLoop, 4, 1.0f);
@@ -171,6 +175,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
                             f->actionVariableSet(kLoop, 6, 1.0f);
                             f->actionVariableSet(kLoop, 7, 0.0f);
                         }
+
                         break;
                     case kScary:
                         break;
@@ -187,6 +192,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
                             else if (again < -1.0f)
                                 puppet->playAction(kTurnRight2, false, true, 0);
                         }
+
                         break;
                     default:
                         if (puppet && !puppet->actions().pending(kTakeOut) && puppet->actions().zd_NotPlaying(kTakeOut))
@@ -221,6 +227,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
                 if (CAM_PlayableActorCamera* c = a.camera()) c->firstPersonRequest(false);
                 state_ = 3;
             }
+
             break;
         }
         case 3: {
@@ -239,6 +246,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
                 c.look.direction(aim_);
                 a.commandSubmit(c);
             }
+
             result = kDone;
             break;
         }

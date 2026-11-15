@@ -25,12 +25,14 @@ std::string piece(const std::string& text, size_t first, size_t count, size_t& n
         while (i < text.size() && (u8(text[i]) & 0xC0) == 0x80) i++;
         chars++;
     }
+
     size_t j = i, taken = 0;
     while (j < text.size() && taken < count) {
         j++;
         while (j < text.size() && (u8(text[j]) & 0xC0) == 0x80) j++;
         taken++;
     }
+
     next = first + taken;
     return text.substr(i, j - i);
 }
@@ -57,6 +59,7 @@ void zd_HudSubtitle(bool show, const char* text, f32 duration) {
             first += 0xFE;
         }
     }
+
     const std::string ms = zd_FormatW(0x40, 0x3F, "%f", f64(duration * 1000.0f));  // (the float 0x1032BC00)
     const i32 language = g_TeXTs_DialogSDK_Interface ? g_TeXTs_DialogSDK_Interface->zd_TextLanguageGet() : 0;
     const std::string japanese = zd_FormatW(8, 7, "%d", language == 0x1A ? 1 : 0);

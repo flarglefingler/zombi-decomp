@@ -35,8 +35,10 @@ bool AppInventory::take(i32 type, i32 n) {
             else
                 q->remove(type);                       // 0x10210F00
         }
+
         return true;
     }
+
     if (type == -1) return false;
     bool done = false;
     auto from = [&](Slot& s) {
@@ -51,6 +53,7 @@ bool AppInventory::take(i32 type, i32 n) {
             done = true;
         }
     };
+
     for (i32 i = 0; i < nbSlot_ && !done; i++) from(slots_[size_t(i)]);
     for (i32 i = 0; i < nbHolster_ && !done; i++) from(holsters_[size_t(i)]);
     return done;

@@ -72,6 +72,7 @@ void Puppet::signalsPlay() {
                 for (i32 instance : list.instances) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
             continue;
         }
+
         if (stop && found != signalSounds_.size()) {
             soundListStop(signalSounds_[found]);                    // 0x1003A440
             signalSounds_.erase(signalSounds_.begin() + i64(found));  // 0x1024DDE0
@@ -167,6 +168,7 @@ void Puppet::signalSoundsForget() {
         nextItem_ = nextKitRank_ = recordedItem_ = recordedInstance_ = -1;
         if (followMode_ != 0) sounds_.listOwnerSet(false, object, 1, 1, followMode_);  // 0x10039D40(0, ...)
     }
+
     for (size_t k = 0; k < signalSounds_.size();) {
         if (!soundListPlaying(signalSounds_[k])) {
             soundListStop(signalSounds_[k]);

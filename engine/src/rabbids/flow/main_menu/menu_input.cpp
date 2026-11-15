@@ -56,6 +56,7 @@ bool keyboard(Record& r) {
         } else if (r.code == 0)
             return false;
     }
+
     r.cursor = false;
     r.device = 3;
     r.pad = 0;
@@ -82,6 +83,7 @@ bool pads(Record& r) {
             g_io_Interface->zd_PadStick(&left, pad, 0);
             g_io_Interface->zd_PadStick(&right, pad, 1);
         }
+
         const auto pressed = [&](u32 mask) { return g_io_Interface->zd_PadJustPressed(pad, mask); };
         if (pressed(0x200))
             r.code = kMenuStart;
@@ -127,6 +129,7 @@ bool pads(Record& r) {
         r.device = 2;
         return true;
     }
+
     return false;
 }
 
@@ -151,6 +154,7 @@ bool popupMouse(Record& r, MainMenu& menu) {
             r.code = kMenuLeft;
         }
     }
+
     if (r.code == 0) return false;
     r.device = 4;
     r.pad = 0;
@@ -201,6 +205,7 @@ void rows(Record& r, const MainMenu& menu) {
         else if (r.mouseX >= right - 0.05f + 0.08f && r.mouseX < right + 1.025f + 0.08f)
             zone = 1;
     }
+
     if (hit < r.count) {
         if (click()) {
             r.selection = i32(hit);
@@ -214,6 +219,7 @@ void rows(Record& r, const MainMenu& menu) {
     } else if (r.count > 8 && click()) {
         r.code = r.mouseY >= 0.5f ? kMenuScrollDown : kMenuScrollUp;
     }
+
     if (r.code == 0) return;
     r.device = 4;
     r.pad = 0;
@@ -237,6 +243,7 @@ i32 zd_MenuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask
         r.mouseX = pointer.x;
         r.mouseY = pointer.y;
     }
+
     core::Vec3 move{};
     g_AIFunctionTable->IO_MouseMove(&move);
     r.moved = move.x != 0 || move.y != 0;
@@ -251,6 +258,7 @@ i32 zd_MenuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask
     } else {
         r.code = 0;
     }
+
     const bool cursor = r.cursor || r.code != 0;
     menu.zd_CursorShownSet(cursor);  // 0x101AFED0
     if (cursor) {
@@ -259,6 +267,7 @@ i32 zd_MenuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask
         core::Vec3 at{r.mouseX - 0.01f, r.mouseY - 0.04f, 0};
         g_AIFunctionTable->STR_DisplayViewport_W(u"/FFFFFFFF/+", &at, 0x3727C5AC, 0);
     }
+
     if (count == 0)
         *selection = 0;
     else if (count < 9)

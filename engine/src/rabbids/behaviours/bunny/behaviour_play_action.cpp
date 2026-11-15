@@ -45,6 +45,7 @@ void zd_BehaviourPlayAction::enter(bool) {
         p->playAction(action_, b1_, b2_, 0);
         kitAction_ = p->actions().kitAction();
     }
+
     if (soundItem_ != -1 && p) p->playSound(soundItem_, p->ownSounds(), -1, -1, 0);  // 0x10274E90
 }
 

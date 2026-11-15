@@ -130,6 +130,7 @@ EncoderState& stateOf(id encoder) {
         gState = EncoderState{};
         gState.encoder = addressOf(encoder);
     }
+
     return gState;
 }
 
@@ -164,6 +165,7 @@ void hookRenderEncoder(Class cls) {
                                                           s, n);
       };
     });
+
     wrap(cls, @selector(drawPrimitives:vertexStart:vertexCount:instanceCount:), ^id(IMP o) {
       return ^(id self, P t, NSUInteger s, NSUInteger n, NSUInteger i) {
         add(gCounters.draws);
@@ -172,6 +174,7 @@ void hookRenderEncoder(Class cls) {
             self, @selector(drawPrimitives:vertexStart:vertexCount:instanceCount:), t, s, n, i);
       };
     });
+
     wrap(cls, @selector(drawPrimitives:vertexStart:vertexCount:instanceCount:baseInstance:), ^id(IMP o) {
       return ^(id self, P t, NSUInteger s, NSUInteger n, NSUInteger i, NSUInteger b) {
         add(gCounters.draws);
@@ -180,6 +183,7 @@ void hookRenderEncoder(Class cls) {
             self, @selector(drawPrimitives:vertexStart:vertexCount:instanceCount:baseInstance:), t, s, n, i, b);
       };
     });
+
     wrap(cls, @selector(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:), ^id(IMP o) {
       return ^(id self, P t, NSUInteger n, IT it, id<MTLBuffer> b, NSUInteger off) {
         add(gCounters.draws);
@@ -189,6 +193,7 @@ void hookRenderEncoder(Class cls) {
             off);
       };
     });
+
     wrap(cls, @selector(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:),
          ^id(IMP o) {
            return ^(id self, P t, NSUInteger n, IT it, id<MTLBuffer> b, NSUInteger off, NSUInteger i) {
@@ -224,6 +229,7 @@ void hookRenderEncoder(Class cls) {
         ((void (*)(id, SEL, id))o)(self, @selector(setRenderPipelineState:), state);
       };
     });
+
     wrap(cls, @selector(setDepthStencilState:), ^id(IMP o) {
       return ^(id self, id state) {
         add(gCounters.depthStencilStates);
@@ -233,6 +239,7 @@ void hookRenderEncoder(Class cls) {
         ((void (*)(id, SEL, id))o)(self, @selector(setDepthStencilState:), state);
       };
     });
+
     for (int fragment = 0; fragment < 2; fragment++) {
         const SEL sel = fragment ? @selector(setFragmentTexture:atIndex:) : @selector(setVertexTexture:atIndex:);
         wrap(cls, sel, ^id(IMP o) {
@@ -244,10 +251,12 @@ void hookRenderEncoder(Class cls) {
                 if (last == addressOf(texture)) add(gCounters.textureRedundant);
                 last = addressOf(texture);
             }
+
             ((void (*)(id, SEL, id, NSUInteger))o)(self, sel, texture, index);
           };
         });
     }
+
     for (int fragment = 0; fragment < 2; fragment++) {
         const SEL sel =
             fragment ? @selector(setFragmentBuffer:offset:atIndex:) : @selector(setVertexBuffer:offset:atIndex:);
@@ -262,10 +271,12 @@ void hookRenderEncoder(Class cls) {
                 last = addressOf(buffer);
                 lastOffset = offset;
             }
+
             ((void (*)(id, SEL, id, NSUInteger, NSUInteger))o)(self, sel, buffer, offset, index);
           };
         });
     }
+
     for (SEL sel : { @selector(setVertexBytes:length:atIndex:), @selector(setFragmentBytes:length:atIndex:) }) {
         wrap(cls, sel, ^id(IMP o) {
           return ^(id self, const void* bytes, NSUInteger length, NSUInteger index) {
@@ -274,6 +285,7 @@ void hookRenderEncoder(Class cls) {
           };
         });
     }
+
     for (SEL sel : { @selector(setVertexSamplerState:atIndex:), @selector(setFragmentSamplerState:atIndex:) }) {
         wrap(cls, sel, ^id(IMP o) {
           return ^(id self, id sampler, NSUInteger index) {
@@ -292,6 +304,7 @@ void hookComputeEncoder(Class cls) {
                                                  threads);
       };
     });
+
     wrap(cls, @selector(dispatchThreads:threadsPerThreadgroup:), ^id(IMP o) {
       return ^(id self, MTLSize grid, MTLSize threads) {
         add(gCounters.dispatches);
@@ -310,6 +323,7 @@ void hookDevice(Class cls) {
             self, @selector(newBufferWithBytes:length:options:), bytes, length, options);
       };
     });
+
     wrap(cls, @selector(newBufferWithLength:options:), ^id(IMP o) {
       return ^id(id self, NSUInteger length, MTLResourceOptions options) {
         add(gCounters.bufferCreates);
@@ -318,6 +332,7 @@ void hookDevice(Class cls) {
                                                                     length, options);
       };
     });
+
     wrap(cls, @selector(newTextureWithDescriptor:), ^id(IMP o) {
       return ^id(id self, id descriptor) {
         add(gCounters.textureCreates);
@@ -340,14 +355,17 @@ void hookCommandBuffer(Class cls) {
             gState = EncoderState{};
             gState.encoder = addressOf(encoder);
         }
+
         if (encoder) hookOnce(object_getClass(encoder), hookRenderEncoder);
         return encoder;
       };
     });
+
     auto computeStarted = [](id encoder) {
         add(gCounters.computePasses);
         if (encoder) hookOnce(object_getClass(encoder), hookComputeEncoder);
     };
+
     wrap(cls, @selector(computeCommandEncoder), ^id(IMP o) {
       return ^id(id self) {
         id encoder = ((id (*)(id, SEL))o)(self, @selector(computeCommandEncoder));
@@ -355,6 +373,7 @@ void hookCommandBuffer(Class cls) {
         return encoder;
       };
     });
+
     wrap(cls, @selector(computeCommandEncoderWithDescriptor:), ^id(IMP o) {
       return ^id(id self, id d) {
         id encoder = ((id (*)(id, SEL, id))o)(self, @selector(computeCommandEncoderWithDescriptor:), d);
@@ -362,12 +381,14 @@ void hookCommandBuffer(Class cls) {
         return encoder;
       };
     });
+
     wrap(cls, @selector(blitCommandEncoder), ^id(IMP o) {
       return ^id(id self) {
         add(gCounters.blitPasses);
         return ((id (*)(id, SEL))o)(self, @selector(blitCommandEncoder));
       };
     });
+
     wrap(cls, @selector(blitCommandEncoderWithDescriptor:), ^id(IMP o) {
       return ^id(id self, id d) {
         add(gCounters.blitPasses);
@@ -436,6 +457,7 @@ Renderer::ResourceStats Renderer::resourceStats() const {
         s.textureCount++;
         s.textureBytes += u64(t.allocatedSize);
     };
+
     for (const auto& [key, t] : r.textures) texture(t);
     for (const auto& [key, t] : r.rawTextures) texture(t);
     for (const auto& [key, t] : r.restoredDirts) texture(t);
@@ -444,6 +466,7 @@ Renderer::ResourceStats Renderer::resourceStats() const {
         for (id<MTLBuffer> b : {m.vertices, m.indices, m.blend})
             if (b) s.meshBytes += u64(b.allocatedSize);
     };
+
     for (const auto& [key, m] : r.meshes) mesh(m);
     for (const auto& [key, m] : r.skinnedMeshes) mesh(m);
     s.skinnedMeshCount = r.skinnedMeshes.size();
@@ -453,6 +476,7 @@ Renderer::ResourceStats Renderer::resourceStats() const {
         s.targets.push_back({name, u64(t.allocatedSize)});
         s.targetBytes += u64(t.allocatedSize);
     };
+
     target("albedo", r.albedoRT);
     target("normal", r.normalRT);
     target("precomp", r.precompRT);

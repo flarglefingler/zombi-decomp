@@ -36,6 +36,7 @@ AStarNode* AStarNodeHashMap::alloc() {
             free_.push_back(pool_.back().get());
         }
     }
+
     AStarNode* n = free_.back();
     free_.pop_back();
     *n = AStarNode{};  // 0x4371E1: the fields reset (its flags' low three bits, the ids, the costs)
@@ -57,6 +58,7 @@ AStarNode* AStarNodeHashMap::find(bool isLink, u32 tri, u64 link) const {
             return nullptr;
         }
     }
+
     return nullptr;
 }
 

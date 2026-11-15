@@ -46,6 +46,7 @@ void AppInventory::load(const zd_InventoryLayout& layout) {
             }
         }
     }
+
     emptyCount();  // 0x101F91E0
 }
 
@@ -61,6 +62,7 @@ void AppInventory::slotsLoad(const zd_InventoryLayout& layout) {
             const i32 h = i32(layout.hotkeys >> (5 * k)) & 0x1F;
             hotkeys_[k] = h == 0x1F ? -1 : h;
         }
+
         for (size_t i = 0; i < layout.items.size() && i < size_t(kSlots); i++) slotLoad(i32(i), layout.items[i], actor);
     }
 }
@@ -96,6 +98,7 @@ void AppInventory::slotLoad(i32 i, const zd_InventoryLayout::Item& item, Playabl
             if (s.count < 0 || capacity < s.count) s.count = capacity;
         }
     }
+
     if (inventory_) inventory_->itemInstance(s.type, false);  // 0x10249EC0(type, 0)
 }
 
@@ -110,6 +113,7 @@ bool AppInventory::zd_SlotPut(i32 type, i32 count) {
         emptyCount();
         return true;
     }
+
     return false;
 }
 

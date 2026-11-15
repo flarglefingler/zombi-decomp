@@ -90,6 +90,7 @@ core::Vec3 SoftCol::compute(f32 scale) {
                 dist = 0.0f;
                 away = rotateCW({1, 0, 0}, g_zd_RandomTable.next() * 6.2831855f, {0, 0, 1});
             }
+
             if ((bits & 8) == 0) {
                 const f32 c = curve((dist - ai.ZDE_SizeGet(zones[i])) / mySize);
                 out.x = out.x + away.x * c;
@@ -113,6 +114,7 @@ core::Vec3 SoftCol::compute(f32 scale) {
         const f32 k = c0 / len;
         out = {k * out.x, k * out.y, k * out.z};
     }
+
     pushed_ = 0.0f < len;
     return out;
 }

@@ -63,6 +63,7 @@ MissionManager::MissionManager(const reflx::View& values) {
         r.txdRank = e.structField("m_Dialog").i32Field("m_TxdRank").value_or(-1);
         reminders_.push_back(r);
     }
+
     for (size_t i = 0, n = values.arraySize("m_genericObjectives"); i < n; i++)
         genericObjectives_.emplace_back(values.element("m_genericObjectives", i));
     displayTree_ = values.boolField("m_displayTree").value_or(false) ||
@@ -91,6 +92,7 @@ std::vector<MissionManager::SaveMission> MissionManager::saveCapture() const {
         for (const s_objective& o : m.objectives) r.objectives.push_back({o.enumID, o.active, o.validated});
         out.push_back(std::move(r));
     }
+
     return out;
 }
 
@@ -124,6 +126,7 @@ void MissionManager::saveRestore(const std::vector<SaveMission>& saved) {
             }
         }
     }
+
     genericObjectiveAdd();
     restoring_ = false;
 }
@@ -139,6 +142,7 @@ void MissionManager::genericObjectiveAdd() {
     if (!pick || pick->enumID == 0x12) {
         if (!active_.empty()) pick = active_.front();
     }
+
     if (!pick) return;
 
     // 0x102E68A0: the generic objectives' index of type 1
@@ -166,16 +170,20 @@ bool MissionManager::genericObjectiveDone(i32 type) {
                 objectiveComplete(o);  // 0x102E83F0
                 recapChanged();  // (+0xB4's +0x13C := 0x101)
             }
+
             if (type == 1) {
                 m->hasGenericObjective = false;
                 again = true;
             }
+
             found = true;
         }
+
         if (again)
             for (s_objective& o : m->objectives)
                 if (o.active && !o.validated) objectiveStart(o, 0.0f);  // 0x102E60A0(0)
     }
+
     return found;
 }
 
@@ -184,6 +192,7 @@ void MissionManager::recapReset(u8 hide) {
         hud->recapDisplay(0, 1);  // 0x1012ECC0
         hud->recapHideAll(hide);  // 0x1012F530
     }
+
     missionEntries_.clear();
     objectiveEntries_.clear();
 }
@@ -209,6 +218,7 @@ void MissionManager::stateReset() {
             macroMapPlace(o, false);
         }
     }
+
     active_.clear();
     recapReset();
 }
@@ -223,6 +233,7 @@ void MissionManager::zd_Init() {
             m.objectives[k].missionIndex = i32(i);
         }
     }
+
     recapReset();
     sounds_.init(object);                    // 0x10039B30 (+0xD0)
     soundList_ = zd_SoundInstanceList{{-1}, -1};  // 0x10039B10 (+0x114)
@@ -317,6 +328,7 @@ bool MissionManager::genericObjectivesRemove() {
                             m->objectives.end());
         removed = removed || m->objectives.size() != before;
     }
+
     return removed;
 }
 
@@ -373,6 +385,7 @@ void MissionManager::objectiveStart(s_objective& o, f32 delay) {
         if (DialogManager* dialogs = DialogManager::instance())
             dialogs->ownerPlay(owner, kMissionTextFile, false, o.oasisRankVoice, 0, 0);
     }
+
     markerApply(o, true);
     macroMapPlace(o, true);
 }
@@ -411,6 +424,7 @@ bool MissionManager::validate(i32 missionID, i32 objectiveID) {
                 if (const PlayerManager* pm = PlayerManager::instance(); pm && pm->player(u32(i)))
                     score->awardPoints(i, u32(o->scoreReward));
     }
+
     return true;
 }
 
@@ -425,6 +439,7 @@ bool MissionManager::missionSilence(i32 missionID) {
         o.validated = true;
         markerApply(o, false);
     }
+
     activeRemove(m);
     missionLog(m->enumID, 0, 3);
     return true;
@@ -453,6 +468,7 @@ bool MissionManager::objectiveSilence(i32 missionID, i32 objectiveID) {
         activeRemove(m);
         missionLog(m->enumID, 0, 3);
     }
+
     return true;
 }
 
@@ -558,6 +574,7 @@ void MissionManager::objectiveComplete(s_objective& o) {
             achievements->award(saves && saves->survivorMode() ? 19 : saves && saves->casual() ? 17 : 18);
         }
     }
+
     if (Universe* universe = Universe::instance()) universe->saves().missionsCapture();
     entryAdd(1, 0, o.missionIndex, o.index, 0.0f);
     recapChanged();
@@ -593,6 +610,7 @@ bool MissionManager::missionStep(s_mission& m) {
             if (s_objective* letters = m.objective(9))
                 if (!letters->active && !letters->validated) objectiveStart(*letters, 0.0f);
     }
+
     for (const s_objective& o : m.objectives)
         if (!o.validated) return false;
     return true;
@@ -630,11 +648,13 @@ void MissionManager::zd_Update(f32 dt) {
             i++;
             continue;
         }
+
         active_.erase(active_.begin() + i32(i));
         missionComplete(*m);
         if (m->nextMissionEnumID != 0 && m->nextMissionObjectiveEnumID != 0)
             activate(m->nextMissionEnumID, m->nextMissionObjectiveEnumID);
     }
+
     if (displayTree_) treeDisplay();  // +0x64 m_displayTree: the debug display 0x102E61F0(dt, 1)
     displayUpdate(dt);
 }
@@ -648,6 +668,7 @@ i32 MissionManager::reminderPick(bool activeOnly) {
             picked = 0;
             continue;
         }
+
         s_mission* m = mission(e.mission);
         if (!m) continue;
         if (!(m->active || (!activeOnly && m->validated))) continue;
@@ -655,9 +676,11 @@ i32 MissionManager::reminderPick(bool activeOnly) {
             picked = i32(i);
             continue;
         }
+
         const s_objective* o = m->objective(e.objective);
         if (o && (o->active || (!activeOnly && o->validated))) picked = i32(i);
     }
+
     return picked;
 }
 

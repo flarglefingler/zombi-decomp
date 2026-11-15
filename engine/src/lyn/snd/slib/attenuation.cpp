@@ -11,6 +11,7 @@ Millibel attenuationAxis(const Volume3d& v, u32 axis, f32 d, f32 rolloff, const 
         const f32 x = std::min(std::max(d, curve->minX), curve->maxX);
         return roundAway(curve->evaluate(x) * 100.0f);
     }
+
     f32 nearD = v.range[axis][0];
     f32 midD = v.range[axis][1];
     f32 farD = v.range[axis][2];
@@ -33,12 +34,15 @@ Millibel attenuationAxis(const Volume3d& v, u32 axis, f32 d, f32 rolloff, const 
             midD = newMid;
             farD = newFar;
         }
+
         multiplier = (scale->rolloffFactor - 1.0f) * w + 1.0f;
     }
+
     if (d <= nearD) return 0;
     if (d <= midD) {
         return roundAway(rolloff * log10Table(nearD / d) * 1000.0f * v.rolloff[axis] * multiplier);
     }
+
     if (farD <= 0) return linearToMb(v.gainMid[axis]);
     const f32 factor = rolloff * multiplier;
     if (std::fabs(factor - 1.0f) <= 1e-7f) return linearToMb((midD - d) * v.slope[axis] + v.gainMid[axis]);
@@ -60,6 +64,7 @@ Millibel attenuation(const Volume3d& v, core::Vec3 source, const core::Vec3 axes
         if (v.flags & (2u << i))
             sum += attenuationAxis(v, i, std::fabs(core::dot(axes[i], delta)), rolloff, curves[i], scale);
     }
+
     return clampMb(sum);
 }
 

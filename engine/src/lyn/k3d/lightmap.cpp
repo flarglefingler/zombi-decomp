@@ -32,14 +32,17 @@ LightmapList parseLightmapList(const res::Resource& resource) {
                 entry.textureKey = tex;
                 continue;
             }
+
             if (slot < 1 || slot > 3 || (seen & (1u << slot)))
                 throw core::LoadError(core::format("lightmap entry %u: RNM slot %u", i, slot));
             seen |= 1u << slot;
             entry.rnmKeys[slot - 1] = tex;
         }
+
         if (entry.type == 3) entry.textureKey = entry.rnmKeys[0];
         list[vii] = entry;
     }
+
     if (r.remaining() != 0) throw core::LoadError(core::format("%zu bytes after the lightmap entries", r.remaining()));
     return list;
 }

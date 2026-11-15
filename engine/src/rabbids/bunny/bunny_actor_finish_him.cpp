@@ -96,11 +96,13 @@ void BunnyActor::finishHimRefresh() {
                 point.z = point.z + 0.2f;
                 cb.baseSet(point, sight);
             }
+
             if (result) phys.zd_ResultRelease(result);  // 0x1003C1F0
             phys.zd_QueryParamsRelease(params);
             phys.zd_RayRelease(ray);
         }
     }
+
     virucideCallbackRefresh(lootRefresh(point, on));
     cb.enable(on);
 }
@@ -162,6 +164,7 @@ void BunnyActor::finishHimUse() {
     } else {
         b = std::make_unique<zd_BehaviourPlayGeneric>();
     }
+
     b->configure(kFinishHimGeneric, false, true, -1);
     zd_BehaviourHandle h;
     startDirect(h, std::move(b));
@@ -201,10 +204,12 @@ void BunnyActor::finishHimEnd() {
         } else {
             b = std::make_unique<zd_BehaviourHitReactionRagdoll>();
         }
+
         b->initRagdoll(paf, false);
         zd_BehaviourHandle h;
         startDirect(h, std::move(b));
     }
+
     if (controller_) controller_->finishHimRelease();
 }
 

@@ -48,6 +48,7 @@ Node* Tree::nodeMake(u32 type) {
             return nullptr;
         }
     }
+
     return adopt(std::move(n));
 }
 
@@ -107,6 +108,7 @@ void Tree::clear() {
         while (n->father) n = n->father;
         nodeDelete(n);
     }
+
     removals_.clear();
     nextHandle = 1;
 }
@@ -132,10 +134,12 @@ void Tree::copyFrom(const TreeData& data) {
             m->bindings = d.bindings;
         }
     }
+
     for (size_t i = 0; i < data.nodes.size(); i++) {
         if (!made[i] || data.nodes[i].parent == -1) continue;
         if (Node* parent = nodeByHandle(u32(data.nodes[i].parent))) made[i]->fatherSet(parent);
     }
+
     root = made.empty() ? nullptr : made.front();
     if (root) root->flagsSet(Node::kAllDirty);
     for (const TreeData::Variable& v : data.variables) variables_[v.key] = v;

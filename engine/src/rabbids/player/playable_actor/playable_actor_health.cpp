@@ -37,6 +37,7 @@ void PlayableActor::heartbeat() {
         if (-1 < heartbeat_.item) soundListStop(heartbeat_);
         return;
     }
+
     if (heartbeat_.item < 0) playSound(kHeartbeat, heartbeat_, -1, -1, kEffectsKit);
 }
 
@@ -57,6 +58,7 @@ f32 PlayableActor::fallDamageOf(f32 height) const {
         const f32 spare = std::max(healthOf(false) - 1.0f, 0.0f);  // 0x10255200(0)
         if (spare - damage < 0.0f) return spare;
     }
+
     return damage;
 }
 
@@ -140,6 +142,7 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
             if (vomitTimer_ < vomitScreenDuration_) vomitTimer_ = vomitScreenDuration_;
         }
     }
+
     {
         // 0x100E16D0: the hit's camera action, channel 1, no duplicate-channel suppression.
 #pragma clang fp contract(off)
@@ -165,8 +168,10 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
                 }
             }
         }
+
         shakeAdd(shake, 1, -2.0f, false);
     }
+
     if (paf.type & 0x200) burnTime_ = 3.0f; // 0x100E19C1
 }
 
@@ -226,6 +231,7 @@ void PlayableActor::deathStart() {
             attached = false;
             break;
     }
+
     if (attached && camera_) camera_->thirdPersonRequest(0);
     p->playAction(death, false, false, 0);  // 0x1025BF60(a, 0, 0)
 

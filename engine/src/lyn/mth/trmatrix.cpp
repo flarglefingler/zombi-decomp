@@ -26,6 +26,7 @@ TrMatrix TrMatrix::fromMat4(const core::Mat4& a) {
         t.r[4 * i + 2] = unit.z;
         t.r[4 * i + 3] = 0;
     }
+
     t.m[12] = t.m[13] = t.m[14] = 0;
     t.m[15] = 1;
     t.r[12] = t.r[13] = t.r[14] = 0;
@@ -99,6 +100,7 @@ TrMatrix invert(const TrMatrix& in) {
             o10 = (m[0] * m[5] - m[1] * m[4]) * inv;
             o1 = (m[2] * m[9] - m[1] * m[10]) * inv;
         }
+
         o.m[0] = o0, o.m[1] = o1, o.m[2] = o2;
         o.m[4] = o4, o.m[5] = o5, o.m[6] = o6;
         o.m[8] = o8, o.m[9] = o9, o.m[10] = o10;
@@ -106,6 +108,7 @@ TrMatrix invert(const TrMatrix& in) {
         o.m[12] = o.m[13] = o.m[14] = 0;
         o.m[15] = 1;
     }
+
     o.t = mulVector(o, {-in.t.x, -in.t.y, -in.t.z});
     return o;
 }
@@ -143,6 +146,7 @@ Vec3 normalized(Vec3 v) {
         const f32 inv = 1.0f / len;
         return {v.x * inv, v.y * inv, v.z * inv};
     }
+
     return {0, 0, 0};
 }
 

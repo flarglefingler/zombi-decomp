@@ -72,6 +72,7 @@ bool runDebugSteps(Player& player, const std::string& steps) {
             return false;
         }
     }
+
     return true;
 }
 

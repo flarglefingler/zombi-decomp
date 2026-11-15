@@ -92,6 +92,7 @@ void InteractiveCallback::update(f32 dt) {
                      r[0].z * p.x + r[1].z * p.y + r[2].z * p.z};
         }
     }
+
     const core::Vec3 g{globalPosition_.x + local.x, globalPosition_.y + local.y, globalPosition_.z + local.z};
     position_ = {basePosition_.x + g.x, basePosition_.y + g.y, basePosition_.z + g.z};
 
@@ -111,6 +112,7 @@ void InteractiveCallback::update(f32 dt) {
                 if (zd_Hud* hud = zd_GameHud(); hud && hud->activeTextEmpty()) hud->activeTextSet(false, "", 10);
                 timedUser_ = nullptr;
             }
+
             text_ = savedText_;  // 0x10098A10(+0x258)
             if (showing) promptRefresh();
         }
@@ -127,6 +129,7 @@ void InteractiveCallback::promptRefresh() {
     } else {
         displayed_ = false;
     }
+
     promptShow(true);
 }
 
@@ -206,6 +209,7 @@ bool InteractiveCallback::offered() const {
         const zd_Hud* hud = zd_GameHud();
         if (hud && hud->activeTextEmpty()) return true;
     }
+
     return displayed_ || displayed2_;
 }
 
@@ -233,8 +237,10 @@ void InteractiveCallback::promptShow(bool show) {
             displayed_ = false;
             hud->activeTextSet(false, "", icon);
         }
+
         return;
     }
+
     const std::string text = text_.text();
     if (displayed_ || text.empty()) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -244,6 +250,7 @@ void InteractiveCallback::promptShow(bool show) {
                              object->zd_SaveKeyGet(), object->zd_DebugSerialGet());
         return;
     }
+
     if (lootPrompt)
         loot_trace::line("loot prompt SHOWN on %08X (serial %u): \"%s\"", object->zd_SaveKeyGet(),
                          object->zd_DebugSerialGet(), text.c_str());
@@ -252,6 +259,7 @@ void InteractiveCallback::promptShow(bool show) {
         hud->activeTextSet(true, text, 10);
         return;
     }
+
     hud->activeTextSet(true, text, icon);
 }
 

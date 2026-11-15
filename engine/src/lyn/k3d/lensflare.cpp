@@ -24,15 +24,18 @@ LensFlare parseLensFlare(const res::Resource& resource) {
         f.fadeOut[0] = r.readF32();
         f.fadeOut[1] = r.readF32();
     }
+
     if (version > 2) f.smoothing = r.readF32();
     if (version > 3) {
         f.intensity = std::clamp(r.readF32(), 0.0f, 1.0f);
         f.curve = r.readU32();
     }
+
     if (version > 4) {
         for (f32& v : f.boxMin) v = r.readF32();
         for (f32& v : f.boxMax) v = r.readF32();
     }
+
     u32 count = r.readU32();
     f.elements.resize(count);
     for (LensFlare::Element& e : f.elements) {
@@ -54,8 +57,10 @@ LensFlare parseLensFlare(const res::Resource& resource) {
             e.extra[0] = r.readF32();
             e.extra[1] = r.readF32();
         }
+
         if (version > 1) e.rotation = r.readF32();
     }
+
     return f;
 }
 

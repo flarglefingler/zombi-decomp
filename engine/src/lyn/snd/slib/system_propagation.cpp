@@ -27,6 +27,7 @@ bool System::objectPoint(zd_OBJRef* ref, u32 bone, core::Vec3& out) const {
         out = object->zd_PosGet();
         return true;
     }
+
     skl::Modifier* skeleton = nullptr;
     for (size_t i = 0; obj::Modifier* m = object->modifier(skl::kComponent, i); i++) {
         if (m->applied()) {
@@ -34,6 +35,7 @@ bool System::objectPoint(zd_OBJRef* ref, u32 bone, core::Vec3& out) const {
             break;
         }
     }
+
     if (!skeleton || skeleton->skeleton().find(bone) == -1) return false;
     const core::Mat4 g = object->matrix * skeleton->bone(bone);
     out = {g.at(0, 3), g.at(1, 3), g.at(2, 3)};
@@ -51,6 +53,7 @@ void System::probeSources() {
             if (!sp.propagation.completed) sp.propagation.perceived = sp.propagation.source;
         }
     }
+
     for (auto& k : keyed_) {
         objectPoint(k->ref, k->bone, k->probe.source);
         if (!k->probe.completed) k->probe.perceived = k->probe.source;
@@ -91,6 +94,7 @@ void System::propagationUpdate(f32 dt) {
         f->perceived = k->probe.perceived + (f->source - k->probe.source);
         f->cutoff = k->probe.cutoff;
     }
+
     leaderTimer_ -= dt;
     if (leaderTimer_ <= 0.0f) {
         leaderTimer_ = propagation_.config().followInterval;
@@ -105,6 +109,7 @@ void System::propagationUpdate(f32 dt) {
             ++i;
             continue;
         }
+
         const GraceEntry entry = grace_[i];
         grace_.erase(grace_.begin() + long(i));
         keyedRelease(entry.object, entry.bone);

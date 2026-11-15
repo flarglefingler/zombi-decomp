@@ -47,6 +47,7 @@ void AchievementManager::structSet(const reflx::View& values) {
             entry.objects.push_back(
                 {object.boolField("m_IsActivate").value_or(false), object.keyField("m_AchievementObj").value_or(0)});
         }
+
         entries_.push_back(std::move(entry));
     }
 }

@@ -26,10 +26,12 @@ std::vector<Vec3> outwardNormals(const Vec3* p, const HullTriangle* triangles, u
             const f32 inv = 1.0f / std::sqrt((n.y * n.y + n.x * n.x) + n.z * n.z);
             n = {n.x * inv, n.y * inv, n.z * inv};
         }
+
         const f32 side = ((average.y - a.y) * n.y + (average.x - a.x) * n.x) + (average.z - a.z) * n.z;
         if (side > 0.0f) n = {-n.x, -n.y, -n.z};
         normals[i] = n;
     }
+
     return normals;
 }
 
@@ -63,6 +65,7 @@ void sortByAngle(std::vector<Vec3>& fan, Vec3 t, Vec3 b) {
                 previous = key;
             }
         }
+
         if (!swapped) return;
         pass++;
         if (pass >= n - 1) return;
@@ -82,6 +85,7 @@ bool cornerVertex(std::vector<Vec3> fan) {
         sy = sy + v.y;
         sz = sz + v.z;
     }
+
     if (n < 3) return false;
     const f32 invCount = 1.0f / f32(f64(n));
     Vec3 a{invCount * sx, invCount * sy, invCount * sz};
@@ -98,6 +102,7 @@ bool cornerVertex(std::vector<Vec3> fan) {
     } else {
         t = {a.y * 0.0f - a.z, a.z * 0.0f - a.x * 0.0f, a.x - a.y * 0.0f};  // a × Y
     }
+
     const f32 it = 1.0f / std::sqrt((t.x * t.x + t.y * t.y) + t.z * t.z);
     t = {t.x * it, t.y * it, t.z * it};
     Vec3 b = mot::cross(a, t);
@@ -113,6 +118,7 @@ bool cornerVertex(std::vector<Vec3> fan) {
             i--;
         }
     }
+
     return m >= 3;
 }
 
@@ -162,14 +168,17 @@ u32 SupportMap::support(const Vec3* p, u32 count, Vec3 d) const {
                 index = i;
             }
         }
+
         return index;
     }
+
     const f32 k = (1.0f / std::sqrt((d.x * d.x + d.y * d.y) + d.z * d.z)) * half;
     auto clampIndex = [this](f32 v) {
         i32 i = truncate(v);
         if (!(i > 0)) i = 0;
         return i < last ? i : last;
     };
+
     const i32 ix = clampIndex(half + d.x * k), iy = clampIndex(half + d.y * k), iz = clampIndex(half + d.z * k);
     const u32 cell = cells[u32((iz * resolution + iy) * resolution + ix)];
     if (!(cell & 1)) return cell >> 1;
@@ -185,6 +194,7 @@ u32 SupportMap::support(const Vec3* p, u32 count, Vec3 d) const {
             index = v;
         }
     }
+
     return index;
 }
 

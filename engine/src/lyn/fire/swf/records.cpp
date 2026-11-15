@@ -18,6 +18,7 @@ ColorTransform ColorTransform::operator*(const ColorTransform& inner) const {
         r.mult[i] = (mult[i] * inner.mult[i]) >> 8;
         r.add[i] = ((mult[i] * inner.add[i]) >> 8) + add[i];
     }
+
     return r;
 }
 
@@ -29,6 +30,7 @@ u32 BitReader::ub(u32 bits) {
         v = (v << 1) | ((data_[byte] >> (7 - (bit_ & 7))) & 1);
         bit_++;
     }
+
     return v;
 }
 
@@ -57,11 +59,13 @@ Matrix readMatrix(BitReader& bits) {
         m.a = bits.sb(n);
         m.d = bits.sb(n);
     }
+
     if (bits.ub(1)) {  // HasRotate
         const u32 n = bits.ub(5);
         m.b = bits.sb(n);
         m.c = bits.sb(n);
     }
+
     const u32 n = bits.ub(5);
     m.tx = bits.sb(n);
     m.ty = bits.sb(n);
@@ -116,6 +120,7 @@ std::string TagReader::cstr() {
         if (!c) break;
         s += char(c);
     }
+
     return s;
 }
 

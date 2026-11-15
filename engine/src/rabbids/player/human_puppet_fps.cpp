@@ -74,6 +74,7 @@ HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
         for (size_t i = 0; i < 3 && i < puppet.arraySize(name); i++)
             if (auto key = puppet.keyElement(name, i)) out[i] = curveGet(*key);
     };
+
     curves3("m_IK_CrouchingUp_CameraCurve", upCamera_);
     curves3("m_IK_CrouchingDown_CameraCurve", downCamera_);
     curves3("m_IK_CrouchingUp_HipsCurve", upHips_);
@@ -196,10 +197,12 @@ void HumanPuppetFPS::depthRangeSet(bool on, bool shapes) {
         for (i64 r = 0; r < n; r++)
             if (zd_MDF* m = ai.OBJ_MdfByRankGet(o, r); m && ai.MDF_GetType(m) == 3) ai.VIS_DrawMaskSet(m, set, clear);
     };
+
     if (!table_) {
         Puppet::depthRangeSet(on, shapes);
         return;
     }
+
     const i64 count = ai.TBL_NumShapeObjsGet(table_);
     if (count <= 0) return;
     std::vector<zd_OBJ*> objs(size_t(count), nullptr);
@@ -240,6 +243,7 @@ core::Vec3 HumanPuppetFPS::look() {
         lookDirty_ = false;
         look_ = {u.y * x.z - u.z * x.y, u.z * x.x - u.x * x.z, u.x * x.y - u.y * x.x};
     }
+
     return look_;
 }
 
@@ -284,6 +288,7 @@ void HumanPuppetFPS::updateLook(f32 dt) {
 
         freeLookYaw_ = vecAngle(h, sight, up);  // 0x10300540
     }
+
     lookDirty_ = true;  // +0x6A4
     pitchSpeed_ = (pitch_ - oldPitch) / dt;  // +0x26C
 
@@ -396,6 +401,7 @@ void HumanPuppetFPS::afterApply(f32 dt) {
         const f32 m = maxSpeed();
         push = {p.x * m, p.y * m, p.z * m};
     }
+
     steering_.update(dt, push, 0.0f);
 
     // 0x1027FAF0: the root motion (unless +0x21C), then the DYN's values and speed, which it
@@ -434,6 +440,7 @@ void HumanPuppetFPS::ik(f32 dt) {
             viewBlend_ = b;
         }
     }
+
     handIk();  // 0x10077BB0, after the view blend (0x100795AC)
 
     // FUN_10077E10: the crouch, then the landing, move the hips (SKL_OwnerTranslationSet), which
@@ -455,6 +462,7 @@ void HumanPuppetFPS::ik(f32 dt) {
                         coef = true;
                     }
                 }
+
                 if (!coef) landCoef_ = 0.0f;
             }
         } else {
@@ -462,6 +470,7 @@ void HumanPuppetFPS::ik(f32 dt) {
             landCoef_ = 0.0f <= vz ? 0.0f : -vz;
         }
     }
+
     if (0.0f <= landT_) hips.z += evalCurve(landingHips_, landT_, 0.0f) * landCoef_;
     if (!inAir) airTime_ = 0;
     constexpr i64 kHips = i64(i32(0xDED10611u));
@@ -591,6 +600,7 @@ void HumanPuppetFPS::ik(f32 dt) {
         const core::Vec3 a = column(cam, axis);
         setColumn(cam, axis, {a.x, a.y * c - a.z * s, a.y * s + a.z * c});
     }
+
     if (yaw != 0.0f) {
         const f32 yc = std::cos(yaw), ys = std::sin(yaw);
         for (int axis = 0; axis < 3; axis++) {
@@ -598,6 +608,7 @@ void HumanPuppetFPS::ik(f32 dt) {
             setColumn(cam, axis, {a.x * yc - a.y * ys, a.x * ys + a.y * yc, a.z});
         }
     }
+
     spine = cam * spineInCam;
     spine.at(1, 3) -= p * 0.2f;
     spine.at(2, 3) -= (1.0f - c) * 0.2f;

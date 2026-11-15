@@ -21,6 +21,7 @@ Constraint::Constraint(Body& first, Body* second) {
             b = &first;
         }
     }
+
     bodyA = a;
     bodyB = b;
     serialA = a->proxy.serial;

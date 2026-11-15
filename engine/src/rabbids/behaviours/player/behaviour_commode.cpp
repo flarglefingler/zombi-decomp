@@ -110,6 +110,7 @@ i32 zd_BehaviourCommode::approach(f32 dt) {
             }
         }
     }
+
     if (noReach) return kRunning;
     if (act == kRightBegin || act == kLeftBegin) {
         begin();
@@ -130,6 +131,7 @@ i32 zd_BehaviourCommode::approach(f32 dt) {
         const f32 n = 1.0f / std::sqrt(mx * mx + s.y * s.y);
         x = {n * s.y, n * mx, n * 0.0f};
     }
+
     const core::Vec3 up{x.y * s.z - x.z * s.y, x.z * s.x - x.x * s.z, x.x * s.y - x.y * s.x};
 
     // The view pitches toward 0.2 m above the callback's point (from the eye) at most π rad/s, about
@@ -210,14 +212,17 @@ void zd_BehaviourCommode::begin() {
                 Door* door = doorOf(lock_);
                 if (door && door->openOrHidden()) door->closeFast(true);
             }
+
             if (kit_) loopSound_ = g_AIFunctionTable->SND_Play(kit_, 2, c, 0);
             p.updateDelegateSet(this, &followThunk);  // 0x10090BA0(this, 0x10106CB0)
             p.unColAdd(c);                            // 0x10272350
             t.f51 = true;                             // placed, not moved
             state_ = 1;
         }
+
         p.place(t);  // vt+0xD8
     }
+
     beginFrames_++;
 }
 
@@ -259,6 +264,7 @@ i32 zd_BehaviourCommode::pull() {
         state_ = 2;
         return kRunning;
     }
+
     door->damageClear();
     const core::Vec3 dest = lock_->on() ? lock_->offPosition() : door->callback().point();
     const f32 tz = callback_->object->zd_PosGet().z;
@@ -275,6 +281,7 @@ i32 zd_BehaviourCommode::pull() {
             g_AIFunctionTable->SND_InstanceStop(loopSound_);
             loopSound_ = 0;
         }
+
         state_ = 2;
         return kRunning;
     }
@@ -304,10 +311,12 @@ void zd_BehaviourCommode::exit(bool aborted) {
         g_AIFunctionTable->SND_InstanceStop(loopSound_);
         loopSound_ = 0;
     }
+
     if (p) {
         p->updateDelegateSet(nullptr, nullptr);
         if (lock_) p->unColRemove(commode());
     }
+
     a.raiseWeapon(true);
     if (callback_) callback_->endUse(aborted);
     if (p) p->softColGet()->excludedSet(0, 6);

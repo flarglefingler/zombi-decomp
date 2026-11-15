@@ -57,6 +57,7 @@ id<MTLBuffer> Renderer::Impl::buildParticles(const Camera& cam, std::vector<vfx:
         for (const GpuMaterial* m : g->layers) draws.push_back({&b, m, g});
         for (const GpuMaterial* m : g->refractionLayers) refractionDraws.push_back({&b, m, g});
     }
+
     if (maxQuads > quadIndexCapacity) {
         quadIndexCapacity = std::max(maxQuads, 1024u);
         std::vector<u32> idx(size_t(quadIndexCapacity) * 6);
@@ -64,10 +65,12 @@ id<MTLBuffer> Renderer::Impl::buildParticles(const Camera& cam, std::vector<vfx:
             const u32 base[6] = {0, 1, 2, 0, 2, 3};
             for (int k = 0; k < 6; k++) idx[q * 6 + k] = q * 4 + base[k];
         }
+
         quadIndices = [device newBufferWithBytes:idx.data()
                                           length:idx.size() * sizeof(u32)
                                          options:MTLResourceStorageModeShared];
     }
+
     return frameBuffers.take(device, shFrameStamp, vertices.data(), vertices.size() * sizeof(vfx::ParticleVertex));
 }
 
@@ -96,6 +99,7 @@ void Renderer::Impl::setupMeshParticles(EmitterGpu& g, const vfx::Emitter& e, k3
                 if (mat->decal || mat->sky) continue;
                 items.push_back(DrawItem{&gm, &gm.parts[p], mat, white, du, center, radius, 0, mta, layer});
             }
+
             for (const GpuMaterial* mat : refractionLayers(mta, assets))
                 items.push_back(DrawItem{&gm, &gm.parts[p], mat, white, du, center, radius, 0, mta, 0});
         }
@@ -140,10 +144,12 @@ void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::v
                 if (refractionOut) refractionOut->push_back(d);
                 continue;
             }
+
             if (d.material->sfx) {
                 (d.material->sfx->p.blendMode == 0 ? sfxOpaqueOut : blendOut).push_back(d);
                 continue;
             }
+
             switch (d.material->alpha) {
                 case k3d::AlphaMode::Opaque:
                     opaqueOut.push_back(d);

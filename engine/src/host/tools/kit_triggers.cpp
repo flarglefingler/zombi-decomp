@@ -37,6 +37,7 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
                 unreadable++;
                 continue;
             }
+
             bool any = false;
             for (int slot = 0; slot < snd::SoundKit::TriggerCount; slot++) {
                 const snd::SoundKit::TriggerStock& stock = kit.triggers[slot];
@@ -50,6 +51,7 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
                     unreadable++;
                     continue;
                 }
+
                 stocks++;
                 u32 classHash = 0, methodHash = 0;
                 trigger->zd_Describe(classHash, methodHash);
@@ -59,9 +61,11 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
                 if (row.kits.insert(entry.key).second && row.examples.size() < 3)
                     row.examples.push_back(entry.name + " (" + slotName[slot] + ")");
             }
+
             withTriggers += any;
         }
     }
+
     std::printf("%u sound kits, %u with serialized triggers, %u triggers (%u unreadable)\n", kitCount, withTriggers,
                 stocks, unreadable);
     int missing = 0;
@@ -77,6 +81,7 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
         std::printf("\n");
         missing += method == nullptr;
     }
+
     std::printf("%zu distinct methods, %d unregistered\n", rows.size(), missing);
     return missing ? 1 : 0;
 }

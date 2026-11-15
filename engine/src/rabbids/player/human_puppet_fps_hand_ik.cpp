@@ -47,6 +47,7 @@ void HumanPuppetFPS::handIk() {
         default:
             break;
     }
+
     const i32 attach = weapon()->attachIndex();  // 0x10053460
     const ArmBones* bones = attach == 0 ? &kRightArm : attach == 1 ? &kLeftArm : nullptr;
     if (!bones) return;

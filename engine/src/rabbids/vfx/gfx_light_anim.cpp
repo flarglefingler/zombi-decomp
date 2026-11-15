@@ -36,8 +36,10 @@ GFX_LightAnim::GFX_LightAnim(const reflx::View& values) {
             const i32 id = emitter.i32Field("m_EmitterId").value_or(0);
             fx.emitters.push_back({id, curveGet(emitter.keyField("m_FrequencyCurve").value_or(0)), 0.0f});
         }
+
         fx_.push_back(std::move(fx));
     }
+
     const size_t count = values.arraySize("m_Lights_Objects");
     for (size_t i = 0; i < count; i++)
         if (const auto key = values.keyElement("m_Lights_Objects", i); key && *key) lightTemplates_.push_back(*key);
@@ -93,6 +95,7 @@ void GFX_LightAnim::zd_Start() {
             copy->zd_PosSet(&pos);
         }
     }
+
     if (zd_MDF* light = ai.OBJ_MDFGet(object, 9, 0)) lights_.push_back(light);
 
     fxUpdate(0.0f, true);
@@ -121,6 +124,7 @@ void GFX_LightAnim::zd_Update(f32 dt) {
             } else if (loop_) {
                 time_[i] = 0;  // 0x1013C960 / 0x1013CB50 / 0x1013C840: no sample on the reset frame
             }
+
             if (i == 0) {
                 if (sample) ai.MDF_Setf(light, 1, 0, value);
 
@@ -129,6 +133,7 @@ void GFX_LightAnim::zd_Update(f32 dt) {
                     sounds_.play(sound_, 0, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
                     soundStarted_ = true;
                 }
+
                 soundListParamSet(sound_, 0x6E, value);
                 if (std::fabs(lastMultiplier_) <= 0.01f && lastMultiplier_ != value) {
                     lastMultiplier_ = value;
@@ -138,6 +143,7 @@ void GFX_LightAnim::zd_Update(f32 dt) {
                     // the helper's tracked (+0x20) list, not its own (+0xC) list.
                     sounds_.listParamSet(false, 0x6E, value);
                 }
+
                 if (std::fabs(value) <= 0.01f && lastMultiplier_ != value) lastMultiplier_ = value;
             } else if (sample) {
                 // 0x1013CB50 / 0x1013C840, LIG_TypeGet (ABI 612).
@@ -146,6 +152,7 @@ void GFX_LightAnim::zd_Update(f32 dt) {
             }
         }
     }
+
     if (!fxUpdate(dt, false)) curvesFinished_ = false;
 }
 
@@ -162,6 +169,7 @@ bool GFX_LightAnim::fxUpdate(f32 dt, bool start) {
         } else if (fx.object) {
             target = ai.SCR_ObjRefResolve(fx.object);
         }
+
         if (!target) continue;
         zd_MDF* par = ai.OBJ_MDFGet(target, 10, 0);
         if (!par) continue;
@@ -170,6 +178,7 @@ bool GFX_LightAnim::fxUpdate(f32 dt, bool start) {
             if (!emitterUpdate(par, emitter, dt)) finished = false;
         }
     }
+
     return finished;
 }
 
@@ -185,6 +194,7 @@ bool GFX_LightAnim::emitterUpdate(zd_MDF* par, EmitterParams& emitter, f32 dt) c
         ai.PAR_SubFX_Setf(sub, 0x1E, 0x1E, frequency);
         return false;
     }
+
     if (!loop_) return true;
     emitter.time = 0.0f;
     return false;
@@ -221,12 +231,14 @@ void GFX_LightAnim::decayUpdate(f32 dt) {
         ai.MDF_Setf(light, 102, 0, v);
         ai.MDF_Setf(light, 103, 0, v);
     };
+
     if (stopping_ || duration_ <= 0) {
         if (lightIsOnObject_)
             apply(object);
         else
             for (zd_OBJRef* ref : copies_) apply(ai.SCR_ObjRefResolve(ref));
     }
+
     if (!stopping_) duration_ -= dt;
 }
 

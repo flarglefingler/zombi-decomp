@@ -38,6 +38,7 @@ zd_HudElement* zd_Hud::gamerTagAdd(i32 id, const std::string& name, i32 score, b
         const char* args[4] = {tag.c_str(), name.c_str(), line.c_str(), valid.c_str()};
         g_FIRe_FIRe_Interface->zd_EventCall(firePlayer_, "gamerTagAdderEvent", 4, args);  // vt+0xC
     }
+
     GamerTag entry;
     entry.element = std::make_unique<zd_HudElement>(tag, firePlayer_);  // 0x101252B0
     entry.id = id;
@@ -54,6 +55,7 @@ void zd_Hud::gamerTagRemove(i32 id, bool partsDelete) {
         const char* args[1] = {tag.c_str()};
         g_FIRe_FIRe_Interface->zd_EventCall(firePlayer_, "gamerTagRemoverEvent", 1, args);  // vt+0xC
     }
+
     for (size_t i = 0; i < tags_.size(); i++) {
         GamerTag& entry = tags_[i];
         if (entry.id != id || !entry.element) continue;

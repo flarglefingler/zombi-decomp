@@ -59,8 +59,10 @@ void APPQuestItems::itemEventSend(i32 first, i32 slot, i32 type, i32 count) cons
         } else {
             level = 4;
         }
+
         count = i32(level);
     }
+
     std::string counted;
     if (type == 0x1C3 || type == 0x1C4 || type == 0x1C7 || type == 0x1C8 || type == 0x208 || type == 0x200 ||
         type == 0x218)
@@ -97,8 +99,10 @@ void APPQuestItems::activeSet(bool on) {
             if (c) c->zoneRemove(closeZone_);  // (the DLL frees it without the controller's test)
             closeZone_ = 0x80;
         }
+
         return;
     }
+
     if (manager_) manager_->elementsShow(this);  // 0x102AF880
     for (i32 i = 0; i < 18; i++) {
         zd_HudElement& el = *slots_[size_t(i)].element;
@@ -119,6 +123,7 @@ void APPQuestItems::activeSet(bool on) {
             c->zoneRemove(zone);
             zone = 0x80;
         }
+
         zone = c->zoneAdd(x0, y0, x1, y1);  // 0x10196AF0
     }
 }
@@ -134,6 +139,7 @@ void APPQuestItems::infoSend(i32 type) const {
               {number(1), number(0), "PLACEHOLDER TITLE", "PLACEHOLDER DESCRIPTION<br>PLACEHOLDER TEXT"});
         return;
     }
+
     event("displayQuestItemInfoEvent",
           {number(1), number(icon(entries_[size_t(selection_)].type)), StringStruct::textOf(inv->object, 1, title, 0),
            StringStruct::textOf(inv->object, 1, description, 0)});
@@ -146,6 +152,7 @@ void APPQuestItems::zd_Update(f32 dt) {
         ready_ = ready();  // vt+0x80
         if (!ready_) return;
     }
+
     if (!on_ && !(manager_ && manager_->askedIs(type_))) return;  // 0x102ABF60
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
 
@@ -192,6 +199,7 @@ void APPQuestItems::zd_Update(f32 dt) {
             closeZone_ = 0x80;
         }
     }
+
     selectedType_ = entries_[size_t(selection_)].type;
 
     // The 15 quest items' slots: the selected one at frame 2, the others 1 (0x10096440), updated
@@ -200,6 +208,7 @@ void APPQuestItems::zd_Update(f32 dt) {
         el.framePlaySet(i == selection_ ? 2 : 1, false);
         el.update(dt);  // vt+0x10
     }
+
     infoSend(selectedType_);
     touchedZone_ = 0x80;
 }

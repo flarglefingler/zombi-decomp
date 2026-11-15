@@ -25,6 +25,7 @@ u32 collideSphereSphere(const CollisionPair& pair, Contact* out, u32 /*max*/) {
         onA = pa + n * V4::splat(a.radius);
         onB = pb - n * V4::splat(b.radius);
     }
+
     Contact& k = out[0];
     k.normal = n.xyz();
 

@@ -34,9 +34,11 @@ bool MountedWeapon::targetHit() const {
             else if (Actor* actor = dynamic_cast<Actor*>(puppet->entity()))
                 target = actor->health() > 0;
         }
+
         if (target)
             if (GPE_Raven* raven = instanceOf<GPE_Raven>(hit)) target = !raven->dead();
     }
+
     if (result) physics.zd_ResultRelease(result);
     physics.zd_QueryParamsRelease(params);
     physics.zd_RayRelease(ray);

@@ -79,6 +79,7 @@ bool QueryFilters::objectPasses(const obj::GameObject& object) const {
                 break;
         }
     }
+
     return true;
 }
 
@@ -110,6 +111,7 @@ bool QueryFilters::modifierPasses(const obj::Modifier& m) const {
                 break;
         }
     }
+
     return true;
 }
 

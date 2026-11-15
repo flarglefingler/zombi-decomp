@@ -78,6 +78,7 @@ void zd_MatAnimCommands::run() {
                 break;
         }
     }
+
     messages.clear();
     spare_ = std::move(messages);
 }

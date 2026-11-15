@@ -53,6 +53,7 @@ std::string firstCharacters(const std::string& text, size_t n) {
         at++;
         while (at < text.size() && (u8(text[at]) & 0xC0) == 0x80) at++;
     }
+
     return text.substr(0, at);
 }
 
@@ -68,11 +69,13 @@ std::string formatStatistics(const std::string& format, const std::array<std::st
             out += format[i];
             continue;
         }
+
         if (i + 1 < format.size() && format[i + 1] == '%') {
             out += '%';
             i++;
             continue;
         }
+
         size_t j = i + 1;
         bool left = false;
         while (j < format.size() && std::strchr("-+ #0", format[j])) left |= format[j++] == '-';
@@ -86,6 +89,7 @@ std::string formatStatistics(const std::string& format, const std::array<std::st
         out += arg;
         i = j;
     }
+
     return firstCharacters(out, 0xFF);
 }
 
@@ -118,6 +122,7 @@ void AppInventory::screenKeys() {
                 } else if (stick.y < -0.7f && selection_ % 2 == 0) {
                     to = selection_ + 1;
                 }
+
                 if (nbSlot_ <= to) to -= 2;
                 if (to < 0) to += 2;
                 if (to != selection_) {
@@ -148,6 +153,7 @@ void AppInventory::screenKeys() {
                     for (i32& h : hotkeys_)
                         if (h == selection_) h = -1;
                 };
+
                 for (i32 k = 0; k < 4; k++) {
                     if (!in || !in->menuPressed(0x115 + u32(k))) continue;
                     unique();
@@ -160,6 +166,7 @@ void AppInventory::screenKeys() {
                         hotkeys_[k - 2] = quickBlink_;
                         quickBlink_ = -1;
                     }
+
                     hotkeys_[k] = selection_;
                 }
             }
@@ -184,6 +191,7 @@ void AppInventory::screenKeys() {
         } else {
             lootKeys(stick);  // the loot list's side
         }
+
         itemInfoSend();
 
         // Looting: T (0x106) switches the side (+0x9C5), the drag ended (0x101F9400), the notice 3
@@ -203,10 +211,12 @@ void AppInventory::screenKeys() {
                     columnLast_ = column;
                     columnFirst_ = column - 6;
                 }
+
                 if (column < columnFirst_) {
                     columnLast_ = column + 6;
                     columnFirst_ = column;
                 }
+
                 first = columnFirst_;
             } else {
                 const i32 column = lootSelection_ / 2;
@@ -214,12 +224,15 @@ void AppInventory::screenKeys() {
                     lootColumnLast_ = column;
                     lootColumnFirst_ = column - 6;
                 }
+
                 if (column < lootColumnFirst_) {
                     lootColumnLast_ = column + 6;
                     lootColumnFirst_ = column;
                 }
+
                 first = lootColumnFirst_;
             }
+
             const f32 size = dragSize_;  // +0x9E4
             f32* ratio = nullptr;
             const bool lootBar = looting_ && lootRight_ && 15 <= lootCount_;
@@ -228,12 +241,14 @@ void AppInventory::screenKeys() {
                 ratio = &lootScrollRatio_;
                 *ratio = f32((f64(lootColumnLast_) - 6.0) / (f64(lootCount_ / 2 - 1 + lootCount_ % 2) - 6.0));
             }
+
             if ((!looting_ || !lootRight_) && 14 < nbSlot_) {
                 ratio = &scrollRatio_;
                 *ratio = f32((f64(columnLast_) - 6.0) / (f64(nbSlot_ / 2 - 1 + nbSlot_ % 2) - 6.0));
             } else if (!lootBar) {
                 ratio = nullptr;
             }
+
             if (!ratio) {
                 scrolling_ = false;
             } else {
@@ -244,6 +259,7 @@ void AppInventory::screenKeys() {
                         scrollbar_->flagsSet((scrollbar_->flags() & ~4u) | 8u);
                     }
                 }
+
                 scrolling_ = true;
                 xOffset_ = f32((f64(size) * 0.92 * f64(first)) / 684.0);
             }
@@ -276,6 +292,7 @@ void AppInventory::drop() {
         // (the versus modes' bit 6 aside: not a letter of Dee, 0x218, nor a map piece 0x259..0x266)
         droppable = droppable && type != 0x218 && (type < 0x259 || 0x266 < type) && equipped_ != selection_;
     }
+
     if (!droppable) {
         notice(6);  // 0x101CF150
         return;
@@ -324,6 +341,7 @@ void AppInventory::lootKeys(core::Vec3& stick) {
         } else if (stick.y < -0.7f && lootSelection_ % 2 == 0) {
             to = lootSelection_ + 1;
         }
+
         if (lootCount_ <= to) to -= 2;
         if (to < 0) to += 2;
         if (0 <= to && to < 32 && (chest || loot_[size_t(to)].type != -1) && to != lootSelection_) {
@@ -331,6 +349,7 @@ void AppInventory::lootKeys(core::Vec3& stick) {
             lootSelection_ = to;
         }
     }
+
     if (lootSelection_ < 0 || 32 <= lootSelection_) return;
     const Slot e = loot_[size_t(lootSelection_)];
     if (e.type == -1 || !in || !in->menuPressed(0x103)) return;
@@ -338,6 +357,7 @@ void AppInventory::lootKeys(core::Vec3& stick) {
         notice(6);
         return;
     }
+
     const i32 placed = add(e.type, core::Mat4::identity(), e.count, e.countMax);  // 0x101F3720
     if (inventory_) inventory_->itemInstance(e.type, true);                      // 0x10249EC0(type, 1)
     dragCancel();
@@ -346,11 +366,13 @@ void AppInventory::lootKeys(core::Vec3& stick) {
         if (placed < e.count) c->add(e.type, e.count - placed);  // vt+0x54
         notice(0x2A);
     }
+
     loot_[size_t(lootSelection_)] = Slot{-1, 0, 0};  // 0x101F6450
     if (lootCount_ / 2 == lootColumnLast_ && lootCount_ % 2 == 1) {
         lootColumnLast_--;
         if (0 < lootColumnFirst_) lootColumnFirst_--;
     }
+
     if (--lootSelection_ < 0) lootSelection_ = 0;
 }
 
@@ -377,6 +399,7 @@ void AppInventory::chestPut() {
         s = Slot{};
         notice(0x2B);
     }
+
     hotkeyClear(selection_);
 }
 
@@ -394,6 +417,7 @@ void AppInventory::itemInfoSend() {
         description = o.description;
         break;
     }
+
     const i32 icon = zd_HudBagItem::iconRank(type);
     const std::string titleText = StringStruct::textOf(object, 1, title, 0);
     const std::string descriptionText = StringStruct::textOf(object, 1, description, 0);
@@ -403,6 +427,7 @@ void AppInventory::itemInfoSend() {
         event("displayItemInfoEvent",
               {"1", std::to_string(iconRank), t, d, std::to_string(a), std::to_string(b), "PLACEHOLDER EXTRA"});
     };
+
     if (title == -1) {
         send(0, "PLACEHOLDER TITLE", "PLACEHOLDER DESCRIPTION", 0, 0);
         return;
@@ -417,6 +442,7 @@ void AppInventory::itemInfoSend() {
         send(icon, titleText, descriptionText, 0xB, 0x21);
         return;
     }
+
     const std::array<std::string, 4> texts = {
         firstCharacters(stats.firePowerText(), 7), firstCharacters(stats.firingSpeedText(), 7),
         firstCharacters(stats.precisionText(), 7), firstCharacters(stats.capacityText(), 7)};

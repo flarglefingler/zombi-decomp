@@ -34,14 +34,17 @@ std::shared_ptr<const MeshGeometry> loadMeshGeometry(const big::Library& library
                 const auto& m = visual.mesh.triangleMaterials;
                 ids.push_back(e < m.size() && t < m[e].size() ? m[e][t].first : 0);
             }
+
             out->materialIds.push_back(std::move(ids));
             out->elementMaterials.push_back(element.materialId);
         }
+
         out->data = std::make_shared<const mot::MeshData>(visual.mesh.points, indices);
     } catch (const std::exception& e) {
         LOG_WARN("motion: mesh %08X (%s): %s", geoKey, library.nameOf(geoKey).c_str(), e.what());
         out.reset();
     }
+
     cache[geoKey] = out;
     return out;
 }

@@ -67,6 +67,7 @@ inline Quat slerp(const Quat& q0, const Quat& q1, f32 u) {
             const f32 x2 = x * x;
             return ((((x2 * 2.7526e-06f + -0.000198409f) * x2 + 0.008333332f) * x2 + -0.16666667f) * x2 + 1.0f) * x;
         };
+
         const f32 sinTheta = sine(theta);
         const f32 k0 = rcpEstimate(sinTheta);
         const f32 k = (1.0f - k0 * sinTheta) * k0 + k0;  // one Newton step
@@ -74,6 +75,7 @@ inline Quat slerp(const Quat& q0, const Quat& q1, f32 u) {
         w0 = sine(theta * (1.0f - u)) * k;
         w1 = sine(theta * u) * k;
     }
+
     w0 = w0 * s;
     return {q1.x * w1 + q0.x * w0, q1.y * w1 + q0.y * w0, q1.z * w1 + q0.z * w0, q1.w * w1 + q0.w * w0};
 }

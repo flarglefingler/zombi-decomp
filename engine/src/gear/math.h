@@ -51,8 +51,10 @@ struct Mat4 {
             for (int c = 0; c < 3; c++) {
                 r.m[axis * 4 + c] = rows[axis * 4 + c];
             }
+
             r.m[axis * 4 + 3] = 0;
         }
+
         r.m[12] = translation.x;
         r.m[13] = translation.y;
         r.m[14] = translation.z;
@@ -69,6 +71,7 @@ struct Mat4 {
                 r.at(row, c) = s;
             }
         }
+
         return r;
     }
 

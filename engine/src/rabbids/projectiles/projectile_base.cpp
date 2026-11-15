@@ -99,6 +99,7 @@ void Projectile_Base::launch(Weapon_Entity& weapon, const zd_WeaponPafRecord& re
         lifeMax_ = ai.MTH_FloatCurveMaxXGet(speedByLifeTime_);    // +0x10C
         speed_ = ai.MTH_FloatCurve(speedByLifeTime_, life_);       // +0x108
     }
+
     dir_ = launchDir_;
     record_ = record;                  // +0x1A4 (0x1003BDE0)
     zd_Event e{false, object, start_, dir_, speed_, life_, record.order};
@@ -120,6 +121,7 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
         // +0x220: the reference of its puppet's object (vt+0x94(0) on +0xBC)
         ignored_ = actor->puppet() ? actor->puppet()->object : nullptr;
     }
+
     owner_ = actor;                      // +0x190
     projectileType_ = 0;                 // +0x194
     damageCurve_ = attack.damageCurve;   // +0x19C
@@ -136,6 +138,7 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
         const f32 inv = 1.0f / std::sqrt(x * x + y * y + z * z);
         launchDir_ = {inv * x, inv * y, inv * z};
     }
+
     dir_ = launchDir_;                   // +0x120
     if (!effect_) effect_ = effect;      // +0x104
     start_ = {matrix.m[12], matrix.m[13], matrix.m[14]};  // +0x12C
@@ -145,6 +148,7 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
         lifeMax_ = ai.MTH_FloatCurveMaxXGet(speedByLifeTime_);  // +0x10C
         speed_ = ai.MTH_FloatCurve(speedByLifeTime_, life_);     // +0x108
     }
+
     dir_ = launchDir_;
 
     // The ray of the range along the direction from the start (ray vt+0xC: [I] set here as vt+8's
@@ -189,6 +193,7 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
             record_.objectRef = ai.OBJ_ObjRefGet(entity->object);
         }
     }
+
     if (res) phys.zd_ResultRelease(res);  // vt+0xB8
     phys.zd_QueryParamsRelease(q);        // vt+0xF8
     phys.zd_RayRelease(r);                // vt+0xC0
@@ -256,6 +261,7 @@ void Projectile_Base::impactEffectSpawn() {
             break;
         }
     }
+
     if (cls) {
         const bool ok = (weaponType_ != 0x52 && weaponType_ != 0x55) || !inWater();  // 0x10044CC0
         const bool explosion = std::string_view(cls) == Effect_Explosion::kClassName;  // class 0xAFDED677
@@ -273,11 +279,14 @@ void Projectile_Base::impactEffectSpawn() {
                 const core::Vec3 o = owner_->object->zd_PosGet();
                 offset = {o.x - record_.position.x, o.y - record_.position.y, o.z - record_.position.z};
             }
+
             e->apply(offset, record_, autoDeleteByEffect_, owner_, weaponType_, object, 0, true);  // vt+0x58
             e->start();  // vt+0x7C
         }
+
         return;
     }
+
     core::Mat4 m;
     object->zd_MatrixGetM44(&m);  // vt+0x3C
     const core::Vec3 p{m.m[12], m.m[13], m.m[14]};
@@ -305,6 +314,7 @@ void Projectile_Base::flightEnter() {
         ai.OBJ_ControlApplySet(visualObject_, 1);
         ai.OBJ_ControlRenderSet(visualObject_, 1);
     }
+
     soundKit_ = ai.OBJ_MDFGet(object, 0x16, 0);
     if (soundKit_) {
         flightSounds_.init(object);

@@ -28,6 +28,7 @@ MeshData::MeshData(std::vector<Vec3> points, const std::vector<u16>& indices) : 
         lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)};
         hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
     }
+
     min_ = lo;
     size_ = hi - lo;
 }
@@ -61,9 +62,11 @@ void MeshData::dropDegenerates() {
             dropped = true;
             continue;
         }
+
         original.push_back(u16(i));
         kept.push_back(triangles_[i]);
     }
+
     if (!dropped) return;
     triangles_ = std::move(kept);
     original_ = std::move(original);
@@ -99,6 +102,7 @@ void MeshData::buildPatches() {
                 break;
             }
         }
+
         if (matched) continue;
         filed.push_back({e, from, head[to]});
         head[to] = i32(filed.size() - 1);
@@ -134,9 +138,11 @@ void MeshData::buildPatches() {
                 else if (patches_[cur / 3] == 0xFFFF)
                     patches_[cur / 3] = id;
             }
+
             if (coplanar && unassigned) queue[qEnd++] = nbBase;
         }
     };
+
     if (n3 == 0) return;
     do {
         if (qPos < qEnd) {
@@ -144,6 +150,7 @@ void MeshData::buildPatches() {
             visit(cur);
             continue;
         }
+
         qPos = qEnd = 0;
         if (patches_[seed / 3] == 0xFFFF) {
             patches_[seed / 3] = ++id;
@@ -152,6 +159,7 @@ void MeshData::buildPatches() {
             visit(cur);
             continue;
         }
+
         seed += 3;
     } while (seed < n3);
 }
@@ -163,6 +171,7 @@ void MeshData::query(const Aabb& box, std::vector<u16>& out) const {
         out.resize(tree_->query(box, u32(triangles_.size()), out.data()));
         return;
     }
+
     for (size_t i = 0; i < triangles_.size(); i++) {
         const Vec3 a = points_[triangles_[i][0]], b = points_[triangles_[i][1]], c = points_[triangles_[i][2]];
         const Vec3 lo{std::min({a.x, b.x, c.x}), std::min({a.y, b.y, c.y}), std::min({a.z, b.z, c.z})};

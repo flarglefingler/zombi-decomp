@@ -55,14 +55,17 @@ void GameManager::markersClean() {
                 ++it;
                 continue;
             }
+
             if (ScannerPickable* p = instanceOf<ScannerPickable>(object)) {  // 0x1001B0F0
                 if (p->type() == 0x1D) {
                     ++it;
                     continue;
                 }
+
                 p->retiredSet(true);  // (+0xC3)
             }
         }
+
         zd_MinimapLog(6, object, it->kind, 0);  // (tools)
         it = markers_.erase(it);
     }

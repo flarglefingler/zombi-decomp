@@ -26,6 +26,7 @@ Value Scope::resolve(Runtime& rt, const std::string& name, Object** holder, Obje
             return o->get(rt, name);
         }
     }
+
     if (holder) *holder = nullptr;
     return Value();
 }
@@ -46,6 +47,7 @@ void Scope::defineLocal(Runtime& rt, const std::string& name, const Value& value
         parent_->defineLocal(rt, name, value);
         return;
     }
+
     object_->set(rt, name, value);
 }
 

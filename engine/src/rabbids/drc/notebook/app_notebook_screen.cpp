@@ -50,6 +50,7 @@ size_t wideUnits(const std::string& text, size_t from, size_t* to, size_t units)
         n += w;
         at += len;
     }
+
     *to = at;
     return n;
 }
@@ -77,6 +78,7 @@ void APPNotebook::popupText(i32 content) {
         event("AddPopupTextContentEvent", {"1", text.substr(at, to - at)});
         at = to;
     }
+
     popupContent_->placeRead();  // 0x101258C0
 }
 
@@ -87,6 +89,7 @@ void APPNotebook::scrollbarZone() {
         c->zoneRemove(scrollbarZone_);  // 0x10196BE0
         scrollbarZone_ = 0x80;
     }
+
     scrollbar_->placeKnow();  // 0x101253C0
     const f32 x0 = (((scrollbar_->x() + 85.0f) - 16.0f) + 213.0f) / 1280.0f;  // 0x101CF2A0(…, 2)
     const f32 y0 = (((scrollbar_->y() + 99.0f) - 44.5f) + 120.0f) / 720.0f;   // 0x101CF2E0(…, 2)
@@ -146,6 +149,7 @@ void APPNotebook::summarySend() const {
         s.subRank = 0;
         titles[i] = s.text();
     }
+
     event("setSummaryEntriesEvent", {titles[0], titles[1], titles[2], titles[3], titles[4], titles[5]});
 }
 
@@ -158,6 +162,7 @@ void APPNotebook::pointerSend() const {
         x = (p.x - 0.09953161f) / 0.80093676f;
         y = (p.y - 0.10000001f) / 0.8000001f;
     }
+
     event("UpdateNotebookEvent", {fixed2(x * 684.0f - 342.0f), fixed2(y * 384.0f - 192.0f)});
 }
 
@@ -171,6 +176,7 @@ void APPNotebook::activeSet(bool on) {
         if (c) c->zoneRemove(zone);  // 0x10196BE0
         zone = 0x80;
     };
+
     if (!on) {
         for (Entry& e : entries_)
             if (e.firstPage != -1) e.element->framePlaySet(1, false);
@@ -187,6 +193,7 @@ void APPNotebook::activeSet(bool on) {
         popupShow(false);  // 0x10219DC0(0)
         return;
     }
+
     pageCount_ = 0;
     flipLeft_ = flipRight_ = false;
     popup_ = false;
@@ -225,11 +232,14 @@ void APPNotebook::activeSet(bool on) {
                 std::snprintf(name, sizeof name, kNames[l], i32(i));
                 pageAdd(name, &p);
             }
+
             count++;
         }
+
         if (pageCount_ & 1) pageAdd("", nullptr);
         if (count == 0) entries_[l].firstPage = -1;
     }
+
     pageAdd("", nullptr);
     pageAdd("end", nullptr);
     event("resetNotebookEvent", {});
@@ -247,6 +257,7 @@ void APPNotebook::activeSet(bool on) {
         zoneFree(rightZone_);
         rightZone_ = c->zoneAdd(0.5f, 0.229f, 0.927f, 0.966f);
     }
+
     scrollbar_->framePlaySet(1, false);
     scrollFrame_ = 1;
     scrollbarZone();
@@ -298,6 +309,7 @@ void APPNotebook::iconsUpdate() {
         if (entries_[size_t(sel)].firstPage != -1) a2 = 0x19;
         a1 = 2u < u32(pageCount_) ? 0xE : 0;
     }
+
     iconSet(0, a0);
     iconSet(1, a1);
     iconSet(2, a2);

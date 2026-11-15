@@ -51,6 +51,7 @@ void Puppet::ragdollStateUpdate() {
             idle = idle && (b->zd_IsAsleep() || !b->zd_IsEnabled());  // vt+0xD8, vt+0xE0
         }
     }
+
     ragdollFull_ = count == n;
     ragdollSome_ = count != 0;
     if (ragdollIdle_ == idle) return;
@@ -126,6 +127,7 @@ core::Vec3 Puppet::ragdollSight(u32 body, f32 up, f32 down, f32 side) const {
             out = {1.0f, 0.0f, 0.0f};
             break;
     }
+
     const f32 k = 1.0f / std::sqrt(out.x * out.x + out.y * out.y);
     return {k * out.x, k * out.y, k * 0.0f};
 }
@@ -159,6 +161,7 @@ void Puppet::ragdollCommand(i32 command, f32 value) {
         default:
             break;
     }
+
     if (e) e->zd_Command(command, value);  // vt+0x48
     zd_ragdollCommands_.push_back({command, value});
 }

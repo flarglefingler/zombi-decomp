@@ -64,6 +64,7 @@ void BunnyActor::jammerTorchUpdate(PlayableActor& player, f32 d, f32 dt) {
             drc->jam(object, jammerType_);
         }
     }
+
     if (d <= jammerRadiusNotToFlick_) {
         player.jammerCurveClear();  // 0x10096300
     } else if (!player.jammerCurveRunning()) {  // 0x10097A20

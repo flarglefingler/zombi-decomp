@@ -70,6 +70,7 @@ void motionDrop(const big::Library& lib, const std::vector<k3d::SceneMotionObjec
         if (i != 0) entity.body(i).setEnabled(false);
         if (i != 1) other.body(i).setEnabled(false);
     }
+
     motion::PhysicsBody& hips = entity.body(0);
     motion::PhysicsBody& thigh = other.body(1);
     for (motion::PhysicsBody* b : {&hips, &thigh}) b->setKeyframed(false);
@@ -82,6 +83,7 @@ void motionDrop(const big::Library& lib, const std::vector<k3d::SceneMotionObjec
         b->setLinearVelocity({0, 0, 0}, true);
         b->setAngularVelocity({0, 0, 0}, true);
     }
+
     mot::World& world = physics.world(0).library();
     const auto& h = static_cast<const mot::RigidBody&>(hips.library());
     const auto& t = static_cast<const mot::RigidBody&>(thigh.library());
@@ -99,9 +101,11 @@ void motionDrop(const big::Library& lib, const std::vector<k3d::SceneMotionObjec
             row("thigh", t);
             std::printf("\n");
         }
+
         if (quiet < 0 && h.sleepState() == 2 && t.sleepState() == 2) quiet = 2;
         if (quiet >= 0 && quiet-- == 0) break;
     }
+
     second.reset();
     ragdoll.reset();
     modifiers.clear();

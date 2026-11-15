@@ -27,6 +27,7 @@ struct Clip {
                 if (0.0f > num) return false;
                 continue;
             }
+
             const f32 t = num / den;
             if (0.0f > den) {
                 if (t > tEnter) {
@@ -39,8 +40,10 @@ struct Clip {
             } else if (tExit > t) {
                 tExit = t;
             }
+
             if (tEnter > tExit) return false;
         }
+
         return true;
     }
 };

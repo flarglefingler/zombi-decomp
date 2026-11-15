@@ -27,6 +27,7 @@ void quickslotsShow(const char* show, const std::string& title, bool full) {
         fire->zd_EventCall(2, "displayQuickslotsEvent", 1, argv);
         return;
     }
+
     const char* argv[7] = {show, title.c_str(), "24", "24", "25", "35", "36"};
     fire->zd_EventCall(2, "displayQuickslotsEvent", 7, argv);
 }
@@ -56,6 +57,7 @@ void AppInventory::iconsUpdate() {
                 take = 3;
             }
         }
+
         iconSet(0, take);
         quickslotsShow("0", "", false);
         iconSet(1, 9);
@@ -97,6 +99,7 @@ void AppInventory::iconsUpdate() {
                 }
             }
         }
+
         iconSet(0, first);
 
         // (The keyboard input's key slot of action 0xB and its name, 0x10001460 / 0x10001780: read,
@@ -118,6 +121,7 @@ void AppInventory::iconsUpdate() {
             iconSet(1, 10);
         }
     }
+
     iconSet(3, 1);  // Q, "Close"
     iconsShow(true);
 }

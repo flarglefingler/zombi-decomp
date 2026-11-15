@@ -58,10 +58,12 @@ void Projectile_Ray::flightUpdate(f32 dt) {
         travelled2_ = step * step + travelled2_;
         reached = distanceMax_ * distanceMax_ < travelled2_ || record_.distance * record_.distance < travelled2_;
     }
+
     if (reached && (record_.order == 0 || f32(u32(record_.order)) * timerPenetrating_ <= timer_)) {
         zd_EventRecord({true, object, q, dir_, speed_, life_, record_.order});
         machine_.dispatch(kFlight);  // 0x100144F0(7)
     }
+
     timer_ = dt + timer_;
 }
 

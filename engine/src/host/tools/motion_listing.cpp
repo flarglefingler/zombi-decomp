@@ -60,6 +60,7 @@ const char* libraryShape(mot::Shape::Type t) {
         case mot::Shape::TriMesh:
             return "trimesh";
     }
+
     return "?";
 }
 
@@ -132,6 +133,7 @@ void printFile(const big::Library& lib, const motion::File& f) {
                     std::printf(" geo %s", keyName(lib, s.geoKey).c_str());
                     break;
             }
+
             std::printf(", flags %#x, group %u rules %#llx local %u/%#x query %#llx\n", s.flags, s.collisionGroup,
                         (unsigned long long)s.collisionRules, s.localGroup, s.localRules,
                         (unsigned long long)s.queryFlags);
@@ -140,6 +142,7 @@ void printFile(const big::Library& lib, const motion::File& f) {
                         m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10], m[12], m[13], m[14]);
         }
     }
+
     std::printf("%zu constraints\n", f.constraints.size());
     for (const motion::Constraint& c : f.constraints) {
         std::printf("  %s %u -> %u (owner %s, rank %u)", constraintType(c.type), c.baseBodyIndex, c.attachedBodyIndex,
@@ -158,6 +161,7 @@ void printFile(const big::Library& lib, const motion::File& f) {
                         c.useTwistLimit);
         std::printf("\n");
     }
+
     std::printf("%zu effectors\n", f.effectors.size());
     for (const motion::Effector& e : f.effectors) {
         std::printf("  effector %u: spawn %u, extract %u, timer %u (random %u), contact %u [", e.id, e.canBeUsedAtSpawn,
@@ -195,6 +199,7 @@ void printBody(const big::Library& lib, motion::PhysicsBody& w, u32 objectKey) {
                     w.angularDamping(), r->linearDamping[0], r->angularDamping, r->sleepThresholds[0],
                     r->sleepThresholds[1], r->sleepThresholds[2], b.gravityDisabled() ? ", no gravity" : "");
     }
+
     const mot::Transform& t = b.transform();
     std::printf(
         "    at (%.4f %.4f %.4f) X (%.4f %.4f %.4f) Y (%.4f %.4f %.4f), box (%.3f %.3f %.3f) .. (%.3f %.3f %.3f)\n",
@@ -236,6 +241,7 @@ int motionCheck(const big::Library& lib) {
                         if (b.type == 1) counts[std::string("shape ") + shapeType(s.type) + " on a dynamic body"]++;
                     }
                 }
+
                 for (const motion::Constraint& c : f.constraints)
                     counts[std::string("constraint ") + constraintType(c.type)]++;
                 counts["effectors"] += f.effectors.size();
@@ -246,6 +252,7 @@ int motionCheck(const big::Library& lib) {
             }
         }
     }
+
     std::printf("%zu .mtn (%zu index entries): %zu read to their last byte, %zu failed\n", files, entries, exact,
                 failed);
     for (const auto& [name, n] : counts) std::printf("  %-24s %zu\n", name.c_str(), n);
@@ -292,6 +299,7 @@ void motionListFile(const big::Library& lib, u32 key) {
         motion::Physics::setInstance(previous);
         return;
     }
+
     printFile(lib, m->file());
     std::printf("as made (at the identity, in world 0):\n");
     motion::PhysicsEntity* entity = m->entity();
@@ -313,6 +321,7 @@ void motionListLevel(const big::Library& lib, const std::vector<k3d::SceneMotion
             LOG_WARN("motion: %08X of %s: %s", o.mtnKey, lib.nameOf(o.objectKey).c_str(), e.what());
         }
     }
+
     size_t bodies = 0;
     for (auto& m : modifiers) bodies += m->entity() ? m->entity()->bodyCount() : 0;
     std::printf("%zu MOTION components, %zu bodies in world 0 (%zu entities)\n", modifiers.size(), bodies,
@@ -322,6 +331,7 @@ void motionListLevel(const big::Library& lib, const std::vector<k3d::SceneMotion
         std::printf("%s (%s)\n", lib.nameOf(m->objectKey()).c_str(), lib.nameOf(m->fileKey()).c_str());
         for (size_t i = 0; m->entity() && i < m->entity()->bodyCount(); i++) printBody(lib, m->entity()->body(i), 0);
     }
+
     modifiers.clear();
     motion::Physics::setInstance(previous);
 }
@@ -348,6 +358,7 @@ void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame,
                     for (int k : {0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14}) d = std::max(d, std::fabs(bm.m[k] - g.m[k]));
                     bone = core::format(" bone %08X d %.2e", data.boneChannel, d);
                 }
+
                 const mot::Body& b = w.library();
                 u32 group = 0;
                 for (const mot::ShapeEntry& e : b.entries())
@@ -381,6 +392,7 @@ void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame,
                         if (e.shape) otherType = e.shape->type();
                         otherGroup = groupIndex(e.group);
                     }
+
                     const core::Mat4 om4 = r.other ? r.other->matrix() : core::Mat4{};
                     std::printf(
                         "%6u %7.3f   contact %s shape %u/%u (type %X g%u%s, body at %.3f,%.3f,%.3f) sep %.5f n %.4f,%.4f,%.4f "
@@ -430,6 +442,7 @@ void motionSupport(const big::Library& lib, const wor::Objects& objects, u32 fra
                                std::max(box.max.z, a.max.z)};
                     any = true;
                 }
+
                 const f32 dx = (box.max.x - box.min.x) * 0.4f, dy = (box.max.y - box.min.y) * 0.4f;
                 const f32 cx = (box.max.x + box.min.x) * 0.5f, cy = (box.max.y + box.min.y) * 0.5f;
                 const f32 top = box.min.z + 0.05f;
@@ -465,6 +478,7 @@ void motionSupport(const big::Library& lib, const wor::Objects& objects, u32 fra
                         sunk = true;
                     }
                 }
+
                 std::printf("%6u %7.3f support %s/%zu.%zu%s bottom %.5f,%.5f,%.5f gap %.4f on %s%s\n", frame, time,
                             name.c_str(), mi, i, w.asleep() ? " asleep" : "", cx, cy, box.min.z, gap, on.c_str(),
                             sunk          ? " SUNK"

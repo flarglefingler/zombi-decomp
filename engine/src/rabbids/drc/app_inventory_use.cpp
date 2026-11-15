@@ -94,6 +94,7 @@ bool AppInventory::use(i32 slot, bool forced) {
         currentType_ = type;
         return true;
     };
+
     switch (type) {
         case 1:
         case 2:
@@ -178,6 +179,7 @@ bool AppInventory::use(i32 slot, bool forced) {
                 hotkeyWordSet(held, i);
                 break;
             }
+
             return true;
         }
         case 0xD1:
@@ -251,6 +253,7 @@ bool AppInventory::medicineUse(i32 type) {
         default:
             return true;
     }
+
     a->playAfter(next, 1, item);
     a->playItem(item, 0);
     return true;

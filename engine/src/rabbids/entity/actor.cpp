@@ -116,6 +116,7 @@ void Actor::healthSet(f32 value, bool head, bool notify) {
         } else if (zd_CheatBuddha() && value - 1.0f < 0.0f) {
             value = 1.0f;
         }
+
         if (notify) static_cast<PlayableActor*>(p)->rumbleHit();
     }
 
@@ -169,6 +170,7 @@ void Actor::startDirect(zd_BehaviourHandle& h, std::unique_ptr<zd_Behaviour> b) 
         h.release();  // (the behaviour deleted)
         return;
     }
+
     b->actorSet(this);  // vt+0x30
     behaviours_.schedule(h, std::move(b), false);
 }
@@ -181,6 +183,7 @@ void Actor::startResumable(zd_BehaviourHandle& h, i32 id) {
         h.release();
         return;
     }
+
     b->actorSet(this);
     behaviours_.schedule(h, std::move(b), true);
 }
@@ -192,6 +195,7 @@ void Actor::startResumable(zd_BehaviourHandle& h, std::unique_ptr<zd_Behaviour> 
         h.release();
         return;
     }
+
     b->actorSet(this);
     behaviours_.schedule(h, std::move(b), true);
 }
@@ -205,6 +209,7 @@ bool Actor::reached(core::Vec3 pos, core::Vec3 up, f32 tolerance) const {
 
         return !(tolerance * tolerance < std::fabs(b * b + a * a + c * c));
     };
+
     if (!near(object->zd_PosGet())) return false;
     if (puppet_ && !near(puppet_->position())) return false;
     return true;
@@ -225,6 +230,7 @@ bool Actor::reachedOnPath(core::Vec3 prev, core::Vec3 cur, core::Vec3 next, core
         r = 0.0f <= (p.y - cur.y) * (ib * b.y + ia * a.y) + (p.x - cur.x) * (ib * b.x + ia * a.x) +
                         (p.z - cur.z) * (ib * b.z + ia * a.z);
     }
+
     return r;
 }
 
@@ -239,6 +245,7 @@ bool Actor::facing(core::Vec3 dir, f32 angle) const {
         const core::Vec3 ps = puppet_->sight();
         if (1.0f - c < std::fabs(1.0f - (ps.y * dir.y + dir.x * ps.x + ps.z * dir.z))) return false;
     }
+
     return true;
 }
 

@@ -53,6 +53,7 @@ struct DebugFeatures::Impl {
             text_.text(x + shadow, y + shadow, l.text, {0, 0, 0, u8(colour.a / 1.3f)});
             text_.text(x, y, l.text, colour);
         }
+
         text_.draw(commandBuffer, texture);
     }
 

@@ -8,10 +8,12 @@ double bounce(double x) {  // 0xACC6C0
         x -= 1.5 / 2.75;
         return 7.5625 * x * x + 0.75;
     }
+
     if (x < 2.5 / 2.75) {
         x -= 2.25 / 2.75;
         return 7.5625 * x * x + 0.9375;
     }
+
     x -= 2.625 / 2.75;
     return 7.5625 * x * x + 0.984375;
 }
@@ -51,6 +53,7 @@ double tweenEase(unsigned ease, double time, double begin, double change, double
                 x -= 2;
                 y = 0.5 * (2 + x * x * x * x * x);
             }
+
             break;
         case 7:
             y = x * x * (2.70158 * x - 1.70158);
@@ -67,6 +70,7 @@ double tweenEase(unsigned ease, double time, double begin, double change, double
                 x -= 2;
                 y = 0.5 * (2 + x * x * (3.5949095 * x + 2.5949095));
             }
+
             break;
         case 10:
             y = 1 - bounce(1 - x);
@@ -82,6 +86,7 @@ double tweenEase(unsigned ease, double time, double begin, double change, double
         default:
             return 0;
     }
+
     return begin + change * y;
 }
 }  // namespace fire::as

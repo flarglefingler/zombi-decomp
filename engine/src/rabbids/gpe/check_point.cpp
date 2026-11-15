@@ -41,6 +41,7 @@ void CheckPoint::zd_Update(f32) {
                 const core::Vec3 at = object->zd_PosGet();
                 std::fprintf(stderr, "checkpoint t=%.3f at %.3f,%.3f,%.3f\n", f64(ai.TIME_Get()), at.x, at.y, at.z);
             }
+
             return;
         }
     }

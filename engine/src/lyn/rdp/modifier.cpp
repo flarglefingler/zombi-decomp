@@ -241,6 +241,7 @@ void Modifier::zd_Reinit() {
         block_.fadeOut = fileFadeOut_;
         settings_ = fileSettings_;
     }
+
     appliedSet((headerFlags_ & 1) != 0);
 }
 

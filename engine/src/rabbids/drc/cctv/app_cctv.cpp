@@ -110,6 +110,7 @@ void APP_CCTV::zonesClear() {
         for (u32 zone : zones_)
             if (zone < kNoZone) controller_->zoneRemove(zone);
     }
+
     zones_.fill(kNoZone);
 }
 
@@ -124,6 +125,7 @@ void APP_CCTV::activeSet(bool on) {
             clip.visibleSet(false);
             clip.update(0);
         }
+
         return;
     }
 
@@ -135,6 +137,7 @@ void APP_CCTV::activeSet(bool on) {
         if (universe && universe->saves().continued() && missions && missions->objectiveValidated(18, 1))
             lettersUnlock();
     }
+
     if (manager_) manager_->elementsShow(this);
     if (controller_) {
         // 0x10226230: stage-pixel bounds translated to the DRC application's panel and
@@ -146,9 +149,11 @@ void APP_CCTV::activeSet(bool on) {
             const f32 x = clip.x() + 213, y = clip.y() + 120;
             zones_[id] = controller_->zoneAdd(x / 1280, y / 720, (x + clip.width()) / 1280, (y + clip.height()) / 720);
         }
+
         zones_[PopupBack] = controller_->zoneAdd(942.f / 1280, 137.f / 720, 991.f / 1280, 186.f / 720);
         zones_[PopupPin] = controller_->zoneAdd(883.f / 1280, 149.f / 720, 939.6f / 1280, 205.6f / 720);
     }
+
     wardsRead();
     screenRefresh();
 }
@@ -166,6 +171,7 @@ void APP_CCTV::wardsRead() {
                 wards_.push_back(id);
         }
     }
+
     if (ward_ >= wards_.size()) ward_ = 0;
     areasRead();
 }
@@ -196,6 +202,7 @@ void APP_CCTV::iconsUpdate() {
         args[2 * i] = iconGlyph(actions[i], false);
         args[2 * i + 1] = iconLabel(actions[i]);
     }
+
     args[11] = iconGlyph(11, false);
     args[12] = iconGlyph(12, false);
     event("displayCCTVHelpIconsEvent", args);
@@ -212,6 +219,7 @@ void APP_CCTV::screenRefresh() {
         return found == end ? std::string("NoName")
                             : StringStruct::textOf(object, 0, 11 + i32(found - kAreaLevels), -1);
     };
+
     const std::string wardName =
         wards_.empty()
             ? "No HUB"
@@ -247,16 +255,19 @@ void APP_CCTV::screenRefresh() {
 
                 loot[kind].emplace_back(item.type, item.qty);
             }
+
             for (const auto& weapon : resources->weapons()) {
                 if (weapon.area != level) continue;
                 loot[1 <= weapon.type && weapon.type <= 22 ? 0 : 3].emplace_back(weapon.type, 1);
             }
+
             if (loot[0].empty() || i32(row) == popup_) {
                 // 0x10225E70: include authored weapons the survivor hasn't discovered.
                 for (const auto& weapon : resources->placedWeapons())
                     if (weapon.area == level && player_ && !player_->itemIsSeen(weapon.type))
                         loot[0].emplace_back(weapon.type, 1);
             }
+
             if (lettersUnlocked_ && notebook) {
                 const auto& pages = notebook->lists()[APPNotebook::kDee];
                 for (const auto& letter : letters_) {
@@ -271,6 +282,7 @@ void APP_CCTV::screenRefresh() {
                 }
             }
         }
+
         const bool summary = category_ == -1;
         event<12>("displayAreaEntryEvent",
                   {"1", rank, known ? areaName(level) : "???", exists ? "1" : "0",
@@ -295,9 +307,11 @@ void APP_CCTV::screenRefresh() {
                     list[3 + i] = scanner->itemName(entries[i].first, true);
                     if (category_ == 1) list[3 + i] += " x" + std::to_string(entries[i].second);
                 }
+
                 if (entries.size() > 3) list[6] = text(0x1B);
             }
         }
+
         event("displayWardLootListEvent", list);
         if (i32(row) == popup_) {
             event<3>("setCCTVPopupEvent", {wardName, areaName(level), text(letters ? 0x1D : 0x1C)});
@@ -312,12 +326,14 @@ void APP_CCTV::screenRefresh() {
                 }
             }
         }
+
         auto& pinClip = clips_[Pin1 + row * 2];
         pinClip.visibleSet(known);
         pinClip.framePlaySet(level == pin ? 1 : 2, false);
         clips_[Area1 + row * 2].visibleSet(exists);
         clips_[Area1 + row * 2].framePlaySet(row == row_ ? 2 : 1, false);
     }
+
     clips_[All].visibleSet(true);
     clips_[Ammo].visibleSet(true);
     clips_[Various].visibleSet(true);
@@ -352,6 +368,7 @@ void APP_CCTV::popupSet(i32 row) {
         constexpr f32 kListY[] = {163.2f, 212, 260, 308};
         for (size_t i = 0; i < 4; ++i) clips_[PopupGuns + i].positionSet(235.4f, kListY[i]);
     }
+
     screenRefresh();
 }
 
@@ -398,6 +415,7 @@ void APP_CCTV::pinToggle(i32 level) {
         manager_->macroMapQuickView(level);
         map->pinSet(level, true);
     }
+
     screenRefresh();
 }
 
@@ -419,11 +437,13 @@ void APP_CCTV::zd_Update(f32 dt) {
             popupListsAnimate();  // 0x10225B6E
         return;
     }
+
     if (back) {
         status_ = 2;
         closeAsked_ = true;
         return;
     }
+
     if (pressed(Left))
         wardMove(-1);
     else if (pressed(Right))
@@ -439,6 +459,7 @@ void APP_CCTV::zd_Update(f32 dt) {
             wardMove(stick.x > 0 ? 1 : -1);
             wardMoveTimer_ = 0;
         }
+
         if (rowMoveTimer_ > 20 && std::abs(stick.y) > 0.7f && !areas_.empty()) {
             const auto row = size_t(std::clamp(i32(row_) + (stick.y > 0 ? -1 : 1), 0, i32(areas_.size() - 1)));
             if (row != row_) {
@@ -449,11 +470,13 @@ void APP_CCTV::zd_Update(f32 dt) {
             }
         }
     }
+
     if (row_ < areas_.size() && areas_[row_].scanned) {
         if (controller_->menuPressed(0x101)) {
             pinToggle(areas_[row_].level);
             return;
         }
+
         if (controller_->menuPressed(0x103)) {
             popupSet(i32(row_));
             return;
@@ -478,6 +501,7 @@ void APP_CCTV::zd_Update(f32 dt) {
     } else if (controller_->menuPressed(0x11C)) {
         if (at + 1 < count) filter = kFilters[at + 1].second;
     }
+
     for (size_t i = 0; i < count; ++i)
         if (pressed(kFilters[i].first)) filter = kFilters[i].second;
     if (filter != category_) {
@@ -486,6 +510,7 @@ void APP_CCTV::zd_Update(f32 dt) {
         screenRefresh();
         return;
     }
+
     constexpr Clip kAreaButtons[] = {Area1, Area2, Area3};
     constexpr Clip kPinButtons[] = {Pin1, Pin2, Pin3};
     for (size_t row = 0; row < std::min<size_t>(3, areas_.size()); ++row) {
@@ -494,6 +519,7 @@ void APP_CCTV::zd_Update(f32 dt) {
             pinToggle(areas_[row].level);
             return;
         }
+
         if (pressed(kAreaButtons[row])) {
             popupSet(i32(row));
             return;

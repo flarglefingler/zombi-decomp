@@ -53,6 +53,7 @@ void Hinge::setupRows(JointRowContext& c) {
         r.biasAng = (ta.r0 * axisError.xxxx() + ta.r1 * axisError.yyyy()) + ta.r2 * axisError.zzzz();
         r.lambdaAng = V4{0, 0, 0, 0};
     };
+
     if (j.bStatic) {
         HingeRow& r = c.rows.hinges.emplace_back();
         r.slot = c.s.nextSlot++;
@@ -80,6 +81,7 @@ void Hinge::setupRows(JointRowContext& c) {
         addLimitRow(c, j, axisB, angle, minus, V4::splat(d.maxLimit));
         addLimitRow(c, j, axisB, angle, plus, V4::splat(-d.minLimit));
     }
+
     if (d.motorMode == 0) return;
     f32 target = clampedTarget();
     if (swapped) target = -target;

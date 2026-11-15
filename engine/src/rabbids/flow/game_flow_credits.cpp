@@ -52,6 +52,7 @@ void zd_GameFlow::creditsUpdate(f32 dt) {
         creditsFinished_ = 0;
         creditsTime_ = 500;
     }
+
     bool done = creditsEnding_ && creditsTime_ <= 0;
     if (creditsEnding_ && creditsTime_ > 0) creditsTime_ -= clock_;
     bool confirm = zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
@@ -69,6 +70,7 @@ void zd_GameFlow::creditsUpdate(f32 dt) {
             if (DialogManager* dialog = DialogManager::instance()) dialog->cineEnd();  // 0x10298CC0
         }
     }
+
     mainMenu_.overlayUpdate(dt);  // 0x101B0190
 }
 }  // namespace rabbids

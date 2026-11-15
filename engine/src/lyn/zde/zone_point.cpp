@@ -57,6 +57,7 @@ core::Vec3 Zone::randomPoint(const mth::TrMatrix& t, core::Vec3 draw) const {
             } else {
                 centre = mulBlock(t.r, this->center);
             }
+
             centre = {centre.x + t.t.x, centre.y + t.t.y, centre.z + t.t.z};
             constexpr f32 kTwoPi = 6.2831855f;  // 0x00CA6EB0
             const f32 a = draw.x * kTwoPi;

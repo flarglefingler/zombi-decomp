@@ -28,6 +28,7 @@ std::vector<std::string> split(const char* text, const char* separators) {
             word += *p;
         }
     }
+
     return words;
 }
 
@@ -61,11 +62,13 @@ const Switches& switches() {
                 cheatsOn = !remove;
                 if (!remove) r.on[size_t(DebugFeature::Cheats)] = true;
             }
+
             if (name == "displayson") {
                 displaysOn = !remove;
                 if (!remove) r.on[size_t(DebugFeature::Displays)] = true;
             }
         }
+
         if (truthy(std::getenv("ZD_DEBUG_MENU"))) r.on[size_t(DebugFeature::Menu)] = true;
         if (truthy(std::getenv("ZD_MAP_LAUNCHER"))) r.on[size_t(DebugFeature::Launcher)] = true;
         r.cheats = split(std::getenv("ZD_CHEATS"), ", ;");
@@ -94,6 +97,7 @@ const Switches& switches() {
             else if (v == "ger")
                 r.region = 0x40;
         }
+
         for (const std::string& word : split(std::getenv("ZD_EXE_FLAGS"), " ,;")) {
             std::string w = word[0] == '/' ? word.substr(1) : word;
             const size_t colon = w.find(':');
@@ -103,6 +107,7 @@ const Switches& switches() {
             if (colon != std::string::npos) value = std::atoi(w.c_str() + colon + 1);
             r.exeFlags[name] = value;
         }
+
         return r;
     }();
     return s;
@@ -146,6 +151,7 @@ std::string debugStartupLine() {
         for (const std::string& w : words) text += (text.empty() ? "" : ",") + w;
         return text;
     };
+
     if (debugFeature(DebugFeature::Menu))
         add("developer menus: F10 (or ]) opens the pause menu in play: Resume / Options / Debug / Cheat / Restart "
             "(W/S or Up/Down move, Enter or Space confirms, Backspace or Esc goes back, F10 leaves); "
@@ -159,6 +165,7 @@ std::string debugStartupLine() {
         else
             add("cheats ON from the start: " + join(debugCheatWords()));
     }
+
     if (debugFeature(DebugFeature::Displays)) {
         // The Display page's toggles; a flag is on only when it was asked for
         if (debugDisplayWords().empty())
@@ -167,6 +174,7 @@ std::string debugStartupLine() {
         else
             add("displays ON from the start: " + join(debugDisplayWords()));
     }
+
     if (debugRegion() != -1) add("ZD_REGION set (the exe's /Region:)");
     for (const auto& [name, value] : switches().exeFlags)
         add("exe switch /" + name + (value >= 0 ? ":" + std::to_string(value) : std::string()));

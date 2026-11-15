@@ -21,6 +21,7 @@ void Renderer::Impl::makeNoiseTexture() {
         // A8R8G8B8: a, d & a, a & c, a & b
         p = (a << 24) | ((d & a) << 16) | ((a & c) << 8) | (a & b);
     }
+
     MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
                                                                                  width:32
                                                                                 height:32
@@ -61,6 +62,7 @@ void Renderer::Impl::encodeRemanence(id<MTLCommandBuffer> cb, FrameUniforms& fu,
         remanenceTime = 0;
         created = true;
     }
+
     remanenceTime = std::min(remanenceTime + frameDt, vs.remanenceCap);
     BloomPassUniforms p{};
     p.params[0] = p.params[1] = p.params[2] = vs.remanenceScale;  // f4_RemanenceParams: (+0x198 x3, +0x190 x +0x198)
@@ -77,6 +79,7 @@ void Renderer::Impl::encodeRemanence(id<MTLCommandBuffer> cb, FrameUniforms& fu,
         const f32 byte = f32(int(scaled <= 0.0f ? scaled - 0.5f : scaled + 0.5f) & 0xFF) / 255.0f;
         [e setBlendColorRed:byte green:byte blue:byte alpha:byte];
     }
+
     [e setFragmentBytes:&p length:sizeof(p) atIndex:2];
     [e setFragmentTexture:halfRT atIndex:0];
     [e setFragmentTexture:previous atIndex:1];
@@ -141,6 +144,7 @@ void Renderer::Impl::encodeBloom(QuadPass& quadPass, const ViewSettings& vs, Aft
         ay = 1.0f / ax;
         ax = 1.0f;
     }
+
     const f32 dirs[4][2] = {{-1.0f, -1.5f}, {-1.5f, 1.0f}, {1.5f, -1.0f}, {1.0f, 1.5f}};
     const f32 weights[4] = {weight * 0.5f, weight * 2.0f * 0.33333334f, weight * 3.0f * 0.25f,
                             weight * 12.0f * 0.06666667f};
@@ -158,6 +162,7 @@ void Renderer::Impl::encodeBloom(QuadPass& quadPass, const ViewSettings& vs, Aft
         quadPass(bloomRT[dst], bloomBlur, bloomRT[src], &p, nil, "post: bloom");
         src = dst;
     }
+
     bloomResult = src;
 }
 
@@ -218,8 +223,10 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         } else {
             remanencePrev[view] = nil;
         }
+
         remanenceKept = remanenceOn;
     }
+
     if (fu.zoomBlur[0] > 0) {
         // Slot 8, 0x51E9B0: quarter-size packed source, six taps, opacity capped at 1.
         BloomPassUniforms p{};
@@ -229,6 +236,7 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         p.params[3] = std::min(vs.zoomBlur[3], 1.0f);
         quadPass(zoomBlurRT, zoomBlurPass, bloomRT[0], &p, nil, "post: zoom blur");
     }
+
     if (fu.dof[0] > 0) encodeDof(quadPass, vs);
     if (fu.bloom[0] > 0) {
         // The LDR bloom list (K3D_material_LDRBloom layers, pass bit 0x100000) is drawn into the batch buffer first
@@ -269,6 +277,7 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         mainPass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
         mainPass.colorAttachments[0].storeAction = MTLStoreActionStore;
     }
+
     id<MTLRenderCommandEncoder> enc = beginPass(cb, mainPass, "post: main");
     [enc setRenderPipelineState:chromaticPassOn ? postPassHdr : postPass];
     [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
@@ -317,6 +326,7 @@ void Renderer::Impl::encodeBorder(id<MTLCommandBuffer> cb, MTLRenderPassDescript
                                   MTLPixelFormatInvalid, nil);
         borderPassFormat = format;
     }
+
     MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
     pass.colorAttachments[0].texture = output.colorAttachments[0].texture;
     pass.colorAttachments[0].loadAction = MTLLoadActionLoad;
@@ -329,6 +339,7 @@ void Renderer::Impl::encodeBorder(id<MTLCommandBuffer> cb, MTLRenderPassDescript
         [enc setViewport:MTLViewport{0.0, top, double(w), bar, 0.0, 1.0}];
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     }
+
     [enc endEncoding];
 }
 

@@ -58,6 +58,7 @@ void Run::beginFrame(u32 frame) {
             renderer_.enableDrawCounters();
             renderer_.resetDrawCounters();
         }
+
         renderer_.resetGpuProfile();
         renderer_.resetOffscreenGpu();
         startAllocCounting(allocSites_);
@@ -68,6 +69,7 @@ void Run::beginFrame(u32 frame) {
         wallStart_ = nowSeconds();
         audioMs_ = waitMs_ = 0;
     }
+
     if (measuring_) cpuAtFrameStart_ = cpuSeconds(processStats());
 }
 
@@ -114,6 +116,7 @@ void Run::finish(u32 width, u32 height) {
         std::printf("ZD_BENCH error=no frames measured (the script is shorter than the warmup)\n");
         return;
     }
+
     const f64 n = f64(measured_);
     const f64 wall = nowSeconds() - wallStart_;
     const ProcessStats end = processStats();
@@ -137,6 +140,7 @@ void Run::finish(u32 width, u32 height) {
         std::printf("ZD_BENCH %s mean=%.4f median=%.4f p95=%.4f p99=%.4f max=%.4f\n", key, s.mean, s.median, s.p95,
                     s.p99, s.max);
     };
+
     line("frame_wall_ms", spread(frameWallMs_));
     line("frame_cpu_ms", spread(frameCpuMs_));
     u32 over50 = 0, over250 = 0;
@@ -146,8 +150,10 @@ void Run::finish(u32 width, u32 height) {
             over50++;
             stallMs += w;
         }
+
         if (w > 250) over250++;
     }
+
     std::printf("ZD_BENCH stalls over50ms=%u over250ms=%u stall_total_ms=%.1f\n", over50, over250, stallMs);
     std::printf("ZD_BENCH audio_mixer_ms_per_frame=%.4f gpu_wait_ms_per_frame=%.4f gpu_ms_per_frame=%.4f\n",
                 audioMs_ / n, waitMs_ / n, renderer_.offscreenGpuMs());
@@ -191,6 +197,7 @@ void Run::finish(u32 width, u32 height) {
         const f64 delta = seconds - before[name];
         if (delta > 0.0005) std::printf("ZD_BENCH thread %s cpu_ms_per_frame=%.4f\n", name.c_str(), delta * 1000.0 / n);
     }
+
     core::perf::summary(stdout);
     if (std::getenv("ZD_BENCH_LARGE"))
         for (const std::string& site : largeSites(40)) std::printf("ZD_BENCH large %s\n", site.c_str());

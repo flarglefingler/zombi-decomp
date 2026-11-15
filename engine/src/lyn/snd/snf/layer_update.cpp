@@ -65,6 +65,7 @@ void resetProgress(Layer& st) {
         frame.progression = 0;
         frame.angle = 0;
     }
+
     for (Millibel& v : st.volume) v = 0;
     for (Millibel& v : st.speaker) v = 0;
 }
@@ -90,6 +91,7 @@ int firstHolding(const SoundWorld::Field& f, u32 layer, core::Vec3 local, int sk
         fieldTop = s->boxMax.z;
         return int(idx);
     }
+
     return -1;
 }
 
@@ -126,6 +128,7 @@ void localSides(const SoundWorld::Field& f, u32 layer, int bind, bool second, Si
                 break;
             }
         }
+
         out.bind[first + i] = found;
         out.area[first + i] = -1;
         if (hit && found < 0) out.area[first + i] = areaRef(f, layer, hit->area[layer]);
@@ -150,8 +153,10 @@ Sides sideEntries(const SoundWorld::Field& f, u32 layer, GlobalSnf* global, int&
             out.bind[3] = second.bind[1];
             return out;
         }
+
         return out;
     }
+
     if (!global) return out;
     for (int i = 0; i < 4; i++) {
         const Candidate& e = global->sides[layer][i];
@@ -161,6 +166,7 @@ Sides sideEntries(const SoundWorld::Field& f, u32 layer, GlobalSnf* global, int&
         else if (e.kind == 2)
             out.bind[i] = bindRef(f, layer, e.uid);
     }
+
     return out;
 }
 
@@ -188,11 +194,13 @@ bool fieldCandidates(SoundWorld::Field& f, GlobalSnf::Candidate (&out)[2]) {
             out[l] = {&f, top, 2, i32(f.field.layers[l].binds[size_t(bind)].uid)};
             any = true;
         }
+
         if (hit && out[l].kind == 0) {
             out[l] = {&f, hit->world.z, 1, i32(hit->area[l])};
             any = true;
         }
     }
+
     return any;
 }
 
@@ -227,10 +235,12 @@ void fieldUpdateAlone(System& system, SoundWorld::Field& f) {
             uid = area;
             state = 1;
         }
+
         changed[l] = st.uid != uid;
         st.uid = uid;
         st.state = state;
     }
+
     for (u32 l = 0; l < 2; l++) {
         if (changed[l]) layerChanged(system, f, l, nullptr);
         layerUpdate(system, f, l, nullptr);
@@ -246,6 +256,7 @@ void layerChanged(System& system, SoundWorld::Field& f, u32 l, GlobalSnf* global
                 st.bind = -1;
                 st.bind2 = -1;
             }
+
             break;
         case 1:
             st.area = areaRef(f, l, st.uid);
@@ -272,6 +283,7 @@ void layerChanged(System& system, SoundWorld::Field& f, u32 l, GlobalSnf* global
                     }
                 }
             }
+
             for (int i = 0; i < 4; i++) {
                 st.slots[i].area = e.area[i];
                 st.slots[i].bind = e.bind[i];
@@ -279,6 +291,7 @@ void layerChanged(System& system, SoundWorld::Field& f, u32 l, GlobalSnf* global
                 if (st.slots[i].area >= 0 && st.slots[i].instance == 0)
                     st.slots[i].instance = playBed(system, f, l, st.slots[i].area);
             }
+
             break;
         }
         case 3: {
@@ -303,6 +316,7 @@ void layerChanged(System& system, SoundWorld::Field& f, u32 l, GlobalSnf* global
                             st.slots[1].instance = playBed(system, f, l, e.area[1]);
                         }
                     }
+
                     if (st.slots[0].area != e.area[0]) {
                         st.slots[0].area = e.area[0];
                         stopBed(system, f, st.slots[0].instance);
@@ -310,6 +324,7 @@ void layerChanged(System& system, SoundWorld::Field& f, u32 l, GlobalSnf* global
                     }
                 }
             }
+
             break;
         }
         default:
@@ -326,6 +341,7 @@ void layerUpdate(System& system, SoundWorld::Field& f, u32 l, GlobalSnf* global)
         auto c = system.curve(key);
         return c ? c->evaluate(x) : x;
     };
+
     auto progress = [&](const SoundField::Bind& s, SoundWorld::Field::Frame& frame) {
         BindFrame bf;
         bindShapeProgression(s, f.openOf(&s), f.listenerLocal, f.forwardLocal, curveFn, bf);
@@ -334,6 +350,7 @@ void layerUpdate(System& system, SoundWorld::Field& f, u32 l, GlobalSnf* global)
         for (int k = 0; k < 2; k++)
             if (bf.written[k]) frame.points[k] = fieldToWorld(f, bf.points[k]);
     };
+
     switch (st.state) {
         case 0:
             if (f.field.flags & 2) {
@@ -342,11 +359,13 @@ void layerUpdate(System& system, SoundWorld::Field& f, u32 l, GlobalSnf* global)
                     slot.area = -1;
                     slot.bind = -1;
                 }
+
                 for (Slot& slot : st.slots) {
                     stopBed(system, f, slot.instance);
                     slot.instance = 0;
                 }
             }
+
             break;
         case 1:
             resetProgress(st);
@@ -369,6 +388,7 @@ void layerUpdate(System& system, SoundWorld::Field& f, u32 l, GlobalSnf* global)
                 } else {
                     st.slots[0].instance = playBed(system, f, l, st.slots[0].area);
                 }
+
                 for (int i = 1; i < 4; i++) {
                     if (st.slots[i].area >= 0) {
                         st.slots[i].area = -1;
@@ -377,11 +397,13 @@ void layerUpdate(System& system, SoundWorld::Field& f, u32 l, GlobalSnf* global)
                     }
                 }
             }
+
             for (int i = 1; i < 4; i++) {
                 stopBed(system, f, st.slots[i].instance);
                 st.slots[i].instance = 0;
                 st.slots[i].area = -1;
             }
+
             break;
         case 2:
             shape = f.shapeAt(l, st.bind);
@@ -396,6 +418,7 @@ void layerUpdate(System& system, SoundWorld::Field& f, u32 l, GlobalSnf* global)
         default:
             break;
     }
+
     for (SoundWorld::Field::Frame& frame : st.frame) frame.progression = std::clamp(frame.progression, 0.0f, 1.0f);
     if (shape) {
         st.volume[0] = sideVolume(system, *shape, 0, 1.0f - st.frame[0].progression);
@@ -414,6 +437,7 @@ void layerUpdate(System& system, SoundWorld::Field& f, u32 l, GlobalSnf* global)
             }
         }
     }
+
     for (int c = 0; c < 4; c++)
         if (st.slots[c].instance) system.volumeAdd(st.slots[c].instance, st.volume[c]);
 }
@@ -424,6 +448,7 @@ void fieldStoppedMute(System& system, SoundWorld::Field& f) {
             f.stopped.erase(f.stopped.begin() + long(i));
             continue;
         }
+
         system.volumeAdd(f.stopped[i], kMute);
         i++;
     }

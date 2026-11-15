@@ -33,6 +33,7 @@ i32 multiplyShifted(i32 x, i32 y, i32 bits) {
         const u32 sum = (u32(1) << (u32(bits - 17) & 31)) + ((xl * yl) >> 16) + yl * u32(xh) + xl * u32(yh);
         return i32(high + u32(i32(sum) >> (u32(bits - 16) & 31)));
     }
+
     const u32 low = ((u32(1) << (u32(bits - 1) & 31)) + xl * yl) >> (u32(bits) & 31);
     const u32 cross = (yl * u32(xh) + xl * u32(yh)) << (u32(16 - bits) & 31);
     const u32 high = u32(xh) * u32(yh) << (u32(32 - bits) & 31);
@@ -114,6 +115,7 @@ Matrix Matrix::inverse() const {
             r.tx = r.ty = 0;
             return r;
         }
+
         r.a = fixedDivide(kOne, a);
         r.d = fixedDivide(kOne, d);
         r.tx = tx == 0 ? 0 : i32(0u - u32(fixedMultiply(kOne, fixedDivide(tx, a))));
@@ -135,6 +137,7 @@ Matrix Matrix::inverse() const {
         } else {
             det = i32(u32(multiplyShifted(a, d, scale)) - u32(multiplyShifted(b, c, scale)));
         }
+
         if (det != 0) {
             const i32 shift = 0x10 - scale;
             r.a = divideOrZero(shifted(d, shift), det);
@@ -148,6 +151,7 @@ Matrix Matrix::inverse() const {
             return r;
         }
     }
+
     return identity();
 }
 
@@ -180,6 +184,7 @@ Matrix computeStageMatrix(const StageRect& stage, const StageRect& display, u32 
         y0 = stage.yMin / 20;
         y1 = stage.yMax / 20;
     }
+
     x0 = multiplyWrap(x0, unit);
     x1 = multiplyWrap(x1, unit);
     y0 = multiplyWrap(y0, unit);
@@ -220,6 +225,7 @@ Matrix computeStageMatrix(const StageRect& stage, const StageRect& display, u32 
             displayX = x1;
         }
     }
+
     i32 stageY = stage.yMin, displayY = y0;
     if ((mode & 0x40) == 0) {
         if (mode & 0x80) {

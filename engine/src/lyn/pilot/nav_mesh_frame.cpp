@@ -17,6 +17,7 @@ core::Mat4 NavMesh::frame() const {
         std::copy(matrix_.begin(), matrix_.end(), local.m);
         result = result * local;  // 0x409E60
     }
+
     return result;
 }
 
@@ -48,6 +49,7 @@ std::pair<Vec4, Vec4> NavMesh::worldBounds() const {
         lo = {std::min(lo.x, point.x), std::min(lo.y, point.y), std::min(lo.z, point.z), 0};
         hi = {std::max(hi.x, point.x), std::max(hi.y, point.y), std::max(hi.z, point.z), 0};
     }
+
     return {lo, hi};
 }
 

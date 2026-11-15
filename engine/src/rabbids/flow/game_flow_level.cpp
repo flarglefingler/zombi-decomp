@@ -35,6 +35,7 @@ void zd_SkipButtonShow(bool on) {
         const char* argv[3] = {on ? "1" : "0", on ? "4" : "10", text.c_str()};
         g_FIRe_FIRe_Interface->zd_EventCall(9, "DisplaySkipButtonEvent", 3, argv);
     }
+
     zd_FlowEvent e{zd_FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "loading: the skip button %s", on ? "shown" : "hidden");
     zd_FlowLogAdd(e);
@@ -137,6 +138,7 @@ void zd_GameFlow::loadingCineEnter() {
         views->flags |= 1;
         views->layout();
     }
+
     firePlayersSet(0x240);
 }
 
@@ -147,6 +149,7 @@ void zd_GameFlow::loadingCineExit() {
         views->flags &= ~1u;
         views->layout();
     }
+
     if (skipShown_) {
         skipShown_ = false;
         zd_SkipButtonShow(false);
@@ -162,6 +165,7 @@ void zd_GameFlow::loadingCineUpdate() {
             skipShown_ = true;
             zd_SkipButtonShow(true);
         }
+
         if (skipPressed()) {
             skipShown_ = false;
             zd_SkipButtonShow(false);
@@ -174,6 +178,7 @@ void zd_GameFlow::loadingCineUpdate() {
             done = true;
         }
     }
+
     if ((cine_.instance && cine_.instance->over()) || done) post(0x19);
 }
 

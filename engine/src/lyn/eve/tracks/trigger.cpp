@@ -32,6 +32,7 @@ void TriggerTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fra
         pos = ref.metadata + 8;  // 0x8415D0: version, flags, CHUK
         size = ref.metadataSize - 8;
     }
+
     if (size >= 16 && pos <= data.size() && size <= data.size() - pos &&
         std::memcmp(data.data() + pos, "KUHC", 4) == 0) {
         const ai::ClassRegistrator& classes = event.owner()->world().classes();
@@ -53,6 +54,7 @@ void TriggerTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fra
                 LOG_INFO("EVE %08X dialogue track %zu line %08X duration %.3f", event.fileKey(), track, lineKey,
                          duration);
         }
+
         if (core::debugTraces().eve)
             LOG_INFO("EVE %08X track %zu cue %zu: %s -> %d", event.fileKey(), track, cue,
                      ref.type == 22 ? "trigger" : "dialogue", result);

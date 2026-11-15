@@ -199,6 +199,7 @@ void BunnyPuppet::movementStep(f32 dt) {
             p = {sight.x * shouldCrawlFactor_ + p.x, sight.y * shouldCrawlFactor_ + p.y,
                  sight.z * shouldCrawlFactor_ + p.z};
         }
+
         zd_MDF* zones[4];
         const i64 n = ai.ZDE_OverlapSnPBvBvGetAllMdf(softCol_.zone(), zones, 4);
         for (i64 i = 0; i < n; i++)
@@ -296,6 +297,7 @@ void BunnyPuppet::categorySet(i32 c) {
     const auto hasChildren = [&](i32 x) {  // 0x10272110
         return x >= 0 && size_t(x) < categoryHasChildren_.size() && categoryHasChildren_[size_t(x)] != 0;
     };
+
     if (hasChildren(c)) {
         // the current one kept when it's c's random leaf (0x102720B0, 0x10272110, 0x10272130)
         const bool currentRandom =
@@ -312,6 +314,7 @@ void BunnyPuppet::categorySet(i32 c) {
             if (categoryParents_[i] == c && categoryRandom_[i] != 0) children.push_back(i32(i));
         if (!children.empty()) c = children[size_t(i32(g_zd_Random.step()) % i32(children.size()))];
     }
+
     category_ = c;  // 0x10272100
 }
 

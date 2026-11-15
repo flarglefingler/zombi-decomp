@@ -57,11 +57,13 @@ EmitterDef parseEmitter(const res::Resource& resource) {
     } else {
         r.skip(4);
     }
+
     if (v > 2) e.delay = r.readF32();
     if (v > 3) {
         if (v < 13) r.skip(4);
         e.uvAnimRate = r.readF32();
     }
+
     e.speedMin = r.readF32();
     e.speedMax = r.readF32();
     e.speedAngle1 = r.readF32();
@@ -88,6 +90,7 @@ EmitterDef parseEmitter(const res::Resource& resource) {
         r.readF32();  // +0x194
         r.readF32();  // +0x54
     }
+
     e.radiusMin = r.readF32();
     readVec3(r, e.accMin);
     readVec3(r, e.accMax);
@@ -103,6 +106,7 @@ EmitterDef parseEmitter(const res::Resource& resource) {
         r.readU32();                // +0x14
         if (v > 18) r.readU32();    // +0x3C
     }
+
     if (v >= 2) r.readU8();         // +0x164
     e.rotateOffset = r.readF32();
     if (v < 2) {
@@ -110,6 +114,7 @@ EmitterDef parseEmitter(const res::Resource& resource) {
     } else {
         readVec3(r, e.localPivot);
     }
+
     e.objtFactor = r.readF32();
     if (v > 5) r.skip(12);          // mf32_LODDistanceMin, Max, mu32_LODpercent
     r.skip(12);                     // mu32_MetaDef, MetaLevel, MetaPersp
@@ -124,6 +129,7 @@ EmitterDef parseEmitter(const res::Resource& resource) {
         const u8 n = r.readU8();
         for (u8 i = 0; i < n; i++) e.meshes.push_back(r.readU32());
     }
+
     for (u32& k : e.curveKeys) k = r.readU32();
     for (u32& m : e.transferMode) m = r.readU32();
     e.inTransfer = r.readU32();
@@ -131,6 +137,7 @@ EmitterDef parseEmitter(const res::Resource& resource) {
     auto bytes4 = [](u32 v, u8 out[4]) {
         for (int k = 0; k < 4; k++) out[k] = u8(v >> (8 * k));
     };
+
     if (v != 0) bytes4(r.readU32(), e.transferTarget);
     if (v > 13) {
         e.transferCapacity = r.readU32();
@@ -139,6 +146,7 @@ EmitterDef parseEmitter(const res::Resource& resource) {
         bytes4(r.readU32(), e.transferRandom);
         if (v > 14) bytes4(r.readU32(), e.transferCount);
     }
+
     switch (e.shape) {
         case 0:
             readVec3(r, e.shapeCenter);
@@ -165,10 +173,12 @@ EmitterDef parseEmitter(const res::Resource& resource) {
         default:
             break;
     }
+
     for (Constraint& c : e.constraints) {
         c.type = r.readU32();
         for (f32& p : c.params) p = r.readF32();
     }
+
     if (v > 9) {  // collision response
         r.skip(4 * 4);              // +0x280, +0x10C, +0x118, +0x110: no reader
         e.contactMode = r.readU8();
@@ -178,6 +188,7 @@ EmitterDef parseEmitter(const res::Resource& resource) {
         e.contactFrictionAngular = r.readF32();
         e.contactDeflection = r.readF32();
     }
+
     if (v > 6) r.skip(16);          // texture key, +0x08, +0x10, +0x0C
     if (v > 7) r.skip(4 + 4 + 1 + 1 + 2 + 2);
     const u32 phaseCount = r.readU32();
@@ -192,6 +203,7 @@ EmitterDef parseEmitter(const res::Resource& resource) {
             ph.colorMin[j] = r.readU32();
             ph.colorMax[j] = r.readU32();
         }
+
         ph.curveKeys[kPhaseColor] = r.readU32();
         ph.curveKeys[kPhaseAlpha] = r.readU32();
         ph.sizeMin[0] = r.readF32();
@@ -202,6 +214,7 @@ EmitterDef parseEmitter(const res::Resource& resource) {
             ph.sizeMin[2] = r.readF32();
             ph.sizeMax[2] = r.readF32();
         }
+
         ph.curveKeys[kPhaseColorProgress] = r.readU32();  // +0x64
         ph.curveKeys[kPhaseAlphaProgress] = r.readU32();  // +0x74
         ph.curveKeys[kPhaseSizeProgress] = r.readU32();   // +0x6C
@@ -222,6 +235,7 @@ EmitterDef parseEmitter(const res::Resource& resource) {
         ph.speedUpRotateAxis = r.readU16();
         e.phases.push_back(ph);
     }
+
     if (v > 15) {
         e.posOffsetCount = r.readU8();
         if (e.posOffsetCount >= 2) {
@@ -236,6 +250,7 @@ EmitterDef parseEmitter(const res::Resource& resource) {
             }
         }
     }
+
     e.trailingBytes = r.remaining();
     return e;
 }

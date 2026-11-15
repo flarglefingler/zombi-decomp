@@ -27,6 +27,7 @@ core::Mat4 invertAffine(const core::Mat4& a) {
         r[10] = (m[0] * m[5] - m[1] * m[4]) * inv;
         r[5] = (m[0] * m[10] - m[2] * m[8]) * inv;
     }
+
     const f32 tx = -m[12], ty = -m[13], tz = -m[14];
     r[12] = (ty * r[4] + tx * r[0]) + r[8] * tz;
     r[13] = (ty * r[5] + tx * r[1]) + r[9] * tz;
@@ -73,11 +74,13 @@ core::Mat4 rigidInverse(const core::Mat4& m) {
         o.m[4 * j + 2] = m.m[8 + j];
         o.m[4 * j + 3] = 0.0f;
     }
+
     const f32 tx = -m.m[12], ty = -m.m[13], tz = -m.m[14];
     for (int j = 0; j < 4; j++) {
         const f32 e = j == 3 ? 1.0f : 0.0f;
         o.m[12 + j] = ((o.m[j] * tx + e) + o.m[4 + j] * ty) + o.m[8 + j] * tz;
     }
+
     return o;
 }
 
@@ -196,6 +199,7 @@ void orthonormalize(core::Mat4& m) {
         const f32 r = rsqrtps(n);
         return (0.5f - (r * r) * (0.5f * n)) * r + r;
     };
+
     const f32 sX = refine(nX), sZ = refine(nZ), sY = refine(nY);
     for (int i = 0; i < 4; i++) {
         m.m[i] = A[i] * sX;

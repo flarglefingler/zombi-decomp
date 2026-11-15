@@ -32,6 +32,7 @@ std::vector<BuildFace> triangleFaces(const Vec3* p, const HullTriangle* triangle
         f.offset = (a.y * f.normal.y + a.x * f.normal.x) + a.z * f.normal.z;
         f.points = {t.v[0], t.v[1], t.v[2]};
     }
+
     return faces;
 }
 
@@ -48,6 +49,7 @@ i32 findReverse(const std::vector<BuildFace>& faces, u32 first, u16 from, u16 to
             prev = j;
         }
     }
+
     return -1;
 }
 
@@ -74,6 +76,7 @@ std::vector<PolytopeEdge> faceEdges(const std::vector<BuildFace>& faces) {
             edges.push_back({from, to, u16(f), u16(other + i32(f + 1))});
         }
     }
+
     return edges;
 }
 
@@ -87,6 +90,7 @@ i32 edgeIndex(const std::vector<u16>& pts, u16 v0, u16 v1) {
         if ((v0 == a && v1 == b) || (v1 == a && v0 == b)) return i32(prev);
         prev = j;
     }
+
     return -1;
 }
 
@@ -122,6 +126,7 @@ Plane newellPlane(const std::vector<u16>& poly, const Vec3* p) {
         nz = (P.x - C.x) * (C.y + P.y) + nz;
         prev = poly[i];
     }
+
     const f32 inv = 1.0f / std::sqrt((nx * nx + ny * ny) + nz * nz);
     const f32 invCount = 1.0f / f32(n);
     Plane r;
@@ -153,8 +158,10 @@ bool convexPolygon(const std::vector<u16>& poly, const Vec3* p, const Plane& pla
             const Vec3 V = p[v];
             if (((V.y * my + V.x * mx) + V.z * mz) - d > 5e-4f) return false;
         }
+
         prev = cur;
     }
+
     return true;
 }
 
@@ -197,6 +204,7 @@ void mergeCoplanar(std::vector<BuildFace>& faces, std::vector<PolytopeEdge>& edg
                 break;
             }
         }
+
         if (!flat || !convexPolygon(merged, p, plane)) continue;
         edges[e] = edges.back();
         edges.pop_back();
@@ -232,6 +240,7 @@ ConvexPolytope::ConvexPolytope(const Vec3* p, u16 pointCount, const HullTriangle
         indices.insert(indices.end(), built[i].points.begin(), built[i].points.end());
         first += u32(built[i].points.size());
     }
+
     view_ = {points.data(), faces.data(),      edges.data(),     indices.data(),
              pointCount,    u16(faces.size()), u16(edges.size())};
 }

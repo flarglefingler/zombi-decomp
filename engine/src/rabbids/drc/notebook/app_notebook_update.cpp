@@ -41,6 +41,7 @@ void APPNotebook::zd_Update(f32 dt) {
         ready_ = ready();  // vt+0x80
         if (!ready_) return;
     }
+
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     PlayerManager* c = controller_;
     if (on_ || (manager_ && manager_->askedIs(type_))) {  // 0x102ABF60
@@ -55,6 +56,7 @@ void APPNotebook::zd_Update(f32 dt) {
                     e.element->visibleSet(false);
                     continue;
                 }
+
                 e.element->visibleSet(true);
                 if (e.zone != 0x80 || !c) continue;
                 e.element->placeRead();  // 0x101258C0
@@ -66,6 +68,7 @@ void APPNotebook::zd_Update(f32 dt) {
 
                 e.zone = c->zoneAdd(x0, y0, x1, y1);  // 0x10196AF0
             }
+
             summarySend();  // 0x1021B2F0
         } else {
             summary_->visibleSet(false);
@@ -111,6 +114,7 @@ void APPNotebook::zd_Update(f32 dt) {
                                     } else if (-0.5f < lastStick_.y && before < 5) {
                                         summarySelection_ = summaryNext(before);  // 0x1021A1F0
                                     }
+
                                     if (before != summarySelection_) {
                                         entries_[size_t(before)].element->framePlaySet(1, false);
                                         entries_[size_t(summarySelection_)].element->framePlaySet(2, false);
@@ -180,6 +184,7 @@ void APPNotebook::zd_Update(f32 dt) {
                                         done = true;
                                     }
                             }
+
                             (void)done;
                             flipLeft_ = flipRight_ = false;
                             popupTime_ = 0;
@@ -199,9 +204,11 @@ void APPNotebook::zd_Update(f32 dt) {
                             flipLeft_ = flipRight_ = false;
                             popupTime_ = 0;
                         }
+
                         tail = false;
                     }
                 }
+
                 if (tail) {
                     if (scrollDrag_) {
                         // The scrollbar let go: the scroll at its frame's place
@@ -214,9 +221,11 @@ void APPNotebook::zd_Update(f32 dt) {
                         popupShow(false);
                         popup_ = false;
                     }
+
                     popupTime_ = 0;
                 }
             }
+
             if (apply && target != page_) {
                 if (target < 0)
                     target = 0;
@@ -225,6 +234,7 @@ void APPNotebook::zd_Update(f32 dt) {
                 if (target != page_) gotoPage(target, speed);  // 0x1021CB80
             }
         }
+
         lastStick_ = stick;
         pointerSend();  // 0x1021B550
         if (gotoPage_ == -1) {
@@ -239,16 +249,19 @@ void APPNotebook::zd_Update(f32 dt) {
                     flipLeft_ = true;
                     flipRight_ = false;
                 }
+
                 if (rightZone_ < 0x80 && c->zonePressed(rightZone_) && page_ < i32(pages_.size())) {
                     flipLeft_ = false;
                     flipRight_ = true;
                 }
+
                 if (summaryZone_ < 0x80 && c->zonePressed(summaryZone_))
                     if (page_ != 0 && page_ != 1) gotoPage(0, gotoPageSpeed_);
             } else if (scrollbarZone_ < 0x80 && c->zonePressed(scrollbarZone_)) {
                 scrollDrag_ = true;
             }
         }
+
         if (touch & 0x10) popupTime_ = popupTime_ + dt;
         bool scrolled = false;
         if (!scrollDrag_) {
@@ -267,11 +280,13 @@ void APPNotebook::zd_Update(f32 dt) {
                 scroll_ = clampScroll(scroll_ - dt * 200.0f);
                 scrolled = true;
             }
+
             if (c && c->bindingHeld(0x203)) {
                 scroll_ = clampScroll(dt * 200.0f + scroll_);
                 scrolled = true;
             }
         }
+
         if (scrollDrag_ || scrolled) {
             // The scroll with the drag's move (on 720 lines, 0x101CF200(…, 2)), the scrollbar's frame
             // (1..100) and zone, and the text's place
@@ -298,6 +313,7 @@ void APPNotebook::zd_Update(f32 dt) {
                 popupContent_->positionSet(popupContent_->x(), (250.0f - contentHeight_) * v * 0.0062111802f + 205.0f);
             }
         }
+
         if (popup_) {
             if (!scrollDrag_ && !scrolled) popupContent_->placeRead();
             popupContent_->placeKnow();
@@ -305,6 +321,7 @@ void APPNotebook::zd_Update(f32 dt) {
             scrollbar_->visibleSet(250.0f < contentHeight_);
         }
     }
+
     if (command("NotebookPage") == 0)
         for (Entry& e : entries_) e.element->update(dt);  // vt+0x10
     if (side_ != sideSent_) {
@@ -314,12 +331,14 @@ void APPNotebook::zd_Update(f32 dt) {
         if (fire) fire->zd_EventCall(kPlayer, "selectScrapbookEvent", 1, argv);
         sideSent_ = side_;
     }
+
     const i32 page = command("NotebookPage");
     if (page != page_) {
         page_ = page;
         if (page == gotoPage_) gotoPage_ = -1;
         if (manager_) manager_->soundPlay(0x1E);  // 0x102ABF90
     }
+
     summary_->update(dt);
     scrollbar_->update(dt);
     popupContent_->update(dt);

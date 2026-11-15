@@ -71,6 +71,7 @@ void addAnchorBlock(JointRowContext& c, const JointBodies& j, V4 anchorA, V4 anc
         r.ja = skewRows(negArmA);
         return;
     }
+
     BlockRow2& r = c.rows.anchors2.emplace_back();
     r.slot = nextSlot(c);
     r.jaB = skewRows(arm(j.fb, anchorB - j.comB));
@@ -97,6 +98,7 @@ void addLimitRow(JointRowContext& c, const JointBodies& j, V4 axis, V4 angle, V4
         r.ja = axis * dir;
         return;
     }
+
     NormalRow2& r = c.rows.limits2.emplace_back();
     r.slot = nextSlot(c);
     r.jaB = axis * -dir;
@@ -123,6 +125,7 @@ void addMotorRow(JointRowContext& c, const JointBodies& j, u32 mode, V4 axis, V4
         r.bias = bias;
         return;
     }
+
     BoundedRow2& r = c.rows.motors2.emplace_back();
     r.jaB = -axis;
     r.slot = nextSlot(c);
@@ -146,6 +149,7 @@ void addOrientationMotor(JointRowContext& c, const JointBodies& j, V4 maxVelocit
         two = &c.rows.motors3_2.emplace_back();
         two->jaB = {V4{-1, 0, 0, 0}, V4{0, -1, 0, 0}, V4{0, 0, -1, 0}};  // 0xCB2260
     }
+
     const u32 slot = nextSlot(c);
 
     // The rotation still to go: q2 ⊗ conj(q1), q1 the relative rotation's, q2 the target's (its

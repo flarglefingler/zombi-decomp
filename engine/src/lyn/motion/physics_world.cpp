@@ -32,6 +32,7 @@ void PhysicsWorld::step(f32 dt) {
                 substep_(substep);
                 postSubstep();
             }
+
             postFrame_(dt);
             break;
         case 1: {
@@ -52,6 +53,7 @@ void PhysicsWorld::step(f32 dt) {
                 substep_(substep);
                 postSubstep();
             }
+
             postFrame_(done);
             break;
         }
@@ -65,6 +67,7 @@ void PhysicsWorld::step(f32 dt) {
                 substep_(substep);
                 postSubstep();
             }
+
             postFrame_(dt);
             break;
         case 3: {
@@ -91,13 +94,16 @@ void PhysicsWorld::step(f32 dt) {
                     postSubstep();
                     remainder = remainder - substep;
                 }
+
                 if (1e-7f < remainder) {
                     preSubstep(remainder);
                     substep_(remainder);
                     postSubstep();
                 }
+
                 postFrame_(dt);
             }
+
             break;
         }
         default:
@@ -173,6 +179,7 @@ bool PhysicsWorld::unlistPair(PhysicsBody& a, PhysicsBody& b) {
         disabledPairs_.erase(it);
         return true;
     }
+
     return false;
 }
 

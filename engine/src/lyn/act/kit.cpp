@@ -16,6 +16,7 @@ std::shared_ptr<const Kit> Kit::load(const big::Library& library, u32 ackKey) {
         if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
         return res::Resource(std::move(*bytes));
     };
+
     const res::Resource ack = read(ackKey);
     ack.expectTag("ACK");
 
@@ -51,14 +52,17 @@ std::shared_ptr<const Kit> Kit::load(const big::Library& library, u32 ackKey) {
             LOG_WARN("%s: %s", library.nameOf(ref.key).c_str(), e.what());
             continue;
         }
+
         for (Item& it : a->items) {
             it.trl = trackList(it.trlKey);
             if (it.tree)
                 for (TreeData::Node& n : it.tree->nodes)
                     if (n.type == 4) n.trl = trackList(n.trlKey);
         }
+
         kit->actions_[ref.role] = std::move(a);
     }
+
     return kit;
 }
 

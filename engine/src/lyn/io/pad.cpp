@@ -70,6 +70,7 @@ u8 value(const XInputPad* p, u32 mask) {
         default:
             return 0;
     }
+
     return (p->buttons & bit) ? 255 : 0;
 }
 
@@ -109,6 +110,7 @@ void PadInterface::zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const {
         *out = {f32(p->rightTrigger) / 255.0f, f32(p->leftTrigger) / 255.0f, 0};
         return;
     }
+
     if (stick != 0 && stick != 1) return;
     f32 x = axis(stick == 0 ? p->thumbLX : p->thumbRX);
     f32 y = axis(stick == 0 ? p->thumbLY : p->thumbRY);
@@ -130,6 +132,7 @@ void PadInterface::zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const {
     } else {
         x /= length, y /= length;
     }
+
     *out = {x, y, 0};
 }
 

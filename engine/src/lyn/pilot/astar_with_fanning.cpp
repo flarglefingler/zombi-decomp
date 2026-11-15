@@ -46,10 +46,12 @@ int AStarWithFanning::init(const PathRequest& req, const NavIndex& start, const 
         LOG_WARN("Error: Requested path with source position on non-navigable surface.");
         return 2;
     }
+
     if ((req.dest.surface & req.start.surface) == 0) {
         LOG_WARN("Error: Requested path with dest position on non-navigable surface.");
         return 2;
     }
+
     const NavMesh* mesh = meshes_.meshOf(start.tri);
     goalTri_ = end.tri;
     goalWorld_ = end.pos;
@@ -99,6 +101,7 @@ int AStarWithFanning::step(const PathRequest& req, PathResult* result) {
                 break;
             }
     }
+
     const NavMesh* mesh = meshes_.meshByIndex(meshIndex);
     if (!mesh) return 3;
     if (node->flags & kLinkNode) return expandLinkNode(node, *mesh);  // 0x4357E0
@@ -124,6 +127,7 @@ bool AStarWithFanning::canEnter(const AStarNode* node, const NavMesh& mesh, cons
         // [I] every loaded mesh is active (NavMesh vt+0)
         if (!meshes_.meshOf(next)) return false;
     }
+
     if (u16(next) == 0xFFFF || (next >> 16) == 0xFFFF) return false;
     if (avoided(req, next)) return false;
     const Triangle* to = meshes_.triangle(next);
@@ -176,8 +180,10 @@ int AStarWithFanning::keepApex(AStarNode* existing, AStarNode* parent, u32 next,
             const f32 c = filter_->cost(parent->posWorld, existing->posWorld);
             newF = (existing->f - existing->g) + (parent->g + c);
         }
+
         if (!better(newF, parent, existing)) return 0;
     }
+
     AStarNode* n = nodeFor(existing, next);
     if (!n) return 3;
     n->parent = parent;
@@ -300,8 +306,10 @@ int AStarWithFanning::expandStart(AStarNode* node, const NavMesh& mesh, const Ve
                 n->extra[0] = n->extra[1] = 0xFFFFFFFF;  // 0xD23438
                 open_.insertSorted(n);
             }
+
             continue;
         }
+
         const u32 v0 = tri.v[c], v1 = tri.v[(c + 1) % 3];
         u32 v;
         if (exit < 0) {
@@ -311,6 +319,7 @@ int AStarWithFanning::expandStart(AStarNode* node, const NavMesh& mesh, const Ve
         } else {
             v = (v0 == exitA || v0 == exitB) ? v0 : v1;
         }
+
         const Vec4 point = mesh.vertex(v);
         const f32 g = filter_->cost(node->pos, point) + node->g;
         const f32 h = filter_->estimate(point, goalLocal_);
@@ -327,6 +336,7 @@ int AStarWithFanning::expandStart(AStarNode* node, const NavMesh& mesh, const Ve
         n->extra[0] = n->extra[1] = 0xFFFFFFFF;
         open_.insertSorted(n);
     }
+
     return expandLinks(node, mesh, req);
 }
 
@@ -344,10 +354,12 @@ int AStarWithFanning::expandTriangle(AStarNode* node, const NavMesh& mesh, const
         frameMesh_ = frame;
         goalLocal_ = mesh.toLocal(goalWorld_);
     }
+
     for (u32 edge = 0; edge < 3; edge++) {
         const int r = expandEdge(node, mesh, tri, edge, req);
         if (r != 0) return r;
     }
+
     return expandLinks(node, mesh, req);
 }
 
@@ -371,6 +383,7 @@ int AStarWithFanning::expandEdge(AStarNode* node, const NavMesh& mesh, const Tri
         const Vec4 point = (goalLocal_ - node->pos) * t + node->pos;
         return turnAt(existing, node, mesh, next, point);
     }
+
     return turnAtVertex(existing, node, mesh, next, verts, p0, p1);
 }
 
@@ -438,6 +451,7 @@ int AStarWithFanning::expandLinks(AStarNode* node, const NavMesh& mesh, const Pa
             P = mesh.isMoving() ? mesh.toLocal(cpNear) : cpNear;
             Q = cpFar;
         }
+
         const f32 c1 = filter_->cost(node->pos, P);
         const f32 g = node->g + c1;
         const f32 lc = filter_->cost(Pw, Q);  // vt+0x10 (0x413CB0 → vt+0xC)
@@ -455,6 +469,7 @@ int AStarWithFanning::expandLinks(AStarNode* node, const NavMesh& mesh, const Pa
             n->flags |= kLinkNode;
             n->link = link->id;
         }
+
         n->g = g;  // (without the jump, which f holds)
         n->depth = u16(node->depth + 1);
         n->parent = node;
@@ -462,6 +477,7 @@ int AStarWithFanning::expandLinks(AStarNode* node, const NavMesh& mesh, const Pa
         setApex(n, P, Pw, true, (u32(mesh.index()) << 16) | u32(side), tri, link->id);
         open_.insertSorted(n);  // 0x436F10
     }
+
     return 0;
 }
 
@@ -486,6 +502,7 @@ int AStarWithFanning::expandLinkNode(AStarNode* ln, const NavMesh& mesh) {
         t = nodeFor(nullptr, farTri);  // 0x436ED0
         if (!t) return 3;
     }
+
     const NavMesh* farMesh = meshes_.meshOf(farTri);
     const NavMesh* nearMesh = meshes_.meshOf(link->side[side].tri);
     Vec4 A = link->side[far].p0;
@@ -498,6 +515,7 @@ int AStarWithFanning::expandLinkNode(AStarNode* ln, const NavMesh& mesh) {
         A = farMesh->isMoving() ? farMesh->toLocal(B) : B;
         C = ln->posWorld;
     }
+
     const f32 lc = filter_->cost(C, B);
     const f32 g = ln->g + lc;
     const f32 h = filter_->estimate(B, goalWorld_);
@@ -519,6 +537,7 @@ bool AStarWithFanning::buildPath(PathResult* result, const AStarNode* node) cons
         if (n > nodes_.inUse()) return false;
         n++;
     }
+
     result->corridor.resize(n);
     u32 i = n;
     for (const AStarNode* p = node; p; p = p->parent) {
@@ -531,6 +550,7 @@ bool AStarWithFanning::buildPath(PathResult* result, const AStarNode* node) cons
             e.tri = p->tri;
         }
     }
+
     return true;
 }
 
@@ -557,6 +577,7 @@ bool AStarWithFanning::buildPartial(PathResult* result) const {
             }
         }
     }
+
     if (!bestNode) return true;
     result->endPos = bestCentre;
     return buildPath(result, bestNode);

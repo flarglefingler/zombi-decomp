@@ -14,6 +14,7 @@ u32 markerNumber(std::u16string_view text, size_t from) {
         if (text[i] < u'0' || text[i] > u'9') break;
         value = value * 10 + u32(text[i] - u'0');
     }
+
     return value;
 }
 
@@ -37,6 +38,7 @@ i32 System::display(std::u16string_view text, std::array<f32, 3> position, u32 v
         if (entries_.size() >= 1024) return -1;
         for (size_t i = 0; i < 32; ++i) entries_.emplace_back();
     }
+
     if (text.size() >= 65536) return -1;
     Entry& item = entries_[index];
     item = {};
@@ -74,6 +76,7 @@ std::optional<size_t> System::insertionOffset(std::u16string_view text, i32 posi
         const size_t offset = size_t(position - 20000);
         return offset < text.size() + 1 ? std::optional<size_t>(offset) : std::nullopt;
     }
+
     if (position >= 10001) {
         // 0x517DC0: seek a /M<n>/ or /m<n>/ tag, returning just after it.
         const u32 marker = u32(position - 10000);
@@ -84,6 +87,7 @@ std::optional<size_t> System::insertionOffset(std::u16string_view text, i32 posi
             if (markerNumber(text, i + 2) == marker) return end + 1;
             i = end;
         }
+
         return std::nullopt;
     }
 
@@ -100,6 +104,7 @@ std::optional<size_t> System::insertionOffset(std::u16string_view text, i32 posi
                 if (visible == position) return end + 1;
                 ++visible;
             }
+
             i = end + 1;
         } else {
             if (visible == position) return i;
@@ -107,6 +112,7 @@ std::optional<size_t> System::insertionOffset(std::u16string_view text, i32 posi
             ++i;
         }
     }
+
     return text.size();
 }
 

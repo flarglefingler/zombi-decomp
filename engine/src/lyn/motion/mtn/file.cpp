@@ -49,6 +49,7 @@ Shape readShape(const res::Resource& resource, res::Reader& r) {
         default:
             throw core::LoadError(core::format("shape type %u", s.type));
     }
+
     s.flags = r.readU32();
     s.editorFlags = r.readU32();
     s.collisionGroup = r.readU32();
@@ -100,6 +101,7 @@ Body readBody(const res::Resource& resource, res::Reader& r) {
                 s.fileType = r.readU32();
                 z.soundFx.push_back(s);
             }
+
             z.density = r.readF32();
             z.appliedLinearHorizontalDamping = r.readF32();
             z.appliedLinearVerticalDamping = r.readF32();
@@ -134,6 +136,7 @@ Body readBody(const res::Resource& resource, res::Reader& r) {
         default:
             break;  // 0x61DAC0: none for 0, 1, 2
     }
+
     return b;
 }
 
@@ -159,11 +162,13 @@ Constraint readConstraint(const res::Resource& resource, res::Reader& r) {
                 l.stiffness = r.readF32();
                 l.damping = r.readF32();
             }
+
             for (Constraint::Angular& a : c.angular) {
                 a.freedom = r.readU32();
                 a.limitMin = r.readF32();
                 a.limitMax = r.readF32();
             }
+
             break;
         case Constraint::Hinge:
             c.anchorOnAttached = readVec3(r);
@@ -193,6 +198,7 @@ Constraint readConstraint(const res::Resource& resource, res::Reader& r) {
             c.useTwistLimit = r.readU32();
             break;
     }
+
     return c;
 }
 
@@ -256,6 +262,7 @@ File parseFile(const res::Resource& resource) {
         s.key = readKey(resource, r);
         s.fileType = r.readU32();
     }
+
     f.soundImpactStopsOtherSounds = r.readU32();
     f.skeletonExtractionPeriod = r.readF32();  // version > 0x37
     const u32 bodies = r.readU32();

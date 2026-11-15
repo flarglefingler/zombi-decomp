@@ -24,6 +24,7 @@ Value removeListener(Runtime& rt, Object* self, const Value& x) {
             return Value(true);
         }
     }
+
     return Value(false);
 }
 
@@ -60,10 +61,12 @@ void installAsBroadcaster(Runtime& rt, Object* global) {
         if (Object* list = self->get(rt, "_listeners").object()) list->callMethod(rt, "push", x);
         return Value(true);
     });
+
     NativeFunction* remove = rt.makeNative([](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* self = rt.toObject(thisVal);
         return self ? removeListener(rt, self, arg(args, 0)) : Value(false);
     });
+
     NativeFunction* message = rt.makeNative([](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* self = rt.toObject(thisVal);
         return self ? broadcast(rt, self, args) : Value();
@@ -82,6 +85,7 @@ void installAsBroadcaster(Runtime& rt, Object* global) {
         hide(o, {"broadcastMessage", "addListener", "removeListener", "_listeners"});
         return Value();
     });
+
     b->define("broadcastMessage", Value(static_cast<Object*>(message)));
     b->define("addListener", Value(static_cast<Object*>(add)));
     b->define("removeListener", Value(static_cast<Object*>(remove)));

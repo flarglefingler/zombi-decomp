@@ -76,6 +76,7 @@ bool MissionRecap::ready() {
         if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface)
             fire->zd_EventCall(kPlayer, "switchMissionTypeEvent", 3, argv);
     }
+
     return true;
 }
 
@@ -89,8 +90,10 @@ void MissionRecap::activeSet(bool on) {
             if (c) c->zoneRemove(scrollbarZone_);  // 0x10196BE0
             scrollbarZone_ = 0x80;
         }
+
         return;
     }
+
     remake_ = false;
 
     // (the DRC manager's +0x6D8 cleared: the tutorials' state's, [I] not mirrored, docs/deviations.md T160)
@@ -108,6 +111,7 @@ void MissionRecap::activeSet(bool on) {
         if (scrollbarZone_ != 0x80) c->zoneRemove(scrollbarZone_);
         scrollbarZone_ = c->zoneAdd(x0, y0, x1, y1);  // 0x10196AF0
     }
+
     scrollFrame_ = 1;
     scrollDrag_ = false;
     descriptionY_ = 164.0f;

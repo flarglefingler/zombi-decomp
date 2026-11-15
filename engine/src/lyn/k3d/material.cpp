@@ -24,6 +24,7 @@ void readBasicRabbids(res::Reader& r, MaterialLayer& l) {
         sp.enabled = r.readU32();
         l.slotParams.push_back(sp);
     }
+
     u32 transparency = l.classVersion != 0 ? r.readU32() : 0;  // +0x58
     l.blendMode = transparency;
     if (transparency != 0) {
@@ -31,6 +32,7 @@ void readBasicRabbids(res::Reader& r, MaterialLayer& l) {
     } else if (l.classFlags & 0x40) {
         l.alpha = AlphaMode::Mask;
     }
+
     if (l.classVersion < 17)
         throw core::LoadError(core::format("BasicRabbids version %u not supported", l.classVersion));
     l.rgbaoMode = r.readU32();                                // +0x5C
@@ -72,6 +74,7 @@ bool readUvModifier(res::Reader& r, const std::string& name, UvModifier& m) {
                 m.center[0] = r.readF32();
                 m.center[1] = r.readF32();
             }
+
             if (v > 2) m.flags = r.readU32();
             break;
         case UvModifier::Rotation:  // 0x549BF0
@@ -80,6 +83,7 @@ bool readUvModifier(res::Reader& r, const std::string& name, UvModifier& m) {
                 m.center[0] = r.readF32();
                 m.center[1] = r.readF32();
             }
+
             m.flags = r.readU32();
             break;
         case UvModifier::TileAnimation:  // 0x54A1F0
@@ -104,6 +108,7 @@ bool readUvModifier(res::Reader& r, const std::string& name, UvModifier& m) {
             for (f32& f : m.raw) f = r.readF32();
             break;
     }
+
     return true;
 }
 
@@ -121,10 +126,12 @@ bool readUvMapper(res::Reader& r, UvMapper& mapper) {
             r.skip(0x14);
             continue;
         }
+
         UvModifier m;
         if (!readUvModifier(r, name, m)) return false;
         mapper.modifiers.push_back(m);
     }
+
     return true;
 }
 
@@ -145,40 +152,47 @@ bool readSplashRabbids(res::Reader& r, MaterialLayer& l) {
         for (f32& c : l.slotParams[i].color) c = r.readF32();
         l.slotParams[i].enabled = r.readU32();
     }
+
     if (v != 0) {
         for (SplashParams::Curve& c : s.curves) {  // loaded through 0xB619F0
             c.key = r.readU32();
             c.value = r.readF32();
         }
     }
+
     s.blendMode = r.readU32();                  // +0x60
     if (v > 0x11) s.spriteLighting = r.readU32();  // +0x64
     if (v > 1) {
         s.period = r.readF32();                 // +0x54
         r.skip(4);
     }
+
     if (v > 2) s.depthFactor = r.readF32();     // +0x128
     if (v > 3) {
         s.specIntensity = r.readF32();          // +0x114
         s.specPower = r.readF32();              // +0x118
         s.selfIllum = r.readF32();              // +0x124
     }
+
     if (v > 4) {
         s.animSpeed = r.readF32();              // +0x134
         s.animColumns = r.readF32();            // +0x138
         if (v > 10) s.animLines = r.readF32();  // +0x13C
     }
+
     if (v > 5 && !readUvMapper(r, s.uv[0])) return false;  // +0x160
     if (v < 8 && s.blendMode != 0 && !(s.flags & SplashFlags::kDiffuseLighting)) s.selfIllum = 1;
     if (v > 8) {
         s.cubeIntensity = r.readF32();          // +0x11C
         s.cubeBlur = r.readF32();               // +0x120
     }
+
     if (v > 9) {
         for (f32& f : s.noiseIntensity) f = r.readF32();  // +0x1C4
         for (f32& f : s.noiseScale) f = r.readF32();      // +0x1D0
         for (f32& f : s.noiseSpeed) f = r.readF32();      // +0x1DC
     }
+
     if (v > 12) {
         s.refractionIntensity = r.readF32();    // +0x2A0
         if (!readUvMapper(r, s.uv[1])) return false;  // +0x1F0
@@ -186,11 +200,13 @@ bool readSplashRabbids(res::Reader& r, MaterialLayer& l) {
         if (v > 13) s.onlyRefract = r.readU32();      // +0x2A4
         if (v > 14) s.refractionMask = r.readU32();   // +0x2A8
     }
+
     if (v > 11) s.uv2Details = r.readU32();     // +0x1BC
     if (v > 15) {
         s.nearFade = r.readF32();               // +0x12C
         s.angularFade = r.readF32();            // +0x130
     }
+
     if (s.blendMode == 0) s.flags &= ~(SplashFlags::kSmog | SplashFlags::kFog | SplashFlags::kDepthTransparency);
     l.classFlags = s.flags;
 
@@ -222,11 +238,13 @@ bool readRefraction(res::Reader& r, MaterialLayer& l) {
         l.textureSlots[1] = r.readU32();                   // +0x104
         l.slotParams[1].enabled = r.readU32();             // +0x10C
     }
+
     if (v > 2) {
         f.animFlags = r.readU32();                         // +0x124
         f.animColumns = r.readF32();                       // +0x128
         f.animSpeed = r.readF32();                         // +0x12C
     }
+
     return true;
 }
 
@@ -249,6 +267,7 @@ bool readProjector(res::Reader& r, MaterialLayer& l) {
         for (f32& c : l.slotParams[i].color) c = r.readF32();
         l.slotParams[i].enabled = r.readU32();
     }
+
     p.threshold = r.readF32();      // +0x8C
     p.blendState = r.readU32();     // +0x3E0
     p.specIntensity = r.readF32();  // +0x3E4
@@ -270,6 +289,7 @@ void readSkyMat(res::Reader& r, MaterialLayer& l) {
     auto colour = [&](f32 c[4]) {
         for (int i = 3; i >= 0; i--) c[i] = r.readF32();
     };
+
     if (v > 2) {
         const u32 pv = v > 5 ? r.readU32() : 0;
         colour(s.colorUp);
@@ -294,17 +314,20 @@ void readSkyMat(res::Reader& r, MaterialLayer& l) {
             layer.scale[1] = r.readF32();
             for (f32& c : layer.color) c = r.readF32();
         }
+
         if (pv > 7) {
             s.sunHaloEnable = r.readU32();
             s.backEnable = r.readU32();
         }
     }
+
     if (v > 5) {
         for (int i = 0; i < 4; i++) {
             s.textures[i] = r.readU32();
             s.textureEnable[i] = r.readU32();
         }
     }
+
     if (v < 9) s.layers[0].color[3] = 0;
     for (int i = 0; i < 4; i++) l.textureSlots.push_back(s.textureEnable[i] ? s.textures[i] : 0);
 }
@@ -326,6 +349,7 @@ void readSmogRabbids(res::Reader& r, MaterialLayer& l) {
         s.noiseIntensity = r.readF32();                    // +0x7C
         if (l.classVersion < 3) r.skip(24);
     }
+
     if (l.classVersion > 2) s.noiseScale = r.readF32();    // +0x80
     l.alpha = AlphaMode::Blend;
 }
@@ -342,6 +366,7 @@ bool readCrackDirt(res::Reader& r, MaterialLayer& l) {
         l.textureSlots[i] = r.readU32();
         l.slotParams[i].enabled = r.readU32();
     };
+
     slot(0);  // diffuse
     MaterialLayer::SlotParams& diffuse = l.slotParams[0];
     for (int c = 3; c >= 0; c--) diffuse.color[c] = r.readF32();  // +0x104 down to +0xF8
@@ -364,6 +389,7 @@ bool readCrackDirt(res::Reader& r, MaterialLayer& l) {
         cd.uvScale[0] = m.value[0];
         cd.uvScale[1] = m.value[1];
     }
+
     if (l.classVersion > 8) r.skip(12);  // +0x178..+0x180
     if (l.classVersion > 9) {
         cd.hardnessCenter = r.readF32();
@@ -373,6 +399,7 @@ bool readCrackDirt(res::Reader& r, MaterialLayer& l) {
         cd.noiseStrength = r.readF32();
         cd.noiseOffset = r.readF32();
     }
+
     return true;
 }
 
@@ -543,6 +570,7 @@ bool readPostProcessMask(res::Reader& r, MaterialLayer& l) {
         p.mode178 = r.readU32();  // +0x178
         p.mode174 = r.readU32();   // +0x174
     }
+
     if (v > 3) p.mode17C = r.readU32();  // +0x17C
     return readUvMapper(r, p.uv);        // +0xDC
 }
@@ -569,6 +597,7 @@ bool readSimpleSprite(res::Reader& r, MaterialLayer& l) {
         l.textureSlots[1] = r.readU32();           // +0x1C4
         l.slotParams[1].enabled = r.readU32();     // +0x1CC
     }
+
     return true;
 }
 
@@ -604,6 +633,7 @@ bool readPixelLit(res::Reader& r, MaterialLayer& l) {
         l.textureSlots[g] = r.readU32();
         for (int i = 0; i < kCounts[g]; i++) p.groupWords[g].push_back(r.readU32());
     }
+
     for (u32& w : p.words294) w = r.readU32();      // +0x2A0, +0x29C, +0x298, +0x294
     l.textureSlots[5] = r.readU32();                // +0x2A8
     p.groupWords[5].push_back(r.readU32());         // its flags word: +0x2AC = bit 0, +0x2B0 = bit 1
@@ -667,6 +697,7 @@ void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
         const f32 cs = std::cos(angle), sn = std::sin(angle);
         apply(cs, -sn, sn, cs, cu - cu * cs - cv * sn, cv - cv * cs + cu * sn);
     };
+
     for (const UvModifier& m : mapper.modifiers) {
         switch (m.type) {
             case UvModifier::Translation: {  // offset = ((T - 1) * animated + 1) * speed
@@ -702,6 +733,7 @@ void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
                 break;
         }
     }
+
     if (!mapper.planarProjected()) {
         const f32 m[8] = {a, c, 0, e, b, d, 0, f};
         std::copy(m, m + 8, out);
@@ -728,6 +760,7 @@ void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
             ps[1] = 1, pt[2] = 1;
             break;    // y, z
     }
+
     const f32 m[8] = {a * ps[0] + c * pt[0], a * ps[1] + c * pt[1], a * ps[2] + c * pt[2], e,
                       b * ps[0] + d * pt[0], b * ps[1] + d * pt[1], b * ps[2] + d * pt[2], f};
     std::copy(m, m + 8, out);
@@ -779,6 +812,7 @@ std::vector<u32> parseMaterialList(const res::Resource& resource) {
     if (marker != 0xFFFF || version < 4) {
         throw core::LoadError(core::format("material list version %u not supported", version));
     }
+
     std::vector<u32> keys(count);
     for (u32& k : keys) k = r.readU32();
     return keys;
@@ -808,6 +842,7 @@ Material parseMaterial(const res::Resource& resource) {
             m.unregisteredClass = l.className;
             break;
         }
+
         l.headerFlags = r.readU32();  // +0x08
         l.inactive = (l.headerFlags & 1) != 0;
         l.groupId = r.readU32();      // +0x14
@@ -854,11 +889,13 @@ Material parseMaterial(const res::Resource& resource) {
         } else {
             decoded = false;  // unknown class data length: can't reach the next layer
         }
+
         l.classDecoded = decoded;
         m.layers.push_back(std::move(l));
         if (!complete) break;
         if (i + 1 == layerCount) m.allLayersRead = true;
     }
+
     if (layerCount == 0) m.allLayersRead = true;
     m.trailingBytes = r.remaining();
     return m;
@@ -878,6 +915,7 @@ MaterialLayer::MaskDraw MaterialLayer::maskDraw(const PostProcessMask& p, bool a
         d.params[0] = 0.0f;
         d.writeBits |= 1;
     }
+
     if (p.mode174 == 1) {
         d.params[1] = 1.0f;
         d.writeBits |= 2;
@@ -885,6 +923,7 @@ MaterialLayer::MaskDraw MaterialLayer::maskDraw(const PostProcessMask& p, bool a
         d.params[1] = 0.0f;
         d.writeBits |= 2;
     }
+
     if (p.mode17C == 1 && p.enabled != 0 && active) {
         d.params[2] = 1.0f;
         d.writeBits |= 4;
@@ -900,8 +939,10 @@ MaterialLayer::MaskDraw MaterialLayer::maskDraw(const PostProcessMask& p, bool a
             d.writeBits = 4;
             d.destColorBlend = true;
         }
+
         d.params[2] = 0.0f;
     }
+
     return d;
 }
 

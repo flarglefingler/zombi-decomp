@@ -49,6 +49,7 @@ const Material& materialOf(const Body& body, u16 entry, u32 key) {
             m = pick < mesh.triangleMaterials.size() ? mesh.triangleMaterials[pick] : nullptr;
         }
     }
+
     return m ? *m : Material::defaultMaterial();
 }
 
@@ -245,6 +246,7 @@ void setupContactPatch(Manifold& m, const ContactConstants& c, SolverState& s, S
         num = num + V4::splat(1.0f);
         centroidSum = centroidSum + world[i];
     }
+
     const V4 inv = (V4::splat(1.0f) / num).masked();
     const V4 centre = inv * centroidSum;
     V4 spread{0, 0, 0, 0};
@@ -253,6 +255,7 @@ void setupContactPatch(Manifold& m, const ContactConstants& c, SolverState& s, S
         const V4 g = world[i] - centre;
         spread = spread + sqrt4(dot4(g, g));
     }
+
     const V4 rc = centre - k.fa.com;
     const V4 radius = max4(spread, V4::splat(0.001f)) * inv;
     const V4 negN = -n0;
@@ -262,10 +265,12 @@ void setupContactPatch(Manifold& m, const ContactConstants& c, SolverState& s, S
         const V4 a = abs4(t);
         return a.x < 0.001f && a.y < 0.001f && a.z < 0.001f;
     };
+
     if (small(t1)) {
         t1 = cross4(negN, V4{1, 0, 0, 0});
         if (small(t1)) t1 = cross4(negN, V4{0, 1, 0, 0});
     }
+
     t1 = t1 * (V4::splat(1.0f) / sqrt4(dot4(t1, t1)));
     const V4 t2 = cross4(negN, t1);
     patch.s = transpose({t1, t2, V4{0, 0, 0, 0}});
@@ -283,6 +288,7 @@ void setupContactPoints2(Manifold& m, const ContactConstants& c, SolverState& s,
         const V4 b = dot4(delta, t) * fk;
         return V4{b.x, b.y, b.z, std::numeric_limits<f32>::max()};
     };
+
     for (u32 i = 0; i < m.count; i++) {
         ManifoldPoint& p = m.points[i];
         NormalRow2& nr = rows.normals2.emplace_back();
@@ -318,6 +324,7 @@ void setupContactPoints2(Manifold& m, const ContactConstants& c, SolverState& s,
             f->mu = k.mu;
             f->normalSlot = nr.slot;
         }
+
         s.lambda[nr.slot] = V4::splat(p.impulse);
         nr.body = k.ia;
         nr.other = k.ib;
@@ -368,6 +375,7 @@ void setupContactPatch2(Manifold& m, const ContactConstants& c, SolverState& s, 
         world[i] = k.fa.com + arm(k.fa.r, arms[i]);
         centroidSum = centroidSum + world[i];
     }
+
     const V4 inv = (V4::splat(1.0f) / num).masked();
     const V4 centre = inv * centroidSum;
     V4 spread{0, 0, 0, 0};
@@ -376,6 +384,7 @@ void setupContactPatch2(Manifold& m, const ContactConstants& c, SolverState& s, 
         const V4 g = world[i] - centre;
         spread = spread + sqrt4(dot4(g, g));
     }
+
     const V4 rcA = centre - k.fa.com;
     const V4 rcB = centre - k.fb.com;
     const V4 radius = max4(spread, V4::splat(0.001f)) * inv;
@@ -387,10 +396,12 @@ void setupContactPatch2(Manifold& m, const ContactConstants& c, SolverState& s, 
         const V4 a = abs4(t);
         return a.x < 0.001f && a.y < 0.001f && a.z < 0.001f;
     };
+
     if (small(t1)) {
         t1 = cross4(negN, V4{1, 0, 0, 0});
         if (small(t1)) t1 = cross4(negN, V4{0, 1, 0, 0});
     }
+
     t1 = t1 * (V4::splat(1.0f) / sqrt4(dot4(t1, t1)));
     const V4 t2 = cross4(negN, t1);
     const V4 twist = negN * radius;

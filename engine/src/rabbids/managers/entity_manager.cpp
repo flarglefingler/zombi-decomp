@@ -53,6 +53,7 @@ void EntityManager::request(Entity* entity, bool duplicate, u32 count, ai::Model
         requests_.insert(it, r);
         return;
     }
+
     requests_.push_back(r);
 }
 
@@ -65,11 +66,13 @@ bool EntityManager::cancel(ai::Model* owner, Callback fn) {
             ++it;
             continue;
         }
+
         for (Entity* e : r->ready) destroyAdd(e);
         delete r;
         it = requests_.erase(it);
         found = true;
     }
+
     return found;
 }
 
@@ -104,6 +107,7 @@ Entity* EntityManager::make(Request& r) {
             r.count--;  // another request has it: this one won't make it
             return nullptr;
         }
+
         e = r.entity;
     } else {
         // the entity's object copied (OBJ_Duplicate), its first AI's instance (OBJ_MDFGet 0x45, 0;
@@ -118,6 +122,7 @@ Entity* EntityManager::make(Request& r) {
             return nullptr;
         }
     }
+
     r.created++;
     map_[e] = &r;
     return e;
@@ -139,6 +144,7 @@ u32 EntityManager::callbacksRun(Request& r) {
         r.done++;
         map_.erase(e);
     }
+
     return u32(ready.size());
 }
 
@@ -172,6 +178,7 @@ void EntityManager::update(f32) {
                 next = requests_.erase(it);
             }
         }
+
         it = next;
     }
 

@@ -71,6 +71,7 @@ i32 inventorySetNaked(ai::Model* instance, const reflx::zd_MethodParams* p) {
         if (!view) return 0;
         app->setNaked(view->boolField("isNaked").value_or(false), paramObject(*view, "loot"));
     }
+
     return 1;
 }
 

@@ -173,6 +173,7 @@ i32 zd_BehaviourLadder::approach(f32 dt) {
             }
         }
     }
+
     if (noReach) return kRunning;
     if (act == kUpEnter || act == kDownEnter) {
         enterAlign(act);
@@ -186,6 +187,7 @@ i32 zd_BehaviourLadder::approach(f32 dt) {
         const f32 n = 1.0f / std::sqrt((d.y * d.y + d.x * d.x) + d.z * d.z);
         d = {d.x * n, d.y * n, d.z * n};
     }
+
     const core::Vec3 pt = callback_->point();
     const core::Vec3 T{pt.x + d.x * 0.5f, pt.y + d.y * 0.5f, (pt.z - 1.0f) + d.z * 0.5f};
     const core::Vec3 Y{d.x * -1.0f, d.y * -1.0f, d.z * -1.0f};
@@ -196,6 +198,7 @@ i32 zd_BehaviourLadder::approach(f32 dt) {
         const f32 n = 1.0f / std::sqrt(c.x * c.x + c.y * c.y);
         X = {c.x * n, c.y * n, 0.0f};
     }
+
     const core::Vec3 Z{X.y * Y.z - X.z * Y.y, X.z * Y.x - X.x * Y.z, X.x * Y.y - X.y * Y.x};
     f32 t = 0.0f;
     if (!a.lowerPending()) t = a.lowering() ? p.actions().nodeRatio(-1) : 1.0f;  // 0x100E6DC0, 0x100E6D90
@@ -252,6 +255,7 @@ void zd_BehaviourLadder::enterAlign(i32 act) {
             state_ = 1;
         }
     }
+
     enterFrames_++;
 }
 
@@ -296,6 +300,7 @@ i32 zd_BehaviourLadder::climb() {
                     state_ = 2;
                 }
             }
+
             p.playAction(n, false, true, 0);
         } else if (top <= k) {
             if (0.3f < look.y) {
@@ -349,11 +354,13 @@ void zd_BehaviourLadder::exit(bool aborted) {
         p->viewModeSet(0, 0.2f);
         p->steeringControlSet(0, 2);
     }
+
     callback_->endUse(aborted);  // vt+0xCC
     if (restoreAtStop_ && p) {
         p->zdmOn(-1);
         p->unColRemove(ladder_->object);  // 0x102724B0
     }
+
     a.ladderSet(nullptr);  // 0x100E0760
     a.weaponFlagsClear(0x200);  // (as 0x100594F0, inline)
     a.landingReactionsSet(false);

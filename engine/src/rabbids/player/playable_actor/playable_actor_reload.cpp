@@ -99,6 +99,7 @@ void PlayableActor::reloadStart(f32 length, f32 speed) {
                 break;
         }
     }
+
     p->playAction(a, true, false, 0);
     const GameManager* gm = GameManager::instance();
     const zd_WeaponModifiers* m = gm ? gm->weaponModifiers(u32(w->handlingCategory()), i32(level)) : nullptr;
@@ -109,10 +110,12 @@ void PlayableActor::reloadStart(f32 length, f32 speed) {
         speed = m->reload;
         d = d / speed;
     }
+
     if (w->reloadOneByOne() && !special) {
         p->actions().endCallbackSet(this, &reloadRoundCallback);  // 0x1025BC10
         return;
     }
+
     if (length != 0.0f) d = length;
     weaponReloadStart(d, speed);
 }
@@ -141,6 +144,7 @@ void PlayableActor::reloadRoundEnded(i32 action, i32 reason) {
             reloadCancel();
             return;
         }
+
         const i32 b = expert ? kReloadRoundExpert : kReloadRound;
         p->playAction(b, true, false, 0);
         p->actions().speedSet(b, r);
@@ -151,6 +155,7 @@ void PlayableActor::reloadRoundEnded(i32 action, i32 reason) {
             reloadCancel();
             return;
         }
+
         const i32 b = expert ? kReloadCancelExpert : kReloadCancel;
         p->playAction(b, true, false, 0);
         p->actions().speedSet(b, r);
@@ -251,9 +256,11 @@ void PlayableActor::reloadRequestUpdate(f32 dt) {
             reloadRequestTimer_ = reloadRequestTimer_ + dt;
             return;
         }
+
         emptyClip_ = false;
         reloadRequested_ = true;
     }
+
     reloadRequestTimer_ = 0.0f;
 }
 

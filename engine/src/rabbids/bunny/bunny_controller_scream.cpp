@@ -29,12 +29,14 @@ void zd_BunnyController::screamEnter() {
         target_ = nullptr;
         if (best && living(g_AIFunctionTable->OBJ_ObjRefGet(best->object))) targetSet(best);
     }
+
     std::unique_ptr<zd_Behaviour> made = actor_.behaviourTable().create(0x5A);
     auto* scream = dynamic_cast<zd_BehaviourScream*>(made.get());
     if (!scream) {
         made = std::make_unique<zd_BehaviourScream>();
         scream = static_cast<zd_BehaviourScream*>(made.get());
     }
+
     scream->configure(target_);  // vt+0x34
     start(std::move(made));      // 0x10253DA0, into +0x58
 }

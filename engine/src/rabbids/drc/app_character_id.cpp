@@ -51,6 +51,7 @@ void APPCharacterID::cardSend(const std::string& name, const std::string& job, c
         first = name.substr(0, space);
         last = name.substr(space + 1);
     }
+
     const std::string scoreText = zd_FormatW(8, 7, "%d", i32(score));
     const std::string killsText = zd_FormatW(8, 7, "%d", i32(kills));
     const std::string survivor = zd_FormatW(8, 7, "%d", i32(deaths + 1));
@@ -88,6 +89,7 @@ void APPCharacterID::zd_Update(f32 dt) {
         ready_ = ready();  // vt+0x80
         if (!ready_) return;
     }
+
     iconsUpdate();  // vt+0x64 (the base's, 0x101CF600)
     if (!on_ && !(manager_ && manager_->askedIs(type_))) return;  // 0x102ABF60
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;

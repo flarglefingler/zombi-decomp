@@ -29,6 +29,7 @@ void AppMountedWeapon::cameraUpdate(f32 dt) {
         sight = fromSight = {-1, 0, 0};
         fromPosition.x += 3.0f;
     }
+
     position = fromPosition + (position - fromPosition) * std::clamp(shakeBlend_ * dt, 0.0f, 1.0f);
     object->zd_PosSet(&position);
     sight = fromSight + (sight - fromSight) * std::clamp(dt * 15.0f, 0.0f, 1.0f);

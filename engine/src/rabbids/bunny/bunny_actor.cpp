@@ -84,6 +84,7 @@ BunnyActor::BunnyActor(const reflx::View& values) : ActorDetector(values.base("r
                             r.f32Field("m_HeadshotsToEnrage").value_or(0.0f),
                             r.f32Field("m_MissedGrabsToEnrage").value_or(0.0f)};
     }
+
     avoidGrab_ = {t.i("m_AvoidGrabType"),       t.f("m_AvoidDistanceMin"),    t.f("m_AvoidAngleMin"),
                   t.f("m_AvoidHeightMin_Grab"), t.f("m_AvoidIsPossibleTime"), t.f("m_StartQTETime"),
                   t.b("m_DebugPrepareGrab")};
@@ -126,6 +127,7 @@ BunnyActor::BunnyActor(const reflx::View& values) : ActorDetector(values.base("r
         ph.ragdoll = entry.boolField("m_Ragdoll").value_or(false);
         phases_.push_back(std::move(ph));
     }
+
     speedCategory_ = speedCategoryInit_;
 
     // (m_WhichController is 0 in Zombie_Actor.reflx and the class: the default controller)
@@ -371,6 +373,7 @@ void BunnyActor::zd_Update1(f32 dt) {
         ignoreDecay(dt);       // 0x102592E0
         perceptionUpdate(dt);  // vt+0x204 (0x10258C60)
     }
+
     finishHim_->update(dt);  // +0x660 vt+0x48 (0x1015D790)
     serum_->update(dt);  // +0x8D0 vt+0x48
     smellSoundUpdate();  // 0x100957C0
@@ -479,6 +482,7 @@ void BunnyActor::sleeperSet(bool on) {
             detectorType_ = savedType_;           // 0x10258A40
             capacitySet(savedCapacity_, true);    // 0x10258BC0
         }
+
         life = savedLifeTime_;
         detectionDistance_ = savedDistance_;
     } else {
@@ -487,6 +491,7 @@ void BunnyActor::sleeperSet(bool on) {
         if (capacity_ != 0) capacitySet(0x110, true);
         life = sleeperLifeTime_;
     }
+
     targetLifeTime_ = life;
     hasMemory_ = 0.0f <= life;
     const f32 half = life * 0.5f;
@@ -564,12 +569,14 @@ i32 BunnyActor::turnGeneric(core::Vec3 direction, bool alerted, f32* turn, f32* 
             add = positive ? 4 : 2;
             *turn = positive ? 3.1415927f : -3.1415927f;
         }
+
         g = base + add;
         if (p->genericLookup(g) == -1) {  // 0x10273020
             *turn = 0.0f;
             g = base;
         }
     }
+
     if (alerted && p->genericLookup(g) == -1) g = 0x5000000;
     if (p->genericLookup(g) == -1) g = -1;
     return g;
@@ -606,6 +613,7 @@ void BunnyActor::roam() {
         roamValid_ = false;
         return;
     }
+
     navigation::zd_PathRequest req;  // 0x10093AF0 (radius 5, partial)
     req.start = object->zd_PosGet();
     req.dest = p;
@@ -624,6 +632,7 @@ void BunnyActor::roam() {
                 if (InterestPoint* given = instanceOf<InterestPoint>(previous)) given->ticketGive();
             interestPoint_ = nullptr;
         }
+
         if (point) {
             // Go there, and wait its m_WaitingTime facing its sight (0x10258BE0)
             point->ticketTake();  // 0x10295B70
@@ -638,6 +647,7 @@ void BunnyActor::roam() {
     } else {
         roamValid_ = false;
     }
+
     path->zd_Release();
 }
 
@@ -681,6 +691,7 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
         g_AIFunctionTable->OBJ_ControlSet(object, 0x40000, 0);
         if (puppet_) g_AIFunctionTable->OBJ_ControlSet(puppet_->object, 0x40000, 0);
     }
+
     keepCadaver_ = t.keepCadaver;  // +0x234
 
     // The radar jammer, explosive, spitter, evolved, super, (stuck), screamer zombies' and the
@@ -745,11 +756,13 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
                 b->zd_SleepingLinearVelocitySet(0.3f);   // vt+0xC0
                 b->zd_SleepingStillDurationSet(0.4f);    // vt+0xD0
             }
+
             const core::Vec3 onTop{0.0f, 0.0f, 0.0f}, onHead{t.constraintLength, 0.0f, 0.0f};
             if (rope_) {
                 phys.zd_JointRelease(rope_);
                 rope_ = nullptr;
             }
+
             rope_ = phys.zd_PointToPointCreate("Hung zombie rope constraint", top, head, &onTop, &onHead);
             if (loot_) loot_->hangedBodySet();  // +0xE5C's +0x68 / +0x2D8, vt+0xFC (0x1000027 / 0x1000028)
             ropeObject_ = rope;

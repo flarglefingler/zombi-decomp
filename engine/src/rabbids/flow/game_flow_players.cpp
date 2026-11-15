@@ -19,6 +19,7 @@ void zd_GameFlow::firePlayersOff() {
             fire->zd_MovieFlag2Set(i, false);    // vt+0x3C
         }
     }
+
     firePlayers_ = 0;  // (+0x2C; +0x30 too)
 }
 

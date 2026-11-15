@@ -75,6 +75,7 @@ i32 tagFrame(const MiniMap* minimap, zd_OBJ* object, const ScannerPickable* p) {
                 return 2;
         }
     }
+
     if (t == 0x4B || t == ScannerPickable::kLoot || t == 0x4D) frame = 0xE;
     return frame;
 }
@@ -163,6 +164,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
             if (dist2 < r2 || dist2 == r2) return false;
         }
     }
+
     if (behind) return false;
     if (type != ScannerPickable::kMiniMapObjective && !(scanningObj && scanningObj == obj)) {
         // In sight: a ray of up to 10 hits from the camera to the point, its object, its group's
@@ -203,11 +205,13 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
             visible = false;
             break;
         }
+
         if (res) phys.zd_ResultRelease(res);
         phys.zd_QueryParamsRelease(q);
         phys.zd_RayRelease(r);
         if (!visible) return false;
     }
+
     core::Vec3 s2;
     ai.CAM_View3Dto2D(0, &pos, &s2);
     if (s2.z < 0.0f) return false;
@@ -224,6 +228,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
             const char* arg = name.c_str();
             g_FIRe_FIRe_Interface->zd_EventCall(4, "AddScanTagEvent", 1, &arg);
         }
+
         auto tag = std::make_unique<zd_HudElement>(name, 4);
         tag->elementCreate();  // vt+0x14
         tag->visibleSet(true);
@@ -231,12 +236,14 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
         tag->scaleSet(1.0f, 1.0f);  // vt+8
         tags_.push_back(std::move(tag));
     }
+
     zd_HudElement& tag = *tags_[tagsUsed_ - 1];
     tag.positionSetRatio(s2.x, s2.y, 2, true);  // 0x10125570
     if (tag.frame() != frame || (tag.flags() & 4)) {
         tag.frameSet(frame);
         tag.flagsSet((tag.flags() & ~4u) | 8u);
     }
+
     tag.update(dt);  // vt+0x10
     if (!circle) return false;
     if (0.0f < s2.x && s2.x < 1.0f && 0.0f < s2.y && s2.y < 1.0f) (*inCircle)++;
@@ -259,12 +266,14 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     } else {
         choose = screen < bestScreen_;
     }
+
     if (choose) {
         bestScreen_ = best;
         bestDistance_ = dist2;
         focusSet({ai.OBJ_ObjRefGet(obj), p});  // 0x101DB380
         focusTested_++;
     }
+
     return true;
 }
 

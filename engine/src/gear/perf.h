@@ -95,6 +95,7 @@ inline void frameEnd(double frameMs) {
         std::fprintf(stderr, "  %-15s %6.2f %6.2f %6.2f %6.2f\n", names[s], sorted[119], sorted[227], sorted[237],
                      sorted[239]);
     }
+
     sampled = 0;
 }
 
@@ -109,6 +110,7 @@ inline void summary(std::FILE* out) {
             v.push_back(f[s]);
             sum += f[s];
         }
+
         std::sort(v.begin(), v.end());
         std::fprintf(out, "ZD_BENCH_CPU %s | %.4f %.4f %.4f %.4f\n", names[s], sum / double(v.size()), v[v.size() / 2],
                      v[size_t(double(v.size() - 1) * 0.95)], v.back());

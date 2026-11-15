@@ -145,6 +145,7 @@ void zd_GameFlow::loadingUpdate() {
                 if (sm) sm->familySet(0xC);
                 character = casual;
             }
+
             kits.push_back(character);
 
             // the survivor's voice: one step of the generator always, the profile's voice set to it % 3
@@ -161,6 +162,7 @@ void zd_GameFlow::loadingUpdate() {
                 if (sm) sm->familySet(0xC);
                 voice = male;
             }
+
             kits.push_back(voice);
 
             // 0x1019DB90 -> 0x101BCD00: the former survivor needs its own
@@ -176,6 +178,7 @@ void zd_GameFlow::loadingUpdate() {
                     sm->lastZombieFamilySet(0xC, 0x38D018F8);  // 0x101BE8A0
                     oldCharacter = casual;
                 }
+
                 kits.push_back(oldCharacter);
             }
 
@@ -188,6 +191,7 @@ void zd_GameFlow::loadingUpdate() {
                               voiceIndex);
                 zd_FlowLogAdd(e);
             }
+
             lm->kitsSet(kits);                     // 0x101B24A0
             lm->request(stateToLoad_, 3, true);    // 0x101B2310(state, 3, 1)
             loadRequested_ = true;
@@ -195,8 +199,10 @@ void zd_GameFlow::loadingUpdate() {
                    !lm->isLoaded(stateToLoad_)) {
             lm->preload(stateToLoad_, 3);  // 0x101B23C0
         }
+
         return;
     }
+
     if (!loaded_) {
         const bool idle = ready && lm->idle();  // 0x101B1E30
         const SaveManager* sm = saveManager();
@@ -245,6 +251,7 @@ void zd_GameFlow::loadingEndUpdate() {
         display20_ = true;
         loadingEndShown_ = true;
     }
+
     DebugText::print(0.5f, 0.05f, 0xFFFFFFFF, "LOADING...");
     if (loaded_) {
         if (SaveManager* sm = saveManager()) sm->restore();
@@ -324,6 +331,7 @@ void zd_GameFlow::startEnter() {
         // (rank 0: no offset)
         pm->playerPlace(0, m);
     }
+
     if (SFXManager* sfx = SFXManager::instance(); sfx && ((flags_ & kFlagMultiplayer) || mode_ != 0))
         sfx->fade({1, 2.0f, 0, -1});
 }
@@ -453,6 +461,7 @@ void zd_GameFlow::frontEndLoadUpdate() {
         post(7);
         return;
     }
+
     DebugText::print(0.5f, 0.05f, 0xFFFFFFFF, "LOADING OUTGAME MAP...");
 }
 

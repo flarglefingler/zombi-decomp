@@ -44,10 +44,12 @@ void zd_Hud::lootAdd(const std::string& text, i32 kind, i32 type, i32 count) {
             if (AchievementManager* manager = AchievementManager::instance()) manager->itemCheck(type);
         name = GameManager::itemName(type);
     }
+
     if (!lootShown_) {
         event(firePlayer_, "DisplayLogLootEvent", {zd_FormatW(8, 7, "%d", 1)});
         lootShown_ = true;
     }
+
     if (kind == kReplacing) {
         // The first line of kind 10 removed from the movie and the list (0x1012C920 shifts the
         // others over it: its element isn't deleted)
@@ -59,6 +61,7 @@ void zd_Hud::lootAdd(const std::string& text, i32 kind, i32 type, i32 count) {
             break;
         }
     }
+
     for (LootLine& l : lootLines_) {
         l.ratio = 0.0f;
         l.row++;
@@ -110,12 +113,14 @@ void zd_Hud::lootUpdate(f32 dt) {
                 event(firePlayer_, "DisplayLogLootEvent", {zd_FormatW(8, 7, "%d", 2)});
                 lootFirst_ = false;
             }
+
             i++;
         } else {
             event(firePlayer_, "RemoveLogLootEvent", {lineName(l.id)});
             lootLines_.erase(lootLines_.begin() + std::ptrdiff_t(i));  // its element deleted
         }
     }
+
     lootTimer_ = dt + lootTimer_;
     if (kFadeAfter <= lootTimer_) {
         if (0.0f < lootAlpha_) {
@@ -124,6 +129,7 @@ void zd_Hud::lootUpdate(f32 dt) {
             if (a <= 0.0f) a = 0.0f;
             if (zd_HudElement* c = elements_[2].get()) c->alphaSetIfChanged(a);
         }
+
         if (lootAlpha_ <= 0.0f) lootLogClear();
     }
 }
@@ -136,6 +142,7 @@ void zd_Hud::lootLogClear() {
         event(firePlayer_, "RemoveLogLootEvent", {lineName(lootLines_.back().id)});
         lootLines_.pop_back();
     }
+
     lootNextId_ = 0;
     lootTimer_ = -1.0f;
     lootShown_ = false;

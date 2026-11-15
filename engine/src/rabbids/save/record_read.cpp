@@ -12,6 +12,7 @@ reflx::Node* field(reflx::Node& value, const char* name) {
     for (auto& child : value.children) {
         if (child.hash == hash) return &child;
     }
+
     return nullptr;
 }
 
@@ -26,6 +27,7 @@ bool migrateLegacyKeyType(reflx::Node& value) {
         value.type = 0x27;
         changed = true;
     }
+
     for (auto& child : value.children) changed = migrateLegacyKeyType(child) || changed;
     return changed;
 }
@@ -61,6 +63,7 @@ void migrateNativeRecord(reflx::Node& value) {
             score->children.clear();
         }
     }
+
     for (auto& child : value.children) migrateNativeRecord(child);
 }
 
@@ -83,6 +86,7 @@ reflx::Node zd_RecordRead(const std::vector<u8>& stream, const char* className) 
     } else {
         service.zd_Read(stream, result, 0xFF);
     }
+
     return result;
 }
 

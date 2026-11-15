@@ -17,6 +17,7 @@ V4 closestOnBox(const Frame& f, V4 h, V4 c) {
         const f32 m = v < hi ? v : hi;  // MINPS
         return m > -hi ? m : -hi;       // MAXPS
     };
+
     V4 q = f.t;
     q = q + V4::splat(clamp(dot3(d, f.r0), h.x)) * f.r0;
     q = q + V4::splat(clamp(dot3(d, f.r1), h.y)) * f.r1;
@@ -71,6 +72,7 @@ u32 collideSphereBox(const CollisionPair& pair, Contact* out, u32 /*max*/) {
         k.pointA = (c - r * w).xyz();
         k.pointB = (V4::splat(depth) * w + c).xyz();
     }
+
     k.featureId = 0;
     k.key = 0xFFFF0000u;
     return 1;

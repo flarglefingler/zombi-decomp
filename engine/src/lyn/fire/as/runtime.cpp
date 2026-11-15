@@ -46,6 +46,7 @@ NativeFunction* Runtime::makeNative(NativeFn fn, NativeFn ctor, Object* prototyp
         prototype->define("constructor", Value(static_cast<Object*>(f)), kDontEnum);
         f->define("prototype", Value(prototype), kDontEnum | kDontDelete);
     }
+
     return f;
 }
 
@@ -75,6 +76,7 @@ f64 Runtime::toNumber(const Value& v) {
             return p.isObject() ? NAN : toNumber(p);
         }
     }
+
     return NAN;
 }
 
@@ -99,11 +101,13 @@ std::string Runtime::toString(const Value& v) {
             if (o->cls() == Object::Class::Stage) {
                 if (DisplayObject* d = static_cast<StageObject*>(o)->display()) return displayPath(*d);
             }
+
             const Value s = o->callMethod(*this, "toString", {});
             if (s.isString()) return s.string();
             return o->isFunction() ? "[type Function]" : "[type Object]";
         }
     }
+
     return "";
 }
 
@@ -170,6 +174,7 @@ std::string Runtime::typeOf(const Value& v) {
             return "object";
         }
     }
+
     return "undefined";
 }
 
@@ -211,6 +216,7 @@ StageObject* Runtime::objectFor(DisplayObject& display) {
             if (p.isObject()) proto = p;
         }
     }
+
     StageObject* o = heap_.make<StageObject>(proto, &display);
     display.setScriptObject(o);
     return o;

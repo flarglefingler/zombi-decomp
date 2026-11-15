@@ -148,9 +148,11 @@ void GameObject::zd_XAxisBankingSet(const core::Vec3* xAxis, const core::Vec3* b
         const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
         return l > 0.0f ? v * (1.0f / l) : v;
     };
+
     auto cross = [](core::Vec3 a, core::Vec3 b) {  // 0x498B10
         return core::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
     };
+
     const core::Vec3 x = normalize(*xAxis);
     core::Vec3 z = normalize(*banking);
     core::Vec3 y = cross(z, x);
@@ -159,6 +161,7 @@ void GameObject::zd_XAxisBankingSet(const core::Vec3* xAxis, const core::Vec3* b
         z.y = z.y + 1.0f;
         y = cross(z, x);
     }
+
     y = normalize(y);  // 0x498C00
     z = cross(x, y);
     const core::Vec3 axes[3] = {x, y, z};
@@ -171,9 +174,11 @@ void GameObject::zd_SightBankingSet(const core::Vec3* sight, const core::Vec3* b
         const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
         return l > 0.0f ? v * (1.0f / l) : v;
     };
+
     auto cross = [](core::Vec3 a, core::Vec3 b) {  // 0x498B10
         return core::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
     };
+
     const core::Vec3 y = normalize(*sight);
     core::Vec3 z = normalize(*banking);
     core::Vec3 x = cross(y, z);
@@ -182,6 +187,7 @@ void GameObject::zd_SightBankingSet(const core::Vec3* sight, const core::Vec3* b
         z.y = z.y + 1.0f;
         x = cross(y, z);
     }
+
     x = normalize(x);  // 0x498C00
     z = cross(x, y);
     const core::Vec3 axes[3] = {x, y, z};
@@ -194,9 +200,11 @@ void GameObject::zd_BankingSightSet(const core::Vec3* banking, const core::Vec3*
         const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
         return l > 0.0f ? v * (1.0f / l) : v;
     };
+
     auto cross = [](core::Vec3 a, core::Vec3 b) {  // 0x498B10
         return core::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
     };
+
     core::Vec3 y = normalize(*sight);
     const core::Vec3 z = normalize(*banking);
     core::Vec3 x = cross(y, z);
@@ -205,6 +213,7 @@ void GameObject::zd_BankingSightSet(const core::Vec3* banking, const core::Vec3*
         y.x = y.x + 1.0f;
         x = cross(y, z);
     }
+
     x = normalize(x);  // 0x498C00
     y = cross(z, x);
     const core::Vec3 axes[3] = {x, y, z};
@@ -222,10 +231,12 @@ void GameObject::zd_RotationSet(const core::Vec3 (&axes)[3]) {
         m.at(1, c) = a.y;
         m.at(2, c) = a.z;
     }
+
     if (scaled) {
         const core::Mat4 rotation = m;
         mth::mul3x3(m, scale, rotation);
     }
+
     zd_MatrixSetM44(&m);
 }
 
@@ -257,6 +268,7 @@ void GameObject::zd_ScaleSet(core::Vec3 s) {
         scale.m[5] = s.y;
         scale.m[10] = s.z;
     }
+
     zd_RotationSet(axes);
     if (inWorld_) world_.changed(*this, 0x10);
 }
@@ -280,6 +292,7 @@ void GameObject::zd_RenderedUpdate() {
         const Modifier* skeleton = o->zd_tableLink ? o->zd_tableLink->skeleton : nullptr;  // the owner's +0x58[1]
         if ((skeleton && !skeleton->rendered()) || !(o->control & kControlRendered)) rendered = false;
     }
+
     const u32 before = control;
     control = rendered ? (control | kControlRendered) : (control & ~kControlRendered);
     if ((before & kControlRendered) == (control & kControlRendered)) return;
@@ -311,6 +324,7 @@ void GameObject::zd_AppliedUpdate() {
         const Modifier* skeleton = o->zd_tableLink ? o->zd_tableLink->skeleton : nullptr;
         if ((skeleton && !skeleton->applied()) || !(o->control & kControlApplied)) applies = false;
     }
+
     const u32 before = control;
     control = applies ? (control | kControlApplied) : (control & ~kControlApplied);
     if ((before & kControlApplied) == (control & kControlApplied)) return;
@@ -343,9 +357,11 @@ void GameObject::stateChange(u32 changes) {
             if (!(zd_tableLink->owner->flags & kFlagVisuals)) visuals = false;
             if (zd_tableLink->skeleton && !zd_tableLink->skeleton->rendered()) lights = visuals = false;
         }
+
         flags = lights ? (flags | kFlagLights) : (flags & ~kFlagLights);
         flags = visuals ? (flags | kFlagVisuals) : (flags & ~kFlagVisuals);
     }
+
     for (const auto& m : modifiers_) m->stateChange(changes);
     if ((changes & 4) && !zd_level) volumeUpdate();
 }
@@ -391,10 +407,12 @@ void GameObject::volumeUpdate() {
                     volumeShared_ = nullptr;
                     return;
                 }
+
                 if (std::optional<k3d::ObjectVolume> c = m->zd_Volume()) {
                     if (!givers++) first = m.get();
                     v.add(*c);
                 }
+
                 break;
             case 35:
             case 39:
@@ -409,6 +427,7 @@ void GameObject::volumeUpdate() {
                 break;  // none (0x567E10)
         }
     }
+
     volumeShared_ = givers == 1 ? first : nullptr;
     if (v.kind == k3d::ObjectVolume::Kind::None)
         volume.reset();
@@ -468,6 +487,7 @@ void GameObject::zd_MdfCopiesRemove() {
             ++i;
             continue;
         }
+
         std::unique_ptr<Modifier> m = std::move(modifiers_[i]);
         modifiers_.erase(modifiers_.begin() + i64(i));
         world_.modifiersChanged();

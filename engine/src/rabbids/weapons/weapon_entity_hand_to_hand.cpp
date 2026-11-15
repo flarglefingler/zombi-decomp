@@ -75,11 +75,13 @@ void Weapon_Entity_HandToHand::attachTo(Puppet* holder) {
         followModeSet(0);  // vt+0xD4 (0x1006D420: 0)
         return;
     }
+
     Entity* actor = holder->entity();  // the holder's +0xBC
     if (!actor) {
         followModeSet(2);
         return;
     }
+
     ai.OBJ_RejoinAndOrient(object, actor->object);
     ai.OBJ_HieSetFather(object, actor->object);
     followModeSet(3);
@@ -113,6 +115,7 @@ i32 Weapon_Entity_HandToHand::shootAction(i32 index) {
         const BunnyPuppet* z = instanceOf<BunnyPuppet>(found[i]);  // 0x1002DCE0
         if (z && !z->category(0)) return kStrikeFront;
     }
+
     return kStrike;
 }
 
@@ -163,6 +166,7 @@ bool Weapon_Entity_HandToHand::pafSend(const zd_WeaponPafRecord& record) {
                 sfx->impact(nullptr, record.position, record.normal, i32(record.material), weaponType_);
             missAllowed_ = false;
         }
+
         return true;
     }
 
@@ -177,6 +181,7 @@ bool Weapon_Entity_HandToHand::pafSend(const zd_WeaponPafRecord& record) {
                   dz = record.position.z - shotPos_.z;
         damage = ai.MTH_FloatCurve(attack_->damageCoefByDistance, std::sqrt(dx * dx + dy * dy + dz * dz)) * damage;
     }
+
     zd_PafBodyPart part = record.part;  // FUN_10010600
     Entity* actor = target->zd_ActorGet();  // vt+0xAC
     const bool zombie = actor && actor->enemyPuppet();  // vt+0xA4

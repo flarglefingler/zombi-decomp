@@ -80,11 +80,13 @@ void zd_Player::weaponProgressionRestore(const std::vector<zd_WeaponState>& stat
                     seenItems[slot].item = t;
                 }
             }
+
             if (u32(t - 1) < 0x16) {
                 const i32 ammo = Inventory::ammunitionTypeOf(t);  // 0x10053670
                 if (ammo != -1 && ammo != t) itemSeen(ammo, false);  // 0x10199D90
             }
         }
+
         if (0 < w.type && w.type < 0x17)
             for (const auto& perk : w.perks)
                 if (perk.second) perkSet(w.type, u32(perk.first));  // 0x10199E40
@@ -102,6 +104,7 @@ std::vector<zd_Player::zd_WeaponState> zd_Player::weaponProgressionCapture() con
             for (u32 u = 0; u < 6; u++) w.perks.push_back({i32(u), perkIs(e.item, u)});
         out.push_back(std::move(w));
     }
+
     return out;
 }
 

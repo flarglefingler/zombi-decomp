@@ -16,6 +16,7 @@ core::Mat4 magicBoxSample(const edge::Animation& animation, const edge::Skeleton
         const f32 u = r * c;
         return u + (0.5f - (r * r) * (0.5f * len)) * u;
     };
+
     const f32 x = unit(q.x), y = unit(q.y), z = unit(q.z), w = unit(q.w);
     const f32 x2 = x + x, y2 = y + y, z2 = z + z;
     const f32 sx = p.scale[0], sy = p.scale[1], sz = p.scale[2];
@@ -55,6 +56,7 @@ core::Mat4 magicBoxDelta(const core::Mat4& P, const core::Mat4& J) {
         I.m[8 + c] = I2[c];
         I.m[12 + c] = ((I0[c] * nx + one[c]) + I1[c] * ny) + I2[c] * nz;
     }
+
     return mth::mulAffine(J, I);  // 0xB6AD40
 }
 

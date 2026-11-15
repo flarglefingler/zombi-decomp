@@ -15,6 +15,7 @@ bool BunnyActor::spitRange(f32 d) {
     } else if (spitLongRange_ <= d) {              // +0x514
         spitE4_ = false;
     }
+
     return !spitE4_ && d < spitTooFar_ && !crossing(true);  // +0x50C, 0x10255390(1)
 }
 

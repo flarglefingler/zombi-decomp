@@ -41,6 +41,7 @@ Font::Font(std::span<const u8> d) {
             const char c = char(b.u8_());
             if (c) name_ += c;
         }
+
         const u16 n = b.u16_();
         const size_t table = b.pos();
         const bool wideOffsets = flags_ & 0x08, wideCodes = flags_ & 0x04;
@@ -66,6 +67,7 @@ Font::Font(std::span<const u8> d) {
                 kerning_[u64(c1) << 32 | c2] = b.i16_();
             }
         }
+
         std::unordered_map<u32, i16> advanceOf;
         for (u32 i = 0; i < n; i++) advanceOf[codes[i]] = advances[i];
 
@@ -87,6 +89,7 @@ Font::Font(std::span<const u8> d) {
             glyphs_.push_back(g);
         }
     }
+
     if (r.u16_() != 0 || !r.atEnd()) throw core::LoadError("fire: .ffd doesn't end where expected");
 }
 

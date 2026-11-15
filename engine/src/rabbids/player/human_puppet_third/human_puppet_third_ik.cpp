@@ -62,6 +62,7 @@ void HumanPuppetThird::objectPassEnd() {
         ai.SKL_LocalGet(skeleton_, kRightArm[i], &anim.rightArm[i]);
         ai.SKL_LocalGet(skeleton_, kLeftArm[i], &anim.leftArm[i]);
     }
+
     ai.SKL_LocalGet(skeleton_, kNeck, &anim.neck);
     ai.SKL_LocalGet(skeleton_, kHead, &anim.head);
 
@@ -75,6 +76,7 @@ void HumanPuppetThird::objectPassEnd() {
         aimingBlend_ = b;
         aimRoom_ = 3.402822e+38f;  // 0x7F7FFFF8
     }
+
     if (ikRan_) aimingPoseBlend(anim);
     ai.SKL_GlobalGet(skeleton_, kHead, &head_);      // Head into +0x668
     ai.SKL_GlobalGet(skeleton_, kCamBox, &camBox_);  // CamBox into +0x6A8
@@ -161,11 +163,13 @@ void HumanPuppetThird::aimingIk(f32 dt) {
             if (room - least < 0.0f) m = least;
             pull = m - rz;
         }
+
         if (room < lz) {
             const f32 least = lz * 0.3f;
             if (room - least < 0.0f) room = least;
             if ((room - lz) - pull < 0.0f) pull = room - lz;
         }
+
         leftPropInPivot.m[14] = lz + pull;
         rightPropInPivot.m[14] = rz + pull;
     }
@@ -191,11 +195,13 @@ void HumanPuppetThird::aimingIk(f32 dt) {
             a = (ai.MTH_FloatCurve(horizontalAimingSpine_[i], yaw) - a) * k + a;
             rotateLocalX(m, a);
         }
+
         if (verticalAimingSpine_[i]) {
             f32& a = spineAngles_[i][1];
             a = (ai.MTH_FloatCurve(verticalAimingSpine_[i], pitch) - a) * k + a;
             rotateLocalZ(m, a);
         }
+
         spinePose_[i] = m;
         ai.SKL_LocalSet(skeleton_, kSpine[i], &m);
     }
@@ -213,12 +219,14 @@ void HumanPuppetThird::aimingIk(f32 dt) {
             rotateLocalZ(right, a);
             rotateLocalZ(left, -a);
         }
+
         if (verticalAimingShoulder_) {
             f32& a = shoulderAngles_[1];
             a = (ai.MTH_FloatCurve(verticalAimingShoulder_, pitch) - a) * k + a;
             rotateLocalY(right, a);
             rotateLocalY(left, -a);
         }
+
         shoulderPose_[0] = right;
         shoulderPose_[1] = left;
         ai.SKL_LocalSet(skeleton_, kShoulder[0], &right);
@@ -242,6 +250,7 @@ void HumanPuppetThird::aimingIk(f32 dt) {
         rightArmPose_[1] = mulRows(chain[1], inverseRows(chain[0]));
         rightArmPose_[2] = mulRows(handTarget, inverseRows(chain[1]));
     }
+
     {
         core::Mat4 shoulder;
         ai.SKL_OwnerGet(skeleton_, kShoulder[1], &shoulder);
@@ -279,6 +288,7 @@ void HumanPuppetThird::aimingIk(f32 dt) {
                 const f32 inv = 1.0f / dl;
                 d = {inv * d.x, inv * d.y, inv * d.z};
             }
+
             const core::Vec3 h{head.m[4], head.m[5], head.m[6]};
             core::Vec3 axis{h.z * d.y - h.y * d.z, h.x * d.z - h.z * d.x, h.y * d.x - h.x * d.y};
             const f32 al = std::sqrt((axis.y * axis.y + axis.x * axis.x) + axis.z * axis.z);
@@ -289,6 +299,7 @@ void HumanPuppetThird::aimingIk(f32 dt) {
                 const f32 inv = 1.0f / al;
                 axis = {inv * axis.x, inv * axis.y, inv * axis.z};
             }
+
             const f32 angle = ai.MTH_FloatCurve(aimingHead_, signedAngle(h, d, axis));
             headAngle_ = (angle - headAngle_) * k + headAngle_;
             const core::Mat4 turn = axisRotation(axis, headAngle_);
@@ -306,6 +317,7 @@ void HumanPuppetThird::aimingIk(f32 dt) {
             head = mulRows(head, headTurn);
             head.m[12] = headPos.x, head.m[13] = headPos.y, head.m[14] = headPos.z;
         }
+
         neckPose_ = mulRows(neck, spine2Inv);
         headPose_ = mulRows(head, neckInv);
     }
@@ -333,12 +345,14 @@ void HumanPuppetThird::aimingPoseBlend(AimingLocals& anim) {
         m.m[12] = x, m.m[13] = y, m.m[14] = z;
         ai.SKL_LocalSet(skeleton_, bone, &m);
     };
+
     for (int i = 0; i < 3; i++) blend(anim.spine[i], spinePose_[i], kSpine[i]);
     for (int i = 0; i < 2; i++) blend(anim.shoulder[i], shoulderPose_[i], kShoulder[i]);
     for (int i = 0; i < 3; i++) {
         blend(anim.rightArm[i], rightArmPose_[i], kRightArm[i]);
         blend(anim.leftArm[i], leftArmPose_[i], kLeftArm[i]);
     }
+
     blend(anim.neck, neckPose_, kNeck);
     blend(anim.head, headPose_, kHead);
 }

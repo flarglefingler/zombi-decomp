@@ -65,8 +65,10 @@ bool groupsHideBox(const std::vector<PlaneGroup>& groups, core::Vec3 c, Reach re
                 break;
             }
         }
+
         if (!passed) return true;
     }
+
     return false;
 }
 

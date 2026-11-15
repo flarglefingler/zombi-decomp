@@ -76,6 +76,7 @@ void System::sequenceStart(SetPlay& sp) {
         sequenceFilePlay(sp, 0);
         return;
     }
+
     sp.seqWeights = chances(s);
     i32 slot;
     if (s.loopCount == 0) {
@@ -88,11 +89,13 @@ void System::sequenceStart(SetPlay& sp) {
         slot = drawWeighted(sp.seqWeights, 0, s.loopBegin);
         sp.seqState = 1;
     }
+
     sp.seqSlot = slot;
     if (slot == -1) {
         sp.finished = true;  // [I] SLib's instance stays in its state 1 with no file, never ending
         return;
     }
+
     if (s.modeFlags & 6) weightSet(sp.seqWeights, slot, 0.0f);
     sequenceFilePlay(sp, slot);
 }
@@ -123,6 +126,7 @@ void System::sequenceAdvance(SetPlay& sp) {
                     sp.seqCount++;
                     slot = s.loopBegin;
                 }
+
                 if (!(sp.seqCount <= u32(s.loopCount))) {
                     slot = i64(s.loopEnd) + 1;
                     sp.seqState = 3;
@@ -133,11 +137,13 @@ void System::sequenceAdvance(SetPlay& sp) {
                 end = past();
             }
         }
+
         if (end) {
             sp.seqSlot = -1;
             sp.finished = true;
             return;
         }
+
         sequenceFilePlay(sp, i32(slot));
         return;
     }
@@ -161,6 +167,7 @@ void System::sequenceAdvance(SetPlay& sp) {
                 sp.seqCount++;
                 regionOver = u32(s.loopCount) <= sp.seqCount;
             }
+
             if (regionOver) {
                 // the outro: one file of those after the region, once
                 if (s.loopEnd + 1 != s.fileCount) {
@@ -169,8 +176,10 @@ void System::sequenceAdvance(SetPlay& sp) {
                 } else {
                     slot = -1;
                 }
+
                 break;
             }
+
             slot = drawWeighted(sp.seqWeights, s.loopBegin, s.loopEnd + 1);
             if (slot == -1) {
                 // every weight spent: all back, and the one that just played out unless it's the only one
@@ -178,17 +187,20 @@ void System::sequenceAdvance(SetPlay& sp) {
                 if (s.loopBegin != s.loopEnd && (s.modeFlags & 6)) weightSet(sp.seqWeights, old, 0.0f);
                 slot = drawWeighted(sp.seqWeights, s.loopBegin, s.loopEnd + 1);
             }
+
             break;
         }
         default:
             slot = -1;
             break;
     }
+
     sp.seqSlot = slot;
     if (slot == -1) {
         sp.finished = true;
         return;
     }
+
     if (s.modeFlags & 6) weightSet(sp.seqWeights, slot, 0.0f);
     sequenceFilePlay(sp, slot);
 }
@@ -206,6 +218,7 @@ bool System::sequenceStopNext(SetPlay& sp) {
                 next = s.loopBegin;
                 sp.seqState = 2;
             }
+
             if (next == -1 && (s.modeFlags & 0x40)) {
                 next = i64(s.loopEnd) + 1;
                 sp.seqState = 3;
@@ -221,11 +234,13 @@ bool System::sequenceStopNext(SetPlay& sp) {
         } else if (sp.seqState == 3 && (s.modeFlags & 0x50) && prev + 1 < s.fileCount) {
             next = prev + 1;
         }
+
         if (next == -1) return false;
         sp.tracks.clear();
         sequenceFilePlay(sp, i32(next));
         return true;
     }
+
     if (sp.seqSlot == -1) return false;
     sp.seqSlot = -1;
     i32 slot = -1;
@@ -235,14 +250,17 @@ bool System::sequenceStopNext(SetPlay& sp) {
             sp.seqState = 2;
             slot = drawWeighted(sp.seqWeights, s.loopBegin, s.loopEnd + 1);
         }
+
         outro = slot == -1;
     } else {
         outro = sp.seqState == 2;
     }
+
     if (outro && (s.modeFlags & 0x40) && s.loopEnd + 1 != s.fileCount) {
         slot = drawWeighted(sp.seqWeights, s.loopEnd + 1, s.fileCount);
         sp.seqState = 3;
     }
+
     sp.seqSlot = slot;
     if (slot == -1) return false;
     sp.tracks.clear();
@@ -260,6 +278,7 @@ void System::sequenceStop(SetPlay& sp) {
         sp.tracks.clear();
         sp.wait = 0;
     }
+
     bool playing = false;
     for (const Track& t : sp.tracks) playing |= mixer_.playing(t.voice);
     if (!playing && sp.wait <= 0 && !sequenceStopNext(sp)) sp.finished = true;
@@ -291,10 +310,12 @@ void System::chainSlotPush(SetPlay& sp, u32 slot) {
         chain.pushSilence(u64(std::max(0, roundAway(fd.blankDuration * f32(rate)))), slot);
         return;
     }
+
     if (fd.delay != 0.0f) {
         const f32 delay = startDelayDraw(fd, core::randomTable());
         chain.pushSilence(u64(std::max(0, roundAway(delay * f32(rate)))), slot);
     }
+
     chain.push(streamer_.open(s.files[slot], *format, false), slot);
 }
 
@@ -309,6 +330,7 @@ void System::chainFeed(SetPlay& sp) {
         sp.tracks.front().slot = u32(now);
         sp.tracks.front().waveKey = sp.set->files[size_t(now)];
     }
+
     if (sp.chainSealed) return;
     while (sp.chain->queued() < kChainAhead) {
         if (sp.plan.queue.empty() && sp.plan.refill) sp.plan.refill(sp.plan.queue);
@@ -317,6 +339,7 @@ void System::chainFeed(SetPlay& sp) {
             sp.chainSealed = true;
             return;
         }
+
         const u32 slot = sp.plan.queue.front();
         sp.plan.queue.pop_front();
         chainSlotPush(sp, slot);
@@ -332,14 +355,17 @@ void System::chainPlanSorted(SetPlay& sp) {
         for (u32 i = 0; i < s.fileCount; i++) queue.push_back(i);
         return;
     }
+
     for (u32 i = 0; i <= s.loopEnd && i < s.fileCount; i++) queue.push_back(i);
     auto region = [&s](std::deque<u32>& q) {
         for (u32 i = s.loopBegin; i <= s.loopEnd && i < s.fileCount; i++) q.push_back(i);
     };
+
     if (s.loopCount == -1) {
         sp.plan.refill = region;
         return;
     }
+
     for (i32 n = 0; n < s.loopCount; n++) region(queue);
     for (u32 i = s.loopEnd + 1; i < s.fileCount; i++) queue.push_back(i);
 }
@@ -366,6 +392,7 @@ void System::chainPlanRandom(SetPlay& sp) {
         const bool delayed = slotHasWave(s, slot) && slot < s.fileDescs.size() && s.fileDescs[slot].delay != 0.0f;
         return delayed ? 2u : 1u;
     };
+
     if (s.loopCount == 0) {
         u32 count = nodes(u32(cur));
         while (count < s.fileCount) {
@@ -378,6 +405,7 @@ void System::chainPlanRandom(SetPlay& sp) {
             count += nodes(u32(cur));
             if (s.modeFlags & 2) weightSet(w, prev, chanceOf(s, u32(prev)));
         }
+
         return;
     }
 
@@ -405,10 +433,12 @@ void System::chainPlanRandom(SetPlay& sp) {
         };
         return;
     }
+
     for (i32 n = 0; n < s.loopCount; n++) {
         const i32 slot = pick(prev);
         if (slot != -1) queue.push_back(u32(slot));
     }
+
     if (s.loopEnd + 1 < s.fileCount) {
         sp.seqSlot = drawWeighted(w, s.loopEnd + 1, s.fileCount);
         if (sp.seqSlot != -1) queue.push_back(u32(sp.seqSlot));
@@ -426,6 +456,7 @@ void System::chainStart(SetPlay& sp) {
         sp.finished = true;
         return;
     }
+
     sp.chain = std::make_shared<ChainSource>(format->channels, format->sampleRate);
     sp.chainSealed = false;
     sp.seqState = 0;
@@ -436,6 +467,7 @@ void System::chainStart(SetPlay& sp) {
     } else {
         chainPlanRandom(sp);
     }
+
     if (sp.plan.queue.empty() && !sp.plan.refill) {
         sp.finished = true;  // nothing to play (the weights drew nothing)
         sp.chain.reset();
@@ -460,11 +492,13 @@ void System::chainStart(SetPlay& sp) {
         sp.finished = true;
         return;
     }
+
     t.voice = mixer_.play(sp.chain, 0, 0, delay);  // no file volume: 0x5C6EB0 skips the chains
     if (!t.voice) {
         sp.finished = true;
         return;
     }
+
     sp.tracks.push_back(t);
 }
 
@@ -485,10 +519,12 @@ void System::chainStop(SetPlay& sp) {
         else
             sp.seqState = s.loopEnd < u32(now) ? 3 : 2;
     }
+
     std::deque<u32> tail;
     auto range = [&](u32 from, u32 to) {
         for (u32 i = from; i < to && i < s.fileCount; i++) tail.push_back(i);
     };
+
     const u32 flags = s.modeFlags;
     const u32 cur = u32(now);  // +0x29E (the state is 0, and no tail follows, when the playhead is nowhere)
     if (s.playMode == 2) {
@@ -514,6 +550,7 @@ void System::chainStop(SetPlay& sp) {
             if (zero || (flags & 6)) weightSet(sp.seqWeights, slot, 0.0f);
             if (old != -1 && (flags & 2) && !zero) weightSet(sp.seqWeights, old, chanceOf(s, u32(old)));
         };
+
         if (sp.seqState == 1) {
             if (flags & 0x20) drawn(s.loopBegin, s.loopEnd + 1, false);
             if (flags & 0x40) drawn(s.loopEnd + 1, s.fileCount, true);
@@ -522,11 +559,13 @@ void System::chainStop(SetPlay& sp) {
                 sp.seqWeights = chances(s);
                 drawn(s.loopBegin, s.loopEnd + 1, false);
             }
+
             if (flags & 0x40) drawn(s.loopEnd + 1, s.fileCount, true);
         } else if (sp.seqState == 3 && (flags & 0x50)) {
             drawn(s.loopEnd + 1, s.fileCount, true);
         }
     }
+
     if (flags & 8)
         sp.chain->cut();
     else

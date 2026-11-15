@@ -104,6 +104,7 @@ bool APPWorkbench::ready() {
         e = std::make_unique<zd_HudElement>(name, kPlayer);
         e->elementCreate();
     };
+
     made(popupEl_, "dps_workbench_popup");
     made(popupContentEl_, "dps_workbench_popup_content");
     made(textEl_, "dps_workbench_text");
@@ -128,11 +129,13 @@ bool APPWorkbench::ready() {
         if (player_->itemIsSeen(w.type) || (inventory_ && inventory_->holds(w.type))) weapons_.push_back(w);
         all_.push_back(w);
     }
+
     for (i32 i = 0; i < 13; i++) carouselIconSet(i);
     if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) {
         carouselEl_ = fire->zd_MovieElementCreate(kPlayer, "dps_carousel_weapon");  // vt+0x58
         fadeEl_ = fire->zd_MovieElementCreate(kPlayer, "dps_fade_screen");
     }
+
     carousel_ = 0;
     asked_ = 0;
     popupChoice_ = 0;
@@ -158,6 +161,7 @@ void APPWorkbench::buttonZone(Button& b, bool small) {
         if (in) in->zoneRemove(b.zone);  // 0x10196BE0
         b.zone = 0x80;
     }
+
     zd_HudElement& e = *b.element;
     e.placeRead();
     e.placeKnow();
@@ -193,12 +197,15 @@ void APPWorkbench::activeSet(bool on) {
             if (in) in->zoneRemove(carouselZone_);
             carouselZone_ = ~0u;
         }
+
         if (popupZone_ != 0x80) {
             if (in) in->zoneRemove(popupZone_);
             popupZone_ = 0x80;
         }
+
         return;
     }
+
     if (health) health->visibleSet(false);
     if (fire && drc) fire->movieElementSetVisible(kPlayer, drc->callElement(), false);
     kitsRefresh_ = closeAsked_ = false;  // (+0x179's word)
@@ -225,12 +232,15 @@ void APPWorkbench::activeSet(bool on) {
             else if (s == 1)
                 w.weapon.perkSet(u32(perk), false);
         }
+
         weapons_.push_back(w);
     }
+
     if (weapons_.empty()) {
         closeAsked_ = true;
         return;
     }
+
     buttonZone(buttons_[0], false);
     for (size_t i = 1; i < buttons_.size(); i++) buttonZone(buttons_[i], true);
     kitsMake();  // 0x1021F2F0
@@ -281,6 +291,7 @@ void APPWorkbench::zd_Update(f32 dt) {
     } else {
         popupEl_->visibleSet(false);
     }
+
     popupEl_->update(dt);
     popupContentEl_->update(dt);
     textEl_->update(dt);
@@ -297,12 +308,14 @@ void APPWorkbench::iconsUpdate() {
         const Kit& k = kits_[size_t(kitSelected_)];
         if (k.count != 0 && k.available) use = 6;
     }
+
     DRCApplication::iconSet(0, use);  // 0x101CF4D0
     DRCApplication::iconSet(3, 1);
     if (1 < weapons_.size()) {
         DRCApplication::iconSet(5, 0xB);
         DRCApplication::iconSet(6, 0xC);
     }
+
     iconsShow(true);  // 0x101CF510
 }
 

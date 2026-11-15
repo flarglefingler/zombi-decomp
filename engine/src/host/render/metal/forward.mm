@@ -76,6 +76,7 @@ SfxUniforms Renderer::Impl::sfxUniforms(const SfxMaterial& m, const DrawUniforms
             for (int i = 0; i < 3; i++) u.lmScale[i] *= precomp, u.lmOffset[i] *= precomp;
         }
     }
+
     u.features[2] = du.features2[0] & 1;  // the mesh has vertex colours
     std::copy(fl.index, fl.index + 12, u.lights);
     u.lightCounts[0] = fl.omni, u.lightCounts[1] = fl.spot, u.lightCounts[2] = fl.env[0], u.lightCounts[3] = fl.env[1];
@@ -164,10 +165,12 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             } else if (d.item) {
                 e.group = kInstance | d.item;
             }
+
             entries.push_back(e);
             anySfx |= d.material->sfx != nullptr;
         }
     }
+
     for (const ParticleDraw& p : particleDraws) {
         Entry e{nullptr, &p, nullptr, nullptr, nullptr, p.batch->system->zList};
         e.centre = vfx::itemCentre(*p.batch->system);  // its volume's centre through its matrix (0x4D10D0)
@@ -175,21 +178,25 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         e.sub = u32(p.batch->emitter - p.batch->system->emitters.data());
         entries.push_back(e);
     }
+
     for (const TrailDraw& t : trailDraws) {
         Entry e{nullptr, nullptr, &t, nullptr, nullptr, t.zList};
         e.centre = t.center;
         entries.push_back(e);
     }
+
     for (const EffectDraw& ef : effectDraws) {
         Entry e{nullptr, nullptr, nullptr, &ef, nullptr, ef.zList};
         e.centre = ef.center;
         entries.push_back(e);
     }
+
     for (const GpuSpriteDraw& g : spriteDraws) {
         Entry e{nullptr, nullptr, nullptr, nullptr, &g, g.zList};
         e.centre = g.center;
         entries.push_back(e);
     }
+
     anySfx |= !spriteDraws.empty();  // USE_DEPTH_TRANSPARENCY reads the opaque depth
     {
         // 0x4A9F40: an item (all its draws) is one entry of the list, keyed by 0x4D10D0 from its centre's
@@ -204,10 +211,12 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
                 items.push_back({i});
                 continue;
             }
+
             auto [at, fresh] = itemOf.try_emplace(entries[i].group, items.size());
             if (fresh) items.emplace_back();
             items[at->second].push_back(i);
         }
+
         std::vector<u32> keys(items.size());
         for (size_t g = 0; g < items.size(); g++) {
             std::stable_sort(items[g].begin(), items[g].end(),
@@ -220,6 +229,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
                 entries[i].depth = depth;
             }
         }
+
         std::vector<Entry> sorted;
         sorted.reserve(entries.size());
         static const bool collectionOrder =
@@ -236,6 +246,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             entries = std::move(sorted);
         }
     }
+
     if (entries.empty() && !shaftsThisFrame) return;
     static const bool logForward = std::getenv("ZD_LOG_FORWARD") != nullptr;
     if (logForward) {  // the sorted transparency list, in draw order (diagnostic)
@@ -260,16 +271,19 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             } else {
                 what = "GPU sprites";
             }
+
             LOG_INFO("  z%u depth %8.2f key %08X item %llx.%u  %s", unsigned(en.zList), en.depth, en.key,
                      (unsigned long long)en.group, en.sub, what.c_str());
         }
     }
+
     if (anySfx) {  // GBufferZRead's depth, before any forward draw writes depth
         id<MTLBlitCommandEncoder> be = beginBlit(cb, "forward: opaque depth copy");
         [be copyFromTexture:zReadRT toTexture:sceneDepthRT];
         postDepth = sceneDepthRT;
         [be endEncoding];
     }
+
     const bool viewFog = fu.worldFogRange[1] > 0;
     bool copyCleared = false;
     id<MTLRenderCommandEncoder> enc = nil;
@@ -297,6 +311,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         // (rabbids/smog.h applySmog); a frame without smog binds a placeholder the shaders don't read
         state.fragmentTexture(fu.smog[2] > 0 ? smogRT : white, 12);
     };
+
     begin(hdrRT, MTLLoadActionLoad);
 
     // The list's depth state for a draw (0x5A6200): the pass's state 1 (LESSEQUAL, no writes, 0x4C96C0) for a
@@ -320,6 +335,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             stats.drawCalls++;
             continue;
         }
+
         if (en.trail) {
             if (debug.noSfx) continue;
             st().depthStencil(depthDecal);
@@ -331,6 +347,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             stats.drawCalls++;
             continue;
         }
+
         if (en.effect) {
             if (debug.noSfx) continue;
             const SfxMaterial& m = *en.effect->material->sfx;
@@ -345,6 +362,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             stats.drawCalls++;
             continue;
         }
+
         if (en.item && en.item->material->projector) {  // a run-time item's Projector layer
             drawProjector(enc, *en.item, cam, stats);
 
@@ -354,6 +372,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             st().forgetVertexBuffers(kSkinVertexSlots);
             continue;
         }
+
         if (en.item && !en.item->material->sfx) {  // BasicRabbids, VertexTransparency, SelfIllum
             st().depthStencil(depthStateOf(en.item));  // the list's default (0x4C96C0): LESSEQUAL, no depth writes
 
@@ -379,6 +398,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             drawVisualItem(enc, d, stats, true, u32(hdrRT.width), u32(hdrRT.height));
             continue;
         }
+
         if (en.item ? debug.noSfx : debug.noParticles) continue;
         const SfxMaterial& m = en.item ? *en.item->material->sfx : *en.particles->material->sfx;
         ForwardLights fl;
@@ -394,6 +414,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             std::copy(en.item->matAnim->curves, en.item->matAnim->curves + 4, u.curves);
             u.color[3] = en.item->matAnim->colorAlpha;
         }
+
         id<MTLTexture> lightmap = en.item ? en.item->lightmap : nil;
         auto draw = [&]() {
             if (en.item) {
@@ -405,6 +426,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
                     st().vertexBuffer(d.mesh->blend, 0, kSkinBlendSlot);
                     st().vertexBuffer(d.palette, 0, kSkinPaletteSlot);
                 }
+
                 drawIndexedCached(enc, d, stats);
                 if (d.maxZ < 1.0f)
                     [enc setViewport:(MTLViewport){0, 0, double(hdrRT.width), double(hdrRT.height), 0, 1}];
@@ -412,6 +434,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
                 drawParticles(enc, *en.particles, particleVertices, stats);
             }
         };
+
         if (m.refraction) {
             // tech_BackBufferCopy into the copy target, then the object over the scene.
             [enc endEncoding];
@@ -428,11 +451,13 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             } else {
                 st().pipeline(en.item ? sfxForward[0] : psfxForward[0]);
             }
+
             st().depthStencil(depthStateOf(en.item));
             bindSfx(enc, m, u, lightmap, copyRT);
             draw();
             continue;
         }
+
         const u32 b = std::min(m.p.blendMode, 4u);
         st().pipeline(en.item ? (en.item->palette ? sfxForwardSkinned[b] : sfxForward[b]) : psfxForward[b]);
         st().depthStencil(depthStateOf(en.item));  // the list's default: LESSEQUAL, no depth writes
@@ -448,6 +473,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         st().fragmentSampler(clampSampler, 0);
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     }
+
     [enc endEncoding];
 }
 

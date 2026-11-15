@@ -57,6 +57,7 @@ void Door::closedUpdate(f32 dt) {
         if ((flags_ & kFlagAutoOpen) && (flags_ & kFlagIdle)) open(nullptr, false, false, 0);
         flags_ = (flags_ & ~kFlagAutoOpen) | ((flags_ & kFlagIdle) ? 0u : kFlagAutoOpen);  // 0x1000 = not idle
     }
+
     damageExtra_ = 0;
     const f32 needed = damageNeeded();  // 0x10152ED0
     if (needed < 0.0f) {
@@ -82,6 +83,7 @@ void Door::closedUpdate(f32 dt) {
             machine_.post(kDestroy);
         }
     }
+
     shake(dt);  // 0x101563C0
 }
 
@@ -106,6 +108,7 @@ void Door::movingEnter() {
         shaking_ = false;
         object->zd_PosSet(&initPosition_);
     }
+
     bodiesSet(false, true);
 }
 
@@ -128,6 +131,7 @@ void Door::openingEnter() {
         callback_->textSet(textOpen_);
         if (callback_->allowedAngle() == 360.0f) callback_->allowedAngleSet(savedAllowedAngle_);
     }
+
     callback_->promptRefresh();  // 0x1015E020
     flags_ &= ~kFlagIdle;
     callback_->promptShow(false);  // vt+0x58(0)
@@ -136,6 +140,7 @@ void Door::openingEnter() {
         sounds_.playItem(2, true, nullptr, 0, false, kNoFlags);  // Open_Start
         flags_ &= ~kFlagStartSound;
     }
+
     if (!lockActiveOfType(4)) locksOff();  // 0x10155F40
     if (ScannerPickable* s = instanceOf<ScannerPickable>(object)) s->retiredSet(true);  // 0x1001B0F0: +0xC3
 
@@ -169,6 +174,7 @@ void Door::openingEnter() {
             zd_PafSend(target, 0x8020, off, 0.0f, 40.0f, this, at, 6, 0, 0, zd_PafBodyPart{}, nullptr);
         }
     }
+
     progress_ = 0;
 }
 
@@ -201,6 +207,7 @@ void Door::openingUpdate(f32 dt) {
         } else if (type == 1) {
             step = angle / time * kDegToRad * dt;
         }
+
         if (smashing && zone_ && hitEnemies_) {
             // A burst door's hits (+0x65D: set only when the zombies' blows burst it, not by the
             // player's bash) on the human puppets whose body zone is in the door's (0x10049530:
@@ -223,6 +230,7 @@ void Door::openingUpdate(f32 dt) {
                 hitEnemies_ = false;
             }
         }
+
         const core::Vec3 turnedY = rotateCW(y, direction_ * step, axis_);  // 0x103016D0
         object->zd_SightBankingSet(&turnedY, &axis_);                        // vt+0x30
         y = object->zd_SightGet();
@@ -234,9 +242,11 @@ void Door::openingUpdate(f32 dt) {
             sounds_.trackedStop();
             sounds_.playItem(8, true, nullptr, 0, false, kNoFlags);  // Open_Stop
         }
+
         progress_ = turned_ / rotationAngle_;
         return;
     }
+
     if (openingType_ != 1) return;
 
     // A translation: along m_TranslateDirection, at the curve's speed by the fraction moved
@@ -259,6 +269,7 @@ void Door::openingUpdate(f32 dt) {
         object->zd_PosSet(&to);  // vt+0x1C
         return;
     }
+
     machine_.post(kIsOpened);
     sounds_.trackedStop();
     sounds_.playItem(8, true, nullptr, 0, false, kNoFlags);
@@ -314,9 +325,11 @@ void Door::closingUpdate(f32 dt) {
             sounds_.trackedStop();
             sounds_.playItem(1, true, nullptr, 0, false, kNoFlags);  // Close_Stop
         }
+
         progress_ = (rotationAngle_ - turned_) / rotationAngle_;
         return;
     }
+
     if (openingType_ != 1) return;
 
     // A translation back, the fast close ×4 too
@@ -342,6 +355,7 @@ void Door::closingUpdate(f32 dt) {
         object->zd_PosSet(&to);
         return;
     }
+
     fastClose_ = false;
     machine_.dispatch(kIsClosed);
     sounds_.trackedStop();

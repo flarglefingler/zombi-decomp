@@ -31,6 +31,7 @@ const PerimeterRecord* findRecord(const SoundField::Bind& s, f32 x, f32 y) {
     for (const PerimeterRecord& r : s.records) {
         if (r.x == x && r.y == y) return &r;
     }
+
     return nullptr;
 }
 
@@ -66,6 +67,7 @@ const BindTreeNode* descend(const BindTreeNode* node, f32 x, f32 y) {
             node = c;
         }
     }
+
     return node;
 }
 
@@ -143,6 +145,7 @@ bool perimeterInside(const SoundField::Bind& s, core::Vec3 local) {
             rec.node = node;
             return true;
         }
+
         v = (v + 1) % count;
         const core::Vec3 b = point(s, v);
         if (length2D(x - b.x, y - b.y) <= r) {
@@ -152,6 +155,7 @@ bool perimeterInside(const SoundField::Bind& s, core::Vec3 local) {
             return true;
         }
     }
+
     return false;
 }
 
@@ -197,6 +201,7 @@ void perimeterProgression(const SoundField::Bind& s, core::Vec3 local, core::Vec
                 }
             }
         }
+
         if (best == kNone) return;  // [I] unreachable: the edge the record was found at qualifies again
         const u32 next = (best + 1) % count;
         const f32 dist = std::sqrt(bestD2);
@@ -209,6 +214,7 @@ void perimeterProgression(const SoundField::Bind& s, core::Vec3 local, core::Vec
             c = at(s.depths, 2);
             far = at(s.depths, 3);
         }
+
         const V3 a = v3(point(s, best)), b = v3(point(s, next));
         const V3 rel{p.x - a.x, p.y - a.y, p.z - a.z};
         const V3 e{b.x - a.x, b.y - a.y, b.z - a.z};
@@ -239,6 +245,7 @@ void perimeterProgression(const SoundField::Bind& s, core::Vec3 local, core::Vec
                 t = 0.0f;
             }
         }
+
         if (angled) out.angle = signedAngle(face, upCross(e)) * 57.295776f;
     } else {
         // The nearest of the vertices from the one found on
@@ -253,6 +260,7 @@ void perimeterProgression(const SoundField::Bind& s, core::Vec3 local, core::Vec
                 best = v;
                 bestD = d;
             }
+
             v = (v + 1) % count;
             a = point(s, v);
             d = length2D(x - a.x, y - a.y);
@@ -261,6 +269,7 @@ void perimeterProgression(const SoundField::Bind& s, core::Vec3 local, core::Vec
                 bestD = d;
             }
         }
+
         if (best == kNone) return;  // [I] unreachable, as above
         const u32 next = (best + 1) % count;
         const u32 prev = (best - 1 + count) % count;
@@ -279,6 +288,7 @@ void perimeterProgression(const SoundField::Bind& s, core::Vec3 local, core::Vec
             c = at(s.depths, 2);
             far = at(s.depths, 3);
         }
+
         if (first) {
             if (bestD <= far) {
                 if (c <= bestD) {
@@ -304,11 +314,13 @@ void perimeterProgression(const SoundField::Bind& s, core::Vec3 local, core::Vec
                 t = 0.0f;
             }
         }
+
         if (angled) {
             const V3 toward = first ? V3{-away.x, -away.y, 0.0f} : V3{away.x, away.y, 0.0f};
             out.angle = signedAngle(face, toward) * 57.295776f + -180.0f;
         }
     }
+
     out.progression = t;
 }
 

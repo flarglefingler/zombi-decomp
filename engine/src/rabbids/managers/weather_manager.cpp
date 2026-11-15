@@ -115,6 +115,7 @@ i32 activeLayers(zd_OBJ* o) {
              ++layer)
             active += g_AIFunctionTable->MATANIM_GetInt(inst, layer, 0x10000001) != 0;
     }
+
     return active;
 }
 
@@ -149,6 +150,7 @@ u32 WeatherManager::cameraRainGroups() const {
              ++layer)
             groups |= u32(g_AIFunctionTable->MATANIM_CustomBitsGet(v, sub, layer));
     }
+
     return groups;
 }
 
@@ -171,6 +173,7 @@ void WeatherManager::zd_Reset() {
         shelterPath_->zd_Release();
         shelterPath_ = nullptr;
     }
+
     forceUpdate_ = true;
     drcGateSet(false);
     zd_AreaLoaded();
@@ -230,6 +233,7 @@ void WeatherManager::zd_AreaLoaded() {
         active_ = true;
         activate();
     }
+
     particlesSet();
     broadcast();
 }
@@ -269,6 +273,7 @@ void WeatherManager::deactivate() {
                     const i64 n = g_AIFunctionTable->MDF_Geti(m, 0x32, 0);
                     for (i64 i = 0; i < n; ++i) g_AIFunctionTable->MDF_Seti(m, 0x3A, i, 0);
                 }
+
                 if (type == 3 && !splash && (list == 1 || !(g_AIFunctionTable->OBJ_CustomBitsGet(o) & 0x20))) {
                     g_AIFunctionTable->MDF_ControlApplySet(m, 0);
                     g_AIFunctionTable->MDF_ControlRenderSet(m, 0);
@@ -328,6 +333,7 @@ void WeatherManager::stateSet(i32 target) {
     } else {
         deactivate();
     }
+
     particlesSet();
     broadcast();
 }
@@ -385,6 +391,7 @@ void WeatherManager::broadcast() {
         if (prev) enemies->weatherChannelSet(prev, false);
         if (next) enemies->weatherChannelSet(next, true);
     }
+
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* player = pm ? pm->player(0) : nullptr;
     PlayableActor* actor = player ? player->actor : nullptr;
@@ -396,6 +403,7 @@ void WeatherManager::broadcast() {
         actor->weatherWeaponSet(false, 0);
         return;
     }
+
     shapes->channelSet(next, outside_, 0x7F);
     actor->weatherWeaponSet(outside_, next);
     if (auto* third = dynamic_cast<HumanPuppetThird*>(mainPuppet(actor)); third && !third->fxItemRunning(1)) {
@@ -424,6 +432,7 @@ void WeatherManager::playersExposure(bool exposed, i32 channel) {
         third->fxItemStop(1);
         return;
     }
+
     if (!third->fxItemRunning(1)) third->fxItemStart(1);
     third->fxRainPhase(target_ == 1, target_ == 2);
 }
@@ -464,10 +473,12 @@ void WeatherManager::coneUpdate(f32 dt) {
         rain->zd_ControlRenderSet(true);
         if (drcOn) drc->zd_ControlRenderSet(true);
     }
+
     if (coneValue_ == 0.0f && g_AIFunctionTable->OBJ_IsRender(rain)) {
         rain->zd_ControlRenderSet(false);
         if (drc) drc->zd_ControlRenderSet(false);
     }
+
     visualMaterialSet(visual, coneLight_, coneHeavy_);
 }
 
@@ -525,6 +536,7 @@ void WeatherManager::cameraPlace() {
             drc->zd_PosSet(&at);
         }
     }
+
     if (!actor || !actor->object) return;
     const core::Vec3 velocity = actor->velocity();  // actor vt+0x70
     const core::Vec3 bank = actor->object->zd_BankingGet();
@@ -533,16 +545,19 @@ void WeatherManager::cameraPlace() {
     auto nonzero = [](core::Vec3 v) {
         return std::fabs(v.x) > 1e-7f || std::fabs(v.y) > 1e-7f || std::fabs(v.z) > 1e-7f;
     };
+
     auto drcTurn = [&](const core::Vec3& banking) {
         if (!drcOn || !drcView) return;
         const core::Vec3 drcSight = drcView->zd_SightGet();
         drc->zd_BankingSightSet(&banking, &drcSight);
     };
+
     if (!nonzero(velocity)) {
         rain->zd_BankingSightSet(&bank, &sight);
         drcTurn(bank);
         return;
     }
+
     const HumanPuppet* puppet = actor->puppet();
     const f32 max = puppet ? puppet->maxSpeed() : 0.0f;          // vt+0x64 -> puppet +0xA4
     const f32 speed = puppet ? puppet->animationSpeed() : 0.0f;  // vt+0x6C -> puppet +0xAC
@@ -588,6 +603,7 @@ void WeatherManager::onLensUpdate() {
     } else {
         eye = actor->object->zd_PosGet();
     }
+
     const core::Vec3 at = eye + look * 0.15f;
     lens->zd_PosSet(&at);
     const core::Vec3 up = puppet ? puppet->lookUp() : actor->object->zd_BankingGet();
@@ -619,6 +635,7 @@ void WeatherManager::onLensUpdate() {
             }
         }
     }
+
     onLensEmitterMask_ = 0;
     for (i64 rank = 0; rank < count; ++rank) {
         zd_MDF* par = ai.OBJ_MDFGet(lens, 10, rank);
@@ -655,6 +672,7 @@ void WeatherManager::visualMaterialSet(zd_MDF* visual, f32 light, f32 heavy) {
                 if (!ai.MATANIM_TestType(inst, level, "K3D_material_Refraction"))
                     ai.MATANIM_SetFloat(inst, level, 0x10006, light);
             }
+
             if (ai.MATANIM_CustomBitsGet(visual, sub, level) & 2) {
                 if (!(std::fabs(heavy) > 1e-7f))
                     ai.MATANIM_SetInt(inst, i32(level), 0x10000001, 0);
@@ -718,6 +736,7 @@ void WeatherManager::update(f32 dt) {
         } else {
             time = lightTime_;
         }
+
         value_ = dt / time + value_;
     } else {
         if (value_ < 1.0f) {
@@ -725,8 +744,10 @@ void WeatherManager::update(f32 dt) {
         } else {
             time = heavyTime_;
         }
+
         value_ = value_ - dt / time;
     }
+
     if (value_ < 0.0f) value_ = 0.0f;
     if (2.0f - value_ < 0.0f) value_ = 2.0f;
     if (std::fabs(value_ - goal) <= 0.1f) value_ = goal;
@@ -736,6 +757,7 @@ void WeatherManager::update(f32 dt) {
         materialsUpdate();
         splashesUpdate();
     }
+
     if (value_ == goal) changed_ = false;
     shelterUpdate();
     soundParamsUpdate();
@@ -754,8 +776,10 @@ void WeatherManager::update(f32 dt) {
             coneGoal_ = value_;
             insideGoal_ = 0.0f;
         }
+
         playersExposure(outside_, channel);
     }
+
     cameraPlace();
     onLensUpdate();
 
@@ -764,6 +788,7 @@ void WeatherManager::update(f32 dt) {
         zeroed_ = true;
         deactivate();
     }
+
     forceUpdate_ = false;  // end of 0x102B9220
 }
 

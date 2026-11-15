@@ -41,6 +41,7 @@ std::string utf8(const std::u32string& s) {
             out.push_back(char(0x80 | (c & 0x3F)));
         }
     }
+
     return out;
 }
 
@@ -53,6 +54,7 @@ std::string plainTextOf(const TextField& f) {
         if (i) out += '\r';
         for (const TextRun& r : ps[i].runs) out += utf8(r.text);
     }
+
     return out;
 }
 
@@ -110,6 +112,7 @@ bool getTextFieldProperty(Runtime& rt, TextField& f, const std::string& n, Value
     } else {
         return false;
     }
+
     return true;
 }
 
@@ -132,6 +135,7 @@ bool setTextFieldProperty(Runtime& rt, TextField& f, const std::string& n, const
                 : s == "right"  ? TextField::kRight
                                 : TextField::kNone;
         }
+
         f.setAutoSize(a);
     } else if (n == "wordWrap") {
         f.setWordWrap(rt.toBoolean(v));
@@ -156,6 +160,7 @@ bool setTextFieldProperty(Runtime& rt, TextField& f, const std::string& n, const
                     const u32 rgb = u32(std::strtoul(color.c_str() + (color.starts_with("#") ? 1 : 0), nullptr, 16));
                     format.color = Rgba{u8(rgb >> 16), u8(rgb >> 8), u8(rgb), 255};
                 }
+
                 if (style->has(rt, "fontWeight")) format.bold = string("fontWeight") == "bold";
                 if (style->has(rt, "fontStyle")) format.italic = string("fontStyle") == "italic";
                 if (style->has(rt, "textDecoration")) format.underline = string("textDecoration") == "underline";
@@ -163,9 +168,11 @@ bool setTextFieldProperty(Runtime& rt, TextField& f, const std::string& n, const
                     const std::string align = string("textAlign");
                     format.align = align == "center" ? 2 : align == "right" ? 1 : align == "justify" ? 3 : 0;
                 }
+
                 styles.emplace(name.substr(11), std::move(format));
             }
         }
+
         f.setStyles(std::move(styles));
     } else if (n == "textColor") {
         const u32 rgb = toUint32(rt.toNumber(v));
@@ -178,6 +185,7 @@ bool setTextFieldProperty(Runtime& rt, TextField& f, const std::string& n, const
     } else {
         return false;
     }
+
     return true;
 }
 
@@ -196,15 +204,18 @@ void installTextFieldClass(Runtime& rt, Object* global) {
         TextField* f = fieldOf(thisVal);
         return f ? Value(f->depth() - kScriptDepthOffset) : Value();
     });
+
     rt.defineMethod(proto, "removeTextField", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         TextField* f = fieldOf(thisVal);
         if (f && f->parent() && f->depth() >= kScriptDepthOffset) f->parent()->removeChild(f->depth());
         return Value();
     });
+
     rt.defineMethod(proto, "getTextFormat", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         TextField* f = fieldOf(thisVal);
         return f ? Value(makeTextFormat(rt, *f, true)) : Value();
     });
+
     rt.defineMethod(proto, "getNewTextFormat", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         TextField* f = fieldOf(thisVal);
         return f ? Value(makeTextFormat(rt, *f, false)) : Value();
@@ -219,12 +230,14 @@ void installTextFieldClass(Runtime& rt, Object* global) {
         f->setCurrentFormat(formatOf(rt, fmt));
         return Value();
     });
+
     rt.defineMethod(proto, "setNewTextFormat", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         TextField* f = fieldOf(thisVal);
         Object* fmt = arg(args, 0).object();
         if (f && fmt) f->setNewFormat(formatOf(rt, fmt));
         return Value();
     });
+
     for (const char* name :
          {"replaceText", "getLineMetrics", "getCharIndex", "getCharPos", "deleteText", "insertText", "getCharLine"}) {
         const std::string n = name;
@@ -244,6 +257,7 @@ void installTextFieldClass(Runtime& rt, Object* global) {
         if (Object* o = thisVal.object()) o->set(rt, "__zd_style_" + rt.toString(arg(args, 0)), arg(args, 1));
         return Value();
     });
+
     rt.defineMethod(sheetProto, "getStyle", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* o = thisVal.object();
         return o ? o->get(rt, "__zd_style_" + rt.toString(arg(args, 0))) : Value();

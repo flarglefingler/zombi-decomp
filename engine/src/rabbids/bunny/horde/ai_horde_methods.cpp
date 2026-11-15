@@ -50,6 +50,7 @@ i32 killWave(ai::Model* instance, const reflx::zd_MethodParams* p) {
         for (EnemyInWave& e : w->enemies) e.kill();
         w->finished = true;
     }
+
     return 0;
 }
 
@@ -82,6 +83,7 @@ i32 waveCountSpawned(ai::Model* instance, const reflx::zd_MethodParams* p) {
         for (const Wave& w : a.horde->waves()) n += w.spawnedCount;
         return test <= n ? 1 : 0;
     }
+
     const Wave* w = waveOf(*a.horde, *a.v);
     return w && test <= w->spawnedCount ? 1 : 0;
 }
@@ -121,6 +123,7 @@ i32 hordeAllIsDead(ai::Model* instance, const reflx::zd_MethodParams* p) {
         for (const Wave& w : a.horde->waves()) n += (w.maxCount - w.spawnedCount) + standing(w);
         return n == 0 ? 1 : 0;
     }
+
     const Wave* w = waveOf(*a.horde, *a.v);
     if (!w) return 0;
     return (w->maxCount - w->spawnedCount) + standing(*w) == 0 ? 1 : 0;

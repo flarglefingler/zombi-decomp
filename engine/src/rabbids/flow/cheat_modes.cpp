@@ -60,6 +60,7 @@ CheatModes CheatModes::make(const reflx::View& values) {
         if (const i32 xp = core::debugWordValue(w, "xp"); xp >= 0) c.weaponXPLevel = xp > 4 ? 4 : xp;
         if (const i32 drc = core::debugWordValue(w, "drc"); drc >= 0) c.drcUpgradeLevel = drc > 5 ? 5 : drc;
     }
+
     if (core::debugFeature(core::DebugFeature::Displays)) {
         const auto& w = core::debugDisplayWords();
         const auto has = [&](const char* word) { return core::debugWordHas(w, word); };
@@ -80,6 +81,7 @@ CheatModes CheatModes::make(const reflx::View& values) {
         c.sprayPaintOffline = c.sprayPaintOffline || has("spray");
         if (core::debugWordHas(w, "mapping")) c.displayedMapping = 0;
     }
+
     return c;
 }
 

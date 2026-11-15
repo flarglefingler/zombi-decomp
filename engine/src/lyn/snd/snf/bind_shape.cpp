@@ -53,6 +53,7 @@ bool insideLine(const SoundField::Bind& s, core::Vec3 local) {
     } else {
         dir = {};
     }
+
     const V3 rel{p.x - a.x, p.y - a.y, p.z - a.z};
 
     // 0x498B10: rel × dir

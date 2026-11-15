@@ -29,6 +29,7 @@ Matrix3 product(const Matrix3& l, const Matrix3& r) {
                       (a.x * r.row[0].y + a.y * r.row[1].y) + a.z * r.row[2].y,
                       (a.x * r.row[0].z + a.y * r.row[1].z) + a.z * r.row[2].z};
     }
+
     return out;
 }
 
@@ -90,6 +91,7 @@ Quaternion quaternionOf(const Matrix3& m) {
             q = {(m20 + m02) * k, (m21 + m12) * k, s, (m01 - m10) * k};
             break;
     }
+
     return q;
 }
 

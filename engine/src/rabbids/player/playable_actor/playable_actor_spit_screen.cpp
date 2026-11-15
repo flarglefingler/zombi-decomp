@@ -39,6 +39,7 @@ void PlayableActor::spitScreenUpdate() {
         fx->zd_SightBankingSet(&sight, &banking);  // vt+0x30
         ai.OBJ_HieSetFather(fx, view);
     }
+
     if (ai.OBJ_IsApply(fx) == 0) {
         ai.OBJ_ControlApplySet(fx, 1);
         if (ai.OBJ_IsRender(fx) == 0) ai.OBJ_ControlRenderSet(fx, 1);

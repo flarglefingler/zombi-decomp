@@ -118,12 +118,14 @@ void zd_MenuList::show(i32 selection, i32 start, bool keymapping, bool highlight
         const i32 row = start + j;
         if (row >= 0 && u32(row) < count_) a[size_t(6 + j)] = labels_[size_t(row)];
     }
+
     for (size_t j = 0; j < 3; ++j) {
         i32 style = buttonStyles_[j];
         if (kButtonsSwapped) style = style == 5 ? 4 : style == 4 ? 5 : style;
         a[14 + 2 * j] = styleString(style);
         a[15 + 2 * j] = buttonRanks_[j] ? zd_MenuText(buttonRanks_[j]) : std::string();
     }
+
     std::array<const char*, 21> argv{};
     for (size_t j = 0; j < a.size(); ++j) argv[j] = a[j].c_str();
     if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->zd_EventCall(8, "displaySoloMultiEvent", 21, argv.data());
@@ -137,10 +139,12 @@ void zd_MenuList::show(i32 selection, i32 start, bool keymapping, bool highlight
             const i32 row = start + j;
             if (row >= 0 && u32(row) < count_) k[size_t(1 + j)] = keys_[size_t(row)];
         }
+
         std::array<const char*, 9> kv{};
         for (size_t j = 0; j < k.size(); ++j) kv[j] = k[j].c_str();
         if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->zd_EventCall(8, "displayKeymappingEvent", 9, kv.data());
     }
+
     const bool more = u32(start) < count_ - 8 && count_ > 8;
     zd_MenuEvent(8, "displayScrollEvent", {start != 0 ? "1" : "0", more ? "1" : "0"});
 }

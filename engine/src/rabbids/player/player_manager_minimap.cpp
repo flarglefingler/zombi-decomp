@@ -179,12 +179,15 @@ bool PlayerManager::minimapFloorOf(const core::Vec3& point, u32* index, zd_OBJ* 
                 in = ai.ZDE_OverlapBvPos(zone, &point) != 0;
             }
         }
+
         if (in) {
             *index = i;
             return true;
         }
+
         i++;
     }
+
     return false;
 }
 
@@ -216,6 +219,7 @@ i32 PlayerManager::minimapFloorCount(zd_OBJ* hub) const {
             prev = f.floor;
         }
     }
+
     return n;
 }
 
@@ -228,6 +232,7 @@ i32 PlayerManager::minimapFloorRange(zd_OBJ* hub) const {
         hi = std::max(hi, f.floor);
         lo = std::min(lo, f.floor);
     }
+
     return std::abs(hi - lo) + 1;
 }
 
@@ -240,6 +245,7 @@ i32 PlayerManager::minimapFloorRank(i32 floor) const {
         if (f.floor == floor) return rank;
         prev = f.floor;
     }
+
     return 0;
 }
 
@@ -263,6 +269,7 @@ std::vector<i32> PlayerManager::minimapFloorList() const {
         out.push_back(0x29A);
         n++;
     }
+
     return out;
 }
 
@@ -282,10 +289,12 @@ u32 PlayerManager::minimapFloorShow(i32 floor, bool blink) {
         o->zd_ControlRenderSet(true);
         zd_MinimapLog(4, o, 1);  // (tools)
     }
+
     if (blink) {
         revealTime_ = 0;
         revealWaiting_ = true;
     }
+
     return u32(shownGhosts_.size());
 }
 
@@ -321,6 +330,7 @@ void PlayerManager::minimapUpdate(f32 dt) {
                     ghost->zd_ControlRenderSet(f.instance->visible());
                     zd_MinimapLog(4, ghost, f.instance->visible() ? 1 : 0);  // (tools)
                 }
+
                 if (keep) shownGhosts_.push_back(f.ghost);  // 0x10042350
             }
         }
@@ -338,6 +348,7 @@ void PlayerManager::minimapUpdate(f32 dt) {
             revealBlinking_ = true;
         }
     }
+
     if (!revealBlinking_) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i32 on = i32(std::lrint(ai.MTH_FloatCurve(curve, revealTime_)));  // (the x87's rounding, to nearest)

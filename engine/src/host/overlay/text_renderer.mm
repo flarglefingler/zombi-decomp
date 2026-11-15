@@ -30,6 +30,7 @@ u32 nextChar(const std::string& s, size_t& i) {
         i++;
         return c;
     }
+
     u32 cp = n == 1 ? c : n == 2 ? (c & 0x1F) : n == 3 ? (c & 0x0F) : (c & 0x07);
     for (size_t k = 1; k < n; k++) cp = (cp << 6) | (b[i + k] & 0x3F);
     i += n;
@@ -133,6 +134,7 @@ bool TextRenderer::Impl::ensurePipeline(id<MTLDevice> dev) {
         LOG_ERROR("overlay: text shader: %s", error.localizedDescription.UTF8String);
         return false;
     }
+
     MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
     pd.vertexFunction = [library newFunctionWithName:@"vs_Text"];
     pd.fragmentFunction = [library newFunctionWithName:@"ps_Text"];
@@ -182,6 +184,7 @@ void TextRenderer::Impl::measure() {
         glyphs[chars[i]] = cell;
         placed.push_back({g, cell.u, cell.v});
     }
+
     missing = glyphs.count('?') ? glyphs['?'] : solid;
 }
 
@@ -206,6 +209,7 @@ void TextRenderer::Impl::buildAtlas() {
         const CGPoint at = CGPointMake(p.x, f32(h) - p.y - 1 - ascent);  // the baseline
         CTFontDrawGlyphs(ct, &p.glyph, &at, 1, ctx);
     }
+
     CGContextRelease(ctx);
     MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR8Unorm
                                                                                  width:w
@@ -247,8 +251,10 @@ f32 TextRenderer::text(f32 x, f32 y, const std::string& s, Color color, size_t m
             const Glyph& g = it != impl_->glyphs.end() ? it->second : impl_->missing;
             impl_->quad(x, y, impl_->cellW, impl_->cellH, g, impl_->cellW, impl_->cellH, color);
         }
+
         x += impl_->cellW;
     }
+
     return x;
 }
 

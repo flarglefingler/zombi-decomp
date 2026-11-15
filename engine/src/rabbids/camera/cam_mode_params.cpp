@@ -26,6 +26,7 @@ zd_CamModeParams zd_CamModeParamsCustom(zd_OBJ* object, i32 actionSet, const cor
         else if (sub <= 4)
             q.actions.push_back(20 * g + sub);
     }
+
     return q;
 }
 

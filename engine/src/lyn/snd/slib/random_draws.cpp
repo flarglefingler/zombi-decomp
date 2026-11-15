@@ -34,6 +34,7 @@ f32 weightSum(const std::vector<f32>& w, u32 from, u32 to) {
         } while (at < stop);
         sum = p6 + p2 + p4 + p0 + p7 + p3 + p5 + p1;
     }
+
     if (at < to) {
         if (to - at > 3) {
             u32 groups = ((to - at - 4) >> 2) + 1;
@@ -42,8 +43,10 @@ f32 weightSum(const std::vector<f32>& w, u32 from, u32 to) {
                 at += 4;
             }
         }
+
         for (; at < to; at++) sum += weightAt(w, at);
     }
+
     return sum;
 }
 
@@ -60,6 +63,7 @@ i32 weightedDraw(const std::vector<f32>& weights, u32 from, u32 to, core::Random
         slot++;
         cumulative += weightAt(weights, slot);
     }
+
     if (r * sum < cumulative) return i32(to) - 1;
     return -1;
 }
@@ -98,6 +102,7 @@ f32 pitchDraw(const Insert& pitch, f32 last, core::RandomTable& table) {
             if (pitch.pitchMax <= value && value != pitch.pitchMax) value = last - separation;
         }
     }
+
     return value;
 }
 

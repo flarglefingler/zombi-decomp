@@ -24,6 +24,7 @@ const char* kindName(DisplayObject::Kind k) {
         case DisplayObject::Kind::TextField:
             return "text field";
     }
+
     return "?";
 }
 }  // namespace
@@ -62,6 +63,7 @@ void MovieClip::applyPlace(DisplayObject& target, const PlaceObject& p) {
         if (as::coverageOn()) as::noteEvent("place: a tag's change dropped on a scripted object");
         return;
     }
+
     if (p.matrix && target.alphaScripted() && as::coverageOn())
         as::noteEvent("place: a move applied to an object whose _alpha a script set (deviation 13)");
     if (p.matrix) target.setMatrix(*p.matrix);
@@ -79,6 +81,7 @@ DisplayObject* MovieClip::placeNew(u16 characterId, const PlaceObject& p) {
         if (as::coverageOn()) as::noteEvent("place: a character at an occupied depth dropped (0xADE670)");
         return nullptr;
     }
+
     std::unique_ptr<DisplayObject> obj = instantiate(characterId);
     if (!obj) return nullptr;
     DisplayObject* d = obj.get();
@@ -94,6 +97,7 @@ DisplayObject* MovieClip::placeNew(u16 characterId, const PlaceObject& p) {
         if (host_) host_->queueConstructor(*clip);
         clip->firstFrame();
     }
+
     return d;
 }
 
@@ -109,10 +113,12 @@ void MovieClip::place(const PlaceObject& p) {
         placeNew(*p.character, p);
         return;
     }
+
     if (!target) {
         if (as::coverageOn()) as::noteEvent("place: a move at a free depth ignored (0xADE520)");
         return;
     }
+
     if (p.character && as::coverageOn()) {
         // a move with a character: replaced by the exe when the kinds match, or neither is a
         // sprite or a button (0xADE520); only shapes are swapped here
@@ -127,6 +133,7 @@ void MovieClip::place(const PlaceObject& p) {
                           ? std::string("place: replace ") + kindName(target->kind()) + " by itself"
                           : std::string("place: replace ") + kindName(target->kind()) + " by " + to);
     }
+
     if (p.character && *p.character != target->characterId() && target->kind() == Kind::Shape) {
         std::unique_ptr<DisplayObject> obj = instantiate(*p.character);
         if (obj && obj->kind() == Kind::Shape) {
@@ -142,6 +149,7 @@ void MovieClip::place(const PlaceObject& p) {
             target = children_[p.depth].get();
         }
     }
+
     applyPlace(*target, p);
 }
 
@@ -211,6 +219,7 @@ void merge(GotoPlace& cur, const GotoPlace& next) {
         cur.place.move = next.place.move;
         cur.frame = next.frame;
     }
+
     if (next.place.matrix) cur.place.matrix = next.place.matrix;
     if (next.place.colorTransform) cur.place.colorTransform = next.place.colorTransform;
     if (next.place.ratio) cur.place.ratio = next.place.ratio;
@@ -253,6 +262,7 @@ void MovieClip::gotoFrame(u32 target) {
                     if (!g.place.ratio) g.place.ratio = u16(0);
                     if (!g.place.blendMode) g.place.blendMode = u8(0);
                 }
+
                 auto it = std::find_if(commands.begin(), commands.end(),
                                        [&](const GotoPlace& c) { return c.place.depth == p->depth; });
                 if (it != commands.end())
@@ -265,6 +275,7 @@ void MovieClip::gotoFrame(u32 target) {
             }
         }
     }
+
     if (rewind) {
         // what wouldn't be there at the target frame goes: a timeline object without a final
         // placement at its depth, or whose placement differs (Ruffle's survives_rewind)
@@ -278,6 +289,7 @@ void MovieClip::gotoFrame(u32 target) {
                 gone.push_back(depth);
                 continue;
             }
+
             const PlaceObject& np = it->second->place;
             const bool ratioEq = !np.ratio || child->ratio() == *np.ratio;
             const bool idEq = np.character && child->characterId() == *np.character;
@@ -298,8 +310,10 @@ void MovieClip::gotoFrame(u32 target) {
                               np.colorTransform->add[i] == child->colorTransform().add[i];
                 survives = ratioEq && idEq && clipEq && mEq && cEq;
             }
+
             if (!survives) gone.push_back(depth);
         }
+
         for (i32 d : gone) {
             if (const DisplayObject* c = childAt(d))
                 if (as::coverageOn())
@@ -307,10 +321,12 @@ void MovieClip::gotoFrame(u32 target) {
                                   (c->placedByScript() ? " made by a script" : " of the timeline"));
             erase(d);
         }
+
         for (const auto& [depth, child] : children_)
             if (depth < kScriptDepthOffset && as::coverageOn())
                 as::noteEvent(std::string("goto: a rewind keeps a ") + kindName(child->kind()));
     }
+
     std::sort(commands.begin(), commands.end(),
               [](const GotoPlace& a, const GotoPlace& b) { return a.index < b.index; });
     auto apply = [&](const GotoPlace& c) {
@@ -372,8 +388,10 @@ DisplayObject* MovieClip::find(const std::string& path) {
             cur = static_cast<MovieClip*>(cur)->childByName(part);
             if (!cur) return nullptr;
         }
+
         start = end + 1;
     }
+
     return cur;
 }
 
@@ -401,6 +419,7 @@ void MovieClip::moveChild(i32 from, i32 to) {
         other->place(this, from);
         children_[from] = std::move(other);
     }
+
     moving->place(this, to);
     children_[to] = std::move(moving);
 }

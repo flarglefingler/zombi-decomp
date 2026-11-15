@@ -19,10 +19,12 @@ void MountedWeapon::heatUpdate(f32 dt) {
         sounds_.playItem(2, false, nullptr, 0, false, -1);
         canFire_ = false;
     }
+
     if (heat_ <= coolingThreshold_ && !canFire_) {
         smokeEmissionSet(false);
         canFire_ = true;
     }
+
     if (!canFire_) smokeUpdate();
 
     const bool heating = firing_ && canFire_;
@@ -64,8 +66,10 @@ void MountedWeapon::burningUpdate(f32 value) {
             burning_ = nullptr;
             burningMaterials_.fill(0);
         }
+
         return;
     }
+
     if (burning) {
         for (i64 material : burningMaterials_)
             if (material) ai.MATANIM_SetFloat(material, 0, 0x10006, value);
@@ -108,6 +112,7 @@ void MountedWeapon::smokeUpdate() {
         if (animation_) ai.TBL_LinkCreate(animation_, 0xF1F657E4, smoke);
         return;
     }
+
     smokeEmissionSet(true);
 
     // The PC function addresses +0x72C (the template), not +0x79C (the smoke copy).

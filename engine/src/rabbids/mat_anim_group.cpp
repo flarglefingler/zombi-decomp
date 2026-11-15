@@ -30,12 +30,15 @@ i32 zd_MatAnimGroupApply(zd_OBJ* object, i64 index, i64 group, const std::vector
                 matched++;
                 if (first) stop = true;
             }
+
             if (stop) break;
         }
+
         if (index >= 0) break;  // one visual
         mdf = ai.OBJ_MDFGet(object, kComponentVisual, ++visual);
         if (stop) break;
     }
+
     return matched;
 }
 

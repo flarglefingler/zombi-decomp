@@ -37,6 +37,7 @@ void PhysicsEntity::enabledBox(core::Vec3 minMax[2]) const {
             first = false;
             continue;
         }
+
         for (int i = 0; i < 3; i++) {
             f32& lo = (&minMax[0].x)[i];
             f32& hi = (&minMax[1].x)[i];
@@ -90,6 +91,7 @@ void PhysicsEntity::updateLists() {
             if (b->motionBody && b->motionBody->evolutionType == 0) keyframedNotBlending = true;
         }
     }
+
     PhysicsWorld& w = managerWorld();
     if ((in && keyframed) || motorised)
         PhysicsWorld::listAdd(w.preFrame, this);  // 0x72C920

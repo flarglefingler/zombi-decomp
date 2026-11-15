@@ -34,6 +34,7 @@ public:
                 offset_ = 0;
             }
         }
+
         return copied;
     }
     bool ended() const override {
@@ -92,6 +93,7 @@ std::unique_ptr<Bink> BinkOpen(const big::Library& library, u32 key, snd::Mixer*
             std::make_shared<Bink::AudioSource>(bink->stream->audioSampleRate(), bink->stream->audioChannels());
         bink->voice = mixer->play(bink->audio, 1.0f, 1.0f);
     }
+
     return bink;
 }
 
@@ -100,6 +102,7 @@ void BinkClose(Bink& bink) {
         bink.mixer->stop(bink.voice);
         bink.voice = 0;
     }
+
     bink.audio.reset();
     bink.stream.reset();
     bink.decoded.clear();
@@ -120,6 +123,7 @@ void zd_BinkAdvance(Bink& bink, double dt) {
             if (bink.audio) bink.audio->finish();
             break;
         }
+
         feedAudio(bink);
         bink.decoded.push_back(std::move(next));
         ++bink.decodedCount;

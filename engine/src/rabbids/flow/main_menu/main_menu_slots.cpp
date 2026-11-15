@@ -94,6 +94,7 @@ void MainMenu::slotsShow(bool force) {
         const u32 count = s0.deaths + (s0.dead ? 0 : 1);
         a[8] = zd_MenuText(count < 2 ? 0xA8 : 0xA7) + " " + std::to_string(count);
     }
+
     a[9] = playtime(s1);
     a[10] = date(s1, "NOPE");
 
@@ -140,6 +141,7 @@ void MainMenu::slotChosen(i32 slot, bool newGame, bool easy) {
     } else {
         s->loadRequest(u32(slot));
     }
+
     if (PlayerManager* players = PlayerManager::instance())
         players->loadingSounds().playItem(easy ? 0xF : 10, false, nullptr, 0, false, i64(0xFFFFFFFFu));
     zd_MenuEvent(8, "resetSoloMultiEvent", {});
@@ -165,6 +167,7 @@ void MainMenu::slotsUpdate() {
         popupShown_ = false;
         code = kMenuConfirm;
     }
+
     if (erasing_) return;
     const auto popupClose = [this] {
         zd_MenuPopupHide(true);
@@ -173,6 +176,7 @@ void MainMenu::slotsUpdate() {
         popupRow_ = -1;
         slotsListShown_ = true;
     };
+
     switch (code) {
         case kMenuConfirm:
         case kMenuStart: {
@@ -187,9 +191,11 @@ void MainMenu::slotsUpdate() {
                     s->eraseRequest(u32(row));
                     machine_.post(9);
                 }
+
                 popup_ = false;
                 return;
             }
+
             if (difficultyPopup_) {
                 // Chicken (the first button) or Standard
                 const i32 row = popupRow_;
@@ -201,6 +207,7 @@ void MainMenu::slotsUpdate() {
                 slotChosen(row, true, !popupChoice_);
                 return;
             }
+
             if (finishedPopup_) {
                 zd_MenuSound(2);
                 if (popupChoice_) {
@@ -215,6 +222,7 @@ void MainMenu::slotsUpdate() {
                 finishedPopup_ = false;
                 return;
             }
+
             const i32 slot = selection_;
             const SaveManager::SlotInfo info = s->slotInfo(u32(slot));
             if (info.present) {
@@ -231,9 +239,11 @@ void MainMenu::slotsUpdate() {
                     popupShown_ = true;
                     return;
                 }
+
                 slotChosen(slot, false, false);
                 return;
             }
+
             if (slot == 0) {
                 // The normal slot's difficulty: Chicken / Standard, on Standard
                 zd_MenuSound(2);
@@ -245,6 +255,7 @@ void MainMenu::slotsUpdate() {
                 popupShown_ = true;
                 return;
             }
+
             slotChosen(slot, true, false);
             return;
         }
@@ -272,10 +283,12 @@ void MainMenu::slotsUpdate() {
                 selection_ = before;
                 return;
             }
+
             if (!difficultyPopup_) {
                 zd_MenuSound(0);
                 slotsListShown_ = true;
             }
+
             return;
         case kMenuRight:
         case kMenuLeft:
@@ -295,6 +308,7 @@ void MainMenu::slotsUpdate() {
                 zd_MenuPopupShow(zd_MenuText(finishedTitle_), zd_MenuText(0x53), zd_MenuText(0x54),
                                  popupChoice_ ? 1 : 0, false);
             }
+
             popupShown_ = true;
             return;
         case kMenuDelete:
@@ -308,6 +322,7 @@ void MainMenu::slotsUpdate() {
                 popup_ = true;
                 popupShown_ = true;
             }
+
             return;
         default:
             return;

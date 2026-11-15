@@ -110,11 +110,13 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
         dialog.txdRank = row.i32Field("m_TxdRank").value_or(0);
         itemDiscoveryDialogs_.push_back(dialog);
     }
+
     revealBlinkCurve_ = m.key("m_crvMiniMapRevealBlink");  // +0xFF8: MiniMapRevealBlink.crv
     for (size_t i = 0, n = mng.arraySize("m_WogList"); i < n; i++) {
         const reflx::View w = mng.element("m_WogList", i);
         wogList_.push_back({zd_EnumValue(w, "m_Family"), w.keyField("m_WogKey").value_or(0)});
     }
+
     for (size_t i = 0, n = mng.arraySize("m_NameDatabase"); i < n; i++) {
         const reflx::View entry = mng.element("m_NameDatabase", i);
         nameDatabase_.push_back({entry.structField("m_SpawnData"), entry.boolField("m_CanBeReUsed").value_or(false),
@@ -130,6 +132,7 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
         for (size_t i = 0, n = mng.arraySize(field); i < n; ++i)
             out.push_back(mng.stringElement(field, i).value_or(""));
     };
+
     names("m_cFemaleFirstNameTab", femaleNames_);
     names("m_cMaleFirstNameTab", maleNames_);
     names("m_cLastNameTab", lastNames_);
@@ -142,6 +145,7 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
         for (size_t i = 0, n = b.arraySize("m_BindedActions"); i < n; i++)
             if (auto a = b.keyElement("m_BindedActions", i)) bindings_[s].push_back(*a);
     }
+
     if (slots != 128) LOG_WARN("rabbids::PlayerManager: %zu keyboard slots, expected 128", slots);
 
     // The pads' tables: per button group, its actions (the HUD's icons, 0x1012F200)
@@ -153,6 +157,7 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
                 if (auto a = b.keyElement("m_BindedActions", i)) out[g].push_back(*a);
         }
     };
+
     pad("m_PadMapping_Xbox360Pad", padXbox360_);
     pad("m_PadMapping_WiiUPaddle", padWiiUPaddle_);
     pad("m_PadMapping_WiiUDRC", padWiiUDRC_);
@@ -283,6 +288,7 @@ std::string PlayerManager::survivorJob(const reflx::View& dna) const {
         const i32 id = i32(entry.spawn.keyElement("m_cJobTabIdInTxd", job).value_or(0));
         return StringStruct::textOf(object, 1, id, 0);  // 0x10006150 / 0x10010D10 on +0x1C
     }
+
     if (job < entry.spawn.arraySize("m_cJobTab")) return entry.spawn.stringElement("m_cJobTab", job).value_or("");
     return entry.job;
 }
@@ -356,6 +362,7 @@ void PlayerManager::cinePreview(zd_OBJ* cinePlayer, SaveManager& saves) {
         shapes->zd_NoChannelsSet();
         preparedCinePlayer_ = cinePlayer;
     }
+
     ai.OBJ_DestroyRequest(preview);
 }
 
@@ -417,6 +424,7 @@ PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>
         const NameEntry& e = nameDatabase_[index];
         if (e.reusable || !e.used) break;
     }
+
     NameEntry& entry = nameDatabase_[index];
     result.index = u32(index);
     const reflx::View& data = entry.spawn;
@@ -437,6 +445,7 @@ PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>
         result.spawn[fieldIndex] = element.valid() ? element.i32Field("m_value").value_or(0)
                                                    : i32(data.keyElement(tables[fieldIndex], choice).value_or(0));
     }
+
     result.spawn[10] = i32(g_zd_Random.step() % 3);
     result.woman = result.spawn[1] == 2 || result.spawn[1] == 4;
     entry.used = true;
@@ -457,6 +466,7 @@ bool PlayerManager::actionAllowed(i32 set, u32 action) {
         while (!((action >> bit) & 1u)) bit--;
         group = bit - 7;
     }
+
     if (set < 0 || set > 3 || set != group) return false;
     const u32 low = action & 0xFFu;
     const u32 bit = 1u << (low & 31);
@@ -475,6 +485,7 @@ bool zd_KeySlotJustPressed(i32 slot, bool force) {
         // (a mouse button: -key, the wheel's included)
         return ai.IO_MouseButtonJustPressed(-key) != 0;
     }
+
     return ai.IO_KeyboardKeyJustPressed(key) != 0;
 }
 
@@ -502,6 +513,7 @@ bool PlayerManager::actionKeyChanged(u32 action) const {
         return (ai.IO_KeyboardKeyJustPressed(key) != 0 || ai.IO_KeyboardKeyJustReleased(key) != 0) &&
                !(key == 9 && shift);
     }
+
     if (key < 0) return ai.IO_MouseButtonJustPressed(-key) != 0 || ai.IO_MouseButtonJustReleased(-key) != 0;
     return false;
 }
@@ -524,6 +536,7 @@ zd_Player* PlayerManager::nearestPlayer(core::Vec3 pos, f32* distance) {
             best = p;
         }
     }
+
     *distance = best ? std::sqrt(bestD2) : 3.402822e+38f;
     return best;
 }
@@ -562,8 +575,10 @@ void PlayerManager::playerSpawn(u32 index) {
                 if (Weapon_Entity* weapon = inventory->weaponOf(i)) ai.OBJ_DestroyRequest(weapon->object);
                 if (zd_OBJ* item = inventory->itemObject(i)) ai.OBJ_DestroyRequest(item);
             }
+
             ai.OBJ_DestroyRequest(inventory->object);
         }
+
         if (Weapon_Entity* kick = actor_->frontKick()) ai.OBJ_DestroyRequest(kick->object);
         if (zd_OBJ* torch = actor_->flashLightObject()) ai.OBJ_DestroyRequest(torch);
         for (int i = 0; i < 2; i++)
@@ -638,12 +653,14 @@ bool PlayerManager::createPlayer() {
         LOG_ERROR("rabbids::PlayerManager: no actor or camera model object (%08X, %08X)", actorModel_, cameraModel_);
         return false;
     }
+
     PlayableActor* actor = instanceOf<PlayableActor>(ai.OBJ_Duplicate(actorModel));
     CAM_PlayableActorCamera* camera = instanceOf<CAM_PlayableActorCamera>(ai.OBJ_Duplicate(cameraModel));
     if (!actor || !camera) {
         LOG_ERROR("rabbids::PlayerManager: the actor or the camera has no gamecode instance");
         return false;
     }
+
     camera->setTarget(actor);  // 0x10190970
     actor->setCamera(camera);  // actor +0xBC4
 
@@ -811,10 +828,12 @@ void PlayerManager::readActions() {
                 if (down) menuHeld_[a - 0x100] = menuKeyHeld_[a - 0x100] = true;
                 if (changed) menuChanged_[a - 0x100] = menuKeyChanged_[a - 0x100] = true;
             }
+
             if (a - 0x200 < 0x21) {
                 if (down) group2Held_[a - 0x200] = true;
                 if (changed) group2Changed_[a - 0x200] = true;
             }
+
             if (a >= action::kCount) continue;
 
             // An action whose binding is a short trigger press (action 9, the push) reads its
@@ -825,6 +844,7 @@ void PlayerManager::readActions() {
             if (changed) changed_[a] = true;
         }
     }
+
     readPadActions(ai.TIME_GetDT());
 }
 
@@ -941,6 +961,7 @@ ControlInput PlayerManager::controlInput() {
         c.run = false;
         c.uturn = false;
     }
+
     return c;
 }
 
@@ -979,6 +1000,7 @@ i32 zd_Player::weaponProgress(u32 category) const {
             if (u32(g->weaponMaxXp(category)) <= u32(xp)) return 0;  // 0x10289D20
         } while (level == g->weaponLevel(category, xp));
     }
+
     return n;
 }
 

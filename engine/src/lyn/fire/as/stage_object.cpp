@@ -105,6 +105,7 @@ void setSize(Runtime& rt, DisplayObject& d, f64 value, bool width) {
         d.markScripted();
         return;
     }
+
     Rect before;
     if (!boundsInParent(rt, d, before)) before = Rect{};
     const f64 oldWidth = f64(before.xMax - before.xMin) / 20.0, oldHeight = f64(before.yMax - before.yMin) / 20.0;
@@ -121,6 +122,7 @@ void setSize(Runtime& rt, DisplayObject& d, f64 value, bool width) {
         s.xscale = unitWidth == 0 ? 0.0 : (oldWidth / unitWidth) * 100.0;
         s.yscale = unitHeight == 0 ? 0.0 : (value / unitHeight) * 100.0;
     }
+
     composeFromScript(d, s);
 }
 
@@ -206,6 +208,7 @@ bool getDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
                 m.apply(r.xMin, r.yMin, cornerX, cornerY);
                 v = i == 0 ? cornerX : cornerY;
             }
+
             out = Value(f64(v) / 20.0);
             break;
         }
@@ -282,6 +285,7 @@ bool getDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
                 out = Value(arith::made(0.0));
                 break;
             }
+
             out = Value(arith::made(f64(i == 20 ? lx : ly) / 20.0));
             break;
         }
@@ -292,6 +296,7 @@ bool getDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
             out = Value();
             break;
     }
+
     return true;
 }
 
@@ -313,9 +318,11 @@ bool setDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
                     m.applyVector(r.xMin, r.yMin, offsetX, offsetY);
                     target = i32(u32(target) - u32(i == 0 ? offsetX : offsetY));
                 }
+
                 d.setTranslation(i == 0 ? target : m.tx, i == 1 ? target : m.ty);
                 d.markScripted();
             }
+
             break;
         case 2:  // 0xAFDAE0 case 2 and 3: an infinite number changes nothing
             if (coerceNumber(rt, value, n) && !std::isinf(n)) setScaleX(d, n);
@@ -331,6 +338,7 @@ bool setDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
                 d.setColorTransform(c);
                 d.markAlphaScripted();  // 0xAFDAE0 case 6 sets the exe's +0xDC bit 0 (deviation 13)
             }
+
             break;
         case 7:  // _visible: a number (Flash 4's), "false" is NaN and changes nothing
             if (coerceNumber(rt, value, n)) d.setVisible(n != 0);
@@ -353,6 +361,7 @@ bool setDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
         default:
             break;  // read-only, or nothing in FIRe's player to change
     }
+
     return true;
 }
 
@@ -361,29 +370,35 @@ bool StageObject::getLocal(Runtime& rt, const std::string& name, Value& out) {
         if (coverageOn()) noteEvent("script: a removed clip's object read, " + name);  // the census of OT-0248
         return false;
     }
+
     if (!name.empty() && name[0] == '_') {
         // the path names (SWF 7+: case-sensitive)
         if (name == "_root") {
             out = objectOf(rt, rootOf(display_));
             return true;
         }
+
         if (name == "_parent") {
             out = display_->parent() ? objectOf(rt, display_->parent()) : Value();
             return true;
         }
+
         if (name == "_global") {
             out = Value(rt.global());
             return true;
         }
+
         if (name == "_level0" || name == "_flash0") {
             out = objectOf(rt, rootOf(display_));
             return true;
         }
     }
+
     if (DisplayObject* child = childNamed(display_, name)) {
         out = objectOf(rt, child);
         return true;
     }
+
     if (TextField* f = textField(); f && getTextFieldProperty(rt, *f, name, out)) return true;
     return getDisplayProperty(rt, *display_, name, out);
 }

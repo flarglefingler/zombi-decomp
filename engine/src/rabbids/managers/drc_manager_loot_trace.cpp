@@ -21,6 +21,7 @@ void holderText(zd_OBJ* holder, char* out, size_t size) {
         std::snprintf(out, size, "-");
         return;
     }
+
     const Actor* actor = instanceOf<Actor>(holder);
     std::snprintf(out, size, "%08X/%u alive %d", holder->zd_SaveKeyGet(), holder->zd_DebugSerialGet(),
                   actor && actor->alive() ? 1 : 0);

@@ -59,6 +59,7 @@ i32 timer(ai::Model*, const reflx::zd_MethodParams* p) {
         s.loopMax = v->i32Field("m_loopMax").value_or(0);
         return s;
     });
+
     bool result = false;
 
     // The loops' count: 0 once, 1 twice (and again: the count back to 0 each time), 2 m_loopNumbers
@@ -77,6 +78,7 @@ i32 timer(ai::Model*, const reflx::zd_MethodParams* p) {
         s.current = 0.0f;
         s.reinit = false;
     }
+
     bool done = true;
     if (s.loopCurrent < s.loopMax) {
         s.current = g_AIFunctionTable->TIME_GetDT() + s.current;
@@ -91,6 +93,7 @@ i32 timer(ai::Model*, const reflx::zd_MethodParams* p) {
         // (m_debug: the time on screen, DAT_10397C88 vt+0x18, not mirrored)
         if (s.loopCurrent < s.loopMax) done = false;
     }
+
     if (done) result = true;
     if (s.invert) result = !result;
     return result ? 1 : 0;
@@ -108,6 +111,7 @@ i32 snfActivatorInArea(ai::Model*, const reflx::zd_MethodParams* p) {
             fields.push_back(stockObject(stock, 0x2C + i * 4));
             areas.push_back(i32(stockWord(stock, 4 + i * 4)));
         }
+
         fields.push_back(stockObject(stock, 0x28));
     } else {
         const reflx::View* v = methodParams(p);
@@ -132,8 +136,10 @@ i32 snfActivatorInArea(ai::Model*, const reflx::zd_MethodParams* p) {
                 continue;
             area = sides[g_snf_Interface->zd_ProgressionGet(m, layer) > 0.5f];
         }
+
         if (std::find(areas.begin(), areas.end(), area) != areas.end()) return 1;
     }
+
     return 0;
 }
 
@@ -150,6 +156,7 @@ i32 objCustomBits(ai::Model*, const reflx::zd_MethodParams* p) {
 
         return ((bits & sum) == sum) ? !invert : invert;
     }
+
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
     zd_OBJ* o = paramObject(*v, "m_object");
@@ -182,6 +189,7 @@ i32 objMultipleCustomBits(ai::Model*, const reflx::zd_MethodParams* p) {
             if (has) break;
         }
     }
+
     if (v->i32Field("m_invert").value_or(0) != 0) r = !r;
     return r ? 1 : 0;
 }
@@ -208,6 +216,7 @@ i32 multiGao(const reflx::zd_MethodParams* p, i64 (*test)(zd_OBJ*)) {
                 break;
             }
     }
+
     if (v->boolField("m_invertResult").value_or(false)) r = !r;
     return r ? 1 : 0;
 }
@@ -238,6 +247,7 @@ bool inZone(zd_OBJ* bv, core::Vec3 at) {
         if (z && g_AIFunctionTable->MDF_IsApply(z) != 0 && g_AIFunctionTable->ZDE_OverlapBvPos(z, &at) != 0)
             return true;
     }
+
     return false;
 }
 
@@ -284,6 +294,7 @@ bool zoneHasPivotClass(zd_OBJ* pivot, zd_OBJ* bv, i32 lifeType) {
         if (ai::Model* m = aiAt(o, 0)) r = (sameClass(m, c0) || sameClass(m, c1)) && instanceLifeOk(m, lifeType);
         if (ai::Model* m = aiAt(o, 1)) r = r | ((sameClass(m, c0) || sameClass(m, c1)) && instanceLifeOk(m, lifeType));
     }
+
     return r;
 }
 
@@ -305,6 +316,7 @@ bool zoneHasPuppet(i32 keyType, zd_OBJ* bv, i32 lifeType, bool includeZombiePlay
                 r = false;
                 continue;
             }
+
             if (includeZombiePlayer) {
                 r = instanceLifeOk(p, lifeType);
             } else {
@@ -314,6 +326,7 @@ bool zoneHasPuppet(i32 keyType, zd_OBJ* bv, i32 lifeType, bool includeZombiePlay
             }
         }
     }
+
     return r;
 }
 }  // namespace
@@ -389,6 +402,7 @@ i32 pivotInBV(ai::Model* instance, const reflx::zd_MethodParams* p) {
         } else if (s.pivot) {
             pivot = g_AIFunctionTable->OBJ_IsLoaded(s.pivot);
         }
+
         if (pivot) inside = bv && inZone(bv, pivot->zd_PosGet()) && instanceLifeOk(aiAt(pivot, 0), s.lifeType);
     } else if (s.mode == 1) {
         if (s.keyType == 0)
@@ -401,6 +415,7 @@ i32 pivotInBV(ai::Model* instance, const reflx::zd_MethodParams* p) {
             inside = s.keyType == 2 ? zoneHasPivotClass(pivot, bv, s.lifeType)
                                     : zoneHasPuppet(s.keyType, bv, s.lifeType, s.includeZombiePlayer);
     }
+
     if (pivot) {
         s.isEnter = inside && !s.oldValue;
         s.isExit = !inside && s.oldValue;
@@ -408,6 +423,7 @@ i32 pivotInBV(ai::Model* instance, const reflx::zd_MethodParams* p) {
         s.isInside = inside;
         s.oldValue = inside;
     }
+
     bool r = false;
     switch (s.state) {
         case 0:
@@ -426,6 +442,7 @@ i32 pivotInBV(ai::Model* instance, const reflx::zd_MethodParams* p) {
             r = inside;
             break;  // ([I] another state: the zone test's result, uVar4)
     }
+
     if (s.invert) r = !r;
     return r ? 1 : 0;
 }

@@ -17,6 +17,7 @@ u32 crc32(const u8* data, size_t n) {
         c ^= data[i];
         for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u)));
     }
+
     return ~c;
 }
 

@@ -83,6 +83,7 @@ i32 itemType(i32 item) {
                 return 0;
         }
     }
+
     if (item < 0x25A) {
         if (item == 0x259) return 0x54;
         switch (item) {
@@ -149,6 +150,7 @@ i32 itemType(i32 item) {
                 return 0;
         }
     }
+
     return 0;
 }
 
@@ -249,6 +251,7 @@ void ScannerPickable::classify() {
                     } else if (l.inventoryItem() == 0x217) {
                         type_ = 0x53;
                     }
+
                     break;
                 case 8:
                     type_ = 0x12;
@@ -279,6 +282,7 @@ void ScannerPickable::classify() {
         // A pickup (0x100D9000): its item's type, 0 for one the table doesn't name
         type_ = itemType(p->inventoryType());
     }
+
     if (type_ == 0) type_ = kDefault;
     if (type_ == 0x4B) {
         // A message: persistent; an m_messageLdType 2 one takes m_Code from m_CodeDoor's door's
@@ -290,12 +294,14 @@ void ScannerPickable::classify() {
                     for (const DoorBlocker& l : d->locks())
                         if (l.type() == 9) code_ = l.digicodeUnlockNumber();
     }
+
     if (type_ == kCctvHub && cctvCameraHub_) {
         // A CCTV camera adds itself to its hub's m_CCTVHubRelatedCameras (0x101E02C0)
         if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(cctvCameraHub_))
             if (ScannerPickable* hub = instanceOf<ScannerPickable>(o))
                 hub->cctvHubRelatedCameras_.push_back(object->zd_SaveKeyGet());
     }
+
     classified_ = true;
 }
 

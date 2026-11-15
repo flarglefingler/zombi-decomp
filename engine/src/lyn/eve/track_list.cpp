@@ -110,6 +110,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                         const u32 timeKeys = points < 3 ? 0 : (points - 2) / 3;
                         if (!skip(8u + size_t(points) * 12u + size_t(timeKeys) * 4u)) return {};
                     }
+
                     if (flags & 0x100) return {}; // 0xB61080 stock variant awaits its serializer
                     if (!skip(type == 2 ? 12 : type == 3 ? 16 : 36)) return {}; // 0x4EA410
                     break;
@@ -144,6 +145,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                         cameraType = core::readU16(data.data() + pos + 4);
                         pos += 6;  // version and camType
                     }
+
                     if (!skip(1)) return {};  // camera flags
                     if (!(flags & 2)) {
                         if (cameraType == 1) {
@@ -162,6 +164,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                                 const u32 timeKeys = points < 3 ? 0 : (points - 2) / 3;
                                 if (!skip(8u + size_t(points) * 12u + size_t(timeKeys) * 4u)) return {};
                             }
+
                             if ((flags & 0x8000) && !skip(8)) return {};
                             if (flags & 0x100) return {}; // 0xB61080 stock variant
                         } else if (cameraType == 2) {
@@ -190,6 +193,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                         } else if (cameraType != 0)
                             return {};
                     }
+
                     break;
                 }
                 case 13: { // 0x83C970: animation action and playback speed
@@ -220,10 +224,12 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                 default:
                     return {}; // an untraced serializer, never skip by scanning
             }
+
             cue.payloadSize = pos - cue.payload;
             track.cues.push_back(cue);
             frame += delay;
         }
+
         track.durationFrames = frame;
         track.metadata = pos;
         if (type == 21) {
@@ -235,9 +241,11 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
         } else if (type == 24) {
             if (!skip(12)) return {};  // target texture, full-screen and display
         }
+
         track.metadataSize = pos - track.metadata;
         if (!skip(32)) return {};  // 0x790E40's editor fields
     }
+
     if (pos != data.size()) return {};
     return headers;
 }
@@ -285,6 +293,7 @@ std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, cons
         value.rotationParam0[axis] = core::readF32(data.data() + at + 8);
         value.rotationParam1[axis] = core::readF32(data.data() + at + 12);
     }
+
     value.position = {core::readF32(data.data() + p + 66), core::readF32(data.data() + p + 70),
                       core::readF32(data.data() + p + 74)};
     value.focal = core::readF32(data.data() + p + 78);
@@ -306,6 +315,7 @@ std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, cons
             value.translationControls.push_back({core::readF32(q), core::readF32(q + 4), core::readF32(q + 8)});
         }
     }
+
     return value;
 }
 
@@ -354,14 +364,17 @@ std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource
                 valid = false;
                 break;
             }
+
             if (clipKey) hasBink = true;
             track.cues.push_back({clipKey, frame, core::readU16(data.data() + event)});
             frame += core::readU16(data.data() + event + 2);
         }
+
         if (!valid || !hasBink) continue;
         track.durationFrames = frame;
         found.push_back(std::move(track));
     }
+
     return found;
 }
 
@@ -397,14 +410,17 @@ std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& resource
                 valid = false;
                 break;
             }
+
             track.cues.push_back({key, frame, slibType ? slibType : 10, core::readU16(data.data() + event)});
             frame += core::readU16(data.data() + event + 2);
         }
+
         if (valid) {
             track.durationFrames = frame;
             found.push_back(std::move(track));
         }
     }
+
     return found;
 }
 
@@ -434,6 +450,7 @@ std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& resour
                 valid = false;
                 break;
             }
+
             const u16 flags = core::readU16(data.data() + cursor);
             const u16 delay = core::readU16(data.data() + cursor + 2);
             const u32 words = core::readU32(data.data() + cursor + 4);
@@ -447,6 +464,7 @@ std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& resour
                 valid = false;
                 break;
             }
+
             EventScriptCue cue;
             cue.frame = frame;
             cue.flags = flags;
@@ -455,14 +473,17 @@ std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& resour
                 cue.words.push_back(core::readU32(data.data() + cursor));
                 cursor += 4;
             }
+
             track.cues.push_back(std::move(cue));
             frame += delay;
         }
+
         if (valid && cursor + 32 <= end) {
             track.durationFrames = frame;
             found.push_back(std::move(track));
         }
     }
+
     return found;
 }
 
@@ -547,6 +568,7 @@ std::optional<EventSpin> parseEventSpin(const res::Resource& resource) {
             return std::nullopt;
         }
     }
+
     spin.period = f32(frames) * frameDelay;
     if (!(spin.period > 0) || (spin.step.x == 0 && spin.step.y == 0 && spin.step.z == 0)) return std::nullopt;
     return spin;

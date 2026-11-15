@@ -48,10 +48,12 @@ std::array<std::array<f32, 2>, 32> samplePattern() {
                 if (d2 < closest) closest = d2, a = i, b = j;
             }
         }
+
         points[a][0] = (points[a][0] + points[b][0]) * 0.5f;
         points[a][1] = (points[a][1] + points[b][1]) * 0.5f;
         points.erase(points.begin() + b);
     }
+
     f32 mean[2] = {};
     for (const auto& p : points) mean[0] += p[0], mean[1] += p[1];
     mean[0] /= 32.0f, mean[1] /= 32.0f;

@@ -70,6 +70,7 @@ i32 objectIsScannerFocused(ai::Model*, const reflx::zd_MethodParams* p) {
     } else if (const reflx::View* v = methodParams(p)) {
         o = paramObject(*v, "m_ObjectToScan");
     }
+
     const ScannerPickable* s = o ? instanceOf<ScannerPickable>(o) : nullptr;
     return s && s->focused() ? 1 : 0;
 }

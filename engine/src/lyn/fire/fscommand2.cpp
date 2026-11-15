@@ -81,6 +81,7 @@ i32 fsCommand2Id(const std::string& name) {
                 break;
         if (k == name.size() && !t[k]) return i;
     }
+
     return kFsCommand2Unknown;
 }
 

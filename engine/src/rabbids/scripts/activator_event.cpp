@@ -126,10 +126,12 @@ void ActivatorEvent::zd_Init() {
         const u32 draw = g_zd_Random.step();  // 0x1014E529's DAT_1035C010 step
         skip = i32((draw % 99) + 1) <= skipProba_;
     }
+
     if (!skip && save_ && object) {
         if (Universe* universe = Universe::instance())
             skip = universe->saves().activatorDone(object->zd_SaveKeyGet());  // 0x101BDEC0
     }
+
     if (skip) {
         if (core::debugTraces().eve)
             LOG_INFO("EVE activator %08X bypassed at its init (skip probability %d, saved %d)",
@@ -174,6 +176,7 @@ bool ActivatorEvent::startTest() const {
         if (passed != andMode) return passed;
         result = andMode;
     }
+
     return result;
 }
 
@@ -215,6 +218,7 @@ void ActivatorEvent::sessionEnter() {
             pm->cinematicSet(this);  // 0x10289660
         }
     }
+
     if (displayCinematicInterface_)
         if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5)) g_AIFunctionTable->MDF_ControlApplySet(m, 1);
 }
@@ -231,6 +235,7 @@ void ActivatorEvent::sessionExit() {
             pm->cinematicRemove(this);  // 0x10289730
         }
     }
+
     if (!reinitAtEnd_) over_ = true;
     if (!reinitAtEnd_ && save_ && object)
         if (Universe* universe = Universe::instance())
@@ -255,9 +260,11 @@ void ActivatorEvent::eventExit() {
             g_AIFunctionTable->EVE_Skip(event_);  // 0x829D80 is empty on PC
             bypassRun();
         }
+
         if (reinitAtEnd_) g_AIFunctionTable->EVE_ReinitAll(event_);
         g_AIFunctionTable->EVE_StopAll(event_);
     }
+
     for (const ai::Trigger& t : stopExec_)
         if (t.hasMethod()) t.run();
     playing_ = false;

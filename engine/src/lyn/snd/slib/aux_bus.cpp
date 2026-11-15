@@ -22,6 +22,7 @@ Preset blendPreset(const Preset& a, f32 wa, const Preset& b, f32 wb) {
         result.words[2] = std::bit_cast<u32>(a.echoFeedback() * wa + b.echoFeedback() * wb);
         return result;
     }
+
     result.words[0] = u32(roundAway(f32(a.wetLevel()) * wa + f32(b.wetLevel()) * wb));
     result.words[1] = u32(f32(a.words[1]) * wa + f32(b.words[1]) * wb);
     for (size_t word = 2; word < 5; ++word) {
@@ -31,11 +32,13 @@ Preset blendPreset(const Preset& a, f32 wa, const Preset& b, f32 wb) {
             result.words[word] |= u32(u8(x * wa + y * wb)) << shift;
         }
     }
+
     for (size_t word = 5; word < result.words.size(); ++word) {
         const f32 x = std::bit_cast<f32>(a.words[word]);
         const f32 y = std::bit_cast<f32>(b.words[word]);
         result.words[word] = std::bit_cast<u32>(x * wa + y * wb);
     }
+
     return result;
 }
 
@@ -166,10 +169,12 @@ SceneMix::Group::AuxSend AuxBus::groupSend(const SceneMix& base, u32 group) cons
                 result.present = true;
             }
         }
+
         const auto* parent = base.find(group);
         if (!parent || parent->output >= 0x80000000u || parent->output == group) break;
         group = parent->output;
     }
+
     result.level = clampMb(result.level);
     return result;
 }
@@ -193,6 +198,7 @@ ReverbSettings AuxBus::update(f32 dt, const SceneMix& base, const CurveGet& curv
             gain_ = 0;
             state_ = State::FadeIn;
         }
+
         time_ = 0;
 
         // 0x5D6C30 / 0x5D69B0: a blend curve is usable only when an in curve
@@ -207,6 +213,7 @@ ReverbSettings AuxBus::update(f32 dt, const SceneMix& base, const CurveGet& curv
             curveScale_ = curve_ && duration != 0 ? curve_->maxX / duration : 1;
             return true;
         };
+
         if (!candidateMix_ || !takeCurve(*candidateMix_)) takeCurve(base);
     }
 
@@ -232,6 +239,7 @@ ReverbSettings AuxBus::update(f32 dt, const SceneMix& base, const CurveGet& curv
             time_ = 0;
             state_ = State::FadeIn;
         }
+
         time_ += dt;
     } else if (state_ == State::FadeIn) {
         gain_ = curve_ ? curve_->evaluate(time_ * curveScale_) : gain_ + 0.1f;
@@ -250,6 +258,7 @@ ReverbSettings AuxBus::update(f32 dt, const SceneMix& base, const CurveGet& curv
             state_ = State::Idle;
         }
     }
+
     output_ = current_ ? *current_ : Preset{};
     if (next_ && state_ == State::Blend) output_ = blendPreset(output_, 1.0f - blend_, *next_, blend_);
     return settings(output_, gain_);

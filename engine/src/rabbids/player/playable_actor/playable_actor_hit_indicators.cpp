@@ -65,6 +65,7 @@ void PlayableActor::hitIndicatorsUpdate(f32 dt) {
         } else {
             flat = object->zd_SightGet();  // vt+0x2C
         }
+
         core::Vec3 local;
         ai.OBJ_VecGlobalToLocal(object, &flat, &local);
         const f32 scale = cam ? cam->zoom * cam->focaleCurrent * kScreenScale : 0.0f;  // +0x34 · +0x28 · 0.025

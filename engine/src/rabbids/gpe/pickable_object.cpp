@@ -103,6 +103,7 @@ void PickableObject::zd_Start() {
         destroy();
         return;
     }
+
     display(shown34_, true, false);
 }
 
@@ -149,6 +150,7 @@ bool PickableObject::beginCheck(zd_Player* player) {
         textFull_.txdRank = kTextFullRank;
         textFull_.owner = kInteractiveText;
     }
+
     cb.userSet(player);
     cb.timedTextShow(textFull_, 1.5f);  // 0x1015DF70
     cb.userSet(nullptr);
@@ -185,6 +187,7 @@ bool PickableObject::use() {
             if (RessourcesManager* m = RessourcesManager::instance()) m->taken(inventoryType_, capacityCount_);
         return true;
     }
+
     cb.promptShow(false);
     return false;
 }
@@ -209,6 +212,7 @@ void PickableObject::display(bool group34, bool group33, bool third) {
             if (layers[i].instance != -1 && layers[i].level != -1)
                 ai.MATANIM_SetInt(layers[i].instance, layers[i].level, kLayerActive, on ? 1 : 0);
     };
+
     apply(shown34_, group34, group34_);
     apply(shown33_, group33, group33_);
     apply(shownThird_, third, third_);
@@ -250,6 +254,7 @@ zd_OBJ* PickableObject::itemInstance() {
             item = copy;
         }
     }
+
     return item;
 }
 

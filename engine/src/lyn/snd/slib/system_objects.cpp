@@ -60,6 +60,7 @@ void System::objectEvent(ObjectEvent code, const void* object) {
                     break;
             }
         }
+
         if (code == ObjectEvent::Destroyed) inst.trackedObject = nullptr;
         if (stopRequested) stop(inst.id);
     }

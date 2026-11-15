@@ -26,6 +26,7 @@ std::vector<ShapeSpriteGen::View> zd_GeneratorViews() {
         const core::Mat4& m = v->matrix;
         views.push_back({{m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]}});
     }
+
     return views;
 }
 

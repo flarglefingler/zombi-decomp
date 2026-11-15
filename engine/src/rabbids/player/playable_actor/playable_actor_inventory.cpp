@@ -27,6 +27,7 @@ void PlayableActor::inventoryCreate() {
         inventory_ = nullptr;
         return;
     }
+
     inventoryObject_ = ai.OBJ_IsDuplicated(object) != 0 ? ai.OBJ_Duplicate(model) : model;
     inventory_ = instanceOf<Inventory>(inventoryObject_);
     if (inventory_) inventory_->playerSet(player_);
@@ -68,6 +69,7 @@ void PlayableActor::selectWeapon(i32 type, bool forward) {
                 for (u32 perk = 0; perk < 6; perk++) w->perkSet(perk, player_->perkIs(t, perk));
         }
     }
+
     weaponIndex_ = i;      // +0xDDC
     weaponSelected_ = w;   // +0xDD8
     switchWeapon();        // 0x100E6890
@@ -85,6 +87,7 @@ void PlayableActor::selectNextMelee() {
         weaponIndex_ = inventory_->firstWeapon();  // 0x1024A320
         if (weaponIndex_ == -1) return;
     }
+
     const i32 i = inventory_->nextMelee();  // 0x1024A3E0
     if (i != -1) selectWeapon(inventory_->itemType(i), true);
 }
@@ -96,6 +99,7 @@ void PlayableActor::selectPreviousGun() {
         weaponIndex_ = inventory_->firstWeapon();
         if (weaponIndex_ == -1) return;
     }
+
     const i32 i = inventory_->previousGun();  // 0x1024A4C0
     if (i != -1) selectWeapon(inventory_->itemType(i), false);
 }
@@ -128,10 +132,12 @@ void PlayableActor::weaponPrepare(i32 type, bool select, bool sound) {
                 return;  // (the others: neither the sound nor the selection)
         }
     }
+
     if (sound) {
         zd_SoundInstanceList l{{0}, 0};
         playSound(0x14, l, -1, -1, 0);  // vt+0x98
     }
+
     if (select && !held) selectWeapon(type, true);
 }
 
@@ -171,6 +177,7 @@ bool PlayableActor::zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve) {
             &type);
         if (type == -1) break;
     }
+
     if (type == -1) return false;
     AppInventory& app = *inventory_->application();
     if (!app.zd_SlotPut(type, clip)) return false;
@@ -181,6 +188,7 @@ bool PlayableActor::zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve) {
         if (max < 1) max = reserve;
         for (i32 left = reserve; 0 < left; left -= max) app.zd_SlotPut(ammo, left < max ? left : max);
     }
+
     selectWeapon(type, true);
     return true;
 }

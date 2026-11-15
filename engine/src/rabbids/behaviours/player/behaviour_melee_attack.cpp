@@ -21,6 +21,7 @@ void zd_BehaviourMeleeAttack::enter(bool resumed) {
         shotsAtEnter_ = 0;
         return;
     }
+
     shotsAtEnter_ = pa->weaponInUse()->successfulShots();
     pa->invincibilityRaise(pa->meleeInvincibility());
     strain_ = 1.0f - pa->stamina();
@@ -63,6 +64,7 @@ i32 zd_BehaviourMeleeAttack::update(f32 dt, bool abort) {
             }
         }
     }
+
     if (abort) r = shot_ ? kDone : kFailed;  // (+0x20 == 0) + 1
     return r;
 }

@@ -39,6 +39,7 @@ std::optional<Component> findComponent(const big::Library& library, u32 objectKe
         Component c = readComponent(library, ref->key);
         if (className.empty() || c.className == className) return c;
     }
+
     return std::nullopt;
 }
 

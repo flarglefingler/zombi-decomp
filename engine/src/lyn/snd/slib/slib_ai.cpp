@@ -36,6 +36,7 @@ i32 SlibAi::zd_Play(const zd_SLIB_Sound* sound, u32 flags, zd_MDF* owner) {
         params.positioned = true;
         params.position = kit->owner()->zd_PosGet();
     }
+
     const System::InstanceId id = system_->play(item->key, item->type, params);
     if (id) started_.push_back(id);
     return i32(id);
@@ -114,6 +115,7 @@ const zd_SNK_Bank* SlibAi::zd_BankMerge(const zd_SNK_Bank* target, const zd_SNK_
         // Bit 0 set: the source's item wins; clear: only where the target has none
         if ((flags & 1) != 0 || merged->items[i].key == 0) merged->items[i] = s->items[i];
     }
+
     mergedBanks_.push_back(std::move(merged));
     return reinterpret_cast<const zd_SNK_Bank*>(mergedBanks_.back().get());
 }

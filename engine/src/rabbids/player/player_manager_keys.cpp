@@ -156,6 +156,7 @@ size_t keyIndex(u32 action) {
         while (!(action >> bit)) bit--;
         group = 0x18 - (0x1F - bit);
     }
+
     return size_t(group) * 0x21 + (action & 0xFF);
 }
 
@@ -215,6 +216,7 @@ void PlayerManager::zd_Reset() {
         defaultKeyTable_ = keyTable_;
         keyTableFilled_ = true;  // +0x10B0
     }
+
     if (Universe* universe = Universe::instance()) universe->saves().optionsApply();
     keyMappingSend();
 }
@@ -256,10 +258,12 @@ bool PlayerManager::keyRemap(i32 action, i32 slot) {
         auto& actions = bindings_[old];
         actions.erase(std::remove(actions.begin(), actions.end(), u32(action)), actions.end());
     }
+
     if (slot >= 0 && slot < i32(bindings_.size())) {
         auto& actions = bindings_[slot];
         if (std::find(actions.begin(), actions.end(), u32(action)) == actions.end()) actions.push_back(u32(action));
     }
+
     keyMappingSend();
     return true;
 }
@@ -276,6 +280,7 @@ void PlayerManager::keyBindingsLoad(const std::vector<i32>& slots) {
         const u32 action = u32((group << 8) | low);
         if (slot >= 0 && slot < 128) keyRemap(i32(action), slot);
     }
+
     keyMappingSend();
 }
 
@@ -320,11 +325,13 @@ i32 PlayerManager::padGroup(i32 type, i32 action) const {
         default:
             return -1;
     }
+
     for (size_t g = 0; g < groups && g < table->size(); g++) {
         const std::vector<u32>& actions = (*table)[g];
         for (size_t i = actions.size(); i-- > 0;)
             if (actions[i] == u32(action)) return i32(g);
     }
+
     return -1;
 }
 
@@ -345,6 +352,7 @@ void PlayerManager::initializeEventSend() {
         p->pad = pad;
         p->type = inputType_;  // (0x102DB210: the controller's player)
     }
+
     if (lastPlatform_ == platform && platformForced_ == 0) return;
     for (u32 player = 0; player < 10; player++) send(player, "setInitalizeEvent", std::to_string(platform), "0");
     lastPlatform_ = platform;

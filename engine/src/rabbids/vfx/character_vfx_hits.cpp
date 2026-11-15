@@ -34,6 +34,7 @@ core::Mat4 placed(const core::Vec3 rows[3], core::Vec3 pos) {
         m.m[4 * r + 2] = rows[r].z;
         m.m[4 * r + 3] = 0;
     }
+
     m.m[12] = pos.x;
     m.m[13] = pos.y;
     m.m[14] = pos.z;
@@ -60,6 +61,7 @@ void CharacterVFX::hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 typ
                 const f32 a = ai.MTH_FloatRand(0.0f, 6.2831855f);  // 0x40C90FDB
                 up = rotateCW(up, a, dir);                       // 0x103016D0 -> 0x10301500
             }
+
             core::Vec3 rows[3];
             frameZY(dir, up, rows);  // 0x102FF9F0: Z the direction, Y up
             const core::Mat4 m = placed(rows, pos);
@@ -94,6 +96,7 @@ void CharacterVFX::hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 typ
     } else {
         return;
     }
+
     if (!(0.0f < s)) return;
     zd_MDF* skeleton = ai.OBJ_MDFGet(puppet_->object, kSkeleton, 0);
     core::Vec3 bonePos;

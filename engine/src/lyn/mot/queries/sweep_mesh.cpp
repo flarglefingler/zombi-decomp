@@ -68,12 +68,16 @@ bool sweepMesh(const ShapeMesh& m, Vec3 dir, f32 length, Vec3 c, Vec3 e, const B
                     hi = mid;
                     break;
                 }
+
                 if (hi == lo + 1) break;
             }
+
             at = u32(hi);
         }
+
         keyed.insert(keyed.begin() + at, Keyed{u16(k), key});
     });
+
     const V4 vB{length * dx, length * dy, dz * length, 0.0f};
     const bool perTriangle = !m.triangleMaterial.empty();
     const Material* material = m.hitMaterial();
@@ -93,6 +97,7 @@ bool sweepMesh(const ShapeMesh& m, Vec3 dir, f32 length, Vec3 c, Vec3 e, const B
             if ((q.materialAny & tm->queriesFlags) == 0 || (q.materialAll & tm->queriesFlags) != q.materialAll)
                 continue;
         }
+
         const auto& t = data.triangles()[k];
         const Vec3 a = data.points()[t[0]], bb = data.points()[t[1]], cc = data.points()[t[2]];
         const V4 v0{a.x * s.x, a.y * s.y, a.z * s.z, 0.0f};
@@ -119,6 +124,7 @@ bool sweepMesh(const ShapeMesh& m, Vec3 dir, f32 length, Vec3 c, Vec3 e, const B
         bestT = out.t;
         if (perTriangle) material = m.materialOf(k) ? m.materialOf(k) : &Material::defaultMaterial();
     }
+
     if (any && hits) {
         ShapeHit h;
         h.point = bestPoint;
@@ -128,6 +134,7 @@ bool sweepMesh(const ShapeMesh& m, Vec3 dir, f32 length, Vec3 c, Vec3 e, const B
         h.subIndex = bestTriangle == 0xFFFF ? 0xFFFFu : data.originalIndex(bestTriangle);
         hits->push_back(h);
     }
+
     return any;
 }
 

@@ -24,11 +24,13 @@ Evaluator::Evaluator(const Variables& locals, const Variables* globals, const Pr
         if (locals.initial.size() != localBytes_.size()) throw std::runtime_error("SCR initial variable size mismatch");
         localBytes_ = locals.initial;
     }
+
     if (globals && !globals->initial.empty()) {
         if (globals->initial.size() != globalBytes_.size())
             throw std::runtime_error("SCR initial global size mismatch");
         globalBytes_ = globals->initial;
     }
+
     if (sharedGlobals) {
         if (!globals || sharedGlobals->size() != globals->bufferSize)
             throw std::runtime_error("SCR shared global buffer size mismatch");
@@ -134,9 +136,11 @@ std::u16string Evaluator::wideString(Address a) const {
                 if (!text) throw std::runtime_error("SCR STR pointer refers to deleted text");
                 return std::u16string(*text);
             }
+
             a = {const_cast<u8*>(ref->second.bytes), ref->second.size, false};
         }
     }
+
     if (!a.bytes || a.size < 2) throw std::runtime_error("SCR UTF-16 string address is invalid");
     std::u16string value;
     for (size_t i = 0; i + 1 < a.size; i += 2) {
@@ -145,6 +149,7 @@ std::u16string Evaluator::wideString(Address a) const {
         if (!c) return value;
         value.push_back(c);
     }
+
     throw std::runtime_error("SCR UTF-16 string is unterminated");
 }
 
@@ -201,6 +206,7 @@ Evaluator::Address Evaluator::variable(u32 index) {
             throw std::runtime_error("SCR by-reference argument is smaller than its variable");
         return {alias->second.bytes, v.size, alias->second.writable};
     }
+
     if (v.size < 4 || v.position > localBytes_.size() || localBytes_.size() - v.position < v.size)
         throw std::runtime_error("SCR local variable address is out of range");
     return {localBytes_.data() + v.position, v.size};
@@ -215,6 +221,7 @@ Evaluator::Address Evaluator::global(u32 modifier, u32 position, u32 size) {
         storage = environment_ ? environment_->scriptGlobals(modifier) : nullptr;
         if (!storage) throw std::runtime_error("SCR global's selected modifier has no SCR variables");
     }
+
     if (!size || position > storage->size() || storage->size() - position < size)
         throw std::runtime_error("SCR global variable address is out of range");
     return {storage->data() + position, size};
@@ -226,6 +233,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
     auto require = [&](size_t i, size_t n) {
         if (i > code.size() || n > code.size() - i) throw std::runtime_error("SCR instruction crosses stream end");
     };
+
     size_t ip = firstWord;
     try {
         for (size_t steps = 0; ip < code.size(); ++steps) {
@@ -354,6 +362,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                             name.push_back(c);
                         }
                     }
+
                     const Procedure* procedure = program_->procedure(name);
                     if (!procedure) throw std::runtime_error("SCR procedure is not linked: " + name);
                     const Variables* parentDefs = localDefs_;
@@ -384,6 +393,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                         if (!procedure->variables.initial.empty()) localBytes_ = procedure->variables.initial;
                         frameBase_ = *pendingCallBase_;
                     }
+
                     pendingCallBase_.reset();
                     ++procedureDepth_;
                     const EvalResult nested = run(procedure->nodes, childWord);
@@ -394,6 +404,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                         suspendedProcedures_.push_back({localDefs_, std::move(localBytes_), std::move(localAliases_),
                                                         frameBase_, ip, nested.nextWord, procedureDepth_ + 1});
                     }
+
                     localBytes_ = std::move(parentBytes);
                     localAliases_ = std::move(parentAliases);
                     localDefs_ = parentDefs;
@@ -462,6 +473,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     } else {
                         currentModifier_ = reference;
                     }
+
                     ++ip;
                     break;
                 }
@@ -689,12 +701,14 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                         matched = true;
                         break;
                     }
+
                     if (!matched && count && code[table + 1]) {
                         const i64 to = i64(table) + i32(code[table + 1]);
                         if (to < 0 || to > i64(code.size()))
                             throw std::runtime_error("SCR switch default outside stream");
                         target = size_t(to);
                     }
+
                     ip = target;
                     break;
                 }
@@ -747,6 +761,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 }
             }
         }
+
         return {EvalResult::Returned, code.size(), 0, 0, {}};
     } catch (const std::exception& e) {
         return {EvalResult::Invalid, ip, 0, ip < code.size() ? code[ip] : 0, e.what()};

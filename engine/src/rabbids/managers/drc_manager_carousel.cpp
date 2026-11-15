@@ -33,6 +33,7 @@ i32 DRCManager::groupOneNext(i32 type) const {
         const i32 t = (type + 1 + k) % kTypes;
         if (entries_[size_t(t)].group == 1) return t;
     }
+
     return -1;
 }
 
@@ -43,6 +44,7 @@ i32 DRCManager::groupOnePrevious(i32 type) const {
         if (entries_[size_t(t)].group == 1) return t;
         type = type - 1;
     }
+
     return -1;
 }
 
@@ -102,6 +104,7 @@ void DRCManager::carouselIconsSend(const std::array<i32, 7>& types, const std::s
         const i32 t = types[i];
         texts[i] = 0 <= t && t < kTypes ? entries_[size_t(t)].icon : std::string();
     }
+
     texts[7] = title;
     const char* argv[8];
     for (size_t i = 0; i < 8; i++) argv[i] = texts[i].c_str();
@@ -128,6 +131,7 @@ void DRCManager::carouselNeighbours() {
         carouselIconsSend(neighbours_, title);
         slide_ = 0;
     }
+
     switchSkip_ = true;  // (+0x5E4 and +0x5E5: one word, 0x101)
     sliding_ = true;
 }
@@ -142,12 +146,14 @@ bool DRCManager::carouselShown() const {
         const APPMacroMap* map = macroMap();
         return map && !map->travel() && !map->quickView();
     }
+
     if (current_ != kQuestItems && entries_[size_t(current_)].group != 1) {
         const bool request = open_ || close_;
         if (request && asked_ == kInventory) return !(inv && inv->looting());
         if (!request) return false;
         return entries_[size_t(asked_)].group == 1;
     }
+
     return true;
 }
 
@@ -159,6 +165,7 @@ bool DRCManager::carouselUsable() const {
         const AppInventory* inv = inventory();
         return !(inv && inv->looting());
     }
+
     if (type != kMacroMap) return true;
 
     // The macro map's: neither travelling nor in the quick view (+0x8B4, +0x8B5)
@@ -188,6 +195,7 @@ void DRCManager::callButtonsUpdate() {
             callAlpha_ = ai.MTH_FloatBlend(callAlpha_, 1.0f, ai.TIME_GetDT() * 15.0f);
             if (fire) fire->movieElementSetAlpha(kPlayer, callEl_, callAlpha_);
         }
+
         if (fire) fire->movieElementSetPosXY(kPlayer, callEl_, 427.0f, 480.0f);
     } else {
         f32 alpha = 0;
@@ -204,6 +212,7 @@ void DRCManager::callButtonsUpdate() {
             callAlpha_ = ai.MTH_FloatBlend(callAlpha_, 0.2f, ai.TIME_GetDT() * 15.0f);
             alpha = callAlpha_;
         }
+
         if (fire) fire->movieElementSetAlpha(kPlayer, callEl_, alpha);
     }
 back:
@@ -253,6 +262,7 @@ void DRCManager::carouselInput() {
                     switching_ = 2;
                     titleFar_ = true;
                 }
+
                 if (switching_ != 0) {
                     soundPlay(0x11);
                     carouselNeighbours();
@@ -260,6 +270,7 @@ void DRCManager::carouselInput() {
                 }
             }
         }
+
         fadeOn_ = false;
         return;
     }
@@ -274,6 +285,7 @@ void DRCManager::carouselInput() {
     } else {
         return;
     }
+
     soundPlay(0x11);
     carouselNeighbours();
     titleNext_ = true;
@@ -315,6 +327,7 @@ void DRCManager::carouselSwitch() {
                     title(neighbours_[3]);  // (+0x600)
                     titleNext_ = false;
                 }
+
                 break;
             case 2:
                 frame = truncated(slide_ * 100.0f + 1.0f);
@@ -322,10 +335,12 @@ void DRCManager::carouselSwitch() {
                     title(neighbours_[3]);
                     titleNext_ = false;
                 }
+
                 if (0x4B < frame && titleFar_) {
                     title(neighbours_[2]);  // (+0x5FC)
                     titleFar_ = false;
                 }
+
                 break;
             case -2:
                 frame = truncated(101.0f - slide_ * 100.0f);
@@ -333,10 +348,12 @@ void DRCManager::carouselSwitch() {
                     title(neighbours_[3]);
                     titleFar_ = false;
                 }
+
                 if (frame <= 0x1A && titleNext_) {
                     title(neighbours_[4]);  // (+0x604)
                     titleNext_ = false;
                 }
+
                 break;
             case -1:
                 frame = truncated(101.0f - slide_ * 50.0f);
@@ -345,10 +362,12 @@ void DRCManager::carouselSwitch() {
                     title(neighbours_[3]);
                     titleNext_ = false;
                 }
+
                 break;
             default:
                 break;
         }
+
         if (fire) fire->movieElementGotoFrame(kPlayer, carouselEl_, frame, false);
         return;
     }
@@ -371,6 +390,7 @@ void DRCManager::carouselSwitch() {
         default:
             break;
     }
+
     const i32 asked = asked_;
     switching_ = 0;
     slide_ = 0;
@@ -397,6 +417,7 @@ void DRCManager::carouselUpdate() {
         if (fire) fire->movieElementGotoFrame(kPlayer, carouselEl_, carouselFrame_, false);
         carouselFrame_ = -1;
     }
+
     if (switching_ != 0) {
         carouselSwitch();
         return;
@@ -424,6 +445,7 @@ void DRCManager::carouselUpdate() {
                                  actor ? f64(actor->fallReference()) : 0.0,
                                  actor && actor->object ? f64(actor->object->zd_PosGet().z) : 0.0);
             }
+
             close(entries_[size_t(current_)].type);  // 0x102AA5F0
         }
     }
@@ -442,11 +464,13 @@ void DRCManager::carouselUpdate() {
         fade_ = f;
         if (fire) fire->movieElementGotoFrame(kPlayer, fadeEl_, truncated(f) + 1, false);
     }
+
     if (fire) fire->movieElementSetVisible(kPlayer, fadeEl_, fadeShown);
     if (slideDone_) {
         slide_ = 0;
         if (fire) fire->movieElementGotoFrame(kPlayer, carouselEl_, 0x33, false);
     }
+
     slideDone_ = false;
     if (!currentGroupOne() && !open_ && !close_) return;
     if (sliding_) {
@@ -462,11 +486,13 @@ void DRCManager::carouselUpdate() {
                 slide_ = ai.MTH_FloatBlend(slide_, -1.0f, ai.TIME_GetDT() * 5.0f);
                 left = slide_ + 1.0f;
             }
+
             past = 0.01f < left || left == 0.01f;
         } else {
             slide_ = ai.MTH_FloatBlend(slide_, 1.1f, ai.TIME_GetDT() * 10.0f);
             past = slide_ - 1.0f < -0.01f || slide_ - 1.0f == -0.01f;
         }
+
         if (!past) {
             fadeOn_ = false;
             sliding_ = false;
@@ -479,6 +505,7 @@ void DRCManager::carouselUpdate() {
                 carouselRight(1);
                 swipeRight_ = true;
             }
+
             slideDone_ = true;
         }
     }
@@ -491,6 +518,7 @@ void DRCManager::carouselUpdate() {
     } else {
         shown = groupOnePrevious(asked_);
     }
+
     iconsSend_ = true;
     if (fire) fire->movieElementGotoFrame(kPlayer, carouselEl_, frame, false);
     if (iconsSend_) {

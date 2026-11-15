@@ -22,6 +22,7 @@ bool AppInventory::replaceSpentThrowable(i32 type, bool forced) {
             return true;
         }
     }
+
     selectFallbackWeapon(forced);
     return false;
 }

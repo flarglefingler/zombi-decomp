@@ -112,6 +112,7 @@ bool AI_InteractiveObjectCallback::enterBegin(zd_Player* player) {
         scannerMark(object);
         return false;
     };
+
     if (bunny) {
         if (backpack()) {
             // In water deeper than 0.1 (the body's or the player's): the water's search, 0x1000027,
@@ -125,6 +126,7 @@ bool AI_InteractiveObjectCallback::enterBegin(zd_Player* player) {
                 enter_->reachPositionSet(false);         // +0x148
             }
         }
+
         if (entryCount() != 0 && bunny->fakePlayerZombie()) {
             // John Doe: everything handed over at once (0x10097C80), the prompt off and its user
             // forgotten (0x1015E130). [I] His items are still the record's, not this container's (T88)
@@ -132,16 +134,19 @@ bool AI_InteractiveObjectCallback::enterBegin(zd_Player* player) {
             enter_->promptOff();
             return refuse(false);
         }
+
         if (bunny->jammer() && bunny->jammerNeedBooh() && !bunny->jammerFinished()) {
             bunny->jammerSearchedSet();  // +0xCC2
             loot_trace::line("loot begin REFUSED: a jammer that still needs her booh");
             return false;
         }
     }
+
     if (entryCount() != 0 && backpack()) {
         loot_trace::line("loot begin ACCEPTED");
         return true;
     }
+
     if (Puppet* pp = playerPuppet(player)) pp->playItem(0x37, 0);  // 0x10274F20(0x37, 0)
     if (emptyShown_) return false;
     emptyShown_ = true;
@@ -165,6 +170,7 @@ void AI_InteractiveObjectCallback::enterActivate() {
             Puppet* pp = playerPuppet(user);
             water = pp && pp->waterDepthOver(0.1f);
         }
+
         if (water) {
             sounds_.play(searchSound_, 0x38, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
         } else if (!bunny) {
@@ -172,14 +178,17 @@ void AI_InteractiveObjectCallback::enterActivate() {
         } else if (BunnyPuppet* bp = dynamic_cast<BunnyPuppet*>(bunny->body())) {
             bp->lootSoundStart();  // vt+0xA4, 0x1008D8E0
         }
+
         partsOpen();  // 0x10177E90
         DRCManager* drc = DRCManager::instance();
         if (!drc) {
             loot_trace::line("loot activation: NO DRC manager, no screen");
             return;
         }
+
         drc->lootOpen(this);  // 0x102AC8C0
     }
+
     if (BunnyActor* bunny = instanceOf<BunnyActor>(object)) bunny->zd_PlayerCorpseSearched();  // 0x10177E6D
     if (!noMoreDialog_) {
         dialogPlay();  // 0x10178420
@@ -198,14 +207,17 @@ i32 AI_InteractiveObjectCallback::dialogPick() const {
             pick = i32(i);
             continue;
         }
+
         s_mission* m = missions->mission(d.fromMission);  // 0x102E6B40
         if (!m || !(m->active || m->validated)) continue;  // +0x24, +0x25
         if (d.fromObjective != 0) {
             const s_objective* o = m->objective(d.fromObjective);  // 0x102E6DC0
             if (!o || !(o->active || o->validated)) continue;      // +0x38, +0x39
         }
+
         pick = i32(i);
     }
+
     return pick;
 }
 
@@ -244,6 +256,7 @@ void AI_InteractiveObjectCallback::exitActivate() {
         if (!drc) return;
         drc->lootClose(this, true);  // 0x102ACC70
     }
+
     if (save_) {
         // 0x101BFBD0: the items into the save's lootInventories record (0x10178310)
         if (Universe* u = Universe::instance(); u && object) {
@@ -252,6 +265,7 @@ void AI_InteractiveObjectCallback::exitActivate() {
             u->saves().lootWrite(object->zd_SaveKeyGet(), saved);
         }
     }
+
     if (bunny) bunny->zd_PlayerCorpseSearched();  // 0x101776FD, after the optional loot snapshot
 }
 
@@ -271,6 +285,7 @@ void AI_InteractiveObjectCallback::closeByApp(zd_Player* player) {
         else if (BunnyPuppet* bp = dynamic_cast<BunnyPuppet*>(bunny->body()))
             bp->lootSoundStop();
     }
+
     if (!exit_->inUse() && player) exit_->startUse(player);  // 0x10161CB0, 0x10161CC0 (vt+0xC4)
 }
 

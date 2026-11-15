@@ -65,6 +65,7 @@ void Puppet::waterRay() {
         waterMaterial_ = i32(hit->zd_MaterialGet());           // +0x29C (vt+0xC: 18 water, 20 mud)
         inWater_ = true;
     }
+
     waterUpdate();
     if (result) phys.zd_ResultRelease(result);  // vt+0xB8
     phys.zd_QueryParamsRelease(params);         // vt+0xF8
@@ -97,6 +98,7 @@ void Puppet::waterUpdate() {
         if (ripple_) effectDestroy(ripple_);
         slot = &deadRipple_;
     }
+
     const core::Vec3 pos = object->zd_PosGet();
     if (!*slot) {
         // None yet: made (0x102728D0 at the object's matrix, vt+0x3C, kept, not destroyable by
@@ -133,6 +135,7 @@ void Puppet::waterUpdate() {
                 m.m[14] = waterLevel_;
                 effectSpawn(sfxTemplate(splash), 0, &m, true);
             }
+
             playSound(isPlayer ? 5 : 0xE, stepSounds_, kMaterialSwitch, 0x12, 0);
         }
     }
@@ -142,6 +145,7 @@ void Puppet::waterUpdate() {
         const core::Vec3 p{pos.x, pos.y, waterLevel_};
         r->zd_PosSet(&p);
     }
+
     if (!dead && onGround()) {
         if (!isPlayer) {
             // A zombie on the ground: each hand (SKL_GlobalTranslationGet of the skeleton, +0x1FC)
@@ -171,6 +175,7 @@ void Puppet::waterUpdate() {
                     handInWater_[i] = false;
                 }
             }
+
             return;
         }
     } else if (!isPlayer) {
@@ -186,8 +191,10 @@ void Puppet::waterUpdate() {
             deepEnterPlayed_ = true;
             deepExitPlayed_ = false;
         }
+
         return;
     }
+
     if (1.14f < waterDepth_) return;
     if (deepExitPlayed_) return;
     playSound(8, wetSounds_, -1, -1, 0);

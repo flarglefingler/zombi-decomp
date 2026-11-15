@@ -25,6 +25,7 @@ SynchronizedBlink::SynchronizedBlink(const reflx::View& values) {
         const reflx::View e = values.element("m_Struct_Light", i);
         lights_.push_back({e.keyField("m_Light_Object").value_or(0), e.f32Field("m_Light_InitValue").value_or(0)});
     }
+
     for (size_t i = 0, n = values.arraySize("m_Struct_Matanim"); i < n; i++) {
         const reflx::View e = values.element("m_Struct_Matanim", i);
         Matanim m{e.keyField("m_Matanim_Object").value_or(0), {}};
@@ -32,8 +33,10 @@ SynchronizedBlink::SynchronizedBlink(const reflx::View& values) {
             const reflx::View l = e.element("m_Matanim_Layers", k);
             m.layers.push_back({l.i32Field("m_Layer").value_or(0), l.f32Field("m_InitAlphaValue").value_or(0)});
         }
+
         matanims_.push_back(std::move(m));
     }
+
     for (size_t i = 0, n = values.arraySize("m_Lens_Object"); i < n; i++)
         lenses_.push_back(values.keyElement("m_Lens_Object", i).value_or(0));
 }
@@ -56,6 +59,7 @@ void SynchronizedBlink::zd_Start() {
             if (const i64 inst = ai.MATANIM_CreateInstanceAnim(visual, l.layer))
                 l.initAlpha = ai.MATANIM_GetFloat(inst, 0, 0x10006);
     }
+
     for (u32 key : lenses_)
         if (zd_OBJ* o = referenced(key))
             if (zd_MDF* lens = ai.OBJ_MDFGet(o, 0x53, 0)) ai.MDF_Setf(lens, 1, 0, 0.0f);
@@ -73,6 +77,7 @@ void SynchronizedBlink::update(f32 dt) {
             ai.MDF_ControlApplySet(modifier, 0);
         return;
     }
+
     time_ += dt;
     f32 ratio = time_ / timerBlink_;
     const f32 v = ai.MTH_FloatCurve(curve_, ratio);  // 0x10011490
@@ -85,6 +90,7 @@ void SynchronizedBlink::update(f32 dt) {
             sounds_.play(blink_, 0, object, 0, false, 0xFFFFFFFF, -1, -1, 0);
             played_ = true;
         }
+
         f32 r = ratio;  // (clamped to 0..1; it stays so for the next lights)
         if (ratio < 0.0f) r = 0.0f;
         if (1.0f - ratio < 0.0f) r = 1.0f;
@@ -99,6 +105,7 @@ void SynchronizedBlink::update(f32 dt) {
             sounds_.listParamSet(false, 0x6E, r);                       // 0x10039E60: the tracked list
         }
     }
+
     for (const Matanim& m : matanims_) {
         zd_OBJ* o = referenced(m.object);
         zd_MDF* visual = o ? ai.OBJ_MDFGet(o, 3, 0) : nullptr;
@@ -107,6 +114,7 @@ void SynchronizedBlink::update(f32 dt) {
             if (const i64 inst = ai.MATANIM_CreateInstanceAnim(visual, l.layer))
                 ai.MATANIM_SetFloat(inst, 0, 0x10006, l.initAlpha * v);
     }
+
     for (u32 key : lenses_)
         if (zd_OBJ* o = referenced(key))
             if (zd_MDF* lens = ai.OBJ_MDFGet(o, 0x53, 0)) ai.MDF_Setf(lens, 1, 0, v);

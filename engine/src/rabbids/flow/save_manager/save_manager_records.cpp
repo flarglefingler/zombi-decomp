@@ -30,6 +30,7 @@ void SaveManager::treeUpdate() {
         setI32(n, "countMax", item.countMax);
         items.children.push_back(std::move(n));
     }
+
     setI32(objectField(state, "inventoryState", "rabbids_save::PlayerInventoryState"), "currentItem",
            inventory_.currentItem);
     if (const PlayerManager* pm = PlayerManager::instance()) usedCharacters_ = pm->survivorUsed();
@@ -49,6 +50,7 @@ void SaveManager::treeUpdate() {
             a.children.push_back(std::move(n));
         }
     };
+
     putQuestArray("items", quest_.items);
     putQuestArray("missionItems", quest_.missionItems);
 
@@ -64,11 +66,13 @@ void SaveManager::treeUpdate() {
             setU32(e, "count", u32(item.count));
             items.children.push_back(std::move(e));
         }
+
         setI32(objectField(n, "world", "data::EnumRef"), "m_value", r.world);
         setVec3(n, "position", r.position);
         setU32(n, "id", r.id);
         lost.children.push_back(std::move(n));
     }
+
     Node& backpack = objectField(quest, "backPackItem", "rabbids_save::QuestItem");
     setI32(backpack, "type", quest_.backpack.type);
     setU32(backpack, "count", u32(quest_.backpack.count));
@@ -158,6 +162,7 @@ void SaveManager::treeUpdate() {
         hubs.elements.push_back(i * 4);
         for (u32 b = 0; b < 4; b++) hubs.value.push_back(u8(u32(scannedHubs_[i]) >> (8 * b)));
     }
+
     Node& worlds = array(profile_, "worlds");
     for (const auto& [mapId, record] : worlds_) {
         Node n = worldNodes_.contains(mapId) ? worldNodes_.at(mapId) : makeNode("rabbids_save::World", 0x20, 4);
@@ -194,6 +199,7 @@ void SaveManager::treeUpdate() {
             setI32(r, "ammoRemaining", ammunition);
             mountedWeapons.children.push_back(std::move(r));
         }
+
         Node& hubRecords = array(n, "hub");
         for (const auto& [key, scanned] : record.hubs)
             hubRecords.children.push_back(flagNode("rabbids_save::HUB_CCTV", key, "scanned", scanned));
@@ -204,6 +210,7 @@ void SaveManager::treeUpdate() {
             setU32(r, "state", state);
             scanners.children.push_back(std::move(r));
         }
+
         Node& hordes = array(n, "hordes");
         for (const auto& [key, waves] : record.hordes) {
             Node r = makeNode("rabbids_save::Horde", 0x20, 4);
@@ -211,6 +218,7 @@ void SaveManager::treeUpdate() {
             setU32(r, "state", waves);
             hordes.children.push_back(std::move(r));
         }
+
         Node& loots = array(n, "lootInventories");
         for (const auto& [key, items] : record.loots) {
             Node r = makeNode("rabbids_save::LootInventory", 0x20, 4);
@@ -222,8 +230,10 @@ void SaveManager::treeUpdate() {
                 setU32(e, "count", u32(item.count));
                 list.children.push_back(std::move(e));
             }
+
             loots.children.push_back(std::move(r));
         }
+
         Node& dialogs = array(n, "dialogsByMission");
         for (const auto& [key, index] : record.dialogs) {
             Node r = makeNode("rabbids_save::DialogByMission", 0x20, 4);
@@ -231,8 +241,10 @@ void SaveManager::treeUpdate() {
             setU32(r, "index", index);
             dialogs.children.push_back(std::move(r));
         }
+
         worlds.children.push_back(std::move(n));
     }
+
     Node& missions = array(objectField(profile_, "missionProgression", "rabbids_save::MissionProgression"), "missions");
     for (const auto& m : missions_) {
         Node n = makeNode("rabbids_save::Mission", 0x20, 4);
@@ -247,6 +259,7 @@ void SaveManager::treeUpdate() {
             setBool(child, "validated", o.validated);
             objectives.children.push_back(std::move(child));
         }
+
         missions.children.push_back(std::move(n));
     }
 }
@@ -279,6 +292,7 @@ void SaveManager::treeRead() {
         inventory_.items.push_back(
             {it.i32Field("type").value_or(-1), it.i32Field("count").value_or(0), it.i32Field("countMax").value_or(0)});
     }
+
     inventory_.currentItem = state.structField("inventoryState").i32Field("currentItem").value_or(-1);
     usedCharacters_.clear();
     const reflx::View savedCharacters = p.structField("playerManager");
@@ -298,6 +312,7 @@ void SaveManager::treeRead() {
         const reflx::View item = zombieItems.element("items", i);
         lastZombie_.inventory.push_back({item.i32Field("type").value_or(-1), item.i32Field("count").value_or(0)});
     }
+
     drcLevel_ = p.structField("player").i32Field("DRC_Level").value_or(0);
     static constexpr const char* kGameManualLists[5] = {"m_controlList", "m_survivalRulesList", "m_prepperPadList",
                                                         "m_backpackList", "m_safehouseList"};
@@ -310,6 +325,7 @@ void SaveManager::treeRead() {
             gameManual_[l].push_back({id.i32Field("m_value").value_or(0), id.u32Field("m_enumKey").value_or(0)});
         }
     }
+
     static constexpr const char* kNotebookLists[6] = {"m_letterDeeList",     "m_newspapersList",
                                                       "m_queenLettersList",  "m_prophecyNotesList",
                                                       "m_survivorNotesList", "m_variousItemsList"};
@@ -322,12 +338,14 @@ void SaveManager::treeRead() {
             notebook_[l].push_back({id.i32Field("m_value").value_or(0), id.u32Field("m_enumKey").value_or(0)});
         }
     }
+
     const reflx::View macromap = p.structField("player").structField("macromapState");
     auto readU32s = [&macromap](const char* name, std::vector<u32>& out) {
         out.clear();
         for (size_t i = 0, n = macromap.arraySize(name); i < n; i++)
             out.push_back(macromap.keyElement(name, i).value_or(0));
     };
+
     readU32s("visibleLevelParts", macromap_.visibleLevelParts);
     readU32s("visibleShelter", macromap_.visibleShelter);
     readU32s("visibleSewer", macromap_.visibleSewer);
@@ -351,6 +369,7 @@ void SaveManager::treeRead() {
         ressources_.push_back({i32(r.u32Field("qty").value_or(0)), i32(r.u32Field("ressourceType").value_or(0)),
                                i32(r.u32Field("mapId").value_or(0)), i32(r.u32Field("areaId").value_or(0))});
     }
+
     scannedHubs_.clear();
     const reflx::View hubStatus = p.structField("HUBStatus");
     for (size_t i = 0, n = hubStatus.arraySize("scannedHub"); i < n; i++)
@@ -363,6 +382,7 @@ void SaveManager::treeRead() {
             out.push_back({q.i32Field("type").value_or(-1), q.i32Field("count").value_or(0)});
         }
     };
+
     readQuestArray("items", quest_.items);
     readQuestArray("missionItems", quest_.missionItems);
     quest_.lostItems.clear();
@@ -373,11 +393,13 @@ void SaveManager::treeRead() {
             const reflx::View q = l.element("items", k);
             r.items.push_back({q.i32Field("type").value_or(-1), q.i32Field("count").value_or(0)});
         }
+
         r.world = l.structField("world").i32Field("m_value").value_or(0);
         r.position = l.vec3Field("position").value_or(core::Vec3{});
         r.id = l.u32Field("id").value_or(0);
         quest_.lostItems.push_back(std::move(r));
     }
+
     const reflx::View backpack = quest.structField("backPackItem");
     quest_.backpack = {backpack.i32Field("type").value_or(-1), backpack.i32Field("count").value_or(0)};
     worlds_.clear();
@@ -398,6 +420,7 @@ void SaveManager::treeRead() {
                 r.details.push_back(v.byteElement("details", d).value_or(0));
             recordForWrite(w.sequencers, key) = std::move(r);
         }
+
         for (size_t k = 0, n = world.arraySize("doors"); k < n; k++) {
             const reflx::View v = world.element("doors", k);
             const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0);
@@ -406,51 +429,61 @@ void SaveManager::treeRead() {
                                                 v.u32Field("unlockedBlockers").value_or(0),
                                                 v.i32Field("code").value_or(-1)};
         }
+
         for (size_t k = 0, n = world.arraySize("spawnerTemplates"); k < n; k++) {
             const reflx::View v = world.element("spawnerTemplates", k);
             if (const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0))
                 recordForWrite(w.spawners, key) = v.boolField("dontRespawn").value_or(false);
         }
+
         for (size_t k = 0, n = world.arraySize("activatorEvents"); k < n; k++) {
             const reflx::View v = world.element("activatorEvents", k);
             if (const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0))
                 recordForWrite(w.activators, key) = v.boolField("done").value_or(false);
         }
+
         for (size_t k = 0, n = world.arraySize("ladders"); k < n; k++) {
             const reflx::View v = world.element("ladders", k);
             if (const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0))
                 recordForWrite(w.ladders, key) = v.boolField("unfold").value_or(false);
         }
+
         for (size_t k = 0, n = world.arraySize("pickableObjects"); k < n; k++) {
             const reflx::View v = world.element("pickableObjects", k);
             if (const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0))
                 recordForWrite(w.pickups, key) = v.boolField("taken").value_or(false);
         }
+
         for (size_t k = 0, n = world.arraySize("C4Walls"); k < n; k++) {
             const reflx::View v = world.element("C4Walls", k);
             if (const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0))
                 recordForWrite(w.c4Walls, key) = v.boolField("explosed").value_or(false);
         }
+
         for (size_t k = 0, n = world.arraySize("mountedWeapons"); k < n; k++) {
             const reflx::View v = world.element("mountedWeapons", k);
             if (const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0))
                 recordForWrite(w.mountedWeapons, key) = v.i32Field("ammoRemaining").value_or(0);
         }
+
         for (size_t k = 0, n = world.arraySize("hub"); k < n; k++) {
             const reflx::View v = world.element("hub", k);
             if (const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0))
                 recordForWrite(w.hubs, key) = v.boolField("scanned").value_or(false);
         }
+
         for (size_t k = 0, n = world.arraySize("scannerPickables"); k < n; k++) {
             const reflx::View v = world.element("scannerPickables", k);
             if (const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0))
                 recordForWrite(w.scanners, key) = v.u32Field("state").value_or(0);
         }
+
         for (size_t k = 0, n = world.arraySize("hordes"); k < n; k++) {
             const reflx::View v = world.element("hordes", k);
             if (const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0))
                 recordForWrite(w.hordes, key) = v.u32Field("state").value_or(0);
         }
+
         for (size_t k = 0, n = world.arraySize("lootInventories"); k < n; k++) {
             const reflx::View v = world.element("lootInventories", k);
             const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0);
@@ -462,12 +495,14 @@ void SaveManager::treeRead() {
                 items.push_back({item.i32Field("type").value_or(-1), item.i32Field("count").value_or(0)});
             }
         }
+
         for (size_t k = 0, n = world.arraySize("dialogsByMission"); k < n; k++) {
             const reflx::View v = world.element("dialogsByMission", k);
             if (const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0))
                 recordForWrite(w.dialogs, key) = v.u32Field("index").value_or(0);
         }
     }
+
     missions_.clear();
     const reflx::View savedMissions = p.structField("missionProgression");
     for (size_t i = 0, n = savedMissions.arraySize("missions"); i < n; i++) {
@@ -481,6 +516,7 @@ void SaveManager::treeRead() {
             m.objectives.push_back({o.structField("objectiveId").i32Field("m_value").value_or(0),
                                     o.boolField("active").value_or(false), o.boolField("validated").value_or(false)});
         }
+
         if (m.id) missions_.push_back(std::move(m));
     }
 }

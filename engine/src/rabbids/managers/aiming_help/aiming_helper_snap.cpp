@@ -130,6 +130,7 @@ void AimingHelper::snapVectorOf(core::Vec2* out, core::Vec2 point, i32 viewIndex
         target.y = low2D.y;
         pitchClamped = true;
     }
+
     if (high2D.y > target.y) {
         target.y = high2D.y;
         pitchClamped = true;
@@ -188,6 +189,7 @@ void AimingHelper::snapVectorOf(core::Vec2* out, core::Vec2 point, i32 viewIndex
         out->y = 0.0f;
         return;
     }
+
     const core::Vec3 crosshairSide = projectOnPlane(toCrosshair, horizon);
     const core::Vec3 targetSide = projectOnPlane(toTarget, horizon);
     out->y = vecAngle(crosshairSide, targetSide, horizon);

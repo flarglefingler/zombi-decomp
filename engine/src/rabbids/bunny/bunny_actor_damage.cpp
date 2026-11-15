@@ -63,6 +63,7 @@ void BunnyActor::pafReceive(const zd_Paf& paf) {
         Entity* s = paf.sender.get();  // 0x1025C1C0
         if (s && s->type() == 0x15) attacker_ = g_AIFunctionTable->OBJ_ObjRefGet(s->object);
     }
+
     const auto* bp = dynamic_cast<const BunnyPuppet*>(enemyPuppet());  // vt+0xA4
     const bool dispatch =
         !(jammer_ && isRunning(0x50)) &&
@@ -98,11 +99,13 @@ void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
                 ai.OBJ_ControlRenderSet(ropeObject_, 0);
                 if (auto* puppet = dynamic_cast<BunnyPuppet*>(enemyPuppet())) puppet->ropeSet(nullptr);
             }
+
             ropeObject_ = nullptr;
             if (puppet_) puppet_->stopGenericAction(puppet_->actions().generic());
             deathCallbacksRun();  // vt+0x1B0 -> 0x10254210
         }
     }
+
     auto* body = dynamic_cast<BaseEnemy_Puppet*>(enemyPuppet());  // vt+0xA4
     const bool back = !r.front;
     const i32 wt = paf.weaponType;
@@ -155,20 +158,24 @@ void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
         r.sound = (!r.dead && melee(wt)) ? 0x53 : 0x50;
         r.switchVariable = 0;
     }
+
     if (r.armour && !burn) {
         r.switchValue = weaponSwitch(wt);
         r.switchVariable = 0;
         r.sound = i32(r.headshot) + 0x19;
         return;
     }
+
     if (decap) {
         r.sound = 0x51;
         return;
     }
+
     if (r.dead && !r.headshot) {
         r.sound = i32(burn) * 4 + 0x28;
         return;
     }
+
     if (wt == 9) {
         if (paf.type != 0x8004 && paf.type != 0x8002 && paf.type != 0x8008 && paf.type != 0x8010) {
             r.sound = 0x33;

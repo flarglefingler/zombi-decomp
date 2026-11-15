@@ -42,6 +42,7 @@ void GPE_Raven::zd_Init() {
         zd_OBJ* kitOwner = g_ai_EngineInterface->zd_ObjectGet(0x5AD05AD0);
         ai.ACT_KitMerge(action_, ai.OBJ_MDFGet(kitOwner, 0xF, 0), 1, 0x32, 0x37);
     }
+
     if (ai.ACT_CurGet(action_) < 0) ai.ACT_CurSet(action_, 0x32, 0);
     if (pafTarget_) zd_PafListenerRemove(pafTarget_, this, &paf);
     pafTarget_ = ai.OBJ_MdfByRankGet(object, 0);
@@ -136,9 +137,11 @@ void GPE_Raven::deathUpdate(f32 dt) {
                 if (dead_) pickup_.update(dt);
                 return;
             }
+
             deathAction_ = 0x35;
             ai.ACT_CurSet(action_, 0x35, 0);
         }
+
         dead_ = true;
     } else if (deathAction_ == 0x33 && finished) {
         deathAction_ = 0x34;
@@ -147,6 +150,7 @@ void GPE_Raven::deathUpdate(f32 dt) {
                (deathAction_ == 0x34 || ((deathAction_ == 0x33 || deathAction_ == 0x32) && !finished))) {
         fallUpdate(dt);
     }
+
     if (dead_) pickup_.update(dt);
 }
 

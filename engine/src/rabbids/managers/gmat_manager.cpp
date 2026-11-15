@@ -85,6 +85,7 @@ u32 GMatManager::groundRay(const core::Vec3& start, const core::Vec3& dir, zd_OB
             if (hitPosition) *hitPosition = hit->position;  // +0x1C
         }
     }
+
     if (result) physics.zd_ResultRelease(result);   // vt+0xB8
     physics.zd_QueryParamsRelease(params);          // vt+0xF8
     physics.zd_RayRelease(ray);                     // vt+0xC0
@@ -116,6 +117,7 @@ i32 GMatManager::materialRay(const core::Vec3& start, const core::Vec3& dir, zd_
             material = i32(hit->zd_GameMaterialGet());    // hit vt+0x10
         }
     }
+
     if (result) physics.zd_ResultRelease(result);   // vt+0xB8
     physics.zd_QueryParamsRelease(params);          // vt+0xF8
     physics.zd_RayRelease(ray);                     // vt+0xC0
@@ -152,6 +154,7 @@ f32 GMatManager::audioStimulus(i32 gameMaterial, f32 speed, f32 maxSpeed) const 
         if (1.0f - t < 0.0f) t = 1.0f;
         return g_AIFunctionTable->MTH_FloatCurve(a.distanceBySpeed, t);
     }
+
     return 0.0f;
 }
 

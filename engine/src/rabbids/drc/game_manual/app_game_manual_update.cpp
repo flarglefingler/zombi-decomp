@@ -37,6 +37,7 @@ void APPGameManual::zd_Update(f32 dt) {
         ready_ = ready();  // vt+0x80
         if (!ready_) return;
     }
+
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     PlayerManager* c = controller_;
     if (on_ || (manager_ && manager_->askedIs(type_))) {  // 0x102ABF60
@@ -51,6 +52,7 @@ void APPGameManual::zd_Update(f32 dt) {
                     e.element->visibleSet(false);
                     continue;
                 }
+
                 e.element->visibleSet(true);
                 if (e.zone != 0x80 || !c) continue;
                 e.element->placeRead();  // 0x101258C0
@@ -62,6 +64,7 @@ void APPGameManual::zd_Update(f32 dt) {
 
                 e.zone = c->zoneAdd(x0, y0, x1, y1);  // 0x10196AF0
             }
+
             summarySend();  // 0x10234D90
         } else {
             summary_->visibleSet(false);
@@ -73,8 +76,10 @@ void APPGameManual::zd_Update(f32 dt) {
                 }
             }
         }
+
         input();  // 0x10235940
     }
+
     if (command("NotebookPage") == 0)
         for (Entry& e : entries_) e.element->update(dt);  // vt+0x10
     const i32 page = command("NotebookPage");
@@ -83,6 +88,7 @@ void APPGameManual::zd_Update(f32 dt) {
         if (page == gotoPage_) gotoPage_ = -1;
         if (manager_) manager_->soundPlay(0x1E);  // 0x102ABF90
     }
+
     summary_->update(dt);
 }
 
@@ -115,6 +121,7 @@ void APPGameManual::input() {
                                    entries_[size_t(before) + 1].firstPage != -1) {
                             summarySelection_ = before + 1;
                         }
+
                         if (before != summarySelection_) {
                             entries_[size_t(before)].element->framePlaySet(1, false);             // 0x10096440
                             entries_[size_t(summarySelection_)].element->framePlaySet(2, false);
@@ -144,8 +151,10 @@ void APPGameManual::input() {
                 // To the left, begun on the right page: the next spread
                 target += 2;
             }
+
             flipLeft_ = flipRight_ = false;
         }
+
         if (target != page_) {
             if (target < 0)
                 target = 0;
@@ -154,6 +163,7 @@ void APPGameManual::input() {
             if (target != page_) gotoPage(target, speed);  // 0x10235570
         }
     }
+
     lastStick_ = stick;
     pointerSend();  // 0x10234F10
     if (gotoPage_ != -1 || !c) return;
@@ -167,13 +177,16 @@ void APPGameManual::input() {
             flipLeft_ = true;
             flipRight_ = false;
         }
+
         if (rightZone_ < 0x80 && c->zonePressed(rightZone_)) {
             flipLeft_ = false;
             flipRight_ = true;
         }
+
         if (0x7F < summaryZone_) return;
         back = c->zonePressed(summaryZone_);
     }
+
     if (back && page_ != 0 && page_ != 1) gotoPage(0, gotoPageSpeed_);
 }
 

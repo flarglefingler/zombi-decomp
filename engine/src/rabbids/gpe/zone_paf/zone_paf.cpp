@@ -73,6 +73,7 @@ void GPE_ZonePaf::zd_Update(f32 dt) {
         if (lifetime_ >= 0 && elapsed_ >= lifetime_) active_ = false;
         elapsed_ += dt;
     }
+
     for (size_t i = 0; i < cooling_.size();) {
         cooling_[i].elapsed += dt;
         if (cooling_[i].elapsed < period_)
@@ -110,6 +111,7 @@ void GPE_ZonePaf::pafPass() {
                 if (distance > ai.MTH_FloatCurveMaxXGet(curve)) continue;
                 damage = ai.MTH_FloatCurve(curve, distance);
             }
+
             if (!(damage > 0)) continue;
 
             // The zone's banking is the PAF direction; no weapon, sender, impulse or hit part.

@@ -61,6 +61,7 @@ const std::array<i32, 3>& language(i32 step, bool text) {
         n = (n + 9 + u32(d)) % 9;
         if (text || kLanguages[n][2]) step -= d;
     }
+
     return kLanguages[n];
 }
 
@@ -145,6 +146,7 @@ void MainMenu::optionsUpdate() {
                 resume();
                 return;
             }
+
             [[fallthrough]];
         case kMenuConfirm: {
             zd_MenuSound(2);
@@ -245,6 +247,7 @@ void MainMenu::optionsReset(i32 category) {
                     s->optionIntSet("resolutionH", i32(modes.front().second));
                 }
             }
+
             break;
         case 3:  // the output (+0x40) 0 (slib::ai vt+0x28(0)), the volume (+0x2C) 100 (vt+0x2C(0)), +7 1; (the
              // output test's restart, +0x44 / +0x48: not mirrored)
@@ -255,6 +258,7 @@ void MainMenu::optionsReset(i32 category) {
         default:
             return;
     }
+
     s->optionsApply();
 }
 
@@ -318,22 +322,26 @@ void MainMenu::controllerUpdate() {
         if (inSession()) pageResume();
         return;
     }
+
     if (code == kMenuBack) {
         pageBack();
         return;
     }
+
     if (moving(code)) {
         zd_MenuSound(0);
         controllerValueShow();
         controllerShow();
         return;
     }
+
     if (code == kMenuDelete) {
         zd_MenuSound(3);
         optionsReset(0);
         controllerValueShow();
         return;
     }
+
     if (!adjusting(code) || !s) return;
     zd_MenuSound(4);
     switch (zd_MenuListAction(selection_)) {
@@ -359,6 +367,7 @@ void MainMenu::controllerUpdate() {
         default:
             break;
     }
+
     s->optionsApply();
     controllerValueShow();
 }
@@ -459,6 +468,7 @@ void MainMenu::keyboardMouseShow() {
         list.button(1, 2, 0x9E);
         list.button(2, 0, 0);
     }
+
     list.show(selection_, 0, false, true);
 }
 
@@ -494,12 +504,14 @@ void MainMenu::keyboardMouseUpdate() {
                 pageResume();
                 return;
             }
+
             [[fallthrough]];
         case kMenuConfirm:
             if (action == 2) {  // REMAP CONTROLS: event 0x12
                 zd_MenuSound(2);
                 transitionQueue(0x12, kTransition, selection_);
             }
+
             return;
         case kMenuBack:
             pageBack();
@@ -512,12 +524,14 @@ void MainMenu::keyboardMouseUpdate() {
         default:
             break;
     }
+
     if (moving(code)) {
         zd_MenuSound(0);
         keyboardMouseValueShow();
         keyboardMouseShow();
         return;
     }
+
     if (!adjusting(code) || !s) return;
     zd_MenuSound(4);
     if (action == 0) {
@@ -529,6 +543,7 @@ void MainMenu::keyboardMouseUpdate() {
         zd_MenuSound(2);
         transitionQueue(0x12, kTransition, selection_);
     }
+
     s->optionsApply();
     keyboardMouseValueShow();
 }
@@ -568,6 +583,7 @@ void MainMenu::remapShow() {
             key = pm->keySlotName(slot);
         list.addKey(zd_MenuText(kRemapRows[i].rank), action, key);
     }
+
     if (remapAwait_ == -1) {
         const i32 action = zd_MenuListAction(selection_);
         if (pm && pm->keySlot(action) != pm->keyDefaultSlot(action))
@@ -579,6 +595,7 @@ void MainMenu::remapShow() {
         list.button(1, 0, 0);
         list.button(2, 0, 0);
     }
+
     list.show(selection_, scroll_, true, true);
 }
 
@@ -614,6 +631,7 @@ void MainMenu::remapUpdate() {
                     if (selection_ - scroll_ > 7) scrollBy(1);
                     remapShow();
                 }
+
                 return;
             case kMenuUp:
             case kMenuStickUp:
@@ -622,6 +640,7 @@ void MainMenu::remapUpdate() {
                     if (selection_ - scroll_ < 0) scrollBy(-1);
                     remapShow();
                 }
+
                 return;
             case kMenuScrollUp:
                 if (scrollBy(-1)) {
@@ -629,6 +648,7 @@ void MainMenu::remapUpdate() {
                     remapShow();
                     zd_MenuSound(4);
                 }
+
                 return;
             case kMenuScrollDown:
                 if (scrollBy(1)) {
@@ -636,6 +656,7 @@ void MainMenu::remapUpdate() {
                     remapShow();
                     zd_MenuSound(4);
                 }
+
                 return;
             case kMenuDelete: {
                 // The row's default key (0x100014C0)
@@ -647,6 +668,7 @@ void MainMenu::remapUpdate() {
                 } else {
                     zd_MenuSound(3);
                 }
+
                 return;
             }
             default:
@@ -661,6 +683,7 @@ void MainMenu::remapUpdate() {
         remapShow();
         return;
     }
+
     const PlayerManager* pm = PlayerManager::instance();
     const i32 slot = pm ? pm->keySlotJustPressed() : -1;
     if (slot == -1 || slot == 0) return;
@@ -765,12 +788,14 @@ void MainMenu::displayUpdate() {
                 s->optionBool("fullscreen", true), s->optionBool("VSync", false));
         return;
     }
+
     switch (code) {
         case kMenuStart:
             if (inSession()) {
                 zd_MenuGammaShow(false);
                 pageResume();
             }
+
             return;
         case kMenuBack: {
             zd_MenuSound(3);
@@ -811,6 +836,7 @@ void MainMenu::displayUpdate() {
                 displayShow();
                 zd_MenuSound(4);
             }
+
             return;
         case kMenuScrollDown:
             if (scrollBy(1)) {
@@ -818,6 +844,7 @@ void MainMenu::displayUpdate() {
                 displayShow();
                 zd_MenuSound(4);
             }
+
             return;
         case kMenuDelete:
             zd_MenuSound(3);
@@ -827,6 +854,7 @@ void MainMenu::displayUpdate() {
         default:
             break;
     }
+
     if (!adjusting(code) || !s) return;
     const bool up = increase(code);
     zd_MenuSound(4);
@@ -859,6 +887,7 @@ void MainMenu::displayUpdate() {
                     s->optionIntSet("resolutionH", i32(modes[n].second));
                 }
             }
+
             break;
         case 4:
             s->optionBoolSet("fullscreen", !s->optionBool("fullscreen", true));
@@ -875,6 +904,7 @@ void MainMenu::displayUpdate() {
         default:
             break;
     }
+
     s->optionsApply();
     displayValueShow();
 }
@@ -933,6 +963,7 @@ void MainMenu::soundUpdate() {
                 zd_MenuGammaShow(false);
                 pageResume();
             }
+
             return;
         case kMenuBack:
             zd_MenuSound(3);
@@ -947,6 +978,7 @@ void MainMenu::soundUpdate() {
                 soundShow();
                 zd_MenuSound(4);
             }
+
             return;
         case kMenuScrollDown:
             if (scrollBy(1)) {
@@ -954,6 +986,7 @@ void MainMenu::soundUpdate() {
                 soundShow();
                 zd_MenuSound(4);
             }
+
             return;
         case kMenuDelete:
             zd_MenuSound(3);
@@ -963,12 +996,14 @@ void MainMenu::soundUpdate() {
         default:
             break;
     }
+
     if (moving(code)) {
         zd_MenuSound(0);
         soundValueShow();
         soundShow();
         return;
     }
+
     if (!adjusting(code) || !s) return;
     zd_MenuSound(4);
     if (action == 0)
@@ -1020,6 +1055,7 @@ void MainMenu::languageUpdate() {
         popup_ = false;
         return;
     }
+
     if (code == kMenuBack) {
         // The languages against those the game runs with (+0x1130 / +0x1134): changed, the notice
         zd_MenuSound(3);
@@ -1033,11 +1069,13 @@ void MainMenu::languageUpdate() {
             transitionQueue(7, kTransition, -1);
             return;
         }
+
         zd_MenuPopupShow(zd_MenuText(0xFB), zd_MenuText(99), "", 0, false);
         popupShown_ = true;
         popup_ = true;
         return;
     }
+
     if (moving(code)) {
         zd_MenuSound(0);
     } else if (adjusting(code)) {
@@ -1052,6 +1090,7 @@ void MainMenu::languageUpdate() {
     } else {
         return;
     }
+
     languageValueShow();
     languageShow();
 }
@@ -1098,6 +1137,7 @@ void MainMenu::creditsMusicSet(bool on) {
         musicInstance_ = g_AIFunctionTable->SND_Play(kit, 2, source, 0);
         return;
     }
+
     g_AIFunctionTable->SND_Stop(kit, 2, source, 0);
     musicSet(true);
 }
@@ -1110,6 +1150,7 @@ void MainMenu::creditsUpdate() {
         zd_MenuSound(3);
         machine_.post(7);
     }
+
     if (FireManager* fire = FireManager::instance())
         if (fire->commandGet("CreditsFinished") != 0) ++creditsFinished_;
     if (creditsFinished_ == 1) {
@@ -1118,6 +1159,7 @@ void MainMenu::creditsUpdate() {
         timer_ = 0;
         creditsTime_ = 500.0f;
     }
+
     if (!creditsEnding_) return;
     if (creditsTime_ > 0.0f)
         creditsTime_ -= timer_;
@@ -1144,6 +1186,7 @@ void MainMenu::rewardsShow() {
                        [](unsigned char c) { return char(std::toupper(c)); });
         list.addText(label, action, zd_MenuText(0x121));  // 0x10006380
     };
+
     row(0, 100);   // ZOMBI Logo
     row(1, 0x68);  // Cricket bat sticker
     list.button(1, 0, 0);
@@ -1158,6 +1201,7 @@ void MainMenu::rewardsUpdate() {
         if (inSession()) pageResume();
         return;
     }
+
     if (code == kMenuBack) {
         zd_MenuSound(3);
         optionsSave();
@@ -1165,6 +1209,7 @@ void MainMenu::rewardsUpdate() {
         transitionQueue(7, kTransition, -1);
         return;
     }
+
     if (moving(code)) {
         zd_MenuSound(0);
         rewardsShow();

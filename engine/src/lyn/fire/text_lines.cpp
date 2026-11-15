@@ -64,11 +64,13 @@ i32 measure(const std::vector<TextLine>& lines, size_t index, const TextBox& box
             i++;
             continue;
         }
+
         size_t j = i;
         while (j < n && j < to && !isTab(line.chars[j], box) && sameFormat(line.chars[j], c)) j++;
         pen += runWidth(&line.chars[i], j - i);
         i = j;
     }
+
     return i32(relative ? pen - start : pen);
 }
 
@@ -149,6 +151,7 @@ bool wrapLine(std::vector<TextLine>& lines, size_t index, const TextBox& box, i3
             width -= relative(j, std::min(j + 1, n));
             j--;
         }
+
         lineEnd = j;
     } else {
         // forward through the breaks while the text up to one still fits
@@ -159,10 +162,12 @@ bool wrapLine(std::vector<TextLine>& lines, size_t index, const TextBox& box, i3
             auto remainderFits = [&]() {
                 return j < newline && relative(j + 1, std::min(newline + 1, n)) + width < limit;
             };
+
             if (limit <= width) {
                 lineEnd = (!forward && remainderFits()) ? newline : j;
                 break;
             }
+
             i32 k = j + 1;
             bool none = newline < k;
             if (!none)
@@ -178,6 +183,7 @@ bool wrapLine(std::vector<TextLine>& lines, size_t index, const TextBox& box, i3
                 lineEnd = remainderFits() ? newline : j;
                 break;
             }
+
             forward = true;
             width += relative(j + 1, std::min(k + 1, n));
             current = k;
@@ -196,9 +202,11 @@ bool wrapLine(std::vector<TextLine>& lines, size_t index, const TextBox& box, i3
             keep++;
             break;
         }
+
         if (!isBlank(c)) break;
         keep++;
     }
+
     keep++;
     if (keep < 0 || n <= keep) return false;
     TextLine rest;
@@ -239,6 +247,7 @@ i32 runWidth(const TextChar* chars, size_t count) {
         if (i != count - 1) advance += c.spacingTw;
         total += advance & 0xffff;
     }
+
     return total;
 }
 
@@ -253,6 +262,7 @@ void breakLines(std::vector<TextLine>& lines, const TextBox& box) {
         totalWidth += measure(lines, i, box, 0, lines[i].chars.size(), true);
         totalChars += i64(lines[i].chars.size());
     }
+
     const i32 average = totalChars > 0 ? i32(totalWidth / totalChars) : 0;
     for (size_t i = 0; i < lines.size(); i++) wrapLine(lines, i, box, average);
 }
@@ -270,10 +280,13 @@ LineMetrics lineMetrics(const TextLine& line, const LineMetrics& empty) {
                 m.descent = std::max(m.descent, formatDescent(c.font, c.sizeTw));
                 leading = twips(c.format->leading);
             }
+
             previous = &c;
         }
+
         m.leading = leading;
     }
+
     if (m.leading == 0) m.leading = twips(line.paragraph->leading);
     return m;
 }
@@ -313,6 +326,7 @@ PlacedLine placeLine(const TextLine& line, const TextLine* previous, const TextB
             pen += run.width;
             i = j;
         }
+
         total += run.width;
         out.runs.push_back(run);
     }
@@ -337,6 +351,7 @@ PlacedLine placeLine(const TextLine& line, const TextLine* previous, const TextB
         run.x = x;
         x += run.width;
     }
+
     out.end = x;
     return out;
 }

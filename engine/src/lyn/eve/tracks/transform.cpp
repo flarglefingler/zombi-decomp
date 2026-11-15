@@ -40,6 +40,7 @@ std::optional<PositionKey> positionKey(std::span<const u8> data, const EventCueR
     } else if (cue.payloadSize != 12) {
         return std::nullopt;
     }
+
     key.value = {core::readF32(p + at), core::readF32(p + at + 4), core::readF32(p + at + 8)};
     return key;
 }
@@ -52,6 +53,7 @@ core::Vec3 positionSpline(const PositionKey& from, core::Vec3 to, f32 t) {
     auto add = [](core::Vec3 out, core::Vec3 v, f32 s) {
         return core::Vec3{out.x + v.x * s, out.y + v.y * s, out.z + v.z * s};
     };
+
     if (from.spline == 2 && from.controls.size() >= 2) {
         const f32 w = one * one * one;
         core::Vec3 out{from.value.x * w, from.value.y * w, from.value.z * w};
@@ -59,12 +61,14 @@ core::Vec3 positionSpline(const PositionKey& from, core::Vec3 to, f32 t) {
         out = add(out, from.controls[1], t * 3.0f * t * one);
         return add(out, to, t * t * t);
     }
+
     if (from.spline == 1 && !from.controls.empty()) {
         const f32 w = one * one;
         core::Vec3 out{from.value.x * w, from.value.y * w, from.value.z * w};
         out = add(out, from.controls[0], t * 2.0f * one);
         return add(out, to, t * t);
     }
+
     return from.value;
 }
 
@@ -110,6 +114,7 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     } else if (key.payloadSize != (ref.type == 3 ? 16u : 48u)) {
         return;
     }
+
     const u8* a = bytes.data() + key.payload;
     const u8* b = a;
 
@@ -123,6 +128,7 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     } else {
         next = eventNextKey(ref, cue);
     }
+
     if (next) b = bytes.data() + ref.cues[*next].payload;
     const f32 t = std::clamp(fraction, 0.0f, 1.0f);
 
@@ -152,6 +158,7 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
             p = {from.value.x * w + to->value.x * t, from.value.y * w + to->value.y * t,
                  from.value.z * w + to->value.z * t};
         }
+
         if (base) p = mth::mulPoint(mth::TrMatrix::fromMat4(*base), p);  // 0x479230, 0x498AD0
         m.at(0, 3) = p.x;
         m.at(1, 3) = p.y;
@@ -193,15 +200,18 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                 angle[axis] = 0;
             }
         }
+
         const core::Mat4 rotation =
             baseRotation(mth::quatMatrix(mth::eulerQuaternion({angle[0], angle[1], angle[2]})), base);
         for (int col = 0; col < 3; ++col)
             for (int row = 0; row < 3; ++row) m.at(row, col) = rotation.at(row, col);
     }
+
     if (target->father) {
         target->hierarchyLocal = m;
         m = mth::mul(m, target->father->matrix);
     }
+
     target->zd_MatrixSetM44(&m);
 }
 

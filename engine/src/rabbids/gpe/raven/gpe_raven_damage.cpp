@@ -30,6 +30,7 @@ void GPE_Raven::die(core::Vec3 direction) {
         grounded_ = false;
         if (ai.ACT_CurGet(action_) != 0) deathAction_ = 0x33;
     }
+
     const core::Vec3 position{bone.at(0, 3), bone.at(1, 3), bone.at(2, 3)};
     ai.OBJ_ControlRenderSet(object, 0);
     ai.OBJ_ControlApplySet(object, 0);
@@ -50,6 +51,7 @@ void GPE_Raven::die(core::Vec3 direction) {
         corpse->zd_PosSet(&position);
         copy->sonar_.unregister();
     }
+
     if (GameManager* game = GameManager::instance()) game->markerRemove(object, nullptr);
     const ScannerPickable* source = instanceOf<ScannerPickable>(object);
     const bool known = source && source->scanKnown();

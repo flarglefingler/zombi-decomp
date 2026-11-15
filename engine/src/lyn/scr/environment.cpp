@@ -95,6 +95,7 @@ std::optional<u32> Environment::modifierRef(u32 reference, u32 selectedObject) {
         obj::GameObject* target = object(selectedObject);
         selected = target ? obj::Modifier::from(obj::OBJ_MDFGet(target, type, ordinal)) : nullptr;
     }
+
     return handle(selected);  // PC 0x6339A0 returns null for an absent component.
 }
 
@@ -104,6 +105,7 @@ u32 Environment::animHandle(k3d::MatAnimInstance* instance) {
         const auto live = animHandles_.at(old->second).lock();
         if (live && live.get() == instance) return old->second;
     }
+
     const u32 id = nextToken();
     animHandles_[id] = instance->shared_from_this();
     reverseAnimHandles_[instance] = id;

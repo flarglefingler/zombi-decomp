@@ -55,6 +55,7 @@ TextFile parseTextFile(const res::Resource& resource) {
         r.skip(size & 0x7FFFFFFFu);
         f.entries.push_back(e);
     }
+
     f.trailingBytes = r.remaining();
     return f;
 }
@@ -72,6 +73,7 @@ std::string utf8(const u8* p, size_t bytes) {
             c = 0x10000 + ((c - 0xD800) << 10) + (lo - 0xDC00);
             i += 2;
         }
+
         if (c < 0x80) {
             out += char(c);
         } else if (c < 0x800) {
@@ -88,6 +90,7 @@ std::string utf8(const u8* p, size_t bytes) {
             out += char(0x80 | (c & 0x3F));
         }
     }
+
     return out;
 }
 
@@ -108,6 +111,7 @@ Line parseLine(const res::Resource& resource) {
         p += 4 + n;
         return true;
     };
+
     std::string label;
     if (!string(label) || p + 2 > data.size()) throw core::LoadError(".oli: too short");
     const u32 attributes = d[p + 1];
@@ -126,6 +130,7 @@ Line parseLine(const res::Resource& resource) {
         out.languages.push_back(std::move(l));
         p += 4 + n + 12;
     }
+
     if (out.languages.empty()) throw core::LoadError(".oli: no string");
     return out;
 }

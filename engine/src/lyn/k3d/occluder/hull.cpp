@@ -98,6 +98,7 @@ std::vector<Vec3> convexHull(const std::vector<Vec3>& input, f32 weld) {
             }
         }
     }
+
     if (given < 3) return {};
     p.resize(c);
 
@@ -116,6 +117,7 @@ std::vector<Vec3> convexHull(const std::vector<Vec3>& input, f32 weld) {
         else
             n = {n.x + e.n[0], n.y + e.n[1], n.z + e.n[2]};
     }
+
     normalize3(n);
     const Plane4 plane = planeAt(centre, n);
 
@@ -143,6 +145,7 @@ std::vector<Vec3> convexHull(const std::vector<Vec3>& input, f32 weld) {
         else
             keys[i].key = -1.0f - (w.x * u.x + w.y * u.y + w.z * u.z);
     }
+
     crt::qsort(keys.data(), c, sizeof(SortKey), compareKeys);
     for (u16 i = 0; i < c; i++) p[i] = keys[i].p;
 
@@ -179,6 +182,7 @@ std::vector<Vec3> convexHull(const std::vector<Vec3>& input, f32 weld) {
             i = 0;
         }
     }
+
     p.resize(c);
     return p;
 }

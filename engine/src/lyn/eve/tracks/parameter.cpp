@@ -33,6 +33,7 @@ void ParameterTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     auto value = [&](const EventCueRef& c, size_t at) {
         return c.payloadSize >= at + 4 ? core::readF32(data.data() + c.payload + at) : 0.0f;
     };
+
     f32 v = 0;
     if (now.flags & 0x10)
         v = value(now, 0);  // held

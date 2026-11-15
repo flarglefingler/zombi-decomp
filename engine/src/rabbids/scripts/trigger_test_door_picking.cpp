@@ -65,6 +65,7 @@ i32 lockPickUnlockLevel(ai::Model*, const reflx::zd_MethodParams* p) {
         doorNamed = v->keyField("m_door").value_or(0) != 0;
         door = paramObject(*v, "m_door");
     }
+
     const AppDoorPicking* app = doorPicking();
     if (!app) return 0;
     const bool sameLevel = app->unlockLevel() == level;

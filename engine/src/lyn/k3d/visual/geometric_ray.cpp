@@ -52,6 +52,7 @@ bool segmentTouchesBox(Vec3 o, Vec3 d, Vec3 lo, Vec3 hi, f32 length) {
             inside = false;
         }
     }
+
     if (inside) return true;
 
     // the face the ray enters through: the farthest of the slab entries
@@ -65,6 +66,7 @@ bool segmentTouchesBox(Vec3 o, Vec3 d, Vec3 lo, Vec3 hi, f32 length) {
             t = entry;
         }
     }
+
     if (t < 0.0f || length < t) return false;
 
     // and the point on it must lie within the box
@@ -73,6 +75,7 @@ bool segmentTouchesBox(Vec3 o, Vec3 d, Vec3 lo, Vec3 hi, f32 length) {
         const f32 p = t * step[i] + origin[i];
         if (p < low[i] || high[i] < p) return false;
     }
+
     return true;
 }
 
@@ -110,6 +113,7 @@ GeometricRay::GeometricRay(const GeometricMesh& mesh) {
         hasTags_ = hasTags_ || !out.tags.empty();
         elements_.push_back(std::move(out));
     }
+
     octree_ = mesh.octree;
 
     // The bounding volume's box: the stored one (vt+0x2C of the box, 0xB70BA0: centre minus and plus the
@@ -230,6 +234,7 @@ bool GeometricRay::testTriangle(Context& c) const {
         c.length = std::sqrt((back.y * back.y + back.x * back.x) + back.z * back.z);
         return true;
     }
+
     c.length = ray.distance;
     return true;
 }
@@ -262,6 +267,7 @@ bool GeometricRay::walkLeaf(u32 node, Context& c) const {
             }
         }
     }
+
     return false;
 }
 
@@ -330,6 +336,7 @@ bool GeometricRay::cast(const mth::TrMatrix& matrix, Vec3 origin, Vec3 direction
             if (ray.flags & 1) return true;
         }
     }
+
     ray.cachedElement = kNone;
     ray.cachedTriangle = kNone;
 
@@ -339,6 +346,7 @@ bool GeometricRay::cast(const mth::TrMatrix& matrix, Vec3 origin, Vec3 direction
         walkNode(0, c);
         return hit || c.hit;
     }
+
     for (u32 e = 0; e < elements_.size(); e++) {
         const Part& element = elements_[e];
         for (u32 i = 0; i < element.triangles.size(); i++) {
@@ -354,6 +362,7 @@ bool GeometricRay::cast(const mth::TrMatrix& matrix, Vec3 origin, Vec3 direction
             }
         }
     }
+
     return hit;
 }
 

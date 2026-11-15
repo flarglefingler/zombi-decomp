@@ -60,6 +60,7 @@ bool ChainSource::advance() {
         has_ = false;
         return false;
     }
+
     playing_ = std::move(queue_.front());
     queue_.pop_front();
     has_ = true;
@@ -79,6 +80,7 @@ u32 ChainSource::read(i16* dst, u32 frames) {
             if (playing_.silence == 0) has_ = false;
             continue;
         }
+
         const u32 want = frames - done;
         const u32 n = playing_.wave->read(dst + size_t(done) * channels_, want);
         done += n;
@@ -89,6 +91,7 @@ u32 ChainSource::read(i16* dst, u32 frames) {
             has_ = false;
         }
     }
+
     return done;
 }
 

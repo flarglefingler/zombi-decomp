@@ -32,6 +32,7 @@ void NodeAnim::signalsCut() {
         s->flags = zd_CurSignal::kOut | zd_CurSignal::kCut;  // 6
         s->animHandle = 0xFFFFFFFF;
     }
+
     signalMap_->clear();
 }
 
@@ -50,6 +51,7 @@ void NodeAnim::reset() {
         signalMapDelete();
         signalMap_ = std::make_unique<std::map<std::pair<u32, u32>, zd_CurSignal*>>();  // 0x796F90
     }
+
     playTime = start;
     ratio = 0;
     resync = true;
@@ -108,6 +110,7 @@ void NodeAnim::signalsCross(const anim::SignalList& list, f32 from, f32 to) {
                 c->animHandle = 0xFFFFFFFF;
                 signalMap_->erase(it);
             }
+
             continue;
         }
 
@@ -142,6 +145,7 @@ f32 NodeAnim::advance(f32 d) {
         left = playTime - duration;
         playTime = duration;
     }
+
     if (trl->flags() & 2)
         for (const anim::SignalList& list : trl->signalLists())
             if (list.id < 60000 || 0xFFFF < list.id) signalsCross(list, from, playTime);
@@ -179,12 +183,14 @@ f32 NodeAnim::goForward(f32 dt, u32 goFlags) {
         prevMb = magicBoxSampleNow();
         resync = false;
     }
+
     f32 d = dt, left = 0.0f;
     const f32 t = time(), total = totalPlayTime();
     if (total < t + d) {
         d = total - t;
         left = dt - d;
     }
+
     advance(d);
     magicBoxMove();
     ratio = time() / length();
@@ -200,12 +206,14 @@ f32 NodeAnim::goForwardRatio(f32 dRatio, u32 goFlags) {
         prevMb = magicBoxSampleNow();
         resync = false;
     }
+
     f32 d = dRatio, left = 0.0f;
     const f32 r = ratio;
     if (1.0f < r + dRatio) {
         d = 1.0f - r;
         left = dRatio - d;
     }
+
     advance(totalPlayTime() * d * speed);
     magicBoxMove();
     ratio = time() / length();

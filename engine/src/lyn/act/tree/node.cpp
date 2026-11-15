@@ -51,6 +51,7 @@ void Node::fatherSet(Node* f) {
         flagsSet(kAllDirty);
         father->childRemove(this);
     }
+
     if (f) {
         f->childAdd(this);
         flagsSet(kAllDirty);

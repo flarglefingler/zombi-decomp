@@ -48,6 +48,7 @@ std::unique_ptr<zd_BehaviourGenericAction> genericAction(i32 id, i32 generic, co
     } else {
         b = std::make_unique<zd_BehaviourGenericAction>(id);
     }
+
     b->configure(generic, -1, cmd, b1, b2, duration);
     return b;
 }
@@ -88,6 +89,7 @@ void zd_BunnyController::idleEnter() {
         idle_[0] = idle_[1] = idle_[2] = -1.0f;
         return;
     }
+
     idle_[0] = g_zd_RandomTable.next() + actor_.idleExtra();
     idle_[1] = idle_[0] + 5.0f;
     idle_[2] = idle_[1] + 5.0f;
@@ -98,6 +100,7 @@ void zd_BunnyController::idleEnter() {
         handle_.release();
         return;
     }
+
     commandStay();
 
     // The head looks at the target (C+0x108, the command's look) or the point
@@ -150,9 +153,11 @@ void zd_BunnyController::idleUpdate(f32 dt) {
                 path->zd_Release();
             }
         }
+
         idle_[0] = 1.0f;
         go = reachable;
     }
+
     if (go) machine_.dispatch(0x12);
 }
 
@@ -187,6 +192,7 @@ void zd_BunnyController::hubUpdate() {
         machine_.dispatch(0xB);
         return;
     }
+
     const bool isFresh = fresh(0x3113);
     react = react && isFresh;
     i32 ev = 0xE;
@@ -198,6 +204,7 @@ void zd_BunnyController::hubUpdate() {
             ev = 0xF;
             roamCentreReset_ = true;
         }
+
         if (body && body->category(6)) {
             if (stim & 0x10) {
                 react = false;
@@ -207,10 +214,12 @@ void zd_BunnyController::hubUpdate() {
             }
         }
     }
+
     if (isFresh || !pointValid_) {
         pointValid_ = actor_.pointGet(&point_);  // 0x100B0390
         pointStimulus_ = actor_.perceived();
     }
+
     Entity* best = bestTarget(true, true);
     targetSet(nullptr);
     if (best && targetable(best)) targetSet(best);
@@ -227,27 +236,33 @@ void zd_BunnyController::hubUpdate() {
     } else {
         point_ = alive->object->zd_PosGet();
     }
+
     if (react) {
         machine_.dispatch(ev);
         return;
     }
+
     if (notUpright) {
         machine_.dispatch(0x11);
         return;
     }
+
     if (!alive) {
         if (!pointValid_ || passiveAI()) {  // (the passive AI option: the game flow's life-end state)
             actor_.idleExtraSet(1.0f);
             machine_.dispatch(8);
             return;
         }
+
         machine_.dispatch(7);
         return;
     }
+
     if (pointStimulus_ == 0x1000 && alive->type() == 0x22) {
         // A lure (an interest point's entity of type 0x22 with an AI, 0x1006E130): [I] none here
         return;
     }
+
     machine_.dispatch(6);
 }
 
@@ -272,6 +287,7 @@ void zd_BunnyController::phaseStart() {
         dest = o->zd_PosGet();
         destSight = o->zd_SightGet();
     }
+
     core::Vec3 d{dest.x - pos.x, dest.y - pos.y, 0.0f};
     if (std::fabs(d.x) <= 0.0001f && std::fabs(d.y) <= 0.0001f) d = actor_.object->zd_SightGet();
     const f32 inv = 1.0f / std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z);
@@ -287,6 +303,7 @@ void zd_BunnyController::phaseStart() {
         const i32 n = i32(ph.waitAnims.size());
         anim = ph.waitAnims[size_t(i32(g_zd_Random.step()) % n)];
     }
+
     const bool attack = anim == 0x4000008 || (u32(anim) & 0x5000000u) == 0x5000000u;
     noReact_ = attack;
     phaseReact_ = !attack;
@@ -296,6 +313,7 @@ void zd_BunnyController::phaseStart() {
         LOG_WARN("zombie: a scripted phase's punch (0x4000008) isn't mirrored");
         return;
     }
+
     auto b = std::make_unique<zd_BehaviourScriptedMove>();
     b->configure(command_, 0, anim, ph.stance, ph.ragdoll, destSight, phase_);  // 0x100ADED0
     start(std::move(b));
@@ -321,6 +339,7 @@ void zd_BunnyController::phaseUpdate() {
                     machine_.dispatch(0x19);
                     return;
                 }
+
                 if (phase_ != phases.size() - 1) return;
                 if (!body || body->actions().generic() != 0x10000) return;
                 if (body->category(6) || body->category(7)) return;
@@ -341,10 +360,12 @@ void zd_BunnyController::phaseUpdate() {
         // (m_Trigger_ScriptedPhaseLoop's test, 0x1001D070 / 0x102FE8D0: the three BunnyActor objects' trigger is empty, so true)
         next = true;
     }
+
     if (next && phase_ < phases.size()) {
         phaseStart();
         return;
     }
+
     home_ = actor_.object->zd_PosGet();
     machine_.dispatch(0x19);
 }
@@ -374,6 +395,7 @@ std::unique_ptr<zd_Behaviour> zd_BunnyController::goToBehaviour() {
     } else {
         roamCentreReset_ = true;
     }
+
     core::Vec3 d{p.x - pos.x, p.y - pos.y, 0.0f};
     if (std::fabs(d.x) <= 0.0001f && std::fabs(d.y) <= 0.0001f) d = actor_.object->zd_SightGet();
     const f32 inv = 1.0f / std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z);
@@ -389,6 +411,7 @@ std::unique_ptr<zd_Behaviour> zd_BunnyController::goToBehaviour() {
     } else {
         command_.sight.direction(d);
     }
+
     const bool run = (pointStimulus_ & 0x113113u) != 0;
     armed_ = true;
     if (run) noReact_ = true;
@@ -405,6 +428,7 @@ void zd_BunnyController::goToUpdate() {
             if (!fresh(0x3113)) return;
             if (actor_.perceived() == 0x1000) return;
         }
+
         if (roamVoice_) {
             roamVoice_ = false;
             if (Puppet* body = actor_.puppet()) soundListStop(body->ownSounds());  // 0x10274FF0
@@ -414,6 +438,7 @@ void zd_BunnyController::goToUpdate() {
             roamVoice_ = false;
             if (Puppet* body = actor_.puppet()) soundListStop(body->ownSounds());
         }
+
         if (armed_) {
             // Arrived: a look around for the interest point's wait, else 5 s
             armed_ = noReact_ = false;
@@ -422,11 +447,13 @@ void zd_BunnyController::goToUpdate() {
                 duration = lookAround_;
                 lookAround_ = -1.0f;
             }
+
             start(genericAction(0, 0x10000, command_, false, true, duration));
             return;
         }
         // (an interest point's habituation, 0x10257CA0 on stimulus 0x1000: package 8)
     }
+
     pointValid_ = false;
     pointStimulus_ = 0;
     actor_.roamPointClear();  // 0x100986D0
@@ -441,6 +468,7 @@ void zd_BunnyController::goToExit() {
         if (!handle_.aborted()) return;                      // 0x100AFD60
         if (pointStimulus_ & 0x113113u) return;
     }
+
     pointValid_ = false;
     pointStimulus_ = 0;
     actor_.roamPointClear();
@@ -462,6 +490,7 @@ void zd_BunnyController::engageEnter() {
         command_.sight.face(point_);
         command_.look.face(point_);
     }
+
     armed_ = true;
     auto b = std::make_unique<zd_BehaviourChase>();
     b->configure(command_, 1, true);  // 0x100A1160
@@ -488,6 +517,7 @@ void zd_BunnyController::engageDecide() {
             return;
         }
     }
+
     if (tgt && !handle_.null() && armed_) {
         const core::Vec3 a = actor_.object->zd_PosGet();
         const core::Vec3 p = tgt->object->zd_PosGet();
@@ -509,6 +539,7 @@ void zd_BunnyController::engageDecide() {
 
             facing = fy * fi * s.y * si + fx * fi * s.x * si + fi * 0.0f * si * 0.0f;
         }
+
         const bool crawling = body && body->category(4);
         PlayableActor* player = nullptr;
         bool hitOk = false, canGrab = false;
@@ -571,6 +602,7 @@ void zd_BunnyController::engageDecide() {
                         if (p1) q->zd_IgnoreObject(p1->object);
                         if (p2) q->zd_IgnoreObject(p2->object);
                     }
+
                     if (player) {
                         // The zombies holding its slots: each one's actor (0x10090330) and its first
                         // puppet's object (vt+0x94(0))
@@ -594,6 +626,7 @@ void zd_BunnyController::engageDecide() {
 
                 clear = m && dynamic_cast<BunnyPuppet*>(g_ai_EngineInterface->zd_ModelGet(m));
             }
+
             if (res) phys.zd_ResultRelease(res);
             phys.zd_SphereSweepRelease(sw);
             phys.zd_QueryParamsRelease(q);
@@ -612,6 +645,7 @@ void zd_BunnyController::engageDecide() {
                 bx = bi * bx;
                 by = bi * by;
             }
+
             const core::Vec3 fwd = tgt->puppet() ? tgt->puppet()->object->zd_SightGet() : tgt->object->zd_SightGet();
             const bool behind = fwd.y * by + fwd.x * bx + fwd.z * 0.0f < actor_.forbiddenGrabAngle();
             const f32 damage = actor_.punchDamage();  // 0x10096730
@@ -643,6 +677,7 @@ void zd_BunnyController::engageDecide() {
         start(genericAction(0, 0x2000003, command_, false, false, 0.0f));  // (0x100AFA10 first)
         return;
     }
+
     if (!((!tgt || handle_.null()) && armed_)) time_ = 0.0f;  // +0x74
     if (!handle_.null() && handle_.ended()) handle_.release();
     if (handle_.null()) machine_.dispatch(0xD);
@@ -668,6 +703,7 @@ void zd_BunnyController::backOffEnter() {
                 y = y * inv;
                 z = inv * z;
             }
+
             const f32 k = actor_.distanceToLaunch();
             x = x * k;
             y = y * k;
@@ -733,6 +769,7 @@ void zd_BunnyController::reactEnter() {
             (tp.y - pos.y) * (tp.y - pos.y) + (tp.x - pos.x) * (tp.x - pos.x) + (tp.z - pos.z) * (tp.z - pos.z))
             duration = randomBetween(actor_.visualDetection(0), actor_.visualDetection(1));
     }
+
     start(genericAction(0x14, generic, command_, false, true, duration));
     noReact_ = true;
 }
@@ -760,6 +797,7 @@ void zd_BunnyController::smellUpdate() {
     } else if (stim == 0x10) {
         targetSet(nullptr);
     }
+
     machine_.dispatch(0x19);
 }
 
@@ -783,6 +821,7 @@ void zd_BunnyController::sleeperUpdate() {
         machine_.dispatch(0x19);
         return;
     }
+
     if (targetable(t)) targetSet(t);
     const core::Vec3 tp = t->object->zd_PosGet(), a = actor_.object->zd_PosGet();
     const f32 x = a.x - tp.x, y = a.y - tp.y, z = a.z - tp.z;
@@ -801,6 +840,7 @@ void zd_BunnyController::sleeperUpdate() {
             return;
         }
     }
+
     machine_.dispatch(0x19);
 }
 
@@ -815,6 +855,7 @@ void zd_BunnyController::notUprightEnter() {
         command_.sight.face(point_);
         command_.look.face(point_);
     }
+
     auto b = std::make_unique<zd_BehaviourWaitUpright>();
     b->configure(0x10000, -1, command_, false, true, 0.0f);
     start(std::move(b));
@@ -853,6 +894,7 @@ void zd_BunnyController::slotSet(bool grabber, bool on) {
         held = false;
         return;
     }
+
     held = on;
     if (on) {
         if (grabber)
@@ -861,6 +903,7 @@ void zd_BunnyController::slotSet(bool grabber, bool on) {
             pa->puncherSet(actor_.object);
         return;
     }
+
     if ((grabber ? pa->grabber() : pa->puncher()) != actor_.object) return;
     if (grabber)
         pa->grabberSet(nullptr);
@@ -893,6 +936,7 @@ void zd_BunnyController::preparePunchEnter() {
         default:
             break;
     }
+
     auto b = std::make_unique<zd_BehaviourPrepareAttack>(0x4D);  // (the table's 0x4D, else a fresh one)
     b->configure(t, 0x2000006, 0, av.type, av.window, av.qteStart, distance, angle, av.height, av.debug);
     start(std::move(b));
@@ -908,11 +952,13 @@ void zd_BunnyController::preparePunchUpdate() {
         machine_.dispatch(0x1B);
         return;
     }
+
     slotSet(false, false);
     if (handle_.aborted()) {
         machine_.dispatch(0x13);
         return;
     }
+
     handle_.release();
     machine_.dispatch(0x1C);
 }
@@ -939,6 +985,7 @@ void zd_BunnyController::punchUpdate() {
         actor_.grabCoolDownOverSet(false);
         return;
     }
+
     if (actor_.lethalPunch()) {
         if (!handle_.null()) handleKill(true);  // 0x10097990
         actor_.lethalPunchSet(false);
@@ -973,6 +1020,7 @@ void zd_BunnyController::prepareGrabEnter() {
             variant = 2;
         }
     }
+
     switch (type) {
         case 2:
         case 5:
@@ -989,6 +1037,7 @@ void zd_BunnyController::prepareGrabEnter() {
         default:
             break;
     }
+
     auto b = std::make_unique<zd_BehaviourPrepareAttack>(0x3B);
     b->configure(t, 0x2000001, variant, type, av.window, av.qteStart, distance, angle, av.height, av.debug);
     start(std::move(b));
@@ -1004,6 +1053,7 @@ void zd_BunnyController::prepareGrabUpdate() {
         machine_.dispatch(0x15);
         return;
     }
+
     slotSet(true, false);
     handle_.release();
     if (actor_.grabCoolDownOver()) {
@@ -1011,6 +1061,7 @@ void zd_BunnyController::prepareGrabUpdate() {
         actor_.grabCoolDownOverSet(false);
         return;
     }
+
     machine_.dispatch(8);
 }
 
@@ -1030,6 +1081,7 @@ bool zd_BunnyController::tryEnvironmentGrab(PlayableActor& player, bool crawling
             return true;
         }
     }
+
     Ladder* ladder = player.ladder();
     if (!ladder) return false;
     const core::Vec3 sight = ladder->object->zd_SightGet();
@@ -1047,17 +1099,20 @@ bool zd_BunnyController::tryEnvironmentGrab(PlayableActor& player, bool crawling
         machine_.dispatch(0x21);
         return true;
     }
+
     if (crawling) return false;
     if (playerBottom < limits.bottomPlayer && core::dot(sight, atBottom) <= 0.2f &&
         core::length(atBottom) < limits.bottomZombie) {
         machine_.dispatch(0x22);
         return true;
     }
+
     if (playerBottom > limits.middleFromBottom && playerTop > limits.middleFromTop && distance < limits.middleZombie &&
         delta.z > 0.7f * distance) {
         machine_.dispatch(0x23);
         return true;
     }
+
     return false;
 }
 
@@ -1074,6 +1129,7 @@ void zd_BunnyController::environmentGrabStart(i32 event) {
         start(std::move(grab));
         return;
     }
+
     auto grab = std::make_unique<zd_BehaviourLadderGrab>();
     grab->targetSet(player);
     auto kind = zd_BehaviourLadderGrab::Top;
@@ -1084,6 +1140,7 @@ void zd_BunnyController::environmentGrabStart(i32 event) {
         const f32 side = core::dot(p->object->zd_XAxisGet(), z->position() - p->position());
         kind = side < 0.0f ? zd_BehaviourLadderGrab::BottomLeft : zd_BehaviourLadderGrab::BottomRight;
     }
+
     if (event == 0x23) kind = zd_BehaviourLadderGrab::Middle;
     grab->kindSet(kind);
     start(std::move(grab));
@@ -1116,6 +1173,7 @@ void zd_BunnyController::grabUpdate() {
         actor_.grabCoolDownOverSet(false);
         return;
     }
+
     machine_.dispatch(8);
 }
 

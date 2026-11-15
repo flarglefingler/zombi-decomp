@@ -40,6 +40,7 @@ std::string text(const std::vector<i32>& words) {
         std::snprintf(b, sizeof b, i ? " %08x" : "%08x", u32(words[i]));
         s += b;
     }
+
     return s;
 }
 
@@ -80,6 +81,7 @@ int fireMatrixCheck(const char* file) {
         std::fprintf(stderr, "can't read %s\n", file);
         return 2;
     }
+
     std::string line, request;
     int cases = 0, failures = 0, counts[7] = {};
     while (std::getline(in, line)) {
@@ -87,6 +89,7 @@ int fireMatrixCheck(const char* file) {
             request = line;
             continue;
         }
+
         std::istringstream rq(request);
         std::string kind;
         rq >> kind;
@@ -111,6 +114,7 @@ int fireMatrixCheck(const char* file) {
                 m.applyVector(x, y, ox, oy);
                 counts[3]++;
             }
+
             got = text({ox, oy});
         } else if (kind == "stage") {
             fire::StageRect stage, display;
@@ -150,6 +154,7 @@ int fireMatrixCheck(const char* file) {
         } else {
             continue;
         }
+
         cases++;
         if (got != want) {
             failures++;
@@ -157,6 +162,7 @@ int fireMatrixCheck(const char* file) {
                 std::printf("FAIL %s: got '%s', exe '%s'\n", request.c_str(), got.c_str(), want.c_str());
         }
     }
+
     std::printf("matrix check: %d cases (%d concatenations, %d inverses, %d points, %d vectors, %d stage matrices, "
                 "%d scale refreshes, %d scale sets), %d differ\n",
                 cases, counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], counts[6], failures);

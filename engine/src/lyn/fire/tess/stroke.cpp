@@ -62,6 +62,7 @@ Segment offsetCurve(const Segment& s, const Point2& a, const Point2& b) {
         else
             ratio = fixDiv(offsetChord, chord);
     }
+
     const Point2 startTangent{s.cx - s.x0, s.cy - s.y0};
     const Point2 endTangent{s.cx - s.x1, s.cy - s.y1};
     Point2 control;
@@ -73,6 +74,7 @@ Segment offsetCurve(const Segment& s, const Point2& a, const Point2& b) {
         const Point2 t = scaleBy(endTangent, ratio);
         control = {b.x + t.x, b.y + t.y};
     }
+
     return {a.x, a.y, control.x, control.y, b.x, b.y, false};
 }
 
@@ -120,9 +122,11 @@ public:
                     h.y1 = h.y0;
                 }
             }
+
             if (h.x0 != s.x0 || h.y0 != s.y0) coverage().strokeHinted++;
             offset(h);
         }
+
         last_ = {s.x1, s.y1};
     }
 
@@ -138,8 +142,10 @@ public:
                 join(bottom, top, last_);
                 join(top, bottom, last_);
             }
+
             return;
         }
+
         if (absWrap(startPoint_.x - endPoint_.x) < 1 && absWrap(startPoint_.y - endPoint_.y) < 1) {
             coverage().pathsClosed++;
             join(firstLeft_, lastLeft_, endPoint_);
@@ -149,6 +155,7 @@ public:
             join(firstLeft_, firstRight_, startPoint_);
             join(lastRight_, lastLeft_, endPoint_);
         }
+
         started_ = false;
     }
 
@@ -166,6 +173,7 @@ private:
                 stack.push_back(first);
                 continue;
             }
+
             stack.pop_back();
             emit(top);
         }
@@ -182,6 +190,7 @@ private:
             if (v1.x == 0 && v1.y == 0) v1 = {s.y1 - s.y0, s.x0 - s.x1};
             scaleToLength(v1, half);
         }
+
         const Point2 leftStart{v0.x + s.x0, v0.y + s.y0}, rightStart{s.x0 - v0.x, s.y0 - v0.y};
         const Point2 leftEnd{v1.x + s.x1, v1.y + s.y1}, rightEnd{s.x1 - v1.x, s.y1 - v1.y};
         if (!s.straight) {
@@ -194,6 +203,7 @@ private:
             sink_.add(line(leftEnd, leftStart));
             sink_.add(line(rightStart, rightEnd));
         }
+
         if (!started_) {
             firstLeft_ = leftStart;
             startPoint_ = {s.x0, s.y0};
@@ -203,6 +213,7 @@ private:
             join(leftStart, lastLeft_, endPoint_);
             join(lastRight_, rightStart, endPoint_);
         }
+
         lastLeft_ = leftEnd;
         endPoint_ = {s.x1, s.y1};
         lastRight_ = rightEnd;
@@ -217,6 +228,7 @@ private:
             sink_.add(line(a, b));
             return;
         }
+
         i32 angleA = angleOf(a, centre);
         const i32 angleB = angleOf(b, centre);
         if (angleA < angleB)
@@ -227,6 +239,7 @@ private:
             sink_.add(line(a, b));
             return;
         }
+
         coverage().joinArcs++;
         i32 steps = (delta + 0x2C0000) / 0x2D0000;
         if (steps < 1) steps = 1;
@@ -240,6 +253,7 @@ private:
             corners[k] = onCircle(radius, angle, centre);
             angle += step;
         }
+
         Point2 from = a;
         for (i32 k = 0; k < steps; k++) {
             Point2 to = k == steps - 1
@@ -296,11 +310,14 @@ EdgeNode* strokeEdges(Arena& arena, const i32 m[4], const FillPaths& record, u16
                 s.y1 = end.y;
                 s.straight = false;
             }
+
             stroker.add(s);
             previous = {s.x1, s.y1};
         }
+
         stroker.end();
     }
+
     return sink.finish();
 }
 

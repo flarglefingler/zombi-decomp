@@ -98,6 +98,7 @@ void CAM_View3Dto2D(i64 viewport, const core::Vec3* position, core::Vec3* out) {
         *out = {0, 0, 0};
         return;
     }
+
     const core::Mat4& m = v->matrix;
     const f32 xx = m.at(0, 0), xy = m.at(1, 0), xz = m.at(2, 0);  // +0x30: X
     const f32 bx = -m.at(0, 2), by = -m.at(1, 2), bz = -m.at(2, 2);  // +0x40: -Z (the banking's negative)
@@ -140,6 +141,7 @@ void CAM_View2Dto3D(i64 viewport, const core::Vec3* in, core::Vec3* out) {
         *out = {0, 0, 0};
         return;
     }
+
     const core::Vec3 p = *in;  // 0x48C510 reads the point before it writes (out may be in)
     const ScreenSize screen = screenSize(viewport, *v);
 
@@ -192,6 +194,7 @@ bool View3Dto2DRect(i64 viewport, core::Vec3 lo, core::Vec3 hi, const core::Mat4
         if (max->y - p.y < 0.0f) max->y = p.y;
         if (max->z - p.z < 0.0f) max->z = p.z;
     }
+
     return shown != 0;
 }
 

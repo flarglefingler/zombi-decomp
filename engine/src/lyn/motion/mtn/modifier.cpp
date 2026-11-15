@@ -46,6 +46,7 @@ Modifier::~Modifier() {
         w.cancelEffectors(*this);
         for (auto& b : bodies_) PhysicsWorld::listRemove(w.evolutions, b.get());
     }
+
     bodies_.clear();
     entity_.reset();
     constraints_.clear();
@@ -61,6 +62,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 mtnKey
         if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", mtnKey));
         it = files.emplace(mtnKey, std::make_shared<const File>(parseFile(res::Resource(std::move(*bytes))))).first;
     }
+
     return std::make_unique<Modifier>(mtnKey, objectKey, it->second, &library);
 }
 
@@ -142,6 +144,7 @@ void Modifier::command(i32 id, f32 value) {
                 break;
             }
     }
+
     if (e) e->trigger(value);  // 0x7A1FC0
 }
 
@@ -184,6 +187,7 @@ void Modifier::zd_ApplyChanged(bool applies, bool flag) {
             b->setAngularVelocity({}, true);
         }
     }
+
     if (applies && entity_ && Physics::instance()) entity_->activationFrame = Physics::instance()->frame();
 }
 
@@ -252,6 +256,7 @@ core::Mat4 Modifier::objectRotationMatrix() const {
         if (std::fabs(l - 1.0f) <= 1e-6f || l == 0.0f) continue;
         for (int c = 0; c < 3; c++) m.m[4 * r + c] = m.m[4 * r + c] / l;
     }
+
     return m;
 }
 
@@ -264,6 +269,7 @@ core::Vec3 Modifier::objectScale() const {
         const f32 l = rowLength(m, r);
         if (std::fabs(l - 1.0f) > 1e-6f && l != 0.0f) *c[r] = l;
     }
+
     return s;
 }
 

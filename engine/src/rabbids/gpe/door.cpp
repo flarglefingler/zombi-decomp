@@ -34,6 +34,7 @@ void Door::saveRecord() {
             if (locks_[i].saveUnlocked()) r.unlockedBlockers |= 1u << i;
             if (locks_[i].type() == 9) r.digicodeUnlockNumber = locks_[i].digicodeUnlockNumber();
         }
+
         u->saves().doorWrite(object->zd_SaveKeyGet(), r);
     }
 }
@@ -73,6 +74,7 @@ core::Vec3 projectOn(core::Vec3 v, core::Vec3 n) {
         const f32 inv = 1.0f / len;
         u = {n.x * inv, n.y * inv, n.z * inv};
     }
+
     const f32 d = v.y * u.y + v.x * u.x + v.z * u.z;
     return {u.x * d, u.y * d, u.z * d};
 }
@@ -91,6 +93,7 @@ f32 sideDot(const core::Vec3& door, const core::Vec3& doorSight, zd_OBJ* blocker
         const core::Vec3 a = projectOn(toBlocker, doorSight), b = projectOn(toViewer, doorSight);
         return a.x * b.x + a.y * b.y + a.z * b.z;
     }
+
     const core::Vec3 to{bp.x - viewer.x, bp.y - viewer.y, bp.z - viewer.z};
     const f32 inv = 1.0f / std::sqrt(to.y * to.y + to.x * to.x + to.z * to.z);
     const core::Vec3 s = blocker->zd_SightGet();
@@ -242,6 +245,7 @@ void Door::zd_Reset() {
     } else {
         audioCrossableType_ = 1;
     }
+
     damage_ = damagePrev_ = damageExtra_ = 0;
 
     // The two open sights (rotations only): the initial sight turned by ±m_RotationAngle about the axis
@@ -249,6 +253,7 @@ void Door::zd_Reset() {
         openSightPlus_ = rotateCW(initSight_, rotationAngle_ * kDegToRad, axis_);
         openSightMinus_ = rotateCW(initSight_, rotationAngle_ * -kDegToRad, axis_);
     }
+
     positionCopy_ = initPosition_;
     smashTimer_ = smashDelay_;
     hitEnemies_ = false;
@@ -289,6 +294,7 @@ void Door::zd_Init() {
             }
         }
     }
+
     cb.objectSet(object, modifier);  // +0x298 = +0x20, 0x1015E270
     cb.zd_Reset();  // vt+0x10 (0x1015E440)
     cb.endsAtUseSet(true);  // +0x3D8 (cb+0x160)
@@ -326,6 +332,7 @@ void Door::zd_Init() {
                 assigned = true;
             }
         }
+
         if (assigned) saveRecord();
     }
 
@@ -342,6 +349,7 @@ void Door::zd_Init() {
             if (l.type() == type && l.active()) return false;
         return true;
     };
+
     const bool none3 = noneActive(3), none7 = noneActive(7), none8 = noneActive(8), none9 = noneActive(9),
                none10 = noneActive(10);
     const bool free = none3 && none7 && none8 && none9 && none10;
@@ -365,12 +373,14 @@ void Door::zd_Init() {
         dynLoadingObjects_[i] = aiOf<DynLoading>(o);
         if (dynLoadingObjects_[i]) streaming_ = true;
     }
+
     if (specialDoor_[0] || specialDoor_[1]) {
         special_ = true;
         specialId_ = 0;
     } else {
         special_ = false;
     }
+
     if (streaming_ || (flags_ & kFlagSynchro) || special_) {
         saveOnState_ = false;
         initialState_ = 0;
@@ -387,8 +397,10 @@ void Door::zd_Init() {
             navDelay_ = 0;
             navigationUpdate(0);
         }
+
         if (soundNav_) soundNav_->placeSet(at, initSight_);
     }
+
     if (motion81_) g_AIFunctionTable->MDF_ControlApplySet(motion81_, 1);
 
     // The MOTION bodies: the kinematic body on, the door zone off
@@ -415,8 +427,10 @@ void Door::zd_Init() {
 
             object->zd_PosSet(&to);  // vt+0x1C
         }
+
         event = kIsOpened;
     }
+
     if (event >= 0) machine_.dispatch(event);  // 0x100144F0
     locksMask_ = locksOnMask();
     minimapFloorsFrame_ = -1;  // +0x6AC
@@ -435,9 +449,11 @@ bool Door::minimapFloorShown() {
             minimapFloor_ = -1;
             return false;
         }
+
         minimapFloor_ = i32(index);
         minimapFloorsFrame_ = i32(pm->minimapFloorsFrame());
     }
+
     const std::vector<PlayerManager::zd_MinimapFloor>& floors = pm->minimapFloors();
     if (minimapFloor_ < 0 || size_t(minimapFloor_) >= floors.size()) return false;
     const NavGeometryGhost* ghost = floors[size_t(minimapFloor_)].instance;
@@ -464,6 +480,7 @@ void Door::zd_Update1(f32 dt) {
         const f32 dx = p.x - q.x, dy = p.y - q.y, dz = p.z - q.z;
         near = dy * dy + dx * dx + dz * dz < 100.0f;
     }
+
     updates_++;
     triedToOpen_ = triedToOpen_ < 2 ? 0 : triedToOpen_ - 1;
     const i32 mask = locksOnMask();
@@ -501,6 +518,7 @@ void Door::zd_Update1(f32 dt) {
                 offered = offered && (flags_ & kFlagClosed) != 0;
                 if (l.type() == 4) offered = offered && !barHere && !commodeHere;
             }
+
             l.offeredSet(offered);
         }
 
@@ -508,6 +526,7 @@ void Door::zd_Update1(f32 dt) {
         // m_NavLink_IsUniDirectional)
         if (navlink_) navlink_->uniDirectionalSet(commodeOn);
     }
+
     machine_.tick(dt);  // 0x10014800
 
     // Unless broken: visual 0 rendered by m_displayVisual, the COB applied unless hidden and unlocked
@@ -520,6 +539,7 @@ void Door::zd_Update1(f32 dt) {
         if (visual) ai.MDF_ControlRenderSet(visual, displayVisual_ ? 1 : 0);
         if (cob) ai.MDF_ControlApplySet(cob, apply ? 1 : 0);
     }
+
     navigationUpdate(dt);
     fieldDoorUpdate(!impactSoundBind_ || (flags_ & (kFlagOpening | kFlagOpen)) != 0);
 
@@ -528,6 +548,7 @@ void Door::zd_Update1(f32 dt) {
         if (PlayerManager* pm = PlayerManager::instance()) pm->doorAdd(this);
         flags_ |= kFlagListed;
     }
+
     const f32 prev = damagePrev_;
     damagePrev_ = damage_;
     flags_ = prev != damage_ ? (flags_ | kFlagDamageChanged) : (flags_ & ~kFlagDamageChanged);
@@ -574,6 +595,7 @@ bool Door::beginCheck(zd_Player* player) {
         sounds_.playItem(10, false, nullptr, 0, false, i64(0xFFFFFFFFu));
         return false;
     }
+
     return true;
 }
 
@@ -583,6 +605,7 @@ void Door::use() {
         sounds_.playItem(10, false, nullptr, 0, false, i64(0xFFFFFFFFu));  // Handle_Shake
         return;
     }
+
     zd_Player* opener = callback_->user();  // cb+0xA8
     if (state_ == kClosed) {
         if (machine_.currentIs(kWaitLoading)) return;  // 0x10013B30(8)
@@ -593,6 +616,7 @@ void Door::use() {
             smash(true, false);
             return;
         }
+
         const bool lockedNow = locked();
         const u32 before = flags_;
         open(opener, !lockedNow, true, 0);
@@ -600,8 +624,10 @@ void Door::use() {
             flags_ |= kFlagUsed;
             smashTimer_ = smashDelay_;
         }
+
         return;
     }
+
     if (state_ == kOpened) {
         fastClose_ = false;
         machine_.post(kClose);  // 0x100144C0
@@ -663,6 +689,7 @@ void Door::open(zd_Player* opener, bool force, bool sound, i32 direction) {
 
             direction_ = 0.0f <= d ? -1.0f : 1.0f;
         }
+
         machine_.dispatch(kOpen);
         return;
     }
@@ -820,6 +847,7 @@ bool Door::lockedOtherSide() const {
         const f32 d = sideDot(object->zd_PosGet(), object->zd_SightGet(), b, playerPosition(user), atDoor);
         if (!atDoor ? d <= 0.0f : 0.1f < d) return true;
     }
+
     return false;
 }
 
@@ -845,6 +873,7 @@ void Door::locksOff() {
             if (l.active() && l.on()) l.enableSet(0);
             continue;
         }
+
         l.visualOff();
         l.onSet(false);
         l.enableSet(0);
@@ -868,6 +897,7 @@ f32 Door::damageNeeded() const {
             sum = l.overtime() + sum;
         }
     }
+
     return sum;
 }
 
@@ -893,11 +923,13 @@ bool Door::gateOk() {
         callback_->promptShow(false);
         return false;
     };
+
     if (streaming_) {
         if (!streamingLoaded()) return refuse();
         Universe* u = Universe::instance();
         if (u && u->loading().committing()) return refuse();
     }
+
     if (special_ && !g_ai_EngineInterface->zd_SpecialDoorReady(specialId_ + 1)) return refuse();
     return true;
 }
@@ -909,6 +941,7 @@ bool Door::hackGateOk() const {
         Universe* u = Universe::instance();
         if (u && u->loading().committing()) return false;
     }
+
     if (special_ && !g_ai_EngineInterface->zd_SpecialDoorReady(specialId_ + 1)) return false;
     return true;
 }
@@ -932,10 +965,12 @@ void Door::navigationUpdate(f32 dt) {
             navDelay_ = d;
             type = 0x200;
         }
+
         if (damageTimerOn_) flags |= 4;
         navlink_->typeSet(type);
         navlink_->flagsSet(flags);
     }
+
     if (soundNav_) soundNav_->typeSet((flags_ & kFlagClosed) ? audioCrossableType_ : 1);
 }
 
@@ -982,6 +1017,7 @@ void Door::smashDelayUpdate(f32 dt) {
         smashTimer_ = smashTimer_ - dt;
         return;
     }
+
     flags_ &= ~(kFlagSmash | kFlagUsed);
     promptOpenSide();
     callback_->promptRefresh();

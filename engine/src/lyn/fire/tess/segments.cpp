@@ -62,6 +62,7 @@ void SegmentSink::add(const Segment& in) {
         direction = -1;
         coverage().swappedEdges++;
     }
+
     if (!s.straight) {
         // the control point kept within the edge's rows, or the curve cut where it turns
         bool split = false;
@@ -78,6 +79,7 @@ void SegmentSink::add(const Segment& in) {
             } else
                 split = true;
         }
+
         if (split) {
             const u32 t = u32(fixDiv(in.y0 - in.cy, in.y1 - 2 * in.cy + in.y0));
             Segment a, b;
@@ -88,11 +90,13 @@ void SegmentSink::add(const Segment& in) {
                 coverage().droppedDepth++;
                 return;
             }
+
             add(a);
             add(b);
             depth_--;
             return;
         }
+
         if (s.y1 - s.y0 > kLongestSegment) {
             Segment a, b;
             halve(in, a, b);
@@ -102,12 +106,14 @@ void SegmentSink::add(const Segment& in) {
                 coverage().droppedDepth++;
                 return;
             }
+
             add(a);
             add(b);
             depth_--;
             return;
         }
     }
+
     if (s.y0 == s.y1) return;
 
     arena_.nodes.emplace_back();
@@ -134,6 +140,7 @@ EdgeNode* SegmentSink::finish() {
         n->rec = nullptr;
         previous = n;
     }
+
     return previous;
 }
 
@@ -164,6 +171,7 @@ EdgeNode* buildEdges(Arena& arena, u32 scale, const FillPaths& fill) {
             py = s.y1;
         }
     }
+
     return sink.finish();
 }
 

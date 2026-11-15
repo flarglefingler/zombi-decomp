@@ -174,6 +174,7 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
         h.recoilShootGaugeFactor = u.f("m_RecoilShootGaugeFactor");
         h.recoilShootVerticalAnimFactor = u.f("m_RecoilShootVerticalAnimFactor");
     }
+
     projectileObj_ = t.key("m_Projectile_Obj");
     effectObj_ = t.key("m_Effect_Obj");
     projectileCountByShot_ = u8(t.u("m_ProjectileCount_ByShot"));
@@ -388,6 +389,7 @@ void Weapon_Entity::zd_Update1(f32 dt) {
         Entity::playSound(10, heldFireSound_, -1, -1, 0);
         heldFirePlaying_ = true;
     }
+
     if (weaponType_ == 0x51 || weaponType_ == 0x52 || weaponType_ == 0x55 || weaponType_ == 0x12F) {
         // 0x100502C0: an interrupted, spent throwable's puppet is disabled.
         if (!throwableShown_ && puppet_ && clipEmpty())
@@ -438,6 +440,7 @@ void Weapon_Entity::armingEnter() {
         zd_SoundInstanceList l{{0}, 0};  // 0x1000EEA0
         soundPlayAt(4, l, playable ? playable->object : nullptr, 0);
     }
+
     if (playable && playable->manager())
         holderObjectKeep();
     else
@@ -451,6 +454,7 @@ void Weapon_Entity::armingEnter() {
         Entity::playSound(11, heldFireTail_, -1, -1, 0);  // 0x10052CC0, before the loop
         heldFireArmed_ = true;
     }
+
     if (weaponType_ == 0xF)
         if (Weapon_Puppet* p = cartridgePuppet()) {
             p->cartridges(2);
@@ -469,6 +473,7 @@ void Weapon_Entity::readyEnter() {
         puppetAction_ = 5;
         if (!(p && p->hasAction(5, false))) puppetAction_ = 0;
     }
+
     if (p && p->hasAction(puppetAction_, false)) p->playAction(puppetAction_, false, false, 0);
 }
 
@@ -511,6 +516,7 @@ void Weapon_Entity::shotUpdate() {
         machine_.dispatch(haveAutoReloadAllowed_ ? kReloadWait : kEventReady);
         return;
     }
+
     machine_.dispatch(0.0f < attack_->chargingDuration ? kCharging : kShooting);
 }
 
@@ -542,6 +548,7 @@ void Weapon_Entity::matrixUpdate() {
         object->zd_MatrixGetM44(&matrix_);
         return;
     }
+
     puppetMatrixGet(matrix_);
 }
 
@@ -554,6 +561,7 @@ void Weapon_Entity::puppetMatrixGet(core::Mat4& m) const {
         puppet_->object->zd_MatrixGetM44(&m);
         return;
     }
+
     if (boneHash_ == u32(-1) || ai.SKL_BoneExists(skeleton, boneHash_) == 0) return;
     ai.SKL_GlobalGet(skeleton, boneHash_, &m);
 }
@@ -572,6 +580,7 @@ void Weapon_Entity::pafRecordsFrom(const zd_WeaponHits& hits) {
         const f32 dx = here.x - p.x, dy = here.y - p.y, dz = here.z - p.z;
         return std::sqrt(dx * dx + dy * dy + dz * dz);
     };
+
     for (const zd_WeaponHit& h : hits) {
         // Its environment's records (0x1004ED10 with no entity: the material's byte sign-extended,
         // the order its +0x1C)
@@ -629,6 +638,7 @@ void Weapon_Entity::shootingEnter(f32 dt) {
         zd_SoundInstanceList l{{0}, 0};
         soundPlay(0, l, 0);
     }
+
     PadRumble::queue(rumbleShoot_);  // 0x10055620 -> 0x102BE6B0 (0x100557AF), outside the test above
     const auto* wp = dynamic_cast<const Weapon_Puppet*>(puppet_);
     puppetAction_ = ammunition() == 1 && wp && wp->haveLastShootAnimation() ? 6 : 1;
@@ -642,6 +652,7 @@ void Weapon_Entity::shootingEnter(f32 dt) {
             puppet_->actions().speedSet(puppetAction_, attackPrimary_.firingAnimationSpeed);
         cartridgeTimer_ = 0.0f;
     }
+
     cartridgeEjected_ = false;
     cartridgeStopped_ = false;
 
@@ -656,6 +667,7 @@ void Weapon_Entity::shootingEnter(f32 dt) {
         press_.shot = true;
         zd_PressRecord(press_);
     }
+
     if (autoRefire_) autoRefireArmed_ = true;  // +0x4B8 → +0x4B9
     shotEntities_.clear();  // +0x598
 
@@ -699,6 +711,7 @@ void Weapon_Entity::shootingUpdate(f32 dt) {
                 shotCounted();
                 PadRumble::queue(rumblePaf_);  // 0x10055320 -> 0x102BE6B0
             }
+
             if (r.entity) shotEntities_.push_back(r.entity);
         }
     }
@@ -713,6 +726,7 @@ void Weapon_Entity::shootingUpdate(f32 dt) {
     } else {
         end = !puppet_ || puppet_->actions().zd_NotPlaying(puppetAction_);
     }
+
     if (!end) return;
     shotDone_ = true;
     machine_.dispatch(haveReloadAfterShoot_ ? kReloading : kEventReady);
@@ -736,6 +750,7 @@ void Weapon_Entity::shotCounted() {
             pa && pa->player() && pa->weaponInUse() == this)
             if (Inventory* inv = pa->inventory()) inv->shotTaken();
     }
+
     hudStateUpdate();
 }
 
@@ -759,6 +774,7 @@ bool Weapon_Entity::pafSend(const zd_WeaponPafRecord& record) {
         if (puppet_) puppetMatrixGet(m);
         s = {m.m[12], m.m[13], m.m[14]};
     }
+
     bulletDir_ = {to.x - s.x, to.y - s.y, to.z - s.z};
     if (0.001f < std::fabs(bulletDir_.x) || 0.001f < std::fabs(bulletDir_.y) || 0.001f < std::fabs(bulletDir_.z)) {
         const f32 k =
@@ -786,6 +802,7 @@ bool Weapon_Entity::pafSend(const zd_WeaponPafRecord& record) {
             heldFireStop();  // 0x10051F40: the flame belongs to the projectile now
         }
     }
+
     return true;
 }
 
@@ -815,6 +832,7 @@ bool Weapon_Entity::bindSoundPlay(i32 item, zd_SoundInstanceList& list, zd_OBJ* 
         return at ? wp->playSoundDirectAt(bindItem, list, at, -1, -1, 0)
                   : wp->playSoundDirect(bindItem, list, -1, -1, 0);
     };
+
     bindInstances_[0] = play(secondItem);
     g_AIFunctionTable->SND_InstanceParamSet(bindInstances_[0], 0x73, progression);
     bindInstances_[1] = play(firstItem);
@@ -839,6 +857,7 @@ void Weapon_Entity::soundPlay(i32 item, zd_SoundInstanceList& list, i32 kitRank)
         puppet_->playSound(item, list, 3, value, kitRank);
         return;
     }
+
     if (auto* wp = dynamic_cast<Weapon_Puppet*>(puppet_))
         continuousInstance_ = wp->playSoundDirect(item, list, 3, value, kitRank);
 }
@@ -869,8 +888,10 @@ void Weapon_Entity::soundPlayAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at
                 continuousInstance_ = wp->playSoundDirect(item, list, 3, value, kitRank);
             return;
         }
+
         continuousInstance_ = -1;
     }
+
     puppet_->playSoundAt(item, list, at, 3, value, kitRank);
 }
 
@@ -888,18 +909,21 @@ void Weapon_Entity::continuousSound(bool start) {
         loop = 1 < ammunition();
         if (ammunition() == 1) continuousSoundStarted_ = true;
     }
+
     if (start && !clipEmpty() && !continuousSoundStarted_) {
         if (!loop) return;
         continuousSoundStarted_ = true;
         soundPlayAt(perks_.statActive(P::kFiringSpeed) ? 1 : 0, continuousSound_, object, 0);
         return;
     }
+
     if (!continuousSoundStarted_) return;
     continuousSoundStarted_ = false;
     if (continuousInstance_ != -1) {
         g_AIFunctionTable->SND_InstanceStop(continuousInstance_);
         continuousInstance_ = -1;
     }
+
     if (puppet_) soundListStop(continuousSound_);
     for (i32& instance : bindInstances_) {  // +0x660, +0x664: a door's shot, if one is playing
         if (instance == -1) continue;

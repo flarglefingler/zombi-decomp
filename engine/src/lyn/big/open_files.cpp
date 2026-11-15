@@ -23,6 +23,7 @@ std::vector<u8> OpenFile::read(u64 offset, size_t size) const {
         if (n <= 0) throw core::LoadError("short read");
         done += size_t(n);
     }
+
     return buf;
 }
 
@@ -38,6 +39,7 @@ std::shared_ptr<const OpenFile> OpenFiles::get(const std::filesystem::path& path
         recent_.splice(recent_.begin(), recent_, it->second);
         return it->second->second;
     }
+
     auto file = std::make_shared<const OpenFile>(path);
     recent_.emplace_front(key, file);
     byPath_[key] = recent_.begin();
@@ -45,6 +47,7 @@ std::shared_ptr<const OpenFile> OpenFiles::get(const std::filesystem::path& path
         byPath_.erase(recent_.back().first);
         recent_.pop_back();
     }
+
     return file;
 }
 

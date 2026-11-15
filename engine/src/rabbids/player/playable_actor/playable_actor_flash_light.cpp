@@ -45,6 +45,7 @@ void PlayableActor::flashLightCreate() {
         LOG_WARN("rabbids::PlayableActor: no m_flashLightTemplate (%08X)", flashLightTemplate_);
         return;
     }
+
     flashLight_ = ai.OBJ_Duplicate(model);  // OBJ_Duplicate (0x1000B810 keeps it in +0xE68)
     if (!flashLight_) return;
     flashLightRef_ = ai.OBJ_ObjRefGet(flashLight_);
@@ -55,6 +56,7 @@ void PlayableActor::flashLightCreate() {
         highLights_[k] = ai.OBJ_MDFGet(flashLight_, kLightComponent, k);
         if (highLights_[k]) highBase_[k] = ai.MDF_Getf(highLights_[k], kMultiplier, 0);
     }
+
     for (int k = 0; k < 3; k++) {
         lowLights_[k] = ai.OBJ_MDFGet(flashLight_, kLightComponent, 4 + k);
         if (lowLights_[k]) {
@@ -62,6 +64,7 @@ void PlayableActor::flashLightCreate() {
             if (k == 0) ai.MDF_Seti(lowLights_[0], kEnable, 0, 1);  // the low spot, off in its file, on
         }
     }
+
     flashLightSetBeam(highBeam_);  // 0x100E2550: the other beam's lights to 0
     // (then the actor's own sound helper, +0xF10, on its object: 0x10039B30)
 }
@@ -102,6 +105,7 @@ void PlayableActor::flashLightSetOn(bool on, bool drain) {
         if (displayFlashLight_ && !on) playSound(kOff, list, -1, -1, 0);
         if (!displayFlashLight_ && on) playSound(kOn, list, -1, -1, 0);
     }
+
     drainWhileOff_ = drain;  // +0xECD
     displayFlashLight_ = on;
     batteryDisplay();  // 0x100E2AB0: displayBatteryEvent, the gauge up for 8 s
@@ -172,6 +176,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
             overrideMatrix_ = false;
             m = savedMatrix_;  // 0x10044650
         }
+
         flashLight_->zd_MatrixSetM44(&m);  // vt+0x40: its lights follow before the frame renders
 
         if (!highLights_[0]) {
@@ -209,6 +214,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
                         if (b < 0.0f) b = 0.0f;
                         battery_ = b;
                     }
+
                     blinkTime_ = 0;
                     curveTime_ = 0;
                     f = 0.0f;
@@ -235,6 +241,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
                 } else {
                     battery = true;
                 }
+
                 if (curve) {
                     curveTime_ = curveTime_ + dt;
                     f = curveAt(curve, curveTime_);
@@ -256,6 +263,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
                             blinkTime_ = dt + t;
                             f = curveAt(batteryBlinkCurve_, dt + t);
                         }
+
                         timeSinceOff_ = 0;
                         curveTime_ = 0;
                     } else {
@@ -272,6 +280,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
                     playSound(0x2B, list, -1, -1, 0);
                 }
             }
+
             flashLightFactor_ = f;
 
             // The active beam's lights: the spot, and the fill of the view (third person: the
@@ -364,6 +373,7 @@ void PlayableActor::switchFlashLightMode(int mode) {
         jammerMode_ = -1;
         curveTime_ = 0;
     };
+
     if (mode == 0)
         set(false, false, -1, -1);
     else if (mode == 1)

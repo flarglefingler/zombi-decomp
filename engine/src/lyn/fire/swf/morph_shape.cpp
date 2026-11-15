@@ -37,6 +37,7 @@ MorphFillStyle readMorphFill(TagReader& r) {
     } else {
         throw core::LoadError(core::format("fire: morph fill style type %#x", f.type));
     }
+
     return f;
 }
 
@@ -56,12 +57,14 @@ void readEdges(std::span<const u8> payload, size_t pos, std::vector<Edge>& out, 
                 x = f32(bits.sb(n));
                 y = f32(bits.sb(n));
             }
+
             if (flags & 0x02) fill0 = bits.ub(fillBits);
             if (flags & 0x04) fill1 = bits.ub(fillBits);
             if (flags & 0x08) line = bits.ub(lineBits);
             if (flags & 0x10) throw core::LoadError("fire: a morph shape's records bring new styles");
             continue;
         }
+
         Edge e;
         e.x0 = x;
         e.y0 = y;
@@ -70,6 +73,7 @@ void readEdges(std::span<const u8> payload, size_t pos, std::vector<Edge>& out, 
             e.fill1 = fill1;
             e.line = line;
         }
+
         if (bits.ub(1)) {
             const u32 n = bits.ub(4) + 2;
             if (bits.ub(1)) {
@@ -88,6 +92,7 @@ void readEdges(std::span<const u8> payload, size_t pos, std::vector<Edge>& out, 
             x = e.cx + f32(bits.sb(n));
             y = e.cy + f32(bits.sb(n));
         }
+
         e.x1 = x;
         e.y1 = y;
         out.push_back(e);
@@ -135,6 +140,7 @@ MorphShape parseMorphShape(u16 tagCode, std::span<const u8> payload) {
         m.endBounds = readRect(bits);
         r.seek(bits.bytePos());
     }
+
     const u32 offset = r.u32_();  // to the end edges, from after this field
     const size_t endEdges = r.pos() + offset;
     u32 n = r.u8_();
@@ -151,6 +157,7 @@ MorphShape parseMorphShape(u16 tagCode, std::span<const u8> payload) {
         l.endColor = r.rgba();
         m.lines.push_back(l);
     }
+
     readEdges(payload, r.pos(), m.startEdges, true);
     if (endEdges < payload.size()) readEdges(payload, endEdges, m.endEdges, false);
     if (m.endEdges.size() != m.startEdges.size())
@@ -179,14 +186,17 @@ Shape MorphShape::at(u16 ratio) const {
             const GradientRecord& b = mf.endGradient.records[i];
             f.gradient.records.push_back({lerp8(a.ratio, b.ratio, t), lerp(a.color, b.color, t)});
         }
+
         s.fills.push_back(f);
     }
+
     for (const MorphLineStyle& ml : lines) {
         LineStyle l;
         l.width = u16(lerp(f32(ml.startWidth), f32(ml.endWidth), t) + 0.5f);
         l.color = lerp(ml.startColor, ml.endColor, t);
         s.lines.push_back(l);
     }
+
     s.layers.push_back({0, 0});
     for (size_t i = 0; i < startEdges.size(); i++) {
         Edge a = startEdges[i], b = endEdges[i];
@@ -194,6 +204,7 @@ Shape MorphShape::at(u16 ratio) const {
             asCurve(a);
             asCurve(b);
         }
+
         Edge e = a;
         e.x0 = lerp(a.x0, b.x0, t);
         e.y0 = lerp(a.y0, b.y0, t);
@@ -203,8 +214,10 @@ Shape MorphShape::at(u16 ratio) const {
             e.cx = lerp(a.cx, b.cx, t);
             e.cy = lerp(a.cy, b.cy, t);
         }
+
         s.edges.push_back(e);
     }
+
     return s;
 }
 

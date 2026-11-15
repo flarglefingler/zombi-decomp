@@ -16,6 +16,7 @@ void Weapon_Puppet::controlSet(bool apply, bool render) {
         ai.OBJ_ControlRenderSet(effect, on);
         ai.OBJ_ControlApplySet(effect, on);
     }
+
     for (int i = 0; i < 4; ++i)
         if (zd_OBJ* shell = zd_Cartridge(i)) ai.OBJ_ControlRenderSet(shell, on);
 }

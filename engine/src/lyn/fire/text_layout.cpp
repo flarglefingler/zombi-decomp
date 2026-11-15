@@ -84,11 +84,13 @@ void addQuad(TextLayout& out, const TextChar& c, i32 penX, i32 penY, f32 scale, 
             cutLeft = clipMin - x0;
             x0 = clipMin;
         }
+
         if (x1 < clipMin) x1 = clipMin;
         if (clipMax < x1) {
             cutRight = x1 - clipMax;
             x1 = clipMax;
         }
+
         if (clipMax < x0) x0 = clipMax;
         if (cutLeft > 0) {
             if (u0 <= u1)
@@ -96,6 +98,7 @@ void addQuad(TextLayout& out, const TextChar& c, i32 penX, i32 penY, f32 scale, 
             else
                 v0 = v0 + (cutLeft * (v1 - v0)) / width;
         }
+
         if (cutRight > 0) {
             if (u0 <= u1)
                 u1 = u1 - ((u1 - u0) * cutRight) / width;
@@ -103,6 +106,7 @@ void addQuad(TextLayout& out, const TextChar& c, i32 penX, i32 penY, f32 scale, 
                 v1 = v1 - ((v1 - v0) * cutRight) / width;
         }
     }
+
     GlyphQuad q;
     q.font = c.font;
     q.page = g.page;
@@ -184,14 +188,17 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
             if (c.glyph) c.advance = ((i32(u16(c.glyph->advance)) * c.sizeTw) >> 10) / 20;
             line.chars.push_back(c);
         };
+
         const TextFormat* last = &p.format;
         for (const TextRun& r : p.runs) {
             for (const char32_t code : r.text) add(code, r.format);
             last = &r.format;
         }
+
         if (pi + 1 < paragraphs.size()) add(U'\r', *last);
         lines.push_back(std::move(line));
     }
+
     if (lines.empty()) {
         TextLine line;
         line.paragraph = &base;
@@ -210,6 +217,7 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
         empty.descent = formatDescent(fieldFont, size);
         empty.leading = twips(base.leading);
     }
+
     std::vector<LineMetrics> metrics;
     for (const TextLine& l : lines) metrics.push_back(lineMetrics(l, empty));
 
@@ -221,6 +229,7 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
         const PlacedLine placed = placeLine(lines[i], i ? &lines[i - 1] : nullptr, box);
         textWidth = std::max(textWidth, placed.end - placed.start);
     }
+
     size_t counted = lines.size();
     if (readOnly && counted && lines[counted - 1].chars.empty()) counted--;
     i32 textHeight = 0;
@@ -244,9 +253,11 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
                 rect.xMin = rect.xMax - w;
             }
         }
+
         rect.yMax = rect.yMin + textHeight + 2 * kGutter;
         box = boxOf(rect, wordWrap, password, complexBreaks);
     }
+
     out.bounds = rect;
 
     // the quads (0xB15280, 0xB4FC20): line by line down from the box's top while they fit (a line
@@ -281,14 +292,17 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
 
                     addQuad(out, c, penX, penY, scale, clip, clipMin, clipMax);
                 }
+
                 i32 advance = c.advance;
                 if (k != run.count - 1) advance += c.spacingTw;
                 advanced += advance & 0xffff;
             }
         }
+
         accumulated += m.total();
         if (box.height() < accumulated) break;
     }
+
     return out;
 }
 

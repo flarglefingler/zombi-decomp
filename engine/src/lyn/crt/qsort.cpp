@@ -59,11 +59,13 @@ void qsort(void* base, size_t num, size_t width, int (*compare)(const void*, con
                         loGuy += width;
                     } while (loGuy < mid && compare(loGuy, mid) <= 0);
                 }
+
                 if (mid <= loGuy) {
                     do {
                         loGuy += width;
                     } while (loGuy <= hi && compare(loGuy, mid) <= 0);
                 }
+
                 do {
                     hiGuy -= width;
                 } while (hiGuy > mid && compare(hiGuy, mid) > 0);
@@ -79,6 +81,7 @@ void qsort(void* base, size_t num, size_t width, int (*compare)(const void*, con
                     hiGuy -= width;
                 } while (hiGuy > mid && compare(hiGuy, mid) == 0);
             }
+
             if (mid >= hiGuy) {
                 do {
                     hiGuy -= width;
@@ -92,6 +95,7 @@ void qsort(void* base, size_t num, size_t width, int (*compare)(const void*, con
                     hiStack[depth] = hiGuy;
                     ++depth;
                 }
+
                 if (loGuy < hi) {
                     lo = loGuy;
                     continue;
@@ -102,12 +106,14 @@ void qsort(void* base, size_t num, size_t width, int (*compare)(const void*, con
                     hiStack[depth] = hi;
                     ++depth;
                 }
+
                 if (lo < hiGuy) {
                     hi = hiGuy;
                     continue;
                 }
             }
         }
+
         if (--depth < 0) return;
         lo = loStack[depth];
         hi = hiStack[depth];

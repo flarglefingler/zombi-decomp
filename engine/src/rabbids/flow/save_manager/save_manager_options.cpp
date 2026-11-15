@@ -30,6 +30,7 @@ void SaveManager::globalDefaults() {
             optionIntSet("resolutionH", i32(modes.front().second));
         }
     }
+
     optionIntSet("soundOutput", 0);
     optionIntSet("volume", 100);
     optionBoolSet("fullscreen", true);
@@ -199,6 +200,7 @@ void SaveManager::optionsApply() {
         else if (const auto defaults = pm->keyBindingsSave(); defaults.size() == 0x84)
             keyBindingsSet(defaults);
     }
+
     if (Universe* universe = Universe::instance()) universe->subtitlesOffSet(optionBool("noSubtitles", true));
     if (g_TeXTs_DialogSDK_Interface)
         g_TeXTs_DialogSDK_Interface->zd_LanguagesSet(optionInt("languageAudio", 0), optionInt("languageText", 0));
@@ -229,6 +231,7 @@ void SaveManager::soundOutputApply() {
         ai.SND_InstanceStop(soundSnapshotInstance_);
         soundSnapshotInstance_ = -1;
     }
+
     soundSnapshotIndex_ = index;
     if (index == -1) return;
 

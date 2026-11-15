@@ -70,6 +70,7 @@ void ObjectLists::update(const std::vector<std::unique_ptr<obj::GameObject>>& ob
                 auto* event = static_cast<eve::EventModifier*>(modifier);
                 if (event->hasVideos()) videoEvents_.push_back({object, event});
             }
+
             if (kinds & kLight) lights_.push_back({object, static_cast<k3d::LightModifier*>(modifier)});
             if (kinds & kRenderUpdate)
                 renderUpdates_.push_back(
@@ -97,6 +98,7 @@ void ObjectLists::update(const std::vector<std::unique_ptr<obj::GameObject>>& ob
             if (kinds & kVisual) levelVisuals_.push_back(static_cast<k3d::VisualModifier*>(modifier));
             if (kinds & kSkeleton) entry.skeleton = static_cast<skl::Modifier*>(modifier);  // (the last one)
         }
+
         entry.lights[1] = u32(levelLights_.size());
         entry.flares[1] = u32(levelFlares_.size());
         entry.visuals[1] = u32(levelVisuals_.size());
@@ -104,6 +106,7 @@ void ObjectLists::update(const std::vector<std::unique_ptr<obj::GameObject>>& ob
         levelKeys_.emplace_back(object->key(), object);
         level_.push_back(entry);
     }
+
     std::stable_sort(levelKeys_.begin(), levelKeys_.end(),
                      [](const auto& a, const auto& b) { return a.first < b.first; });
     valid_ = true;

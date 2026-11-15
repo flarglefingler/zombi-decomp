@@ -66,6 +66,7 @@ i32 execMissionSet(ai::Model* m, const reflx::zd_MethodParams* p) {
     } else {
         return 0;  // (the original returns 0 when the parameters hold nothing)
     }
+
     director->missionSet(mission);
     return 1;
 }
@@ -86,6 +87,7 @@ i32 testMissionGet(ai::Model* m, const reflx::zd_MethodParams* p) {
     } else {
         return 0;
     }
+
     return director->missionIs(mission, inverse) ? 1 : 0;
 }
 

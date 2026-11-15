@@ -13,6 +13,7 @@ bool GlobalNavLinksManager::add(std::unique_ptr<NavLink> link) {
         LOG_WARN("Link [0x%016llX] already registered", (unsigned long long)link->id);
         return false;
     }
+
     NavLink* l = link.get();
     links_[l->id] = std::move(link);
     clients_[l->layer & 7][l->clientId].push_back(l);  // 0x41DD50
@@ -39,6 +40,7 @@ void GlobalNavLinksManager::detach(NavLink* link) {
             v.erase(std::remove(v.begin(), v.end(), link), v.end());
             if (v.empty()) lists->erase(ti);
         }
+
         if (mi->second.departures.empty() && mi->second.all.empty()) meshes_.erase(mi);
     }
 }
@@ -52,10 +54,12 @@ bool GlobalNavLinksManager::removeClient(u8 layer, u64 clientId) {
         if (it != clients.end()) clients.erase(it);
         return false;
     }
+
     for (NavLink* l : it->second) {
         detach(l);
         links_.erase(l->id);
     }
+
     clients.erase(it);
     return true;
 }

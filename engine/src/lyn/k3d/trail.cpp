@@ -35,6 +35,7 @@ TrailDef parseTrail(const res::Resource& resource) {
         if (r.remaining()) throw core::LoadError("TRG: trailing disabled-generator bytes");
         return d;
     }
+
     d.flags = r.readU32();
     d.interval = r.readF32();
     const u32 exponent = r.readU32();
@@ -148,6 +149,7 @@ std::vector<TrailEdge> TrailModifier::smoothedEdges() const {
             const TrailEdge& b = refined[(i + stride) % count];
             refined[i + half] = {(a.first + b.first) * 0.5f, (a.second + b.second) * 0.5f};
         }
+
         for (size_t i = 0; i < count; i += stride) {
             const TrailEdge& left = refined[(i + count - half) % count];
             const TrailEdge& right = refined[i + half];
@@ -161,6 +163,7 @@ std::vector<TrailEdge> TrailModifier::smoothedEdges() const {
         refined[count - 4] = edges_.back();
         refined[count - 5] = edges_[edges_.size() - 2];
     }
+
     return refined;
 }
 

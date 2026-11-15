@@ -24,11 +24,13 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
             return;
         }
     }
+
     std::vector<std::pair<const DrawItem*, const char*>> all;
     auto add = [&](const std::vector<DrawItem>& list, const char* pass) {
         for (const DrawItem& d : list)
             if (lodShown(d) && sectorVisible(d)) all.push_back({&d, pass});
     };
+
     add(opaque, "opaque");
     add(mask, "alpha test");
     add(sfxOpaque, "SplashRabbids G-buffer");
@@ -87,6 +89,7 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
         [enc setFragmentBytes:&id length:sizeof(id) atIndex:4];
         drawIndexed(enc, d, unused);
     }
+
     [enc endEncoding];
     [cb commit];
     [cb waitUntilCompleted];
@@ -112,13 +115,16 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
             sx = cx / cw, sy = cy / cw;
             return true;
         };
+
         auto inTri = [&](const f32* a, const f32* b, const f32* c) {
             auto e = [&](const f32* p0, const f32* p1) {
                 return (p1[0] - p0[0]) * (py - p0[1]) - (p1[1] - p0[1]) * (px - p0[0]);
             };
+
             const f32 d0 = e(a, b), d1 = e(b, c), d2 = e(c, a);
             return (d0 >= 0 && d1 >= 0 && d2 >= 0) || (d0 <= 0 && d1 <= 0 && d2 <= 0);
         };
+
         for (const vfx::ParticleBatch& b : batches) {
             u32 covering = 0;
             for (u32 q = 0; q + 3 < b.vertexCount; q += 4) {
@@ -127,6 +133,7 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
                 for (int k = 0; k < 4; k++) ok = ok && toScreen(quads[b.firstVertex + q + k], c[k][0], c[k][1]);
                 if (ok && (inTri(c[0], c[1], c[2]) || inTri(c[0], c[2], c[3]))) covering++;
             }
+
             if (covering && library)
                 LOG_INFO("  particles              %-40s %-36s %u quads, orientation %u, zList %u",
                          library->nameOf(b.system->objectKey).c_str(),
@@ -134,6 +141,7 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
                          b.system->zList);
         }
     }
+
     for (u32 i = 0; i < all.size(); i++) {
         if (!hit[i]) continue;
         const DrawItem& d = *all[i].first;
@@ -188,6 +196,7 @@ bool Renderer::Impl::ensureCollision() {
             copyMatrix(core::Mat4::identity(), dynamicCollisionMesh.model);
         }
     }
+
     auto ready = [&] { return (!collisionMeshes.empty() || dynamicCollisionMesh.count) && makeCollisionPipeline(); };
     if (collisionBuilt) return ready();
     collisionBuilt = true;
@@ -220,10 +229,12 @@ bool Renderer::Impl::ensureCollision() {
                 } else if (std::fabs(n.z) >= wallCos) {
                     rgb[0] = 60, rgb[1] = 220, rgb[2] = 90;  // ground
                 }
+
                 for (const core::Vec3& p : {a, b, c})
                     vertices.push_back({{p.x, p.y, p.z}, {rgb[0], rgb[1], rgb[2], 255}});
             }
         }
+
         if (vertices.empty()) continue;
         CollisionMesh m;
         m.instanceIndex = &inst - world->instances.data();
@@ -235,10 +246,12 @@ bool Renderer::Impl::ensureCollision() {
         collisionMeshes.push_back(m);
         triangles += vertices.size() / 3;
     }
+
     if (!makeCollisionPipeline()) {
         collisionMeshes.clear();
         return false;
     }
+
     LOG_INFO("renderer: ZD_SHOW_COLLISION=%u, %zu collision objects, %zu triangles, %u dynamic triangles",
              debug.collision, collisionMeshes.size(), triangles, dynamicCollisionMesh.count / 3);
     return ready();
@@ -264,6 +277,7 @@ bool Renderer::Impl::makeCollisionPipeline() {
         LOG_ERROR("collision pipeline: %s", error.localizedDescription.UTF8String);
         return false;
     }
+
     MTLDepthStencilDescriptor* dd = [MTLDepthStencilDescriptor new];
     dd.depthCompareFunction = MTLCompareFunctionLessEqual;
     dd.depthWriteEnabled = NO;
@@ -321,6 +335,7 @@ bool Renderer::Impl::ensureNavMesh() {
                 const pilot::Vec4 p = m->toWorld(m->vertex(k));
                 vertices.push_back({{p.x, p.y, p.z}, {rgb[0], rgb[1], rgb[2], 255}});
             }
+
             triangles++;
         }
     }
@@ -330,6 +345,7 @@ bool Renderer::Impl::ensureNavMesh() {
     auto quad = [&lines](core::Vec3 a, core::Vec3 b, core::Vec3 c, core::Vec3 d) {
         for (const core::Vec3& p : {a, b, c, a, c, d}) lines.push_back({{p.x, p.y, p.z}, {255, 30, 30, 255}});
     };
+
     const core::Vec3 lift{0, 0, 0.05f};
     for (size_t i = 0; i < path.size(); i++) {
         const core::Vec3 a = path[i] + lift;
@@ -346,6 +362,7 @@ bool Renderer::Impl::ensureNavMesh() {
             quad(a - side, b - side, b + side, a + side);
         }
     }
+
     if (!makeCollisionPipeline()) return false;
     const core::Mat4 identity;
     auto upload = [&](const std::vector<Vertex>& data, CollisionMesh* out) {
@@ -356,6 +373,7 @@ bool Renderer::Impl::ensureNavMesh() {
                                                           options:MTLResourceStorageModeShared];
         copyMatrix(identity, out->model);
     };
+
     upload(vertices, &navMesh);
     upload(lines, &navPath);
     LOG_INFO("renderer: ZD_SHOW_NAVMESH=%u, %zu meshes, %zu triangles, a path of %zu points", layer, count, triangles,
@@ -393,6 +411,7 @@ void Renderer::Impl::encodeNavMesh(id<MTLCommandBuffer> cb, MTLRenderPassDescrip
         [enc setFragmentBytes:&u length:sizeof(u) atIndex:1];
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:m.count];
     };
+
     [enc setDepthStencilState:debug.navDepthTest ? collisionDepthTest : collisionDepthAlways];
     [enc setDepthBias:-4.0f slopeScale:-2.0f clamp:0];  // over the floors the navmesh lies on
     draw(navMesh, false, 0.35f, 0.0f);
@@ -440,9 +459,11 @@ void Renderer::Impl::encodeCollision(id<MTLCommandBuffer> cb, MTLRenderPassDescr
             [enc setFragmentBytes:&u length:sizeof(u) atIndex:1];
             [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:m.count];
         };
+
         for (const CollisionMesh& m : collisionMeshes) draw(m, false);
         draw(dynamicCollisionMesh, true);
     }
+
     [enc endEncoding];
 }
 
@@ -470,6 +491,7 @@ void Renderer::Impl::dumpEnvCaptures(const std::string& prefix) {
                       destinationBytesPerRow:n * 4
                     destinationBytesPerImage:size_t(n) * n * 4];
             }
+
             [blit endEncoding];
             [cb commit];
             [cb waitUntilCompleted];
@@ -480,6 +502,7 @@ void Renderer::Impl::dumpEnvCaptures(const std::string& prefix) {
                         std::memcpy(&image[((size_t(m) * s + y) * s * 6 + f * s + x) * 4],
                                     src + (size_t(f) * n * n + size_t(y >> m) * n + (x >> m)) * 4, 4);
         }
+
         const std::string path = prefix + std::to_string(e.light) + ".png";
         if (writePng(path, image.data(), s * 6, s * 5, true))
             LOG_INFO("renderer: %s's capture in %s", e.name.c_str(), path.c_str());
@@ -526,6 +549,7 @@ void Renderer::Impl::dumpShadowMaps(const std::string& spec) {
             image[4 * k] = image[4 * k + 1] = image[4 * k + 2] = v;
             image[4 * k + 3] = 255;
         }
+
         const std::string path = prefix + name + "_" + std::to_string(i) + ".png";
         if (writePng(path, image.data(), n, n, true))
             LOG_INFO("renderer: %s's shadow map (%u texels, the light at %.2f %.2f %.2f) in %s", name.c_str(), n,
@@ -560,6 +584,7 @@ void Renderer::Impl::hashShadowMaps(id<MTLCommandBuffer> cb, const char* path) {
             destinationBytesPerImage:size_t(n) * n * 4];
         copies->push_back({buffer, i, n});
     }
+
     if (blit) [blit endEncoding];
     const u64 frame = shFrameStamp;
     const std::string file = path;
@@ -579,9 +604,11 @@ void Renderer::Impl::hashShadowMaps(id<MTLCommandBuffer> cb, const char* path) {
               h = (h ^ words[k]) * 0xBF58476D1CE4E5B9ull;
               h ^= h >> 31;
           }
+
           std::fprintf(out, "%llu %zu %u %016llx\n", (unsigned long long)frame, c.slice, c.resolution,
                        (unsigned long long)h);
       }
+
       std::fflush(out);
     }];
 }

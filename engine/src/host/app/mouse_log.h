@@ -50,16 +50,19 @@ public:
         } else if (d.zonesUsed < 100) {
             zonesFull_ = false;
         }
+
         if (d.touchDown && !leftDown) {
             if (++downNoButton_ == 30) stuck(number, "the touch is down but the left button is up");
         } else {
             downNoButton_ = 0;
         }
+
         if (d.touchFlags & 0x200) {
             if (++pending_ == 5) stuck(number, "a press is pending: the controller isn't taking the touch");
         } else {
             pending_ = 0;
         }
+
         if (d.ready && d.mouseHeld == freesMouse) {
             if (++holdWrong_ == 30)
                 stuck(number, freesMouse ? "an application is open but the mouse is still held at the window's centre"
@@ -67,6 +70,7 @@ public:
         } else {
             holdWrong_ = 0;
         }
+
         leftDown_ = leftDown;
         last_ = d;
     }

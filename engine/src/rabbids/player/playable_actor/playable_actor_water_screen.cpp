@@ -34,6 +34,7 @@ void PlayableActor::waterScreenStart(bool immediate) {
             }
         }
     }
+
     if (immediate) waterScreenTime_ = waterFadeIn_;
 }
 
@@ -50,6 +51,7 @@ void PlayableActor::waterScreenStop(bool now) {
         waterScreenFx_ = nullptr;
         return;
     }
+
     const f32 held = waterDuration_ + waterFadeIn_;
     if (waterScreenTime_ <= held) waterScreenTime_ = held;
 }
@@ -73,6 +75,7 @@ void PlayableActor::waterScreenUpdate(f32 dt) {
             fx->zd_SightBankingSet(&sight, &banking);
             ai.OBJ_HieSetFather(fx, view);
         }
+
         if (ai.OBJ_IsApply(fx) == 0) {
             ai.OBJ_ControlApplySet(fx, 1);
             if (ai.OBJ_IsRender(fx) == 0) ai.OBJ_ControlRenderSet(fx, 1);
@@ -92,6 +95,7 @@ void PlayableActor::waterScreenUpdate(f32 dt) {
                     waterScreenFx_ = nullptr;
                     return;
                 }
+
                 alpha = 1.0f - (t - held) / waterFadeOut_;
             } else {
                 alpha = 1.0f;
@@ -112,6 +116,7 @@ void PlayableActor::waterScreenUpdate(f32 dt) {
             }
         }
     }
+
     waterCurtainUpdate();
 }
 

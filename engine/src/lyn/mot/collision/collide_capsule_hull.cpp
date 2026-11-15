@@ -29,6 +29,7 @@ i32 faceAlong(const Frame& f, const Polytope& poly, V4 dir) {
             face = i32(i);
         }
     }
+
     return face;
 }
 
@@ -61,6 +62,7 @@ std::vector<ClipPlane> hullFaceSidePlanes(const ShapeConvex& hull, u32 face, con
 
         planes.push_back({nw.xyz(), dot3(f.t, nw) + local});
     }
+
     return planes;
 }
 
@@ -115,6 +117,7 @@ u32 collideCapsuleHull(const CollisionPair& pair, Contact* out, u32 /*max*/) {
                 c.pointB = (out_n * V4::splat(s) + sp.p).xyz();
                 c.key = kConvexKey;
             }
+
             return made;
         }
     }

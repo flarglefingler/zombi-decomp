@@ -17,6 +17,7 @@ GlyphSource parseFontData(const res::Resource& resource) {
         if (code > 255) throw core::LoadError("FOD: glyph outside the PC's 256 slots");
         for (f32& uv : result.uv[code]) uv = r.readF32();
     }
+
     return result;
 }
 
@@ -57,6 +58,7 @@ std::vector<std::optional<GlyphSource>> materialSources(const big::Library& libr
             break;
         }
     }
+
     return sources;
 }
 

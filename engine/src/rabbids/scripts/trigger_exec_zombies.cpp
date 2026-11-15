@@ -53,6 +53,7 @@ i32 activatorAddInterestingPointForZombie(ai::Model*, const reflx::zd_MethodPara
         s.used = v->boolField("m_HasBeenUsed").value_or(false);
         return s;
     });
+
     InterestingPoint point = kept;
     zd_OBJ* source = paramObject(*v, "m_Source");
     InterestManager* interest = InterestManager::instance();

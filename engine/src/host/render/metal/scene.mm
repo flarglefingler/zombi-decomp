@@ -37,10 +37,12 @@ void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, f32 
                                                     sc.frustum.planes[0].data(), sc.farDistance);
             sc.occlusion = &occlusion;
         }
+
         sectorSystem->traverse(sc, sectorView);
     } else {
         sectorView = k3d::SectorView{};
     }
+
     if (!capture) sectorStatus = sectorSystem && debug.sectors ? sectorSystem->describe(sectorView) : "";
     if (debug.logSectors && sectorSystem && !sectorSystem->empty() && !capture) {
         std::string list;
@@ -71,6 +73,7 @@ void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, f32 
         isEnv[e.light] = 1;
         envReach[e.light] = e.reach;
     }
+
     for (size_t i = 0; i < lights.size() && i < lightSectors.size(); i++) {
         const GpuLight& g = lights[i];
         const core::Vec3 pos{g.position[0], g.position[1], g.position[2]};
@@ -90,10 +93,12 @@ void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, f32 
         } else {
             pair = sectorView.firstPair(lightSectors[i], pos, i < lightRadius.size() ? lightRadius[i] : 0.0f);
         }
+
         const bool seen = pair >= 0;
         lightPair[i] = pair < 0 ? 0 : pair;
         if (!seen) lightHidden[i] = 1;
     }
+
     if (debug.logSectors && !capture && library) {  // ZD_LOG_SECTORS: the lights left out, when that changes
         std::string names;
         for (size_t i = 0; i < lightHidden.size() && i < lightObjects.size(); i++)
@@ -119,6 +124,7 @@ bool Renderer::Impl::updateLods(core::Vec3 camera, f32 fovY) {
         changed |= level != g.current && g.castsShadow;
         g.current = level;
     }
+
     return changed;
 }
 
@@ -142,6 +148,7 @@ Renderer::Impl::LightmapSet Renderer::Impl::lightmapSet(const LightmapKeys& keys
             if (!set.rnm[i]) return {};
         }
     }
+
     std::copy(t->desc.colorScale, t->desc.colorScale + 3, du.lmScale);
     std::copy(t->desc.colorOffset, t->desc.colorOffset + 3, du.lmOffset);
     du.lmScale[3] = rnm ? 2 : 1;
@@ -200,6 +207,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 const core::Vec3 d = core::Vec3{v.position[0], v.position[1], v.position[2]} - localCenter;
                 r2 = std::max(r2, core::dot(d, d));
             }
+
             bv->second = std::sqrt(r2);
         }
 
@@ -280,22 +288,27 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                         }
                     }
                 }
+
                 if (mat->smog) {
                     smogItems.push_back(item);
                     continue;
                 }
+
                 if (mat->sfx) {  // SplashRabbids: tech_GBuffer for blend mode 0, else forward
                     (mat->sfx->p.blendMode == 0 ? sfxOpaque : blend).push_back(item);
                     continue;
                 }
+
                 if (mat->decal) {
                     decals.push_back(item);
                     continue;
                 }
+
                 if (mat->sky) {
                     skies.push_back(item);
                     continue;
                 }
+
                 switch (mat->alpha) {
                     case k3d::AlphaMode::Opaque:
                         opaque.push_back(item);
@@ -360,6 +373,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
                 return item;
             };
+
             for (const GpuMaterial* mat : ldrBloomLayers(mtaKey, assets)) ldrBloomItems.push_back(postListItem(mat, 0));
             for (int layer : postProcessMaskLayers(mtaKey, assets))
                 postProcessMaskItems.push_back(postListItem(gpuMaterial(mtaKey, layer, assets), layer));
@@ -420,6 +434,7 @@ void Renderer::Impl::placeItem(DrawItem& d, const core::Mat4& objectMatrix) {
             const core::Vec3 corner{(c & 1) ? hi.x : lo.x, (c & 2) ? hi.y : lo.y, (c & 4) ? hi.z : lo.z};
             radius = std::max(radius, core::length(m.transformPoint(corner) - d.center));
         }
+
         d.radius = radius;
         if (d.boxVolume) volumeWorldBox(m, mesh->render.volume, d.boundsMin, d.boundsMax);
 
@@ -432,6 +447,7 @@ void Renderer::Impl::placeItem(DrawItem& d, const core::Mat4& objectMatrix) {
             g.halfDiagonal = core::length(m.transformPoint(hi - lo) - m.transformPoint({0, 0, 0})) * 0.5f;
         }
     }
+
     if (d.dynamicSh) {
         // 0x529FF0 -> 0x4D04E0 leaves USE_SH set and preserves PS_SHData on a miss.
         d.uniforms.params[0] = 1;
@@ -469,6 +485,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                             if (auto gpu = emitterGpu.find(&e); gpu != emitterGpu.end())
                                 gpu->second.sectors = p.sectors;
         }
+
         auto [it, fresh] = placedObjects.try_emplace(p.objectKey);
         PlacedObject& po = it->second;
 
@@ -504,6 +521,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                              p.transform.m[14], lightSources[index].multiplier,
                              index < lightRadius.size() ? lightRadius[index] : 0.0f);
                 }
+
                 lightRenderMask[index] = mask;
             }
 
@@ -532,12 +550,14 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
             for (const auto& [lig, multiplier] : p.lightMultipliers)
                 if (lig == s.placed.ligKey) s.multiplier = multiplier;
         }
+
         if (fresh) {
             // Its scene draws, in every list (the casters' copies included), and what they hold now
             auto collect = [&](std::vector<DrawItem>& list) {
                 for (DrawItem& d : list)
                     if (d.objectKey == p.objectKey) po.items.push_back(&d);
             };
+
             for (auto* list : {&opaque, &mask, &decals, &blend, &skies, &sfxOpaque, &refractionItems, &ldrBloomItems,
                                &postProcessMaskItems, &shadowSolid, &shadowMasked, &smogItems})
                 collect(*list);
@@ -566,9 +586,11 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                     lightBounds[index].min = lightBounds[index].max = pos;
                     lightBounds[index].radius = lightRadius[index];
                 }
+
                 lightSectors[index] = p.sectors;
             }
         }
+
         if (po.items.empty()) continue;
 
         // Its matrix: every draw moved, and the spot shadow maps redrawn when one casts (the game
@@ -592,6 +614,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                 po.sectorList = u32(sectorLists.size() - 1);
                 sceneSectorLists = sectorLists.size();
             }
+
             sectorLists[po.sectorList] = p.sectors;
             for (DrawItem* d : po.items) d->sectors = po.sectorList;
         }
@@ -661,6 +684,7 @@ void Renderer::Impl::passInverseViewProj(f32 out[16]) const {
             for (int k = 0; k < 8; k++) a[r][k] -= f * a[c][k];
         }
     }
+
     for (int r = 0; r < 4; r++)
         for (int c = 0; c < 4; c++) out[c * 4 + r] = f32(a[r][c + 4]);
 }
@@ -683,6 +707,7 @@ bool Renderer::Impl::itemBeyondView(const DrawItem& d) const {
         reach =
             std::fabs(depthCull.axis.x) * h.x + std::fabs(depthCull.axis.y) * h.y + std::fabs(depthCull.axis.z) * h.z;
     }
+
     const f32 depth = core::dot(center - depthCull.origin, depthCull.axis) - clipNear;
     return depth - reach > far;
 }

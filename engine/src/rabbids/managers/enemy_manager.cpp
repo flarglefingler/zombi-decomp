@@ -92,6 +92,7 @@ Entity* EnemyManager::nearest(core::Vec3 position, f32* distance, bool) const {
             best = a;
         }
     }
+
     *distance = best ? std::sqrt(bestD2) : 3.402822e+38f;
     return best;
 }
@@ -121,10 +122,12 @@ void EnemyManager::cadaversSort() {
             pm->nearestPlayer(x->object->zd_PosGet(), &dx);  // 0x102DB110 (FLT_MAX without one)
             pm->nearestPlayer(y->object->zd_PosGet(), &dy);
         }
+
         if (x->cheap()) dx = dx * 1.1f;
         if (y->cheap()) dy = dy * 1.1f;
         return dx < dy;
     };
+
     for (size_t i = 1; i < cadavers_.size(); i++) {
         Enemy v = cadavers_[i];
         if (before(v, cadavers_[0])) {
@@ -132,11 +135,13 @@ void EnemyManager::cadaversSort() {
             cadavers_[0] = v;
             continue;
         }
+
         size_t k = i;
         while (before(v, cadavers_[k - 1])) {
             cadavers_[k] = cadavers_[k - 1];
             k--;
         }
+
         cadavers_[k] = v;
     }
 }
@@ -153,13 +158,16 @@ void EnemyManager::cadaversUpdate() {
             it = dead_.erase(it);
             continue;
         }
+
         if (a->deathOver()) {  // vt+0x18C
             cadavers_.push_back(*it);
             it = dead_.erase(it);
             continue;
         }
+
         ++it;
     }
+
     cadaversSort();
     u32 kept = 0, full = 0;
     for (auto it = cadavers_.begin(); it != cadavers_.end();) {
@@ -168,12 +176,14 @@ void EnemyManager::cadaversUpdate() {
             it = cadavers_.erase(it);
             continue;
         }
+
         if (maxCadavers_ <= kept) {
             a->corpseSet(false);     // vt+0x1A0(0)
             a->releasedSet(true);    // 0x10254CB0
             it = cadavers_.erase(it);
             continue;
         }
+
         kept++;
         const bool cheap = a->cheapAllowed() && maxNonCheapCadavers_ <= full;  // 0x10254F20
         a->corpseSet(cheap);  // vt+0x1A0
@@ -187,8 +197,10 @@ void EnemyManager::cadaversUpdate() {
             it = cadavers_.erase(it);
             continue;
         }
+
         ++it;
     }
+
     cadaversFull_ = full;
 }
 
@@ -220,6 +232,7 @@ void EnemyManager::update(f32 dt) {
         pp = p0->actor->object->zd_PosGet();
         p0->actor->underWaterCurtainSet(inZone(pp));  // +0x310 (0x10291840)
     }
+
     maxState_ = 0;
     f32 nearest = 100.0f;
     i32 threats = 0;
@@ -232,6 +245,7 @@ void EnemyManager::update(f32 dt) {
             it = alive_.erase(it);
             continue;
         }
+
         e.position = o->zd_PosGet();
         Actor* m = e.modifier ? dynamic_cast<Actor*>(g_ai_EngineInterface->zd_ModelGet(e.modifier)) : nullptr;
 
@@ -280,8 +294,10 @@ void EnemyManager::update(f32 dt) {
             threats++;
             if (d < nearest && std::fabs(e.position.z - pp.z) <= 2.0f) nearest = d;
         }
+
         ++it;
     }
+
     threats_ = threats;
     calm_ = maxState_ == 0 ? calm_ + dt : 0.0f;
 
@@ -299,6 +315,7 @@ void EnemyManager::update(f32 dt) {
             g_slib_ai->zd_InstanceParamSet(0, 0x97, eased_);
         }
     }
+
     g_slib_ai->zd_InstanceParamSet(0, 0x98, f32(alive_.size()));  // global 2: the alive registered
     g_slib_ai->zd_InstanceParamSet(0, 0x99, f32(threats));        // global 3: the threats
     g_slib_ai->zd_SwitchSet(nullptr, 7, threats != 0 ? 1 : 0);    // MC_State: 1 Stress, 0 Normal
@@ -398,6 +415,7 @@ std::vector<Actor*> EnemyManager::actorsWithin(core::Vec3 position, f32 radius) 
         const core::Vec3 p = a->object->zd_PosGet();
         if ((position.x - p.x) * (position.x - p.x) + (position.y - p.y) * (position.y - p.y) < r2) out.push_back(a);
     }
+
     return out;
 }
 
@@ -430,6 +448,7 @@ void EnemyManager::unregisterEnemy(zd_OBJ* object) {
         if (a && a->type() >= 0 && a->type() < 32) typeCounts_[a->type()]--;
         it = alive_.erase(it);
     }
+
     for (std::vector<Enemy>* list : {&dead_, &cadavers_})
         list->erase(std::remove_if(list->begin(), list->end(), [&](const Enemy& e) { return e.object == object; }),
                     list->end());

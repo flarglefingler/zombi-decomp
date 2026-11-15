@@ -47,6 +47,7 @@ Config parseConfig(const std::string& text) {
             s.erase(s.find_last_not_of(" \t\r") + 1);
             return s;
         };
+
         const std::string key = trim(line.substr(0, eq)), value = trim(line.substr(eq + 1));
         const long long v = std::strtoll(value.c_str(), nullptr, 0);
 
@@ -100,6 +101,7 @@ Config parseConfig(const std::string& text) {
                 if (key == core::format("SND_FadeOutCurve[Pauselevel%u]", l)) c.pauseFadeOut[l] = u32(v);
             }
     }
+
     return c;
 }
 
@@ -118,10 +120,13 @@ System::System(const big::Library& library, const std::filesystem::path& dataDir
                     LOG_WARN("default.cfg: %s", ex.what());
                 }
             }
+
             break;
         }
+
         if (config_.sceneMix) break;
     }
+
     if (!config_.sceneMix) config_.sceneMix = kDefaultSceneMix;
     if (!config_.variables) config_.variables = kDefaultVariables;
     if (!config_.categories) config_.categories = kDefaultCategories;
@@ -149,6 +154,7 @@ System::System(const big::Library& library, const std::filesystem::path& dataDir
             }
         }
     }
+
     try {
         // The micros' definitions and the curves of the first one's angle insert (the sets' insert type 27)
         if (auto bytes = lib_.read(config_.microConfig)) {
@@ -164,6 +170,7 @@ System::System(const big::Library& library, const std::filesystem::path& dataDir
     } catch (const std::exception& e) {
         LOG_WARN("micro config %08X: %s; no angle insert", config_.microConfig, e.what());
     }
+
     try {
         auto bytes = lib_.read(config_.sceneMix);
         if (!bytes) throw core::LoadError("not in any archive");
@@ -171,6 +178,7 @@ System::System(const big::Library& library, const std::filesystem::path& dataDir
     } catch (const std::exception& e) {
         LOG_WARN("scene mix %08X: %s; buses at 0 mB", config_.sceneMix, e.what());
     }
+
     try {
         auto bytes = lib_.read(config_.variables);
         if (!bytes) throw core::LoadError("not in any archive");
@@ -178,6 +186,7 @@ System::System(const big::Library& library, const std::filesystem::path& dataDir
     } catch (const std::exception& e) {
         LOG_WARN("switch variables %08X: %s; switches read 0", config_.variables, e.what());
     }
+
     try {
         auto bytes = lib_.read(config_.categories);
         if (!bytes) throw core::LoadError("not in any archive");
@@ -185,6 +194,7 @@ System::System(const big::Library& library, const std::filesystem::path& dataDir
     } catch (const std::exception& e) {
         LOG_WARN("categories %08X: %s; playing limits unavailable", config_.categories, e.what());
     }
+
     if (!headers_.load(dataDir / "SoundHeaders.bin")) {
         LOG_WARN("no SoundHeaders.bin in %s; wave headers are read from the archives", dataDir.c_str());
     }
@@ -252,6 +262,7 @@ const WaveFormat* System::waveFormat(u32 key) {
             if (auto f = parseWaveHeader(head)) return &waveFormats_.emplace(key, std::move(*f)).first->second;
         } catch (const std::exception&) {}
     }
+
     failed_.insert(key);
     return nullptr;
 }
@@ -265,6 +276,7 @@ System::Instance* System::find(InstanceId id) {
     for (auto& inst : instances_) {
         if (inst->id == id) return inst.get();
     }
+
     return nullptr;
 }
 
@@ -288,6 +300,7 @@ void System::setSwitch(Owner owner, u32 variable, u32 value) {
             return;
         }
     }
+
     switches_.push_back({var->id, var->global ? 0 : owner, v});
 }
 
@@ -299,6 +312,7 @@ u8 System::switchValue(Owner owner, u32 variable) const {
     for (const SwitchEntry& e : switches_) {
         if (e.variable == var->id && (var->global || e.owner == owner)) return e.value;
     }
+
     return var->values.empty() ? 0 : var->values[0];
 }
 
@@ -312,6 +326,7 @@ void System::addSet(Instance& inst, u32 key, int depth) {
         if (in.type == Insert::kFadeIn || in.type == Insert::kFadeOut || in.isUser()) curve(in.curveKey);
         if (in.isUser() && curve(in.curveKey)) sp.users.push_back({&in});  // 0x5CC0D0 needs its curve
     }
+
     sp.key = key;
     sp.exempt = ((s->flags & 0x8) ? 4u : 0u) | ((s->flags & 0x10) ? 8u : 0u);  // 0x5D6050, 0x5D63E0
     sp.set = std::move(s);
@@ -360,6 +375,7 @@ void System::addChild(Instance& inst, u32 key, u32 type, int depth) {
                                                 inst.sets.size(), inst.snapshots.size()});
                 }
             }
+
             break;
         }
         case SlibType::SceneMix: {
@@ -377,6 +393,7 @@ void System::addChild(Instance& inst, u32 key, u32 type, int depth) {
                 const auto paramCurve = curve(s.mix->paramVolume.curveKey);
                 s.paramVolume = startParamVolume(paramCurve.get());
             }
+
             inst.snapshots.push_back(std::move(s));
             break;
         }
@@ -402,6 +419,7 @@ bool System::startTrack(SetPlay& sp, u32 slot, bool withDelay) {
         waveKey = s.files[slot];
         if (slot < s.fileDescs.size()) fd = s.fileDescs[slot];
     }
+
     const WaveFormat* format = waveFormat(waveKey);
     if (!format) return false;  // cut content: the key isn't in the data
 
@@ -459,6 +477,7 @@ bool System::admitSet(Instance& inst, SetPlay& sp) {
             if (&other != &sp && other.admitted && !other.finished && !other.urgent && other.set)
                 active.push_back({&owner, &other});
     };
+
     for (auto& other : instances_)
         if (!other->ended) collect(*other);
     collect(inst);
@@ -484,12 +503,15 @@ bool System::admitSet(Instance& inst, SetPlay& sp) {
                     }
                 }
             }
+
             if (count >= c->maximum) {
                 full = c;
                 break;
             }
+
             if (!c->parent) break;
         }
+
         if (!full) return true;
         for (const Candidate& a : active) {
             if (a.set->set->playingLimitation != 5 || a.set->set->category != set.category) continue;
@@ -501,6 +523,7 @@ bool System::admitSet(Instance& inst, SetPlay& sp) {
                 (p == priority(*victim.set) && a.set->startOrder < victim.set->startOrder))
                 victim = a;
         }
+
         if (!victim.set || priority(*victim.set) > priority(sp) ||
             (priority(*victim.set) == priority(sp) && !full->stealEqual))
             return false;
@@ -528,9 +551,11 @@ bool System::admitSet(Instance& inst, SetPlay& sp) {
                     victim = a;
             }
         }
+
         if (count < set.playingMax) return true;
         if (set.playingLimitation == 1 || !victim.set) return false;
     }
+
     urgentStop(*victim.set);  // 0x5C8500: the chosen set stops counting and fades out
     return true;
 }
@@ -551,6 +576,7 @@ void System::urgentStop(SetPlay& sp) {
         sp.urgent = true;
         return;
     }
+
     for (Track& track : sp.tracks) mixer_.stop(track.voice);
     sp.finished = true;
 }
@@ -560,6 +586,7 @@ void System::urgentUpdate(SetPlay& sp) {
         sp.urgentMb = 0;
         return;
     }
+
     sp.urgentMb = sp.urgentStep;
     if (sp.urgentStep > -(1 << 24)) sp.urgentStep *= 2;  // (the exe's int doubles on; past -10000 the set is gone)
     if (i64(sp.userMb) + sp.urgentMb < -10000) {
@@ -581,6 +608,7 @@ void System::virtualise(SetPlay& sp) {
         if (config_.emulationThreshold <= loudest) sp.emulated = false;
         return;
     }
+
     if (loudest < config_.emulationThreshold) {
         if (!sp.virtualCounting) {
             sp.virtualCounting = true;
@@ -605,6 +633,7 @@ u32 System::voiceChannelsInUse() const {
                 if (t.voice && mixer_.playing(t.voice)) used += t.channels;
         }
     }
+
     return used;
 }
 
@@ -616,11 +645,13 @@ void System::startSet(SetPlay& sp) {
         if (!startTrack(sp, 0, false)) sp.finished = true;
         return;
     }
+
     const SoundSet& s = *sp.set;
     if (s.fileCount == 0) {
         sp.finished = true;
         return;
     }
+
     sp.volume = volumeDraw(s, core::randomTable());
     Cursor& c = cursor(s, sp.key);
     auto chance = [&](u32 i) { return i < s.fileDescs.size() ? s.fileDescs[i].chance : 0.0f; };
@@ -642,6 +673,7 @@ void System::startSet(SetPlay& sp) {
                 if (s.modeFlags & 6) c.weights[c.current] = 0;
                 next = weightedDraw(c.weights, 0, s.fileCount, core::randomTable());
             }
+
             if (s.modeFlags & 2) c.weights[c.current] = chance(c.current);
             c.current = u32(next);
             break;
@@ -650,6 +682,7 @@ void System::startSet(SetPlay& sp) {
             for (u32 i = 0; i < s.fileCount; i++) {
                 if (random() * 100.0f <= chance(i)) startTrack(sp, i, true);
             }
+
             break;
         case 7:  // one slot per audio language (DAT_00DA7650, 0x5C2D80); slot 0 is English's (T36)
             startTrack(sp, 0, true);
@@ -666,6 +699,7 @@ void System::startSet(SetPlay& sp) {
         default:
             break;
     }
+
     if (sp.tracks.empty() && !sp.sequence) sp.finished = true;
 }
 
@@ -682,6 +716,7 @@ System::Cursor& System::cursor(const SoundSet& s, u32 key) {
         for (u32 i = 0; i < s.fileCount; i++) cp->weights[i] = i < s.fileDescs.size() ? s.fileDescs[i].chance : 0.0f;
         cp->drawsCurrent = (s.modeFlags & kModeFlagUninitialised) != 0;
     }
+
     return *cp;
 }
 
@@ -700,6 +735,7 @@ void System::createSet(Instance& inst, SetPlay& sp) {
         c.drawsCurrent = false;  // 0x5C9260 clears the top bit (flags &= 0x7FFFFFFF)
         if (s.playMode == 1) c.current = u32(weightedDraw(c.weights, 0, s.fileCount, core::randomTable()));
     }
+
     sp.sourceChannels = 1;  // +0x124: the first file with a wave's channels, else 1 (and 48 kHz)
     for (u32 slot = 0; slot < s.fileCount && slot < s.files.size() && slot < s.fileTypes.size(); slot++) {
         if (s.fileTypes[slot] != u32(SlibType::Wave)) continue;
@@ -708,6 +744,7 @@ void System::createSet(Instance& inst, SetPlay& sp) {
             break;
         }
     }
+
     updateUsers(inst, sp, 0);  // init (0x5CC160)
 }
 
@@ -720,8 +757,10 @@ void System::panDraw(SetPlay& sp, const Insert& pan) {
             sp.panDraws[0] = random();
             sp.panDraws[1] = random();
         }
+
         return;
     }
+
     for (u32 c = 0; c < std::min(sp.sourceChannels, 8u); c++) {
         if (pan.pan.channelFlags[c] & 0x100000u) {
             sp.panDraws[c * 2] = random();
@@ -739,6 +778,7 @@ void System::startInstance(Instance& inst) {
             sp.finished = true;
             continue;
         }
+
         sp.admitted = true;
         sp.startOrder = nextSetOrder_++;
         startSet(sp);
@@ -748,6 +788,7 @@ void System::startInstance(Instance& inst) {
             registerPropagation(inst, sp);
         }
     }
+
     if (inst.hole.used) inst.hole.playing = true;
 }
 
@@ -764,6 +805,7 @@ void System::registerPropagation(const Instance& inst, SetPlay& sp) {
         for (const SetPlay& s : other.sets)
             if (s.propagationRegistered && !s.finished) ++live;
     };
+
     for (const auto& other : instances_)
         if (other.get() != &inst) count(*other);
     count(inst);
@@ -810,6 +852,7 @@ System::InstanceId System::play(u32 key, u32 type, const PlayParams& params) {
         for (SetPlay& sp : inst->sets) pauseFlagsSet(sp, pausedLevels_);
         for (Snapshot& s : inst->snapshots) s.pauseFlags |= pausedLevels_ & ~s.exempt;
     }
+
     applyGains(*inst);
     const InstanceId id = inst->id;
     instances_.push_back(std::move(inst));
@@ -844,6 +887,7 @@ void System::destroy(InstanceId id) {
         for (Track& t : sp.tracks) mixer_.stop(t.voice);
         sp.finished = true;
     }
+
     for (Snapshot& s : inst->snapshots) s.state = 0;
     inst->hole.playing = false;
     inst->pending = false;
@@ -896,6 +940,7 @@ void System::stop(InstanceId id) {
         if (const Insert* fo = sp.set->insert(Insert::kFadeOut))
             inst->stopDuration = std::max(inst->stopDuration, fo->duration);
     }
+
     for (Snapshot& s : inst->snapshots) stopSnapshot(s);
     if (inst->stopDuration <= 0) {
         bool alive = false;
@@ -904,9 +949,11 @@ void System::stop(InstanceId id) {
                 alive = true;
                 continue;
             }
+
             for (Track& t : sp.tracks) mixer_.stop(t.voice);
             sp.finished = true;
         }
+
         if (!alive && !inst->snapshotsAlive()) inst->ended = true;
     }
 }
@@ -981,12 +1028,14 @@ void System::pauseLevel(u32 l) {
             const f32 y = c->evaluate(t) * 100.0f;
             return i32(y <= 0 ? y - 0.5f : y + 0.5f);
         };
+
         const i32 level = L.level;
         if (level < at(0)) do {
                 L.t += 0.016f;
                 if (c->maxX <= L.t && L.t != c->maxX) break;
             } while (level < at(L.t));
     }
+
     L.fade = 1;
     eachPausable([&](u32& levelBits, u32&, u32 exempt, SetPlay*, Snapshot*) {
         if (!(exempt & (4u << l))) levelBits |= 4u << l;
@@ -1003,12 +1052,14 @@ void System::resumeLevel(u32 l) {
             const f32 y = c->evaluate(t) * 100.0f;
             return i32(y <= 0 ? y - 0.5f : y + 0.5f);
         };
+
         const i32 level = L.level;
         if (at(0) < level) do {
                 L.t += 0.016f;
                 if (c->maxX <= L.t && L.t != c->maxX) break;
             } while (at(L.t) < level);
     }
+
     L.fade = 2;
     pausedLevels_ &= ~(4u << l);
     eachPausable([&](u32&, u32& pauseFlags, u32, SetPlay* sp, Snapshot*) {
@@ -1031,6 +1082,7 @@ void System::pauseStep(f32 dt) {
             y *= 100.0f;
             return i32(y <= 0 ? y - 0.5f : y + 0.5f);
         };
+
         if (L.fade == 1) {
             const auto c = curve(config_.pauseFadeOut[l]);
             L.t += dt;
@@ -1043,8 +1095,10 @@ void System::pauseStep(f32 dt) {
                     else
                         pauseFlags |= (4u << l) & ~exempt;
                 });
+
                 L.fade = 0;
             }
+
             L.level = c ? round100(c->evaluate(L.t)) : -10000;  // 0x5C455F: no curve, the floor
         } else {
             const auto c = curve(config_.pauseFadeIn[l]);
@@ -1054,6 +1108,7 @@ void System::pauseStep(f32 dt) {
                 eachPausable([&](u32& levelBits, u32&, u32, SetPlay*, Snapshot*) { levelBits &= ~(4u << l); });
                 L.fade = 0;
             }
+
             L.level = c ? round100(c->evaluate(L.t)) : 0;
         }
     }
@@ -1072,6 +1127,7 @@ void System::worldReinit() {
         L.fade = 0;
         L.level = 0;
     }
+
     if (const u32 mask = pausedLevels_ & 0xEu) {
         pausedLevels_ &= ~mask;
         eachPausable([&](u32&, u32& pauseFlags, u32, SetPlay* sp, Snapshot*) {
@@ -1108,6 +1164,7 @@ size_t System::heldCount() const {
         for (const Snapshot& s : ip->snapshots) held |= (s.pauseFlags & 0xCu) != 0;
         n += held;
     }
+
     return n;
 }
 
@@ -1172,6 +1229,7 @@ std::optional<f32> System::playPosition(InstanceId id) const {
             return t.formatRate ? f32(frames / f64(t.formatRate)) : 0.0f;
         }
     }
+
     return 0.0f;
 }
 
@@ -1220,10 +1278,12 @@ bool System::setParam(InstanceId id, u32 paramId, f32 value) {
         setInstanceParam(id, paramId - kInstanceParamId, value);
         return true;
     }
+
     if (paramId - kGlobalParamId < 32) {
         gameParams_[paramId - kGlobalParamId] = value;
         return true;
     }
+
     return false;
 }
 
@@ -1253,8 +1313,10 @@ void System::activateInsert(InstanceId id, u32 index, bool on) {
                         u.y = c->evaluate(c->minX);
                     }
                 }
+
                 if (u.in->flags & Insert::kUserStopState4) u.state = 4;
             }
+
             break;  // 0x5C6E50 takes the first insert of that type
         }
     }
@@ -1275,15 +1337,18 @@ Millibel System::fade(const Instance& inst, const SetPlay& sp) const {
         const k3d::Curve& c = *it->second;
         return c.evaluate(c.minX + (c.maxX - c.minX) * t);
     };
+
     if (const Insert* fi = sp.set->insert(Insert::kFadeIn); fi && fi->duration > 0 && inst.age < fi->duration) {
         mb += roundAway(dbAt(*fi, inst.age / fi->duration, false) * 100.0f);
     }
+
     if ((inst.stopping && inst.stopDuration > 0) || (sp.groupStopping && sp.groupStopDuration > 0)) {
         if (const Insert* fo = sp.set->insert(Insert::kFadeOut); fo && fo->duration > 0) {
             const f32 age = inst.stopping ? inst.stopAge : sp.groupStopAge;
             mb += roundAway(dbAt(*fo, age / fo->duration, true) * 100.0f);
         }
     }
+
     return clampMb(mb);
 }
 
@@ -1324,6 +1389,7 @@ void System::userApply(SetPlay& sp, const UserState& u) {
             } else {
                 sp.userMb += change;
             }
+
             break;
         }
         case 2:
@@ -1339,6 +1405,7 @@ void System::userApply(SetPlay& sp, const UserState& u) {
             } else {
                 sp.userPanAll = u.y;
             }
+
             break;
         }
         case 5:
@@ -1378,12 +1445,14 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
             u.y = c.evaluate(v);
             return;
         }
+
         const f32 bound = v <= hi ? lo : hi;
         if (in.flags & Insert::kUserClamp) {
             v = bound;
             u.y = c.evaluate(v);
             return;
         }
+
         if ((in.flags & Insert::kUserWrap) && span > 0) {
             if (v < lo) {
                 do v += span;
@@ -1392,22 +1461,27 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
                 do v -= span;
                 while (v > hi);
             }
+
             u.y = c.evaluate(v);
             return;
         }
+
         if (in.flags & Insert::kUserHold) {
             v = bound;
             u.y = c.evaluate(v);
             u.state = 3;
             return;
         }
+
         if (!(in.flags & Insert::kUserMove)) {
             u.state = 0;
             return;
         }
+
         v = (in.goal - u.y) / in.rate;
         u.state = 2;
     };
+
     switch (event) {
         case 0: {  // init: the source's value, clamped to the curve, and its y
             const u32 source = in.userSource();
@@ -1423,6 +1497,7 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
                     u.x = c.minX;
                     u.y = c.evaluate(c.minX);
                 }
+
                 if (in.flags & Insert::kUserStopState4) {
                     u.state = 4;
                     return;
@@ -1430,6 +1505,7 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
             } else if ((in.flags & Insert::kUserLiveOnStop) && (u.state == 0 || u.state == 2 || u.state == 3)) {
                 u.state = 1;
             }
+
             break;
         case 4:  // start
             if ((in.flags & Insert::kUserLiveOnStart) && (u.state == 0 || u.state == 2 || u.state == 3)) u.state = 1;
@@ -1437,6 +1513,7 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
         default:
             break;
     }
+
     switch (u.state) {
         case 1: {  // live (0x5CBF30)
             if (in.userSource() == 0x33) {
@@ -1446,6 +1523,7 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
                 userApply(sp, u);
                 break;
             }
+
             u.x = in.userSource() == 1 ? u.x + dt_ : userSource(inst, sp, u);
             u.s += (u.x - u.s) * in.smooth;
             evaluate(u.s);
@@ -1458,6 +1536,7 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
                 u.state = 3;
                 u.y = in.goal;
             }
+
             userApply(sp, u);
             break;
         case 3:
@@ -1506,6 +1585,7 @@ void System::applyDoppler(Instance& inst, SetPlay& sp, const Insert& in) {
             factor = c->evaluate(along / length);
         }
     }
+
     sp.pitch = std::clamp(factor * sp.pitch, 0.001f, 20.0f);
     if (in.dopplerVolumeCurve) {
         if (const auto c = curve(in.dopplerVolumeCurve))
@@ -1550,6 +1630,7 @@ void System::applyCone(Instance& inst, SetPlay& sp, const Insert& in) {
         frequency =
             filterCurve ? atHz(*filterCurve, held(*filterCurve, t)) : i32(std::nearbyint((1.0f - t) * 20000.0f));
     }
+
     sp.userMb += volume;
     if (filterCurve) sp.userLowCut = std::min(sp.userLowCut, u32(std::max(frequency, 0)));
 }
@@ -1596,6 +1677,7 @@ void System::signalsStart(SetPlay& sp) {
         const Insert& in = sp.set->inserts[i];
         if (in.type == Insert::kSignal) signals_.add({&sp, i}, in.signalTracks, in.signalId);
     }
+
     sp.signalsRaised = true;
 }
 
@@ -1608,6 +1690,7 @@ void System::signalsEnd(SetPlay& sp) {
         const Insert& in = sp.set->inserts[i];
         if (in.type == Insert::kSignal) signals_.remove({&sp, i}, in.signalTracks, in.signalId);
     }
+
     sp.signalsRaised = false;
 }
 
@@ -1621,6 +1704,7 @@ void System::stopSnapshot(Snapshot& s) {
         s.state = 0;
         return;
     }
+
     s.state = 3;
     s.t = 0;
     s.timer = s.mix->time;
@@ -1638,6 +1722,7 @@ void System::updateSnapshot(Instance& inst, Snapshot& s, f32 dt) {
         stopSnapshot(s);
         if (s.state == 0) return;
     }
+
     if (s.timer != 0) {
         s.timer -= dt;
         if (s.timer <= 0) {
@@ -1645,6 +1730,7 @@ void System::updateSnapshot(Instance& inst, Snapshot& s, f32 dt) {
             s.stopRequested = true;  // FUN_005D5560(2) only asks: the stop runs at the next update (0x5D5500)
         }
     }
+
     const SceneMix& mix = *s.mix;
     bool done = false;
     auto curveMb = [&](u32 key, f32 duration) -> Millibel {
@@ -1684,6 +1770,7 @@ void System::updateSnapshot(Instance& inst, Snapshot& s, f32 dt) {
         volume +=
             stepParamVolume(s.paramVolume, mix.paramVolume, paramCurve.get(), {inst.instanceParams, gameParams_}, dt);
     }
+
     if (mix.nearFar) {
         // 0x5DBB80, called by 0x5DBF40 before its final weight: the loudest micro's
         // linear near/far distance ramp, converted to mB. There is one FPS micro here.
@@ -1691,6 +1778,7 @@ void System::updateSnapshot(Instance& inst, Snapshot& s, f32 dt) {
         if (distance > mix.near)
             volume += distance < mix.far ? linearToMb((mix.far - distance) / (mix.far - mix.near)) : kSilence;
     }
+
     s.weight = mbToLinear(clampMb(volume));
     s.weight = mixDucking_.cap(mix, s.weight);  // 0x5D68F0: the instances of one flagged mix weigh 1 at most
     for (const SceneMix::Group& g : mix.groups) {
@@ -1710,11 +1798,13 @@ void System::updateSnapshot(Instance& inst, Snapshot& s, f32 dt) {
                 groupInserts_.add(in.type, g.id, mix.priority, in.data, s.weight);  // 0x5DFB20
                 continue;
             }
+
             if (in.type != 1 || in.data.empty()) continue;
             auto [it, added] = busLowpasses_.try_emplace(g.id);
             if (added || mix.priority > it->second.priority) it->second = {mix.priority, in.data[0], s.weight};
         }
     }
+
     if (mix.mixFiles) mixFiles_.add(mix, s.weight);  // 0x5E04B0, after the groups, with the capped weight
     if (ending) s.state = 0;  // FUN_005D5910: ended (its last levels still count this frame)
 }
@@ -1736,6 +1826,7 @@ Millibel System::busLevel(u32 group) const {
         if (g->output >= 0x80000000u || g->output == g->id) break;
         id = g->output;
     }
+
     return clampMb(sum);
 }
 
@@ -1753,8 +1844,10 @@ Millibel System::setBusLevel(u32 group, u32 setKey) const {
             if (g->output >= 0x80000000u || g->output == g->id) break;
             id = g->output;
         }
+
         base = clampMb(sum);
     }
+
     return mixFiles_.level(setKey, base);
 }
 
@@ -1816,9 +1909,11 @@ void System::applyGains(Instance& inst) {
                     scaled = true;
                 }
             }
+
             mb += attenuation(v3->volume3d, where, inst.params.axes, listener_.position, config_.rolloff, axisCurves,
                               scaled ? &scale : nullptr);
         }
+
         const bool matrixPan = panInsert != nullptr;
 
         // 0x5F26E0: the set's bus's type-0 group insert moves the pan bounds
@@ -1830,6 +1925,7 @@ void System::applyGains(Instance& inst) {
                 panOverridden = true;
             }
         }
+
         const auto positioned =
             matrixPan && inst.params.positioned
                 ? positionedPan(panInsert->pan, panInsert->flags, where, listener_.position, listener_.forward,
@@ -1853,6 +1949,7 @@ void System::applyGains(Instance& inst) {
             if (mode == 0 || mode == 2) lowpass = cutoff(filter->lowFrequencyCut, filter->curveKey);
             if (mode == 1 || mode == 2) highpass = cutoff(filter->filterFrequencies[2], filter->highCurveKey);
         }
+
         if (filter && (filter->insertFlag & 0x80000000u) && inst.params.positioned && occlusion_) {
             if (const u32 fieldHz = occlusion_(where)) {
                 // 0x5F52A0: the callback's value is clamped to the insert's floor and 20 kHz,
@@ -1860,6 +1957,7 @@ void System::applyGains(Instance& inst) {
                 lowpass = std::min(lowpass, std::clamp(fieldHz, filter->occlusionFrequency, 20000u));
             }
         }
+
         if (filter && sp.propagationRegistered) {
             // 0x5F5250 opts this set into propagation; 0x5F52A0 -> 0x5CF1F0 reads its probe's +0x1D0,
             // 0 until the probe's first result (no limit then), clamped to the filter insert's floor,
@@ -1869,6 +1967,7 @@ void System::applyGains(Instance& inst) {
                 lowpass = std::min(lowpass, std::clamp(sp.propagation.cutoff, filter->occlusionFrequency, 20000u));
             mb += sp.propagationMb;
         }
+
         if (sp.set && sp.set->insert(Insert::kMicAngle)) {
             // The micros' angle insert (0x5F6450, its update event): a level on the micro and a cutoff
             Millibel angleLevel = 0;
@@ -1900,11 +1999,13 @@ void System::applyGains(Instance& inst) {
                         20000));
                     break;
                 }
+
                 const SceneMix::Group* parent = sceneMix_.find(group);
                 if (!parent || parent->output >= 0x80000000u || parent->output == group) break;
                 group = parent->output;
             }
         }
+
         for (Track& t : sp.tracks) {
             const auto pan = !matrixPan ? std::array<PanPair, 8>{}
                              : inst.params.positioned
@@ -1935,6 +2036,7 @@ void System::applyGains(Instance& inst) {
                     matrix[size_t(c) * 2 + (c & 1)] = g;
                 }
             }
+
             mixer_.setMatrix(t.voice, matrix);
             t.left = matrix.size() >= 2 ? matrix[0] : 0.0f;
             t.right = matrix.size() >= 2 ? matrix[1] : 0.0f;
@@ -1964,6 +2066,7 @@ void System::update(f32 dt, f32 wallDt) {
             const f32 raw = (position - last) * inverse;
             return std::min(std::max(raw, velocity - limit), velocity + limit);
         };
+
         micVelocity_ = {follow(listener_.position.x, micLastPosition_.x, micVelocity_.x),
                         follow(listener_.position.y, micLastPosition_.y, micVelocity_.y),
                         follow(listener_.position.z, micLastPosition_.z, micVelocity_.z)};
@@ -1991,6 +2094,7 @@ void System::update(f32 dt, f32 wallDt) {
             inst.startDelay -= wallDt_;  // (a wall-clock time, 0x5D5820 against 0x462670)
             continue;
         }
+
         inst.startDelay = 0;
         startInstance(inst);
     }
@@ -2014,6 +2118,7 @@ void System::update(f32 dt, f32 wallDt) {
             echoBus_.contribute(*s.mix, s.weight);
         }
     }
+
     const auto auxCurve = [this](u32 key) { return key ? curve(key) : nullptr; };
     mixer_.setReverb(reverbBus_.update(dt, sceneMix_, auxCurve));
     echoBus_.update(dt, sceneMix_, auxCurve);
@@ -2042,6 +2147,7 @@ void System::update(f32 dt, f32 wallDt) {
             inst.frameVolume = 0;  // [I] SLib doesn't commit a held instance's +0x24 (its callers don't add then)
             continue;
         }
+
         inst.age += dt;
         if (inst.hole.playing) {
             // 0x5DB840: the hole's time by the frame time (+0x182C); without the loop flag it's over
@@ -2063,8 +2169,10 @@ void System::update(f32 dt, f32 wallDt) {
                 sp.velocity = {};
                 sp.hasLastPosition = true;
             }
+
             sp.lastPosition = where;
         }
+
         if (inst.params.positioned)
             for (SetPlay& sp : inst.sets) {
                 if (sp.finished || !sp.propagationRegistered) continue;
@@ -2086,6 +2194,7 @@ void System::update(f32 dt, f32 wallDt) {
                 }
             }
         }
+
         bool any = false;
         for (SetPlay& sp : inst.sets) {
             if (sp.finished) continue;
@@ -2093,6 +2202,7 @@ void System::update(f32 dt, f32 wallDt) {
                 any = true;
                 continue;
             }
+
             if (sp.set && sp.set->group < kGroupStates) ++groupCounts_[sp.set->group];  // 0x5C8A20's +0x2E94 count
             if (sp.groupStopping) {
                 sp.groupStopAge += dt;
@@ -2102,6 +2212,7 @@ void System::update(f32 dt, f32 wallDt) {
                     continue;
                 }
             }
+
             chainFeed(sp);  // a chain's queue, a few files ahead (0x5E2A90, 0x5E39B0)
             virtualise(sp);  // 0x5C8CC0, from the levels of the last update
             urgentUpdate(sp);  // 0x5C8A20's end
@@ -2126,9 +2237,11 @@ void System::update(f32 dt, f32 wallDt) {
                     sp.finished = true;  // (a chain: its queue played to the end)
                 }
             }
+
             if (!sp.finished) updateUsers(inst, sp, 1);
             any |= !sp.finished;
         }
+
         for (Instance::MultiGroup& group : inst.multiGroups) {
             if (group.stopSent) continue;
             bool firstAlive = false;
@@ -2149,6 +2262,7 @@ void System::update(f32 dt, f32 wallDt) {
                 if (sp.set) {
                     if (const Insert* fo = sp.set->insert(Insert::kFadeOut)) sp.groupStopDuration = fo->duration;
                 }
+
                 if (played && sp.groupStopDuration <= 0) {
                     sp.groupStopping = false;
                 } else if (sp.groupStopDuration <= 0) {
@@ -2156,13 +2270,16 @@ void System::update(f32 dt, f32 wallDt) {
                     sp.finished = true;
                 }
             }
+
             for (size_t i = group.snapshotBegin; i < group.snapshotEnd; ++i) stopSnapshot(inst.snapshots[i]);
         }
+
         any = std::any_of(inst.sets.begin(), inst.sets.end(), [](const SetPlay& sp) { return !sp.finished; });
         if (!any && !inst.snapshotsAlive() && !inst.hole.playing) {
             inst.ended = true;
             continue;
         }
+
         applyGains(inst);
 
         // 0x5D5390's commit: +0x128 = +0x1C + +0x24, then +0x24 cleared
@@ -2171,6 +2288,7 @@ void System::update(f32 dt, f32 wallDt) {
                                      clampMb(inst.sets.front().userMb + inst.sets.front().urgentMb));
         inst.frameVolume = 0;
     }
+
     for (auto& inst : instances_)
         for (SetPlay& sp : inst->sets)
             if (sp.finished || inst->ended) {
@@ -2199,6 +2317,7 @@ void System::commitGroupStates() {
             parent = above->output;
         }
     }
+
     groupState_ = groupCounts_;
     groupCounts_.fill(0);
 }
@@ -2227,10 +2346,12 @@ std::string System::describe(InstanceId id) const {
         s += lib_.nameOf(sp.key);
         if (sp.set) s += core::format(" (%d mB, bus %u)", sp.volume, sp.set->group);
     }
+
     for (const Snapshot& snap : inst->snapshots) {
         if (!s.empty()) s += ", ";
         s += "snapshot " + lib_.nameOf(snap.key);
     }
+
     return s;
 }
 
@@ -2272,12 +2393,14 @@ std::vector<System::VoiceInfo> System::voices(InstanceId id) const {
                 v.probeListener = sp.propagation.listener;
                 v.probeSource = sp.propagation.source;
             }
+
             v.preBusLowpass = sp.preBusLowpass;
             v.busInsertHz = sp.busInsertHz;
             v.busInsertWeight = sp.busInsertWeight;
             out.push_back(v);
         }
     }
+
     for (const Snapshot& snap : inst->snapshots) {
         if (snap.state == 0) continue;
         VoiceInfo v;
@@ -2287,6 +2410,7 @@ std::vector<System::VoiceInfo> System::voices(InstanceId id) const {
         v.level = snap.fade;
         out.push_back(v);
     }
+
     return out;
 }
 
@@ -2300,6 +2424,7 @@ void stop(System& system, InstanceList& list) {
     for (System::InstanceId id : list.ids) {
         if (list.item != -1 && system.playing(id)) system.stop(id);
     }
+
     list.item = -1;
 }
 
@@ -2322,9 +2447,11 @@ System::InstanceId ItemPlayer::play(InstanceList& list, const SoundKit& kit, u32
             list.item = i32(item);
             reset_ = false;
         }
+
         id = system_.playKitItem(kit, item, params);
         list.ids.push_back(id);
     }
+
     reset_ = true;
     return id;
 }

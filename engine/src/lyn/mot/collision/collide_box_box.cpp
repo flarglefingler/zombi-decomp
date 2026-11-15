@@ -48,6 +48,7 @@ bool faceAxes(const Frame& a, V4 ha, const Frame& b, V4 hb, FaceAxis& out) {
         n = -a.r0;
         face = 1;
     }
+
     auto beats = [&](f32 s, f32 h) { return best * 0.98f + h * 0.01f < s; };
     if (beats(sa.y, ha.y)) {
         best = sa.y;
@@ -57,6 +58,7 @@ bool faceAxes(const Frame& a, V4 ha, const Frame& b, V4 hb, FaceAxis& out) {
         else
             n = -a.r1, face = 3;
     }
+
     if (beats(sa.z, ha.z)) {
         best = sa.z;
         axis = 2;
@@ -65,6 +67,7 @@ bool faceAxes(const Frame& a, V4 ha, const Frame& b, V4 hb, FaceAxis& out) {
         else
             n = -a.r2, face = 5;
     }
+
     if (beats(sb.x, hb.x)) {
         best = sb.x;
         axis = 3;
@@ -73,6 +76,7 @@ bool faceAxes(const Frame& a, V4 ha, const Frame& b, V4 hb, FaceAxis& out) {
         else
             n = b.r0, face = 0;
     }
+
     if (beats(sb.y, hb.y)) {
         best = sb.y;
         axis = 4;
@@ -81,6 +85,7 @@ bool faceAxes(const Frame& a, V4 ha, const Frame& b, V4 hb, FaceAxis& out) {
         else
             n = b.r1, face = 2;
     }
+
     if (beats(sb.z, hb.z)) {
         best = sb.z;
         axis = 5;
@@ -89,6 +94,7 @@ bool faceAxes(const Frame& a, V4 ha, const Frame& b, V4 hb, FaceAxis& out) {
         else
             n = b.r2, face = 4;
     }
+
     out = {n, best, face, axis};
     return true;
 }
@@ -151,6 +157,7 @@ u32 incidentQuad(ClipPoint* out, const FaceAxis& ax, const Frame& a, V4 ha, cons
         const V4 p = f.apply({h.x * c.sx, h.y * c.sy, h.z * c.sz, 0});
         out[i] = {p.x, p.y, p.z, ((side | c.code) << 12) | ax.face};
     }
+
     return 4;
 }
 
@@ -191,10 +198,12 @@ u32 collideBoxBox(const CollisionPair& pair, Contact* out, u32 max) {
             c.pointA = pw.xyz();
             c.pointB = back.xyz();
         }
+
         c.separation = s;
         c.featureId = p.w;
         c.key = 0xFFFF0000u;
     }
+
     return count;
 }
 

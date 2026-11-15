@@ -31,6 +31,7 @@ void Entity::zd_Reset() {
         active_ = false;
         deactivated();  // vt+0xBC
     }
+
     followMode_ = 0;               // vt+0xD4 (0x1006D420)
     puppet_ = nullptr;             // +0xBC
     handle_ = {};                  // +0x198 / +0x19C: the null handle (DAT_1035AD88 / 8C)
@@ -55,6 +56,7 @@ void Entity::zd_Init() {
         // client, 0x102D5830: none.)
         if (EntityManager* m = EntityManager::instance()) m->request(this, false, 1, this, &spawnCallback, 0, false);
     }
+
     sounds_.init(object);  // +0x78 (0x10039B30)
 }
 
@@ -88,6 +90,7 @@ void Entity::puppetFromTemplate() {
             }
         }
     }
+
     Puppet* old = puppet_;
     if (old) old->setActor(nullptr);  // 0x10274B00(0)
     puppet_ = p;

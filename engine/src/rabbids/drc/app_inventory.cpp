@@ -63,10 +63,12 @@ void AppInventory::zd_Init() {
         ss.sounded = false;
         if (ss.element) ss.element->reset();  // 0x101262A0
     }
+
     for (zd_SlotScreen& ss : lootScreen_) {
         ss.sounded = false;
         if (ss.element) ss.element->reset();
     }
+
     draggedItem_ = Slot{};  // (+0x810)
     if (drag_) drag_->reset();  // (+0x824)
     stack_ = -1;  // (+0x8E8: the constructor's 0x101F2C60, param_1[0x23A])
@@ -81,6 +83,7 @@ void AppInventory::zd_Init() {
         hotkeys_[i] = hotkeyTypes_[i] = -1;
         hotkeyCounts_[i] = 0;
     }
+
     quickBlink_ = -1;                       // (+0x8C4)
     screenZoneMade_ = slotZonesMade_ = false;  // (+0x96C, +0x96D)
     trashZone_ = screenZone_ = bagZoneTop_ = bagZoneBottom_ = 0x80;
@@ -99,6 +102,7 @@ void AppInventory::zd_Update(f32 dt) {
         ready_ = ready();
         if (!ready_) return;
     }
+
     iconsUpdate();  // vt+0x64 (0x101FD160)
     if (!inventory_ && player_ && player_->actor) inventory_ = player_->actor->inventory();
     tutorialStates();
@@ -108,6 +112,7 @@ void AppInventory::zd_Update(f32 dt) {
         screenKeys();  // 0x101FA990
         if (scrollbar_) scrollbar_->update(g_AIFunctionTable->TIME_GetDT());
     }
+
     lootList();    // 0x101FD4B0
     touchZones();  // 0x101F39A0
     screenUpdate(dt);  // 0x101F4790
@@ -141,8 +146,10 @@ void AppInventory::tutorialStates() {
                 m.tutorialStateSet(4, 2);
             }
         }
+
         skip = !m.requestPending();
     }
+
     if (!skip) {
         // Closed or a request pending: an active tutorial goes on to 4
         if (m.tutorialActive(1)) m.tutorialStateSet(1, 4);
@@ -178,6 +185,7 @@ void AppInventory::activeSet(bool on) {
         player_ = pm ? pm->slot(0) : nullptr;
         controller_ = player_ ? player_->controller : nullptr;
     }
+
     const bool changed = on_ != on;  // +0x974
     if (manager_) manager_->eventSet(on ? DRCManager::kInventoryEntering : DRCManager::kInventoryExiting);
     if (on && manager_) manager_->elementsShow(this);  // 0x102AF880
@@ -204,6 +212,7 @@ void AppInventory::activeSet(bool on) {
                                    "open, the player's use waits for a close nobody makes (known bug 257)");
             if (lootStallGuard()) lootEndAs(true);
         }
+
         looting_ = false;
         actor->weaponFlagsClear(2);
     } else {
@@ -238,11 +247,13 @@ i32 AppInventory::ammunition(i32 type) const {
             if (holsters_[size_t(i)].type == type) n += holsters_[size_t(i)].count;
         return n;
     }
+
     if (nbHolster_ < 1) {
         for (i32 i = 0; i < 12; i++)
             if (slots_[size_t(i)].type == type) n += slots_[size_t(i)].count;
         return n;
     }
+
     for (i32 i = 0; i < nbHolster_; i++)
         if (holsters_[size_t(i)].type == type) n += holsters_[size_t(i)].count;
     return n;
@@ -301,6 +312,7 @@ i32 AppInventory::countOf(i32 type) const {
         const auto* notebook = drc ? dynamic_cast<APPNotebook*>(drc->applicationAt(25)) : nullptr;
         return notebook && notebook->letterAcquired(type) ? 1 : 0;
     }
+
     switch (type) {
         case 0x1C3:
         case 0x1C4:
@@ -344,6 +356,7 @@ i32 AppInventory::countOf(i32 type) const {
         default:
             break;
     }
+
     if (type == -1) return 0;
     i32 n = 0;
     for (i32 i = 0; i < nbSlot_; i++)
@@ -364,6 +377,7 @@ i32 AppInventory::currentCount() {
             return slots_[size_t(s)].count;
         }
     }
+
     return -1;
 }
 
@@ -411,11 +425,13 @@ void AppInventory::firstStack(i32 type) {
             if (entry(i).type == type && entry(i).count < 9999) stack_ = i < nbSlot_ ? i : kSlots - nbSlot_ + i;
         return;
     }
+
     if (nbHolster_ < 1) {
         for (i32 i = 0; i < 12 && stack_ == -1; i++)
             if (slots_[size_t(i)].type == type && slots_[size_t(i)].count < 9999) stack_ = i;
         return;
     }
+
     for (i32 i = 0; i < nbHolster_ && stack_ == -1; i++)
         if (holsters_[size_t(i)].type == type && holsters_[size_t(i)].count < 9999) stack_ = i + kSlots;
 }
@@ -434,6 +450,7 @@ void AppInventory::transfer(i32 ammo, i32 n) {
             slots_[size_t(equipped_)].count += n;
             return;
         }
+
         n -= c;
         slots_[size_t(equipped_)].count += c;
         slots_[size_t(s)] = Slot{};
@@ -464,12 +481,14 @@ std::vector<i32> AppInventory::skipped() const {
             default:
                 break;
         }
+
         if (!seen) continue;
         if (*seen)
             out.push_back(i);
         else
             *seen = true;
     }
+
     return out;
 }
 
@@ -486,6 +505,7 @@ i32 AppInventory::mountedWeaponReload(i32 current, i32 capacity) {
             slot.count -= needed;
             return current + needed;
         }
+
         current += slot.count;
         slot = Slot{};
     }
@@ -502,6 +522,7 @@ i32 AppInventory::findSlot(i32 type, bool forward) const {
             if (slots_[size_t(i)].type == type) return i;
         return -1;
     }
+
     const i32 n = nbHolster_ + nbSlot_;
     if (!forward) {
         // From the equipped slot backward, one turn (a negative index wraps to n + it)
@@ -510,13 +531,16 @@ i32 AppInventory::findSlot(i32 type, bool forward) const {
             if (skippedSlot(s)) continue;
             if (slots_[size_t(s)].type == type) return s;
         }
+
         return -1;
     }
+
     for (i32 i = equipped_ + 1; i < equipped_ + n; i++) {
         const i32 s = i % n;
         if (skippedSlot(s)) continue;
         if (slots_[size_t(s)].type == type) return s;
     }
+
     return -1;
 }
 
@@ -528,12 +552,14 @@ i32 AppInventory::nextMelee() const {
             if (melee(slots_[size_t(i)].type)) return slots_[size_t(i)].type;
         return -1;
     }
+
     const std::vector<i32> skip = skipped();
     for (i32 i = equipped_ + 1; i < equipped_ + n; i++) {
         const i32 s = i % n;
         if (std::find(skip.begin(), skip.end(), s) != skip.end()) continue;
         if (melee(slots_[size_t(s)].type)) return slots_[size_t(s)].type;
     }
+
     return -1;
 }
 
@@ -546,12 +572,14 @@ i32 AppInventory::previousGun() const {
             if (gun(slots_[size_t(i)].type)) return slots_[size_t(i)].type;
         return -1;
     }
+
     const std::vector<i32> skip = skipped();
     for (i32 i = equipped_ - 1; equipped_ - n < i; i--) {
         const i32 s = i < 0 ? n + i : i;
         if (std::find(skip.begin(), skip.end(), s) != skip.end()) continue;
         if (gun(slots_[size_t(s)].type)) return slots_[size_t(s)].type;
     }
+
     return -1;
 }
 

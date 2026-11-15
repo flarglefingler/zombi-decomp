@@ -33,11 +33,13 @@ std::vector<RawTag> readTags(std::span<const u8> data) {
             length = core::readU32(data.data() + pos);
             pos += 4;
         }
+
         if (pos + length > data.size()) throw core::LoadError(core::format("fire: tag %u past the end", code));
         out.push_back({code, data.subspan(pos, length)});
         pos += length;
         if (code == 0) break;
     }
+
     return out;
 }
 
@@ -73,6 +75,7 @@ Movie::Movie(std::vector<u8> swf) : swf_(std::move(swf)) {
         stage_ = readRect(bits);
         r.seek(bits.bytePos());
     }
+
     frameRate88_ = r.u16_();
     root_.frameCount = r.u16_();
     readTimeline(d.subspan(r.pos()), root_);
@@ -158,6 +161,7 @@ void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
                     rec.color = (g.flags & 0x10) ? tr.rgba() : tr.rgb();
                     g.stops.push_back(rec);
                 }
+
                 define(g.id, CharacterType::Gradient, u32(gradients_.size()));
                 gradients_.push_back(std::move(g));
                 break;
@@ -176,6 +180,7 @@ void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
                     std::string lang = tr.cstr();
                     f.languages.push_back({std::move(lang), hexKey(tr.cstr())});
                 }
+
                 define(f.id, CharacterType::Font, u32(fonts_.size()));
                 fonts_.push_back(std::move(f));
                 break;
@@ -187,6 +192,7 @@ void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
                     const u16 id = tr.u16_();
                     exports_[tr.cstr()] = id;
                 }
+
                 break;
             }
             case 59: {  // DoInitAction: u16 sprite id, the code (0xAE4670)

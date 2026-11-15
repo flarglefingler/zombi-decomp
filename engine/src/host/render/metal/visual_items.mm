@@ -53,6 +53,7 @@ const GpuMesh* Renderer::Impl::uploadSkinnedMesh(u32 key, const k3d::RenderMesh&
                                       options:MTLResourceStorageModeShared];
         gm.parts = rm.parts;
     }
+
     return &gm;
 }
 
@@ -65,6 +66,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
         if (ms >= 2.0) LOG_INFO("ZD_CPU_PROFILE visual %s %08X: %.1f ms", stage, key, ms);
     };
+
     itemOpaque.clear();
     itemMask.clear();
     itemBlend.clear();
@@ -178,6 +180,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                         it.shData->frameStamp = shFrameStamp;
                     }
                 }
+
                 std::copy(it.shData->coefficients, it.shData->coefficients + 16, du.sh);
                 precompGroup = it.shData->group;
             } else {
@@ -197,6 +200,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
             maxZ = 1.0f - cut;
             du.params[3] = cut;  // the G-buffer's normal w (rabbids/basic.metal)
         }
+
         id<MTLBuffer> palette = nil;
         u32 paletteBytes = 0;
         if (skinned) {
@@ -211,6 +215,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 palette = frameBuffers.take(device, shFrameStamp, padded, bytes);
             }
         }
+
         const u32 sectors = sectorListIndex(it.sectors);
         const u8 maskCull = (it.drawMask & 0x4) ? ((std::popcount(vi.instanceFlags & 7u) & 1) ? 2 : 1) : 0;
         const bool castsShadow = (it.drawMask & 0x400000) != 0;
@@ -229,6 +234,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 levels = 0;
                 for (u32 l : lod->levels) levels += l != 0;
             }
+
             LOG_INFO(
                 "item %s (%s, draw mask %08X, G-buffer stencil 0x%02X): %s level 0 of %d drawn (%s), %s; volume %s, "
                 "centre %.3f %.3f %.3f radius %.3f",
@@ -240,6 +246,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                                 : "the visual's own",
                 center.x, center.y, center.z, radius);
         }
+
         for (size_t p = 0; p < gm->parts.size(); p++) {
             const k3d::MeshPart& part = gm->parts[p];
 
@@ -253,6 +260,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 if (log) LOG_INFO("  part %zu: no material, not drawn", p);
                 continue;
             }
+
             auto mta = mtaKey ? assets->material(mtaKey) : nullptr;
 
             // The layers drawn: the material's (drawnLayers), or its instance's active ones (0x4EAAA0:
@@ -276,10 +284,12 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                         drawn.push_back({l.mtaKey, int(l.index), &l, true});
                         continue;
                     }
+
                     if (ml.isClass("PostProcessMask")) {  // the mask list while its enable (+0x180) is set (0x4F4280)
                         if (l.maskEnabled) drawn.push_back({l.mtaKey, int(l.index), &l, false, true});
                         continue;
                     }
+
                     if (neverInSceneColour(ml)) continue;
                     if (!ml.classDecoded && i != 0) continue;
                     if (ml.isClass("Refraction")) continue;
@@ -345,6 +355,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                         item.spotShadow = 2;
                         (mat->shadowMask ? itemShadowMasked : itemShadowSolid).push_back(item);
                     }
+
                     continue;
                 }
 
@@ -375,6 +386,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                         shadowRoute = "no shadow: a SplashRabbids, smog, decal or sky layer";
                     }
                 }
+
                 const bool projector = mat->projector != nullptr;
                 const bool basic = !projector && !mat->sfx && !mat->decal && !mat->sky && !mat->smog;
                 const bool gbuffer = basic && mat->alpha != k3d::AlphaMode::Blend;
@@ -463,6 +475,7 @@ void Renderer::Impl::drawVisualItem(id<MTLRenderCommandEncoder> enc, const DrawI
         state.vertexBuffer(d.mesh->blend, 0, kSkinBlendSlot);
         state.vertexBuffer(d.palette, 0, kSkinPaletteSlot);
     }
+
     drawItem(enc, d, stats, bindTextures);
     if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, double(y0), double(w), double(h), 0, 1}];
 }

@@ -72,6 +72,7 @@ void Runtime::reset() {
             track.evaluator = evaluator(script->variables);
         }
     }
+
     currentTrack_ = tracks_.size();
 }
 
@@ -139,6 +140,7 @@ TickResult Runtime::runTrack(size_t slot, f32 dt) {
             if (result.status == EvalResult::Aborted) return aborted();
             continue;
         }
+
         if (result.status == EvalResult::Waiting) {
             track.wait = result.waitSeconds;
             track.resumeWord = result.nextWord;
@@ -151,10 +153,12 @@ TickResult Runtime::runTrack(size_t slot, f32 dt) {
         if (result.status == EvalResult::Aborted) return aborted();
         return success();
     }
+
     if (!track.key) {
         track.evaluator.reset();
         return success();
     }
+
     return failure("track", "SCR function switches exceeded one frame's execution limit");
 }
 
@@ -163,6 +167,7 @@ TickResult Runtime::gate(size_t index, std::span<const u32> code, const char* ph
         value = true;
         return success();
     }
+
     Evaluator& evaluator = *ruleEvaluators_[index];
     evaluator.clearExpressionStack();
     EvalResult result = evaluator.run(code);
@@ -173,6 +178,7 @@ TickResult Runtime::gate(size_t index, std::span<const u32> code, const char* ph
         result.status = EvalResult::Unsupported;
         result.reason = "SCR gate ended with status 3";
     }
+
     if (result.status != EvalResult::Returned)
         return {std::move(result), std::string("rule ") + rules_.entries()[index].rule->name + " " + phase};
     const auto scalar = evaluator.stackScalar();
@@ -197,6 +203,7 @@ TickResult Runtime::runRules(f32 dt) {
             rules_.restart(i);
             continue;
         }
+
         if (rule.sectionApply != 0xFFFFu) {
             if (!sectionInactive_) return failure("rule " + rule.name, "SCR section apply state is unavailable");
             if (sectionInactive_(rule.sectionApply)) {
@@ -204,6 +211,7 @@ TickResult Runtime::runRules(f32 dt) {
                 continue;
             }
         }
+
         if (!(state.flags & 1u)) {
             bool input = false;
             TickResult result = gate(i, rule.inputs, "input", input);
@@ -218,6 +226,7 @@ TickResult Runtime::runRules(f32 dt) {
             if (input) rules_.restart(i);
         }
     }
+
     for (auto it = candidates.rbegin(); it != candidates.rend(); ++it) {
         bool output = false;
         TickResult result = gate(*it, states[*it].rule->outputs, "output", output);
@@ -261,6 +270,7 @@ TickResult Runtime::runRules(f32 dt) {
         // 0x638EC0 returns at status 3, before the remaining rules and 0x6784A0.
         if (result.status == EvalResult::Aborted) return aborted();
     }
+
     return success();
 }
 
@@ -270,6 +280,7 @@ TickResult Runtime::tick(f32 dt) {
         TickResult result = runTrack(i, dt);
         if (!result.ok() || result.aborted()) return result;
     }
+
     return runRules(dt);
 }
 

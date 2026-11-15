@@ -79,6 +79,7 @@ inline core::Vec3 vecSlerp(core::Vec3 from, core::Vec3 to, f32 t, bool clamp) {
         } else {
             axis = {0.0f, from.z, -from.y};
         }
+
         if (!parallel) {
             const f32 al = std::sqrt(axis.z * axis.z + (axis.y * axis.y + axis.x * axis.x));
             const core::Vec3 n = al == 0.0f ? core::Vec3{} : axis * (1.0f / al);
@@ -133,6 +134,7 @@ inline core::Vec3 closestOnSegment(core::Vec3 p, core::Vec3 a, core::Vec3 b) {
         const f32 k = 1.0f / l2;
         u = {k * u.x, k * u.y, k * u.z};
     }
+
     const f32 t = ((p.x - a.x) * u.x + (p.y - a.y) * u.y) + (p.z - a.z) * u.z;
     f32 tc = t;
     if (t < 0.0f) tc = 0.0f;
@@ -159,6 +161,7 @@ inline core::Vec3 projectOnPlane(core::Vec3 p, core::Vec3 axis) {
         const f32 inv = 1.0f / len;
         n = {axis.x * inv, axis.y * inv, axis.z * inv};
     }
+
     const f32 d = (p.x * n.x + p.y * n.y) + p.z * n.z;
     return {p.x - d * n.x, p.y - d * n.y, p.z - d * n.z};
 }

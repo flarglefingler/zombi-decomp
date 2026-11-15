@@ -31,6 +31,7 @@ FaceAxis segmentFaceAxis(const Frame& f, const Polytope& poly, V4 p0, V4 p1) {
         if (0.0f < m) return {m, i32(i)};
         if (best.separation < m) best = {m, i32(i)};
     }
+
     return best;
 }
 
@@ -67,9 +68,11 @@ EdgeAxis segmentEdgeAxis(const Frame& f, const Polytope& poly, V4 p0, V4 p1) {
             if (dot3(n1 + n0, n) < 0.0f) n = -n;
             s = dot3(q0, n) - dot3(n, a);
         }
+
         if (0.0f < s) return {s, i32(i), 0};
         if (best.separation < s) best = {s, i32(i), 0};
     }
+
     return best;
 }
 
@@ -88,6 +91,7 @@ u32 clipSegment(SegmentPoint out[2], const SegmentPoint in[2], V4 n, f32 d) {
         out[count].feature = 0.0f < d0 ? in[0].feature : in[1].feature;
         count++;
     }
+
     return count;
 }
 
@@ -105,6 +109,7 @@ u32 clipSegmentByPlanes(SegmentPoint points[2], const ClipPlane* planes, u32 pla
             points[1] = other[1];
         }
     }
+
     return count;
 }
 
@@ -148,6 +153,7 @@ u32 segmentFaceContacts(Contact* out, const Frame& f, const Polytope& poly, cons
         c.pointB = swapped ? onPlane.xyz() : onCapsule.xyz();
         c.key = kConvexKey;
     }
+
     return made;
 }
 
@@ -177,6 +183,7 @@ u32 segmentEdgeContact(Contact* out, const Frame& f, const Polytope& poly, const
             sN = denom, tN = ff + b, tD = e;
         }
     }
+
     f32 sc, tc;
     if (tN < 0.0f) {
         tc = 0.0f;
@@ -190,6 +197,7 @@ u32 segmentEdgeContact(Contact* out, const Frame& f, const Polytope& poly, const
         sc = sN / sD;
         tc = tN / tD;
     }
+
     const V4 tb = d2 * V4::splat(tc);
     const V4 sa = d1 * V4::splat(sc);
     const V4 axis = cross4(d1, d2);

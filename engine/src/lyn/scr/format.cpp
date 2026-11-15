@@ -30,6 +30,7 @@ Variables readVariables(res::Reader& reader, u32 forcedCount) {
         count = reader.readU32();
         if (marker == 0xC0DEC0DFu) result.version = reader.readU32();
     }
+
     if (count == 0xFFFFFFFFu) count = 0;
     if (count > 100000) throw core::LoadError("SCR variable count is unreasonable");
     result.entries.reserve(count);
@@ -53,14 +54,17 @@ Variables readVariables(res::Reader& reader, u32 forcedCount) {
             const u32 nested = reader.readU32();
             if (nested != 0xABCD6666u) v.fields = readVariables(reader, nested).entries;
         }
+
         result.entries.push_back(std::move(v));
     }
+
     result.bufferSize = reader.readU32();
     const u32 hasInitial = reader.readU32();
     if (hasInitial) {
         const u8* bytes = reader.take(result.bufferSize);
         result.initial.assign(bytes, bytes + result.bufferSize);
     }
+
     return result;
 }
 
@@ -78,6 +82,7 @@ RuleList readRuleList(const res::Resource& resource) {
         reader.readU16();
         return out;
     }
+
     out.rules.reserve(count);
     for (u32 i = 0; i < count; ++i) {
         Rule rule;
@@ -86,6 +91,7 @@ RuleList readRuleList(const res::Resource& resource) {
             rule.group = reader.readU16();
             rule.rank = reader.readU16();
         }
+
         rule.variables = readVariables(reader);
         rule.name = reader.readString();
         if (out.version < 3) {
@@ -95,6 +101,7 @@ RuleList readRuleList(const res::Resource& resource) {
                 rule.rank = reader.readU16();
             }
         }
+
         const u32 ni = reader.readU32();
         rule.inputs = words(reader, ni);
         debugWords(reader, ni);
@@ -107,10 +114,12 @@ RuleList readRuleList(const res::Resource& resource) {
         if (out.version > 1) rule.sectionApply = reader.readU16();
         out.rules.push_back(std::move(rule));
     }
+
     if (out.version) {
         const u32 groups = reader.readU32();
         out.groupFlags = words(reader, groups);
     }
+
     out.sourceKey = reader.readU32();
     if (reader.remaining()) throw core::LoadError("SCR rule list has trailing data");
     return out;
@@ -129,6 +138,7 @@ Model readModel(const res::Resource& resource) {
         const u32 stored = reader.readU32();
         out.initFunctions.push_back(resource.keyAt(offset, stored));
     }
+
     if (reader.remaining() != 0 && reader.remaining() != 0x200)
         throw core::LoadError("SCR model has an unexpected mask block");
     reader.skip(reader.remaining());  // four 0x80-byte masks, 0x6F0210
@@ -140,6 +150,7 @@ Model readModel(const res::Resource& resource) {
         else if (ref.role == 0xFFFFFFFFu)
             out.functions.push_back(ref.key);
     }
+
     return out;
 }
 
@@ -177,6 +188,7 @@ ProcedureList readProcedureList(const res::Resource& resource) {
         debugWords(reader, n);
         out.procedures.push_back(std::move(proc));
     }
+
     out.sourceKey = reader.readU32();
     if (reader.remaining()) throw core::LoadError("SCR procedure list has trailing data");
     return out;

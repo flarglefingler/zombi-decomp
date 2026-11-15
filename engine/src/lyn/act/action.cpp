@@ -35,6 +35,7 @@ TreeData readTree(res::Reader& r, u32 version) {
                     const u32 slot = r.readU32();
                     n.bindings.emplace_back(slot, r.readU32());
                 }
+
                 break;
             }
             case 8:  // 0x784160
@@ -45,9 +46,11 @@ TreeData readTree(res::Reader& r, u32 version) {
             default:
                 if (n.type < 2 || n.type > 10) throw core::LoadError(core::format("ACT: node type %u", n.type));
         }
+
         toGo += r.readU32();
         t.nodes.push_back(std::move(n));
     }
+
     if (version > 0x38) {
         const u32 ids = r.readU32();
         for (u32 i = 0; i < ids; i++) {
@@ -55,6 +58,7 @@ TreeData readTree(res::Reader& r, u32 version) {
             t.ids.emplace_back(id, r.readU32());
         }
     }
+
     const u32 vars = r.readU32();
     for (u32 i = 0; i < vars; i++) {
         TreeData::Variable v;
@@ -64,6 +68,7 @@ TreeData readTree(res::Reader& r, u32 version) {
         for (int k = 0; k < words; k++) v.value[k] = r.readU32();
         t.variables.push_back(v);
     }
+
     return t;
 }
 
@@ -80,8 +85,10 @@ Item::Range Item::range() const {
             r.start = list.signals[byte10].time;
             r.end = r.start + list.signals[byte10].length;
         }
+
         break;
     }
+
     return r;
 }
 
@@ -114,6 +121,7 @@ Action Action::load(const res::Resource& resource) {
             tr.flags = r.readU8();
             it.transitions.push_back(tr);
         }
+
         it.customFlags = r.readU16();
         it.byte10 = r.readU8();
         it.repeats = r.readU8();
@@ -123,6 +131,7 @@ Action Action::load(const res::Resource& resource) {
         if (r.readU8()) it.tree = readTree(r, version);
         a.items.push_back(std::move(it));
     }
+
     if (r.remaining()) throw core::LoadError(core::format("ACT: %zu bytes left over", r.remaining()));
     return a;
 }

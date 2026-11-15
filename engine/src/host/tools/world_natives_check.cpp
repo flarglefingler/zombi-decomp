@@ -29,6 +29,7 @@ void languages(const big::Library& lib) {
         if (sdk.zd_AudioLanguageGet() != (voices ? language : 0) || sdk.zd_TextLanguageGet() != (texts ? language : 0))
             table = false;
     }
+
     expect(table, "language table: 0, 2-5, 0x1A kept; 6, 7, 0xB kept for the texts only; the rest 0 (0x6A1A60)");
 }
 

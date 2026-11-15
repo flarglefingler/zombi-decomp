@@ -33,6 +33,7 @@ i32 Path::zd_Compute(const zd_PathRequest* req) {
         e->length = 2.0f;
         e->radius = req->radius;
     }
+
     pr.partial = req->partial != 0;
     pr.start.pos = point(req->start);
     pr.start.dir = down(req->startUp);
@@ -62,6 +63,7 @@ i32 Path::zd_Compute(const zd_PathRequest* req) {
             if (points_.size() > 1) endHint_ = points_.back().tri;
         }
     }
+
     it_ = 0;
     return code;
 }
@@ -77,6 +79,7 @@ void Path::pointGet(u32 i, zd_PathPoint* out) const {
         out->pos = mesh->toWorld(p.pos).xyz();
         out->up = mesh->directionToWorld({0, 0, 1, 0}).xyz();
     }
+
     out->kind = u32(p.kind);
     out->isLink = (u32(p.link) & u32(p.link >> 32)) != 0xFFFFFFFF;
     if (out->isLink) {
@@ -89,6 +92,7 @@ void Path::pointGet(u32 i, zd_PathPoint* out) const {
             if (out->linkTypeHigh == 0) out->linkClientId = l->clientId;
         }
     }
+
     out->noActor = p.actorId == -1 || (u32(p.actorId) & 0xFFFF0000) != 0;
 }
 

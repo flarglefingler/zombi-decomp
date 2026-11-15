@@ -20,6 +20,7 @@ int mantissaBits(Precision p) {
         case Precision::Extended:
             return 64;
     }
+
     return 64;
 }
 
@@ -77,6 +78,7 @@ Extended Extended::fromDouble(f64 d) {
         r.mant_ = (frac | (1ull << 52)) << 11;
         r.exp_ = e - 1023;
     }
+
     return r;
 }
 
@@ -125,10 +127,12 @@ f64 Extended::toDouble() const {
                 const u128 half = u128(1) << (drop - 1);
                 if (rem > half || (rem == half && (kept & 1))) kept++;
             }
+
             if (kept == (1ull << 53)) {  // rounded up into the next binade
                 kept >>= 1;
                 lsbExp++;
             }
+
             if (kept == 0) {
                 bits = sign;
             } else if (lsbExp + 52 > 1023) {
@@ -138,9 +142,11 @@ f64 Extended::toDouble() const {
             } else {
                 bits = sign | kept;  // denormal
             }
+
             break;
         }
     }
+
     f64 d;
     std::memcpy(&d, &bits, 8);
     return d;
@@ -165,6 +171,7 @@ void Extended::toBytes(u8 out[10]) const {
             se |= u16(exp_ + 16383);
             break;
     }
+
     std::memcpy(out, &mant, 8);
     std::memcpy(out + 8, &se, 2);
 }
@@ -213,8 +220,10 @@ Extended Extended::finite(bool neg, i32 e, u128 m, bool sticky, Precision p) {
             k >>= 1;
             top++;
         }
+
         kept = u64(k);
     }
+
     Extended r;
     r.kind_ = Kind::Finite;
     r.neg_ = neg;
@@ -230,6 +239,7 @@ Extended Extended::add(const Extended& a, const Extended& b, Precision p) {
         if (a.kind_ == Kind::Infinity && b.kind_ == Kind::Infinity && a.neg_ != b.neg_) return nan();
         return a.kind_ == Kind::Infinity ? a : b;
     }
+
     if (a.kind_ == Kind::Zero && b.kind_ == Kind::Zero) return zero(a.neg_ && b.neg_);
     if (a.kind_ == Kind::Zero) return finite(b.neg_, b.exp_ - 63, b.mant_, false, p);
     if (b.kind_ == Kind::Zero) return finite(a.neg_, a.exp_ - 63, a.mant_, false, p);
@@ -250,6 +260,7 @@ Extended Extended::add(const Extended& a, const Extended& b, Precision p) {
         sticky = (smallM & ((u128(1) << diff) - 1)) != 0;
         smallM >>= diff;
     }
+
     const i32 e = big->exp_ - 126;
     if (big->neg_ == small->neg_) return finite(big->neg_, e, bigM + smallM, sticky, p);
     u128 r = bigM - smallM;
@@ -267,6 +278,7 @@ Extended Extended::mul(const Extended& a, const Extended& b, Precision p) {
         if (a.kind_ == Kind::Zero || b.kind_ == Kind::Zero) return nan();
         return infinity(neg);
     }
+
     if (a.kind_ == Kind::Zero || b.kind_ == Kind::Zero) return zero(neg);
     return finite(neg, a.exp_ + b.exp_ - 126, u128(a.mant_) * b.mant_, false, p);
 }
@@ -304,6 +316,7 @@ int Extended::compare(const Extended& a, const Extended& b) {
     } else if (a.mant_ != b.mant_) {
         mag = a.mant_ < b.mant_ ? -1 : 1;
     }
+
     return sa < 0 ? -mag : mag;
 }
 

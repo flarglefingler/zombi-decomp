@@ -59,6 +59,7 @@ void Weapon_Entity::crosshairCheck(f32 dt) {
             if (zd_Crosshair* c = hud->crosshair()) c->visibleSet(false);
         return;
     }
+
     crosshairUpdate(dt);
 }
 
@@ -96,6 +97,7 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
                 if (f > 0.4f) f = (f - 0.4f) * 1.6666666f;
                 a = 1.0f - f;
             }
+
             crosshairAlpha_ = a;
             if (a > 1.0f)
                 crosshairAlpha_ = 1.0f;
@@ -155,6 +157,7 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
                 crosshairKickStarted_ = true;
                 crosshairFrame_ = f32(crosshairFrameMin_);
             }
+
             const f32 f = (f32(top) - crosshairFrame_) * 0.75f + crosshairFrame_;
             crosshairFrame_ = f;
             if (!(f < f32(top - 1))) {
@@ -167,6 +170,7 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
                 crosshairKickStarted_ = true;
                 crosshairFrame_ = f32(top);
             }
+
             const f32 f = (f32(top) + 25.0f - crosshairFrame_) * 0.85f + crosshairFrame_;
             crosshairFrame_ = f;
             if (!(f < f32(top + 0x18))) crosshairKickStarted_ = crosshairKick_ = false;
@@ -187,6 +191,7 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
         else
             crosshairFrame_ = (f32(crosshairFrameMax_) - crosshairFrame_) * k + crosshairFrame_;
     }
+
     crosshairRatio_ = ratio;
 
     // vt+0x10 with the frame truncated (fistp, the rounding control's chop)
@@ -206,6 +211,7 @@ void Weapon_Entity::aimingSet(bool on) {
         crosshairLowering_ = true;
         return;
     }
+
     hud->crosshairIndexSet(u32(crosshairId_));
     crosshairFrame_ = f32(crosshairFrameMin_);
     if (zd_Crosshair* c = hud->crosshair()) c->visibleSet(false);
@@ -221,6 +227,7 @@ void Weapon_Entity::holsteredUpdate(f32 dt) {
         crosshairUpdate(dt);
         return;
     }
+
     if (!gp) return;
     if (zd_Hud* hud = zd_GameHud())
         if (zd_Crosshair* c = hud->crosshair()) c->visibleSet(false);

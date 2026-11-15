@@ -72,9 +72,11 @@ bool ExtendedEvents::removeListener(Runtime& rt, Event* e, Object* target) {
                 object_->remove(rt, e->name);
                 e->dead = true;
             }
+
             return true;
         }
     }
+
     return false;
 }
 

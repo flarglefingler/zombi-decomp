@@ -25,12 +25,14 @@ void zd_BehaviourMountedWeapon::enter(bool) {
         actor_->placeAt(position, actor_->object->zd_SightGet(), actor_->object->zd_BankingGet(), false, false, true,
                         true);
     }
+
     if (HumanPuppet* puppet = actor_->puppet())
         if (template_->genericAction() != -1) puppet->playGenericAction(template_->genericAction(), false, false, 0);
     if (DRCManager* manager = DRCManager::instance()) {
         weapon_->activate();
         manager->mountedWeaponOpen();
     }
+
     initialSight_ = actor_->object->zd_SightGet();
     state_ = 0;
 }
@@ -60,10 +62,13 @@ i32 zd_BehaviourMountedWeapon::update(f32, bool abort) {
                         params.flag2C = true;
                         params.collide = false;
                     }
+
                     camera->thirdPersonRequest(params);
                 }
+
                 if (puppet && puppet->puppetOfKind(2) && puppet->actions().genericDone(0x100001F)) state_ = 1;
             }
+
             break;
         case 1:
             if (app && app->exit_) {
@@ -82,6 +87,7 @@ i32 zd_BehaviourMountedWeapon::update(f32, bool abort) {
                     }
                 }
             }
+
             break;
         case 2: {
             const bool cancel = controls && controls->held(10) && controls->changed(10);
@@ -105,6 +111,7 @@ i32 zd_BehaviourMountedWeapon::update(f32, bool abort) {
                 weapon_->sounds().playItem(10, false, nullptr, 0, false, -1);  // 0x10106050
                 if (weapon_->action_) ai.ACT_CurSet(weapon_->action_, 2, 2);  // 0x1015B140
             }
+
             break;
         }
         case 3: {
@@ -120,9 +127,11 @@ i32 zd_BehaviourMountedWeapon::update(f32, bool abort) {
             } else if (puppet && puppet->actions().genericDone(generic)) {
                 result = kDone;
             }
+
             break;
         }
     }
+
     return abort ? kAborted : result;
 }
 
@@ -133,12 +142,14 @@ void zd_BehaviourMountedWeapon::exit(bool) {
         manager->mountedWeaponClose();
         weapon_->exitRequest();
     }
+
     if (HumanPuppet* human = actor_->puppet()) {
         for (i32 kind : {1, 2})
             if (Puppet* puppet = human->puppetOfKind(kind))
                 if (puppet->category(5)) puppet->categorySet(0);
         if (human->gait() == 2) actor_->setGait(0);
     }
+
     actor_->raiseWeapon(true);
     if (CAM_PlayableActorCamera* camera = actor_->camera()) camera->firstPersonRequest(false);
 }

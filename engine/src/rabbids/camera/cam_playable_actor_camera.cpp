@@ -103,6 +103,7 @@ void CAM_PlayableActorCamera::waterScreenCheck() {
         const f32 surface = p->object->zd_PosGet().z + p->waterDepth();
         under = object->zd_PosGet().z < surface;
     }
+
     const bool on = target_->underWaterCurtain() || under;
     if (waterScreen_ == on) return;
     if (on)
@@ -135,11 +136,13 @@ void CAM_PlayableActorCamera::contextSet(i32 context) {
         prevMode_ = 1;
         return;
     }
+
     blend_ = 0;
     if (context == 1) {
         mode_ = 2;
         prevMode_ = 2;
     }
+
     flag1EC_ = true;
 }
 

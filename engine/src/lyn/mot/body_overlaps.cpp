@@ -13,6 +13,7 @@ u32 bodyOverlaps(const Body& body, std::vector<BodyOverlap>& out) {
         out.push_back({self, r->bodyA == &body ? r->bodyB : r->bodyA, r->state, u32(r->pairs.size())});
         n++;
     }
+
     return n;
 }
 

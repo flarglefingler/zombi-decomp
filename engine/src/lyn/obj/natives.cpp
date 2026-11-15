@@ -40,6 +40,7 @@ void OBJ_HieSetFather(zd_OBJ* object, zd_OBJ* father) {
         o.zd_FatherSet(nullptr);
         return;
     }
+
     GameObject& f = *GameObject::from(father);
     o.zd_FatherSet(&f);
     o.hierarchyLocal = mth::mul(o.matrix, mth::invertAffine(f.matrix));
@@ -122,6 +123,7 @@ void OBJ_RotateLocal(zd_OBJ* object, f32 x, f32 y, f32 z) {
             m.at(row, b) = second * c - first * s;
         }
     };
+
     if (x != 0.0f) turn(1, 2, x);   // 0x6D7D30
     if (y != 0.0f) turn(2, 0, y);   // 0x6D7E60: Z toward X
     if (z != 0.0f) turn(0, 1, z);   // 0x6D7F90
@@ -146,6 +148,7 @@ void OBJ_RotateGlobal(zd_OBJ* object, f32 x, f32 y, f32 z) {
             m.at(b, axis) = first * s + second * c;
         }
     };
+
     if (x != 0.0f) turn(1, 2, x);  // 0x6D79A0
     if (y != 0.0f) turn(2, 0, y);  // 0x6D7AD0: z toward x
     if (z != 0.0f) turn(0, 1, z);  // 0x6D7C00
@@ -385,6 +388,7 @@ void OBJ_BankingSet(zd_OBJ* object, const core::Vec3* banking, const core::Vec3*
         const f32 inv = 1.0f / l;
         return core::Vec3{v.x * inv, inv * v.y, v.z * inv};
     };
+
     auto cross = [](core::Vec3 a, core::Vec3 b) {  // 0x498B10: a × b
         return core::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
     };
@@ -399,6 +403,7 @@ void OBJ_BankingSet(zd_OBJ* object, const core::Vec3* banking, const core::Vec3*
         y.x = y.x + 1.0f;
         x = cross(y, z);
     }
+
     x = unit(x);
     y = cross(z, x);
     const core::Vec3 axes[3] = {x, y, z};
@@ -598,9 +603,11 @@ void zd_ScrRegister(scr::Registry& r) {
                 const core::Vec3 position = source->zd_PosGet();
                 destination->zd_PosSet(&position);
             }
+
             return NativeResult{};
         });
     }
+
     r.add(0x18CEFFFF, [](Evaluator& e) {  // 0x6CDF10 -> 0x6CDFD0: OBJ_Dist
         scr::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR object distance has no world host");
@@ -634,12 +641,14 @@ void zd_ScrRegister(scr::Registry& r) {
             } else {
                 copy = OBJ_Duplicate(source);
             }
+
             const auto word32 = copy ? env->objectRef(copy->zd_DebugSerialGet()) : std::optional<u32>(0);
             if (!word32) return NativeResult::stop("SCR duplicate source is unresolved");
             e.pushWord(*word32);
             return NativeResult{};
         });
     }
+
     r.add(0x19D2FFFF, [](Evaluator& e) {  // 0x6CDDC0 -> 0x6CDCF0: OBJ_DestroyRequest
         scr::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR object destroy has no world host");
@@ -656,6 +665,7 @@ void zd_ScrRegister(scr::Registry& r) {
         // procedure returns it (0x6F46C0) and the tick ends.
         return selected == e.baseObject() ? NativeResult{NativeResult::Aborted, {}} : NativeResult{};
     });
+
     r.add(0x1BEFFFFF, [](Evaluator& e) {  // 0x6D0EF0 -> 0x6D0F30: OBJ_Resurrect
         scr::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR object resurrect has no world host");
@@ -693,6 +703,7 @@ void zd_ScrRegister(scr::Registry& r) {
                 default:
                     value = {target->matrix.at(0, 0), target->matrix.at(1, 0), target->matrix.at(2, 0)};
             }
+
             e.pushVector({value.x, value.y, value.z});
             return NativeResult{};
         });
@@ -729,6 +740,7 @@ void zd_ScrRegister(scr::Registry& r) {
             return NativeResult{};
         });
     }
+
     r.add(0x18A9FFFF, [](Evaluator& e) {  // 0x6D31B0 -> 0x6D3270 -> 0xB63050: OBJ_SightSet
         scr::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR object sight has no world host");
@@ -740,6 +752,7 @@ void zd_ScrRegister(scr::Registry& r) {
         target->zd_SightBankingSet(&sight, &banking);
         return NativeResult{};
     });
+
     r.add(0x3AADFFFF, [](Evaluator& e) {  // 0x754610 -> 0x754850: OBJ_MDFGet(type, index)
         scr::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR OBJ_MDFGet has no world host");
@@ -780,6 +793,7 @@ void zd_ScrRegister(scr::Registry& r) {
             return NativeResult{};
         });
     }
+
     r.add(0x1B58FFFF, [](Evaluator& e) {  // 0x6CDAE0 -> 0x6CDBA0: OBJ_CustomBitsSet(set, clear)
         scr::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR custom bits have no world host");
@@ -789,6 +803,7 @@ void zd_ScrRegister(scr::Registry& r) {
         OBJ_CustomBitsSet(target, set, clear);
         return NativeResult{};
     });
+
     r.add(0x1B5AFFFF, [](Evaluator& e) {  // 0x6CDBE0 -> 0x6CDCB0: any of the custom bits asked
         scr::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR custom bits have no world host");
@@ -816,6 +831,7 @@ void zd_ScrRegister(scr::Registry& r) {
             return NativeResult{};
         });
     }
+
     r.add(0x3A9EFFFF, [](Evaluator& e) {  // 0x753F70 -> 0x7540F0: MDF_Setf(param, index, value)
         scr::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR MDF_Setf has no world host");
@@ -828,6 +844,7 @@ void zd_ScrRegister(scr::Registry& r) {
         MDF_Setf(selected ? selected->handle() : nullptr, param, index, value);
         return NativeResult{};
     });
+
     r.add(0x3A9DFFFF, [](Evaluator& e) {  // 0x753050 -> 0x7531D0: MDF_Geti(param, index)
         scr::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR MDF_Geti has no world host");
@@ -845,9 +862,11 @@ void zd_ScrRegister(scr::Registry& r) {
             e.pushWord(env->subFxToken(handle, emitter));
             return NativeResult{};
         }
+
         e.pushWord(u32(value));
         return NativeResult{};
     });
+
     r.add(0x3AA0FFFF, [](Evaluator& e) {  // 0x754470 -> 0x7545E0: MDF_Setv(param, index, vector)
         scr::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR MDF_Setv has no world host");
@@ -861,6 +880,7 @@ void zd_ScrRegister(scr::Registry& r) {
             return NativeResult::stop("SCR MDF_Setv modifier has no mirrored vector setter");
         return NativeResult{};
     });
+
     r.add(0x3A9CFFFF, [](Evaluator& e) {  // 0x754130 -> 0x7542A0: MDF_Seti(param, index, value)
         scr::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR MDF_Seti has no world host");

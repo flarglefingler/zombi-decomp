@@ -33,6 +33,7 @@ void animationPose(const anim::TrackList& list, const skl::Skeleton& skeleton, f
     if (duration > 1e-7f) {
         while (duration + 0.0001f < time) time -= duration;
     }
+
     time = std::clamp(time, 0.0f, duration);
     const edge::Leaf leaf{&list.animation(), list.animation().headerSize(), 0, time};
     std::vector<edge::Matrix> l, o;
@@ -89,6 +90,7 @@ void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, obj::Ga
     } else {
         held = magicBox_;
     }
+
     core::Mat4 base = mth::rigidInverse(held);  // 0x478360
     if (poseTime - playerTime_ < 0.0f) {
         playerTime_ = 0.0f;
@@ -160,6 +162,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         list_ = std::make_shared<const anim::TrackList>(anim::TrackList::load(res::Resource(std::move(*bytes))));
         key_ = resource;
     }
+
     const anim::TrackList& list = *list_;
     if (!list.hasAnimation()) return;
     const f32 frequency = core::readF32(data.data() + p + 13);
@@ -174,6 +177,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         stopSounds(event);
         time_ = 0;
     }
+
     const auto& skel = skeleton->skeleton();
 
     // 0x841F30: the time within the list, less its duration while it passes it by more than 0.0001
@@ -213,6 +217,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                         anim::TrackList::load(res::Resource(std::move(*bytes))));
                     previousKey_ = oldKey;
                 }
+
                 const anim::TrackList& old = *previousList_;
                 const f32 oldFreq = core::readF32(data.data() + q + 13);
                 if (oldFreq > 0) {
@@ -227,6 +232,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
             }
         }
     }
+
     skeleton->poseSet(l, o);
     skeleton->zd_PosedSet();
     if (rootMotion) rootMotionApply(event, track, *target, list, *skel.edge(), baseTime, poseTime, magicBoxNow);
@@ -268,8 +274,10 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                                 LOG_INFO("EVE %08X animation sound track %zu item %u bank %u -> %u", event.fileKey(),
                                          track, signal.soundId, signal.soundBank, instance);
                         }
+
                         it = sounds_.emplace(&signal, instance).first;
                     }
+
                     if (end <= time) {
                         if (signal.flags & 2) sound->stop(it->second);
                         sounds_.erase(it);
@@ -280,6 +288,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         for (const auto& [signal, instance] : sounds_)
             if (instance) sound->setPosition(instance, target->zd_PosGet());
     }
+
     time_ = time;
 }
 

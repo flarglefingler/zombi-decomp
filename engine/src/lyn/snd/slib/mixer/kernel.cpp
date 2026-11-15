@@ -25,9 +25,11 @@ MixerKernel::MixerKernel(f32 fc) : cutoff(fc), rows(size_t(kPhases + 1) * kTaps)
 
                 h = fc * sinc * w;
             }
+
             row[k] = f32(h);
             sum += h;
         }
+
         for (int k = 0; k < kTaps; k++) row[k] = f32(row[k] / sum);
     }
 }

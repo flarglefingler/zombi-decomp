@@ -62,6 +62,7 @@ bool CrouchArea::canInteract(zd_Player* player) {
         const core::Vec3 p = player->actor->object->zd_PosGet();  // FUN_1019A150
         if (g_AIFunctionTable->ZDE_OverlapBvPos(zoneF_, &p) == 0) return false;
     }
+
     return true;
 }
 

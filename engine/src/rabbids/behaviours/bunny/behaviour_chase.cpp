@@ -34,6 +34,7 @@ void zd_BehaviourChase::chaseVoiceAt(BunnyActor& owner, Entity& target, BaseEnem
         g_AIFunctionTable->CAM_View3Dto2D(gamePlayer->view->index, &zombiePosition, &screen);
         offScreen = screen.z < 0.0f || screen.x < 0.0f || 1.0f < screen.x;
     }
+
     const zd_GameFlow* flow = zd_GameFlow::instance();
     const bool versus = flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer) && owner.type() == 0x23;
     if (offScreen && !versus) puppet.playSound(7, puppet.ownSounds(), -1, -1, 0);

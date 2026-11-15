@@ -43,6 +43,7 @@ f32 zd_SegmentSegment(core::Vec3 p0, core::Vec3 p1, core::Vec3 q0, core::Vec3 q1
             }
         }
     }
+
     cp = p0 + d1 * s;
     cq = q0 + d2 * t;
     return lengthOf(cp - cq);
@@ -92,6 +93,7 @@ bool zd_RaySegment(core::Vec3 origin, core::Vec3 delta, core::Vec3 q0, core::Vec
         const f32 t = (-b - std::sqrt(disc)) / nn;
         if (0.0f <= t && t <= 1.0f && t < best) best = t;
     }
+
     if (1.0f < best) return false;
     return contact(best);
 }

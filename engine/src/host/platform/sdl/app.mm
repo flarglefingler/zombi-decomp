@@ -78,6 +78,7 @@ public:
                 core::perf::Scope scope(core::perf::Events);
                 pollEvents();
             }
+
             if (!gRunning) break;
 
             // No frames while the window can't be seen (MTKView drew none either)
@@ -86,10 +87,12 @@ public:
                 SDL_WaitEventTimeout(nullptr, 100);
                 continue;
             }
+
             frame();
             core::perf::frameEnd(
                 std::chrono::duration<double, std::milli>(core::perf::Clock::now() - frameStart).count());
         }
+
         gRunning = false;
 
         // The last frame done (and so presented) before its layer goes with the window (a present to
@@ -126,6 +129,7 @@ private:
                     if (!e.key.repeat && !handler_.escape()) gRunning = false;
                     break;
                 }
+
                 platform::sdl::setKey(in, e.key, true);
                 break;
             }
@@ -141,6 +145,7 @@ private:
                     in.mouseDX += e.motion.xrel;
                     in.mouseDY += e.motion.yrel;
                 }
+
                 break;
             case SDL_EVENT_MOUSE_BUTTON_DOWN:
             case SDL_EVENT_MOUSE_BUTTON_UP:
@@ -152,6 +157,7 @@ private:
                 } else {
                     realButtons_ &= ~buttonBit(e.button.button);
                 }
+
                 in.mouseDown = (realButtons_ & 3) != 0;
                 buttonEvent_ = true;
                 break;
@@ -283,6 +289,7 @@ private:
             SDL_GetWindowSize(window_, &width, &height);
             SDL_WarpMouseInWindow(window_, float(width / 2), float(height / 2));
         }
+
         if (!want && captured_) SDL_SetWindowRelativeMouseMode(window_, false);
         if (want != captured_) input_.rawMouseX = input_.rawMouseY = 0;
         captured_ = want;
@@ -373,6 +380,7 @@ int run(const char* title, u32 width, u32 height, void* device, AppHandler& hand
         SDL_Quit();
         return 1;
     }
+
     @autoreleasepool {
         id<MTLDevice> mtl = (__bridge id<MTLDevice>)device;
         CAMetalLayer* layer = setUpLayer(view, mtl);

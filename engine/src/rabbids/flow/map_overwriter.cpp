@@ -78,6 +78,7 @@ void MapOverwriter::zd_Init() {
         // campaign world's spawn is its MapOverwriter_PlayerStart's
         if (LevelManager* lm = LevelManager::instance()) lm->structSet(levelManager_);
     }
+
     if (PlayerManager* pm = PlayerManager::instance()) {
         pm->forceUseNetworkPlayerSet(true);  // +0x44 = 1
         pm->hudFlagsSet((pm->hudFlags() & ~2u) | (displayDPadInterface_ ? 2u : 0u) | 4u);  // +0x11E8

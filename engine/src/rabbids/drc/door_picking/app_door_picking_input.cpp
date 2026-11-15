@@ -40,6 +40,7 @@ void AppDoorPicking::inputUpdate(f32 dt) {
         pointerBlend_ = std::min(1.0f, pointerBlend_ + dt * 4.5f);
         moving = true;
     }
+
     if (moving != moving_) sound(1);
     moving_ = moving;
     angle_ = std::clamp((pointerAngle_ - stickAngle_) * pointerBlend_ * pointerBlend_ + stickAngle_, -1.5707964f,
@@ -55,9 +56,11 @@ void AppDoorPicking::feedback(f32 amount) {
             sounds_.play(feedbackSound_, 3, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
             feedbackPlaying_ = true;
         }
+
         soundListParamSet(feedbackSound_, 0x6E, std::clamp(speed_, 0.0f, 1.0f));
         soundListParamSet(feedbackSound_, 0x6F, amount);
     }
+
     if (strength > 0 && (s.feedback == 0 || s.feedback == 2)) {
         if (auto* io = g_io_Interface;
             io && !(Universe::instance() && Universe::instance()->saves().optionBool("noVibration", false))) {
@@ -77,6 +80,7 @@ void AppDoorPicking::pinUpdate(f32 dt) {
         feedback(0);
         return;
     }
+
     holdTime_ += dt;
     feedback(1);
     shake_ = 1;
@@ -116,6 +120,7 @@ void AppDoorPicking::displayUpdate() {
         args[i * 3 + 1] = i == pin_ ? "1" : "0";
         args[i * 3 + 2] = i < pin_ ? "1.0" : "0.0";
     }
+
     fire->zd_EventCall(1, "updateLockPickEvent", 9, args);
 }
 

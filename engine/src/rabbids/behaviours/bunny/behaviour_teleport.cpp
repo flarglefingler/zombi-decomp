@@ -46,6 +46,7 @@ void zd_BehaviourJammerTeleport::enter(bool) {
         p->stopAction(p->actions().action());    // 0x1025BFC0(+0xE8)
         p->playGenericAction(kHitTeleport, false, false, 0);  // 0x1025BF90(0x8002F, 0, 0)
     }
+
     owner_->followModeSet(2);  // +0x1A4
 }
 
@@ -79,6 +80,7 @@ void zd_BehaviourJammerTeleport::vanish() {
     } else {
         dir = body->object->zd_SightGet();
     }
+
     body->effects().ghostMake(dir);
     body->playSoundAt(0x39, body->wetSoundList(), body->object, -1, -1, 0);  // 0x10274E90
 }
@@ -115,8 +117,10 @@ void zd_BehaviourJammerTeleport::reappear() {
                 g_AIFunctionTable->CAM_View3Dto2D(0, &pp, &v);
                 if (v.z < 0.0f || v.x < 0.0f || 1.0f < v.x || v.y < 0.0f || 1.0f < v.y) kept.push_back(o);
             }
+
             if (!kept.empty()) points = std::move(kept);
         }
+
         zd_OBJ* pick = points[size_t(zd_RandomRange(0, i32(points.size())))];
         pos = pick->zd_PosGet();
         sight = pick->zd_SightGet();
@@ -133,6 +137,7 @@ void zd_BehaviourJammerTeleport::reappear() {
             sight = owner_->object->zd_SightGet();
         }
     }
+
     owner_->placeAt(pos, sight, {0, 0, 1}, true, false, true, true);  // 0x1025C8C0(.., 1, 0, 1, 1)
     if (body) {
         // Her look back without the hum (0x10268420(0)), her appearing voice (item 0x38,
@@ -153,12 +158,14 @@ i32 zd_BehaviourJammerTeleport::update(f32 dt, bool abort) {
         if (p && p->actions().genericDone(kHitTeleport)) vanish();  // 0x1025BEA0
         return kRunning;
     }
+
     goneClock_ = goneClock_ + dt;
     whisperClock_ = dt + whisperClock_;
     if (zombie && zombie->jammerReappearIn() + zombie->jammerReappearTime() < goneClock_) {
         reappear();
         return kDone;
     }
+
     if (1.0f < whisperClock_) {
         // Each second her presence's whisper (item 0x37, Zmb_Nrs_N1_Vox_Teleport_PresenceOff) from
         // a teleport point drawn by the generator
@@ -169,6 +176,7 @@ i32 zd_BehaviourJammerTeleport::update(f32 dt, bool abort) {
             if (BaseEnemy_Puppet* body = zombie->body()) body->playSoundAt(0x37, body->wetSoundList(), pick, -1, -1, 0);
         }
     }
+
     return kRunning;
 }
 

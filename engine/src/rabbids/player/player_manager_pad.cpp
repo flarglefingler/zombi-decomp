@@ -135,6 +135,7 @@ void PlayerManager::readPadActions(f32 dt) {
             case 27:
                 break;                                        // mask 0
         }
+
         bool changed = down != padGroupHeld_[group];
         if (group == 23 || group == 24) changed = doubleChanged[group - 23];  // (0x100057F0)
         padGroupHeld_[group] = down;
@@ -154,12 +155,14 @@ void PlayerManager::readPadActions(f32 dt) {
                 if (down) group2Held_[action - 0x200] = true;
                 if (changed) group2Changed_[action - 0x200] = true;
             }
+
             if (action >= action::kCount) continue;
             if (down) held_[action] = true;
             if (down && group <= 16) padButtonHeld_[action] = true;
             if (changed) changed_[action] = true;
         }
     }
+
     triggerPressApply();
 
     // The listeners' updates at the controller's update's end (0x10197FE0: each one's vt+0x2C)
@@ -182,16 +185,19 @@ void PlayerManager::triggerPressApply() {
             down = kTriggerLong < t.timer || actionKeyHeld(t.action);
             changed = actionKeyChanged(t.action) || t.result;
         }
+
         padGroupHeld_[t.group] = padGroupHeld_[t.group] || down;
         const u32 action = t.action;
         if (action - 0x100 < 0x21) {
             if (down) menuHeld_[action - 0x100] = menuPadHeld_[action - 0x100] = true;
             if (changed) menuChanged_[action - 0x100] = menuPadChanged_[action - 0x100] = true;
         }
+
         if (action - 0x200 < 0x21) {
             if (down) group2Held_[action - 0x200] = true;
             if (changed) group2Changed_[action - 0x200] = true;
         }
+
         if (action >= action::kCount) continue;
         if (down) held_[action] = true;
         if (changed) changed_[action] = true;
@@ -231,10 +237,12 @@ void PlayerManager::doublePressUpdate(f32 dt) {
             if (io->zd_PadJustReleased(player_.pad, d.mask)) d.waiting = d.active = false;
             continue;
         }
+
         if (!d.waiting) {
             if (d.justPressed) d.waiting = true;
             continue;
         }
+
         d.timer += dt;  // (TIME_GetDT)
         if (d.window < d.timer) {
             d.timer = 0;
@@ -294,6 +302,7 @@ void PlayerManager::triggerPressUpdate(f32 dt) {
                     t.timer = dt + t.timer;  // (TIME_GetDT)
                     continue;
                 }
+
                 if (0 < t.timer && t.timer <= kTriggerLong) {
                     t.result = true;
                     continue;
@@ -302,6 +311,7 @@ void PlayerManager::triggerPressUpdate(f32 dt) {
                 t.result = false;
                 continue;
             }
+
             t.timer = 0;
         } else {
             // 0x10005C30: the result is set in the update that takes the time past the threshold,
@@ -312,6 +322,7 @@ void PlayerManager::triggerPressUpdate(f32 dt) {
                 t.timer = dt + t.timer;
                 continue;
             }
+
             if (kTriggerLong < t.timer) t.result = true;
             t.timer = 0;
         }

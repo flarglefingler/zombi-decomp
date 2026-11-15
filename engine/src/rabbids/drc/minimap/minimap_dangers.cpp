@@ -34,6 +34,7 @@ void MiniMap::dangersUpdate(f32 dt) {
         icon->scaleSet(1.0f, 1.0f);
         dangerIcons_.push_back(std::move(icon));
     }
+
     for (u32 i = 0; i < n; i++) {
         zd_HudElement* icon = dangerIcons_[i].get();
         zd_OBJ* obj = list[i].object ? ai.SCR_ObjRefResolve(list[i].object) : nullptr;
@@ -44,6 +45,7 @@ void MiniMap::dangersUpdate(f32 dt) {
             icon->update(dt);
             continue;
         }
+
         const core::Vec3 pos = obj->zd_PosGet();
         f32 scale = 1.0f;
 
@@ -68,6 +70,7 @@ void MiniMap::dangersUpdate(f32 dt) {
                 vy = vy * k * radius;
                 vz = radius * (k * 0.0f);
             }
+
             core::Vec3 edge{vx + pos.x, vy + pos.y, pos.z + vz};
 
             // (MTH_VecDotProduct of the offset with itself, below 0: the edge at the centre; never)
@@ -80,6 +83,7 @@ void MiniMap::dangersUpdate(f32 dt) {
                     icon->frameSet(frame);
                     icon->flagsSet((icon->flags() & ~4u) | 8u);
                 }
+
                 scale = dangerCircleScale_ * radius;
                 ai.CAM_View3Dto2D(1, &pos, &at);
                 icon->positionSetRatio(at.x, at.y, 1, true);
@@ -87,6 +91,7 @@ void MiniMap::dangersUpdate(f32 dt) {
                 shown = false;
             }
         }
+
         icon->visibleSet(shown);
         icon->alphaSetIfChanged(1.0f);
         icon->scaleSet(scale, scale);

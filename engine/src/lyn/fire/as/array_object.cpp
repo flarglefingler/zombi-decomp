@@ -20,6 +20,7 @@ i32 arrayIndex(const std::string& name) {
         if (c < '0' || c > '9') return -1;
         v = v * 10 + (c - '0');
     }
+
     return v > 0x7FFFFFFF ? -1 : i32(v);
 }
 
@@ -36,14 +37,17 @@ bool ArrayObject::setLocal(Runtime& rt, const std::string& name, const Value& va
                 if (e && !(e->attributes & kDontDelete)) properties().erase(std::to_string(i));
             }
         }
+
         return false;  // then stored
     }
+
     const i32 index = arrayIndex(name);
     if (index >= 0) {
         const Property* len = properties().find("length");
         const i32 length = len && len->value.isNumber() ? as::toInt32(len->value.number()) : 0;
         if (index >= length) properties().insert("length").value = Value(f64(index) + 1);
     }
+
     return false;
 }
 

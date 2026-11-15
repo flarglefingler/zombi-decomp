@@ -38,6 +38,7 @@ void zd_BehaviourSpit::enter(bool resumed) {
         target_ = nullptr;
         return;
     }
+
     playGeneric(*owner_, sub_, 0x200020);
     phase_ = 1;
 }
@@ -120,6 +121,7 @@ void zd_BehaviourSpit::launch(Entity& target) {
         const f32 inv = 1.0f / std::sqrt(dx * dx + dy * dy + dz * dz);
         v = {dx * inv * speed, dy * inv * speed, dz * inv * speed};
     }
+
     const zd_ProjectileAttack attack;  // 0x1004D4E0
     const f32 inv = 1.0f / std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
     proj->launchBy({v.x * inv, v.y * inv, v.z * inv}, m, 1.0f, attack, nullptr, v, zombie);  // vt+0x7C

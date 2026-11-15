@@ -59,8 +59,10 @@ void PlayableActor::landing(f32 dt) {
                     zd_SoundInstanceList list{{0}, 0};  // 0x1000D3F0
                     playSound(5, list, kMaterialSwitch, m, 0);  // vt+0x98
                 }
+
                 landingReactions_ = true;
             }
+
             inAir_ = false;
             airTime_ = 0;
         }
@@ -69,6 +71,7 @@ void PlayableActor::landing(f32 dt) {
         if (3600.0f - t < 0.0f) t = 3600.0f;
         airTime_ = t;
     }
+
     landingMaterial_ = m;  // +0xC5C
 }
 

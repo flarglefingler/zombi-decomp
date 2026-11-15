@@ -49,6 +49,7 @@ void CAM_BaseCamera::update(f32 dt) {
         else
             target_->object->zd_MatrixGetM44(&m);
     }
+
     view(m, dt);       // vt+0x44
     blendStep(m, dt);  // 0x10190AD0
     viewAfter(m, dt);  // vt+0x48
@@ -92,6 +93,7 @@ void CAM_BaseCamera::blendStep(core::Mat4& m, f32 dt) {
     } else {
         blend_ = 0.0f;
     }
+
     f32 t = 1.0f - blend_;
     if (blendCurve_) t = g_AIFunctionTable->MTH_FloatCurve(blendCurve_, t);
     const f32 px = m.m[12], py = m.m[13], pz = m.m[14];

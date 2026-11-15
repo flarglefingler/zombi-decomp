@@ -37,10 +37,12 @@ NavFile parse(const res::Resource& resource) {
             if (v < 0x11) r.skip(4);  // dummy
             r.skip(4);            // maxConvexAngle
         }
+
         r.skip(0x20);             // the layer's name
         if (v > 7) r.skip(4);     // generateCoverInfo
         if (v > 10) r.skip(4);    // useUNTR
     }
+
     r.skip(4 * 4);  // tileSize, mergeTiledMeshWhenPossible, usePhysicsModifiers, useColmapModifiers
     r.skip(4);      // the settings template (a reference from v7, m_settingsTemplateFileKey below)
     if (v > 6) {
@@ -49,10 +51,12 @@ NavFile parse(const res::Resource& resource) {
         r.skip(size_t(n) * 4);  // the captured geometry's references
         r.skip(4 + 4);          // m_includeMovingNavmeshInCapturedNavmeshGeometry, the surface filter
     }
+
     if (v > 9) {
         const size_t at = r.pos();
         f.owner = resource.keyAt(at, r.readU32());  // big_RefSerializer → +0x44
     }
+
     r.skip(4 + 4 + 4);  // m_NavLinkDefaultParams.uniDirectional, .type, mb_nextNavLinkId
 
     // the LyN navlinks (0x76B89E..0x76B9FC), kept when their layer is below 8
@@ -70,8 +74,10 @@ NavFile parse(const res::Resource& resource) {
             if (v > 8) e.position2 = readVec3(r);
             e.normal = readVec3(r);
         }
+
         if (d.layer < 8) f.navlinks.push_back(d);
     }
+
     if (v > 10)
         for (u32 n = r.readU32(); n; n--) r.skip(12 + 12 + 4);  // untraversable pins
     if (v > 11) f.master = r.readU32();
@@ -79,6 +85,7 @@ NavFile parse(const res::Resource& resource) {
         const u8 n = r.readU8();
         r.skip(size_t(n) * 0x20);  // the area names
     }
+
     if (v > 2) f.timeSlice = r.readF32();
     f.available = r.readU32();
     f.blobOffset = r.pos();

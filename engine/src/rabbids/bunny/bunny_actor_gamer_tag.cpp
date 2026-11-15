@@ -60,13 +60,16 @@ void BunnyActor::gamerTagUpdate(PlayableActor& player, f32 dt) {
                 gamerTag_->framePlaySet(kFrame, true);  // 0x10096440
                 gamerTagShown_ = true;
             }
+
             shown = true;
         }
     }
+
     if (!shown) {
         gamerTagShown_ = false;
         gamerTag_->visibleSet(false);
     }
+
     gamerTag_->update(dt);  // vt+0x10
 }
 
@@ -79,6 +82,7 @@ void BunnyActor::gamerTagRemove() {
         const zd_Player* p = players->player(i);
         local = p && p->state == 0 && p->actor;
     }
+
     zd_Hud* hud = zd_GameHud();
     if (!local || !hud) return;
     hud->gamerTagRemove(gamerTagId_, false);  // 0x1012FBC0

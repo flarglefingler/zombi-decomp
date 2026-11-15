@@ -31,6 +31,7 @@ ShapeTable parseShapeTable(const res::Resource& resource) {
             for (int i = 0; i < 16; i++) e.offset.m[i] = m[i];
         }
     }
+
     if (r.remaining()) throw core::LoadError(core::format(".shp: %zu bytes left over", r.remaining()));
     return t;
 }

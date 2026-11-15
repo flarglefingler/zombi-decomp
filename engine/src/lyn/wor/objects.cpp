@@ -88,6 +88,7 @@ u32 Objects::sectorUpdateApply(core::Vec3 point, u32 max, u32* previous, u32 pre
             if (step < 0 && activeSectors_[s] == 0) return;
             activeSectors_[s] += step;
         };
+
         apply(u16(sector));
         for (u16 linked : sectors_->activeLinks(u16(sector))) apply(linked);
     };
@@ -101,6 +102,7 @@ u32 Objects::sectorUpdateApply(core::Vec3 point, u32 max, u32* previous, u32 pre
         previous[i] = found[i];
         adjust(found[i], 1);
     }
+
     sectorRefresh_ = false;
     return u32(found.size());
 }
@@ -157,6 +159,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
         const auto rotation = core::Mat4::fromRowAxes(file.transform.rotation, {0, 0, 0});
         o->scale = mth::mulRigidInverse(drawn, rotation);
     }
+
     o->initMatrix = o->matrix;  // the block's initial copy (+0x90), kept with control flag 0x80
     o->applyRank = file.applyPrio;
     o->renderRank = file.applyAlwaysPrio;
@@ -195,6 +198,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                 LOG_WARN("%s: component %08X %s: %s", library_.nameOf(key).c_str(), ref.key,
                          library_.nameOf(ref.key).c_str(), e.what());
         };
+
         switch (ref.role) {
             case obj::kComponentGroup:
                 try {
@@ -206,6 +210,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case 0x34:  // CAM: ZOMBI.exe 0x6C9C50 / 0x767AA0
                 try {
@@ -214,6 +219,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case skl::kComponent:
                 try {
@@ -222,6 +228,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<skl::Modifier>(ref.key, key, 0, skl::Skeleton{}));
                 }
+
                 break;
             case dyn::kComponent:
                 try {
@@ -230,6 +237,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<dyn::Modifier>(dyn::Dyn{}, ref.key, key));
                 }
+
                 break;
             case net::kComponent:
                 try {
@@ -238,6 +246,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case ai::kComponent:
                 try {
@@ -246,6 +255,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<ai::Modifier>(ai::Component{}, ref.key, key));
                 }
+
                 break;
             case nav::kNmobClass:
                 try {
@@ -254,6 +264,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case cob::kComponent:
                 o->modifierAdd(std::make_unique<cob::Modifier>(ref.key, key));
@@ -265,6 +276,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case k3d::kComponentLensFlare:  // LNS (0x8342A0 -> 0x76D5F0)
                 try {
@@ -273,6 +285,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case k3d::kComponentEffect:
                 try {
@@ -281,6 +294,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case obj::kComponentEvents:
                 try {
@@ -289,6 +303,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case obj::kComponentTrail:  // K3D_Trail, TRG (0x818F60)
                 try {
@@ -297,6 +312,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case k3d::kComponentVisual:
                 try {
@@ -305,6 +321,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case tbl::kComponent:
                 try {
@@ -313,6 +330,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case snd::kComponentSoundKit:
                 try {
@@ -321,6 +339,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case snd::kComponentMusic:  // SNL (0x819450): Mng_Music.snl
                 try {
@@ -329,6 +348,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case txt::kComponent:
                 try {
@@ -337,6 +357,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case zde::kComponent:
                 try {
@@ -345,6 +366,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case act::kComponent:
                 try {
@@ -353,6 +375,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<act::Modifier>(ref.key, key, nullptr, 0));
                 }
+
                 break;
             case ani::kComponent:
                 try {
@@ -361,6 +384,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case motion::kComponent:
                 try {
@@ -369,6 +393,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case vfx::kComponent:
                 try {
@@ -377,6 +402,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case k3d::ShapeSpriteGenModifier::kComponent:  // ViD_ENGTYPE_ShapeSpriteGen, .ssg (0x76FD80)
                 try {
@@ -385,6 +411,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             case rdp::Modifier::kType:
                 // A render-parameter volume (0x7ABCA0): its block, which events set parameters of
@@ -399,13 +426,16 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
+
                 break;
             default:
                 o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 break;
         }
+
         o->modifiers().back()->setId(modifierId(library_, ref.key));
     }
+
     place(*o);
     return o;
 }
@@ -426,6 +456,7 @@ obj::GameObject* Objects::model(u32 key) {
         if ((flags_ & 0x1000u) && !(o->control & 0x4000u)) o->flags |= 0x100000u;
         if ((flags_ & 0x2000u) && !(o->control & 0x8000u)) o->flags |= 0x200000u;
     }
+
     return models_.emplace(key, std::move(o)).first->second.get();
 }
 
@@ -440,6 +471,7 @@ size_t Objects::loadTemplateWorld(u32 worldKey) {
     } catch (const std::exception& e) {
         LOG_WARN("world %08X (%s): %s", worldKey, library_.nameOf(worldKey).c_str(), e.what());
     }
+
     return n;
 }
 
@@ -461,6 +493,7 @@ obj::GameObject* Objects::load(u32 key, const core::Mat4* world) {
         LOG_WARN("object %08X (%s): %s", key, library_.nameOf(key).c_str(), e.what());
         return nullptr;
     }
+
     return enter(std::move(read), world);
 }
 
@@ -470,6 +503,7 @@ obj::GameObject* Objects::enter(std::unique_ptr<obj::GameObject> read, const cor
         read->matrix = *world;
         read->initMatrix = *world;
     }
+
     if (prepare) prepare(*read);
     if (world) place(*read);
     obj::GameObject* o = add(std::move(read));
@@ -479,6 +513,7 @@ obj::GameObject* Objects::enter(std::unique_ptr<obj::GameObject> read, const cor
         levelInits_.push_back(o->zd_serial);
         return o;
     }
+
     initialise(*o);
     return o;
 }
@@ -498,6 +533,7 @@ void Objects::initialise(obj::GameObject& o, bool deferInit) {
         else
             m->init();
     }
+
     if (deferInit) {
         levelInitFinishes_.push_back(o.zd_serial);
         o.zd_initFinishPending = true;
@@ -539,6 +575,7 @@ bool Objects::levelInitStep() {
                     levelAhead_.erase(key);
             }
         }
+
         levelAhead_.clear();
         linkLevelHierarchy();
         levelLoad_ = LevelLoad::Initialising;
@@ -553,6 +590,7 @@ bool Objects::levelInitStep() {
             return true;
         }
     }
+
     levelLoad_ = LevelLoad::None;
     levelInits_.clear();
     levelInitAt_ = 0;
@@ -602,6 +640,7 @@ size_t Objects::loadLevel(const std::vector<k3d::SceneAiObject>& objects) {
             LOG_WARN("object %08X (%s): %s", so.objectKey, library_.nameOf(so.objectKey).c_str(), e.what());
             continue;
         }
+
         if (!registered) continue;
 
         // (already in the world when an object taken in before named it, levelObject)
@@ -611,6 +650,7 @@ size_t Objects::loadLevel(const std::vector<k3d::SceneAiObject>& objects) {
         if (!takeIn(so)) continue;
         n++;
     }
+
     linkLevelHierarchy();
     return n;
 }
@@ -623,6 +663,7 @@ size_t Objects::loadLevelZones(const std::vector<k3d::SceneAiObject>& objects) {
         if (in) continue;
         if (takeIn(so)) n++;
     }
+
     linkLevelHierarchy();
     return n;
 }
@@ -634,6 +675,7 @@ size_t Objects::loadLevelComponents(const std::vector<k3d::SceneAiObject>& objec
         for (const obj::GameObject* o : level_) in = in || (!o->destroyed && o->key() == so.objectKey);
         if (!in && takeIn(so)) ++n;
     }
+
     linkLevelHierarchy();
     return n;
 }
@@ -646,6 +688,7 @@ size_t Objects::loadLevelBodies(const std::vector<k3d::SceneAiObject>& objects) 
         if (in) continue;
         if (takeIn(so)) n++;
     }
+
     linkLevelHierarchy();
     return n;
 }
@@ -674,6 +717,7 @@ void Objects::linkLevelHierarchy() {
         for (obj::GameObject* o : level_)
             if (!o->destroyed) live.emplace(o->key(), o);
     };
+
     liveRead();
 
     // A child the world runs hangs from its father (0x62ED80 -> 0x62F1D0), which the exe's world
@@ -694,8 +738,10 @@ void Objects::linkLevelHierarchy() {
                 more = true;
             }
         }
+
         if (more) liveRead();
     }
+
     for (size_t index : placedChildren_) {
         const k3d::SceneAiObject& placed = (*placed_)[index];
         const auto child = live.find(placed.objectKey);
@@ -719,6 +765,7 @@ obj::GameObject* Objects::readAhead(const k3d::SceneAiObject& so) {
     } catch (const std::exception& e) {
         LOG_WARN("object %08X (%s): %s", so.objectKey, library_.nameOf(so.objectKey).c_str(), e.what());
     }
+
     return levelAhead_.emplace(so.objectKey, std::move(read)).first->second.get();
 }
 
@@ -755,6 +802,7 @@ obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
                             break;
                         }
                 }
+
                 if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get())) v->zd_SceneDrawnSet();
             }
         },
@@ -763,6 +811,7 @@ obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
         level_.push_back(o);
         lists_.invalidate();
     }
+
     return o;
 }
 
@@ -787,6 +836,7 @@ obj::GameObject* Objects::levelObject(u32 key, bool model) {
             }
         }
     }
+
     const bool held = loaderHolds(key);  // (ZD_LOG_UNLOADED notes a key it doesn't hold)
     return model && held ? this->model(key) : nullptr;
 }
@@ -831,6 +881,7 @@ u32 Objects::scrObjectWord(const obj::GameObject* object) {
         scrSerialTokens_.emplace(serial, token);
         return token;
     }
+
     return 0;
 }
 
@@ -855,6 +906,7 @@ obj::GameObject* Objects::listObject(u32 list, size_t index) {
         if (!(o.listFlagInit & bit)) continue;
         if (index-- == 0) return levelObject(o.objectKey, false);
     }
+
     return nullptr;
 }
 
@@ -881,6 +933,7 @@ std::optional<core::Mat4> Objects::hierarchyWorld(const k3d::SceneAiObject& chil
     } else if (auto it = placedIndex_.find(child.fatherKey); it != placedIndex_.end()) {
         parent = hierarchyWorld((*placed_)[it->second]);
     }
+
     HierarchySlot& slot = hierarchySlots_[own];
     slot.visiting = false;
     slot.stamp = hierarchyStamp_;
@@ -919,10 +972,12 @@ const std::vector<k3d::ObjectPlacement>& Objects::placements() const {
             const k3d::LightModifier* l = lists_.levelLights()[i];
             p.lightMultipliers.emplace_back(l->fileKey(), l->multiplier());
         }
+
         for (u32 i = e.flares[0]; i < e.flares[1]; i++) {
             const k3d::LensFlareModifier* f = lists_.levelFlares()[i];
             p.lensFlares.push_back({f->fileKey(), f->registered(), f->intensity()});
         }
+
         if (const rdp::Modifier* r = e.renderParams)
             p.precompGroups = std::array<f32, 4>{r->settings().precompGroups[0], r->settings().precompGroups[1],
                                                  r->settings().precompGroups[2], r->settings().precompGroups[3]};
@@ -951,6 +1006,7 @@ const std::vector<k3d::ObjectPlacement>& Objects::placements() const {
             for (HierarchySlot& slot : hierarchySlots_) slot.stamp = 0;
             hierarchyStamp_ = 1;
         }
+
         for (size_t index : placedChildren_) {
             const auto& child = (*placed_)[index];
             if (lists_.levelObjectByKey(child.objectKey) || !child.renderedAtLoad) continue;
@@ -977,6 +1033,7 @@ const std::vector<k3d::ObjectPlacement>& Objects::placements() const {
                                        .sectors;
                     kept.valid = true;
                 }
+
                 p.sectors = kept.sectors;
             }
         }
@@ -1041,8 +1098,10 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnl
                     } catch (const std::exception& e) {
                         LOG_WARN("render parameters %08X (%s): %s", m.key, library_.nameOf(m.key).c_str(), e.what());
                     }
+
                     continue;
                 }
+
                 if (renderParamsOnly || (r.tag() != "AI" && r.tag() != "SCR")) continue;
 
                 // [I] Applied at start: the header's flag 1 (the world applies the modifiers with its
@@ -1056,6 +1115,7 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnl
                 } else {
                     modifier = std::make_unique<scr::Modifier>(library_, *this, m.key, worldKey);
                 }
+
                 modifier->setId(modifierId(library_, m.key));
                 if (init)
                     modifier->init();
@@ -1069,6 +1129,7 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnl
     } catch (const std::exception& e) {
         LOG_WARN("world %08X (%s): %s", worldKey, library_.nameOf(worldKey).c_str(), e.what());
     }
+
     return n;
 }
 
@@ -1139,6 +1200,7 @@ size_t Objects::worldsDrop(const std::unordered_set<u32>& worlds) {
         modifierForget(m.get());
         return true;
     });
+
     return n;
 }
 
@@ -1170,6 +1232,7 @@ void Objects::levelSet(cob::World* collision, const k3d::SectorSystem* sectors,
                 }
         }
     }
+
     for (const auto& o : objects_)
         if (!o->destroyed && !(o->flags & obj::GameObject::kFlagTableShape)) place(*o);
 }
@@ -1214,10 +1277,12 @@ void Objects::worldFrameEnd() {
         pauseApply(pauseDeferred_ - 1);
         pauseDeferred_ = 0;
     }
+
     if (unpauseDeferred_) {
         unpauseApply(unpauseDeferred_ - 1);
         unpauseDeferred_ = 0;
     }
+
     if (reinit_) {
         // 0x601880(0): the pauses' flags cleared, then the objects re-initialised (0x601CF0(0)), the
         // deferred pauses dropped; every world's modifiers' vt+0x1C, then their vt+0xCC
@@ -1298,6 +1363,7 @@ void Objects::worldFrameEnd() {
             if ((flags_ & 0x1000u) && !(o->control & 0x4000u)) o->flags |= 0x100000u;
             if ((flags_ & 0x2000u) && !(o->control & 0x8000u)) o->flags |= 0x200000u;
         }
+
         pauseDeferred_ = unpauseDeferred_ = 0;
 
         // 0x601B00 / 0x601E90: reinit walks the retained objects queued above. A reset
@@ -1324,6 +1390,7 @@ void Objects::worldFrameEnd() {
             m->callbacksClear();
             m->zd_Reinit();
         }
+
         for (const auto& m : worldModifiers_) m->zd_ReinitInit();
         for (obj::GameObject* o : retained)
             for (const auto& m : o->modifiers()) m->zd_ReinitInit();
@@ -1346,6 +1413,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
         core::perf::Scope scope(core::perf::Universe);
         if (universe_) universe_->apply(dt);
     }
+
     for (const auto& m : worldModifiers_) {
         // 0x601010 skips a world's modifiers while its load flag (+0x58 & 4)
         // is set (0x60E420 / 0x60D9F0). [I, T289] With the host's sliced
@@ -1381,6 +1449,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
             for (const auto& m : o.modifiers())
                 if (m->applied()) m->zd_ApplyChanged(sectorActive, true);
         }
+
         return sectorActive && (o.control & obj::GameObject::kControlApplied) && !(o.control & 0x20000000u);
     };
 
@@ -1422,6 +1491,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
                     o->zd_HierarchyMatrixSet(m);
                 }
             }
+
             applying_ = o->zd_serial;
             o->apply(dt);
             applying_ = 0;
@@ -1431,6 +1501,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
             }
         }
     }
+
     passLists_ = std::move(lists);
 
     // (the physics steps, 0xB690A0 / 0xB68FA0 / 0xB68CA0: not here; the MOTION worlds step once a frame after
@@ -1580,6 +1651,7 @@ void Objects::flush() {
                 g.lensFlares.push_back({f->fileKey(), false, f->intensity()});  // (its instance goes with it)
         gone_.push_back(std::move(g));
     }
+
     const size_t levelBefore = level_.size(), objectsBefore = objects_.size();
     level_.erase(std::remove_if(level_.begin(), level_.end(), [](const obj::GameObject* o) { return o->destroyed; }),
                  level_.end());
@@ -1659,6 +1731,7 @@ void Objects::visualItemsInto(std::vector<k3d::VisualItem>& out, bool filtered, 
             it.dynamicState = o->dynamicState >= 1 && o->dynamicState <= 4 ? o->dynamicState : 0;
         }
     }
+
     out.resize(count);
     if (check) ObjectsCheck::compare(filtered ? "visualItems (a view's)" : "visualItems", visited, expected);
 }
@@ -1683,6 +1756,7 @@ const std::vector<vfx::ParticleItem>& Objects::particleItems() const {
         if (check) visited.push_back(e.modifier);
         particleItems_.push_back(e.modifier->item());
     }
+
     if (check) ObjectsCheck::compare("particleItems", visited, ObjectsCheck::registeredParticles(*this));
     return particleItems_;
 }
@@ -1697,6 +1771,7 @@ const std::vector<k3d::TrailItem>& Objects::trailItems() const {
         if (check) visited.push_back(e.modifier);
         trailItems_.push_back(e.modifier->item());
     }
+
     if (check) ObjectsCheck::compare("trailItems", visited, ObjectsCheck::registeredTrails(*this));
     return trailItems_;
 }
@@ -1711,6 +1786,7 @@ const std::vector<const k3d::EffectModifier*>& Objects::effectItems() const {
         if (check) visited.push_back(e.modifier);
         effectItems_.push_back(e.modifier);
     }
+
     if (check) ObjectsCheck::compare("effectItems", visited, ObjectsCheck::registeredEffects(*this));
     return effectItems_;
 }
@@ -1755,6 +1831,7 @@ void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {
             visual->zd_SkinPosedSet();
             fresh = true;
         }
+
         if (fresh) skeleton->stateChange(2);
     }
 
@@ -1769,11 +1846,13 @@ void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {
             current = e.object;
             skip = current->destroyed;
         }
+
         if (skip) continue;
         if (check) visitedUpdates.push_back(e.modifier);
         if (e.trail) e.trail->setViewBackward(viewBackward);
         e.modifier->zd_RenderUpdate(dt);
     }
+
     if (check) {
         ObjectsCheck::compare("renderUpdate's level skeletons", visitedSkeletons, expectedSkeletons);
         ObjectsCheck::compare("renderUpdate", visitedUpdates, expectedUpdates);
@@ -1803,6 +1882,7 @@ const std::vector<k3d::LightItem>& Objects::lightItems() const {
         if (check) visited.push_back(l);
         lightItems_.push_back(l->item());
     }
+
     if (check) ObjectsCheck::compare("lightItems", visited, ObjectsCheck::registeredLights(*this));
     return lightItems_;
 }

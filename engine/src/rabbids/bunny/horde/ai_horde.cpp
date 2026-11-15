@@ -60,6 +60,7 @@ void AI_Horde::zd_Update(f32 dt) {
                 w.zd_started = true;
                 zd_Log(i32(i), 1, 0, "");
             }
+
             w.spawnUpdate(dt);  // 0x10171B60
             for (size_t k = 0; k < w.enemies.size(); k++)
                 for (const EnemyInWave::zd_SpawnNote& n : w.enemies[k].zd_TakeNotes()) {
@@ -70,6 +71,7 @@ void AI_Horde::zd_Update(f32 dt) {
                 }
             w.count();  // 0x10172660
         }
+
         if (next) w.canBeRun = true;
         if (!w.canBeRun) w.canBeRun = w.test.hasMethod() && w.test.run() != 0;  // +0x30, 0x102FE8D0
         next = w.canActivateNext || w.finished;
@@ -77,9 +79,11 @@ void AI_Horde::zd_Update(f32 dt) {
             w.zd_finished = true;
             zd_Log(i32(i), 3, 0, "");
         }
+
         if (w.finished && w.exec.hasMethod()) w.exec.run();  // +0xD0: every frame it's finished
         if (w.canBeRun) lastRunOver = w.finished;
     }
+
     if (lastRunOver) {
         if (!loopAtEnd_) {
             g_AIFunctionTable->OBJ_ControlApplySet(object, 0);

@@ -40,6 +40,7 @@ void LoadingManager::giveUp(u32 state) {
             kitsLoading_ = false;
         }
     }
+
     wanted_ = loaded_;
     wantedMode_ = loadedMode_;
 }
@@ -50,6 +51,7 @@ void LoadingManager::preload(u32 state, i32 mode) {
         giveUp(wanted_);
         return;
     }
+
     const bool loadedIsWanted = loaded_ != 0 && loaded_ == wanted_;
     const bool a = wanted_ != state || !load_ || loadedIsWanted;
     const bool b = wanted_ == 0 || wanted_ != state || load_ || loadedIsWanted;
@@ -79,6 +81,7 @@ void LoadingManager::request(u32 state, i32 mode, bool keep) {
         step(keep);
         return;
     }
+
     giveUp(wanted_);
     if (!keep) g_AIFunctionTable->WOR_Reinit();
 }
@@ -153,19 +156,23 @@ void LoadingManager::step(bool hold) {
         cancel(hold);
         if (hold) return;
     }
+
     if (handed_ == 0) {
         if (status() == loading::kIdle && toLoad) {
             hand(wanted_, wantedMode_);
             if (hold) return;
         }
+
         if (handed_ == 0) return;
     }
+
     const bool wasLoaded = wantedLoaded;
     const bool commit = wantedLoaded || load_;
     if (status() == loading::kLoaded && commit) {
         if (g_loading_Interface) g_loading_Interface->zd_CommitAllow();  // vt+0xC
         if (hold) return;
     }
+
     if (handed_ != 0 && status() == loading::kCommitted) {
         if (loaded_ != handed_) zd_FlowLogAdd({zd_FlowEvent::kLoading, 2, 0, i32(handed_)});  // (the tools' log)
         loaded_ = handed_;

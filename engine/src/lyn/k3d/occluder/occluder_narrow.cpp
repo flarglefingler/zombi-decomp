@@ -21,6 +21,7 @@ bool pointInStrip(const f32* p, const f32* a, const f32* b) {
             if (z < p[2] || z == p[2]) return p[1] <= (b[1] - a[1]) * t + a[1] + kEps;
         }
     }
+
     return false;
 }
 
@@ -54,10 +55,12 @@ bool Occluder::narrowBy(const Occluder& other) {
             fVar13 = (1.0f - fVar15) / fVar8;
             fVar17 = fVar8 * fVar13 + fVar15;
         }
+
         if (fVar17 < 0.0f) {
             fVar13 = -fVar15 / fVar8;
             fVar17 = fVar8 * fVar13 + fVar15;
         }
+
         local_c = (L[1] - R[1]) * fVar13 + R[1];
         fVar8 = (L[0] - fVar10) * fVar13 + fVar10;
         fVar9 = 1.0f / R[3];
@@ -97,10 +100,12 @@ bool Occluder::narrowBy(const Occluder& other) {
                     fVar19 = (1.0f - fVar15) / fVar14;
                     fVar17 = fVar14 * fVar19 + fVar15;
                 }
+
                 if (fVar17 < 0.0f) {
                     fVar19 = -fVar15 / fVar14;
                     fVar17 = fVar14 * fVar19 + fVar15;
                 }
+
                 fVar8 = (fVar8 - fVar10) * fVar19 + fVar10;
                 local_c = (local_c - R[1]) * fVar19 + R[1];
                 fVar14 = OL[2] - OR[2];
@@ -115,10 +120,12 @@ bool Occluder::narrowBy(const Occluder& other) {
                     fVar13 = (1.0f - OR[2]) / fVar14;
                     fVar10 = fVar13 * fVar14 + OR[2];
                 }
+
                 if (fVar10 < 0.0f) fVar13 = -OR[2] / fVar14;
                 fVar10 = fVar11;
                 param_2 = (OL[1] - OR[1]) * fVar13 + OR[1];
             }
+
             if (fVar8 < L[0]) {
                 if (kEps + param_2 < local_c) {
                     fVar11 = fVar8 - fVar10;
@@ -138,6 +145,7 @@ bool Occluder::narrowBy(const Occluder& other) {
                         fVar12 = OL[0];
                         param_2 = fVar12;
                     }
+
                     if (fVar14 < param_2) goto right_half;
                     if (fVar13 < 0.0f) fVar12 = fVar16;
                     if (fVar12 < fVar14) goto right_half;
@@ -149,16 +157,19 @@ bool Occluder::narrowBy(const Occluder& other) {
                         fVar11 = (1.0f - fVar15) / fVar17;
                         local_68 = fVar17 * fVar11 + fVar15;
                     }
+
                     if (local_68 < 0.0f) {
                         fVar11 = -fVar15 / fVar17;
                         local_68 = fVar17 * fVar11 + fVar15;
                     }
+
                     fVar8 = (fVar8 - fVar16) * fVar11 + fVar16;
                     local_60[0] = fVar8;
                     local_60[1] = (local_c - R[1]) * fVar11 + R[1];
                     local_1c[0] = local_68;
                     local_1c[1] = 1.0f / ((1.0f / local_38 - fVar9) * fVar11 + fVar9);
                 }
+
                 if (fVar8 < L[0]) {
                     L[0] = local_60[0];
                     L[1] = local_60[1];
@@ -182,10 +193,12 @@ right_half:
             fVar8 = (fVar18 - fVar17) / fVar15;
             fVar10 = fVar15 * fVar8 + fVar17;
         }
+
         if (fVar10 < fVar16) {
             fVar8 = -fVar17 / fVar15;
             fVar10 = fVar15 * fVar8 + fVar17;
         }
+
         fVar17 = fVar18 / R[3];
         fVar16 = fVar18 / L[3];
         fVar11 = (fVar12 - fVar11) * fVar8 + fVar11;
@@ -219,6 +232,7 @@ right_half:
                     fVar16 = OL[0];
                     local_3c = fVar16;
                 }
+
                 if (fVar13 < local_3c) return local_40;
                 if (0.0f <= fVar9) fVar8 = fVar16;
                 if (fVar8 < fVar13) return local_40;
@@ -230,10 +244,12 @@ right_half:
                     fVar9 = (fVar18 - fVar16) / fVar8;
                     fVar10 = fVar8 * fVar9 + fVar16;
                 }
+
                 if (fVar10 < 0.0f) {
                     fVar9 = -fVar16 / fVar8;
                     fVar10 = fVar8 * fVar9 + fVar16;
                 }
+
                 fVar11 = (fVar11 - R[0]) * fVar9 + R[0];
                 fVar15 = (fVar15 - R[1]) * fVar9 + R[1];
                 local_38 = fVar18 / ((fVar18 / local_38 - fVar17) * fVar9 + fVar17);
@@ -249,10 +265,12 @@ right_half:
                     fVar9 = (fVar18 - fVar16) / fVar8;
                     fVar13 = fVar9 * fVar8 + fVar16;
                 }
+
                 if (fVar13 < 0.0f) fVar9 = -fVar16 / fVar8;
                 param_2 = (OL[1] - OR[1]) * fVar9 + OR[1];
                 fVar16 = fVar12;
             }
+
             if (fVar16 < fVar11) {
                 if (param_2 + kEps < fVar15) {
                     fVar18 = OL[0];
@@ -274,6 +292,7 @@ right_half:
                         fVar18 = OL[0];
                         param_2 = fVar18;
                     }
+
                     if (fVar13 < param_2) return local_40;
                     if (fVar8 < 0.0f) fVar18 = fVar16;
                     if (fVar18 < fVar13) return local_40;
@@ -285,10 +304,12 @@ right_half:
                         fVar18 = (1.0f - fVar16) / fVar10;
                         local_68 = fVar10 * fVar18 + fVar16;
                     }
+
                     if (local_68 < 0.0f) {
                         fVar18 = -fVar16 / fVar10;
                         local_68 = fVar10 * fVar18 + fVar16;
                     }
+
                     fVar11 = (fVar11 - R[0]) * fVar18 + R[0];
                     local_60[0] = fVar11;
                     local_60[1] = (fVar15 - R[1]) * fVar18 + R[1];
@@ -296,6 +317,7 @@ right_half:
                     local_2c[1] = 1.0f / ((1.0f / local_38 - fVar17) * fVar18 + fVar17);
                     fVar16 = fVar12;
                 }
+
                 if (fVar16 < fVar11) {
                     R[0] = local_60[0];
                     R[1] = local_60[1];
@@ -306,6 +328,7 @@ right_half:
             }
         }
     }
+
     return local_40;
 }
 

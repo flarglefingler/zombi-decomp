@@ -59,6 +59,7 @@ int motionIgnoreCensus(const big::Library& lib) {
             } catch (const core::LoadError&) {
                 continue;
             }
+
             filesAll++;
             bool any = false;
             for (const motion::Body& b : f.bodies) {
@@ -69,6 +70,7 @@ int motionIgnoreCensus(const big::Library& lib) {
                     if (q & 0x1000) found1000[key]++;
                     if (q & 0x21000) found21000[key]++;
                 }
+
                 if (!(b.flags & 0x800)) continue;
                 any = true;
                 Reached r{e.name, b.type, queryMaskOf(b), b.shapes.size()};
@@ -78,9 +80,11 @@ int motionIgnoreCensus(const big::Library& lib) {
                 asks[key]++;
                 files[bodyName(b.type)].insert(e.name);
             }
+
             if (any) filesWith++;
         }
     }
+
     std::printf("%zu .mtn files, %zu with a body of the .mtn flag 0x800 (wrapper flag 0x2000), %zu such bodies\n",
                 filesAll, filesWith, reached.size());
     for (const auto& [name, n] : asks) std::printf("  %-28s %zu\n", name.c_str(), n);
@@ -92,6 +96,7 @@ int motionIgnoreCensus(const big::Library& lib) {
             std::printf("    %s\n", f.c_str());
         }
     }
+
     std::printf("shapes a 0x1000 query finds (query flags & 0x1000), by body and group:\n");
     for (const auto& [k, n] : found1000) std::printf("  %s: %zu\n", k.c_str(), n);
     std::printf("shapes a 0x21000 query finds (a shape in group 12 or 1 asks 0x20000 too):\n");

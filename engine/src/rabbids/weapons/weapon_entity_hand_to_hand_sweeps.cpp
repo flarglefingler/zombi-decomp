@@ -39,6 +39,7 @@ void frameOf(core::Vec3 z0, core::Vec3 y0, core::Vec3& x, core::Vec3& y, core::V
         y.x = y.x + 1.0f;
         x = {y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
     }
+
     l = len(x);
     x = l == 0.0f ? core::Vec3{} : mul(x, 1.0f / l);
     y = {z.y * x.z - z.z * x.y, z.z * x.x - z.x * x.z, z.x * x.y - z.y * x.x};
@@ -102,6 +103,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
         lastValid_ = false;
         return false;
     }
+
     core::Mat4 m;
     puppet_->object->zd_MatrixGetM44(&m);  // its object's vt+0x3C
     lastSweep_.valid = false;
@@ -169,6 +171,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
                         animalHit(o, *h);
                         continue;
                     }
+
                     if (!wallAllowed_) continue;
 
                     // The first wall a shot: its environment record (0x10050700), then its body's
@@ -188,10 +191,12 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
 
                         body->zd_ImpulseApply(&j, true, true);
                     }
+
                     found = true;
                     wallAllowed_ = false;
                     continue;
                 }
+
                 if (2 <= entitiesThisShot_) continue;  // two entities a swing
                 bool seen = false;
                 for (const zd_WeaponHit& x : hits)
@@ -212,6 +217,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
                     from = eeye;
                     if (eeye.z - z0 < 0.1f) from.z = eeye.z + 0.1f;
                 }
+
                 if (!lineOfSight(from, oeye, *e, 0x801)) continue;
                 zd_WeaponHit hit;
                 hit.entity = e->handle();  // 0x1025C750
@@ -225,11 +231,13 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
                 entitiesThisShot_++;
                 found = true;
             }
+
             if (r) phys.zd_ResultRelease(r);  // 0x10065940
             phys.zd_QueryParamsRelease(params);
             phys.zd_CapsuleSweepRelease(capsule);
         }
     }
+
     lastMatrix_ = m;
     lastValid_ = true;
     return found;
@@ -286,6 +294,7 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
         if (Puppet* p = holder_->puppet()->puppetOfKind(1)) params->zd_IgnoreObject(p->object);
         if (Puppet* p = holder_->puppet()->puppetOfKind(2)) params->zd_IgnoreObject(p->object);
     }
+
     capsule->zd_Commit();
     params->zd_Commit();
     physics::zd_Result* r = phys.zd_CastCapsuleSweepWorld(0, phys.zd_WorldGet(0), capsule, 5, params);
@@ -317,10 +326,12 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
                 const core::Vec3 at = h->position;
                 body->zd_ImpulseApplyAt(&j, &at, true, true, true);
             }
+
             found = true;
             wallAllowed_ = false;
             continue;
         }
+
         bool seen = false;
         for (const zd_WeaponHit& x : hits)
             if (x.entity.get() == e) seen = true;
@@ -342,6 +353,7 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
         hits.push_back(hit);
         found = true;
     }
+
     if (r) phys.zd_ResultRelease(r);
     phys.zd_QueryParamsRelease(params);
     phys.zd_CapsuleSweepRelease(capsule);

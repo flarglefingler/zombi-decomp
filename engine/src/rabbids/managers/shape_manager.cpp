@@ -88,8 +88,10 @@ Shape_Manager::Shape_Manager(const reflx::View& values) {
                 var.color = e.i32Field("m_ColorId").value_or(0);
                 tab.push_back(std::move(var));
             }
+
             s.variants.push_back(std::move(tab));
         }
+
         shapes_.push_back(std::move(s));
     }
 
@@ -145,6 +147,7 @@ void Shape_Manager::picksMake(i32, i32 variant, i32 head, i32 skinSet, i32 skinC
         // (with `head` nonzero, 0x102BD040's list entry of that index: [I] not mirrored, never here)
         spawn_.head = head == 0 && ccm ? ccm->listPick(1, headsList_) : 0;
     }
+
     spawn_.skinSet = skinSet;      // +0x64
     spawn_.skinColor = skinColor;  // +0x6C
     if (spawn_.shape != -1) return;
@@ -164,8 +167,10 @@ void Shape_Manager::picksMake(i32, i32 variant, i32 head, i32 skinSet, i32 skinC
                 s2 = s2 + shapes_[i + 2].weight;
                 s3 = s3 + shapes_[i + 3].weight;
             }
+
             sum = (s2 + s0) + (s3 + s1);
         }
+
         for (; i < n; i++) sum = sum + shapes_[i].weight;
         f32 r = g_zd_RandomTable.next() * sum;
         for (size_t k = 0; k < n; k++) {
@@ -176,6 +181,7 @@ void Shape_Manager::picksMake(i32, i32 variant, i32 head, i32 skinSet, i32 skinC
             }
         }
     }
+
     if (spawn_.shape == -1 || spawn_.lowBodyColor != 0 || spawn_.upBodyColor != 0 || spawn_.upBodyMat != 0 ||
         spawn_.lowBodyMat != 0)
         return;
@@ -223,6 +229,7 @@ void Shape_Manager::release() {
             ai.TBL_LinkDestroy(table, accessoryLink_);
         accessoryLink_ = -1;
     }
+
     if (zd_OBJ* o = ai.SCR_ObjRefResolve(head_)) ai.OBJ_DestroyRequest(o);
     head_ = nullptr;
     if (zd_OBJ* o = accessory_ ? ai.SCR_ObjRefResolve(accessory_) : nullptr) ai.OBJ_DestroyRequest(o);
@@ -316,6 +323,7 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                 if (!part || !ref.key) return;
                 if (zd_MDF* visual = ai.OBJ_MDFGet(part, 3, 0)) ai.MATANIM_CreateInstanceAnimSpec(visual, sub, &ref);
             };
+
             auto colorSet = [&](zd_OBJ* part, i32 id, bool extra) {
                 const EnumColorManager* colors = ccm ? ccm->colorManager() : nullptr;
                 if (!part || !id || !colors) return;
@@ -345,6 +353,7 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                     const i32 colours = mta ? mta->dependancy(material) : 0;  // 0x102BCE70
                     if (colours != 0 && colour == 0) colour = ccm->listPick(3, colours);
                 };
+
                 materialColour(spawn_.upBodyMat, spawn_.upBodyColor);    // +0x74, +0x7C
                 materialColour(spawn_.lowBodyMat, spawn_.lowBodyColor);  // +0x84, +0x8C
 
@@ -357,6 +366,7 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                 colorSet(partObject(4), spawn_.upBodyColor, true);
                 colorSet(partObject(2), spawn_.lowBodyColor, true);
             }
+
             if (!head_) {
                 EnumObjectManager* heads = ccm ? ccm->heads() : nullptr;
                 const i32 headId = spawn_.head;
@@ -408,10 +418,12 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                         auto skinMaterial = [&](i32 id) {
                             return kind == 0 && associations ? associations->zombieMaterial(id) : id;
                         };
+
                         auto skinSub = [this](i32 bodyPart) {
                             const i32 sub = partSub(bodyPart, 0);
                             return sub == -1 ? 0 : sub;
                         };
+
                         materialSet(headObject(), skinMaterial(set->head), skinSub(1));
                         materialSet(partObject(4), skinMaterial(set->upBody), skinSub(4));
                         materialSet(partObject(2), skinMaterial(set->lowBody), skinSub(2));
@@ -419,6 +431,7 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                         colorSet(partObject(4), spawn_.skinColor, false);
                         colorSet(partObject(2), spawn_.skinColor, false);
                     }
+
                     if (family_ != 0x44) {
                         bool none = false;
                         const i32 list = heads->headAccessoryList(headId);  // 0x102BCE20
@@ -437,16 +450,19 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                                 }
                             }
                         }
+
                         if (zd_OBJ* part = partObject(0x40)) {
                             if (accessories) spawn_.hasHat = none ? zd_RandomRange(0, 100) < 50 : false;
                             ai.OBJ_ControlRenderSet(part, spawn_.hasHat ? 1 : 0);
                         }
                     }
                 }
+
                 linked = head_ != nullptr;
             } else {
                 linked = true;
             }
+
             if (linked) {
                 // The other puppet's link to this head undone (0x10278FD0 with `other`), then the
                 // head linked to the table on Neck and rendered unless in first person
@@ -455,13 +471,16 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                     if (headLink_ != -1 && ai.TBL_LinkExists(t, headLink_) != 0) ai.TBL_LinkDestroy(t, headLink_);
                     headLink_ = -1;
                 }
+
                 zd_OBJ* h = ai.SCR_ObjRefResolve(head_);
                 headLink_ = ai.TBL_LinkCreate(table, kNeck, h);
                 ai.OBJ_ControlRenderSet(h, kind != 1 ? 1 : 0);
             }
         }
+
         setupState_ = 0;
     }
+
     if (puppet && kind == 1) zd_PartsShow(2, false);  // 0x1027B7F0(2, 0)
     setUp_ = true;
 }
@@ -491,6 +510,7 @@ void Shape_Manager::zd_PartsShow(u32 bodyParts, bool show) {
             ai.OBJ_ControlRenderSet(o, show ? 1 : 0);
             ai.OBJ_ControlApplySet(o, show ? 1 : 0);
         }
+
         return;
     }
 }
@@ -510,6 +530,7 @@ void Shape_Manager::zd_PartMaterialLevelSet(u32 bodyParts, i32 sub, i32 level) {
             if (level != -1) ai.MATANIM_SetInt(anim, -1, 0x10000001, 0);
             ai.MATANIM_SetInt(anim, level, 0x10000001, 1);
         }
+
         return;
     }
 }

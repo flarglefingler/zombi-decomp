@@ -69,9 +69,11 @@ void InteractiveObjectsManager::unregisterTemplate(InteractiveTemplate* t, bool 
             i++;
             continue;
         }
+
         if (!alsoSelections && t) t->select(false, nullptr);  // vt+0x54(0, 0)
         templates_.erase(templates_.begin() + i);
     }
+
     if (alsoSelections)
         for (Candidate& c : selections_) std::erase(c.templates, t);
 }
@@ -123,6 +125,7 @@ void InteractiveObjectsManager::update(f32) {
 
                 P = projectOnLine(E, A, A + Z);
             }
+
             for (size_t ti = 0; ti < templates_.size(); ti++) {
                 InteractiveTemplate* t = templates_[ti];
                 if (!t || !t->enabled()) continue;
@@ -166,6 +169,7 @@ void InteractiveObjectsManager::update(f32) {
                         Zf.y += 1.0f;
                         X = core::cross(Y, Zf);
                     }
+
                     X = normalized(X);
                     Zf = core::cross(X, Y);
                     core::Vec3 L = (P + S * 0.5f) - T;
@@ -177,6 +181,7 @@ void InteractiveObjectsManager::update(f32) {
                         lo = lo * s;
                         hi = hi * s;
                     }
+
                     const core::Vec3 mn{minOf(lo.x, hi.x), minOf(lo.y, hi.y), minOf(lo.z, hi.z)};
                     const core::Vec3 mx{maxOf(lo.x, hi.x), maxOf(lo.y, hi.y), maxOf(lo.z, hi.z)};
                     L = {maxOf(L.x, mn.x), maxOf(L.y, mn.y), maxOf(L.z, mn.z)};
@@ -200,6 +205,7 @@ void InteractiveObjectsManager::update(f32) {
                             ok = true;
                         }
                     }
+
                     if (!ok && !force) continue;
                 } else {
                     sAng = vecAngleUnsigned(S, D) * kRadToDeg;
@@ -230,6 +236,7 @@ void InteractiveObjectsManager::update(f32) {
                     phys.zd_QueryParamsRelease(params);
                     phys.zd_RayRelease(ray);
                 }
+
                 if (!t->object) continue;
                 if (!(visible || force)) continue;
                 if (!t->acceptFinal(player)) continue;
@@ -245,11 +252,13 @@ void InteractiveObjectsManager::update(f32) {
                             std::fabs(Tu.z - Tt.z) > 0.01f)
                             same = false;
                     }
+
                     if (same) {
                         e.templates.push_back(t);
                         isNew = false;
                     }
                 }
+
                 if (cands.empty() || isNew) {
                     Candidate e;  // 0x102B4C30
                     e.distance = std::sqrt(d2);
@@ -262,6 +271,7 @@ void InteractiveObjectsManager::update(f32) {
                 }
             }
         }
+
         if (cands.empty()) {
             noCandidate(p);
         } else {
@@ -282,6 +292,7 @@ void InteractiveObjectsManager::update(f32) {
                     best = int(i);
                 }
             }
+
             if (best != -1) pick(cands[size_t(best)], p);
             for (InteractiveTemplate* u : selections_[size_t(p)].templates)
                 if (u) u->select(true, player);  // every frame
@@ -325,6 +336,7 @@ void InteractiveObjectsManager::pick(const Candidate& e, int p) {
                 }
             }
         }
+
         return;
     }
 
@@ -345,6 +357,7 @@ void InteractiveObjectsManager::pick(const Candidate& e, int p) {
                 u->promptShow(true);
                 u->promptSecondary(false);
             }
+
             promptShown_ = true;
         } else if (!busy_) {
             u->select(true, players_[size_t(p)]);
@@ -364,9 +377,11 @@ void InteractiveObjectsManager::noCandidate(int p) {
                 u->promptShow(false);
                 u->promptSecondary(false);
             }
+
             u->select(false, nullptr);
         }
     }
+
     cur = Candidate{};
     promptShown_ = busy_ = false;  // (u16 +0x110)
 }

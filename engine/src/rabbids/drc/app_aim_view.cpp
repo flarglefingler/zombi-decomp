@@ -103,6 +103,7 @@ void APPAim::viewUpdate(f32 dt) {
         g_AIFunctionTable->OBJ_ControlRenderSet(ironSight_, 1);
         g_AIFunctionTable->OBJ_SetViewportVisibility(ironSight_, 1, 0);
     }
+
     view_ = m;                    // +0x1EC
     object->zd_MatrixSetM44(&m);  // (the object's vt+0x40)
 }
@@ -118,6 +119,7 @@ void APPAim::recoilKick(f32 dt, core::Mat4& m) {
         recoilOn_ = false;
         return;
     }
+
     const core::Vec3 y{m.m[4], m.m[5], m.m[6]};
     const core::Vec3 x{m.m[0], m.m[1], m.m[2]};
     f32 v = ai.MTH_FloatCurve(recoilCurve_, t);  // 0x10011490

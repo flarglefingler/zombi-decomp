@@ -44,6 +44,7 @@ void Wave::reset(const std::vector<u32>& points, zd_OBJ* hordeObject, bool run) 
             default:
                 break;
         }
+
         e.counters();
     }
 }
@@ -65,6 +66,7 @@ void Wave::count() {
         if (finished) finished = e.spawned() == e.total() && e.standingListed() == 0;
         listed += u32(e.standingListed());
     }
+
     if (!canActivateNext && maxCount <= spawnedCount) canActivateNext = listed <= threshold_;
 }
 

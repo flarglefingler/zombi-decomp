@@ -103,6 +103,7 @@ void AppMountedWeapon::lookUpdate(f32 dt) {
             pitch = sampleAverage(gyroPitchSamples_, pitch * 2.0f, u32(gyroSamples_));
         }
     }
+
     core::Vec3 mouse;
     controller_->zd_LookMouse(&mouse);
     yaw += mouse.x * 0.0002f;
@@ -138,6 +139,7 @@ void AppMountedWeapon::lookUpdate(f32 dt) {
         movement_ = noStick ? pitch * 0.5f : std::sqrt(stick.y * stick.y + stick.z * stick.z);
         return;
     }
+
     rootAxis_ = root;
     const core::Mat4 matrix = rotation(root);
     ai.SKL_LocalRotationSet(weapon_->skeleton_, 0x00596A66, &matrix);

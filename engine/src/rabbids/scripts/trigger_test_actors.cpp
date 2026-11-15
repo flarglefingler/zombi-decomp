@@ -40,16 +40,19 @@ i32 isNearEnough(ai::Model*, const reflx::zd_MethodParams* p) {
         distance = v->f32Field("m_distance").value_or(0);
         invert = v->i32Field("m_invertTest").value_or(0) != 0;
     }
+
     if (!second) {
         const PlayerManager* pm = PlayerManager::instance();
         const zd_Player* gp = pm ? pm->player(0) : nullptr;
         if (gp && gp->actor && gp->actor->puppet()) second = gp->actor->puppet()->object;
     }
+
     bool near = false;
     if (first && second) {
         const core::Vec3 offset = first->zd_PosGet() - second->zd_PosGet();
         near = core::dot(offset, offset) < distance * distance;
     }
+
     return near != invert;
 }
 
@@ -115,6 +118,7 @@ i32 playerHealthRatio(ai::Model*, const reflx::zd_MethodParams* p) {
         id = u32(v->i32Field("m_PlayerId").value_or(0));
         ratio = v->i32Field("m_HealthRatio").value_or(0);
     }
+
     PlayerManager* pm = PlayerManager::instance();
     const zd_Player* player = pm ? pm->player(id) : nullptr;
     if (!player || !player->actor) return 0;
@@ -139,6 +143,7 @@ i32 isFlashLightDisplayed(ai::Model*, const reflx::zd_MethodParams* p) {
             break;
         }
     }
+
     return invert ? !displayed : displayed;
 }
 
@@ -151,6 +156,7 @@ i32 checkIsShooting(ai::Model*, const reflx::zd_MethodParams*) {
         const zd_Player* player = pm->player(slot);
         if (player && player->state == 0 && player->actor && player->actor->isRunning(kShootBehaviour)) return 1;
     }
+
     return 0;
 }
 
@@ -170,12 +176,14 @@ i32 checkInputs(ai::Model*, const reflx::zd_MethodParams* p) {
         for (size_t i = 0, n = v->arraySize("m_ToTests"); i < n; ++i)
             actions.push_back(v->keyElement("m_ToTests", i).value_or(0));
     }
+
     PlayerManager* pm = PlayerManager::instance();
     if (!pm || !pm->slotActive(0) || !pm->player(0)) return 1;
     for (const u32 id : actions) {
         const bool held = id < action::kCount ? pm->held(id) : pm->menuHeld(id);
         if (!held) return 0;
     }
+
     return 1;
 }
 
@@ -199,6 +207,7 @@ i32 objIsOnScreen(ai::Model*, const reflx::zd_MethodParams* p) {
         upDown = v->f32Field("m_margeUpDown").value_or(0.0f);
         rightLeft = v->f32Field("m_margeRightLeft").value_or(0.0f);
     }
+
     core::Vec3 lo, hi;
     if (g_AIFunctionTable->OBJ_BVView3Dto2DRect(o, 0, &lo, &hi) == 0) return 0;
     if ((lo.x <= rightLeft && hi.x <= rightLeft) || (1.0f - rightLeft <= lo.x && 1.0f - rightLeft <= hi.x)) return 0;

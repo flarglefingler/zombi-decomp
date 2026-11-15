@@ -45,8 +45,10 @@ MatAnimLayer::MatAnimLayer(std::shared_ptr<const Material> mta, u32 mtaKey, u16 
             values_[k] = l.splash.curves[k].value;
             curves_[k] = curves[k];
         }
+
         if (!l.slotParams.empty()) colorAlpha_ = l.slotParams[0].color[3];
     }
+
     if (l.isClass("PostProcessMask")) maskEnabled_ = l.postProcessMask.enabled != 0;
     if (l.isClass("Projector")) projector_ = std::make_unique<MatAnimProjector>();
     if (l.isClass("SkyMat")) sky_ = l.sky;  // vt+0x4C copies the source layer
@@ -76,14 +78,17 @@ bool MatAnimLayer::setFloat4(u32 param, const f32 value[4]) {
         default:
             break;
     }
+
     if (top) {
         top[0] = value[2], top[1] = value[1], top[2] = value[0];
         return true;
     }
+
     if (param >= 0x80015 && param <= 0x80018) {
         std::copy_n(value, 4, sky_->layers[param - 0x80015].color);
         return true;
     }
+
     return true;  // the SkyMat handler delegates to the base class
 }
 
@@ -114,6 +119,7 @@ f32 MatAnimLayer::getFloat(u32 param) const {
         default:
             break;
     }
+
     unmirrored("GetFloat", param);
     return -1.0f;  // 0x4EC900 found nothing: 0x4ED740
 }
@@ -144,6 +150,7 @@ bool MatAnimLayer::setFloat(u32 param, f32 value) {
         default:
             break;
     }
+
     unmirrored("SetFloat", param);
     return true;  // 0x4ECB50 took nothing: 0x5F7880
 }
@@ -159,6 +166,7 @@ bool MatAnimLayer::setInt(u32 param, i32 value) {
         maskEnabled_ = value != 0;
         return true;  // 0x4F3B90 returns 1
     }
+
     return true;  // 0x5F7880, SplashRabbids' and Projector's (0x4FD970) too
 }
 
@@ -186,6 +194,7 @@ void MatAnimLayer::update(f32 dt, const VisualModifier* renderInstance) {
         std::fill(curvesNow_, curvesNow_ + 4, 0.0f);
         return;
     }
+
     if (active()) {
         if (p.flags & F::kClockRuns) clock_ += dt;
         f32 c = clock_;
@@ -201,6 +210,7 @@ void MatAnimLayer::update(f32 dt, const VisualModifier* renderInstance) {
             clock_ = c;
         }
     }
+
     for (int k = 0; k < 4; k++) curvesNow_[k] = curveAt(k);
 }
 

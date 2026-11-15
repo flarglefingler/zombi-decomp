@@ -21,6 +21,7 @@ i32 zd_BehaviourRefire::update(f32 dt, bool abort) {
         const HumanPuppet* p = pa->puppet();
         return !p || p->actions().zd_NotPlaying(a) ? kDone : kRunning;
     }
+
     return kAborted;
 }
 

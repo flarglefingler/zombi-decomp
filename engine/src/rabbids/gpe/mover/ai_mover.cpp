@@ -41,6 +41,7 @@ AI_Mover::AI_Mover(const reflx::View& values) {
         const auto sound = values.structField(point == 0 ? "m_PointA" : "m_PointB").base("rabbids::SoundAtPoint");
         soundItems_[point] = sound.i32Field("m_SoundIDPlay").value_or(-1);
     }
+
     rotation_ = tuning.v("m_Rotation_AxeAndDegre");
     rotationSpeed_ = tuning.f("m_Rotation_Speed");
     continuousRotation_ = tuning.b("m_Rotation_IsContinue");
@@ -54,6 +55,7 @@ AI_Mover::AI_Mover(const reflx::View& values) {
         item.atPointA = entry.boolField("m_IsPointA").value_or(true);
         items_.push_back(item);
     }
+
     if (items_.empty()) items_.emplace_back();  // 0x10149A10: move the owner with an empty list.
 }
 
@@ -75,6 +77,7 @@ void AI_Mover::trace(const char* event, const MovingObject* item) const {
         std::fprintf(stderr, " object %zu legs %d reachLegs %d rotationLegs %d wait %.4f atA %d", index, item->legs,
                      item->reachLegs, item->rotationLegs, item->wait, int(item->atPointA));
     }
+
     std::fprintf(stderr, "\n");
 }
 
@@ -103,11 +106,13 @@ void AI_Mover::prepare() {
             prepareReach(item, target);
             continue;
         }
+
         if (!target) {
             trace("prepare: an object is missing, the mover's object switched off", &item);
             g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
             return;
         }
+
         prepareTranslation(item, *target);
         prepareRotation(item);
     }
@@ -127,6 +132,7 @@ void AI_Mover::prepareReach(MovingObject& item, zd_OBJ* target) {
         g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
         return;
     }
+
     target->zd_MatrixGetM44(&item.from);
     zd_OBJ* waypoint = item.destination ? g_ai_EngineInterface->zd_LevelObjectGet(item.destination) : nullptr;
     if (!waypoint && reachObject_) waypoint = g_ai_EngineInterface->zd_LevelObjectGet(reachObject_);
@@ -229,6 +235,7 @@ void AI_Mover::playPointSound(bool atPointA, zd_OBJ* target) {
         soundPlayed_[0] = soundPlayed_[1] = false;
         return;
     }
+
     soundListStop(pointSounds_[1 - point]);
     soundPlayed_[1 - point] = false;
     soundPlayed_[point] = true;
@@ -258,6 +265,7 @@ void AI_Mover::updateTranslation(MovingObject& item, zd_OBJ& target, f32 dt) {
         if (item.legs >= 0) --item.legs;
         trace("translation leg end", &item);
     }
+
     target.zd_PosSet(&next);
 }
 
@@ -273,6 +281,7 @@ void AI_Mover::updateRotation(MovingObject& item, zd_OBJ& target, f32 dt) {
         const f32 degrees = rotation_.z != 0.0f ? rotation_.z : rotation_.y != 0.0f ? rotation_.y : rotation_.x;
         speed = std::abs(degrees) / time;
     }
+
     f32 step = 1.0f;
     if (item.rotationReturning && !continuousRotation_) step = -1.0f;
     step = step * speed * kRadians * dt;
@@ -296,6 +305,7 @@ void AI_Mover::updateRotation(MovingObject& item, zd_OBJ& target, f32 dt) {
             target.zd_BankingSightSet(&axis, &sight);
         }
     }
+
     const f32 target_ = item.angleMax;
     if ((0.0f < target_ && target_ < item.angle) ||
         (target_ < 0.0f && item.angle <= target_ && item.angle != target_)) {
@@ -320,6 +330,7 @@ void AI_Mover::updateReach(MovingObject& item, zd_OBJ& target, f32 dt) {
         trace("reach stopped", &item);
         return;
     }
+
     item.reachElapsed = item.reachElapsed + dt;
     core::Mat4 matrix;
     if (item.reachElapsed <= reachTime_) {
@@ -330,6 +341,7 @@ void AI_Mover::updateReach(MovingObject& item, zd_OBJ& target, f32 dt) {
         target.zd_MatrixSetM44(&matrix);
         return;
     }
+
     matrix = matrixSlerp(item.from, item.to, 1.0f);
     for (int axis = 12; axis < 15; ++axis) matrix.m[axis] = (item.to.m[axis] - item.from.m[axis]) + item.from.m[axis];
 
@@ -350,12 +362,14 @@ void AI_Mover::zd_Update(f32 dt) {
         updated_ = true;
         trace("first update");
     }
+
     for (MovingObject& item : items_) {
         // 0x10148E80: an object waiting at a point does nothing else
         if (item.wait > 0.0f) {
             item.wait -= dt;
             continue;
         }
+
         zd_OBJ* target = resolve(item);
         if (!target) continue;
         playPointSound(soundAtA_, target);
@@ -366,6 +380,7 @@ void AI_Mover::zd_Update(f32 dt) {
             item.reached = false;
             trace("point", &item);
         }
+
         if (reach_) {
             updateReach(item, *target, dt);
         } else {
@@ -384,10 +399,12 @@ bool boolParameter(const reflx::zd_MethodParams* p, const char* field, bool& val
         value = stockWord(stock, 0) != 0;
         return true;
     }
+
     if (const reflx::View* values = methodParams(p)) {
         value = values->boolField(field).value_or(false);
         return true;
     }
+
     return false;
 }
 

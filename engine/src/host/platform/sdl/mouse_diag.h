@@ -56,6 +56,7 @@ public:
                 s.seconds, int(s.focus), int(s.captured), int(s.wanted), int(s.sdlRelative), s.buttons, s.pointerX,
                 s.pointerY);
         }
+
         if (!started_) lastButtonEvent_ = s.seconds;
         started_ = true;
 
@@ -91,6 +92,7 @@ public:
         } else {
             unfocusedDown_ = false;
         }
+
         last_ = s;
     }
 

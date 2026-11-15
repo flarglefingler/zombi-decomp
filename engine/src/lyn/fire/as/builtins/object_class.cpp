@@ -28,25 +28,30 @@ void installObjectClass(Runtime& rt, Object* global) {
     rt.defineMethod(proto, "valueOf", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         return thisVal.isObject() ? thisVal : Value(rt.toObject(thisVal));
     });
+
     rt.defineMethod(proto, "toString", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         Object* o = thisVal.object();
         return Value(o && o->isFunction() ? "[type Function]" : "[object Object]");
     });
+
     rt.defineMethod(proto, "toLocaleString", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         Object* o = rt.toObject(thisVal);
         return o ? o->callMethod(rt, "toString", {}) : Value();
     });
+
     rt.defineMethod(proto, "hasOwnProperty", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* o = rt.toObject(thisVal);
         if (!o || args.empty()) return Value(false);
         return Value(o->hasOwn(rt.toString(args[0])));
     });
+
     rt.defineMethod(proto, "isPropertyEnumerable", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* o = rt.toObject(thisVal);
         if (!o || args.empty()) return Value(false);
         const Property* p = o->properties().find(rt.toString(args[0]));
         return Value(p && p->enumerable());
     });
+
     rt.defineMethod(proto, "isPrototypeOf", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* o = thisVal.object();
         Object* other = arg(args, 0).object();
@@ -71,6 +76,7 @@ void installObjectClass(Runtime& rt, Object* global) {
         } else {
             return Value(false);
         }
+
         return Value(true);
     });
 

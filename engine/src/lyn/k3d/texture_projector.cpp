@@ -75,6 +75,7 @@ Rows inverse(const Rows& a) {
         for (int i = 0; i < 4; i++) r.m[5 * i] = 1;
         return r;
     }
+
     for (int i = 0; i < 16; i++) r.m[i] = inv[i] / det;
     return r;
 }
@@ -95,6 +96,7 @@ core::Mat4 projectorMatrix(const zd_TextureProjectorDesc& d) {
             y.x = y.x + 1.0f;
             x = crossRows(y, z);
         }
+
         x = unit(x);
         y = crossRows(z, x);
 
@@ -119,6 +121,7 @@ core::Mat4 projectorMatrix(const zd_TextureProjectorDesc& d) {
             matrix.m[4 * i + 2] = row.z;
             matrix.m[4 * i + 3] = 0;
         }
+
         matrix.m[12] = d.origin.x;
         matrix.m[13] = d.origin.y;
         matrix.m[14] = d.origin.z;
@@ -126,6 +129,7 @@ core::Mat4 projectorMatrix(const zd_TextureProjectorDesc& d) {
     } else {
         for (int i = 0; i < 16; i++) matrix.m[i] = d.matrix[i];
     }
+
     return matrix;
 }
 

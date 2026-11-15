@@ -27,6 +27,7 @@ std::string escape(const std::string& s) {
             out.push_back(hex[c & 15]);
         }
     }
+
     return out;
 }
 
@@ -57,6 +58,7 @@ std::string unescape(const std::string& s) {
             out.push_back(c == '+' ? ' ' : c);
         }
     }
+
     return toUtf8(toUtf16(out));
 }
 
@@ -78,6 +80,7 @@ Value addTimer(Runtime& rt, Args args, bool once) {
         method = rt.toString(arg(args, 1));
         at = 2;
     }
+
     if (arg(args, at).isUndefined()) return Value();
     const i32 ms = rt.toInt32(args[at]);
     std::vector<Value> extra(args.begin() + std::min(args.size(), at + 1), args.end());
@@ -97,19 +100,24 @@ void installGlobalFunctions(Runtime& rt, Object* global) {
         const bool radixGiven = args.size() > 1;
         return Value(parseIntString(rt.toString(args[0]), radixGiven ? rt.toInt32(args[1]) : 0, radixGiven));
     });
+
     rt.defineMethod(global, "parseFloat", [](Runtime& rt, const Value&, Args args) -> Value {
         if (args.empty()) return Value();
         return Value(parseFloatPrefix(rt.toString(args[0])));
     });
+
     rt.defineMethod(global, "isNaN", [](Runtime& rt, const Value&, Args args) -> Value {
         return Value(args.empty() || std::isnan(rt.toNumber(args[0])));
     });
+
     rt.defineMethod(global, "isFinite", [](Runtime& rt, const Value&, Args args) -> Value {
         return Value(!args.empty() && std::isfinite(rt.toNumber(args[0])));
     });
+
     rt.defineMethod(global, "escape", [](Runtime& rt, const Value&, Args args) -> Value {
         return args.empty() ? Value() : Value(escape(rt.toString(args[0])));
     });
+
     rt.defineMethod(global, "unescape", [](Runtime& rt, const Value&, Args args) -> Value {
         return args.empty() ? Value() : Value(unescape(rt.toString(args[0])));
     });
@@ -137,8 +145,10 @@ void installGlobalFunctions(Runtime& rt, Object* global) {
                 start = end + 1;
             }
         }
+
         return Value();
     });
+
     rt.defineMethod(global, "setInterval",
                     [](Runtime& rt, const Value&, Args args) -> Value { return addTimer(rt, args, false); });
     rt.defineMethod(global, "setTimeout",

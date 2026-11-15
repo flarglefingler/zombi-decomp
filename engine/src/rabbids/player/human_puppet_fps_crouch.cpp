@@ -98,6 +98,7 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
                 remapped = true;
             }
         }
+
         if (!remapped) crouchT_ = 0.0f;
         crouchApplied_ = crouchRequested_;
     } else {
@@ -117,17 +118,20 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
                     remapped = true;
                 }
             }
+
             if (!remapped) crouchT_ = 0.0f;
             crouchApplied_ = crouchRequested_;
         }
         // (blocked: still crouched, the request pending, tested again next frame)
     }
+
     const f32 t = crouchT_;
     auto add = [&](zd_MTH_tt_Curve* curve, core::Vec3 axis) {
         if (!curve) return;
         const f32 v = curveAt(curve, t);
         hips = {v * axis.x + hips.x, v * axis.y + hips.y, v * axis.z + hips.z};
     };
+
     if (!crouchApplied_) {
         // Standing, or rising: the Up hips curves and the spheres sliding back up over 0.5 s, while
         // a stand-up's test is on and passed
@@ -137,6 +141,7 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
                 add(upHips_[1], kY);
                 add(upHips_[2], kZ);
             }
+
             f32 k = t * 2.0f;
             if (1.0f - k < 0.0f) k = 1.0f;
             f32 f = k < 0.0f ? 0.0f : k;
@@ -155,10 +160,12 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
             add(downHips_[1], kY);
             add(downHips_[2], kZ);
         }
+
         if (1.0f < t * 2.0f) {
             ai.DYN_ZDMFlagsSet(dyn_, head_.index, 2, 0);
             ai.DYN_ZDMFlagsSet(dyn_, torso_.index, 2, 0);
         }
+
         auto lerpDown = [&](const Zdm& z) {
             f32 k = t * 2.0f;
             if (1.0f - k < 0.0f) k = 1.0f;
@@ -168,6 +175,7 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
                                (c - z.centre.z) * f + z.centre.z};
             ai.DYN_ZDMLocalPosSet(dyn_, z.index, &v);
         };
+
         lerpDown(head_);
         lerpDown(torso_);
     }
@@ -189,6 +197,7 @@ void HumanPuppetFPS::crouchClock(f32 dt, core::Vec3& armsOffset) {
             armsOffset = {armsOffset.x - v * axis.x, armsOffset.y - v * axis.y, armsOffset.z - v * axis.z};
         }
     }
+
     crouchT_ = crouchT_ + dt;
 }
 

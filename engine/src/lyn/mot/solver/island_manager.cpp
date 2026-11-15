@@ -80,6 +80,7 @@ bool IslandManager::addBody(Body& body, bool asleep) {
         island = newSleeping();
         if (body.sleepState() != 2) body.deactivate();
     }
+
     return island->addBody(body);
 }
 
@@ -112,6 +113,7 @@ void IslandManager::removeBodies(const std::vector<Body*>& bodies) {
             for (Island* i : sleeping_) i->removePairsOf(*b);
         }
     }
+
     if (ordinary(current)) splitIsland(current);
 }
 
@@ -121,6 +123,7 @@ void IslandManager::keyframedChanged(Body& body, bool keyframed) {
     } else if (!stillKeyframed(body)) {
         return;
     }
+
     removeBody(body);
     addBody(body, false);
 }
@@ -135,6 +138,7 @@ void IslandManager::updateBody(Body& body) {
             island = body.island;
         }
     }
+
     if (island) wake(*island);
 }
 
@@ -174,6 +178,7 @@ void IslandManager::addConstraint(Constraint& c) {
         wake(*ib);
         if (ia != ib) mergeBodies(a, *b);
     }
+
     a.island->addConstraint(c);
 }
 
@@ -186,6 +191,7 @@ void IslandManager::removeConstraint(Constraint& c) {
         addBody(*b, false);
         return;
     }
+
     splitIsland(island);
 }
 
@@ -200,6 +206,7 @@ void IslandManager::removeConstraints(const std::vector<Constraint*>& list) {
         current->removeConstraint(*c);
         previous = current;
     }
+
     if (ordinary(current)) splitIsland(current);
 }
 
@@ -210,11 +217,13 @@ void IslandManager::mergeBodies(Body& a, Body& b) {
         b.island->addBody(a);
         return;
     }
+
     if (b.island == &keyframed_) {
         keyframed_.removeBody(b);
         a.island->addBody(b);
         return;
     }
+
     mergeIslands(a.island, b.island);
 }
 
@@ -226,6 +235,7 @@ void IslandManager::mergeIslands(Island* a, Island* b) {
         big = b;
         small = a;
     }
+
     big->absorb(*small);
     removeIsland(small);
 }
@@ -239,8 +249,10 @@ void IslandManager::split(const std::vector<ContactRecord*>& dropped) {
             island->marked = true;
             marked.push_back(island);
         }
+
         if (r->island != -1) island->removePair(*r);
     }
+
     for (Island* island : marked) {
         island->marked = false;
         splitIsland(island);
@@ -254,6 +266,7 @@ void IslandManager::splitIsland(Island* island) {
         removeIsland(island);
         return;
     }
+
     if (n == 1) {
         Body& b = *island->bodies[0];
         if (stillKeyframed(b)) {
@@ -261,8 +274,10 @@ void IslandManager::splitIsland(Island* island) {
             keyframed_.addBody(b);
             removeIsland(island);
         }
+
         return;
     }
+
     std::vector<Island*> labels;
     const u32 comps = components(*island, labels);
     bool reuse = comps == 0;
@@ -278,6 +293,7 @@ void IslandManager::splitIsland(Island* island) {
             labels[i] = newActive();
         }
     }
+
     island->redistribute(labels);
     if (reuse) removeIsland(island);
 }
@@ -310,6 +326,7 @@ u32 IslandManager::components(Island& island, std::vector<Island*>& labels) {
             changed = true;
         }
     };
+
     for (;;) {
         bool seedNeeded = true;
         bool changed;
@@ -335,6 +352,7 @@ void IslandManager::sortIslands() {
         while (active_[i]->rows() != 0) {
             if (++i == n) goto sorted;
         }
+
         --n;
         if (i == n) break;
         std::swap(active_[i], active_[n]);
@@ -353,11 +371,13 @@ void IslandManager::solve(f32 h) {
             solveIsland(*island, h, desc_);
             continue;
         }
+
         if (island->bodies.size() != 1 || !island->bodies[0]->keyframed())
             island->integrateVelocities(h, desc_.gravity);
         island->finish(h, desc_.deactivation, desc_.sleepDuration, desc_.sleepLinearVelocity,
                        desc_.sleepAngularVelocity);
     }
+
     collectSleeping();
 }
 

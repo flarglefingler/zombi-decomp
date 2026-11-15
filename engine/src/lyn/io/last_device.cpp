@@ -41,6 +41,7 @@ bool padActivity(const Input& before, const Input& now) {
         if (stickMoved(p.thumbLX, p.thumbLY, q.thumbLX, q.thumbLY, 0)) return true;
         if (stickMoved(p.thumbRX, p.thumbRY, q.thumbRX, q.thumbRY, 1)) return true;
     }
+
     return false;
 }
 

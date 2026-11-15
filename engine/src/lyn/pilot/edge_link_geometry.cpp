@@ -32,10 +32,12 @@ bool boxMeetsTriangle(const BoxQuery& q, const Vec4& v0, const Vec4& v1, const V
         const Vec4 d = vs[k] - q.centre;
         for (int a = 0; a < 3; a++) p[k][a] = dot(d, q.axis[a]);
     }
+
     for (int a = 0; a < 3; a++) {
         const f32 lo = std::min({p[0][a], p[1][a], p[2][a]}), hi = std::max({p[0][a], p[1][a], p[2][a]});
         if (lo > h[a] || hi < -h[a]) return false;
     }
+
     f32 e[3][3];
     for (int k = 0; k < 3; k++)
         for (int a = 0; a < 3; a++) e[k][a] = p[(k + 1) % 3][a] - p[k][a];
@@ -45,6 +47,7 @@ bool boxMeetsTriangle(const BoxQuery& q, const Vec4& v0, const Vec4& v1, const V
         for (int k = 0; k < 3; k++) d[k] = axis[0] * p[k][0] + axis[1] * p[k][1] + axis[2] * p[k][2];
         return std::min({d[0], d[1], d[2]}) > r || std::max({d[0], d[1], d[2]}) < -r;
     };
+
     const f32 n[3] = {e[0][1] * e[1][2] - e[0][2] * e[1][1], e[0][2] * e[1][0] - e[0][0] * e[1][2],
                       e[0][0] * e[1][1] - e[0][1] * e[1][0]};
     if (separated(n)) return false;
@@ -53,6 +56,7 @@ bool boxMeetsTriangle(const BoxQuery& q, const Vec4& v0, const Vec4& v1, const V
         for (const auto& axis : axes)
             if (separated(axis)) return false;
     }
+
     return true;
 }
 
@@ -70,6 +74,7 @@ bool segmentCovers(const Vec4& a, const Vec4& b, const Vec4& c, u8* count, Vec4*
         *last = a;
         return *count == 2;
     }
+
     if (0.0f > d) return false;  // behind a
     const f32 dd = dot(ab, ab);
     if (!(0.0001f < std::fabs(d - dd))) {  // c projects on b
@@ -78,6 +83,7 @@ bool segmentCovers(const Vec4& a, const Vec4& b, const Vec4& c, u8* count, Vec4*
         *last = b;
         return *count == 2;
     }
+
     if (d > dd) return false;  // beyond b
     const f32 t = d / dd;
     f32 nearEnd = t;
@@ -118,6 +124,7 @@ bool clipEdges(const Vec4& a, const Vec4& b, const Vec4& dir, f32 len, const Vec
                     if (*count == 2) return true;
                     continue;
                 }
+
                 pts[*count] = hit;
                 ++*count;
             }
@@ -159,8 +166,10 @@ bool clipEdges(const Vec4& a, const Vec4& b, const Vec4& dir, f32 len, const Vec
                 }
             }
         }
+
         if (*count == 2) return true;
     }
+
     return false;
 }
 
@@ -184,6 +193,7 @@ bool borderEdge(const NavMesh& mesh, u16 tri, const Vec4 v[3], const Vec4& a, co
             return true;
         }
     }
+
     return false;
 }
 
@@ -195,6 +205,7 @@ void boxAxes(const Vec4& dir, Vec4 axis[3]) {
         const f32 m = 0.0f > dir.z ? bits(0x3f3504f3) : bits(0xbf3504f3);
         up = {0, m, bits(0x3f3504f3), 0};
     }
+
     const Vec4 y = normalizeNewton(dir);
     const Vec4 x = normalizeNewton(cross(y, up));
     const Vec4 z = normalizeNewton(cross(x, y));

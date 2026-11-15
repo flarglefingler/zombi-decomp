@@ -80,6 +80,7 @@ void ActorDetector::omniscientSet(i32 mode, f32 duration) {
             omniTimer_ = duration;
             timedSavedType_ = detectorType_;
         }
+
         detectorType_ = 2;
         capacity_ = 0x113113;
         detect = true;
@@ -90,6 +91,7 @@ void ActorDetector::omniscientSet(i32 mode, f32 duration) {
         detectorType_ = -1;
         capacity_ = 0;
     }
+
     playersDetect(detect);
 }
 
@@ -107,6 +109,7 @@ void ActorDetector::playersDetect(bool detect) {
             s.flags &= ~8u;
             continue;
         }
+
         Actor* a = players[i]->actor;
         if (!a->alive() || (s.flags & 8)) continue;
         const core::Vec3 pp = a->object->zd_PosGet();  // 0x1019A150
@@ -115,6 +118,7 @@ void ActorDetector::playersDetect(bool detect) {
         s.timer = 0.0f;
         s.distance = std::sqrt(dy * dy + dx * dx);
     }
+
     if (!detect) {
         if (InterestManager* im = InterestManager::instance()) im->remove(object, 0x2000);  // 0x10295E80
         controllerForget();
@@ -137,6 +141,7 @@ void ActorDetector::perceptionReset() {
         s.distance = 0.0f;
         s.timer = 0.0f;
     }
+
     if (detectAllPending_) {
         detectAllPending_ = false;
         playersDetect(true);  // 0x10258AA0(1)
@@ -150,6 +155,7 @@ void ActorDetector::perceptionForget() {
         s.distance = 0.0f;
         s.timer = 0.0f;
     }
+
     attacker_ = nullptr;
     perceived_ = 0;
     stimulusEntity_ = nullptr;
@@ -167,6 +173,7 @@ Entity* ActorDetector::bestTarget(bool playersOnly, bool playersFirst) const {
             break;
         }
     }
+
     if (!playersOnly && (!playersFirst || !best))
         if (Entity* a = modelOf(attacker_)) best = a;
     if (!best)

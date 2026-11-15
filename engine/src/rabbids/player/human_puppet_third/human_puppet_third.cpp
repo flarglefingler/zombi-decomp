@@ -44,6 +44,7 @@ HumanPuppetThird::HumanPuppetThird(const reflx::View& puppet) {
         horizontalAimingSpine_[i] = curveGet(t.key(kHorizontal[i]));
         aimingBlendSpeedSpine_[i] = t.f(kSpeed[i]);
     }
+
     verticalAimingShoulder_ = curveGet(t.key("m_VerticalAiming_Shoulder"));
     horizontalAimingShoulder_ = curveGet(t.key("m_HorizontalAiming_Shoulder"));
     aimingBlendSpeedShoulder_ = t.f("m_Aiming_BlendSpeed_Shoulder");
@@ -62,6 +63,7 @@ HumanPuppetThird::HumanPuppetThird(const reflx::View& puppet) {
                                             sp.boolField("autokill").value_or(false)});
         }
     }
+
     user_.puppet = this;
 }
 
@@ -96,6 +98,7 @@ void HumanPuppetThird::zd_Init() {
         ai.SKL_GlobalGet(skeleton_, kHead, &head_);
         ai.SKL_GlobalGet(skeleton_, kCamBox, &camBox_);
     }
+
     pitch_ = 0.0f;
     lookDirty_ = true;
     look_ = object->zd_SightGet();     // vt+0x2C
@@ -182,6 +185,7 @@ void HumanPuppetThird::movementStep(f32 dt) {
             turning_ = true;
         rate = 1.0f;
     }
+
     target_.dir = vecSlerp(object->zd_SightGet(), to, rate * dt, true);
     frameLook_ = vecSlerp(frameLook_, target_.look, dt * 15.0f, true);  // +0xB2C toward +0x8C
 
@@ -224,6 +228,7 @@ void HumanPuppetThird::animationStep(f32 dt) {
         hammerLink_ = boneLink(hammer_, kRightProp1, &o);  // 0x10272150
         return;
     }
+
     if (!hammer_->zd_ControlRenderGet()) return;
     hammer_->zd_ControlRenderSet(false);
     hammerUnlink();  // 0x102722D0
@@ -282,6 +287,7 @@ void HumanPuppetThird::setGait(int gait) {
         gait_ = 1;
         return;
     }
+
     if (gait == 0 || gait == 2) steering_.running = false;
     gait_ = gait;
 }
@@ -303,6 +309,7 @@ void HumanPuppetThird::depthRangeSet(bool on, bool shapes) {
         if (Shape_Manager* manager = instanceOf<Shape_Manager>(object)) manager->drawMasksSet(on, shapes, object);
         return;
     }
+
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i64 n = ai.OBJ_MdfCountGet(object);
     for (i64 r = 0; r < n; r++)

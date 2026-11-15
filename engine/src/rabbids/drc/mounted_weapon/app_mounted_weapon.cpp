@@ -82,6 +82,7 @@ void AppMountedWeapon::activeSet(bool on) {
         if (Universe* universe = Universe::instance()) universe->gameFlow().post(0xA7);
         doneClear();
     }
+
     if (zd_Hud* hud = zd_GameHud()) hud->activeTextSet(on, prompt.text(), 4);
     const auto& ai = *g_AIFunctionTable;
     if (zd_MDF* render = ai.WOR_MDFGetByID(0x28, 0xE0)) ai.MDF_ControlApplySet(render, on);
@@ -145,6 +146,7 @@ void AppMountedWeapon::closingPhase(f32) {
     if (zd_Hud* hud = zd_GameHud()) {
         if (zd_Crosshair* crosshair = hud->crosshair()) crosshair->visibleSet(false);
     }
+
     if (manager_) manager_->fadeRestore();
     if (PlayerManager* pm = PlayerManager::instance()) pm->hudFlagsSet(pm->hudFlags() | 6);
     if (player_) player_->cameraSet(1, nullptr);

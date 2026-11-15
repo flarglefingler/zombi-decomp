@@ -58,6 +58,7 @@ void Weapon_Puppet::otherSet(Weapon_Puppet* other) {
         other_ = nullptr;
         return;
     }
+
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     otherObject_ = other->object;
     ai.OBJ_ApplyRankSet(otherObject_, ai.OBJ_ApplyRankGet(object) + 1);
@@ -90,6 +91,7 @@ void Weapon_Puppet::muzzleFlash(u32 muzzleBone, i32 weaponType) {
         pos.y += sight.y * 0.15f;
         pos.z += sight.z * 0.15f;
     }
+
     if (zd_OBJ* fx = ai.OBJ_DuplicatePosSet(tpl, &pos)) {
         const core::Vec3 banking = object->zd_BankingGet();
         fx->zd_SightBankingSet(&sight, &banking);
@@ -122,6 +124,7 @@ void Weapon_Puppet::casingEject(u32 ejectBone, i32 weaponType) {
                  sight.y * c + cross.y * s + banking.y * d * (1.0f - c),
                  sight.z * c + cross.z * s + banking.z * d * (1.0f - c)};
     }
+
     fx->zd_SightBankingSet(&sight, &banking);
     ai.OBJ_ControlRenderSet(fx, 1);
     ai.OBJ_ControlApplySet(fx, 1);

@@ -42,6 +42,7 @@ void gatherOccluders(const OcclusionView& view, const std::vector<Occluder*>& in
             list.push_back(occ);
             continue;
         }
+
         if (key < list[0]->key) {
             if (list[n - 1]->key <= key) {
                 // between: the first place whose key is not above it, found by halving
@@ -54,13 +55,16 @@ void gatherOccluders(const OcclusionView& view, const std::vector<Occluder*>& in
                             hi = mid;
                             mid = lo;
                         }
+
                         lo = mid;
                     } while (mid + 1 < hi);
                 }
+
                 if (n > 24) {  // full: the last one falls off
                     list.pop_back();
                     n--;
                 }
+
                 list.insert(list.begin() + hi, occ);
             } else {
                 if (n > 24) continue;  // after all the others, and no room
@@ -87,6 +91,7 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
                     }
                 }
             }
+
             if (!changed) break;
         }
     }
@@ -103,11 +108,13 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
                 j++;
                 continue;
             }
+
             const f32 aRxPlus = a->rightProj[0] + kEps;
             if (aRxPlus < bLx) {
                 j++;
                 continue;
             }
+
             const f32 dz = a->rightProj[2] - a->leftProj[2];
             const f32 inv = 1.0f / (a->rightProj[0] - aLx);
             f32 t = (bLx - aLx) * inv;
@@ -119,11 +126,13 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
                 dy = a->rightProj[1] - a->leftProj[1];
                 notInside = dy * t + a->leftProj[1] + kEps < b->leftProj[1];
             }
+
             f32 bRx = 0;
             if (!notInside) {
                 bRx = b->rightProj[0];
                 notInside = bRx < aLx - kEps;
             }
+
             if (!notInside) {
                 notInside = aRxPlus < bRx;
                 if (!notInside) {
@@ -132,6 +141,7 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
                     notInside = b->rightProj[2] <= z && z != b->rightProj[2];
                 }
             }
+
             if (!notInside) notInside = dy * t + a->leftProj[1] + kEps < b->rightProj[1];
             if (notInside) {
                 j++;
@@ -140,6 +150,7 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
                 n--;
             }
         }
+
         i++;
     }
 
@@ -152,6 +163,7 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
             i++;
         }
     }
+
     for (size_t i = 0; i < n;) {
         if (!list[i]->computeArea(view)) {
             list.erase(list.begin() + i);
@@ -160,6 +172,7 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
             i++;
         }
     }
+
     crt::qsort(list.data(), n, sizeof(Occluder*), compareArea);
     const size_t keep = std::min<size_t>(n, kMaxKept);
     const size_t first = std::min<size_t>(keep, kMaxGroups);
@@ -178,8 +191,10 @@ bool groupsHideSphere(const std::vector<PlaneGroup>& groups, core::Vec3 c, f32 r
                 break;
             }
         }
+
         if (!passed) return true;
     }
+
     return false;
 }
 
@@ -205,6 +220,7 @@ std::vector<PlaneGroup> enterSector(const OcclusionView& view, const std::vector
         gatherOccluders(view, inSector, volume, stamp, list);
         selectOccluders(view, list);
     }
+
     std::vector<PlaneGroup> groups;
     if (sectorGathers) {
         const size_t n = std::min<size_t>(list.size(), kMaxGroups);
@@ -216,6 +232,7 @@ std::vector<PlaneGroup> enterSector(const OcclusionView& view, const std::vector
             groups.push_back(std::move(g));
         }
     }
+
     return groups;
 }
 

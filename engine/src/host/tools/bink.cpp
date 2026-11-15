@@ -35,6 +35,7 @@ uint64_t frameHash(const bink::Frame& frame) {
             h *= 1099511628211ull;
         }
     };
+
     bytes(frame.y);
     bytes(frame.u);
     bytes(frame.v);
@@ -74,6 +75,7 @@ void tracks(const big::Library& lib, std::string_view name) {
         std::cout << name << " track " << track.trackIndex << " script object " << track.objectIndex << " cues "
                   << track.cues.size() << " words " << bytecode << "\n";
     }
+
     const auto soundTracks = eve::parseEventSoundTracks(resource, lib);
     for (const auto& track : soundTracks) {
         std::cout << name << " track " << track.trackIndex << " sound object " << track.objectIndex << "\n";
@@ -143,6 +145,7 @@ void eventTypes(const big::Library& lib, std::string_view name) {
         ++c.first;
         c.second += u32(track.cues.size());
     }
+
     for (const auto& [type, count] : counts)
         std::cout << name << " type " << type << " tracks " << count.first << " cues " << count.second << '\n';
 }
@@ -168,6 +171,7 @@ void eventAudit(const big::Library& lib, std::string_view name) {
             }
         }
     }
+
     for (auto [item, count] : trackFlags)
         std::cout << "track type " << item.first << " flags " << std::hex << item.second << std::dec << " count "
                   << count << '\n';
@@ -194,6 +198,7 @@ void eventHex(const big::Library& lib, std::string_view name, int typeFilter = -
             for (u8 b : bytes) std::cout << std::hex << std::setw(2) << std::setfill('0') << unsigned(b);
             std::cout << std::dec;
         };
+
         std::cout << name << " track " << i << " type " << unsigned(track.type) << " metadata ";
         print(data.subspan(track.metadata, track.metadataSize));
         std::cout << '\n';
@@ -227,6 +232,7 @@ void snapshotCheck() {
         m.at(2, 3) = position.z;
         return m;
     };
+
     const core::Mat4 sources[2] = {source(2, 0, {0, 0, 0}), source(4, 1, {10, 0, 0})};
     std::vector<eve::SnapshotCue> cues(3);
     cues[0] = {true, 0, 0x4 | 0x8 | 0x10 | 0x20, std::nullopt};
@@ -248,6 +254,7 @@ void snapshotCheck() {
         position = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
         return true;
     };
+
     f32 halfScale = 0, halfAngle = 0, copyScale = 0, copyAngle = 0, keptScale = 0, keptAngle = 0;
     core::Vec3 halfAt, copyAt, keptAt;
     const bool half =
@@ -282,6 +289,7 @@ void workerCheck(const big::Library& lib, std::string_view name) {
                       << " skipped " << player.skipped() << " time " << std::fixed << std::setprecision(4)
                       << player.time() << std::defaultfloat << (player.finished() ? " finished" : "") << '\n';
     }
+
     if (!player.finished()) throw std::runtime_error("clip did not finish");
 }
 
@@ -293,6 +301,7 @@ void startupCheck(const big::Library& lib) {
         constexpr const char* names[] = {"", "Ubisoft", "SteelSeries", "LaunchImage", "Done"};
         return entry < std::size(names) ? names[entry] : "?";
     };
+
     auto last = startup.entry();
     std::cout << "startup " << name(last) << '\n';
     for (int frame = 0; frame < 3600 && !startup.done(); ++frame) {
@@ -304,6 +313,7 @@ void startupCheck(const big::Library& lib) {
             std::cout << '\n';
         }
     }
+
     if (!startup.done()) throw std::runtime_error("startup did not reach the handoff");
 }
 
@@ -329,6 +339,7 @@ void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& da
         std::vector<f32> pcm(size_t(sound.outputRate() / 60) * 2);
         sound.render(pcm.data(), u32(pcm.size() / 2));
     }
+
     for (const auto& video : event->videoFrames())
         std::cout << name << " video " << lib.nameOf(video.textureKey) << " full " << video.fullScreen << " display "
                   << video.display << " frame " << (video.frame ? video.frame->time : -1.0) << " hash " << std::hex
@@ -367,6 +378,7 @@ void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dat
         samples.push_back(std::stoi(std::string(frameList.substr(at, comma - at))));
         at = comma + 1;
     }
+
     const u32 key = lib.keyByName(std::string(name) + ".obj");
     if (!key) throw std::runtime_error("event object not found: " + std::string(name));
     ai::ClassRegistrator classes;
@@ -394,6 +406,7 @@ void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dat
                 if (audioDelay < 0 || frame >= audioDelay) sound->render(pcm.data(), u32(pcm.size() / 2));
             }
         }
+
         if (!paramsWorld.empty()) {
             std::unordered_set<u32> shown;
             for (size_t i = 0; i < event->component().timeline.tracks.size(); ++i) {
@@ -404,8 +417,10 @@ void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dat
                           << params->applied() << " vignette " << post.vignetteCenter << " dof " << post.dofBlurSpread
                           << " zoom " << post.zoomBlur[2] << '\n';
             }
+
             continue;
         }
+
         if (sound) std::cout << name << " frame " << frames << " sound instances " << sound->instanceCount() << '\n';
         if (sound && audioDelay >= 0) {
             // The sound track the others follow, its position, and where each track is, in seconds
@@ -418,6 +433,7 @@ void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dat
                     std::cout << ' ' << i << '=' << transport.position(i);
             std::cout << '\n';
         }
+
         if (sounds && !skeletons) continue;
         for (const auto& binding : event->component().bindings) {
             obj::GameObject* target = world.loadedObject(binding.key);
@@ -468,6 +484,7 @@ void eventWalkCheck(const big::Library& lib, std::string_view name, int from, in
                 file.trackList.keyAt(cue.payload + 5, core::readU32(data.data() + cue.payload + 5)))
                 walkers[track.objectIndex] = {};
     }
+
     for (const auto& binding : file.bindings)
         if (walkers.count(binding.id)) walkers[binding.id] = lib.nameOf(binding.key);
     auto where = [&](u16 id) {
@@ -476,6 +493,7 @@ void eventWalkCheck(const big::Library& lib, std::string_view name, int from, in
                 if (obj::GameObject* target = world.loadedObject(binding.key)) return target->zd_PosGet();
         throw std::runtime_error("walker not loaded");
     };
+
     event->playAll();
     std::map<u16, core::Vec3> authored, start, end;
     int frame = 0;
@@ -483,9 +501,11 @@ void eventWalkCheck(const big::Library& lib, std::string_view name, int from, in
         for (; frame < mark; ++frame) event->advance(1.0f / 60.0f);
         for (const auto& [id, walker] : walkers) (*into)[id] = where(id);
     }
+
     auto distance = [](const core::Vec3& a, const core::Vec3& b) {
         return std::sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z));
     };
+
     size_t moved = 0;
     std::cout << std::fixed << std::setprecision(1);
     for (const auto& [id, walker] : walkers) {
@@ -497,6 +517,7 @@ void eventWalkCheck(const big::Library& lib, std::string_view name, int from, in
         if (walked > 0.5f && off >= 0.05f)
             throw std::runtime_error(walker + " ends " + std::to_string(off) + " m from its authored spot");
     }
+
     if (moved < 10) throw std::runtime_error("only " + std::to_string(moved) + " of the walkers moved");
     std::cout << name << " walkers moved " << moved << " of " << walkers.size() << '\n';
 }
@@ -517,8 +538,10 @@ void eventBindings(const big::Library& lib, std::string_view name) {
                 for (const auto* kit : kits) std::cout << ' ' << lib.nameOf(kit->key);
             }
         }
+
         std::cout << '\n';
     }
+
     for (size_t i = 0; i < event->component().timeline.tracks.size(); ++i) {
         const auto& track = event->component().timeline.tracks[i];
         if (track.type == 23 || track.type == 12 || track.type == 14 || track.type == 2 || track.type == 17 ||
@@ -551,6 +574,7 @@ void eventBindings(const big::Library& lib, std::string_view name) {
                     for (const auto& group : list.signalLists()) signals += group.signals.size();
                     std::cout << " signalLists " << list.signalLists().size() << " signals " << signals;
                 }
+
                 std::cout << '\n';
             }
         }
@@ -617,6 +641,7 @@ void transportCheck(const big::Library& lib, std::string_view name) {
         if (!active) break;
         if (frame == 19999) throw std::runtime_error("TRE list did not finish in 20000 frames");
     }
+
     for (size_t i = 0; i < seen.size(); ++i)
         std::cout << name << " track " << i << " type " << unsigned(timeline->tracks[i].type) << " first "
                   << seen[i].first << " last " << seen[i].last << " stop " << seen[i].stop << " applications "
@@ -660,6 +685,7 @@ void transportSoundCheck(const big::Library& lib, std::string_view name, float l
             std::cout << '\n';
         }
     }
+
     for (size_t i = 0; i < applications.size() && i < 8; ++i)
         std::cout << name << " track " << i << " type " << unsigned(timeline->tracks[i].type) << " applications "
                   << applications[i] << '\n';
@@ -685,6 +711,7 @@ void eventListsCheck(const big::Library& lib) {
                     break;
                 }
             }
+
             if (!hasVideo) continue;
             const auto timeline = eve::parseEventTimeline(resource);
             if (!timeline) throw std::runtime_error(entry.name + ": sequential event decoding failed");
@@ -700,6 +727,7 @@ void eventListsCheck(const big::Library& lib) {
             ++checked;
         }
     }
+
     if (checked != 19) throw std::runtime_error("expected 19 shipped Bink event lists");
 }
 
@@ -726,6 +754,7 @@ void eventPlayAllCheck(const big::Library& lib, const std::filesystem::path& dat
                     break;
                 }
             }
+
             if (!hasVideo) continue;
             eventPlaybackCheck(lib, dataDir, entry.name.substr(0, entry.name.size() - 4));
             ++checked;
@@ -776,9 +805,11 @@ void cinaListsCheck(const big::Library& lib) {
                     }
                 }
             }
+
             ++checked;
         }
     }
+
     std::cout << "CINA lists decoded " << checked << '\n';
     for (const auto& [type, count] : types) std::cout << "  type " << type << " tracks " << count << '\n';
     for (const auto& [flag, count] : listFlags)
@@ -841,6 +872,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
                 const std::string name = lib.nameOf(ref.key);
                 if (name.size() >= 4 && name.substr(name.size() - 4) == ".bik") hasVideo = true;
             }
+
             if (!hasVideo && !all) continue;
             auto modifier = eve::EventModifier::load(lib, entry.key, 0);
             std::cout << entry.name << " list " << lib.nameOf(modifier->component().trackListKey) << " tracks "
@@ -848,6 +880,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
             ++checked;
         }
     }
+
     if (checked != (all ? 250u : 19u))
         throw std::runtime_error(all ? "expected 250 shipped event components"
                                      : "expected 19 shipped Bink event components");
@@ -862,6 +895,7 @@ int main(int argc, char** argv) {
             << "usage: zd_bink <Data folder> [clip.bik frame | --audio-audit | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --event-play-all-check | --cina-play-check event frames | --event-pose-check event frames | --event-sound-check event frames | --event-sound-clock-check event frames audio-delay-frames | --event-bindings event | --event-walk-check event from to | --event-param-check event world.wor frames | --animation-signals list.trl | --transport-check list.tre | --transport-sound-check list.tre loop-seconds | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check | --snapshot-check | --worker-check clip.bik]\n";
         return 2;
     }
+
     try {
         big::Library lib(argv[1]);
         if (argc == 3 && std::string_view(argv[2]) == "--event-lists-check") {

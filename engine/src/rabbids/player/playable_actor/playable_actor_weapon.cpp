@@ -79,6 +79,7 @@ void PlayableActor::weatherWeaponApply(bool exposed) {
         if (exposed) weatherWeaponOn_ = false;
         return;
     }
+
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* weapon = puppet->object;
 
@@ -102,6 +103,7 @@ void PlayableActor::weatherWeaponApply(bool exposed) {
             }
         }
     }
+
     if (zd_MDF* par = ai.OBJ_MDFGet(weapon, 10, 0)) {
         const i64 count = ai.MDF_Geti(par, 0x32, 0);
         for (i64 i = 0; i < count; ++i) {
@@ -161,6 +163,7 @@ void PlayableActor::frontKickCreate() {
         frontKick_ = nullptr;
         return;
     }
+
     frontKickObject_ = ai.OBJ_IsDuplicated(object) != 0 ? ai.OBJ_Duplicate(model) : model;
     frontKick_ = instanceOf<Weapon_Entity>(frontKickObject_);
 }
@@ -183,12 +186,14 @@ void PlayableActor::switchWeapon() {
         takeOut(a, 0);
         return;
     }
+
     bool lower = true;
     const i32 type = weaponInUse_->weaponType();
     if (type == 0x51 || type == 0x52 || type == 0x55 || type == 0x12E || type == 0x12F) {
         lower = weaponInUse_->clip() >= 1 && !throwableReplacing_;
         throwableReplacing_ = false;
     }
+
     HumanPuppet* p = puppet();
 
     // A take-out that hasn't played a tenth of a second yet isn't lowered: the new weapon comes out
@@ -197,6 +202,7 @@ void PlayableActor::switchWeapon() {
         const i32 cur = p->actions().action();
         if (p->actionDuration(cur) * p->actions().nodeRatio(cur) < 0.1f) lower = false;
     }
+
     weaponInUse_->swapOutSound();  // 0x100DD480 on the weapon in use (+0xDE0)
     if (lower) p->playAction(a, true, false, 0);  // 0x1025BF60
 
@@ -207,11 +213,13 @@ void PlayableActor::switchWeapon() {
         const zd_WeaponModifiers* m = handlingModifiers(weaponInUse_);
         speed = m ? m->switchIn : 1.0f;
     }
+
     if (lower) {
         p->actions().speedSet(a, speed);  // 0x1025BF00
         p->actions().endCallbackSet(this, &takeOutCallback);  // 0x1025BC10
         return;
     }
+
     takeOut(-1, 0);
 }
 
@@ -228,6 +236,7 @@ void PlayableActor::takeOut(i32 action, i32 how) {
         if (weatherWeaponOn_) weatherWeaponApply(false);  // 0x100E618B
         weaponInUse_->disarmed();
     }
+
     if (puppet_) puppet()->weaponSet(nullptr);
     weaponState_ = 4;
     const bool again = weaponInUse_ && weaponInUse_ == frontKick_;
@@ -241,6 +250,7 @@ void PlayableActor::takeOut(i32 action, i32 how) {
         const zd_WeaponModifiers* m = handlingModifiers(weaponInUse_);
         speed = m ? m->switchOut : 1.0f;
     }
+
     puppet()->actions().speedSet(kTakeOut, speed);
 }
 
@@ -297,6 +307,7 @@ void PlayableActor::lowerWeapon(f32 speed) {
         puppet()->actions().endCallbackSet(this, &loweredCallback);  // 0x1025BC10
         return;
     }
+
     loweredCallback(this, -1, 0);  // 0x100E62B0 at once
 }
 
@@ -339,6 +350,7 @@ void PlayableActor::weaponLowered() {
         if (weatherWeaponOn_) weatherWeaponApply(false);
         weaponInUse_->disarmed();
     }
+
     if (puppet_) puppet()->weaponSet(nullptr);
     weaponState_ = 4;
     if (puppet_) puppet()->depthRangeSet(false, false);
@@ -410,6 +422,7 @@ void PlayableActor::aimSet(bool on) {
             if (!melee(weaponInUse_->weaponType())) sound = 0x14;
         }
     }
+
     if (sound != -1) playItem(sound, 1);  // vt+0x90 (0x1025C040)
     f32 speed = 1.0f;
     if (const zd_WeaponModifiers* m = handlingModifiers(weaponInHand())) speed = on ? m->aimOut : m->aimIn;
@@ -418,6 +431,7 @@ void PlayableActor::aimSet(bool on) {
         zoomT_ = 0.0f;
         zoomRate_ = speed;
     }
+
     if (zoomCurve_) {
         if (frac < 0.0f) frac = 0.0f;
         if (1.0f - frac < 0.0f) frac = 1.0f;
@@ -501,6 +515,7 @@ void PlayableActor::refireStart() {
         p->playAction(a, true, false, 0);
         p->actions().ratioSet(r);
     }
+
     if (Puppet* wp = weaponInUse_->puppet()) {
         wp->playAction(1, true, false, 0);
         wp->actions().ratioSet(r);

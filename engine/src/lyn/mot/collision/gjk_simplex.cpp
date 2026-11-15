@@ -25,12 +25,14 @@ void solve2(Simplex& s) {
         s.v[0].lambda = kOne;
         return;
     }
+
     if (abB <= 0.0f) {  // 0x89BDA7
         s.v[0] = s.v[1];
         s.v[0].lambda = kOne;
         s.count = 1;
         return;
     }
+
     const V4 inv = reciprocal(abab);  // 0x89BDD6
     s.v[0].lambda = V4::splat(abB) * inv;
     s.v[1].lambda = V4::splat(abA) * inv;
@@ -54,6 +56,7 @@ void solve3(Simplex& s) {
         s.count = 1;
         return;
     }
+
     const V4 n = cross4(ab, c - a);  // 0x89B9C0
     const f32 wa = dot3(n, cross4(b, c));
     const f32 wb = dot3(n, cross4(c, a));
@@ -67,6 +70,7 @@ void solve3(Simplex& s) {
         s.v[1].lambda = V4::splat(abA) * inv;
         return;
     }
+
     if (wa <= 0.0f && 0.0f < bcC && 0.0f < bcB) {  // 0x89BB77
         s.count = 2;
         s.v[0] = s.v[1];
@@ -76,6 +80,7 @@ void solve3(Simplex& s) {
         s.v[1].lambda = V4::splat(bcB) * inv;
         return;
     }
+
     if (wb <= 0.0f && 0.0f < caA && 0.0f < caC) {  // 0x89BC27
         s.count = 2;
         s.v[1] = s.v[0];
@@ -85,6 +90,7 @@ void solve3(Simplex& s) {
         s.v[1].lambda = V4::splat(caC) * inv;
         return;
     }
+
     const V4 inv = reciprocal(nn);  // 0x89BCB2
     s.v[0].lambda = V4::splat(wa) * inv;
     s.v[1].lambda = V4::splat(wb) * inv;
@@ -132,6 +138,7 @@ void solve4(Simplex& s) {
         s.v[1].lambda = V4::splat(adA) * inv;
         return;
     }
+
     if (acdA <= 0.0f && bcdB <= 0.0f && 0.0f < cdD && 0.0f < cdC) {  // 0x89AC86: CD
         s.count = 2;
         s.v[0] = s.v[2];
@@ -141,6 +148,7 @@ void solve4(Simplex& s) {
         s.v[1].lambda = V4::splat(cdC) * inv;
         return;
     }
+
     if (abdA <= 0.0f && bcdC <= 0.0f && 0.0f < dbB && 0.0f < dbD) {  // 0x89AD4E: BD (D first)
         s.count = 2;
         s.v[0] = s.v[3];
@@ -166,6 +174,7 @@ void solve4(Simplex& s) {
         s.v[1].lambda = V4::splat(w1) * inv;
         s.v[2].lambda = V4::splat(w2) * inv;
     };
+
     if (volD <= 0.0f && 0.0f < abcA && 0.0f < abcC && 0.0f < abcB) {  // 0x89B1EB: ABC as A, C, B
         s.v[3] = s.v[1];
         s.v[1] = s.v[2];
@@ -173,16 +182,19 @@ void solve4(Simplex& s) {
         face(abcA, abcC, abcB, n0n0);
         return;
     }
+
     if (volC <= 0.0f && 0.0f < abdA && 0.0f < abdB && 0.0f < abdD) {  // 0x89B357: ABD
         s.v[2] = s.v[3];
         face(abdA, abdB, abdD, n1n1);
         return;
     }
+
     if (volB <= 0.0f && 0.0f < acdA && 0.0f < acdD && 0.0f < acdC) {  // 0x89B487: ACD as A, D, C
         s.v[1] = s.v[3];
         face(acdA, acdD, acdC, n2n2);
         return;
     }
+
     if (volA <= 0.0f && 0.0f < bcdB && 0.0f < bcdC && 0.0f < bcdD) {  // 0x89B5B7: BCD
         s.v[0] = s.v[1];
         s.v[1] = s.v[2];
@@ -190,6 +202,7 @@ void solve4(Simplex& s) {
         face(bcdB, bcdC, bcdD, n3n3);
         return;
     }
+
     const V4 inv = reciprocal(vol);  // 0x89B662
     s.v[0].lambda = V4::splat(volA) * inv;
     s.v[1].lambda = V4::splat(volB) * inv;

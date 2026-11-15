@@ -78,6 +78,7 @@ void zd_NmobModifier::init() {
         frame_ = owner()->matrix;
         editor_->actorPlace(file_.id, this, frame_);
     }
+
     hasMeshes_ = editor_ && editor_->actorHasMeshes(file_.id);  // 0xB9F440
 }
 

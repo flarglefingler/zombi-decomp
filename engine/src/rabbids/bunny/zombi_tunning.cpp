@@ -30,6 +30,7 @@ zd_ZombiTunning zd_ZombiTunning::read(const reflx::View& v) {
         p.ragdoll = phase.boolField("m_Ragdoll").value_or(false);
         t.scriptedPhases.push_back(std::move(p));
     }
+
     t.scriptedPhaseMode = v.i32Field("m_ScriptedPhaseMode").value_or(0);
     t.omniscient = v.i32Field("Omniscient").value_or(0);
     t.perceptionCapacity = v.u32Field("m_PerceptionCapacity").value_or(0);
@@ -69,6 +70,7 @@ zd_ZombiTunning zd_ZombiTunning::read(const reflx::View& v) {
         const reflx::View e = v.element("m_Items", i);
         t.items.push_back({e.i32Field("m_Type").value_or(0), e.i32Field("m_Quantity").value_or(0)});
     }
+
     t.virucidePolicy = v.i32Field("m_VirucidePolicy").value_or(0);
     t.removeFromMusicSystem = v.boolField("m_removeFromMusicSystem").value_or(false);
     t.offset = v.vec3Field("m_Offset").value_or(core::Vec3{});

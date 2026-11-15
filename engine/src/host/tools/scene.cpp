@@ -24,6 +24,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "usage: zd_scene <Data dir> <world key hex>...\n");
         return 2;
     }
+
     auto t0 = std::chrono::steady_clock::now();
     big::Library lib(argv[1]);
     auto t1 = std::chrono::steady_clock::now();
@@ -38,6 +39,7 @@ int main(int argc, char** argv) {
                 std::fprintf(stderr, "no level state %s\n", argv[i] + 4);
                 return 2;
             }
+
             const auto w = wor::worldsToLoad(lib, group);
             worlds.insert(worlds.end(), w.begin(), w.end());
         } else {
@@ -84,6 +86,7 @@ int main(int argc, char** argv) {
                         s += core::format("%s%u", i ? "," : "", p.sectors.sector[i]);
                     return std::make_pair(s.empty() ? std::string("0") : s, p.outside);
                 };
+
                 const auto [byMade, outMade] = list(asMade);
                 const auto [byBox, outBox] = list(asBox);
                 const auto [byPosition, outPosition] = list(k3d::ObjectVolume{});
@@ -104,11 +107,13 @@ int main(int argc, char** argv) {
                     byBox != byPosition ? " DIFFERS-BY-BOX" : "");
             }
         }
+
         size_t boxAtLoad = 0, particleObjects = 0;
         for (const k3d::SceneParticles& sp : scene.particles) {
             particleObjects++;
             boxAtLoad += sp.boxAtLoad;
         }
+
         std::printf("scene particle objects (any mask): %zu, with the item's box at the first placement (%s): %zu\n",
                     particleObjects, asLoaded ? "as loaded" : "everywhere", boxAtLoad);
         std::printf(
@@ -143,6 +148,7 @@ int main(int argc, char** argv) {
                 std::printf("      lmScale %.3f %.3f %.3f lmOffset %.3f %.3f %.3f\n", d.colorScale[0], d.colorScale[1],
                             d.colorScale[2], d.colorOffset[0], d.colorOffset[1], d.colorOffset[2]);
             }
+
             for (size_t p = 0; p < inst.partMaterials.size(); p++) {
                 if (p < inst.partNoMaterial.size() && inst.partNoMaterial[p]) continue;
                 auto mta = inst.partMaterials[p] ? assets.material(inst.partMaterials[p]) : nullptr;
@@ -158,6 +164,7 @@ int main(int argc, char** argv) {
                                     lib.nameOf(inst.partMaterials[p]).c_str(), l, layer.className.c_str());
                         continue;
                     }
+
                     basicLayers++;
                     namespace F = k3d::BasicRabbidsFlags;
                     u32 mask = 0;
@@ -167,16 +174,19 @@ int main(int argc, char** argv) {
                         if (layer.classFlags & F::kDiffuseLighting) mask |= 1u << 0;
                         if (layer.classFlags & F::kSpecularLighting) mask |= 1u << 1;
                     }
+
                     if (layer.classFlags & F::kAlphaTest) {
                         mask |= 1u << 5;
                         auto t = assets.texture(layer.slotKey(0));
                         if (t && t->data.format == k3d::PixelFormat::DXT1) mask |= 1u << 2;
                     }
+
                     if (layer.rgbaoKey()) {
                         if (layer.rgbaoMode & 1) mask |= 1u << 6;
                         if (layer.rgbaoMode & 2) mask |= 1u << 13;
                         if (layer.classFlags & F::kUv2Details) mask |= 1u << 15;
                     }
+
                     if (layer.normalMapKey()) {
                         mask |= 1u << 7;
                         auto t = assets.texture(layer.normalMapKey());
@@ -194,6 +204,7 @@ int main(int argc, char** argv) {
                     } else {
                         for (u32 c : kCachedG) cached |= c == mask;
                     }
+
                     (cached ? withVariant : withoutVariant)++;
                     std::printf("      part %zu %s layer %zu BasicRabbids mask %04X %s%s\n", p,
                                 lib.nameOf(inst.partMaterials[p]).c_str(), l, mask, forward ? "forward " : "",
@@ -201,6 +212,7 @@ int main(int argc, char** argv) {
                 }
             }
         };
+
         for (const auto& inst : scene.instances) census(inst, "scene");
         for (const auto& inst : scene.hiddenInstances) census(inst, "hidden");
         std::printf(
@@ -210,6 +222,7 @@ int main(int argc, char** argv) {
         for (const auto& [name, n] : classes) std::printf("  class %-24s %zu\n", name.c_str(), n);
         return 0;
     }
+
     if (const char* name = std::getenv("ZD_FIND_DIFFUSE")) {
         const u32 key = lib.keyByName(name);
         std::set<u32> checked;
@@ -226,6 +239,7 @@ int main(int argc, char** argv) {
                 if (found) std::printf("material video texture %s (%08X)\n", entry.name.c_str(), entry.key);
             }
         }
+
         const auto inspect = [&](const auto& inst) {
             for (u32 materialKey : inst.partMaterials) {
                 auto material = materialKey ? assets.material(materialKey) : nullptr;
@@ -242,6 +256,7 @@ int main(int argc, char** argv) {
                             lib.nameOf(materialKey).c_str(), center.x, center.y, center.z);
             }
         };
+
         for (const auto& inst : scene.instances) inspect(inst);
         for (const auto& inst : scene.hiddenInstances) inspect(inst);
     }
@@ -258,6 +273,7 @@ int main(int argc, char** argv) {
             (m->diffuseKey() && assets.texture(m->diffuseKey()) ? textured : untextured)++;
         }
     }
+
     auto t2 = std::chrono::steady_clock::now();
     auto ms = [](auto a, auto b) { return (long)std::chrono::duration_cast<std::chrono::milliseconds>(b - a).count(); };
     std::printf("objects %zu, instances %zu, without mesh %zu, failed %zu; prefab groups %zu with %zu members, "
@@ -277,6 +293,7 @@ int main(int argc, char** argv) {
         byType[u8(l.light->type) & 15]++;
         if (l.light->flags & k3d::LightFlags::kCastShadows) shadowed++;
     }
+
     for (const auto& inst : scene.instances) withSh += inst.hasSh;
 
     // the probe clouds with their precomputed-light groups (the influence's +0x39)
@@ -312,6 +329,7 @@ int main(int argc, char** argv) {
             }
         }
     }
+
     if (scene.settings) {
         const auto& st = *scene.settings;
         std::printf(
@@ -320,6 +338,7 @@ int main(int argc, char** argv) {
             st.version, st.priority, st.groups, st.post.effects, st.ambient & 0xFFFFFF, st.lightFactor, st.hdr.version,
             st.hdr.luminanceControl[0], st.hdr.luminanceControl[1]);
     }
+
     for (const auto& wm : scene.worldModifiers) {
         const auto& st = wm.params.settings;
         std::printf("world modifier %s (%s): priority %u, layer %u, viewports %02X, fades %.2f / %.2f s, groups %08X, "
@@ -331,6 +350,7 @@ int main(int argc, char** argv) {
                     assets.library().nameOf(st.post.vignetteTexture).c_str(), st.post.vignetteStrength,
                     st.post.vignetteCenter, st.post.vignetteWidth);
     }
+
     for (const auto& rp : scene.renderParams) {
         const auto& post = rp.params.settings.post;
         std::printf("render parameters %s (%s, priority %u, layer %u, groups %08X): ambient %06X, light factor %.2f, "
@@ -364,6 +384,7 @@ int main(int argc, char** argv) {
                 lo = {std::min(lo.x, w.x), std::min(lo.y, w.y), std::min(lo.z, w.z)};
                 hi = {std::max(hi.x, w.x), std::max(hi.y, w.y), std::max(hi.z, w.z)};
             }
+
             const f32 e = 0.05f;  // flat meshes
             if (p.x < lo.x - e || p.y < lo.y - e || p.z < lo.z - e || p.x > hi.x + e || p.y > hi.y + e ||
                 p.z > hi.z + e)
@@ -378,6 +399,7 @@ int main(int argc, char** argv) {
                                 d.colorScale[1], d.colorScale[2], d.colorOffset[0], d.colorOffset[1], d.colorOffset[2]);
                 }
             }
+
             if (mesh->render.hasColor) {
                 f32 mn[4] = {1, 1, 1, 1}, mx[4] = {}, avg[4] = {};
                 for (const auto& v : mesh->render.vertices) {
@@ -387,11 +409,13 @@ int main(int argc, char** argv) {
                         avg[c] += v.color[c] / f32(mesh->render.vertices.size());
                     }
                 }
+
                 std::printf(
                     "  colour 0 over %zu vertices: min %.2f %.2f %.2f %.2f, max %.2f %.2f %.2f %.2f, mean %.2f %.2f %.2f %.2f\n",
                     mesh->render.vertices.size(), mn[0], mn[1], mn[2], mn[3], mx[0], mx[1], mx[2], mx[3], avg[0],
                     avg[1], avg[2], avg[3]);
             }
+
             for (u32 mta : inst.partMaterials) {
                 auto m = mta ? assets.material(mta) : nullptr;
                 if (!m) continue;
@@ -406,6 +430,7 @@ int main(int argc, char** argv) {
                         if (layer.textureSlots[s])
                             std::printf(" [%zu]%s%s", s, lib.nameOf(layer.textureSlots[s]).c_str(), on ? "" : " (off)");
                     }
+
                     std::printf("\n");
                     if (layer.className == "CrackDirt") {
                         const auto& cd = layer.crackDirt;
@@ -418,6 +443,7 @@ int main(int argc, char** argv) {
             }
         }
     }
+
     if (std::getenv("ZD_LIST_FLARES")) {
         for (const auto& f : scene.lensFlares) {
             std::printf("flare %-40s at %7.1f %7.1f %6.1f, %zu elements, box %.1f %.1f %.1f .. %.1f %.1f %.1f\n",
@@ -430,11 +456,13 @@ int main(int argc, char** argv) {
                     return std::sqrt(t.m[c * 4] * t.m[c * 4] + t.m[c * 4 + 1] * t.m[c * 4 + 1] +
                                      t.m[c * 4 + 2] * t.m[c * 4 + 2]);
                 };
+
                 std::printf("  object scale %.3f %.3f %.3f: box size in the world %.2f x %.2f x %.2f m\n", len(0),
                             len(1), len(2), (f.flare->boxMax[0] - f.flare->boxMin[0]) * len(0),
                             (f.flare->boxMax[1] - f.flare->boxMin[1]) * len(1),
                             (f.flare->boxMax[2] - f.flare->boxMin[2]) * len(2));
             }
+
             std::printf("  flags %X, intensity %.2f, fade in %.1f..%.1f, out %.1f..%.1f\n", f.flare->flags,
                         f.flare->intensity, f.flare->fadeIn[0], f.flare->fadeIn[1], f.flare->fadeOut[0],
                         f.flare->fadeOut[1]);
@@ -477,6 +505,7 @@ int main(int argc, char** argv) {
                             l.slotParams[0].color[1], l.slotParams[0].color[2], l.slotParams[0].color[3],
                             l.slotParams[0].intensity, l.rim[0], l.rim[1], l.rim[2], l.rim[3], l.rgbaoMode);
                     }
+
                     if (l.isClass("SplashRabbids")) {
                         const auto& s = l.splash;
                         std::printf(
@@ -494,6 +523,7 @@ int main(int argc, char** argv) {
                             for (const auto& md : s.uv[u].modifiers)
                                 std::printf(" uv%d:mod%u(%.2f %.2f)", u, md.type, md.value[0], md.value[1]);
                     }
+
                     if (l.isClass("Refraction")) {
                         const auto& f = l.refraction;
                         std::printf(" v%u intensity %.3f alpha mask %u anim %u (%.1f columns @%.2f)", l.classVersion,
@@ -502,11 +532,13 @@ int main(int argc, char** argv) {
                             for (const auto& md : f.uv[u].modifiers)
                                 std::printf(" uv%d:mod%u(%.3f %.3f)", u, md.type, md.value[0], md.value[1]);
                     }
+
                     for (size_t s = 0; s < l.textureSlots.size(); s++) {
                         bool on = s >= l.slotParams.size() || l.slotParams[s].enabled;
                         if (l.textureSlots[s])
                             std::printf(" [%zu]%s%s", s, lib.nameOf(l.textureSlots[s]).c_str(), on ? "" : " (off)");
                     }
+
                     std::printf("\n");
                 }
             }
@@ -573,8 +605,10 @@ int main(int argc, char** argv) {
                         o.polygon.size(), o.registered ? ", registered" : ", not registered", names.c_str());
             for (const auto& p : o.polygon) std::printf("    %9.2f %9.2f %9.2f\n", p.x, p.y, p.z);
         }
+
         std::printf("occluders: %zu placed, %zu registered\n", scene.occluders.size(), registered);
     }
+
     if (const char* sc = std::getenv("ZD_SECTOR_CAMERA")) {
         f32 x = 0, y = 0, z = 0, yaw = 0, pitch = 0, fov = 60, aspect = 16.0f / 9.0f;
         std::sscanf(sc, "%f,%f,%f,%f,%f,%f,%f", &x, &y, &z, &yaw, &pitch, &fov, &aspect);
@@ -597,6 +631,7 @@ int main(int argc, char** argv) {
                                                     cam.frustum.planes[0].data(), cam.farDistance);
             cam.occlusion = &occlusion;
         }
+
         scene.sectors.traverse(cam, view);
         size_t withGroups = 0;
         for (const auto& pr : view.pairs) withGroups += !pr.groups.empty();
@@ -619,13 +654,16 @@ int main(int argc, char** argv) {
                                          (m->render.boundsMin + m->render.boundsMax) * 0.5f;
                     r2 = std::max(r2, core::dot(d, d));
                 }
+
                 k3d::SectorList only;
                 only.sector[0] = u16(s);
                 kept += view.accepts(only, c, std::sqrt(r2));
             }
+
             std::printf("  %-32s (%3zu) through %zu volume(s): %zu of its %zu instances in view\n",
                         scene.sectors.name(u16(s)).c_str(), s, pairs, kept, in);
         }
+
         size_t drawn = 0;
         for (const auto& inst : scene.instances) {
             auto m = assets.mesh(inst.meshKey);
@@ -636,8 +674,10 @@ int main(int argc, char** argv) {
                 const core::Vec3 d = core::Vec3{v.position[0], v.position[1], v.position[2]} - lc;
                 r2 = std::max(r2, core::dot(d, d));
             }
+
             drawn += view.accepts(inst.sectors, inst.transform.transformPoint(lc), std::sqrt(r2));
         }
+
         std::printf("instances kept: %zu of %zu\n", drawn, scene.instances.size());
 
         // The lights whose sectors weren't reached, with their sectors
@@ -668,6 +708,7 @@ int main(int argc, char** argv) {
                     const core::Vec3 w = inst.transform.transformPoint({p[0], p[1], p[2]});
                     std::printf(" %.5f %.5f %.5f", w.x, w.y, w.z);
                 }
+
                 std::printf("\n");
             }
         }
@@ -691,6 +732,7 @@ int main(int argc, char** argv) {
                     lo = std::min(lo, a);
                     hi = std::max(hi, a);
                 }
+
                 core::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
                 std::printf("decal %-40s %-36s at %7.1f %7.1f %6.1f, vertex alpha %.2f-%.2f%s\n",
                             lib.nameOf(inst.objectKey).c_str(), lib.nameOf(inst.partMaterials[p]).c_str(), c.x, c.y,
@@ -698,6 +740,7 @@ int main(int argc, char** argv) {
             }
         }
     }
+
     std::printf("focus %.1f %.1f %.1f; library %ld ms, scene + assets %ld ms\n", scene.focus.x, scene.focus.y,
                 scene.focus.z, ms(t0, t1), ms(t1, t2));
     return 0;

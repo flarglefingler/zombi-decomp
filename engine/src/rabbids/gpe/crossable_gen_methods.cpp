@@ -32,6 +32,7 @@ i32 navLinkEnable(ai::Model* instance, const reflx::zd_MethodParams* p) {
         if (!v) return 0;
         enable = v->boolField("isEnable").value_or(v->i32Field("isEnable").value_or(0) != 0);
     }
+
     return l && l->linkEnableSet(enable) ? 1 : 0;
 }
 
@@ -48,6 +49,7 @@ i32 changeLinkType(ai::Model* instance, const reflx::zd_MethodParams* p) {
         if (!v) return 0;
         type = v->i32Field("newType").value_or(0);
     }
+
     if (l) l->typeSet(type);  // 0x1014BA20
     return 1;
 }

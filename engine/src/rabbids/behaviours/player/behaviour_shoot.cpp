@@ -67,6 +67,7 @@ i32 zd_BehaviourShoot::update(f32 dt, bool abort) {
             pa->shoot(attack_, hits_);
             shot_ = true;
         }
+
         if (w && w->attack(0).shootIsContinue && !w->clipEmpty()) {
             // 0x1025E900: a continuous attack waits for WE+0x610 (0x100574F0), which readyEnter
             // sets after the previous shot. The first pass starts the loop (0x100550F0(1), +0x22);
@@ -80,6 +81,7 @@ i32 zd_BehaviourShoot::update(f32 dt, bool abort) {
                     w->continuousSound(true);  // 0x100550F0(1)
                     continued_ = true;
                 }
+
                 if (const HumanPuppetFPS* fp = pa->puppet() ? pa->puppet()->puppetOfType(1) : nullptr)
                     w->automaticPrecisionSet(fp->recoilGaugeAtShot());
                 zd_WeaponHits hits;
@@ -90,6 +92,7 @@ i32 zd_BehaviourShoot::update(f32 dt, bool abort) {
                     pa->puppet()->actions().speedSet(action_, 1.0f);
                 }
             }
+
             if (w->clipEmpty()) r = kDone;
         } else if (w && w->handToHand()) {
             if (action_ == -1 || pa->puppet()->actions().zd_NotPlaying(action_)) r = kDone;
@@ -105,6 +108,7 @@ i32 zd_BehaviourShoot::update(f32 dt, bool abort) {
                 r = kDone;
         }
     }
+
     if (abort && r == kRunning) r = kAborted;
     return r;
 }
@@ -130,6 +134,7 @@ i32 zd_BehaviourShoot::stop(i32 reason) {
             if (action_ != -1) pa->puppet()->stopAction(action_);  // 0x1025BFC0
             reason = kFailed;
         }
+
         if (Weapon_Entity* w = pa ? pa->weaponInHand() : nullptr) {
             const i32 type = w->weaponType();
             if (type == 0x51 || type == 0x52 || type == 0x55 || type == 0x12F) {
@@ -138,6 +143,7 @@ i32 zd_BehaviourShoot::stop(i32 reason) {
             }
         }
     }
+
     return reason;
 }
 

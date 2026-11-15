@@ -99,6 +99,7 @@ MiniMap::MiniMap(const reflx::View& values) : DRCApplication(values) {
         areaTextNameToOasis_.push_back(
             {e.i32Field("m_nameEnumValue").value_or(0), e.i32Field("m_OasisId").value_or(0)});
     }
+
     static const char* kExits[8] = {"dps_minimap_sortie1",      "dps_minimap_text_sortie1", "dps_minimap_sortie2",
                                     "dps_minimap_text_sortie2", "dps_minimap_sortie3",      "dps_minimap_text_sortie3",
                                     "dps_minimap_sortie4",      "dps_minimap_text_sortie4"};
@@ -186,17 +187,20 @@ void MiniMap::activeSet(bool on) {
             player_->cameraSet(1, savedCamera_);
             savedCamera_ = nullptr;
         }
+
         if (shown_) {
             shown_ = false;
             if (zone1_ != PlayerManager::kZones) {
                 if (pm) pm->zoneRemove(zone1_);  // 0x10196BE0
                 zone1_ = PlayerManager::kZones;
             }
+
             if (zone2_ != PlayerManager::kZones) {
                 if (pm) pm->zoneRemove(zone2_);
                 zone2_ = PlayerManager::kZones;
             }
         }
+
         if (popupShown_) popupClose();  // 0x101EB770
     } else {
         if (!shown_) {
@@ -206,11 +210,13 @@ void MiniMap::activeSet(bool on) {
                 if (pm) pm->zoneRemove(zone1_);
                 zone1_ = PlayerManager::kZones;
             }
+
             zone1_ = pm ? pm->zoneAdd(0.87f, 0.8f, 1.0f, 1.0f) : PlayerManager::kZones;
             if (zone2_ != PlayerManager::kZones) {
                 if (pm) pm->zoneRemove(zone2_);
                 zone2_ = PlayerManager::kZones;
             }
+
             zone2_ = pm ? pm->zoneAdd(0.35f, 0.0f, 0.65f, 0.15f) : PlayerManager::kZones;
             shown_ = true;
             if (manager_) manager_->elementsShow(this);
@@ -223,6 +229,7 @@ void MiniMap::activeSet(bool on) {
         popupObject_ = nullptr;  // (+0x428, +0x42C)
         popupShown_ = false;     // (+0x430)
     }
+
     state_ = (state_ & ~4u) | (on ? 4u : 0u);
 }
 
@@ -237,6 +244,7 @@ bool MiniMap::ready() {
         black_ = std::make_unique<zd_HudElement>("dps_blackMiniMap", 7);  // PTR_u_dps_blackMiniMap_10359EB0
         black_->elementCreate();                                          // vt+0x14
     }
+
     newDot_ = false;
     for (auto& e : exits_) e->elementCreate();
 
@@ -261,12 +269,14 @@ void MiniMap::visibleSet(bool visible) {
         black_ = std::make_unique<zd_HudElement>("dps_blackMiniMap", 7);
         black_->elementCreate();
     }
+
     zd_MinimapLog(13, object, visible ? 1 : 0);  // (tools)
     const AppInventory* inv = manager_ ? manager_->inventory() : nullptr;
     if (0 < level_ && !(inv && inv->naked())) {  // 0x102ABDB0
         blackShown_ = !visible;
         return;
     }
+
     blackShown_ = true;
     black_->visibleSet(true);
     black_->update(g_AIFunctionTable->TIME_GetDT());
@@ -289,6 +299,7 @@ void MiniMap::levelRead() {
         sonarReload_ = autoReload_;
         sonarAuto_ = true;
     }
+
     const AppInventory* inv = manager_->inventory();
     blackShown_ = !(level_ != 0 && !(inv && inv->naked()));
 }
@@ -311,6 +322,7 @@ void MiniMap::iconsForget() {
                     e->flagsSet((e->flags() & ~4u) | 8u);
                 }
             }
+
             if (zd_HudElement* popup = hud->minimapPopup()) popup->visibleSet(false);
             zd_HudDrc::floorsReset();  // 0x1012A920
         }
@@ -339,6 +351,7 @@ void MiniMap::popupClose() {
         zd_HudDrc::popupDisplay(false, "", 0, "", 2, "", 2, "", 2, "", 2);  // 0x1012A140 (DAT_103191A0: L"")
         if (zd_HudElement* popup = hud->minimapPopup()) popup->visibleSet(false);
     }
+
     popupShown_ = false;
     popupObject_ = nullptr;
 }
@@ -363,6 +376,7 @@ void MiniMap::zd_Update(f32 dt) {
         pip = !naked && padHeld && (gf & 1) && !flow->lifeEnded() && !(gf & 0x10) && !(gf & 8) &&
               flow->firePlayers() != 0x240 && !(gf & 0x200);
     }
+
     if (player_) player_->minimapShownSet(pip);
     if (!player_ || !player_->minimapShown) return;  // 0x1019A380
     cameraBanking_ = object->zd_BankingGet();  // (vt+0x34)
@@ -373,6 +387,7 @@ void MiniMap::zd_Update(f32 dt) {
         black_->update(ai.TIME_GetDT());
         return;
     }
+
     black_->visibleSet(false);
     black_->update(ai.TIME_GetDT());
     player3D_ = playerPos();
@@ -388,6 +403,7 @@ void MiniMap::zd_Update(f32 dt) {
             if (!(drc && drc->inventoryShown())) cameraUpdate(dt);  // 0x101EC570
             trustUpdate(dt);                                          // 0x101ECB50
         }
+
         markerIconsUsed_ = field374_ = markersCount_ = 0;
 
         // 0x80000: the minimap current (0x102ABD10(0xB)) without a request (0x102ABF40); 0x40000: that or
@@ -424,6 +440,7 @@ void MiniMap::zd_Update(f32 dt) {
         // lists +0x258 / +0x274): the count is never set from 0 and the lists are never filled anywhere in the
         // DLL, so the step never runs: nothing to mirror, T220 (1))
     }
+
     for (auto& e : exits_) e->update(dt);  // vt+0x10
 }
 

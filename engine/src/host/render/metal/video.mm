@@ -21,6 +21,7 @@ void Renderer::Impl::uploadVideoPlanes(VideoTexture& video, const bink::Frame* f
             d.usage = MTLTextureUsageShaderRead;
             video.planes[i] = [device newTextureWithDescriptor:d];
         }
+
         [video.planes[i] replaceRegion:MTLRegionMake2D(0, 0, width, height)
                            mipmapLevel:0
                              withBytes:pixels[i]->data()
@@ -40,6 +41,7 @@ void Renderer::Impl::encodeFullScreenVideo(id<MTLCommandBuffer> cb, MTLRenderPas
         binkPass = makePipeline(fn("core/bink", "VS_Bink"), fn("core/bink", "PS_Bink"), {MTLPixelFormatBGRA8Unorm},
                                 MTLPixelFormatInvalid, nil);
     }
+
     MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
     pass.colorAttachments[0].texture = output.colorAttachments[0].texture;
     pass.colorAttachments[0].loadAction = MTLLoadActionClear;
@@ -101,6 +103,7 @@ void Renderer::Impl::encodeVideo(id<MTLCommandBuffer> cb) {
             binkTexturePass = makePipeline(fn("core/bink", "VS_BinkTexture"), fn("core/bink", "PS_Bink"),
                                            {MTLPixelFormatBGRA8Unorm}, MTLPixelFormatInvalid, nil);
         }
+
         MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
         pass.colorAttachments[0].texture = video.rgb;
         pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;

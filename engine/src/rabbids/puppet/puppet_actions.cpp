@@ -40,6 +40,7 @@ void PuppetActions::init(zd_OBJ* object, GenericMapGet genericMap, i32 firstActi
         // (0x100864C0: the compass rose's init, 0x1026CD30, then the node's first action)
         if (firstAction >= 0) ai.ACT_NodeActionSet(kit_, 0, node_, firstAction, 0);
     }
+
     if (u32(node_) != u32(-1)) ai.ACT_CurActionNodeSet(kit_, node_);
     stop(action_);  // vt+0x12C (0x10072350 -> 0x10273800)
 }
@@ -62,6 +63,7 @@ i32 PuppetActions::pick(i32 action) const {
             next++;
         } while (ai.ACT_ActionExists(kit_, next) != 0);
     }
+
     return i32(g_zd_Random.step()) % count + action;
 }
 
@@ -122,6 +124,7 @@ void PuppetActions::request(f32 dt, zd_OBJ* object) {
         if (t < 0.0f) t = 0.0f;
         timer_ = t;
     }
+
     if (timer_ == 0.0f) stop(action_);  // vt+0x12C
     const i64 current = ai.ACT_NodeActionGet(kit_, 0, node_);
     const i64 next = ai.ACT_NodeActionNextGet(kit_, 0, node_);
@@ -143,6 +146,7 @@ void PuppetActions::request(f32 dt, zd_OBJ* object) {
         mbFinal_ = {(m.m[4] * p.y + m.m[0] * p.x) + m.m[8] * p.z, (m.m[5] * p.y + m.m[1] * p.x) + m.m[9] * p.z,
                     (m.m[6] * p.y + m.m[2] * p.x) + m.m[10] * p.z};
     };
+
     bool setSpeed = true;
     f32 speed = kFrozenSpeed;
     if (changed) {
@@ -150,11 +154,13 @@ void PuppetActions::request(f32 dt, zd_OBJ* object) {
             set();
             requested_ = false;
         }
+
         if (requested_) {
             // (not in the kit, and asked for again)
             requested_ = false;
             end(action_, 0);
         }
+
         speed = exists ? speed_ : kFrozenSpeed;
     } else if (!requested_) {
         if (-1 < current && ai.ACT_NodeActionIsFinished(kit_, 0, node_) != 0) end(action_, 0);
@@ -172,6 +178,7 @@ void PuppetActions::request(f32 dt, zd_OBJ* object) {
             end(action_, 0);
         }
     }
+
     if (setSpeed) ai.ACT_NodeActionSpeedSet(kit_, 0, node_, speed);
     if (0.0f <= ratio_) {
         ai.ACT_NodeRatioSet(kit_, 0, node_, ratio_);
@@ -195,6 +202,7 @@ f32 PuppetActions::nodeRatio(i32 action) const {
         const i64 current = ai.ACT_NodeActionGet(kit_, 0, node_);
         if (i64(pick(action)) != current) return 0.0f;
     }
+
     return ai.ACT_NodeRatioGet(kit_, 0, node_);
 }
 
@@ -302,6 +310,7 @@ void PuppetActions::variablesSet(const PuppetAnimationInputs& in) {
         default:
             break;
     }
+
     const i64 tree = ai.ACT_TreeGet(kit_, node_, 0);
     for (u32 i = 0; i < values.size(); i++) {
         if (ai.ACT_TreeVarExists(kit_, tree, i) == 0) continue;

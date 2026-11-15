@@ -43,6 +43,7 @@ i32 zd_BehaviourAfterRaise::stop(i32 reason) {
     } else if (reason == kAborted) {
         return kFailed;
     }
+
     return reason;
 }
 

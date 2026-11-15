@@ -75,6 +75,7 @@ void Weapon_Entity_Disposable::shootingEnter(f32 dt) {
         if (c1 * (a2 * b.x - a0 * b.z) + c0 * (a1 * b.z - a2 * b.y) + c2 * (a0 * b.y - a1 * b.x) < 0.0f) angle = -angle;
         launchSpeed_ = linearSpeed_ * evalCurve(speedByAngle_, angle * -1.0f * 57.295776f, 1.0f);  // 0x10011490
     }
+
     Weapon_Entity::shootingEnter(dt);
 }
 

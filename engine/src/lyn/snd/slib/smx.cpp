@@ -51,6 +51,7 @@ bool readAuxPreset(res::Reader& r, u32 type, SceneMix::ReverbPreset* reverb) {
                 reverb->words[1] = std::bit_cast<u32>(0.1f);
                 reverb->words[2] = std::bit_cast<u32>(0.5f);
             }
+
             switch (tag) {
                 case 0xEA52:
                     break;
@@ -74,6 +75,7 @@ bool readAuxPreset(res::Reader& r, u32 type, SceneMix::ReverbPreset* reverb) {
             return false;
         }
     }
+
     return false;
 }
 
@@ -98,6 +100,7 @@ void readNames(std::span<const u8> data, size_t from, SceneMix& mix) {
             const char* s = reinterpret_cast<const char*>(&data[p + 12 + size_t(i) * size]);
             setName(mix, i, std::string(s, strnlen(s, size)));
         }
+
         return;
     }
 }
@@ -132,6 +135,7 @@ bool readGroup(res::Reader& r, const res::Resource& resource, SceneMix::Group& g
         auto words = [&](u32 n) {
             for (u32 k = 0; k < n; k++) in.data.push_back(r.readU32());
         };
+
         switch (in.type) {  // factory 0x5F24D0; an unknown type creates nothing and reads nothing
             case 0:  // 0x5FE6E0
                 in.version = r.readU32();
@@ -153,11 +157,14 @@ bool readGroup(res::Reader& r, const res::Resource& resource, SceneMix::Group& g
             default:
                 continue;
         }
+
         g.inserts.push_back(std::move(in));
     }
+
     for (int aux = 0; aux < 4; aux++) {
         if (r.readU32() != 0) g.auxSends[aux] = readAuxSend(r, resource);
     }
+
     if (version != 0) g.flags = r.readU32();
     return true;
 }
@@ -181,6 +188,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
         const size_t at = r.pos();
         return resource.keyAt(at, r.readU32());
     };
+
     bool walking = true;
     while (walking && r.remaining() >= 4) {
         const u32 tag = r.readU32();
@@ -201,6 +209,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                     preset.type = 3;
                     break;
                 }
+
                 if (!readAuxPreset(r, type, &preset)) walking = false;
                 break;
             }
@@ -252,6 +261,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                     const char* s = reinterpret_cast<const char*>(r.take(size));
                     setName(mix, i, std::string(s, strnlen(s, size)));
                 }
+
                 break;
             }
             case 11:
@@ -281,6 +291,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                     file.level = Millibel(r.readU32());
                     mix.mixFileLevels.push_back(file);
                 }
+
                 break;
             }
             case 18:
@@ -314,6 +325,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                 break;
         }
     }
+
     readNames(resource.data(), r.pos(), mix);
     return mix;
 }
@@ -333,6 +345,7 @@ const SceneMix::Group* SceneMix::find(u32 id) const {
     for (const Group& g : groups) {
         if (g.defined && g.id == id) return &g;
     }
+
     return nullptr;
 }
 
@@ -345,6 +358,7 @@ Millibel SceneMix::chainLevel(u32 id) const {
         if (g->output >= 0x80000000u || g->output == g->id) break;
         id = g->output;
     }
+
     return clampMb(sum);
 }
 

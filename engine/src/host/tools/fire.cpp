@@ -134,6 +134,7 @@ void printMovie(const big::Library& lib, u32 key) {
         bitmaps += *t == fire::CharacterType::Bitmap;
         fonts += *t == fire::CharacterType::Font;
     }
+
     std::printf(
         "%08X %-28s SWF %u, stage %gx%g, %g fps, %u frames, %zu tags, %zu sprites, %zu characters, %zu exports, "
         "%zu init actions (%zu shapes, %zu text fields, %zu bitmaps, %zu fonts)\n",
@@ -163,6 +164,7 @@ void printShapes(const big::Library& lib, u32 key) {
                                s.version, l.flags, startCap, join, endCap, int(l.hasFill))]++;
         }
     };
+
     for (u32 id = 0; id < 0x10000; id++) {
         if (const fire::Shape* s = m->shape(u16(id))) scan(*s);
         if (const fire::MorphShape* ms = m->morphShape(u16(id))) {
@@ -170,6 +172,7 @@ void printShapes(const big::Library& lib, u32 key) {
             scan(ms->at(65535));
         }
     }
+
     std::printf("%08X %-24s %zu shapes, %zu edges (%zu curves), %zu with new styles, %zu with the winding flag\n", key,
                 lib.nameOf(key).c_str(), shapes, edges, curves, layers, winding);
     for (const auto& [k, n] : fills) std::printf("    fill %s x %zu\n", k.c_str(), n);
@@ -229,6 +232,7 @@ void printMasks(const big::Library& lib, u32 key) {
                 if (const auto* po = std::get_if<fire::PlaceObject>(&tag))
                     if (po->clipDepth && *po->clipDepth) kinds[po->character ? kindOf(*po->character) : "move"]++;
     };
+
     walk(m->root());
     for (u32 id = 0; id < 0x10000; id++)
         if (const fire::SpriteDef* sp = m->sprite(u16(id))) walk(*sp);
@@ -267,6 +271,7 @@ void printGradients(const big::Library& lib, u32 key) {
                 k.rgba[j][3] = r.color.a;
                 stops += core::format(" %u:%02X%02X%02X%02X", r.ratio, r.color.r, r.color.g, r.color.b, r.color.a);
             }
+
             u32 w = 0, h = 0;
             if (n > 1) fire::gradientRampSize(k, w, h);
             out += core::format(
@@ -275,6 +280,7 @@ void printGradients(const big::Library& lib, u32 key) {
                 f.gradient.records.size(), stops.c_str(), n > 1 ? "" : "a solid colour ", w, h);
         }
     };
+
     for (u32 id = 0; id < 0x10000; id++) {
         if (const fire::Shape* s = m->shape(u16(id))) scan(*s, id);
         if (const fire::GradientDef* g = m->gradient(u16(id))) {
@@ -285,6 +291,7 @@ void printGradients(const big::Library& lib, u32 key) {
             out += core::format("    tag 250 character %u: flags %#x,%s\n", id, g->flags, stops.c_str());
         }
     }
+
     std::printf("%08X %-24s %zu gradient fills, %zu tag 250 characters\n%s", key, lib.nameOf(key).c_str(), fills,
                 tag250, out.c_str());
 }
@@ -309,6 +316,7 @@ void dumpFills(const big::Library& lib, u32 key) {
                 std::printf("\n");
             }
         }
+
         for (const std::vector<f32>& v : out) {
             if (v.empty()) continue;
             u64 h = 0xCBF29CE484222325ull;
@@ -320,9 +328,11 @@ void dumpFills(const big::Library& lib, u32 key) {
                     h *= 0x100000001B3ull;
                 }
             }
+
             std::printf("out %zu %016llx\n", v.size(), (unsigned long long)h);
         }
     };
+
     for (u32 id = 0; id < 0x10000; id++) {
         if (const fire::Shape* s = m->shape(u16(id))) dump(*s);
         if (const fire::MorphShape* ms = m->morphShape(u16(id))) {
@@ -353,6 +363,7 @@ void meshAll(const big::Library& lib, u32 key) {
             meshes.at(matrix);
         }
     };
+
     for (u32 id = 0; id < 0x10000; id++) {
         if (const fire::Shape* s = m->shape(u16(id))) mesh(*s);
         if (const fire::MorphShape* ms = m->morphShape(u16(id))) {
@@ -360,6 +371,7 @@ void meshAll(const big::Library& lib, u32 key) {
             mesh(ms->at(65535));
         }
     }
+
     std::printf("%08X %-24s %zu shapes meshed\n", key, lib.nameOf(key).c_str(), shapes);
 }
 
@@ -402,6 +414,7 @@ const char* kindName(fire::DisplayObject::Kind k) {
         case fire::DisplayObject::Kind::TextField:
             return "text";
     }
+
     return "?";
 }
 
@@ -424,6 +437,7 @@ void printTree(const fire::Movie& movie, const fire::DisplayObject& obj, const f
         const auto& clip = static_cast<const fire::MovieClip&>(obj);
         std::printf(" frame %u/%u", clip.currentFrame() + 1, clip.frameCount());
     }
+
     if (obj.kind() == fire::DisplayObject::Kind::TextField)
         std::printf(" text=\"%s\"", static_cast<const fire::TextField&>(obj).text().c_str());
     std::printf("\n");
@@ -465,6 +479,7 @@ public:
                 v0 = std::min(v0, v[i * stride + 3]), v1 = std::max(v1, v[i * stride + 3]);
             }
         }
+
         std::printf(
             "%sdraw %u verts fmt %u (%.2f, %.2f)-(%.2f, %.2f) colour (%.3f %.3f %.3f %.3f) mult (%.3f %.3f %.3f %.3f) "
             "add (%.3f %.3f %.3f %.3f)",
@@ -510,6 +525,7 @@ std::string valueText(fire::as::Runtime& rt, const fire::as::Value& v) {
                 auto* so = static_cast<fire::as::StageObject*>(o);
                 return so->display() ? "[clip " + fire::as::displayPath(*so->display()) + "]" : "[removed clip]";
             }
+
             return o->isFunction() ? "[function]" : "[object]";
         }
         default:
@@ -530,6 +546,7 @@ std::string flashTraceLine(const std::string& text) {
             u[k] = '\n';
         }
     }
+
     return fire::as::toUtf8(u);
 }
 
@@ -546,6 +563,7 @@ int runMovie(const big::Library& lib, std::shared_ptr<const fire::Movie> movie, 
             rt.setTraceSink([](const std::string& t) { std::printf("trace: %s\n", t.c_str()); });
         rt.flashTrace = flashTrace;
     });
+
     player.useEngineClock(!wall);
     fire::as::Runtime& rt = *player.runtime();
     player.setFsCommand2Handler([&player](const std::string& c, const std::vector<std::string>& args) {
@@ -553,6 +571,7 @@ int runMovie(const big::Library& lib, std::shared_ptr<const fire::Movie> movie, 
         for (const std::string& a : args) std::printf(" \"%s\"", a.c_str());
         std::printf("\n");
     });
+
     std::printf("loaded: %zu objects, %zu errors\n", rt.heap().size(), rt.errorCount());
     const f32 dt = 1.0f / 60.0f;
     for (; i < argc; i++) {
@@ -584,6 +603,7 @@ int runMovie(const big::Library& lib, std::shared_ptr<const fire::Movie> movie, 
                 const std::string arg = argv[++i];
                 args.push_back(arg == "''" ? std::string() : arg);
             }
+
             const bool sent = player.event(name, args);
             std::printf("frame %u: event %s(", player.framesRun(), name.c_str());
             for (size_t k = 0; k < args.size(); k++) std::printf("%s\"%s\"", k ? ", " : "", args[k].c_str());
@@ -635,6 +655,7 @@ int runMovie(const big::Library& lib, std::shared_ptr<const fire::Movie> movie, 
                 std::printf("get %s: no such instance\n", path.c_str());
                 continue;
             }
+
             fire::as::Value v = fire::as::objectOf(rt, d).object()->get(rt, name);
             std::printf("get %s = %s\n", path.c_str(), valueText(rt, v).c_str());
         } else if (a == "--call") {
@@ -646,6 +667,7 @@ int runMovie(const big::Library& lib, std::shared_ptr<const fire::Movie> movie, 
                 const std::string arg = argv[++i];
                 callArgs.push_back(arg == "''" ? std::string() : arg);
             }
+
             std::string answer;
             if (player.callMethod(path, callArgs, answer))
                 std::printf("call %s = %s\n", path.c_str(), answer.c_str());
@@ -660,6 +682,7 @@ int runMovie(const big::Library& lib, std::shared_ptr<const fire::Movie> movie, 
             return 2;
         }
     }
+
     std::printf("script errors: %zu\n", rt.errorCount());
     for (const std::string& e : rt.errorMessages()) std::printf("  %s\n", e.c_str());
     return 0;
@@ -685,6 +708,7 @@ int runAll(const big::Library& lib, u32 frames) {
             failures++;
         }
     }
+
     return failures ? 1 : 0;
 }
 
@@ -761,6 +785,7 @@ int main(int argc, char** argv) {
                 LOG_ERROR("--run %s: no such movie", name.c_str());
                 return 2;
             }
+
             try {
                 return runMovie(lib, loadMovie(lib, key), argc, argv, i + 1, false);
             } catch (const std::exception& e) {
@@ -768,6 +793,7 @@ int main(int argc, char** argv) {
                 return 1;
             }
         }
+
         if (a == "--run-swf") {
             const std::string path = value();
             std::FILE* f = std::fopen(path.c_str(), "rb");
@@ -775,6 +801,7 @@ int main(int argc, char** argv) {
                 LOG_ERROR("--run-swf %s: can't open", path.c_str());
                 return 2;
             }
+
             std::vector<u8> bytes;
             u8 buf[65536];
             for (size_t n; (n = std::fread(buf, 1, sizeof buf, f)) > 0;) bytes.insert(bytes.end(), buf, buf + n);
@@ -786,6 +813,7 @@ int main(int argc, char** argv) {
                 return 1;
             }
         }
+
         if (a == "--check")
             check = true;
         else if (a == "--movie")
@@ -818,6 +846,7 @@ int main(int argc, char** argv) {
             return 2;
         }
     }
+
     int failures = 0;
     auto guarded = [&](auto fn, u32 key) {
         try {
@@ -827,32 +856,40 @@ int main(int argc, char** argv) {
             failures++;
         }
     };
+
     if (dumpScan) {
         for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(dumpFills, key);
     }
+
     if (meshScan) {
         for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(meshAll, key);
     }
+
     if (masksScan) {
         for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(printMasks, key);
     }
+
     if (gradientsScan) {
         for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(printGradients, key);
     }
+
     if (shapesScan) {
         for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(printShapes, key);
     }
+
     if (check) {
         for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(printMovie, key);
         for (const auto& [name, key] : filesOf(lib, ".ffd")) guarded(printFont, key);
         for (const auto& [name, key] : filesOf(lib, ".fir")) guarded(printManager, key);
     }
+
     if (!movieArg.empty()) {
         const u32 key = keyOf(lib, movieArg, ".feu");
         if (!key) {
             LOG_ERROR("--movie %s: no such movie", movieArg.c_str());
             return 2;
         }
+
         guarded(printMovie, key);
         if (tree || draws) {
             std::shared_ptr<const fire::Movie> movie = loadMovie(lib, key);
@@ -870,5 +907,6 @@ int main(int argc, char** argv) {
             }
         }
     }
+
     return failures ? 1 : 0;
 }

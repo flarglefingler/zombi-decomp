@@ -434,6 +434,7 @@ public:
             zd_ZombieState state;
             if (tools_->zd_ZombieInspect(object.get(), &state)) out.push_back(state);
         }
+
         return out;
     }
 
@@ -445,6 +446,7 @@ public:
             zd_ZombieState state;
             if (tools_->zd_ZombieInspect(object.get(), &state) && state.health <= 0) out.push_back(state);
         }
+
         return out;
     }
     std::vector<zd_ZombieState> playerZombies() const {

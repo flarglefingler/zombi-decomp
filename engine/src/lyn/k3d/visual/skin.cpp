@@ -13,6 +13,7 @@ Skin Skin::read(res::Reader& r) {
         r.skip(1);
         s.flags |= 0x10000000;
     }
+
     s.maxInfluences = r.readU8();
     if (s.maxInfluences == 0 || s.maxInfluences > 4) s.maxInfluences = 4;
     s.bones.resize(r.readU16());  // the list (+0x30): count, then the hashes (16-byte aligned)
@@ -28,16 +29,19 @@ Skin Skin::read(res::Reader& r) {
         } else if (s.version < 8) {
             r.skip(0x40);
         }
+
         if (n) {
             r.skip(size_t(n) * 4);
             if (s.version != 1) r.skip(size_t(n) * 2);
         }
     }
+
     if (s.version == 5) r.skip(4);
     if (s.version >= 3 && s.version <= 6) {  // nbFlashedMatrices (0x100 for version 3), 64 bytes each
         const u32 n = s.version == 3 ? 0x100 : r.readU32();
         r.skip(size_t(n) * 0x40);
     }
+
     return s;
 }
 
@@ -52,8 +56,10 @@ std::vector<u8> boneMap(const Skin& skin, const std::vector<u32>& skeletonHashes
                 break;
             }
         }
+
         map[i] = u8(index);
     }
+
     return map;
 }
 
@@ -69,6 +75,7 @@ void paletteBuild(const std::vector<u8>& map, const std::vector<core::Mat4>& inv
             o[0] = o[5] = o[10] = 1.0f;
             continue;
         }
+
         const f32* a = invBind[k].m;  // rows X, Y, Z, T
         const f32* b = owners[k].m;
         f32 m[4][3];

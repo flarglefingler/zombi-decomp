@@ -70,6 +70,7 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
         request_ = 1;
         requestNoBlend_ = 1e-07f <= thirdToFirstTime_;
     }
+
     switch (request_) {
         case 1:
             firstPersonSet(requestNoBlend_);
@@ -83,6 +84,7 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
         default:
             break;
     }
+
     request_ = 0;
 
     // The view in the puppet's frame (0x1005F560, 0x10012790): the first person's kept in +0x164;
@@ -111,13 +113,16 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
             CAM_BaseCamera::contextSet(0);  // 0x10190A00
             flag1EC_ = false;
         }
+
         prevMode_ = mode_;
         return;
     }
+
     if (mode_ == 2) {
         blendFrom_ = mulRows(relFirst_, pm);
         return;
     }
+
     if (mode_ == 1) {
         blendFrom_ = mulRows(relThird_, pm);
         m = mulRows(relFirst_, pm);
@@ -126,6 +131,7 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
             blendFrom_ = m;
             m = s;
         }
+
         lastView_ = m;
         if (flag1EC_) {
             CAM_BaseCamera::contextSet(0);  // 0x10190A00
@@ -174,6 +180,7 @@ void CAM_PlayableActorCamera::thirdPersonSet(i32 camMode) {
         default:
             break;
     }
+
     if (lag) lag_[0] = lag_[1] = 0.0f;  // DAT_1039A3BC, DAT_1039A3C0
     thirdToFirstTime_ = thirdToFirstTime0_;
     firstToThirdTime_ = firstToThirdTime0_;
@@ -217,6 +224,7 @@ void CAM_PlayableActorCamera::thirdPersonSet(const zd_CamModeParams& q) {
                 break;
         }
     }
+
     firstToThirdTime_ = q.firstToThirdTime < 0.0f ? firstToThirdTime0_ : q.firstToThirdTime;
     thirdToFirstTime_ = q.thirdToFirstTime < 0.0f ? thirdToFirstTime0_ : q.thirdToFirstTime;
     camMode_ = q.camMode;
@@ -249,6 +257,7 @@ void CAM_PlayableActorCamera::thirdPersonSet(const zd_CamModeParams& q) {
         default:
             break;
     }
+
     if (lag) lag_[0] = lag_[1] = 0.0f;
     blendStart(core::Mat4{}, firstToThirdTime_, f, firstToThirdCurve_);
     mode_ = 2;
@@ -284,6 +293,7 @@ void CAM_PlayableActorCamera::deadSet(bool dead) {
     } else if (PlayerManager* pm = PlayerManager::instance()) {
         pm->loadingSounds().playItem(10, false, nullptr, 0, false, i64(0xFFFFFFFFu));
     }
+
     if (MusicManager* mm = MusicManager::instance()) mm->play(music, 4000, 4000, core::Vec3{});
 }
 

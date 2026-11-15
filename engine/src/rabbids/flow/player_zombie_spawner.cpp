@@ -78,6 +78,7 @@ void PlayerZombieSpawner::zd_Update(f32) {
         if (object) g_AIFunctionTable->OBJ_DestroyRequest(object);
         return;
     }
+
     EntityManager* entities = EntityManager::instance();
     CharactersCyclingManager* characters = CharactersCyclingManager::instance();
     zd_OBJ* actorTemplate = g_ai_EngineInterface->zd_ObjectGet(actorModel_ ? actorModel_ : bodyModel_);
@@ -137,6 +138,7 @@ void PlayerZombieSpawner::ready(Entity* entity) {
         tuning.keepCadaver = true; // +0xB1
         zombie_->tuningTake(tuning);
     }
+
     std::vector<BunnyActor::PlayerZombieLootItem> loot;
     for (const SaveManager::ZombieItem& item : record->inventory) loot.push_back({item.type, item.count});
 

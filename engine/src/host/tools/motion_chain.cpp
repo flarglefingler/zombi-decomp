@@ -128,6 +128,7 @@ Diagnosis diagnose(motion::Modifier& m, bool print) {
                     s.desc.twistLimit);
         }
     }
+
     return d;
 }
 
@@ -146,6 +147,7 @@ void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObje
             LOG_WARN("motion: %08X of %s: %s", o.mtnKey, lib.nameOf(o.objectKey).c_str(), e.what());
         }
     }
+
     std::unique_ptr<motion::Modifier> ragdoll = motion::Modifier::level(lib, key, 0, core::Mat4{});
     motion::PhysicsEntity& entity = *ragdoll->entity();
     const motion::File& file = ragdoll->file();
@@ -163,6 +165,7 @@ void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObje
         rot[a] = mul(transpose(fa), mul(fb, rot[b]));
         pos[a] = sub(add(pos[b], turn(c.anchorOnBase, rot[b])), turn(c.anchorOnAttached, rot[a]));
     }
+
     f32 lowest = pos[0].z;
     for (const core::Vec3& p : pos) lowest = std::min(lowest, p.z);
     const core::Vec3 lift{drop.x, drop.y, drop.z + 1.0f - lowest};
@@ -173,6 +176,7 @@ void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObje
         b.setLinearVelocity({0, 0, 0}, true);
         b.setAngularVelocity({0, 0, 0}, true);
     }
+
     if (powered) {
         // The motors' targets: the bind pose's relative rotations (a hinge's angle there, a spherical
         // joint's relative rotation as its setup forms it, mulBA(RB⁻¹, RA))
@@ -198,6 +202,7 @@ void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObje
             }
         }
     }
+
     mot::World& world = physics.world(0).library();
     std::printf(
         "%zu MOTION components; the ragdoll's %zu bodies and %zu joints, %s, its lowest body 1 m above (%.3f, %.3f, %.3f)\n",
@@ -224,6 +229,7 @@ void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObje
         if (quiet < 0 && asleep == n) quiet = 2;
         if (quiet >= 0 && quiet-- == 0) break;
     }
+
     std::printf("the joints at the end:\n");
     diagnose(*ragdoll, true);
     ragdoll.reset();

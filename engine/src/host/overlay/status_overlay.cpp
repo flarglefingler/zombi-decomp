@@ -96,6 +96,7 @@ std::vector<std::string> StatusOverlay::lines() {
                 else
                     text += *b < 0x80 ? char(*b) : '?';
             }
+
             bool first = true;
             for (size_t at = 0; at <= text.size();) {
                 size_t end = text.find('\n', at);
@@ -117,17 +118,21 @@ std::vector<std::string> StatusOverlay::lines() {
                             }
                         }
                     }
+
                     out.push_back(part);
                 }
+
                 first = false;
                 at = end + 1;
             }
         }
     }
+
     if (player && player->sessionStarted()) {
         refreshZombies();
         out.push_back(zombieLine_);
     }
+
     out.push_back(format("time: %.2f s", time_::TIME_Get()));
     return out;
 }
@@ -142,6 +147,7 @@ void StatusOverlay::refreshZombies() {
         if (z.status == 1) dead++;
         if (z.actor) awake = z.ragdollsAwake, cap = z.ragdollMax;
     }
+
     zombieLine_ =
         format("zombies: %u alive, %u dead  spawners: %zu  ragdolls: %u/%u", alive, dead, zombies.size(), awake, cap);
 }

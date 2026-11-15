@@ -22,6 +22,7 @@ void boxBounds(const BoxQuery& q, Vec4* lo, Vec4* hi) {
         mn[i] = lane(q.centre, i) - ext;
         mx[i] = lane(q.centre, i) + ext;
     }
+
     *lo = {mn[0], mn[1], mn[2], 0};
     *hi = {mx[0], mx[1], mx[2], 0};
 }

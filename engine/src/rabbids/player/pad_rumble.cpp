@@ -35,6 +35,7 @@ void PadRumble::queue(const PadRumbleDescriptor& descriptor) {
         if (!d.curve) return;
         d.duration = g_AIFunctionTable->MTH_FloatCurveMaxXGet(d.curve);
     }
+
     instance().events_.push_back({d, 0.0f});
 }
 
@@ -73,6 +74,7 @@ void PadRumble::update(f32 dt) {
                 chosen = i;
         }
     }
+
     if (chosen != -1) {
         const Event& e = m.events_[size_t(chosen)];
         if (e.descriptor.mode == 1) {

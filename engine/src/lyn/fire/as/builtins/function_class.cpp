@@ -43,6 +43,7 @@ void installFunctionClass(Runtime& rt, Object* global) {
                 const i32 n = arrayLength(rt, a);
                 for (i32 i = 0; i < n; i++) list.push_back(arrayElement(rt, a, i));
             }
+
             return f->call(rt, callThis(rt, arg(args, 0)), list, 1);
         },
         kDontEnum | kDontDelete);

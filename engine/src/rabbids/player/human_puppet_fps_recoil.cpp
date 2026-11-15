@@ -32,6 +32,7 @@ f32 curveInverse(zd_MTH_tt_Curve* curve, f32 y, i32 n, f32 a, f32 b) {
         a = ai.MTH_FloatCurveMinXGet(curve);
         b = ai.MTH_FloatCurveMaxXGet(curve);
     }
+
     const f32 ya = ai.MTH_FloatCurve(curve, a);
     f32 x = a;
     const f32 yb = ai.MTH_FloatCurve(curve, b);
@@ -44,6 +45,7 @@ f32 curveInverse(zd_MTH_tt_Curve* curve, f32 y, i32 n, f32 a, f32 b) {
         x = (b - a) * d + a;
         if (0 < n) return curveInverse(curve, y, n - 1, (x + a) * 0.5f, (x + b) * 0.5f);
     }
+
     return x;
 }
 
@@ -118,6 +120,7 @@ void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
             } else {
                 recoilSide_ = 0.0f;
             }
+
             if (recoilDuration_ * 1.5f < recoilTime_)
                 recoilGaugeValue_ = curveInverse(recoilVerticalOffset_, recoilOffset_, 5, 0.0f, recoilGaugeValue_);
             recoilAnimFactor_ = ai.MTH_FloatCurve(recoilVerticalAnimGaugeFactor_, recoilGaugeValue_);
@@ -132,6 +135,7 @@ void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
             inc = ai.MTH_FloatCurve(recoilGauge_, t / recoilDuration_) * recoilRate_ * dt;
             if (0.0f < inc) inc = ai.MTH_FloatCurve(recoilGaugeFactor_, recoilGaugeValue_) * inc;
         }
+
         f32 g = inc + recoilGaugeValue_;
         if (g < 0.0f) g = 0.0f;
         if (1.0f - g < 0.0f) g = 1.0f;
@@ -151,6 +155,7 @@ void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
             } else {
                 recoilOffset_ = ai.MTH_FloatCurve(recoilVerticalOffset_, g);
             }
+
             recoilOffsetKept_ = recoilOffset_;  // +0x758
             const f32 vert = recoilOffset_ * h.recoilVerticalOffsetFactor;
             if (1e-07f < std::fabs(recoilVertical_) && std::fabs(vert) <= 1e-07f) recoilEnded_ = true;
@@ -164,6 +169,7 @@ void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
             recoilSideEased_ = (recoilSide_ - recoilSideEased_) * k + recoilSideEased_;  // +0x754
             yaw = h.recoilHorizontalOffsetFactor * ai.MTH_FloatCurve(recoilHorizontalOffset_, g) * recoilSideEased_;
         }
+
         shotFeedback_ = false;
     }
 

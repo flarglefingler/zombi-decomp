@@ -39,6 +39,7 @@ u32 lerpColor(u32 a, u32 b, f32 t) {
         const f32 ca = f32((a >> (8 * k)) & 0xFF), cb = f32((b >> (8 * k)) & 0xFF);
         out |= u32(std::clamp(int((cb - ca) * t + ca), 0, 255)) << (8 * k);
     }
+
     return out;
 }
 
@@ -73,6 +74,7 @@ u32 capacityOf(const EmitterDef& d, f32 rate) {
     } else {
         n = std::round(rate * timeMax + 0.5f) + 1.0f;
     }
+
     if ((d.parFlags & ParFlags::kTransferOnly) && d.inTransfer != 0) n = f32(d.transferCapacity);  // receivers
     const u32 cap = d.renderType == 2 ? kMaxMeshParticles : kMaxParticles;
     return std::clamp(u32(std::max(n, 0.0f)), 1u, cap);
@@ -108,10 +110,12 @@ std::shared_ptr<const EmitterDef> EmitterDefs::get(u32 pamKey, k3d::Assets& asse
                 if (auto c = assets.curve(ph.curveKeys[s])) ph.curves[s] = bake(*c);
             }
         }
+
         pam = d;
     } catch (const std::exception& e) {
         LOG_WARN("emitter %08X (%s): %s", pamKey, lib.nameOf(pamKey).c_str(), e.what());
     }
+
     defs_[pamKey] = pam;
     return pam;
 }
@@ -151,6 +155,7 @@ ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKe
                 em.materialKey = sub < list->size() ? (*list)[sub] : (*list)[0];
             }
         }
+
         em.capacity = capacityOf(*pam, pam->nbPerSec * el.freqFactor);
         em.seed = (seedKey * 2654435761u + u32(ei) * 40503u) & 0x1FFFF;
         em.particles.reserve(em.capacity);
@@ -169,6 +174,7 @@ ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKe
                 if (sys.emitters[j].element.id == d.transferTarget[k]) em.targets[k] = int(j);
         }
     }
+
     return sys;
 }
 
@@ -233,6 +239,7 @@ ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
             skippedScripted++;
             continue;
         }
+
         try {
             auto bytes = lib.read(sp.parKey);
             if (!bytes) throw core::LoadError("not in any archive");
@@ -245,12 +252,14 @@ ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
                 skippedScripted++;
                 continue;
             }
+
             bool emitting = false;
             for (const ParticleElement& el : def.elements) emitting |= (el.flags & ElementFlags::kEmitting) != 0;
             if (!emitting) {
                 skippedNotEmitting++;
                 continue;
             }
+
             ParticleSystem sys =
                 systemMake(def, sp.objectKey, sp.parKey, sp.transform, assets, defs, true, sp.objectKey);
             if (sys.emitters.empty()) continue;
@@ -268,6 +277,7 @@ ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
                 sys.volume = boxVolume(prep.data->box);
                 prep.prepared = true;
             }
+
             systems_.push_back(std::move(sys));
             prepared_.push_back(std::move(prep));
         } catch (const std::exception& e) {
@@ -275,6 +285,7 @@ ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
             LOG_WARN("particle system %08X (%s): %s", sp.parKey, lib.nameOf(sp.parKey).c_str(), e.what());
         }
     }
+
     for (ParticleSystem& sys : systems_) systemPrewarm(sys, kStep);
     size_t emitters = 0;
     for (const ParticleSystem& s : systems_) emitters += s.emitters.size();
@@ -362,6 +373,7 @@ void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt) {
                 delta.m[12 + axis] = e.matrix.m[12 + axis] - e.steppedMatrix.m[12 + axis];
         }
     }
+
     e.steppedMatrix = e.matrix;
 
     // The spawn driver takes every queued record. With ParFlags::kTransferOnly the emitter never
@@ -389,6 +401,7 @@ void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt) {
                     if (e.particles.empty()) e.state = 5;
                     break;
                 }
+
                 e.age = r.parent.transferTime;  // gen+0x68 = the record's +0x108
                 e.state = 1;
                 spawn(e, 1, dt, &r);
@@ -430,6 +443,7 @@ void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt) {
                                 const f32 wrap = c->maxX;
                                 rate *= c->evaluate(wrap > 0 ? std::fmod(e.emitAge, wrap) : e.emitAge);
                             }
+
                             const f32 x = dt * rate + e.accumulator;
                             n = u32(std::max(x, 0.0f));
                             e.accumulator = x - f32(n);
@@ -438,6 +452,7 @@ void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt) {
                         e.state = 4;
                     }
                 }
+
                 const u32 live = u32(e.particles.size());
                 n = std::min(n, e.capacity > live ? e.capacity - live : 0u);
                 if (n > 0) {
@@ -447,6 +462,7 @@ void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt) {
             }
         }
     }
+
     for (size_t i = 0; i < e.particles.size();) {
         if (updateParticle(sys, e, e.particles[i], dt, follow ? &delta : nullptr)) {
             i++;
@@ -473,6 +489,7 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
         matrix.m[13] = record->parent.pos.y;
         matrix.m[14] = record->parent.pos.z;
     }
+
     const core::Vec3 emitterPos{matrix.m[12], matrix.m[13], matrix.m[14]};
     const core::Vec3 X = e.axes[0], Y = e.axes[1], Z = e.axes[2];
     for (u32 k = 0; k < count; k++) {
@@ -485,6 +502,7 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
             const f32 u = ph.curves[kPhaseLifetime].eval(rnd(e));
             life = u * (ph.timeMax - ph.timeMin) + ph.timeMin;
         }
+
         life = std::max(life, 1e-4f);
         p.remaining = life;
         p.invLife = 1.0f / life;
@@ -499,6 +517,7 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
             const f32 a = std::clamp(f32(color >> 24) * emitterCurve(kCurveAlpha, 1), 0.0f, 255.0f);
             color = (color & 0xFFFFFF) | (u32(a) << 24);
         }
+
         p.startColor = color;
         p.startSize[0] = rnd(e, ph.sizeMin[0], ph.sizeMax[0]);
         if (d.parFlags & ParFlags::kSquare) {
@@ -507,6 +526,7 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
             p.startSize[1] = rnd(e, ph.sizeMin[1], ph.sizeMax[1]);
             if (d.renderType == 2 || d.renderType == 3) p.startSize[2] = rnd(e, ph.sizeMin[2], ph.sizeMax[2]);
         }
+
         p.startSize[0] *= emitterCurve(kCurveSizeX, 1);
         p.startSize[1] *= emitterCurve(kCurveSizeY, 1);
         f32 uv[4] = {0, 0, 1, 1};  // u0, v0, u1, v1 (v counts up from the bottom)
@@ -518,11 +538,13 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
                 col = f32(n % u32(divX));
                 row = f32(n / u32(divX));
             }
+
             uv[0] = col / divX;
             uv[2] = uv[0] + 1.0f / divX;
             uv[3] = 1.0f - row / divY;
             uv[1] = 1.0f - (row + 1.0f) / divY;
         }
+
         if (((ph.uvFlags & 1) && rnd(e) < 0.5f) || (ph.uvFlags & 4)) std::swap(uv[0], uv[2]);
         if (((ph.uvFlags & 2) && rnd(e) < 0.5f) || (ph.uvFlags & 8)) std::swap(uv[1], uv[3]);
         std::copy(uv, uv + 4, p.uv);
@@ -561,6 +583,7 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
                         q[a] = rnd(e) < 0.5f ? lo[a] : hi[a];
                     }
                 }
+
                 local = {q[0], q[1], q[2]};
                 break;
             }
@@ -592,6 +615,7 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
             default:  // point; mesh points (shape 6) aren't loaded: the centre
                 break;
         }
+
         if (e.positionCurve) local = local * e.positionCurve->evaluate(emitterTime);
         p.pos = matrix.transformPoint(local);
 
@@ -630,12 +654,14 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
                         main = Z * -1.0f, p1 = X, p2 = Y * -1.0f;
                         break;
                 }
+
                 const bool dx = e.curves[kCurveSpawnDirX] != nullptr, dy = e.curves[kCurveSpawnDirY] != nullptr;
                 if (dx) main.x += emitterCurve(kCurveSpawnDirX, 0);
                 if (dy) {
                     main.y += emitterCurve(kCurveSpawnDirY, 0);
                     main.z += emitterCurve(kCurveSpawnDirY, 0);  // +0x21C read again for z
                 }
+
                 if (dx || dy) main = normalizeOrZero(main);
                 const f32 cone = emitterCurve(kCurveCone, 1);
                 if (d.speedAngle1 == 0 && d.speedAngle2 == 0) {
@@ -646,6 +672,7 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
                     p.vel = main * (std::cos(a) * speed * std::cos(b)) + p1 * (std::sin(a) * speed * std::cos(b)) +
                             p2 * (std::sin(b) * speed);
                 }
+
                 break;
             }
             case 6:
@@ -676,11 +703,13 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
             default:  // mesh normals (8), cones about the record (0xB, 0xC), towards the camera (0xF): not modelled
                 break;
         }
+
         p.velStart = p.vel;
         if (e.curves[kCurveSpeedBoost]) {
             p.boostPrev = e.curves[kCurveSpeedBoost]->evaluate(dt);
             p.vel = p.vel * p.boostPrev;
         }
+
         p.dir = normalizeOrZero(p.vel);
 
         // Rotation; mesh particles also tumble about y and z (the emitter matrix's Euler angles,
@@ -693,6 +722,7 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
             p.tumbleSpeed[1] = rnd(e, d.angleOther[2], d.angleOther[3]);
             if (!d.meshes.empty()) p.mesh = u8(u32(rnd(e) * 131071.0f) % d.meshes.size());
         }
+
         if (record && (d.parFlags & ParFlags::kParentAngularSpeed)) p.angularSpeed = record->parent.angularSpeed;
         p.angle = rnd(e, d.angleInitMin, d.angleInitMax);
         if (e.curves[kCurveAngularSpeed]) p.angle += e.curves[kCurveAngularSpeed]->evaluate(dt) * p.angularSpeed * dt;
@@ -703,11 +733,13 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
                 const f32 v = rnd(e, d.axialAcc[a] - d.deltaAxialAcc[a], d.axialAcc[a] + d.deltaAxialAcc[a]);
                 (a == 0 ? p.acc.x : a == 1 ? p.acc.y : p.acc.z) = v;
             }
+
             p.acc = p.acc + p.radial * rnd(e, d.radialAcc[0] - d.radialAcc[1], d.radialAcc[0] + d.radialAcc[1]);
         } else {
             p.acc = {rnd(e, d.accMin[0], d.accMax[0]), rnd(e, d.accMin[1], d.accMax[1]),
                      rnd(e, d.accMin[2], d.accMax[2])};
         }
+
         p.acc = p.acc * emitterCurve(kCurveAccelSpawn, 1);
         if (record && (d.parFlags & ParFlags::kParentAcceleration) && d.speedType != 0xE) p.acc = record->parent.acc;
 
@@ -719,6 +751,7 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
             p.vel = transformVector(inv, p.vel);
             p.dir = transformVector(inv, p.dir);
         }
+
         e.particles.push_back(p);
     }
 }
@@ -740,6 +773,7 @@ void contact(ParticleSystem& sys, Emitter& e, Particle& p, int slot, core::Vec3 
         p.vel.z *= std::exp(-d.contactFriction[2] * dt);
         p.angularSpeed *= std::exp(-d.contactFrictionAngular * dt);
     }
+
     if (d.contactDeflection != 0)
         p.vel = rotateAbout(p.vel, {0, 0, 1}, rnd(e, -d.contactDeflection, d.contactDeflection));
     const bool still = !nonZero(p.vel);
@@ -749,6 +783,7 @@ void contact(ParticleSystem& sys, Emitter& e, Particle& p, int slot, core::Vec3 
             if (*v[c] != 0 && std::fabs(*v[c]) < d.contactLimitSpeed[c]) *v[c] = 0;
         if (std::fabs(p.angularSpeed) < d.contactLimitAngular) p.angularSpeed = 0;
     };
+
     switch (d.contactMode) {
         case 2:
             p.remaining = -1.0f;
@@ -766,6 +801,7 @@ void contact(ParticleSystem& sys, Emitter& e, Particle& p, int slot, core::Vec3 
         default:
             break;
     }
+
     if (d.parFlags & ParFlags::kTransfer) {
         for (int k = 0; k < 4; k++) {
             if (e.targets[k] < 0) continue;
@@ -790,6 +826,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
                 if (d.transferMode[k] == TransferMode::kOnDeath)
                     for (u32 n = 0; n < d.transferCount[k]; n++) send(sys, e, k, p, {0, 0, 1}, dt);
         }
+
         return false;
     }
 
@@ -810,6 +847,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
             }
         }
     }
+
     p.remaining -= dt;
     p.elapsed += dt;
     p.age += dt;
@@ -823,6 +861,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
         p.vel = transformVector(*movement, p.vel);
         p.acc = transformVector(*movement, p.acc);
     }
+
     if (d.speedType == 0xE) {  // FUN_004E82A0
         p.vel = p.vel + p.acc * dt;
         if (e.curves[kCurveSpeedBoost]) {
@@ -830,6 +869,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
             p.vel = p.vel + p.velStart * (b - p.boostPrev);
             p.boostPrev = b;
         }
+
         const core::Vec3 move = p.vel;
         p.dir = normalizeOrZero(move);
         p.vel.z -= rnd(e, d.gravity[0] - d.gravity[1], d.gravity[0] + d.gravity[1]) * dt;
@@ -861,6 +901,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
         if (ph.curves[kPhaseAngularAdd].valid) w += ph.curves[kPhaseAngularAdd].eval(t);
         p.angle += w * dt;
     }
+
     if (d.renderType == 2) {
         p.tumble[0] += p.tumbleSpeed[0] * dt;
         p.tumble[1] += p.tumbleSpeed[1] * dt;
@@ -874,6 +915,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
         f = x - f32(i);
         return i;
     };
+
     u32 color = p.color;
     if (ph.curves[kPhaseColor].valid) {
         f32 f;
@@ -882,6 +924,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
 
         color = (color & 0xFF000000) | (lerpColor(a, b, f) & 0xFFFFFF);
     }
+
     if (ph.curves[kPhaseAlpha].valid) {
         f32 f;
         const int i = paletteAt(ph.curves[kPhaseAlpha], f);
@@ -889,6 +932,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
 
         color = (color & 0xFFFFFF) | (u32(std::clamp(int(std::lround((b - a) * f + a)), 0, 255)) << 24);
     }
+
     p.color = color;
     for (int k = 0; k < 3; k++) {
         const BakedCurve& c = ph.curves[kPhaseSizeX + k];
@@ -931,6 +975,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
                     contact(sys, e, p, i, n, dt);
                 }
             };
+
             switch (c.type) {
                 case 1:
                     plane(p.pos.x, p.vel.x, q[0], rxy, true, {1, 0, 0});
@@ -992,8 +1037,10 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
                     break;  // emitter uses them; 12 does nothing
             }
         }
+
         if (p.remaining == -1.0f) return false;  // killed by a contact: gone at once, no death transfers
     }
+
     return true;
 }
 
@@ -1046,6 +1093,7 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
                     return core::length(ap - camPos) > core::length(cp - camPos);
                 });
             }
+
             const core::Vec3 X = e.axes[0], Y = e.axes[1], Z = e.axes[2];
 
             // Multi-point quads (0x492830): several quads per particle, offset in world axes
@@ -1066,6 +1114,7 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
                         color |= u32(std::lround(f32(a * g) / 255.0f)) << (8 * c);
                     }
                 }
+
                 for (size_t qi = 0; qi < pointCount; qi++) {
                     const QuadPoint& qp = points[qi];
                     const f32 sx = p.size[0] * e.scale * qp.sizeMul[0], sy = p.size[1] * e.scale * qp.sizeMul[1];
@@ -1114,6 +1163,7 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
                             } else {
                                 right = {1, 0, 0}, up = {0, 1, 0};
                             }
+
                             break;
                         case 0xF:
                             right = {1, 0, 0}, up = {0, 1, 0}, n = {0, 0, 1};
@@ -1122,6 +1172,7 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
                             right = camRight, up = camUp, n = toCamera;
                             break;  // 0: camera-facing
                     }
+
                     right = right * sx;
                     up = up * sy;
                     const core::Vec3 worldPos =
@@ -1135,6 +1186,7 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
                         right = rotateAbout(right, axis, angle);
                         up = rotateAbout(up, axis, angle);
                     }
+
                     const f32 px = d.localPivot[0], py = d.localPivot[1];
                     pos = pos + n * d.localPivot[2];
                     const f32 l = -(1.0f + px), r = 1.0f - px, bo = -(1.0f + py), t = 1.0f - py;
@@ -1162,6 +1214,7 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
                     }
                 }
             }
+
             b.vertexCount = u32(vertices.size()) - b.firstVertex;
             if (b.vertexCount) batches.push_back(b);
         }
@@ -1194,6 +1247,7 @@ void meshesBuild(const std::vector<const ParticleSystem*>& systems, std::vector<
                 for (int row = 0; row < 3; row++) {
                     for (int col = 0; col < 3; col++) m.transform.at(row, col) = r[row][col] * p.size[col] * e.scale;
                 }
+
                 m.transform.at(0, 3) = p.pos.x;
                 m.transform.at(1, 3) = p.pos.y;
                 m.transform.at(2, 3) = p.pos.z;

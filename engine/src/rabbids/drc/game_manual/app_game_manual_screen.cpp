@@ -118,6 +118,7 @@ void APPGameManual::pointerSend() const {
         x = p.x;
         y = p.y;
     }
+
     event("UpdateNotebookEvent", {fixed2(x * 854.0f - 427.0f), fixed2(y * 480.0f - 240.0f)});
 }
 
@@ -131,6 +132,7 @@ void APPGameManual::activeSet(bool on) {
         if (c) c->zoneRemove(zone);  // 0x10196BE0
         zone = 0x80;
     };
+
     if (!on) {
         for (Entry& e : entries_)
             if (e.firstPage != -1) e.element->framePlaySet(1, false);
@@ -144,6 +146,7 @@ void APPGameManual::activeSet(bool on) {
         for (Entry& e : entries_) zoneFree(e.zone);
         return;
     }
+
     pageCount_ = 0;
     flipLeft_ = flipRight_ = false;
     gotoPage_ = -1;
@@ -199,6 +202,7 @@ void APPGameManual::iconsUpdate() {
         a0 = 0x10;
         a1 = u32(page_) < u32(pageCount_ - 2) ? 0xF : 0xD;
     }
+
     iconSet(0, a0);
     iconSet(1, a1);
     iconSet(2, a2);

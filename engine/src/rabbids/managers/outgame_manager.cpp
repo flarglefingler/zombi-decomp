@@ -60,10 +60,12 @@ void OutgameManager::eventStop() {
         g_AIFunctionTable->EVE_StopAll(currentEvent_);
         currentEvent_ = nullptr;
     }
+
     if (currentObject_) {
         currentObject_->zd_ControlApplySet(false);
         currentObject_ = nullptr;
     }
+
     transitionPending_ = false;
 }
 
@@ -90,6 +92,7 @@ bool OutgameManager::transition(i32 which) {
         fixedPending_ = true;
         return false;
     }
+
     eventStart(key);
     fixedIndex_ = which < 4 ? which + 1 : 0;
     transitionPending_ = currentEvent_ != nullptr;
@@ -104,6 +107,7 @@ void OutgameManager::zd_Update(f32) {
         if (currentEvent_ && g_AIFunctionTable->EVE_IsTrackRunning(currentEvent_, 0)) return;
         eventStop();
     }
+
     if (fixedPending_) {
         fixedPending_ = false;
         eventStart(fixedCameras_[size_t(fixedIndex_)]);

@@ -175,8 +175,10 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
                 uturn_ = true;
             }
         }
+
         mag = 1.0f;
     }
+
     f32 k = evalCurve(tw.speedCoefFromPad, mag, mag) * maxSpeed;
     const core::Vec3 local = rotateCW(kY, (fromForward < 0.0f ? -1.0f : 1.0f) * strafe, kZ) * mag;
     f32 mods = 1.0f;
@@ -217,6 +219,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     } else {
         strafeAngle = std::acos(0.0f);
     }
+
     f32 f = evalCurve(tw.speedFactorFromStrafeAngle, strafeAngle, 1.0f) * mods;
     const f32 depth = puppet.waterDepth();
     if (depth <= 0.0f) {
@@ -235,6 +238,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     } else if (f < 0.01f) {
         target = tw.frictionCoefStoppingOnGround != 0.0f ? tw.frictionCoefStoppingOnGround : 1.0f;
     }
+
     const f32 current = puppet.accelScale();
     const f32 diff = target - current;
     if (1e-7f < std::fabs(diff)) {
@@ -242,6 +246,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
         if (dt * 4.0f - step < 0.0f) step = dt * 4.0f;
         puppet.accelScaleSet(step * (diff < 0.0f ? -1.0f : 1.0f) + current);
     }
+
     moveVelocity_ = dir * f;
 }
 
@@ -255,6 +260,7 @@ bool PlayableActor::shotReleaseLatch(bool start) {
         shotLatchSeen_ = live;
         if (!live) return false;
     }
+
     shotLatchNow_ = !live;
     if (!live && !shotLatchReleased_ && start) {
         // The release (0x100D8570 -> 0x10253DA0) into a handle let go at once (0x10024360)
@@ -263,6 +269,7 @@ bool PlayableActor::shotReleaseLatch(bool start) {
         shotLatchReleased_ = true;
         return true;
     }
+
     return false;
 }
 
@@ -280,6 +287,7 @@ f32 PlayableActor::calibrationFactor(zd_MTH_tt_Curve* curve, const core::Vec3& s
         if (angle < 0.0f) degrees = degrees + 360.0f;
         if (curve) return g_AIFunctionTable->MTH_FloatCurve(curve, degrees);
     }
+
     return 1.0f;
 }
 

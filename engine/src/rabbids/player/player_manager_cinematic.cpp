@@ -46,6 +46,7 @@ void PlayerManager::cinematicSet(ActivatorEvent* event) {
         cinematicSkipStart_ = -1.0f;
         minimapVisibleSet(true);
     }
+
     cinematicCurrent_ = event;
     cinematicSkipStart_ = -1.0f;
     minimapVisibleSet(false);
@@ -65,6 +66,7 @@ void PlayerManager::cinematicRemove(ActivatorEvent* event) {
             cinematicSkipArmed_ = false;
             if (zd_GameFlow::instance()) zd_SkipButtonShow(false);  // 0x101A4950(0)
         }
+
         minimapVisibleSet(true);
         cinematicRefresh(nullptr);
     }
@@ -110,6 +112,7 @@ void PlayerManager::cinematicSkipUpdate(f32 promptDuration) {
             pressed = pressed || zd_PadsJustPressed(mask);
         pressed = pressed || anyKeySlotJustPressed();
     }
+
     if (cinematicSkipArmed_) pressed = skipKey;
     if (pressed) {
         if (cinematicSkipStart_ < 0.0f) {
@@ -146,6 +149,7 @@ void PlayerManager::cinematicRefresh(ActivatorEvent* event) {
         cineBackpackShow(-1);
         return;
     }
+
     const DRCManager* drc = DRCManager::instance();
     const APPQuestItems* quest = drc ? drc->questItems() : nullptr;
     cineBackpackShow(quest ? quest->backpack() : -1);

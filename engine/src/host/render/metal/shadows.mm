@@ -40,6 +40,7 @@ void Renderer::Impl::updateSpinningLights(f32 time) {
                 for (int k = 0; k < 3; k++) r[i * 3 + j] += a[i * 3 + k] * b[k * 3 + j];
         return r;
     };
+
     for (SpinningLight& sp : spinningLights) {
         const i64 loops = i64(std::floor(time / sp.spin.period));
         if (loops == sp.loops) continue;
@@ -108,12 +109,14 @@ void Renderer::Impl::updateShadowLevels(core::Vec3 camera) {
             fade = f;
             if (level > 0) level--;
         }
+
         const u32 resolution = level < 0 ? 0 : std::min(256u << std::min(level, 2), kShadowSize);
         if (resolution != s.resolution) {
             s.resolution = resolution;
             s.redraw = resolution != 0;
             shadowsDirty |= s.redraw;
         }
+
         s.fade = fade;
         GpuLight& g = lights[s.light];
         g.color[3] = fade;
@@ -157,6 +160,7 @@ void Renderer::Impl::updateShadowCasters() {
             add(i * 2 + (lodShown(d) ? 1 : 0));
             moved |= d.placedAt > s.placementSeen;
         };
+
         for (size_t i = 0; i < shadowSolid.size(); i++) keep(shadowSolid[i], i);
         add(~0ull);
         for (size_t i = 0; i < shadowMasked.size(); i++) keep(shadowMasked[i], i);
@@ -167,6 +171,7 @@ void Renderer::Impl::updateShadowCasters() {
             s.casterSignature = h;
             if (s.resolution) s.redraw = true, shadowsDirty = true;
         }
+
         s.sectors = std::move(view);
     }
 }
@@ -180,16 +185,19 @@ u64 hashBytes(u64 h, const void* data, size_t length) {
         h = (h ^ word) * 0xBF58476D1CE4E5B9ull;
         h ^= h >> 31;
     };
+
     for (; length >= 8; bytes += 8, length -= 8) {
         u64 word;
         std::memcpy(&word, bytes, 8);
         mix(word);
     }
+
     if (length) {
         u64 word = 0;
         std::memcpy(&word, bytes, length);
         mix(word);
     }
+
     return h;
 }
 
@@ -311,6 +319,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
                 all++;
                 kept += casterKept(d, casters);
             };
+
             for (const DrawItem& d : shadowSolid) count(d);
             for (const DrawItem& d : shadowMasked) count(d);
             for (const SfxCaster& c : shadowSfx) count(c.item);
@@ -318,6 +327,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
                      s.light < lightObjects.size() ? library->nameOf(lightObjects[s.light]).c_str() : "?",
                      sectorSystem->describe(s.sectors).c_str(), kept, all);
         }
+
         MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
         pass.depthAttachment.texture = shadowMaps;
         pass.depthAttachment.slice = i;
@@ -359,6 +369,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
                      s.resolution, library ? library->nameOf(d.objectKey).c_str() : "?", d.part - d.mesh->parts.data(),
                      how, kept ? "drawn" : "culled");
         };
+
         for (const DrawItem& d : itemShadowSolid) {
             const bool kept = sectorVisible(d, casters);
             logCaster(d, kept, d.spotShadow == 1 ? "depth batch" : "solid");
@@ -366,6 +377,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
             state.pipeline(d.palette ? shadowSkinned : shadow);
             drawVisualItem(enc, d, stats, false, s.resolution, s.resolution);
         }
+
         for (const DrawItem& d : itemShadowMasked) {
             const bool kept = sectorVisible(d, casters);
             logCaster(d, kept, "masked");
@@ -373,6 +385,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
             state.pipeline(d.palette ? shadowMaskSkinned : shadowMask);
             drawVisualItem(enc, d, stats, true, s.resolution, s.resolution);
         }
+
         if (!shadowSfx.empty()) {
             state.pipeline(shadowSfxPass);
             SfxShadowUniforms su{};
@@ -393,8 +406,10 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
                 drawIndexedCached(enc, d, stats);
             }
         }
+
         [enc endEncoding];
     }
+
     shadowsDirty = false;
 }
 

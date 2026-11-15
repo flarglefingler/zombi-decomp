@@ -126,6 +126,7 @@ struct Frustum {
             planes[4][k] = row(2, k);  // near
             planes[5][k] = row(3, k) - row(2, k);  // far
         }
+
         for (auto& p : planes) {
             const f32 len = std::sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
             for (f32& c : p) c /= len;
@@ -136,6 +137,7 @@ struct Frustum {
         for (const auto& p : planes) {
             if (p[0] * center.x + p[1] * center.y + p[2] * center.z + p[3] < -radius) return false;
         }
+
         return true;
     }
 
@@ -144,6 +146,7 @@ struct Frustum {
             const f32 x = p[0] >= 0 ? hi.x : lo.x, y = p[1] >= 0 ? hi.y : lo.y, z = p[2] >= 0 ? hi.z : lo.z;
             if (p[0] * x + p[1] * y + p[2] * z + p[3] < 0) return false;
         }
+
         return true;
     }
 };
@@ -299,6 +302,7 @@ struct ViewSettings {
                 const int i = std::min(int(t), 14);
                 return samples[k][i] + (samples[k][i + 1] - samples[k][i]) * (t - f32(i));
             }
+
             return exact[k] ? exact[k]->evaluate(x) : x;
         }
     } remapCurves;

@@ -39,11 +39,13 @@ bool NavMeshManager::destroy(u64 id) {
                  (long long)id);
         return false;
     }
+
     if (!byIndex_[index]) {
         LOG_WARN("Tried to destroy NavMesh with ID %lld, but NavMesh associated with this ID is already NULL.",
                  (long long)id);
         return false;
     }
+
     byIndex_[index].reset();
     return true;
 }
@@ -104,6 +106,7 @@ void NavMeshManager::query(const PathEndpoint& e, std::vector<const NavMesh*>* o
         auto overlaps = [r](f32 s0, f32 s1, f32 l, f32 h) {
             return std::fmax(s0, s1) >= l - r && std::fmin(s0, s1) <= h + r;
         };
+
         if (overlaps(a.x, b.x, lo.x, hi.x) && overlaps(a.y, b.y, lo.y, hi.y) && overlaps(a.z, b.z, lo.z, hi.z))
             out->push_back(m.get());
     }
@@ -134,6 +137,7 @@ bool NavMeshManager::locate(const PathEndpoint& e, NavIndex* out, bool allowNear
                 list.push_back(m);
                 continue;
             }
+
             if (m->locateNear(e, &cand)) {
                 const Vec4 d = cand.pos - e.pos;
                 const f32 dd = dot(d, d);
@@ -142,8 +146,10 @@ bool NavMeshManager::locate(const PathEndpoint& e, NavIndex* out, bool allowNear
                     bestOut = dd;
                 }
             }
+
             continue;
         }
+
         if (!m->locate(e, &cand, allowNear)) continue;
         const Vec4 d = cand.pos - e.pos;
         const f32 dd = dot(d, d);
@@ -157,6 +163,7 @@ bool NavMeshManager::locate(const PathEndpoint& e, NavIndex* out, bool allowNear
             bestOut = dd;
         }
     }
+
     const NavIndex& chosen = allowNear && !(bestIn <= bestOut) ? outside : in;
     *out = chosen;
     return out->tri != kNoTriangle;
@@ -185,6 +192,7 @@ bool NavMeshManager::portal(u32 a, u32 b, Vec4* left, Vec4* right) const {
             return true;
         }
     }
+
     return false;
 }
 

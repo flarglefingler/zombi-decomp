@@ -13,9 +13,11 @@ std::unique_ptr<GpuProfiler> GpuProfiler::create(id<MTLDevice> device) {
         LOG_WARN("ZD_PROFILE: this GPU can't take timestamps at pass boundaries");
         return nullptr;
     }
+
     for (id<MTLCounterSet> set in device.counterSets) {
         if ([set.name isEqualToString:MTLCommonCounterSetTimestamp]) return std::make_unique<GpuProfiler>(device, set);
     }
+
     LOG_WARN("ZD_PROFILE: no timestamp counter set");
     return nullptr;
 }
@@ -68,6 +70,7 @@ MTLComputePassDescriptor* GpuProfiler::computePass(const char* label) {
         d.sampleBufferAttachments[0].startOfEncoderSampleIndex = i;
         d.sampleBufferAttachments[0].endOfEncoderSampleIndex = i + 1;
     }
+
     return d;
 }
 
@@ -79,6 +82,7 @@ MTLBlitPassDescriptor* GpuProfiler::blitPass(const char* label) {
         d.sampleBufferAttachments[0].startOfEncoderSampleIndex = i;
         d.sampleBufferAttachments[0].endOfEncoderSampleIndex = i + 1;
     }
+
     return d;
 }
 
@@ -104,6 +108,7 @@ void GpuProfiler::endFrame(id<MTLCommandBuffer> cb, f64 cpuMs) {
           p.second++;
           previousEnd = std::max(previousEnd, b);
       }
+
       frameGpuMs_ += (done.GPUEndTime - done.GPUStartTime) * 1000.0;
       frameCpuMs_ += cpuMs;
       frames_++;
@@ -127,6 +132,7 @@ void GpuProfiler::report() {
         if (perFrame > 1.05) std::snprintf(count, sizeof(count), " (x%.1f)", perFrame);
         rows.push_back({label + count, p.second ? p.first / frames_ : 0});
     }
+
     std::sort(rows.begin(), rows.end(), [](auto& a, auto& b) { return a.second > b.second; });
     f64 busy = 0;
     for (auto& row : rows) busy += row.second;

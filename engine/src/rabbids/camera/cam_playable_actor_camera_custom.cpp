@@ -51,6 +51,7 @@ void CAM_PlayableActorCamera::customSet(const zd_CamModeParams& q) {
         custom_->zd_MatrixSetM44(&c);  // OBJ_MatrixSetM44 (1108), the object's vt+0x40
         ai.OBJ_HieSetFather(custom_, q.object);
     }
+
     customActions_ = q.actions;
     customAction_ = 0;
     customTime_ = 0.0f;
@@ -100,10 +101,12 @@ i32 CAM_PlayableActorCamera::customPick() {
                                 (P[6] * l2.y + P[2] * l2.x) + P[10] * l2.z};
             b = {P[12] + r2.x, P[13] + r2.y, P[14] + r2.z};
         }
+
         b = closestOnSegment(actor->eye(), a, b);  // vt+0x5C
     } else {
         b = {P[8] + a.x, P[9] + a.y, P[10] + a.z};
     }
+
     physics::Interface& physics = *g_physics_Interface;
     const size_t n = customActions_.size();
     struct Cast {
@@ -137,6 +140,7 @@ i32 CAM_PlayableActorCamera::customPick() {
 
             t = {sx * inv * kk + q.x, sy * inv * kk + q.y, sz * inv * kk + q.z};
         }
+
         const core::Vec3 dir{camPos.x - t.x, camPos.y - t.y, camPos.z - t.z};
         k.ray->zd_Set(&t, &dir);
         k.params->zd_QueryMaskSet(0x1047, 0);  // +0x10 / +0x14
@@ -146,6 +150,7 @@ i32 CAM_PlayableActorCamera::customPick() {
         k.params->zd_Commit();
         k.result = physics.zd_CastRayWorld(2, world, k.ray, 1, k.params);
     }
+
     physics.zd_QueriesRun(2);  // vt+0xFC(2)
     i32 best = -1, clear = 0;
     f32 bestF = 0.0f;
@@ -166,6 +171,7 @@ i32 CAM_PlayableActorCamera::customPick() {
             }
         }
     }
+
     i32 pick = -1;
     if (customAction_ < 0 || 0.0f <= fractions[size_t(customAction_)]) {
         if (0.0f <= bestF) {
@@ -190,6 +196,7 @@ i32 CAM_PlayableActorCamera::customPick() {
         physics.zd_QueryParamsRelease(k.params);
         physics.zd_RayRelease(k.ray);
     }
+
     return pick;
 }
 

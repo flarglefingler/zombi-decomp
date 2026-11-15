@@ -87,6 +87,7 @@ int motionIgnoreCheck() {
             world.step(dt);
             if (world.disabledPairs().empty()) cleared = f;
         }
+
         expect("the pair is let go once apart", cleared > 0 && !world.pairDisabled(*door.body, *zombie.body));
         std::printf("  (let go after %d more frames, the zombie at x = %.3f)\n", cleared,
                     double(zombie.body->library().transform().t.x));

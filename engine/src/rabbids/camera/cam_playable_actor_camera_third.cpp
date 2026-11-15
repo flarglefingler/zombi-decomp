@@ -25,6 +25,7 @@ void rotationSet(core::Mat4& m, const core::Vec3 rows[3]) {
         m.m[4 * k + 2] = rows[k].z;
         m.m[4 * k + 3] = 0.0f;
     }
+
     m.m[15] = 1.0f;
 }
 
@@ -107,6 +108,7 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
                 g_AIFunctionTable->SKL_OwnerGet(customSkeleton_, 0x9CC8DB4C, &m);
                 m = mulRows(m, c);
             }
+
             lastView_ = m;
             lagApply(m, p, dt);
             customTime_ = customTime_ + dt;

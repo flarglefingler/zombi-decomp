@@ -17,6 +17,7 @@ void APPMacroMap::stateRecord(MacromapState& out) const {
         out.visibleSewer[i] = levels_[i].sewer;         // +0x1CC
         out.visiblePins[i] = levels_[i].pin;            // +0x1E8
     }
+
     out.visibleLinks.assign(size_t(kLinks), 0);
     for (size_t i = 0; i < size_t(kLinks); i++) out.visibleLinks[i] = links_[i].open;  // +0x6B8
     out.visibleNames.assign(size_t(kRegions), 0);
@@ -63,9 +64,11 @@ void APPMacroMap::stateRestore(const MacromapState& in) {
             levels_[size_t(placeNotice_)].current = true;
             levels_[size_t(placeNotice_)].visited = true;
         }
+
         currentPlace_ = placeNotice_;
         regionOn(placeNotice_);
     }
+
     placePending_ = false;
     placeNotice_ = kLevels;
     if (linkPending_ && u32(linkNotice_) < u32(kLinks)) links_[size_t(linkNotice_)].open = true;

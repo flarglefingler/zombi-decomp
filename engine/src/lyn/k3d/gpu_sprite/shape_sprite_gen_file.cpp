@@ -23,6 +23,7 @@ ShapeSpriteGenFile::Subsystem readSubsystem(res::Reader& r, u32 version) {
             s.ahead = r.readF32();  // +0x18
             s.fade = r.readF32();   // +0x1C
         }
+
         if (version > 1) {
             s.flags = r.readU32();                 // +0
             s.positionOffsetMin = readVec3(r);     // "m_positionOffsetMin"
@@ -37,9 +38,11 @@ ShapeSpriteGenFile::Subsystem readSubsystem(res::Reader& r, u32 version) {
             s.scaleMax[1] = r.readF32();
             s.color = r.readU32();                 // +0x6C
         }
+
         if (version > 4) s.innerRadius = r.readF32();  // +0x14
         if (version > 6) s.id = r.readU32();           // +0x70
     }
+
     if (version < 6) s.flags |= 8;
     return s;
 }
@@ -55,6 +58,7 @@ ShapeSpriteGenFile::Part readPart(res::Reader& r) {
         t.area = r.readF32();   // +0x24
         t.start = r.readF32();  // +0x28
     }
+
     p.area = r.readF32();  // +0xC
     p.min = readVec3(r);   // +0x1C
     p.max = readVec3(r);   // +0x28
@@ -93,6 +97,7 @@ ShapeSpriteGenFile parseShapeSpriteGen(const res::Resource& resource) {
         f.min = readVec3(r);  // +0x18
         f.max = readVec3(r);  // +0x24
     }
+
     if (r.remaining()) throw core::LoadError(core::format("SSG: %zu trailing bytes", r.remaining()));
     return f;
 }

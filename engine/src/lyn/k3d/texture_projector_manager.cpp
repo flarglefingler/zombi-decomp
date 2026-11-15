@@ -15,6 +15,7 @@ void TextureProjectorManager::place(TextureProjector& p) const {
         p.sectors = SectorList{};
         return;
     }
+
     const WorldBox box = p.worldBox();
     p.sectors = sectors_->objectSectors(0xFF, {}, &box, false, box.center);
 }

@@ -35,6 +35,7 @@ void SaveManager::machineBuild() {
     for (size_t i = 0; i < std::size(kOperationStates); ++i) {
         machine_.transitionAdd(9, kOperationStates[i], 2, [this, i] { return requests_[i] != 0; });
     }
+
     for (i32 state = 10; state <= 17; ++state) {
         machine_.stateAdd(
             state, 8, [this, state](f32) { operationEnter(state); }, [this, state](f32) { operationExit(state); });
@@ -42,6 +43,7 @@ void SaveManager::machineBuild() {
             machine_.transitionAdd(state, state, 8, {}, [this](f32) { jobSuccess(); });
             machine_.transitionAdd(state, state, 9, {}, [this](f32) { jobFailure(); });
         }
+
         machine_.transitionAdd(state, state == 17 ? 5 : 9, 7);
     }
 }
@@ -217,6 +219,7 @@ void SaveManager::jobSuccess() {
                 auto present = [this](const char* name) {
                     return std::find(listedFiles_.begin(), listedFiles_.end(), name) != listedFiles_.end();
                 };
+
                 versusPresent_ = present("ZombiU_versus");
                 globalLoaded_ = present("ZombiU_global");
                 if (globalLoaded_)
@@ -232,6 +235,7 @@ void SaveManager::jobSuccess() {
                 saving(false);
                 globalLoaded_ = true;
             }
+
             break;
         case 0xA:  // 0x101BD660
             if (jobs_.empty()) globalLoaded_ = true;
@@ -251,6 +255,7 @@ void SaveManager::jobSuccess() {
             } else if (id != -2) {
                 slotRead(u32(id), infoBuffer_);
             }
+
             break;
         case 0xC:  // 0x101BD630
             if (id > 0) slotInfos_[slot_].present = false;
@@ -277,10 +282,12 @@ void SaveManager::jobFailure() {
                 queueGlobalWrite(3);
                 return;
             }
+
             if (id == 4 || id == 5 || id == 6) {
                 saving(false);
                 jobsClear();
             }
+
             if (id != -1) globalLoaded_ = false;
             break;
         case 0xA:  // 0x101BD650
@@ -293,6 +300,7 @@ void SaveManager::jobFailure() {
             } else if (id != -2 && id >= 0 && id < 2) {
                 slotInfos_[id].present = false;
             }
+
             break;
         case 0xC:  // 0x101BD610: only begin-work failure aborts the remaining jobs.
             if (id == 0) jobsClear();
@@ -342,6 +350,7 @@ void SaveManager::jobsUpdate() {
                 break;  // delay, select and configure have no start body in this PC DLL
         }
     }
+
     if (currentJob_) {
         Job& job = *currentJob_;
         bool finished = false;
@@ -353,6 +362,7 @@ void SaveManager::jobsUpdate() {
             finished = true;
             job.result = files.zd_Result();                        // 0x101C0240
         }
+
         if (finished) {
             if (job.result == 0) {
                 if (job.kind == Job::Read) {
@@ -362,6 +372,7 @@ void SaveManager::jobsUpdate() {
                     listedFiles_ = files.zd_FileList();             // 0x101BF7A0
                 }
             }
+
             try {
                 machine_.dispatch(job.result == 0 ? 8 : 9);
             } catch (const core::LoadError& error) {
@@ -372,9 +383,11 @@ void SaveManager::jobsUpdate() {
                     machine_.dispatch(9);
                 }
             }
+
             currentJob_.reset();
         }
     }
+
     if (!currentJob_ && jobs_.empty()) machine_.dispatch(7);
 }
 

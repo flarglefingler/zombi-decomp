@@ -42,8 +42,10 @@ void PlayableActor::breathe() {
         } else if (breath_.item == kRunBreath) {
             if (soundListPlaying(breath_)) item = kRunBreath;
         }
+
         wallBumped_ = false;
     }
+
     if (item == -1) {
         // Full stamina and not running, or the breath ended: the list stopped (0x1025C080 -> the
         // puppet's 0x10274FF0 -> 0x1003A440: what plays stopped when it holds an item, the item
@@ -73,6 +75,7 @@ void PlayableActor::runCollision() {
         wallBumped_ = false;
         return;
     }
+
     if (wallBumped_) return;
     core::Vec3 normal, point;
     ai.DYN_ReportGetV(dyn, 0, kWallReport, kReportNormal, &normal);

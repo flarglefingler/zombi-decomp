@@ -43,6 +43,7 @@ bool confirmPressed() {
                 g_io_Interface->zd_PadJustPressed(pad, 1))
                 return true;
     }
+
     return zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
 }
 
@@ -87,6 +88,7 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
             saves->lastZombieClear();  // 0x101A03E0 -> 0x101BDE40, before the snapshot
             if (map) map->zombiePlaceSet(true);  // 0x10215980(1): none
         }
+
         if ((rule_ & 2) && map) map->shelterSet(0);  // 0x10215A10(0): the Safe House
 
         // The quest items' application (0x102AAF70): the mission items lost at the death's position,
@@ -111,6 +113,7 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
     } else {
         saves->gameOver();  // 0x101BFB60(1)
     }
+
     if (rule_ & 4) saves->requestProfileSave();  // 0x101BE7D0
     lifeEnded_ = true;
 }
@@ -144,6 +147,7 @@ void zd_GameFlow::deathEnter() {
             drc->sounds().playItem(10, true, nullptr, 0, false, i64(0xFFFFFFFFu));
         deathScreen(false);  // 0x1019EB40 calls 0x101A3D30 before the profile replacement.
     }
+
     deathBookkeeping((by & 0x210000) != 0 ? 2 : 1, deathInfected_);
     inventoryHotkeysReset();  // again, whatever the rule
 }
@@ -169,9 +173,11 @@ void zd_GameFlow::deathScreen(bool continueShown) {
     auto colored = [color](const std::string& s) {
         return "<FONT COLOR=\"#" + std::string(color) + "\" >" + s + "</FONT>";
     };
+
     auto numbered = [&colored](const std::string& label, u32 value) {
         return colored(label) + "   <FONT COLOR=\"#FFFFFF\" >" + std::to_string(value) + "</FONT>";
     };
+
     const i32 kind = survival ? 0 : deathInfected_ ? 1 : 2;
     const std::string title = colored(label(kind == 0 ? 0x8C : kind == 1 ? 0x8A : 0x8B));
     std::string subtitle = label(kind == 0 ? 0x93 : kind == 1 ? 0x8D : 0x8E);
@@ -181,6 +187,7 @@ void zd_GameFlow::deathScreen(bool continueShown) {
         const size_t format = subtitle.find("%ls");
         if (format != std::string::npos) subtitle.replace(format, 3, pm->survivorName(slot->dna()));
     }
+
     const u32 seconds = u32(slot->playTime);
     char clock[24];
     std::snprintf(clock, sizeof(clock), "%02u:%02u:%02u", seconds / 3600, (seconds / 60) % 60, seconds % 60);
@@ -211,6 +218,7 @@ void zd_GameFlow::deathExit() {
         const char* jamming[] = {"0"};
         g_FIRe_FIRe_Interface->zd_EventCall(7, "displayJammingEvent", 1, jamming);
     }
+
     note("death: GamePad jamming off");
 }
 
@@ -236,6 +244,7 @@ void zd_GameFlow::deathUpdate(f32 dt) {
         // 5000, at the zero vector (0x102BBA80 on the AI manager's +0x88)
         if (MusicManager* mm = MusicManager::instance()) mm->play(2, 5000, 5000, core::Vec3{});
     }
+
     if (!confirmPressed()) return;
     const SaveManager& saves = Universe::instance()->saves();
     if (saves.survivorMode())

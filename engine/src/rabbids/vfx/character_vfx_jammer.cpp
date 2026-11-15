@@ -32,6 +32,7 @@ core::Mat4 hipsOffset() {
         m.m[r * 4 + 2] = rows[r].z;
         m.m[r * 4 + 3] = 0;
     }
+
     return m;
 }
 }  // namespace
@@ -65,6 +66,7 @@ void CharacterVFX::jammerLookSet(bool on, bool sound) {
         magneticLink_ = -1;
         ai.OBJ_DestroyRequest(ai.SCR_ObjRefResolve(magneticRef_));
     }
+
     if (sound) soundListStop(jammerHum_);
 }
 
@@ -119,8 +121,10 @@ void CharacterVFX::ghostDestroy() {
             ai.OBJ_ControlApplySet(g, 0);
             ai.OBJ_DestroyRequest(g);
         }
+
         ghostRef_ = nullptr;
     }
+
     if (ghostSfxRef_) {
         Puppet::effectDestroy(ghostSfxRef_);
         ghostSfxRef_ = nullptr;

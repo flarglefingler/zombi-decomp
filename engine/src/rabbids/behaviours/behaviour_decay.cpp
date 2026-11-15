@@ -28,10 +28,12 @@ void zd_BehaviourDecay::enter(bool) {
                     if (auto* body = e->zd_BodyGet(b)) body->zd_QueryFlagsSet(0);
             }
         }
+
         const i64 zones = ai.OBJ_MdfCountGetByType(p->object, 0x13);
         for (i64 i = 0; i < zones; ++i)
             if (zd_MDF* m = ai.OBJ_MDFGet(p->object, 0x13, i)) ai.MDF_ControlApplySet(m, 0);
     }
+
     clock_ = 7.0f; // literal 0x40E00000, not the reflected m_DecayDuration
     owner_->decayStart();
 }

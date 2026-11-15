@@ -51,8 +51,10 @@ bool overlapMeshBox(const CollisionPair& pair, const MeshOverlapFilter& filter) 
 
             return rowDots(frameB.rotation(), relative).xyz();
         };
+
         if (overlapTriangleBox(point(0), point(1), point(2), half.xyz())) return true;  // 0x8CD280
     }
+
     return false;
 }
 

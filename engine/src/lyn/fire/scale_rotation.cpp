@@ -52,6 +52,7 @@ ScaleRotation scaleRotationOf(const Matrix& m) {
         s.xscale = hypotLength(m.a, m.b);
         s.rotation16 = tess::atan16(m.b, m.a);
     }
+
     s.rotation = f64(s.rotation16) * kUnit;
     if (m.c == 0) {
         s.yscale = axisLength(m.d);
@@ -60,6 +61,7 @@ ScaleRotation scaleRotationOf(const Matrix& m) {
         s.yscale = hypotLength(m.c, m.d);
         s.yRotation16 = tess::atan16(negated(m.c), m.d);
     }
+
     return s;
 }
 

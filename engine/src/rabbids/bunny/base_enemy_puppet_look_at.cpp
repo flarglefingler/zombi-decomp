@@ -43,6 +43,7 @@ core::Vec3 BaseEnemy_Puppet::look() {
         s = {s.x * k, s.y * k, s.z * k};
         return s;
     }
+
     s = object->zd_SightGet();  // vt+0x2C
     return s;
 }
@@ -56,6 +57,7 @@ void BaseEnemy_Puppet::lookAtUpdate(f32 dt) {
         to = 1.0f;
         lookAtDir_ = target_.look;  // +0x954 = +0x8C
     }
+
     lookAtWeight_ = moveToward(lookAtWeight_, to, dt * 2.0f);  // 0x100113D0
     if (lookAtWeight_ == 0.0f || !headOn) return;
     const core::Vec3 hp = headPosition();  // vt+0xF0 (0x1008D630: +0x99C, the last frame's)

@@ -65,6 +65,7 @@ void NodeMix::weightTotals() {
         if (children[i]->totalPlayTime() < 0.0f) w = 0;
         timedWeight_ = timedWeight_ + w;
     }
+
     flags &= ~kWeightsDirty;
 }
 
@@ -88,6 +89,7 @@ f32 NodeMix::totalPlayTime() {
             flags &= ~kTotalDirty;
             return cachedTotal;
         }
+
         if (mode == 0) {
             cachedTotal = 0;
             for (size_t i = 0; i < children.size() && i < weights.size(); i++) {
@@ -99,6 +101,7 @@ f32 NodeMix::totalPlayTime() {
             cachedTotal = -1.0f;
         }
     }
+
     flags &= ~kTotalDirty;
     return cachedTotal;
 }
@@ -158,6 +161,7 @@ f32 NodeMix::goForwardInStep(f32 dt, u32 goFlags) {
         const f32 l = c->goForwardRatio(dRatio, goFlags);
         left = 0.0f <= left - l ? left : l;
     }
+
     magicBoxCombine();
     ratio = wrap(ratio + dRatio);
     return totalPlayTime() * left;

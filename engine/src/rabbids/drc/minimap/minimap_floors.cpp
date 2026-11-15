@@ -27,6 +27,7 @@ void MiniMap::floorsUpdate() {
     } else {
         floorId_ = 0;
     }
+
     if (hub)
         pm->minimapFloorOf(player, &hubFloorIndex_, hub);
     else
@@ -60,9 +61,11 @@ void MiniMap::floorsUpdate() {
         } else {
             rank = pm->minimapFloorRank(objective->objectiveFloor());
         }
+
         if (rank < 0) rank = 0;  // MTH_IntMax(0, rank)
         if (rank < 6) counts[size_t(rank)]++;  // ([I] a rank past 5 writes past the DLL's six: none in the data)
     }
+
     if (!pm->minimapFloorsChanged())
         for (size_t i = 0; i < 6; i++)
             if (counts[i] != floorObjectives_[i]) pm->minimapFloorsChangedSet(true);
@@ -70,6 +73,7 @@ void MiniMap::floorsUpdate() {
         pm->minimapFloorsChangedSet(true);
         floorsDirty_ = false;
     }
+
     if (floorIndex_ == previous && !pm->minimapFloorsChanged()) return;
     if (!hud) return;
     pm->minimapFloorsChangedSet(false);
@@ -89,6 +93,7 @@ void MiniMap::floorsUpdate() {
         const i32 mark = counts[size_t(i)] == 0 ? 0 : (rank != i ? 2 : 1);
         zd_HudDrc::floorObjectiveSet(i, mark);
     }
+
     zd_MinimapLog(11, object, idCount, rank);  // (tools)
 }
 

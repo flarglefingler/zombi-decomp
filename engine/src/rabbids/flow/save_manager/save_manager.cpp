@@ -78,6 +78,7 @@ bool SaveManager::zd_TestProfileSelect(bool rebirth) {
         zd_RebirthTorchesFill(state.children.front());
         treeRead();
     }
+
     return true;
 }
 
@@ -98,6 +99,7 @@ void SaveManager::zd_TestSequenceDone(i32 map, u32 key, u32 index) {
         r.complete = true;  // the record of a sequencer all complete (0x10248D30: complete, no details)
         return;
     }
+
     if (r.details.size() <= index) r.details.resize(index + 1);
     r.details[index] |= 1;
 }
@@ -163,6 +165,7 @@ bool SaveManager::continueLoad(u32 slot) {
         LOG_WARN("save: %s: %s", name.c_str(), e.what());
         return false;
     }
+
     slot_ = slot;
     hasProfile_ = true;
     continued_ = true;

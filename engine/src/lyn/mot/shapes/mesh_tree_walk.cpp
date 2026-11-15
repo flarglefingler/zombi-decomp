@@ -114,11 +114,14 @@ u32 walk(const std::vector<MeshTreeNode>& nodes, const f32 size[3], const f32 or
                         queue.push_back(s);
                 }
             }
+
             held[0] = next[0];
             held[1] = next[1];
         }
+
         if (!(fetched < queue.size() || have != 0)) break;
     }
+
     return count;
 }
 
@@ -147,6 +150,7 @@ struct SegmentTest {
             m[k] = mid[k] - centre[k];
             h[k] = std::fabs(half[k]);
         }
+
         for (int k = 0; k < 3; k++)
             if ((h[k] + reach[k]) - std::fabs(m[k]) < 0.0f) return true;
         f32 tolerance[3];
@@ -160,6 +164,7 @@ struct SegmentTest {
             const f32 sum = tolerance[a] * reach[b] + tolerance[b] * reach[a];
             if (sum - std::fabs(cross[k]) < 0.0f) return true;
         }
+
         return false;
     }
 };
@@ -194,6 +199,7 @@ u32 MeshTree::querySegment(Vec3 origin, Vec3 dir, f32 length, Vec3 extents, Vec3
             test.lo[k] = lo - e[k];
             test.hi[k] = e[k] + hi;
         }
+
         return walk(nodes_, size, start, maxCount, out, test);
     }
 
@@ -205,6 +211,7 @@ u32 MeshTree::querySegment(Vec3 origin, Vec3 dir, f32 length, Vec3 extents, Vec3
         test.half[k] = d[k] * 0.5f;
         test.mid[k] = o[k] + test.half[k];
     }
+
     test.extent[0] = extents.x, test.extent[1] = extents.y, test.extent[2] = extents.z;
     return walk(nodes_, size, start, maxCount, out, test);
 }

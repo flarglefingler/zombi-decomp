@@ -53,6 +53,7 @@ void APPAim::scanUpdate(f32 dt) {
         closingStart(dt);  // vt+0xA0
         return;
     }
+
     analysing_ = false;  // +0x398
     tagsUsed_ = 0;       // +0x358
 
@@ -141,6 +142,7 @@ void APPAim::scanUpdate(f32 dt) {
                 } else {
                     detect = detectBlockers_;
                 }
+
                 if (!detect) continue;
 
                 // A destructible's (0x50, 0x51) its own point (0x1004EA90, 0x10181990: [I] not mirrored, the
@@ -149,6 +151,7 @@ void APPAim::scanUpdate(f32 dt) {
                     pos = o->zd_PosGet();
                 ref = ai.OBJ_ObjRefGet(o);
             }
+
             const core::Vec3 d{pos.x - player.x, pos.y - player.y, pos.z - player.z};
             if (objective || d.y * d.y + d.x * d.x + d.z * d.z < reach2) {
                 // A candidate unless it's one already (0x101DD380)
@@ -167,6 +170,7 @@ void APPAim::scanUpdate(f32 dt) {
                     candidates_.erase(candidates_.begin() + std::ptrdiff_t(i));
                     continue;
                 }
+
                 if (c.pickable && !c.pickable->retired()) targetTest(dt, c, camera, player, &inCircle);
                 i++;
             }
@@ -187,6 +191,7 @@ void APPAim::scanUpdate(f32 dt) {
                 scanningObj = nullptr;
                 decreasingObj = decreasing_.object();
             }
+
             if (focusObj) {
                 focusClear();  // 0x101DB310(0)
                 bestDistance_ = 1e6f;
@@ -203,6 +208,7 @@ void APPAim::scanUpdate(f32 dt) {
             analysing_ = analysable(focusP->type());
             mayScan = true;
         }
+
         bool notOver = false;  // local_20
         auto tryStart = [&]() {
             if (!focusObj) return;
@@ -215,8 +221,10 @@ void APPAim::scanUpdate(f32 dt) {
                 scanningObj = scanning_.object();
                 decreasingObj = nullptr;
             }
+
             notOver = !scanOver(focusP);
         };
+
         if (!scanningObj) {
             tryStart();
         } else {
@@ -226,6 +234,7 @@ void APPAim::scanUpdate(f32 dt) {
                 scanningObj = nullptr;
                 decreasingObj = decreasing_.object();
             }
+
             if (!scanningObj)
                 tryStart();
             else if (focusObj)
@@ -262,9 +271,11 @@ void APPAim::scanUpdate(f32 dt) {
                                 lootState_ = 0;
                             }
                         }
+
                         if (focusOver_) progress = loot ? 0xB6 : message ? 0xB5 : 0xB4;  // (+0x3C8 set)
                         last = (message || loot) ? 1 : 0;
                     }
+
                     display(true, progress, &target, last);
                     // (The loot's use, type 0xB: [I] not mirrored)
                 } else {
@@ -279,6 +290,7 @@ void APPAim::scanUpdate(f32 dt) {
                         } else {
                             pct = 0x66;
                         }
+
                         display(true, pct, &target, notOver ? 1 : 0);
                     } else {
                         p->stateSet(ScannerPickable::kNone, true);
@@ -354,6 +366,7 @@ void APPAim::scanUpdate(f32 dt) {
                 const char* arg = name.c_str();
                 g_FIRe_FIRe_Interface->zd_EventCall(4, "RemoveScanTagEvent", 1, &arg);
             }
+
             tags_.pop_back();
         }
 
@@ -377,6 +390,7 @@ void APPAim::scanUpdate(f32 dt) {
         sounds_.play(scanLoop_, 10, object, 0, false, kNoFlags, -1, -1, 0);
         scanPlaying_ = true;
     }
+
     previousFocus_ = focus_;
 
     // The ambient's parameter 0x6E: 1 while the device moves, 0 once still for 0.25 s. On PC (no

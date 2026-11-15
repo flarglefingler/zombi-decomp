@@ -69,6 +69,7 @@ bool countAlwaysShown(i32 type) {
                 return false;
         }
     }
+
     return type == 0x1F7 || type == 0x1F6;
 }
 
@@ -93,6 +94,7 @@ bool AppInventory::screenElementsMake() {
             slotScreen_[size_t(i)].element->elementCreate();
             frameSet(*slotScreen_[size_t(i)].element, 2);
         }
+
         for (i32 i = 0; i < 32; i++) {
             std::snprintf(name, sizeof name, "Loot%d", i);
             const std::string n(name);
@@ -105,6 +107,7 @@ bool AppInventory::screenElementsMake() {
             frameSet(*l.element, 2);
             hide(*l.element);
         }
+
         dragged_ = -1;
         selection_ = 0;
         lootSelection_ = 0;
@@ -117,10 +120,12 @@ bool AppInventory::screenElementsMake() {
         elementsWait_ = 10;
         return false;
     }
+
     if (0 < elementsWait_) {
         elementsWait_--;
         return false;
     }
+
     for (zd_SlotScreen& s : slotScreen_)
         if (s.element) s.element->partsVisibleSet(false);
     for (zd_SlotScreen& l : lootScreen_)
@@ -135,10 +140,12 @@ bool AppInventory::screenElementsMake() {
         lootableText_ = fire->zd_MovieElementCreate(kPlayer, "dps_inventory_lootable_obj_txt");
         lootableTitle_ = fire->zd_MovieElementCreate(kPlayer, "dps_lootable_backpack_title");
     }
+
     auto made = [](std::unique_ptr<zd_HudElement>& e, const char* id) {
         if (!e) e = std::make_unique<zd_HudElement>(id, kPlayer);
         e->elementCreate();
     };
+
     made(lootType_, "dps_inv_loot_type");
     made(backpackType_, "dps_inventory_backpack_type");
     made(scrollbar_, "dps_scrollbar");
@@ -173,6 +180,7 @@ void AppInventory::screenLayout(f32 dt) {
                 alpha_ = g_AIFunctionTable->MTH_FloatBlend(alpha_, alphaTarget_, dt);
         }
     };
+
     place(slotScreen_.data(), nbSlot_);
     place(lootScreen_.data(), lootCount_);
 
@@ -215,6 +223,7 @@ void AppInventory::torchCounts(Slot& s, i32* countMode, i32* maxMode) const {
             *countMode = 2;
         return;
     }
+
     *countMode = 1;
 }
 
@@ -254,6 +263,7 @@ void AppInventory::screenUpdate(f32 dt) {
         } else {
             count = false;
         }
+
         if (count && free != -1) {
             char text[0x80];
             std::snprintf(text, sizeof text, "%s %i", StringStruct::textOf(object, 0, oasisEmptySlot_, 0).c_str(),
@@ -262,6 +272,7 @@ void AppInventory::screenUpdate(f32 dt) {
                 fire->movieElementSetText(kPlayer, emptySlotsText_, text);  // vt+0x80
         }
     }
+
     event("setSlotPositionEvent", {position});
 
     // The drop notices' latches cleared once their zones aren't held (the second tests the bag's
@@ -291,6 +302,7 @@ void AppInventory::screenUpdate(f32 dt) {
             e->update(dt);
             continue;
         }
+
         e->visibleSet(true);
         e->typeSet(s.type);
 
@@ -308,10 +320,12 @@ void AppInventory::screenUpdate(f32 dt) {
                 notice(8);  // 0x101CF150
                 ss.sounded = true;
             }
+
             selected = true;
         } else {
             ss.sounded = false;
         }
+
         e->positionSet((((ss.x + 0.32894737f) - xOffset_) - 0.00877193f) * 684.0f,
                        ((yOffset_ + ss.y) - 0.00877193f) * 384.0f);
         e->sizeSet(size, size);
@@ -335,6 +349,7 @@ void AppInventory::screenUpdate(f32 dt) {
                 count = s.count;
                 max = 99;
             }
+
             e->countsSet(count, max, countMode, maxMode);
         }
 
@@ -343,6 +358,7 @@ void AppInventory::screenUpdate(f32 dt) {
         e->alphaSetIfChanged(dragged_ == -1 || goesOnto(draggedItem_.type, s.type) ? 1.0f : alpha_);
         e->update(dt);
     }
+
     for (i32 i = nbSlot_; i < kSlots; i++) {
         zd_HudBagItem* e = slotScreen_[size_t(i)].element.get();
         if (!e) continue;
@@ -362,10 +378,12 @@ void AppInventory::screenUpdate(f32 dt) {
                 for (i32 k = 0; k < 4; k++) held = held || hotkeys_[k] == old;
                 if (!held) event("setQuickSlotEvent", {"bag_" + std::to_string(old), "10"});
             }
+
             if (hotkeys_[i] != -1) {
                 const i32 icon = i == 0 ? 24 : i == 1 ? 25 : i == 2 ? 35 : 36;
                 event("setQuickSlotEvent", {"bag_" + std::to_string(hotkeys_[i]), std::to_string(icon)});
             }
+
             quickSent_[i] = hotkeys_[i];
         }
     }
@@ -387,6 +405,7 @@ void AppInventory::screenUpdate(f32 dt) {
             e->update(dt);
             continue;
         }
+
         Slot& s = loot_[size_t(i)];
         e->visibleSet(true);
         if (s.type == -1) {
@@ -398,6 +417,7 @@ void AppInventory::screenUpdate(f32 dt) {
             e->typeSet(s.type);  // 0x10126350
             e->partsVisibleSet(true);
         }
+
         const bool held = dragged_ != -1 && controller_->zoneHeld(e->zone());
         bool selected = false;
         if (held || i == lootSelection_) {
@@ -405,10 +425,12 @@ void AppInventory::screenUpdate(f32 dt) {
                 notice(8);
                 l.sounded = true;
             }
+
             selected = true;
         } else {
             l.sounded = false;
         }
+
         e->positionSet((((l.x + 0.32894737f) - xOffset_) - 0.00877193f) * 684.0f,
                        ((l.y + yOffset_) - 0.00877193f) * 384.0f);
         e->sizeSet(size, size);
@@ -431,8 +453,10 @@ void AppInventory::screenUpdate(f32 dt) {
                 torchCounts(s, &countMode, &maxMode);
                 max = 99;
             }
+
             e->countsSet(s.count, max, countMode, maxMode);  // 0x10126450
         }
+
         e->alphaSetIfChanged(dragged_ == -1 ? 1.0f : alpha_);
         e->update(dt);
     }
@@ -467,6 +491,7 @@ void AppInventory::screenUpdate(f32 dt) {
                         max = 0;
                         maxMode = 3;
                     }
+
                     countMode = draggedItem_.count < 1 ? 2 : (draggedItem_.countMax == draggedItem_.count ? 1 : 0);
                 } else if (u32(t - 100) < 0xB) {
                     max = 0;
@@ -475,11 +500,14 @@ void AppInventory::screenUpdate(f32 dt) {
                 } else if (t == 0x1F7 || t == 0x1F6) {
                     torchCounts(draggedItem_, &countMode, &maxMode);
                 }
+
                 drag_->countsSet(draggedItem_.count, max, countMode, maxMode);
             }
+
             if (0 < dragFrames_) drag_->visibleSet(true);
             dragFrames_++;
         }
+
         drag_->update(dt);
     }
 
@@ -491,6 +519,7 @@ void AppInventory::screenUpdate(f32 dt) {
     if ((on_ || asked) && dragged_ != -1 && pressedSlot_ != equipped_) {
         trashShown_ = !trashRefused(draggedItem_.type) && 0.2f < g_AIFunctionTable->TIME_Get() - dragStartTime_;
     }
+
     if (fire) {
         fire->movieElementSetVisible(kPlayer, trash_, trashShown_);  // vt+0x74
         if (trashShown_) {
@@ -504,6 +533,7 @@ void AppInventory::screenUpdate(f32 dt) {
                 w = trashW_ * 1.18f;
                 h = trashH_ * 1.18f;
             }
+
             fire->movieElementSetSize(kPlayer, trash_, w, h);  // vt+0x6C
         }
     }
@@ -518,6 +548,7 @@ void AppInventory::screenUpdate(f32 dt) {
         if (fire->isMovieElementValid(kPlayer, background_)) fire->movieElementSetVisible(kPlayer, background_, false);
         return;
     }
+
     if (drc && fire->isMovieElementValid(kPlayer, drc->backpackElement())) {
         fire->movieElementSetVisible(kPlayer, background_, true);
 
@@ -589,6 +620,7 @@ void AppInventory::screenBackpackUpdate() {
                     break;
             }
         }
+
         lootType_->visibleSet(true);
         frameSet(*lootType_, picto);
         lootType_->update(dt);
@@ -601,6 +633,7 @@ void AppInventory::screenBackpackUpdate() {
             t.subRank = 0;
             return t.text();
         };
+
         if (fire) fire->movieElementSetText(kPlayer, lootableText_, bankText(0, entry).c_str());  // vt+0x80
 
         // The backpack type (+0x94C): a dragged quest item's frame 7 (and the title 0x10C), a letter
@@ -616,6 +649,7 @@ void AppInventory::screenBackpackUpdate() {
         } else {
             frameSet(*backpackType_, q && q->has(0x216) ? 0xB : q && q->has(0x215) ? 10 : 1);
         }
+
         if (fire) fire->movieElementSetText(kPlayer, lootableTitle_, bankText(5, title).c_str());
         zd_HudElement* dim = nullptr;  // the side's other element, at 0.8 when full
         bool full = false;
@@ -649,6 +683,7 @@ void AppInventory::screenBackpackUpdate() {
                         notice(0xF);  // 0x101CF150
                     }
                 }
+
                 chestPulse_ = ai.MTH_FloatBlend(chestPulse_, chestPulseTarget_, dt * 10.0f);
             }
         } else {
@@ -672,14 +707,17 @@ void AppInventory::screenBackpackUpdate() {
                         notice(0xF);
                     }
                 }
+
                 if (bagPulse_ <= bagPulseTarget_)
                     bagPulse_ = ai.MTH_FloatBlend(bagPulse_, bagPulseTarget_, dt * 10.0f);
                 else
                     bagPulse_ = bagPulseTarget_;
             }
+
             full = emptySlots_ == 0;
             dim = backpackType_.get();
         }
+
         if (dim) dim->alphaSetIfChanged(full ? 0.8f : 1.0f);
         backpackType_->visibleSet(true);
         backpackType_->update(dt);
@@ -695,10 +733,12 @@ void AppInventory::screenBackpackUpdate() {
                 lootRight_ = true;
             }
         }
+
         topTab_->update(dt);
         bottomTab_->update(dt);
         return;
     }
+
     if (backpackFrame_ != 3) {
         if (fire && manager_) fire->movieElementGotoFrame(kPlayer, manager_->backpackElement(), 3, false);
         backpackFrame_ = 3;
@@ -707,6 +747,7 @@ void AppInventory::screenBackpackUpdate() {
         hide(*topTab_);
         hide(*bottomTab_);
     }
+
     const APPQuestItems* q = manager_ ? manager_->questItems() : nullptr;
     if (q && q->has(0x216))
         frameSet(*backpackType_, 0xB);

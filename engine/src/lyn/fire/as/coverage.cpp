@@ -72,6 +72,7 @@ std::string kindOf(const Value& v) {
             return names[size_t(v.object()->cls())];
         }
     }
+
     return "?";
 }
 
@@ -84,6 +85,7 @@ void walk(Object* o, const std::string& path, std::set<Object*>& seen, std::map<
         if (signatures)
             for (const auto& [sig, calls] : f->signatures()) (*signatures)[path][sig] += calls;
     }
+
     for (const auto& [name, p] : o->properties().entries()) {
         if (p.isVirtual || name == "__proto__" || name == "__constructor__" || name == "constructor") continue;
         if (Object* c = p.value.object())

@@ -86,6 +86,7 @@ void BunnyPuppet::hatEject(core::Vec3 dir, core::Vec3 pos, bool sound) {
             }
         }
     }
+
     shapes->zd_PartsShow(0x40, false);  // 0x1027B7F0(0x40, 0): the worn one hidden
     if (sound) {
         // Item 0x1B (the armored banks' Zmb_Armo_Sfx_Hit_Helmet_Explo) through the helper

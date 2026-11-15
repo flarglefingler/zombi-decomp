@@ -44,11 +44,13 @@ void HumanPuppetFPS::idleVariationsRead(const reflx::View& puppet) {
             animation.delayMax = a.f32Field("DelayToReplace_Max").value_or(0.0f);
             v.variations.push_back(animation);
         }
+
         const size_t forced = entry.arraySize("ForcedLaunchAnims");
         for (size_t j = 0; j < forced; j++) {
             const reflx::View f = entry.element("ForcedLaunchAnims", j);
             v.forced.push_back({f.i32Field("anim").value_or(-1), f.f32Field("delay").value_or(0.0f)});
         }
+
         idleVariations_.push_back(std::move(v));
     }
 }
@@ -75,12 +77,15 @@ void HumanPuppetFPS::idleVariationsArm(i32 previousAction, i32 action) {
                         delay = forced.delay;
                         if (delay - kShortestDelay < 0.0f) delay = kShortestDelay;
                     }
+
                     if (!(delay < 0.0f)) break;
                 }
+
                 delays.push_back(delay);
             }
         }
     }
+
     if (draw.empty()) return;
 
     // One of them by the gamecode's generator; its delay, or a draw between the variation's own
@@ -96,6 +101,7 @@ void HumanPuppetFPS::idleVariationsArm(i32 previousAction, i32 action) {
         delay = delay * g_zd_RandomTable.next();
         delay = delay + chosen.delayMin;
     }
+
     variationTimer_ = delay;
 }
 

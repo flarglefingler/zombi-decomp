@@ -64,6 +64,7 @@ void DialogManager::linePlay(u32 line) {
         g_slib_ai->zd_InstancePosSet(voice_, &p);
         speaker_ = nullptr;
     }
+
     const char* text = sdk->zd_LineTextGet(line);           // vt+0x4C
     const f32 duration = g_slib_ai->zd_SoundDurationGet(voice);  // vt+0x34
     const Universe* u = Universe::instance();

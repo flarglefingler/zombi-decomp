@@ -60,6 +60,7 @@ SegmentEdge closestSegmentEdge(V4 p0, V4 d, V4 q, V4 e) {
             tDen = ee;
         }
     }
+
     V4 s, t;
     const V4 zero = V4::splat(0.0f), one = V4::splat(1.0f);
     if (allLess3(tNum, zero)) {
@@ -84,6 +85,7 @@ SegmentEdge closestSegmentEdge(V4 p0, V4 d, V4 q, V4 e) {
         s = sNum / sDen;
         t = tNum / tDen;
     }
+
     const V4 ds = d * s, et = e * t;
     SegmentEdge out;
     out.onSegment = p0 + ds;
@@ -147,6 +149,7 @@ u32 crossing(const CapsuleSegment& seg, f32 radius, const V4 dist[2], const Tria
             onEdge = se.onEdge;
         }
     }
+
     V4 p, q, n;
     f32 separation;
     const V4 r = V4::splat(radius);
@@ -163,6 +166,7 @@ u32 crossing(const CapsuleSegment& seg, f32 radius, const V4 dist[2], const Tria
             p = ends[i];
             best = s2;
         }
+
         const V4 v = q - p;
         n = directionOr(v, tri.normal);
         const V4 len = sqrt4(dot4(v, v));
@@ -176,6 +180,7 @@ u32 crossing(const CapsuleSegment& seg, f32 radius, const V4 dist[2], const Tria
         if (!allLessEqual4(sep, V4::splat(0.0f))) return 0;
         separation = sep.x;
     }
+
     emit(out[0], n, separation, q, p - r * n, mesh, key);
     return 1;
 }
@@ -195,12 +200,14 @@ u32 sameSide(const CapsuleSegment& seg, f32 halfLength, f32 radius, const V4 dis
             const V4 t = dot4(ends[i] - tri.p[k], m);
             in = allLessEqual4(negEps, t);
         }
+
         inside[i] = in;
         if (in)
             insideCount++;
         else
             outsideCount++;
     }
+
     u32 count = 0;
     const V4 r = V4::splat(radius);
     if (insideCount != 0) {
@@ -238,6 +245,7 @@ u32 sameSide(const CapsuleSegment& seg, f32 halfLength, f32 radius, const V4 dis
             count++;
         }
     }
+
     if (outsideCount == 0 || max <= count) return count;
 
     // The nearest edge (one end outside) or the two nearest (both)
@@ -257,6 +265,7 @@ u32 sameSide(const CapsuleSegment& seg, f32 halfLength, f32 radius, const V4 dis
         pick[0] = 1;
         pick[1] = d2 < d0 ? 2 : 0;
     }
+
     for (u32 j = 0; j < outsideCount; j++) {
         if (max <= count) return count;
         const SegmentEdge& e = se[pick[j]];
@@ -269,6 +278,7 @@ u32 sameSide(const CapsuleSegment& seg, f32 halfLength, f32 radius, const V4 dis
         emit(out[count], n, sep.x, q, p - r * n, mesh, key);
         count++;
     }
+
     return count;
 }
 

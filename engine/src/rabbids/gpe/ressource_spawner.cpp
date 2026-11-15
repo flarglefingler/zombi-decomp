@@ -52,6 +52,7 @@ bool RessourceSpawner::add(i32 type, i32 count) {
         p->capacitySet(count);     // +0x434
         p->ressourceMarkSet();     // +0x640
     }
+
     spawned_->zd_ControlRenderSet(!invisible_);  // vt+0x74
     spawned_->zd_ControlApplySet(true);          // vt+0x6C
 

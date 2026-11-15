@@ -31,6 +31,7 @@ void GameManager::weaponsRead(const reflx::View& values) {
             m.aimOut = t.f("m_speedRatio_Aim_Out");
         }
     }
+
     xpVersusWeaponLevel_ = Tuning(values, kClassName).u("m_XP_VersusWeaponLevel");
 }
 
@@ -41,6 +42,7 @@ i32 GameManager::weaponCategory(i32 weaponType) const {
         for (size_t i = items.size(); i-- > 0;)
             if (items[i] == weaponType) return i32(c);
     }
+
     return -1;
 }
 

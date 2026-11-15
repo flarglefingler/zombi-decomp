@@ -38,6 +38,7 @@ i32 SoundManager::weaponSwitchValue(core::Vec3 point) const {
                 uid = g_snf_Interface->zd_AreaFind(f.field, 1, &point);
                 if (uid != -1) break;
             }
+
             return areaClass(uid);
         }
         default:
@@ -80,6 +81,7 @@ i32 SoundManager::weaponBindAreas(i32& first, i32& second) const {
         count = g_snf_Interface->zd_BindAreasGet(f.field, 1, sides);
         break;
     }
+
     if (!found || count != 2) return -1;
     first = sides[0];
     second = sides[1];
@@ -150,8 +152,10 @@ void SoundManager::impactSoundPlay(i32 material, zd_OBJ* object, i32 weaponType)
             default:
                 break;
         }
+
         impactSounds_[k].play(impactLists_[k], 0, object, 0, false, 0xFFFFFFFF, 4, material, 0);
     }
+
     if (f32(limitationPlayInCountTrame_) <= impactTime_ / ai.TIME_GetDT()) impactBlocked_ = true;
 }
 
@@ -186,6 +190,7 @@ void SoundManager::update(f32 dt) {
         impactTime_ = 0;
         lastMaterial_ = -1;
     }
+
     if (frameCounter_ < countTrameLimitation_) {
         frameCounter_++;
     } else {
@@ -204,6 +209,7 @@ void SoundManager::update(f32 dt) {
         g_slib_ai->zd_InstanceParamSet(0, 0xA6, g_snf_Interface->zd_ProgressionGet(f.field, 1));
         return;
     }
+
     progression_ = 0;
 }
 

@@ -64,6 +64,7 @@ bool BaseEnemy_Puppet::lyingPoseSet() {
             categorySet(2);
             break;
     }
+
     return crawling;
 }
 
@@ -83,6 +84,7 @@ bool BaseEnemy_Puppet::blocked(bool walls, bool actors, bool strict) const {
             w = s.y * n.y + s.x * n.x + s.z * n.z < -0.70710677f;
         }
     }
+
     bool a = actors && avoidance_.actorNear();  // +0x549
     if (a && strict) a = softCol_.pushed();      // +0x524
     return w || a;
@@ -95,6 +97,7 @@ void BaseEnemy_Puppet::headMatricesCache() {
         object->zd_MatrixGetM44(&spineMatrix_);
         return;
     }
+
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     ai.SKL_GlobalGet(skeleton_, i64(headBone_), &headMatrix_);
     ai.SKL_GlobalGet(skeleton_, 0x530EC1CB, &spineMatrix_);
@@ -174,6 +177,7 @@ void BaseEnemy_Puppet::afterDyna(f32 dt) {
         object->zd_SightBankingSet(&pendingSight_, &up);
         pendingSight_ = {};
     }
+
     if (pendingTurn_ != 0.0f) {
         const core::Vec3 s = object->zd_SightGet();  // vt+0x2C
         const core::Vec3 up = object->zd_BankingGet();  // vt+0x34

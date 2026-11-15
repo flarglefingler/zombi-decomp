@@ -41,6 +41,7 @@ struct FrameBuffers::Frame {
             shared->free[capacity].push_back(buffer);
             shared->pooledBytes += capacity;
         }
+
         used.clear();
         attached.clear();  // (the command buffers hold this frame through their handlers: the cycle ends here)
     }
@@ -65,6 +66,7 @@ void FrameBuffers::begin(u64 frame) {
         frame_->closed = true;
         frame_->returnIfDone();
     }
+
     frame_ = std::make_shared<Frame>(frame, shared_);
 }
 
@@ -81,6 +83,7 @@ id<MTLBuffer> FrameBuffers::take(id<MTLDevice> device, u64 frame, const void* by
             shared_->pooledBytes -= capacity;
         }
     }
+
     if (buffer) {
         reused_++;
     } else {
@@ -88,11 +91,13 @@ id<MTLBuffer> FrameBuffers::take(id<MTLDevice> device, u64 frame, const void* by
         made_++;
         if (!buffer) return nil;
     }
+
     if (bytes) {
         std::memcpy(buffer.contents, bytes, length);
     } else {
         std::memset(buffer.contents, 0, length);
     }
+
     frame_->used.push_back(buffer);
     return buffer;
 }
@@ -106,6 +111,7 @@ void FrameBuffers::attach(u64 frame, id<MTLCommandBuffer> commandBuffer) {
         f->attached.push_back(commandBuffer);
         f->pending++;
     }
+
     [commandBuffer addCompletedHandler:^(id<MTLCommandBuffer>) {
       std::lock_guard<std::mutex> lock(f->shared->mutex);
       f->pending--;

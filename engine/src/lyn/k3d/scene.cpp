@@ -30,6 +30,7 @@ bool sampleProbeClouds(const std::vector<SceneLight>& clouds, core::Vec3 p, f32 
             return true;
         }
     }
+
     return false;
 }
 
@@ -78,6 +79,7 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
             visual = parseVisual(*resource);
             if (visual.type != VisualType::Mesh) throw core::LoadError("LOD level isn't a mesh");
         }
+
         auto m = std::make_shared<Mesh>();
         m->lod = std::move(lod);
         m->render = buildRenderMesh(visual.mesh);
@@ -85,6 +87,7 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
             m->skin = visual.mesh.skin;
             m->skinned = buildSkinnedRenderMesh(visual.mesh);
         }
+
         for (const res::Ref& ref : resource->refs()) {
             auto bytes = lib_.read(ref.key);
             if (bytes && bytes->size() >= 0x18 && std::memcmp(bytes->data() + 0x14, "MAT_", 4) == 0) {
@@ -92,6 +95,7 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
                 break;
             }
         }
+
         meshes_.put(visualKey, m, generation_);
         return m;
     } catch (const std::exception& e) {
@@ -188,6 +192,7 @@ void Assets::releaseTexturePixels(u32 texKey) {
         kept.height = level.height;
         stripped->data.levels.push_back(std::move(kept));
     }
+
     stripped->pixelsReleased = true;
     textures_.replace(texKey, std::move(stripped));
 }
@@ -360,6 +365,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             LOG_WARN("kit world %08X: %s", worldKey, e.what());
         }
     }
+
     for (u32 worldKey : worldKeys) {
         try {
             auto bytes = lib.read(worldKey);
@@ -407,6 +413,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
         LOG_INFO("world %08X %s: %zu objects", world.key, lib.nameOf(world.key).c_str(), world.objectKeys.size());
         walks.push_back({world.key, world.objectKeys});
     }
+
     for (const Walk& walk : walks) {
         std::vector<u32> queue(walk.keys.rbegin(), walk.keys.rend());
         while (!queue.empty()) {
@@ -434,6 +441,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                         LOG_WARN("group %08X (%s): %s", grp->key, lib.nameOf(grp->key).c_str(), e.what());
                     }
                 }
+
                 byKey[objectKey] = objects.size();
                 objects.push_back({objectKey, std::move(o), {}, false, -1, walk.worldKey});
             } catch (const std::exception& e) {
@@ -480,6 +488,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             pos = end + 1;
         }
     }
+
     std::function<bool(size_t)> rendered = [&](size_t i) -> bool {
         Loaded& l = objects[i];
         if (l.rendered >= 0) return l.rendered != 0;
@@ -579,6 +588,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     sc.transform.t = t.translation;
                     sc.transform.flags = t.flags;
                 }
+
                 scene.collisionObjects.push_back(sc);
             }
 
@@ -604,6 +614,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     boxAtLoad = byPosition.sectors.count == 0 || byPosition.sectors.sector[0] == 0;
                 }
             }
+
             const ObjectVolume volume = objectVolume(assets, o, boxAtLoad);
 
             // Keep the file's parent and local matrix as well as the initially composed
@@ -642,6 +653,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     LOG_WARN("event object %08X: %s", objectKey, e.what());
                 }
             }
+
             scene.placedObjects.push_back(std::move(placedObject));
 
             // Not rendered from load (control flag 0x10 clear, here or up the father chain): its
@@ -752,6 +764,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     scene.unrenderedLights++;
                     continue;
                 }
+
                 if (light && !light->live()) scene.bakeOnlyLights++;
                 if (light && light->live()) {
                     SceneLight sl;
@@ -779,6 +792,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                             LOG_WARN("event tracks %08X (%s): %s", eve->key, lib.nameOf(eve->key).c_str(), e.what());
                         }
                     }
+
                     if (light->type == LightType::PointCloud) {
                         if (light->probeCloud) scene.probeClouds.push_back(std::move(sl));
                     } else {
@@ -823,6 +837,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     if (!hideNames.empty()) continue;
                     visualHidden = true;
                 }
+
                 DrawInstance inst;
                 inst.objectKey = objectKey;
                 inst.viiKey = visual->key;
@@ -837,6 +852,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     inst.precompGroup = vi->lightmapGroup;  // 0x529FF0: the .vii's +0x10D
                     if (!hiddenAtLoad) scene.instancesWithLightmap++;
                 }
+
                 inst.meshKey = visualKey;
                 inst.zList = vi->zList;
                 inst.lightMask = vi->lightMask;
@@ -868,6 +884,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                         none.push_back(list && !mta ? 1 : 0);
                     }
                 };
+
                 partMaterials(*mesh, inst.partMaterials, inst.partNoMaterial);
 
                 // A LOD set's other levels (0x5379E0), each its own mesh with its own material list
@@ -886,6 +903,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                         }
                     }
                 }
+
                 (inst.hiddenAtLoad ? scene.hiddenInstances : scene.instances).push_back(std::move(inst));
             }
         } catch (const std::exception& e) {
@@ -919,8 +937,10 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             std::nth_element(v.begin(), v.begin() + v.size() / 2, v.end());
             return v[v.size() / 2];
         };
+
         scene.focus = {median(&core::Vec3::x), median(&core::Vec3::y), median(&core::Vec3::z)};
     }
+
     return scene;
 }
 

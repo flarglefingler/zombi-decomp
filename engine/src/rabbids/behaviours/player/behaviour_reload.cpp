@@ -27,6 +27,7 @@ i32 zd_BehaviourReload::update(f32 dt, bool abort) {
         pa->reloadCancel();
         return kFailed;
     }
+
     if (const HumanPuppet* p = pa->puppet(); p && p->signalIdNow(0x3F2, 0, -1))
         if (Weapon_Entity* w = pa->weaponInUse()) w->reloadTransferNowSet();
     return kRunning;
@@ -49,8 +50,10 @@ i32 zd_BehaviourReload::stop(i32 reason) {
             pa->reloadCancel();
             return kFailed;
         }
+
         return kDone;
     }
+
     return reason;
 }
 

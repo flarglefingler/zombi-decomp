@@ -26,12 +26,14 @@ void EdgeRec::init(EdgeNode* n, i32 tolerance) {
         minX = n->x1;
         maxX = n->x0;
     }
+
     if (!n->straight) {
         if (n->cx < minX)
             minX = n->cx;
         else if (maxX < n->cx)
             maxX = n->cx;
     }
+
     x = shl(n->x0, 16);
     y = shl(n->y0, 16);
     index = 0;
@@ -44,6 +46,7 @@ void EdgeRec::init(EdgeNode* n, i32 tolerance) {
         dy0 = dy;
         return;
     }
+
     const i32 ddxRaw = shl(n->x1 - 2 * n->cx + n->x0, 16);
     const i32 ddyRaw = shl(n->y1 - 2 * n->cy + n->y0, 16);
     i32 widest = absw(ddxRaw);
@@ -60,6 +63,7 @@ void EdgeRec::init(EdgeNode* n, i32 tolerance) {
             limit <<= 2;
         } while (limit < u32(q));
     }
+
     const i32 sx = ddxRaw >> shift;
     const i32 sy = ddyRaw >> shift;
     count = 1 << shift;
@@ -81,6 +85,7 @@ bool EdgeRec::at(i32 y0, i32 y1, i32& outX, i32& outY, i32& frac) {
         dy = dy0;
         index = 0;
     }
+
     done = false;
     if (node->straight) {
         outX = x;
@@ -89,9 +94,11 @@ bool EdgeRec::at(i32 y0, i32 y1, i32& outX, i32& outY, i32& frac) {
             frac = 0;
             return true;
         }
+
         frac = fixMul(u32(y0 - y), u32(dx / i32(i16(u32(dy) >> 16))));
         return true;
     }
+
     i32 py = y;
     if (py < y0) {
         i32 px = x;
@@ -115,6 +122,7 @@ bool EdgeRec::at(i32 y0, i32 y1, i32& outX, i32& outY, i32& frac) {
             } while (ny <= y0);
             index = idx;
         }
+
         x = px;
         dx = sx;
         dy = sy;
@@ -129,6 +137,7 @@ bool EdgeRec::at(i32 y0, i32 y1, i32& outX, i32& outY, i32& frac) {
         outX = x;
         outY = y;
     }
+
     frac = 0;
     return true;
 }
@@ -155,6 +164,7 @@ bool EdgeRec::next(i32 y1, i32& outX, i32& outY, i32& stepX, i32& stepY) {
             done = count <= index;
             goto end;
         }
+
         stepX = nx - px;
         stepY = ny - py;
         if (stepY < 1) {
@@ -173,16 +183,19 @@ bool EdgeRec::next(i32 y1, i32& outX, i32& outY, i32& stepX, i32& stepY) {
             outX = shl(node->x1, 16);
             y1 = shl(node->y1, 16);
         }
+
         outY = y1;
         stepX = dx;
         stepY = dy;
     }
+
     done = true;
 end:
     if (stepY < 1) {
         stepX = 0;
         stepY = 1;
     }
+
     return true;
 }
 
@@ -209,6 +222,7 @@ void ActiveEdge::start(const EdgeNode& n, i32 row) {
         yEnd = n.y1;
         return;
     }
+
     const i32 dx = n.x1 - n.x0;
     if (dx == 0) {
         type = 0;
@@ -218,6 +232,7 @@ void ActiveEdge::start(const EdgeNode& n, i32 row) {
         yEnd = n.y1;
         return;
     }
+
     i32 slope = shl(dx, 16);
     type = 1;
     const i32 dy = n.y1 - n.y0;
@@ -245,6 +260,7 @@ void ActiveEdge::advanceTo(i32 rowRaw) {
         ax += f10;
         ay += f14;
     }
+
     fC = ay;
     y = py;
     f8 = ax;

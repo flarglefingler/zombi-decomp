@@ -83,18 +83,22 @@ bool Object::find(Runtime& rt, const std::string& name, const Value& thisVal, Va
             rt.error("prototype chain too deep looking up '%s'", name.c_str());
             return false;
         }
+
         if (const Property* p = o->props_.find(name)) {
             if (p->isVirtual) {
                 out = p->getter ? p->getter->call(rt, thisVal, {}, depth) : Value();
             } else {
                 out = p->value;
             }
+
             return true;
         }
+
         if (o->getLocal(rt, name, out)) return true;
         o = o->proto().object();
         depth++;
     }
+
     if (resolve && name != "__resolve") {
         Value fn;
         u8 d = 0;
@@ -107,6 +111,7 @@ bool Object::find(Runtime& rt, const std::string& name, const Value& thisVal, Va
             }
         }
     }
+
     return false;
 }
 
@@ -133,16 +138,19 @@ void Object::set(Runtime& rt, const std::string& name, const Value& value) {
             }
         }
     }
+
     if (setLocal(rt, name, value)) return;
     if (Property* p = props_.find(name)) {
         if (p->isVirtual) {
             if (p->setter) p->setter->call(rt, thisVal, std::span<const Value>(&value, 1), 0);
             return;
         }
+
         if (p->attributes & kReadOnly) return;
         p->value = value;
         return;
     }
+
     props_.insert(name).value = value;
 }
 
@@ -169,6 +177,7 @@ std::vector<std::string> Object::keys(Runtime& rt, bool includeHidden) {
             for (std::string& k : p->keys(rt, includeHidden))
                 if (!props_.find(k)) out.push_back(std::move(k));
     }
+
     const auto& entries = props_.entries();
     for (size_t i = entries.size(); i-- > 0;)
         if (includeHidden || entries[i].second.enumerable()) out.push_back(entries[i].first);
@@ -195,6 +204,7 @@ void Object::trace(Tracer& t) {
         t.mark(p.getter);
         t.mark(p.setter);
     }
+
     for (Object* i : interfaces_) t.mark(i);
 }
 

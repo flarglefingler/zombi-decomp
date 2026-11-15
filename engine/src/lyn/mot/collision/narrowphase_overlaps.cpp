@@ -72,9 +72,11 @@ void NarrowPhase::createOverlap(const PairEntry& pair) {
                 record->touched = true;
                 record->state = OverlapRecord::Entered;
             }
+
             record->pairs.push_back(u32(u16(i)) | u32(u16(j)) << 16);
         }
     }
+
     if (record) newOverlaps_.push_back(std::move(record));
 }
 
@@ -91,6 +93,7 @@ void NarrowPhase::updateOverlap(const PairEntry& pair, OverlapRecord& r) {
         if (r.state == OverlapRecord::Entered) r.state = OverlapRecord::Staying;
         return;
     }
+
     const Frame bodyA = Frame::from(a.transform()), bodyB = Frame::from(b.transform());
     for (size_t i = 0; i < a.entries().size(); i++) {
         const ShapeEntry& ea = a.entries()[i];
@@ -103,8 +106,10 @@ void NarrowPhase::updateOverlap(const PairEntry& pair, OverlapRecord& r) {
                 const i32 k = r.find(si, u16(j));
                 if (k >= 0) r.removeAt(u32(k));
             }
+
             continue;
         }
+
         for (size_t j = 0; j < b.entries().size(); j++) {
             const u16 sj = u16(j);
             const i32 k = r.find(si, sj);
@@ -119,9 +124,11 @@ void NarrowPhase::updateOverlap(const PairEntry& pair, OverlapRecord& r) {
                     continue;
                 }
             }
+
             if (k >= 0) r.removeAt(u32(k));
         }
     }
+
     if (r.pairs.empty()) r.state = OverlapRecord::Left;
 }
 
@@ -133,6 +140,7 @@ void NarrowPhase::freeParted() {
             ++it;
             continue;
         }
+
         unlinkOverlap(*it->second);
         it = overlaps_.erase(it);
     }
@@ -148,6 +156,7 @@ void NarrowPhase::fileNewOverlaps() {
         const std::pair<u32, u32> key{r->serialB, r->serialA};
         overlaps_[key] = std::move(r);
     }
+
     newOverlaps_.clear();
     sweepOverlaps();
 }

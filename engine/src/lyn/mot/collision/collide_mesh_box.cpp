@@ -32,6 +32,7 @@ u32 collideMeshBox(const CollisionPair& pair, Contact* out, u32 max) {
             const Vec3 p = data.points()[data.index(first + k)];
             return pair.frameA.apply({p.x * mesh.scale.x, p.y * mesh.scale.y, p.z * mesh.scale.z, 0}).xyz();
         };
+
         const u32 n = collideTriangleBox(box, pair.frameB, point(0), point(1), point(2), out + count, max - count,
                                          pair.patchFilter, pair.edgeAxes);
         for (u32 i = 0; i < n; i++) {
@@ -40,8 +41,10 @@ u32 collideMeshBox(const CollisionPair& pair, Contact* out, u32 max) {
             c.normal = {-c.normal.x, -c.normal.y, -c.normal.z};
             c.key = u32(t) << 16 | data.patch(t);
         }
+
         count += n;
     }
+
     if (pair.patchFilter) filterPatches(out, count);
     return count;
 }

@@ -22,6 +22,7 @@ void PlayableActor::armsStart() {
         if (canDo(0x58, false)) startDirect(h, zd_BehaviourCreate(0x58));
         return;
     }
+
     if (isRunning(0x58)) return;
     if (canDo(0x13, false)) {
         startDirect(h, zd_BehaviourCreate(0x13));

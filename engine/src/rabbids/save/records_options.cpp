@@ -42,6 +42,7 @@ void zd_OptionsRecordsRegister() {
         };
         rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
     }
+
     {
         // 0x101B50F0
         reflx::zd_RecordDescriptor record;
@@ -60,6 +61,7 @@ void zd_OptionsRecordsRegister() {
         };
         rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
     }
+
     {
         // 0x101B58B0
         reflx::zd_RecordDescriptor record;
@@ -73,6 +75,7 @@ void zd_OptionsRecordsRegister() {
         };
         rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
     }
+
     {
         // 0x101C8650
         reflx::zd_RecordDescriptor record;
@@ -84,6 +87,7 @@ void zd_OptionsRecordsRegister() {
         };
         rabbids::g_reflx_ClassRegistratorInterface->zd_RecordRegister(record);
     }
+
     {
         // 0x101C8510
         reflx::zd_RecordDescriptor record;

@@ -27,6 +27,7 @@ EditTextDef parseEditText(std::span<const u8> payload) {
         e.indent = r.u16_();
         e.leading = r.i16_();
     }
+
     e.variableName = r.cstr();
     if (e.has(EditTextDef::kHasText)) e.initialText = r.cstr();
     return e;

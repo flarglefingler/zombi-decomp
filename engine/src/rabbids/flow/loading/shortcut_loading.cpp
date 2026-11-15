@@ -81,6 +81,7 @@ void ShortcutLoading::startUse(zd_Player* player) {
         m.m[a * 4 + 2] = rows[a].z;
         m.m[a * 4 + 3] = 0.0f;
     }
+
     m.m[12] = o.x - rows[1].x * dist;
     m.m[13] = o.y - rows[1].y * dist;
     m.m[14] = o.z - rows[1].z * dist;
@@ -133,6 +134,7 @@ void ShortcutLoading::visualsUpdate() {
         zd_OBJ* o = key ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr;
         if (zd_MDF* m = o ? ai.OBJ_MDFGet(o, 3, 0) : nullptr) ai.MDF_ControlRenderSet(m, on ? 1 : 0);
     };
+
     render(activatedVisual_, unlocked_);
     render(closedVisual_, !unlocked_);
 }

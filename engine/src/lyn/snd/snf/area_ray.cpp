@@ -61,6 +61,7 @@ std::optional<AreaRay> cast(const SoundWorld::Field& f, core::Vec3 origin) {
         f.rayCachedTriangle = 0xFFFFFFFF;
         return std::nullopt;
     }
+
     f.rayCachedDistance = 0;  // the record's +0x44, which nothing sets
     f.rayCachedElement = ray.element;
     f.rayCachedTriangle = ray.triangle;

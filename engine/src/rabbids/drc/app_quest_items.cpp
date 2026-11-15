@@ -101,12 +101,14 @@ bool APPQuestItems::add(i32 type, i32 count) {
                 // (No save capture here: 0x10210870 returns after 0x10211450. The save's quest items
                 // keep the old backpack until the next capture: docs/known-bugs.md 196)
             }
+
             return false;
         default:
             if (entryAdd(type, count)) {
                 if (Universe* universe = Universe::instance()) universe->saves().questCapture();
                 return true;
             }
+
             return false;
     }
 }
@@ -242,10 +244,12 @@ bool APPQuestItems::countSet(i32 type, i32 count) {
             remove(type);
             return true;
         }
+
         e.count = 0;
         add(type, count);
         return true;
     }
+
     add(type, count);
     return true;
 }
@@ -261,6 +265,7 @@ bool APPQuestItems::countTake(i32 type, i32 n) {
         itemEventSend(1, i, e.type, e.count);  // 0x10211890
         return true;
     }
+
     return false;
 }
 
@@ -292,6 +297,7 @@ void APPQuestItems::remove(i32 type) {
         default:
             break;
     }
+
     const u32 n = u32(*counter);
     for (u32 i = 0; i < n; i++) {
         Entry& e = entries_[size_t(base) + i];
@@ -303,6 +309,7 @@ void APPQuestItems::remove(i32 type) {
                 to = entries_[size_t(base) + j + 1];
                 itemEventSend(1, base + i32(j), to.type, to.type == 0x208 ? 1 : to.count);  // 0x10211890
             }
+
             entries_[size_t(base) + n - 1] = Entry{};
 
             // The last one emptied: setQuestItemEvent("0", it, the empty icon (0x10125D40(−1)), "")
@@ -316,8 +323,10 @@ void APPQuestItems::remove(i32 type) {
             e.count--;
             itemEventSend(1, base + i32(i), e.type, e.count);  // 0x10211890
         }
+
         break;
     }
+
     if (Universe* universe = Universe::instance()) universe->saves().questCapture();
 }
 
@@ -333,8 +342,10 @@ void APPQuestItems::entriesClear(bool all) {
 
             if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(2, "setQuestItemEvent", 4, argv);
         }
+
         e = Entry{};
     }
+
     taken_ = 0;
     documents_ = 0;
 }

@@ -13,6 +13,7 @@ u32 decimal(std::u16string_view s) {  // 0x517BC0: stop at its first non-digit
         if (c < u'0' || c > u'9') break;
         n = n * 10 + u32(c - u'0');
     }
+
     return n;
 }
 
@@ -28,6 +29,7 @@ u32 hex(std::u16string_view s) {  // 0x518610
         else
             break;
     }
+
     return n;
 }
 
@@ -38,6 +40,7 @@ f32 number(std::u16string_view s) {  // 0x518400: decimal digits with one fracti
             place = 0.1f;
             continue;
         }
+
         if (c < u'0' || c > u'9') break;
         if (place == 0)
             n = n * 10 + f32(c - u'0');
@@ -46,6 +49,7 @@ f32 number(std::u16string_view s) {  // 0x518400: decimal digits with one fracti
             place *= 0.1f;
         }
     }
+
     return n;
 }
 
@@ -87,11 +91,13 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
         ++line;
         lineWidths.push_back(0);
     };
+
     auto draw = [&](char16_t c) {
         if (c == u'\n') {
             newLine();
             return;
         }
+
         if (nextFont >= sources.size() || !sources[nextFont]) return;
         const GlyphSource& font = *sources[nextFont];
         if (c > 255) return;  // FOD has precisely 256 records (0x54EFF0).
@@ -115,6 +121,7 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
             q.character = c;
             placed.push_back({q, line, c == u' '});
         }
+
         penX += width;
         lineHeight = std::max(lineHeight, height);
         nextScale = permanentScale;
@@ -130,6 +137,7 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
             ++i;
             continue;
         }
+
         const size_t end = entry.text.find(u'/', i + 1);
         if (end == std::u16string::npos) break;
         const char16_t tag = entry.text[i + 1];
@@ -187,6 +195,7 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
                             else if (key == u"bgf")
                                 backgroundFont = decimal(value);
                         }
+
                         if (stop == std::u16string_view::npos) break;
                         at = stop + 1;
                     }
@@ -221,12 +230,15 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
                         alignX = arg[p + 1] == u'c' ? 1 : arg[p + 1] == u'r' ? 2 : arg[p + 1] == u'j' ? 3 : 0;
                     if (arg[p] == u'y') alignY = arg[p + 1] == u'c' ? 1 : arg[p + 1] == u'b' ? 2 : 0;
                 }
+
                 break;
             default:
                 break;  // 0x516350 skips unknown /.../ tags.
         }
+
         i = end + 1;
     }
+
     lineWidths[line] = std::max(lineWidths[line], penX);
     out.width = *std::max_element(lineWidths.begin(), lineWidths.end());
     out.height = penY + lineHeight;
@@ -260,6 +272,7 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
         bg.character = u16(backgroundSymbol);
         out.glyphs.push_back(bg);
     }
+
     for (const PositionedGlyph& p : placed) {
         if (p.space) continue;  // 0x48E770 does not emit a visible space quad.
         GlyphQuad q = p.quad;
@@ -268,6 +281,7 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
         q.y += originY + verticalShift;
         out.glyphs.push_back(q);
     }
+
     return out;
 }
 

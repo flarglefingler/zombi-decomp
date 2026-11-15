@@ -52,15 +52,18 @@ public:
             slots_[1].entry = nullptr;
             i = 2;
         }
+
         for (; i < 3; i++) {
             if (ids[i] == 0) {
                 slots_[i].entry = nullptr;
                 continue;
             }
+
             Entry* entry = entryFor(ids[i]);
             entry->flags = i == 2;
             findPath(slots_[i], pos, entry);
         }
+
         cur_ = pos;
     }
 
@@ -82,8 +85,10 @@ public:
                 e->cy = (cur_.y + end.y) >> 1;
                 e->flag = 1;
             }
+
             append(slot, e);
         }
+
         cur_ = end;
     }
 
@@ -110,10 +115,12 @@ public:
                         path->next = e->closed;
                         e->closed = path;
                     }
+
                     a = &e->open;
                     merged = true;
                     break;
                 }
+
                 if (!merged) a = &(*a)->next;
             }
         }
@@ -146,16 +153,20 @@ public:
                             n.cy = edge->y;
                             lines = true;
                         }
+
                         n.ex = edge->x;
                         n.ey = edge->y;
                         path.nodes.push_back(n);
                     }
+
                     rec.paths.push_back(std::move(path));
                 }
             }
+
             if (curves) rec.flags |= 4;
             if (lines) rec.flags |= 8;
         }
+
         return out;
     }
 
@@ -182,6 +193,7 @@ private:
                 return;
             }
         }
+
         slot.path = nullptr;
         slot.entry = entry;
     }
@@ -206,6 +218,7 @@ private:
             path->head = path->tail = start;
             slot.path = path;
         }
+
         path->tail->next = edge;
         path->tail = edge;
         if (path->head->x == edge->x && path->head->y == edge->y) {
@@ -232,10 +245,12 @@ private:
                 e->cy = next->cy;
                 e->flag = next->flag;
             }
+
             e->next = previous;
             previous = e;
             e = next;
         }
+
         std::swap(path->head, path->tail);
         path->head->flag = 0xFF;
     }
@@ -251,11 +266,13 @@ private:
             a->tail = b->tail;
             return true;
         }
+
         if (b->tail->x == a->head->x && b->tail->y == a->head->y) {
             b->tail->next = a->head->next;
             a->head = b->head;
             return true;
         }
+
         return false;
     }
 
@@ -286,6 +303,7 @@ ShapePaths buildShapePaths(const fire::Shape& shape) {
             fillId[f] = i32(lineBase + f);
             result.styles[size_t(fillId[f] - 1)] = {false, f - 1};
         }
+
         for (u32 l = lineBase + 1; l <= lineEnd; l++) {
             lineId[l] = i32(fillEnd + l);
             result.styles[size_t(lineId[l] - 1)] = {true, l - 1};
@@ -308,19 +326,23 @@ ShapePaths buildShapePaths(const fire::Shape& shape) {
                 slot0 = slot1;
                 slot1 = 0;
             }
+
             if (slot0 != 0 || now[2] != 0) {
                 const i32 ids[3] = {slot0, slot1, now[2]};
                 builder.setStyles(pen, ids);
             }
+
             previous[0] = now[0];
             previous[1] = now[1];
             previous[2] = now[2];
         }
+
         const Point end{i32(e.x1), i32(e.y1)};
         builder.addEdge(e.curve, {i32(e.cx), i32(e.cy)}, end);
         builder.markShared();
         pen = end;
     }
+
     builder.join();
     result.records = builder.layout();
     return result;

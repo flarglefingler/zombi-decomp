@@ -84,6 +84,7 @@ void Actor::pafQueue(const zd_Paf& in) {
         if (!p.parts.empty()) same->parts.push_back(p.parts.front());
         return;
     }
+
     pafs_.push_back(std::move(p));
 }
 
@@ -113,10 +114,12 @@ void Actor::pafsDispatch() {
             const core::Vec3 s = object->zd_SightGet();
             p.dir = {-s.x, -s.y, -s.z};
         }
+
         if (0.0f < p.damage) {
             const f32 k = 1.0f / p.damage;
             p.pos = {p.pos.x * k, p.pos.y * k, p.pos.z * k};
         }
+
         pafReceive(p);  // vt+0x160
     }
 
@@ -160,6 +163,7 @@ void Actor::actorUpdate(f32 dt) {
             }
         }
     }
+
     fallUpdate(dt);
 
     // (0x10255AC0, the effects' timers: not mirrored.) The combo's timers
@@ -171,6 +175,7 @@ void Actor::actorUpdate(f32 dt) {
             comboLevel_ = 0;
         }
     }
+
     if (0.0f < noAnimTime_) {
         f32 t = noAnimTime_ - dt;
         if (t < 0.0f) t = 0.0f;
@@ -188,6 +193,7 @@ std::unique_ptr<T> hitMake(const zd_BehaviourTable& table, i32 id) {
         b.release();
         return std::unique_ptr<T>(t);
     }
+
     return std::make_unique<T>();
 }
 }  // namespace
@@ -223,6 +229,7 @@ void Actor::pafDispatch(const zd_Paf& paf) {
                     const i32 category = g->weaponCategory(paf.weaponType);
                     if (category != -1) gp->weaponXpAdd(u32(category), 1);
                 }
+
                 gp->kills++;
                 if (AchievementManager* manager = AchievementManager::instance()) {
                     manager->killsCheck(gp->kills);  // 0x102B13D0
@@ -233,6 +240,7 @@ void Actor::pafDispatch(const zd_Paf& paf) {
                 }
             }
         }
+
         deathCallbacksRun();  // 0x10095F80 -> vt+0x1B0, even without a death behaviour
         if (EntityManager* m = EntityManager::instance()) m->destroyAdd(this);
     } else if (t & 0x100) {
@@ -250,10 +258,12 @@ void Actor::pafDispatch(const zd_Paf& paf) {
     } else if (t & 0x10000) {
         b = hitBehaviour(paf);
     }
+
     if (b) {
         zd_BehaviourHandle h;
         startDirect(h, std::move(b));  // 0x10253F60
     }
+
     if (t & 0x200) burnStart(paf, false); // 0x10255510, vt+0x118
 }
 
@@ -270,15 +280,18 @@ std::unique_ptr<zd_Behaviour> Actor::hitBehaviour(const zd_Paf& paf) {
             b->initDown(paf);
             return b;
         }
+
         auto b = hitMake<zd_BehaviourHitReaction>(*table_, 7);
         b->initHit(paf, true);
         return b;
     }
+
     if (!p->ragdollAllowed()) {
         auto b = hitMake<zd_BehaviourHitReactionDown>(*table_, 8);
         b->initDown(paf);
         return b;
     }
+
     auto b = hitMake<zd_BehaviourHitReactionRagdoll>(*table_, 9);
     b->initRagdoll(paf, true);
     return b;
@@ -363,6 +376,7 @@ i32 Actor::comboGrade(f32 damage, bool fatal, bool& down, bool& animate) {
             noAnimTime_ = 0.0f;
             break;
     }
+
     return r;
 }
 

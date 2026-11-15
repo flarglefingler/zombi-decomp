@@ -25,6 +25,7 @@ size_t windowView() {
         const View* v = view(i);
         if (v->hasCamera && v->displayFlags != 0xFFFFFFFFu && (v->displayFlags & 0x100)) return i;
     }
+
     return 0;
 }
 

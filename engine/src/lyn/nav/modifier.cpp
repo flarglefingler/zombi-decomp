@@ -19,6 +19,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 key,
         if (!ownerBytes) throw core::LoadError(core::format(".nav owner %08X is absent", m->file_.owner));
         m->ownerTransform_ = obj::parse(res::Resource(std::move(*ownerBytes))).transform.matrix();
     }
+
     if (m->file_.available) {
         // the Pilot blob through EditorInterface vt+0xC (after 0xBAC6F0)
         res::Reader r(resource.data());
@@ -26,6 +27,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 key,
         if (!editor.loadBlob(r, &m->ids_))
             LOG_WARN(".nav %08X (%s): its Pilot blob stopped at a mesh refused", key, library.nameOf(key).c_str());
     }
+
     return m;
 }
 
@@ -53,6 +55,7 @@ std::vector<std::unique_ptr<Modifier>> Modifier::loadWorld(const big::Library& l
     } catch (const std::exception& e) {
         LOG_WARN("world %08X (%s): %s", worldKey, library.nameOf(worldKey).c_str(), e.what());
     }
+
     for (auto& m : out) m->afterLoading();
     if (!deferAttach)
         for (auto& m : out) m->attach();
@@ -81,6 +84,7 @@ void Modifier::attach() {
                     e.normal = ownerTransform_.transformPoint(e.normal) - origin;
                 }
             }
+
             editor_.navLinkAdd(d);
         }
     std::vector<u64> dropped;
@@ -92,6 +96,7 @@ void Modifier::attach() {
             it = ids_.erase(it);
         }
     }
+
     if (!dropped.empty()) editor_.release(dropped);
 }
 

@@ -95,11 +95,13 @@ RessourcesManager::RessourcesManager(const reflx::View& values) {
         weaponByMap_.push_back({e.structField("mapId").i32Field("m_value").value_or(0),
                                 e.i32Field("itemType").value_or(-1), e.i32Field("area").value_or(0)});
     }
+
     for (size_t i = 0, n = values.arraySize("m_HUB_Maps_Binding"); i < n; i++) {
         const reflx::View e = values.element("m_HUB_Maps_Binding", i);
         bindings_.push_back({e.i32Field("m_area").value_or(0), e.structField("m_mapId").i32Field("m_value").value_or(0),
                              e.boolField("hasBeenScanned").value_or(false)});
     }
+
     ammoQuantityCurve_ = curveGet(values.keyField("m_AmmoQuantity_Curve").value_or(0));
     timeToDisplayCctvLog_ = values.f32Field("m_timeToDisplayCCTV_Log").value_or(0);
     for (size_t i = 0, n = values.arraySize("m_local_qty_range"); i < n; i++) {
@@ -107,6 +109,7 @@ RessourcesManager::RessourcesManager(const reflx::View& values) {
         localQtyRange_.push_back({e.structField("mapId").i32Field("m_value").value_or(0),
                                   e.i32Field("qty_min").value_or(0), e.i32Field("qty_max").value_or(0)});
     }
+
     debugMode_ = values.boolField("m_debug_mode").value_or(false);
     debugLocalMap_ = values.structField("m_debug_localMap").i32Field("m_value").value_or(0);
 }
@@ -149,6 +152,7 @@ void RessourcesManager::zd_Update(f32 dt) {
         if (SaveManager* s = saves()) s->scannedHubsRestore();  // 0x101BE5A0 -> 0x102C4EF0
         mapChanged = true;
     }
+
     zd_Player* gp = gamePlayer();
     const GameManager* game = GameManager::instance();
     if (game && game->zd_HudGaugesShown()) {  // 0x10288C10
@@ -157,6 +161,7 @@ void RessourcesManager::zd_Update(f32 dt) {
             waitMap_ = false;
             return;
         }
+
         if (0.0f < delay_) {
             delay_ = delay_ - g_AIFunctionTable->MTH_FloatMin(dt, delay_);  // ABI 759
         } else {
@@ -172,6 +177,7 @@ void RessourcesManager::zd_Update(f32 dt) {
             }
         }
     }
+
     PlayableActor* actor = gp ? gp->actor : nullptr;
     if (!actor || !actor->inventory()) return;
     if (dealt_) {
@@ -179,6 +185,7 @@ void RessourcesManager::zd_Update(f32 dt) {
             deliver(map_);  // 0x102C3410
             delivered_ = true;
         }
+
         if (dealt_) return;
     }
 
@@ -212,6 +219,7 @@ void RessourcesManager::hubRegister(HUB_CCTV* hub) {
             s.area = hub->area();
         }
     }
+
     hubs_.push_back(hub);
 }
 
@@ -240,6 +248,7 @@ void RessourcesManager::taken(i32 type, i32 count) {
             }
         return;
     }
+
     for (auto it = items_.begin(); it != items_.end(); ++it)
         if (it->type == type && it->area == place && it->qty == count) {
             items_.erase(it);
@@ -296,6 +305,7 @@ bool RessourcesManager::lostWeaponsDeal() {
             if (gp->itemIsSeen(t)) seen.push_back(t);
         inv = gp->actor ? gp->actor->inventory() : nullptr;
     }
+
     for (const i32 t : seen) {
         if (chestHolds(t) || t == 1 || t == 10 || t == 6 || !inv) continue;
         if (inv->countInRange(t, t) != 0) continue;  // 0x1024A3A0(t, t)
@@ -309,6 +319,7 @@ bool RessourcesManager::lostWeaponsDeal() {
         if (onZombie) continue;
         weapons_.push_back({t, 0, 0});  // 0x1026B9C0
     }
+
     zd_RandomShuffle(weapons_.begin(), weapons_.end());  // 0x102C2180 (rand())
 
     // Each a random area of the visited macro map levels (0x10214990), MTH_IntRand(0, their count)
@@ -319,6 +330,7 @@ bool RessourcesManager::lostWeaponsDeal() {
         const i64 i = g_AIFunctionTable->MTH_IntRand(0, i64(areas.size()));
         w.area = areas.empty() ? 0 : areas[size_t(i)];  // [I] none visited reads past the list in the DLL
     }
+
     return true;
 }
 
@@ -337,6 +349,7 @@ bool RessourcesManager::localDeal() {
         share(u32(q));  // 0x102C3740
         for (i32 c = 0; c < 4; c++) categoryItems(c, s.mapId);  // 0x102C4480
     }
+
     return true;
 }
 
@@ -365,6 +378,7 @@ void RessourcesManager::share(u32 q) {
                 p -= list[last].percent;
                 d = (d + 1) % u32(idx.size());
             }
+
             list[last].qty++;
             n = n - 1.0f;
         }
@@ -391,6 +405,7 @@ void RessourcesManager::categoryItems(i32 cat, i32 mapId) {
                     i32 count = 0;
                     if (!gp->actor->inventory()->templatePickable(item.type, &count, &cap, nullptr, nullptr)) cap = 0;
                 }
+
                 const f32 v = g_AIFunctionTable->MTH_FloatCurve(ammoQuantityCurve_, g_zd_RandomTable.next());
                 const f32 x = v * f32(f64(u32(cap))) * 0.01f;
                 const i32 truncated = i32(i64(x));  // FISTP qword, the low word
@@ -400,6 +415,7 @@ void RessourcesManager::categoryItems(i32 cat, i32 mapId) {
             } else {
                 item.qty = 1;
             }
+
             const std::vector<i32> areas = mapAreas(mapId);
             if (!areas.empty()) area = areas[size_t(g_AIFunctionTable->MTH_IntRand(0, i64(areas.size())))];
             item.area = area;
@@ -475,6 +491,7 @@ void RessourcesManager::deliver(i32 mapId) {
                     placed = true;
                     misses = 0;
                 }
+
                 next = u8((u32(next) + 1) % n);
             }
         }
@@ -500,6 +517,7 @@ void RessourcesManager::restore(const std::vector<Item>& saved) {
             weapons_.push_back({s.type, s.mapId, s.area});
         dealt_ = true;
     }
+
     zd_MsvcSort(weapons_.begin(), weapons_.end(), [](const Weapon& a, const Weapon& b) { return a.mapId < b.mapId; });
     zd_MsvcSort(items_.begin(), items_.end(), [](const Item& a, const Item& b) { return a.mapId < b.mapId; });
 }

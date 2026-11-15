@@ -59,6 +59,7 @@ void zd_BehaviourHit::apply() {
         health = before - damage;
         if (0.0f <= -health) health = 0.0f;
     }
+
     const bool wasAlive = 0.0f < owner_->healthOf(head_);
     owner_->healthSet(health, head_, true);  // vt+0xE0
     killed_ = wasAlive && !(0.0f < owner_->healthOf(head_));
@@ -97,6 +98,7 @@ void zd_BehaviourHit::apply() {
         const i32 category = g->weaponCategory(paf_.weaponType);
         if (category != -1) gp->weaponXpAdd(u32(category), 1);
     }
+
     gp->kills++;  // +0x450
     if (AchievementManager* manager = AchievementManager::instance()) {
         manager->killsCheck(gp->kills);  // 0x102B13D0
@@ -129,6 +131,7 @@ i32 zd_BehaviourHit::update(f32, bool abort) {
         r = kRunning;
         playGeneric(deathGeneric_, false, false);  // 0x1000EC20
     }
+
     return r;
 }
 

@@ -16,6 +16,7 @@ u32 hashName(std::string_view name) {
         const u64 v = (u64(h) * 61) ^ u64(i64(static_cast<signed char>(c)) - 32);
         h = u32(v >> 32) ^ u32(v);
     }
+
     return h;
 }
 
@@ -34,6 +35,7 @@ std::optional<std::string> stringValue(const std::vector<u8>& bytes, u8 type, si
             out.push_back(char(bytes[p + j]));
             continue;
         }
+
         u32 cp = core::readU16(bytes.data() + p + j * 2);
         if (!cp) break;
         if (cp >= 0xD800 && cp <= 0xDBFF && j + 1 < units) {
@@ -43,6 +45,7 @@ std::optional<std::string> stringValue(const std::vector<u8>& bytes, u8 type, si
                 ++j;
             }
         }
+
         if (cp < 0x80)
             out.push_back(char(cp));
         else if (cp < 0x800) {
@@ -59,6 +62,7 @@ std::optional<std::string> stringValue(const std::vector<u8>& bytes, u8 type, si
             out.push_back(char(0x80 | (cp & 0x3F)));
         }
     }
+
     return out;
 }
 
@@ -76,6 +80,7 @@ size_t parseNode(std::span<const u8> data, size_t pos, Node& out) {
         out.value.assign(data.begin() + pos + 12, data.begin() + pos + 12 + size);
         return pos + 12 + size;
     }
+
     if (pos + 16 > data.size()) throw core::LoadError("reflection: container past the end");
     const u32 count = core::readU32(&data[pos + 12]);
     const size_t body = pos + 16, end = body + (size & 0x7FFFFFFFu);
@@ -98,6 +103,7 @@ size_t parseNode(std::span<const u8> data, size_t pos, Node& out) {
         size_t p = body;
         for (Node& c : out.children) p = parseNode(data, p, c);
     }
+
     return end;
 }
 
@@ -114,6 +120,7 @@ void appendNode(std::vector<u8>& out, const Node& node) {
         for (u32 i = 0; i < 4; i++) body[4 + i] = u8(count >> (8 * i));
         for (u32 i = 0; i < 4; i++) body[9 + i] = u8(count >> (8 * i));
     }
+
     if (node.children.empty() && node.isArray()) body.insert(body.end(), node.value.begin(), node.value.end());
     for (const Node& child : node.children) appendNode(body, child);
     append32(out, node.hash);
@@ -185,6 +192,7 @@ Node resolvedCopy(const Node& source, const File* file) {
             for (u32 b = 0; b < 4; ++b) result.value[p + b] = u8(value >> (8 * b));
         }
     }
+
     for (size_t i = 0; i < source.children.size(); ++i) result.children[i] = resolvedCopy(source.children[i], file);
     return result;
 }
@@ -199,8 +207,10 @@ void applyValues(Node& target, const Node& source) {
         } else {
             target = source;
         }
+
         return;
     }
+
     if (!source.isStruct() || !target.isStruct() || source.hash != target.hash) {
         target = source;
         return;
@@ -211,6 +221,7 @@ void applyValues(Node& target, const Node& source) {
         const auto found = std::find_if(target.children.begin(), target.children.end(), [&](const Node& old) {
             return old.hash == child.hash && old.isBaseClass() == child.isBaseClass();
         });
+
         if (found == target.children.end())
             target.children.push_back(child);
         else
@@ -307,6 +318,7 @@ View View::base(std::string_view className) const {
             if (c.isBaseClass() && c.hash == h) return static_cast<const Node*>(&c);
         return n;
     };
+
     return keep(View(instance_, direct(instanceNode_), defaults_, direct(defaultsNode_)));
 }
 
@@ -315,6 +327,7 @@ View View::structField(std::string_view name) const {
     auto unwrap = [](const Node* n) {
         return n && n->children.size() == 1 && n->children[0].isStruct() ? &n->children[0] : n;
     };
+
     const u32 h = hashName(name);
     const Node* i = instanceNode_ ? unwrap(findField(*instanceNode_, h)) : nullptr;
     const Node* d = defaultsNode_ ? unwrap(findField(*defaultsNode_, h)) : nullptr;
@@ -347,6 +360,7 @@ std::optional<u32> View::keyElement(std::string_view name, size_t index) const {
         if (start + 4 > f.node->value.size()) return std::nullopt;
         return core::readU32(f.node->value.data() + start);
     }
+
     return f.file->keyAt(off, core::readU32(&f.file->data()[off]));
 }
 
@@ -372,8 +386,10 @@ std::optional<std::string> View::stringElement(std::string_view name, size_t ind
             p += 4 + size_t(units) * 2;
             continue;
         }
+
         return stringValue(bytes, 0x34, p);
     }
+
     return std::nullopt;
 }
 
@@ -400,6 +416,7 @@ View View::buffer(std::string_view name) const {
         n = findField(*defaultsNode_, h);
         file = defaults_;
     }
+
     if (!n || !n->isArray() || n->elementSize != 1 || n->elements.empty() || !file) return View();
     auto node = std::make_shared<Node>();
     try {
@@ -410,6 +427,7 @@ View View::buffer(std::string_view name) const {
         LOG_WARN("reflection: a buffer: %s", e.what());
         return View();
     }
+
     View v(file, node.get(), nullptr, nullptr);
     v.owned_ = std::move(node);
     return v;
@@ -424,6 +442,7 @@ Reflected::Reflected(const zd_Resource& instance, const zd_Resource* defaults) {
             LOG_WARN("reflection: the class defaults: %s", e.what());
         }
     }
+
     view_ = View(instance_, &instance_->root(), defaults_, defaults_ ? &defaults_->root() : nullptr);
 }
 

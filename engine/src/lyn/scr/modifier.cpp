@@ -35,6 +35,7 @@ void Modifier::apply(f32 dt) {
                 LOG_INFO("SCR %08X rule %s flags %X -> %X", fileKey(), states[index].rule->name.c_str(),
                          previous[index], states[index].flags);
     }
+
     if (!lastResult_.ok()) {
         stopped_ = true;
         LOG_WARN("SCR %08X (%s) stopped at word %zu, opcode %08X: %s", fileKey(), lastResult_.context.c_str(),

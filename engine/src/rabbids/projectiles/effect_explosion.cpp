@@ -73,10 +73,12 @@ Effect_Explosion::Effect_Explosion(const reflx::View& values)
         r.current = s.f("m_EffectZone_CurrentTimer");
         return r;
     };
+
     for (size_t i = 0, n = values.arraySize("m_ShakeCams"); i < n; ++i) {
         Tuning entry(values.element("m_ShakeCams", i), "Effect_Explosion.m_ShakeCams");
         shakeCams_.push_back({entry.f("m_radius"), entry.i("m_shake")});
     }
+
     persistant_ = timer("m_ExploDuration_PersistantDuration");
     eachPaf_ = timer("m_ExploDuration_TimerEachPaf");
     for (size_t i = 0, n = values.arraySize("m_ListSfxZonePersistante"); i < n; i++) {
@@ -152,6 +154,7 @@ void Effect_Explosion::timersUpdate(f32 dt) {
             cooling_.erase(cooling_.begin() + i64(i));
         }
     }
+
     eachPaf_.current = eachPaf_.current + dt;
 }
 
@@ -186,6 +189,7 @@ void Effect_Explosion::waterTest() {
         x.params = phys.zd_QueryParamsNew();
         x.ray = phys.zd_RayNew();
     }
+
     const core::Vec3 p = object->zd_PosGet();
 
     // From 15 m above down 30 m, the water mask 0x40000
@@ -211,6 +215,7 @@ void Effect_Explosion::waterTest() {
         q[1].params->zd_Commit();
         q[1].result = phys.zd_CastRayWorld(2, phys.zd_WorldGet(0), q[1].ray, 1, q[1].params);
     }
+
     phys.zd_QueriesRun(2);
     if (q[0].result && q[0].result->zd_CountGet() != 0) {
         const physics::zd_CastHit* water = q[0].result->zd_HitGet(0);
@@ -256,13 +261,16 @@ void Effect_Explosion::state8Enter() {
         } else {
             d = copy->zd_BankingGet();
         }
+
         return core::Vec3{d.x * -1.0f, d.y * -1.0f, d.z * -1.0f};
     };
+
     if (sfxCopy_) {
         const core::Vec3 d = projectorDir(sfxCopy_);
         if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(sfxCopy_)) fx->directionSet(d);
         if (GFX_LightAnim* light = instanceOf<GFX_LightAnim>(sfxCopy_)) light->directionSet(d);  // 0x1003E4C0
     }
+
     if (zone_) zoneCurrent_ = ai.ZDE_SizeGet(zone_);  // +0x240
     deployTime_ = 0.0f;                              // +0x250
     waiting_ = false;                                // +0x218
@@ -301,6 +309,7 @@ void Effect_Explosion::state8Enter() {
 
                 copy->zd_PosSet(&np);
             }
+
             ai.OBJ_ControlApplySet(copy, 1);
             ai.OBJ_ControlRenderSet(copy, 1);
             const core::Vec3 dir = projectorDir(copy);
@@ -309,9 +318,11 @@ void Effect_Explosion::state8Enter() {
                 light->directionSet(dir);
                 light->durationSet(persistant_.duration);  // 0x1003F3A0
             }
+
             copies_.push_back(copy);
         }
     }
+
     if (!orientationFromProjectile_) {
         if (!onWater_) {
             groundSnap();  // 0x10040E50
@@ -320,6 +331,7 @@ void Effect_Explosion::state8Enter() {
             ai.OBJ_BankingSet(sfxCopy_, &kUp, &sight);  // vt+0x38(up, its sight)
         }
     }
+
     const f32 dist2 = d.y * d.y + d.x * d.x + d.z * d.z;
     if (!onWater_ || fromGPE_) {
         sounds_.play(oneShots_, dist2 <= 81.0f ? 3 : 4, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
@@ -376,6 +388,7 @@ void Effect_Explosion::physicsImpulse() {
 
         body->zd_ImpulseApply(&impulse, true, true);
     }
+
     if (result) phys.zd_ResultRelease(result);
     phys.zd_QueryParamsRelease(params);
     phys.zd_SphereRelease(sphere);
@@ -396,6 +409,7 @@ void Effect_Explosion::state8Update(f32 dt) {
             const core::Vec3 size{s, s, s};
             if (zone_) g_AIFunctionTable->ZDE_SizeSet(zone_, &size);
         }
+
         if (persistant_.current < persistant_.duration) {
             if (!matAnim_ && weaponType_ == 0x55 && persistant_.duration * 0.5f <= persistant_.current) {
                 // 0x1003EE70: enable layer 1 on material 0 once halfway through the flare's life.
@@ -405,10 +419,12 @@ void Effect_Explosion::state8Update(f32 dt) {
                     if (i64 instance = ai.MATANIM_CreateInstanceAnim(visual, 0))
                         ai.MATANIM_SetInt(instance, 1, 0x10000001, 1);
             }
+
             pafPass();
             return;
         }
     }
+
     machine_.post(8);
     persistant_.start = false;
     eachPaf_.start = false;
@@ -427,8 +443,10 @@ void Effect_Explosion::state9Enter() {
             const i64 n = ai.MDF_Geti(par, 0x32, 0);
             for (i64 i = 0; i < n; i++) ai.MDF_Seti(par, 0x3D, ai.MDF_Geti(par, 0x33, i), 0);
         }
+
         if (GFX_LightAnim* light = instanceOf<GFX_LightAnim>(copy)) light->stop();  // 0x1013C600
     }
+
     copies_.clear();
 }
 
@@ -453,6 +471,7 @@ void Effect_Explosion::groundSnap() {
         x.params = phys.zd_QueryParamsNew();
         x.ray = phys.zd_RayNew();
     }
+
     auto cast = [&](Query& x, zd_OBJ* o) {
         const core::Vec3 p = o->zd_PosGet();
         const core::Vec3 from{p.x + kUp.x * 0.1f, p.y + kUp.y * 0.1f, p.z + kUp.z * 0.1f};
@@ -464,6 +483,7 @@ void Effect_Explosion::groundSnap() {
         x.params->zd_Commit();
         x.result = phys.zd_CastRayWorld(2, phys.zd_WorldGet(0), x.ray, 1, x.params);
     };
+
     if (sfxCopy_) cast(q[0], sfxCopy_);
     for (size_t i = 0; i < copies_.size(); i++) cast(q[i + 1], copies_[i]);
     phys.zd_QueriesRun(2);
@@ -478,6 +498,7 @@ void Effect_Explosion::groundSnap() {
             ai.OBJ_BankingSet(o, &kUp, &sight);
             continue;
         }
+
         o->zd_PosSet(&h->position);              // vt+0x1C
         ai.OBJ_BankingSet(o, &h->normal, &sight);  // vt+0x38(the hit's normal, its sight)
     }
@@ -538,10 +559,12 @@ void Effect_Explosion::pafPass() {
                 if (0.0f < coef) objs[i] = nullptr;
             }
         }
+
         if (res) phys.zd_ResultRelease(res);
         phys.zd_QueryParamsRelease(q);
         phys.zd_RayRelease(r);
     }
+
     const core::Vec3 dir = object->zd_BankingGet();  // vt+0x34: the paf's direction
     for (i64 i = 0; i < n; i++) {
         zd_OBJ* o = objs[i];
@@ -566,6 +589,7 @@ void Effect_Explosion::pafPass() {
         } else if (weaponType_ == 0x12F) {
             type = 0x1002;
         }
+
         f32 sent = dmg;
         effectsApply(&type, &sent);  // 0x1003B9E0
         if (0.0f < dmg) {  // (the curve's damage, before the bonuses)
@@ -590,6 +614,7 @@ void Effect_Explosion::pafPass() {
             if (pick) actor->shakeAdd(pick->action, 0x16, -2.0f, true);
         }
     }
+
     shakePending_ = false;
 }
 

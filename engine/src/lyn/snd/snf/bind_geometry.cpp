@@ -91,6 +91,7 @@ bool inSector(const V3& p, const V3& c, const V3& e, f32 radius, f32 angle) {
         std::swap(ex, rx);
         std::swap(ey, ry);
     }
+
     const f32 n0x = -ey * sign, n0y = ex * sign;  // the first edge's inward normal
     const f32 n1x = ry * sign, n1y = -rx * sign;   // the second's
     const f32 s0 = n0x * dx + n0y * dy;
@@ -143,21 +144,26 @@ f32 halfEllipse(const V3& p, const V3& a, const V3& b, const f32* dep, V3* out) 
             if (out) *out = -along < half ? onLine : a;
             return 1.0f - std::sqrt(rel.x * rel.x + rel.y * rel.y) / r;
         }
+
         if (0.0f < along && along <= dep[2]) {
             const f32 r = ellipseRadius(dep[1], dep[2], along / across);
             if (out) *out = along < half ? onLine : b;
             return 1.0f - std::sqrt(rel.x * rel.x + rel.y * rel.y) / r;
         }
+
         return 0.0f;
     }
+
     if (along < 0.0f && -along <= dep[0]) {
         if (out) *out = {mid.x, mid.y, 0.0f};
         return along / dep[0] + 1.0f;
     }
+
     if (0.0f < along && along <= dep[2]) {
         if (out) *out = {mid.x, mid.y, 0.0f};
         return 1.0f - along / dep[2];
     }
+
     return 0.0f;
 }
 
@@ -181,6 +187,7 @@ void quadCoordinates(const V3& a, const V3& b, const V3& c, const V3& d, const V
     } else {
         s = -qc / qb;
     }
+
     const f32 denom = (wx - e1x) * s + e3x;
     if (!(std::fabs(denom) <= 0.0001f)) {
         t = (f0 - s * e1x) / denom;
@@ -206,10 +213,12 @@ bool zeroSegment(const SoundField::Bind& s, const V3& p, V3& a, V3& b) {
         b = v3(point(s, 1));
         return true;
     }
+
     auto mid = [&](size_t i) {
         const core::Vec3 u = point(s, 2 * i), w = point(s, 2 * i + 1);
         return V3{(u.x + w.x) * 0.5f, (u.y + w.y) * 0.5f, (u.z + w.z) * 0.5f};
     };
+
     struct Key {
         f32 distance;
         size_t index;
@@ -227,6 +236,7 @@ bool zeroSegment(const SoundField::Bind& s, const V3& p, V3& a, V3& b) {
     std::stable_sort(keys.begin(), keys.end(), [](const Key& l, const Key& r) {
         return !(1e-07f > std::fabs(l.distance - r.distance)) && !(0.0f <= l.distance - r.distance);
     });
+
     const size_t n = keys[0].index;
     const core::Vec3 n0 = point(s, 2 * n), n1 = point(s, 2 * n + 1);
     const V3 d0{n1.x - n0.x, n1.y - n0.y, n1.z - n0.z};
@@ -247,6 +257,7 @@ bool zeroSegment(const SoundField::Bind& s, const V3& p, V3& a, V3& b) {
         b = {n1.x * g + j1.x * f, n1.y * g + j1.y * f, n1.z * g + j1.z * f};
         return true;
     }
+
     a = v3(n0);
     b = v3(n1);
     return true;

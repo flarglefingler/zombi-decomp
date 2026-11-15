@@ -39,10 +39,12 @@ bool Player::update(double dt) {
             finished_ = true;
             break;
         }
+
         BinkNextFrame(*bink_);
         pass();
         changed = true;
     }
+
     return changed;
 }
 

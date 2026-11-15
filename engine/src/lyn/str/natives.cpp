@@ -56,6 +56,7 @@ void zd_ScrRegister(scr::Registry& r) {
             return scr::NativeResult{};
         });
     }
+
     r.add(0x17C30000, [](scr::Evaluator& e) {  // 0x675110 -> 0x517540: STR_Del
         if (!e.environment()) return scr::NativeResult::stop("SCR STR has no world host");
         system().erase(i32(e.popWord()));
@@ -93,14 +94,17 @@ void zd_ScrRegister(scr::Registry& r) {
                         written = std::snprintf(buffer, sizeof(buffer), "%.*f", precision, double(scalar));
                     if (written < 0 || written >= 64) buffer[0] = 0;
                 }
+
                 for (const char* c = buffer; *c; ++c) value.push_back(char16_t(u8(*c)));
             }
+
             const i32 position = i32(e.popWord());
             const i32 index = i32(e.popWord());
             system().insert(index, position, value);
             return scr::NativeResult{};
         });
     }
+
     r.add(0x17D00000, [](scr::Evaluator& e) {  // 0x676C40 -> 0x517650: STR_StringGet_W
         if (!e.environment()) return scr::NativeResult::stop("SCR STR has no world host");
         const i32 index = i32(e.popWord());
@@ -108,6 +112,7 @@ void zd_ScrRegister(scr::Registry& r) {
         e.pushWord(e.textPointer(index));  // a pointer into the slot's text
         return scr::NativeResult{};
     });
+
     r.add(0x17C00000, [](scr::Evaluator& e) {  // 0x6767A0: STR_Set3D(slot, object, option)
         scr::Environment* env = e.environment();
         if (!env) return scr::NativeResult::stop("SCR STR has no world host");
@@ -119,12 +124,14 @@ void zd_ScrRegister(scr::Registry& r) {
         system().set3D(index, target ? target->zd_DebugSerialGet() : 0, option);
         return scr::NativeResult{};
     });
+
     r.add(0x17C50000, [](scr::Evaluator& e) {  // 0x676930: STR_SetOrder(slot, order)
         if (!e.environment()) return scr::NativeResult::stop("SCR STR has no world host");
         const u8 order = u8(e.popWord());
         system().setOrder(i32(e.popWord()), order);
         return scr::NativeResult{};
     });
+
     r.add(0x17AC0000, [](scr::Evaluator& e) {  // 0x6766C0 -> 0x517890: STR_MaterialSet
         scr::Environment* env = e.environment();
         if (!env) return scr::NativeResult::stop("SCR STR material has no world host");

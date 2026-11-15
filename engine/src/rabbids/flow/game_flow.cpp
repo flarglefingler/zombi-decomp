@@ -37,6 +37,7 @@ zd_GameFlow::zd_GameFlow() {
             },
             update);
     };
+
     state(kRoot, -1, {}, {}, {});
     m.transitionAdd(kRoot, kDirectStart, 0x16);
     m.transitionAdd(kRoot, kStepOut, 0x17);
@@ -51,6 +52,7 @@ zd_GameFlow::zd_GameFlow() {
         // is posted for the next machine tick.
         if (!(flags_ & 0x400u)) post(6);
     });
+
     m.transitionAdd(kLogos, kOutgameLoad, 6);
     state(
         kOutgameLoad, kBootScreens,
@@ -96,6 +98,7 @@ zd_GameFlow::zd_GameFlow() {
         Universe* u = Universe::instance();
         return u && u->saves().active();
     });
+
     m.transitionAdd(kUserWait, kStartScreen, 0x19);
     state(
         kStartScreen, kBootScreens, [this](f32) { startScreenEnter(); }, [this](f32) { startScreenExit(); },
@@ -264,6 +267,7 @@ void zd_GameFlow::displayUpdate(f32 dt) {
             } else {
                 mainMenu_.loadingScreensHide();
             }
+
             display1B_ = false;
         }
     } else if (!display1B_) {
@@ -271,6 +275,7 @@ void zd_GameFlow::displayUpdate(f32 dt) {
         mainMenu_.savingScreenShow(paused, menuBankText(0x2B));
         display1B_ = true;
     }
+
     displayDirty_ = displayTimer_ != -1.0f || shown;
 }
 

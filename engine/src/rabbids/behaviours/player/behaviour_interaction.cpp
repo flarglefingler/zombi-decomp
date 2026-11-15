@@ -74,6 +74,7 @@ void zd_BehaviourInteraction::enter(bool) {
     if (!template_->interaction35()) {
         if (HumanPuppet* p = a.puppet()) p->playAction(a.inCrouchArea() ? kCrouchMove : kMove, true, false, 0);
     }
+
     a.interactionsAllow(template_->canUseInteractiveTemp());  // +0xF60 = m_CanUseInteractiveTemp
 
     // A generic action 0x1000008 (a corpse's loot): the actor's object matrix kept (0x100F6900), to
@@ -112,8 +113,10 @@ void zd_BehaviourInteraction::thirdPersonEnter() {
                 m.at(1, 1) = -1.0f;
             }
         }
+
         return zd_CamModeParamsCustom(on, actionSet, m, in, out, c.focale, true, c.viewControlled, collide);
     };
+
     if (cam) {
         zd_OBJ* pivot = c.pivot ? g_ai_EngineInterface->zd_LevelObjectGet(c.pivot) : nullptr;  // (+0x70 loaded)
         if (c.mode == -1) {
@@ -155,6 +158,7 @@ void zd_BehaviourInteraction::thirdPersonEnter() {
             cam->thirdPersonRequest(c.mode);
         }
     }
+
     if (HumanPuppet* p = a.puppet()) p->softColGet()->excludedSet(6, 0);
     if (const i32 id = template_->renderParamId(); id != -1)  // vt+0xE4
         if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, id)) g_AIFunctionTable->MDF_ControlApplySet(m, 1);
@@ -188,12 +192,14 @@ bool zd_BehaviourInteraction::walkIn(f32 dt) {
             const f32 n = 1.0f / std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z);
             d = {n * d.x, n * d.y, n * d.z};
         }
+
         d = d * -1.0f;
         core::Vec3 side{1.0f, 0.0f, 0.0f};  // DAT_1035C0D0 for a vertical direction
         if (1e-07f < std::fabs(std::fabs(d.z) - 1.0f)) {
             const f32 k = 1.0f / std::sqrt(d.x * d.x + d.y * d.y);
             side = {k * d.y, k * -d.x, 0.0f};
         }
+
         const core::Vec3 up{side.y * d.z - side.z * d.y, side.z * d.x - side.x * d.z, side.x * d.y - side.y * d.x};
         const core::Vec3 axes[] = {side, d, up, pos};
         for (int i = 0; i < 4; ++i) {
@@ -229,11 +235,13 @@ bool zd_BehaviourInteraction::walkIn(f32 dt) {
                 if (1.0f - share < 0.0f) share = 1.0f;
                 t = 1.0f - share * 0.9f;
             }
+
             const core::Mat4 turned = matrixSlerp(start_, frame, t);  // 0x102FEFB0
             for (int i = 0; i < 12; ++i) frame.m[i] = turned.m[i];
             exact = true;
         }
     }
+
     const core::Vec3 pos{frame.m[12], frame.m[13], frame.m[14]};
     const core::Vec3 sight{frame.m[4], frame.m[5], frame.m[6]};
     const core::Vec3 up{frame.m[8], frame.m[9], frame.m[10]};
@@ -289,16 +297,19 @@ bool zd_BehaviourInteraction::walkIn(f32 dt) {
         } else {
             dir = sight;
         }
+
         const core::Vec3 prev{pos.x - dir.x, pos.y - dir.y, pos.z - dir.z};
         const core::Vec3 next{sight.x + pos.x, sight.y + pos.y, sight.z + pos.z};
         arrived = a.reachedOnPath(prev, pos, next, up, ratio * 0.1f);  // 0x102564B0
     }
+
     if (!arrived) return false;
     a.puppetPlace(false, true, cut);  // vt+0xB0: the puppet placed at the actor
     if (!a.facing(sight, 0.017453292f)) {  // vt+0xEC, 0x3C8F4730
         a.object->zd_SightBankingSet(&sight, &up);  // vt+0x30
         if (puppet) puppet->keptSightSet(sight);    // +0xD4
     }
+
     return true;
 }
 
@@ -327,9 +338,11 @@ void zd_BehaviourInteraction::teleport(core::Mat4& frame) {
                 hit = true;
             }
         }
+
         if (result) physics.zd_ResultRelease(result);
         return hit;
     };
+
     const core::Vec3 from = a.object->zd_PosGet();
     const core::Vec3 delta = pos - from;
     f32 distance;
@@ -339,6 +352,7 @@ void zd_BehaviourInteraction::teleport(core::Mat4& frame) {
         const core::Vec3 direction = delta * (1.0f / length);
         if (cast(0.3f, {from.x, from.y, from.z + 1.0f}, delta, distance)) pos = from + direction * distance;
     }
+
     if (cast(0.2f, {pos.x, pos.y, pos.z + 1.0f}, {0.0f, 0.0f, -2.0f}, distance))
         pos.z = (pos.z + 1.0f) - (distance + 0.2f);
     physics.zd_QueryParamsRelease(params);
@@ -368,6 +382,7 @@ i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
         if (template_) template_->cancelledClear();
         return kAborted;
     }
+
     HumanPuppet* p = a.puppet();
     if (p) p->accelScaleSet(1.0f);  // the actor's vt+0x78
     template_->refresh(a.player());  // vt+0xBC
@@ -383,6 +398,7 @@ i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
                 p->playAction(a.inCrouchArea() ? kCrouchWait : kWait, true, false, 0);
                 p->playGenericAction(generic, false, false, 0);  // 0x1025BF90
             }
+
             state_ = 1;
         } else {
             state_ = 2;
@@ -411,6 +427,7 @@ i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
             }
         }
     }
+
     if (state_ == 2) return kDone;
     return abort ? kAborted : kRunning;
 }
@@ -438,6 +455,7 @@ void zd_BehaviourInteraction::exit(bool aborted) {
         if (p)
             for (i32 i = 0; i < template_->unColCount(); i++) p->unColRemove(template_->unColObject(i));
     }
+
     if (CAM_PlayableActorCamera* cam = a.camera()) cam->firstPersonRequest(false);
     a.interactionsAllow(true);
     if (template_ && template_->needToUseThirdPersonView()) a.raiseWeapon(!aborted);
@@ -450,6 +468,7 @@ void zd_BehaviourInteraction::exit(bool aborted) {
         const i32 action = template_->genericAction();  // vt+0xB0
         if (action == 0x1000008 || action == 0x1000009) a.interactionFrameRestore();
     }
+
     if (viewMode_ && p) p->viewModeSet(0, 0.2f);
 }
 

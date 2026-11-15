@@ -139,6 +139,7 @@ inline core::Mat4 visualTransform(core::Mat4 matrix, u32 instanceFlags) {
         if (!(instanceFlags & (1u << axis))) continue;
         for (int row = 0; row < 3; ++row) matrix.at(row, axis) = -matrix.at(row, axis);
     }
+
     return matrix;
 }
 

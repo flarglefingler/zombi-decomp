@@ -103,8 +103,10 @@ void TimelineScripts::runFrame() {
                 clip->setEnterFrameFlag(false);
             }
         }
+
         clip->step();
     }
+
     rt_.queue().run(rt_);
 }
 
@@ -117,6 +119,7 @@ void TimelineScripts::constructByScript(MovieClip& clip, Object* initObject) {
         std::vector<std::string> keys = initObject->keys(rt_);
         for (size_t i = keys.size(); i-- > 0;) object->set(rt_, keys[i], initObject->get(rt_, keys[i]));
     }
+
     const std::string symbol = clip.movie().exportName(clip.characterId());
     if (Function* ctor = symbol.empty() ? nullptr : rt_.registeredClass(symbol)) ctor->constructOn(rt_, object, {}, 1);
 }

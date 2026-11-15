@@ -63,6 +63,7 @@ void Modifier::zd_RenderUpdate(f32 dt) {
         started_ = true;
         systemPrewarm(*system_, ParticleWorld::kStep);
     }
+
     if (dt > 0.0f) systemStep(*system_, dt);
 }
 
@@ -120,6 +121,7 @@ i64 Modifier::zd_Geti(u64 key) const {
         default:
             break;
     }
+
     if (!system_ || system_->emitters.empty()) return 0;
 
     // (+0x30 null: the first slot's sub-system, when it has one)

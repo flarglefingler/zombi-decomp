@@ -42,9 +42,11 @@ public:
                 inline_[size_++] = value;
                 return;
             }
+
             heap_.reserve(2 * N);
             heap_.assign(inline_, inline_ + size_);
         }
+
         heap_.push_back(value);
         size_++;
     }

@@ -52,6 +52,7 @@ void GPE_TorchLight::zd_Update(f32) {
         flare->zd_ControlRenderSet(lit_);
         return;
     }
+
     zd_OBJ* haloModel = g_ai_EngineInterface->zd_ObjectGet(haloTemplate_);
     zd_OBJ* flareModel = g_ai_EngineInterface->zd_ObjectGet(flareTemplate_);
     if (!halo && !flare && haloModel && flareModel) {
@@ -78,6 +79,7 @@ void GPE_TorchLight::zd_Update(f32) {
         actor->torchFlareSet(flare_); // 0x10180740: +0xF58
         return;
     }
+
     if (!haloModel && !flareModel) {
         haloTemplate_ = 0x5800ACBA;
         flareTemplate_ = 0x5800ACC5;

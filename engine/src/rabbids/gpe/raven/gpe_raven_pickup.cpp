@@ -29,6 +29,7 @@ bool GPE_Raven::pickup() {
         if (ScannerPickable* scanner = instanceOf<ScannerPickable>(object)) scanner->retiredSet(true);
         return true;
     }
+
     pickedUp_ = false;
     StringStruct full;
     full.owner = 0xA6D027CE;

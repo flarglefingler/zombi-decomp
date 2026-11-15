@@ -53,6 +53,7 @@ struct Player::Host : as::Host {
             if (player.fscommand2_) player.fscommand2_(command, strings);
             return as::Value(1);
         }
+
         i32 answer = -1;
         if (!fsCommand2Fixed(id, answer)) rt.error("fscommand2 %s isn't implemented", command.c_str());
         return as::Value(answer);
@@ -64,6 +65,7 @@ struct Player::Host : as::Host {
             for (const as::Value& a : args) std::fprintf(stderr, " |%s", rt.toString(a).c_str());
             std::fprintf(stderr, "\n");
         }
+
         if (!player.localize_) return as::Value();
         std::vector<std::string> strings;
         for (const as::Value& a : args) strings.push_back(rt.toString(a));
@@ -91,6 +93,7 @@ Player::Player(std::shared_ptr<const Movie> movie, const big::Library& library, 
         scripts_ = std::make_unique<as::TimelineScripts>(*runtime_);
         if (setup) setup(*runtime_);
     }
+
     root_ = std::make_unique<MovieClip>(*movie_, 0, movie_->root(), scripts_.get());
     if (scripts_) scripts_->created(*root_);
     root_->firstFrame();
@@ -208,6 +211,7 @@ bool Player::callMethod(const std::string& path, const std::vector<std::string>&
         const double n = std::strtod(a.c_str(), &end);
         values.push_back(!a.empty() && end && *end == '\0' ? as::Value(n) : as::Value(a));
     }
+
     const as::Value self = as::objectOf(*runtime_, d);
     const as::Value result = runtime_->call(self.object()->get(*runtime_, name), self, values);
     answer = runtime_->toString(result);
@@ -227,6 +231,7 @@ void Player::collectGarbage() {
         if (d.kind() == DisplayObject::Kind::MovieClip)
             for (const auto& [depth, child] : static_cast<MovieClip&>(d).children()) mark(t, *child);
     };
+
     runtime_->collect([&](as::Tracer& t) { mark(t, *root_); });
     heapAfterCollect_ = runtime_->heap().size();
 }
@@ -267,6 +272,7 @@ const TextLayout& Player::layout(const TextField& field) {
         c.revision = field.revision();
         field.adoptBounds(c.layout.bounds);
     }
+
     return c.layout;
 }
 
@@ -288,8 +294,10 @@ const Font* Player::font(const std::string& face, u16 fieldFontId) {
         } catch (const std::exception& e) {
             LOG_WARN("fire: font %08X (%s): %s", key, def->name.c_str(), e.what());
         }
+
         it = fonts_.emplace(key, std::move(f)).first;
     }
+
     return it->second.get();
 }
 

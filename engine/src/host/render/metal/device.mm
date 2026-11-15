@@ -15,6 +15,7 @@ id<MTLLibrary> Renderer::Impl::shaderLibrary(const char* file) {
             throw core::LoadError(core::format("shader library %s: %s", file, error.localizedDescription.UTF8String));
         it = shaderLibraries.emplace(file, lib).first;
     }
+
     return it->second;
 }
 
@@ -53,6 +54,7 @@ id<MTLRenderPipelineState> Renderer::Impl::makePipeline(id<MTLFunction> vs, id<M
         c.sourceAlphaBlendFactor = MTLBlendFactorOne;
         c.destinationAlphaBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
     }
+
     NSError* error = nil;
     id<MTLRenderPipelineState> p = [device newRenderPipelineStateWithDescriptor:pd error:&error];
     if (!p)
@@ -95,6 +97,7 @@ id<MTLRenderPipelineState> Renderer::Impl::makeDecalPipeline(id<MTLFunction> vs,
                 break;
         }
     }
+
     pd.depthAttachmentPixelFormat = kDepthFormatMtl();
     pd.stencilAttachmentPixelFormat = kStencilFormat;  // drawn in the G-buffer pass
     NSError* error = nil;
@@ -126,6 +129,7 @@ id<MTLRenderPipelineState> Renderer::Impl::makeSfxPipeline(id<MTLFunction> vs, i
         c.sourceAlphaBlendFactor = MTLBlendFactorZero;
         c.destinationAlphaBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
     }
+
     NSError* error = nil;
     id<MTLRenderPipelineState> p = [device newRenderPipelineStateWithDescriptor:pd error:&error];
     if (!p)
@@ -141,6 +145,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         profiler = profilerStore.get();
         debug.profile = profiler != nullptr;
     }
+
     queue = [device newCommandQueue];
 
     // The switches read every frame (DebugSettings), first from the environment
@@ -167,6 +172,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         debug.navMesh = true;
         debug.navLayer = u32(std::max(0, std::atoi(v)));
     }
+
     if (const char* v = std::getenv("ZD_NAVMESH_DEPTH")) debug.navDepthTest = std::atoi(v) != 0;
 
     // Read at the level's load
@@ -192,6 +198,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         vd.attributes[i].offset = offsets[i];
         vd.attributes[i].bufferIndex = 0;
     }
+
     vd.layouts[0].stride = sizeof(k3d::Vertex);
     gbufferVertexDescriptor = vd;
 
@@ -249,6 +256,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         aoComputeAddPass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
         if (!aoComputeAddPass) LOG_ERROR("ambient AO pipeline: %s", error.localizedDescription.UTF8String);
     }
+
     envPackPass = makePipeline(quad, fn("zd/lighting/environmentLight", "fs_env_pack"), {MTLPixelFormatRGB10A2Unorm},
                                noDepth, nil);
     envFilterPass = makePipeline(quad, fn("lighting/environmentLight", "EnvFilterMainPS"), {MTLPixelFormatRGB10A2Unorm},
@@ -284,6 +292,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         if (!remanenceBlend)
             throw core::LoadError(std::string("remanence pipeline: ") + error.localizedDescription.UTF8String);
     }
+
     aaPass = makePipeline(quad, fn("postprocess/postprocess_main", "PS_EdgeSmooth"), {kHdrFormat}, noDepth, nil);
     {
         // Fog blend: src * (1 - a) + dst * a (InvSrcAlpha / SrcAlpha), RGB only
@@ -302,6 +311,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
             pd.fragmentFunction = fn("rabbids/smog", "ps_2D");
             smogFinalPass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
         }
+
         if (fogPass && smogFinalPass) {  // Smog Objects (0x4FCCC0's blend state): max, max, max, add
             MTLRenderPipelineDescriptor* sd = [MTLRenderPipelineDescriptor new];
             sd.vertexFunction = fn("rabbids/smog", "vs_3D");
@@ -316,8 +326,10 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
             a.sourceAlphaBlendFactor = a.destinationAlphaBlendFactor = MTLBlendFactorOne;
             smogObjectsPass = [device newRenderPipelineStateWithDescriptor:sd error:&error];
         }
+
         if (!fogPass) throw core::LoadError(std::string("fog pipeline: ") + error.localizedDescription.UTF8String);
     }
+
     postPassHdr = makePipeline(quad, fn("postprocess/postprocess_main", "PS_Main"), {kHdrFormat}, noDepth, nil);
     chromaticPass = makePipeline(quad, fn("postprocess/postprocess_main", "PS_Main_ChromaticAberration"),
                                  {MTLPixelFormat(kColorFormat)}, noDepth, nil);
@@ -357,6 +369,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         flareVisibilityPass = makeCompute(fn("zd/lighting/lensFlare", "cs_flare_visibility"));
         dirtRestorePass = makeCompute(fn("zd/lighting/lensFlare", "cs_restore_lens_dirt"));
     }
+
     id<MTLFunction> sfxForwardPs = fn("rabbids/SfxMat", "FW_ps_Main");
     id<MTLFunction> sfxOnlyRefractPs = fn("rabbids/SfxMat", "FW_ps_OnlyRefract");
     id<MTLFunction> sfxCopyPs = fn("rabbids/SfxMat", "BackBufferCopy_ps_Main");
@@ -381,6 +394,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
             pvd.attributes[i].offset = poff[i];
             pvd.attributes[i].bufferIndex = 0;
         }
+
         pvd.layouts[0].stride = sizeof(vfx::ParticleVertex);
         id<MTLFunction> psfxVs = fn("rabbids/SfxMat", "FW_vs_Main_Particle");
         for (u32 b = 0; b < 5; b++) psfxForward[b] = makeSfxPipeline(psfxVs, sfxForwardPs, kHdrFormat, b, pvd);
@@ -464,6 +478,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
                     c.sourceRGBBlendFactor = MTLBlendFactorDestinationColor;
                     c.destinationRGBBlendFactor = MTLBlendFactorOneMinusDestinationColor;
                 }
+
                 pd.depthAttachmentPixelFormat = kDepthFormatMtl();
                 NSError* error = nil;
                 postProcessMaskDraw[skinned][state] = [device newRenderPipelineStateWithDescriptor:pd error:&error];
@@ -472,6 +487,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
                                           error.localizedDescription.UTF8String);
             }
         }
+
         id<MTLFunction> skinnedSfx = fn("rabbids/SfxMat", "FW_vs_Main_Skinning");
         for (u32 b = 0; b < 5; b++)
             sfxForwardSkinned[b] = makeSfxPipeline(skinnedSfx, sfxForwardPs, kHdrFormat, b, svd);
@@ -489,9 +505,11 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
             projForward[b] = makeSfxPipeline(projVs, projPs, kHdrFormat, b, vd);
             projForwardSkinned[b] = makeSfxPipeline(projSkinnedVs, projPs, kHdrFormat, b, svd);
         }
+
         gbufferDepthPass =
             makePipeline(quad, fn("zd/core/gbufferDepth", "fs_gbuffer_depth"), {}, kDepthFormatMtl(), nil);
     }
+
     {
         // Shafts: the slices screen-blended (0x10: INVDESTCOLOR / ONE), no culling
         MTLVertexDescriptor* sv = [MTLVertexDescriptor vertexDescriptor];
@@ -500,6 +518,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
             sv.attributes[a].offset = a < 2 ? 12 * a : 24 + 8 * (a - 2);
             sv.attributes[a].bufferIndex = 0;
         }
+
         sv.layouts[0].stride = 40;
         MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
         pd.vertexFunction = fn("lighting/lightShaft", "vs_Main_Shaft");
@@ -525,6 +544,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
             makePipeline(quad, fn("core/utils", "ps_MulConst_Shaft"), {kHdrFormat}, kDepthFormatMtl(), nil);
         buildShaftMesh();
     }
+
     {
         // The CrackDirt decals: the scene's, and a run-time object's skinned ones (visual_items.mm)
         id<MTLFunction> gm = fn("rabbids/basic", "GM_vs_Main"), gmSkinned = fn("rabbids/basic", "GM_vs_Main_Skinning");
@@ -534,6 +554,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
                 decalPipelinesSkinned[b][t] = makeDecalPipeline(gmSkinned, skinnedVertexDescriptor, b, t);
             }
     }
+
     setupTextureProjection();
 
     MTLDepthStencilDescriptor* dd = [MTLDepthStencilDescriptor new];

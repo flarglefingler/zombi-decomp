@@ -40,6 +40,7 @@ void MiniMap::cameraUpdate(f32 dt) {
             zoom = (distanceFar_ - distanceClose_) * zoomTime_;
         }
     }
+
     const core::Vec3 player = playerPos();   // 0x1019A150
     const core::Vec3 sight = playerSight();  // 0x1019A180
     const core::Vec3 moved{lastPlayer_.x - player.x, lastPlayer_.y - player.y, lastPlayer_.z - player.z};
@@ -79,9 +80,11 @@ void MiniMap::cameraUpdate(f32 dt) {
                 up = lerp(recalFromSight_, up, w);
             }
         }
+
         object->zd_PosSet(&pos);                // vt+0x1C
         object->zd_SightBankingSet(&down, &up);  // vt+0x30
     }
+
     lastPlayer_ = player;
     lastSight_ = sight;
 }

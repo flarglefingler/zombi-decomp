@@ -36,6 +36,7 @@ bool equalsImpl(Runtime& rt, const Value& a, const Value& b, int depth) {
                 return true;
         }
     }
+
     if (depth > 4) return false;
     if (a.isBoolean()) return equalsImpl(rt, Value(a.boolean() ? 1.0 : 0.0), b, depth + 1);
     if (b.isBoolean()) return equalsImpl(rt, a, Value(b.boolean() ? 1.0 : 0.0), depth + 1);
@@ -48,6 +49,7 @@ bool equalsImpl(Runtime& rt, const Value& a, const Value& b, int depth) {
 
         return prim.isPrimitive() && equalsImpl(rt, other, prim, depth + 1);
     }
+
     return false;
 }
 }  // namespace
@@ -73,6 +75,7 @@ bool strictEquals(const Value& a, const Value& b) {
         case T::Object:
             return a.object() == b.object();
     }
+
     return false;
 }
 
@@ -114,6 +117,7 @@ bool instanceOf(Runtime& rt, const Value& object, const Value& ctor) {
             stack.insert(stack.end(), i->interfaces().begin(), i->interfaces().end());
         }
     }
+
     return false;
 }
 

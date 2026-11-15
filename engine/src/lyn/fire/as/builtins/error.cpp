@@ -22,11 +22,13 @@ void installErrorClasses(Runtime& rt, Object* global) {
         global->define(name, Value(static_cast<Object*>(ctor)), kDontEnum);
         return proto;
     };
+
     Object* errorProto = make("Error", rt.classes().objectProto);
     rt.defineMethod(errorProto, "toString", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         Object* o = thisVal.object();
         return o ? Value(rt.toString(o->get(rt, "message"))) : Value();
     });
+
     for (const char* n : {"EvalError", "ReferenceError", "SyntaxError", "TypeError", "URIError"}) make(n, errorProto);
 }
 

@@ -55,6 +55,7 @@ public:
             if (!g || g->output >= 0x80000000u || g->output == g->id) break;
             group = g->output;
         }
+
         return found;
     }
 

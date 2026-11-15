@@ -88,6 +88,7 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
             } else {
                 b = std::make_unique<zd_BehaviourFinishHim>();
             }
+
             b->templateSet(t);
             startDirect(h, std::move(b));
             break;
@@ -116,6 +117,7 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
                 startDirect(h, std::make_unique<zd_BehaviourInteraction35>(t));
             break;
     }
+
     interaction_.assign(h.record());  // 0x100942F0
     currentTemplate_ = t;
     zd_currentTemplateLife_ = t ? t->zd_Life() : std::weak_ptr<const char>();

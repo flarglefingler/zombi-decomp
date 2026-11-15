@@ -77,6 +77,7 @@ void installMath(Runtime& rt, Object* global) {
                     case Pow:
                         return Value(std::pow(x, y));
                 }
+
                 return Value(f64(NAN));
             },
             attrs);

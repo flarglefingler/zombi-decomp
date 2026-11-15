@@ -140,6 +140,7 @@ i32 zd_BehaviourCrouchGrab::update(f32, bool abort) {
                     if (side < -0.4f) generic = 0x20001F;
                 }
             }
+
             area->object->zd_MatrixGetM44(&frame_);
             pair(*target, generic, 0, 6, 6, false);
             target->rumbleGrabEnter();
@@ -161,6 +162,7 @@ i32 zd_BehaviourCrouchGrab::update(f32, bool abort) {
         default:
             break;
     }
+
     if (!zombiePair_.ended()) return kRunning;
     if (!zombiePair_.succeeded()) return kFailed;
     switch (phase_) {
@@ -184,6 +186,7 @@ i32 zd_BehaviourCrouchGrab::update(f32, bool abort) {
                 zd_PafSend(hit, 0x8010, owner_->object->zd_SightGet() * -1.0f, 1.0f, 0.0f, target, pos, 9, 0, 0,
                            zd_PafBodyPart{}, nullptr);
             }
+
             return kDone;
         case 6:
             if (target->alive()) return kDone;
@@ -207,6 +210,7 @@ i32 zd_BehaviourCrouchGrab::stop(i32 reason) {
         g_AIFunctionTable->DYN_ZDMSizeSet(dyn, 0, &size);
         g_AIFunctionTable->DYN_ZDMLocalPosSet(dyn, 0, &center_);
     }
+
     return reason;
 }
 
@@ -224,6 +228,7 @@ void zd_BehaviourLadderGrab::enter(bool resumed) {
         if (!spared_)
             if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->deathBookkeeping(0, true);  // 0x100A4800
     }
+
     excludeGrabCollision(*owner_, true);
 }
 
@@ -246,6 +251,7 @@ i32 zd_BehaviourLadderGrab::begin(PlayableActor& player) {
         top.z -= ladder->up().pointHeight();
         if (ratio <= 0.7f || (ratio < 0.95f && core::length(owner_->object->zd_PosGet() - top) > 1.5f)) return kRunning;
     }
+
     if (kind_ == BottomRight || kind_ == BottomLeft) {
         if (action == 310 && puppet->actions().nodeRatio(-1) <= 0.9f) return kRunning;
         if (kind_ == BottomRight &&
@@ -283,6 +289,7 @@ void zd_BehaviourLadderGrab::fallHit(PlayableActor& player, f32 damage) {
         zd_PafSend(hit, 0x400000, {0, 0, 1}, damage, 0.0f, nullptr, player.object->zd_PosGet(), -1, 0, 0,
                    zd_PafBodyPart{}, nullptr);
     }
+
     fallDamage_ = 0.0f;
 }
 
@@ -300,6 +307,7 @@ i32 zd_BehaviourLadderGrab::update(f32, bool abort) {
                 if (kind_ != Middle && !spared_) bite(*target);
             }
         }
+
         return kRunning;
     }
 
@@ -326,6 +334,7 @@ i32 zd_BehaviourLadderGrab::update(f32, bool abort) {
                     if (Puppet* puppet = target->puppet()) playerScale = ladderFallScale(*puppet, generic, baseZ);
                 }
             }
+
             pair(*target, generic, top ? 1 : 0, top ? 6 : 1, top ? 6 : 2, spared_, zombieScale, playerScale);
             if (!spared_)
                 if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->deathBookkeeping(0, true);  // 0x100A4D90
@@ -351,6 +360,7 @@ void zd_BehaviourLadderGrab::exit(bool aborted) {
         restorePlayerCollision(*target);
         if (!spared_) bite(*target);
     }
+
     pairStop(target, aborted);
     if (Puppet* zombie = owner_->puppet())
         if (zd_OBJ* ladder = ladder_ ? g_AIFunctionTable->SCR_ObjRefResolve(ladder_) : nullptr)

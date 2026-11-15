@@ -29,6 +29,7 @@ void Manifold::update(const Body& a, const Body& b, u16 shapeA, u16 shapeB, cons
         oldFeature[i] = points[i].featureId;
         oldImpulse[i] = i < count ? points[i].impulse : 0.0f;
     }
+
     const Transform& ta = a.transform();
     const Transform& tb = b.transform();
     for (u32 i = 0; i < n; i++) {
@@ -50,6 +51,7 @@ void Manifold::update(const Body& a, const Body& b, u16 shapeA, u16 shapeB, cons
         if (c.featureId == oldFeature[0]) impulse = oldImpulse[0];
         p.impulse = impulse;
     }
+
     count = n;
 }
 

@@ -13,6 +13,7 @@ zd_CurSignal* CurSignals::add(u32 listId, const anim::Signal* signal) {
         lists_.push_back({listId, {}});
         list = &lists_.back();
     }
+
     auto s = std::make_unique<zd_CurSignal>();
     s->signal = signal;
     zd_CurSignal* p = s.get();
@@ -42,17 +43,21 @@ void CurSignals::prepare() {
                 k++;
                 continue;
             }
+
             if (k != n - 1) v[k] = std::move(v[n - 1]);
             n--;
         }
+
         v.resize(n);
         if (!v.empty()) {
             i++;
             continue;
         }
+
         if (i != end - 1) lists_[i] = std::move(lists_[end - 1]);
         end--;
     }
+
     lists_.resize(end);
 }
 

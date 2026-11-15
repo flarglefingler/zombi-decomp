@@ -46,6 +46,7 @@ EncoderState& EncoderState::of(id<MTLRenderCommandEncoder> enc) {
         current = EncoderState();
         current.encoder_ = enc;
     }
+
     return current;
 }
 
@@ -82,6 +83,7 @@ void EncoderState::fragmentTexture(id<MTLTexture> texture, NSUInteger index) {
         [encoder_ setFragmentTexture:texture atIndex:index];
         return;
     }
+
     const u32 bit = 1u << index;
     if ((textureKnown_ & bit) && textures_[index] == texture && !disabled()) return;
     [encoder_ setFragmentTexture:texture atIndex:index];
@@ -94,6 +96,7 @@ void EncoderState::fragmentSampler(id<MTLSamplerState> sampler, NSUInteger index
         [encoder_ setFragmentSamplerState:sampler atIndex:index];
         return;
     }
+
     const u32 bit = 1u << index;
     if ((samplerKnown_ & bit) && samplers_[index] == sampler && !disabled()) return;
     [encoder_ setFragmentSamplerState:sampler atIndex:index];
@@ -106,6 +109,7 @@ void EncoderState::vertexBuffer(id<MTLBuffer> buffer, NSUInteger offset, NSUInte
         [encoder_ setVertexBuffer:buffer offset:offset atIndex:index];
         return;
     }
+
     const u32 bit = 1u << index;
     if ((bufferKnown_ & bit) && buffers_[index] == buffer && !disabled()) {
         if (offsets_[index] == offset) return;
@@ -115,6 +119,7 @@ void EncoderState::vertexBuffer(id<MTLBuffer> buffer, NSUInteger offset, NSUInte
         offsets_[index] = offset;
         return;
     }
+
     [encoder_ setVertexBuffer:buffer offset:offset atIndex:index];
     buffers_[index] = buffer;
     offsets_[index] = offset;

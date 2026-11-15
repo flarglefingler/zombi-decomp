@@ -123,10 +123,12 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
                 body = bodyOf(o);
             }
         }
+
         if (r) phys.zd_ResultRelease(r);
         phys.zd_QueryParamsRelease(params);
         phys.zd_RayRelease(ray);
     }
+
     u32 type = pafType_;                 // +0x68
     f32 damage = factor_ * damage_;      // +0x124 × +0x11C
     effectsApply(&type, &damage);        // 0x1003B9E0

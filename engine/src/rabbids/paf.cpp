@@ -36,6 +36,7 @@ public:
                 ++i;
                 continue;
             }
+
             l[i] = l.back();
             l.pop_back();
         }
@@ -82,6 +83,7 @@ void zd_PafListenerRemove(zd_MDF* target, ai::Model* instance, zd_PafCallback ca
     auto it = std::find_if(l.begin(), l.end(), [&](const Listener& r) {
         return r.target == target && r.instance == instance && r.callback == callback;
     });
+
     if (it != l.end()) l.erase(it);
 }
 

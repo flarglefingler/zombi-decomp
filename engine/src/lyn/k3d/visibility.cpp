@@ -57,6 +57,7 @@ f32 distanceToPolygon(core::Vec3 p, const std::vector<core::Vec3>& v) {
             side = s;
         }
     }
+
     if (inside) return core::length(p - q);
     f32 best = 3.402822e38f;
     for (size_t i = 0; i < v.size(); i++) {
@@ -69,6 +70,7 @@ f32 distanceToPolygon(core::Vec3 p, const std::vector<core::Vec3>& v) {
 
         best = std::min(best, core::length(closest - p));
     }
+
     return best;
 }
 
@@ -79,6 +81,7 @@ bool sphereInside(const ViewVolume& v, core::Vec3 c, f32 r, const std::array<f32
         const f32 d = planeDistance(p, c);
         if (d > 0 && d - r > 0) return false;
     }
+
     const f32 e = planeDistance(nearPlane, c) + far;
     return e >= 0 || e + r >= 0;
 }
@@ -87,9 +90,11 @@ bool boxInside(const ViewVolume& v, core::Vec3 c, core::Vec3 h, const std::array
     auto reach = [&h](const std::array<f32, 4>& p) {
         return std::fabs(p[0]) * h.x + std::fabs(p[1]) * h.y + std::fabs(p[2]) * h.z;
     };
+
     for (const auto& p : v.planes) {
         if (planeDistance(p, c) - reach(p) > 0) return false;
     }
+
     return planeDistance(nearPlane, c) + far + reach(nearPlane) >= 0;
 }
 
@@ -112,6 +117,7 @@ bool orientedBoxInside(const ViewVolume& v, const core::Mat4& world, core::Vec3 
         outside = d + pad - reach > 0;
         return d + pad + reach;
     };
+
     bool outside = false;
     for (const auto& p : v.planes) {
         test(p, 0.0f, outside);
@@ -139,6 +145,7 @@ SectorCamera SectorCamera::fromViewProj(const core::Mat4& vp, core::Vec3 eye, f3
         for (f32& v : p) v /= len;
         return p;
     };
+
     c.frustum.planes = {plane(2, 0, -1), plane(3, 1, 0), plane(3, -1, 0), plane(3, -1, 1), plane(3, 1, 1)};
     c.frustum.skip = 1;
     return c;
@@ -160,6 +167,7 @@ bool SectorView::accepts(const SectorList& list, core::Vec3 center, f32 radius) 
                 return true;
         }
     }
+
     return false;
 }
 
@@ -175,6 +183,7 @@ bool SectorView::acceptsBox(const SectorList& list, core::Vec3 lo, core::Vec3 hi
                 return true;
         }
     }
+
     return false;
 }
 
@@ -189,6 +198,7 @@ i32 SectorView::firstPair(const SectorList& list, core::Vec3 center, f32 radius)
                 best = p;
         }
     }
+
     return best;
 }
 
@@ -207,6 +217,7 @@ i32 SectorView::firstPairBox(const SectorList& list, core::Vec3 lo, core::Vec3 h
                 best = p;
         }
     }
+
     return best;
 }
 
@@ -217,6 +228,7 @@ i32 SectorView::firstPairAny(const SectorList& list) const {
         for (i32 p = first[list.sector[i] & 0xFF]; p >= 0; p = pairs[size_t(p)].next)
             if (best < 0 || p < best) best = p;
     }
+
     return best;
 }
 
@@ -236,6 +248,7 @@ bool SectorView::acceptsOrientedVolume(const SectorList& list, const core::Mat4&
                 return true;
         }
     }
+
     return false;
 }
 
@@ -256,6 +269,7 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
         for (const wor::Sector& s : w.sectors->sectors)
             if (s.flags & wor::SectorFlags::kUsed) table[s.index] = &s;
     }
+
     table[0] = nullptr;
     size_t registered = 0;
     for (size_t i = 1; i < table.size(); i++) registered += table[i] != nullptr;
@@ -294,6 +308,7 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
         } else {
             LOG_WARN("sector %zu (%s): volume type %u not supported", i, s.name.c_str(), s.volumeType);
         }
+
         t.levelMask = u8(1u << (s.level & 0x1F));
         t.alwaysListed = (s.flags & wor::SectorFlags::kAlwaysListed) != 0;
 
@@ -301,6 +316,7 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
         t.located = t.hasBox && !(s.flags & wor::SectorFlags::kNotLocated);
         if (t.located) located_.push_back(u16(i));
     }
+
     tree_.clear();
     if (!located_.empty()) buildTree(located_);
 
@@ -317,6 +333,7 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
                 for (const core::Vec3& u : p.vertices) dup |= core::length(v - u) < 1e-4f;
                 if (!dup) p.vertices.push_back(v);
             }
+
             if (p.vertices.size() < 3) {
                 LOG_WARN("portal %s: fewer than 3 distinct vertices", src.name.c_str());
                 portals_.push_back(std::move(p));
@@ -343,6 +360,7 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
                     const bool expected = sa.levelMask < sb.levelMask ? dist < 0 : dist > 0;
                     if (!expected && dist != 0) std::swap(a, b);
                 }
+
                 p.a = a;
                 p.b = b;
                 p.linked = true;
@@ -350,9 +368,11 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
                 sectors_[a].portals.push_back({b, index});
                 sectors_[b].portals.push_back({a, index});
             }
+
             portals_.push_back(std::move(p));
         }
     }
+
     size_t linked = 0;
     for (const Portal& p : portals_) linked += p.linked;
     LOG_INFO("sectors: %zu (%zu located), %zu portals (%zu linked)", registered, located_.size(), portals_.size(),
@@ -377,6 +397,7 @@ SectorSystem::Found SectorSystem::applyQuery(core::Vec3 point, u32 max) const {
             return found;
         }
     }
+
     return {};
 }
 
@@ -409,8 +430,10 @@ SectorSystem::Found SectorSystem::keepHighest(const Hits& hits, u32 max) const {
         } else if (l != level) {
             continue;
         }
+
         if (out.size() < max) out.push_back(h.sector);
     }
+
     return out;
 }
 
@@ -426,6 +449,7 @@ i32 SectorSystem::buildTree(const std::vector<u16>& list) {
         hi = c + e;
         lo = c - e;
     };
+
     static const core::Vec3 kNormals[5] = {{1, 0, 0}, {0, 1, 0}, {1, 1, 0}, {-1, 1, 0}, {0, 0, 1}};
     const size_t n = list.size();
     f32 bestScore = 0;
@@ -455,6 +479,7 @@ i32 SectorSystem::buildTree(const std::vector<u16>& list) {
             best = plane;
         }
     }
+
     const i32 index = i32(tree_.size());
     tree_.emplace_back();
     if (bestScore >= 4.0f) {
@@ -466,15 +491,18 @@ i32 SectorSystem::buildTree(const std::vector<u16>& list) {
             span(s, best, lo, hi);
             if (hi > 0) front.push_back(s);
         }
+
         for (u16 s : list) {
             f32 lo, hi;
             span(s, best, lo, hi);
             if (lo < 0) back.push_back(s);
         }
+
         if (!front.empty()) {
             const i32 child = buildTree(front);
             tree_[size_t(index)].front = child;
         }
+
         if (!back.empty()) {
             const i32 child = buildTree(back);
             tree_[size_t(index)].back = child;
@@ -482,6 +510,7 @@ i32 SectorSystem::buildTree(const std::vector<u16>& list) {
     } else {
         tree_[size_t(index)].sectors = list;
     }
+
     return index;
 }
 
@@ -494,6 +523,7 @@ SectorSystem::Found SectorSystem::pointQuery(core::Vec3 p, u8 mask, u32 max) con
         const Node& n = tree_[size_t(node)];
         node = planeDistance(n.plane, p) < 0 ? n.back : n.front;
     }
+
     if (node < 0) return {};
     for (u16 s : tree_[size_t(node)].sectors) {
         const Sector& t = sectors_[s];
@@ -505,6 +535,7 @@ SectorSystem::Found SectorSystem::pointQuery(core::Vec3 p, u8 mask, u32 max) con
             hits.push_back({s, true});
         }
     }
+
     return keepHighest(hits, max);
 }
 
@@ -527,6 +558,7 @@ void SectorSystem::boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap,
         if (c - e < 0) boxQueryNode(n.back, box, mask, cap, hits, visited);
         return;
     }
+
     for (u16 s : n.sectors) {
         if (visited[s]) continue;
         const Sector& t = sectors_[s];
@@ -575,6 +607,7 @@ SectorList SectorSystem::objectSectors(u8 mask, const std::vector<u16>& exceptio
             found.push_back(u16(e));
         }
     }
+
     SectorList list;
     if (found.empty()) return list;  // sector 0
     list.count = u8(found.size());
@@ -609,6 +642,7 @@ void SectorSystem::traverse(const SectorCamera& cam, SectorView& out) const {
                 out.first[i] = i32(out.pairs.size());
                 out.pairs.push_back({u16(i), 0, -1});
             }
+
             return;
         }
     } else {
@@ -622,6 +656,7 @@ void SectorSystem::traverse(const SectorCamera& cam, SectorView& out) const {
         near.resize(kept);
         if (!near.empty()) start = near;
     }
+
     if (start.size() > kMaxStartSectors) start.resize(kMaxStartSectors);
     out.everything = false;
     out.cameraSectors.assign(start.begin(), start.end());
@@ -637,6 +672,7 @@ void SectorSystem::traverse(const SectorCamera& cam, SectorView& out) const {
             for (u32 index : occluderSectors_[s]) pass.bySector[s].push_back(&pass.work[index]);
         occ = &pass;
     }
+
     for (u16 s : start) traverseSector(s, 0, true, cam, out, busy, occ, {});
     traverseSector(0, 0, false, cam, out, busy, occ, {});  // sector 0 with the frustum, without its (empty) lists
 }
@@ -666,10 +702,12 @@ void SectorSystem::traverseSector(u16 sector, u32 volume, bool followVisible, co
         groups = enterSector(*cam.occlusion, occ->bySector[sector],
                              !(sectors_[sector].flags & wor::SectorFlags::kNoOccluders), vp, occ->stamp, carried);
     }
+
     if (out.pairs.size() < kMaxPairs) {
         out.pairs.push_back({sector, volume, out.first[sector], std::move(groups)});
         out.first[sector] = i32(out.pairs.size() - 1);
     }
+
     const Sector& s = sectors_[sector];
     for (const Sector::Link& l : s.portals) traversePortal(l.portal, volume, l.sector, cam, out, busy, occ, carried);
     if (!followVisible) return;
@@ -693,6 +731,7 @@ void SectorSystem::traverseSector(u16 sector, u32 volume, bool followVisible, co
                 else if (c + e < 0)
                     dropped |= 1u << i;
             }
+
             if (outside) continue;
             if (dropped) {
                 ViewVolume reduced;
@@ -701,10 +740,12 @@ void SectorSystem::traverseSector(u16 sector, u32 volume, bool followVisible, co
                     reduced.planes.push_back(vol.planes[i]);
                     if (i < vol.skip) reduced.skip++;
                 }
+
                 out.volumes.push_back(std::move(reduced));
                 next = u32(out.volumes.size() - 1);
             }
         }
+
         traverseSector(v, next, false, cam, out, busy, occ, carried);
     }
 }
@@ -721,12 +762,14 @@ bool SectorSystem::portalInVolume(const Portal& p, const ViewVolume& v, const Se
             if (allOutside) return false;
         }
     }
+
     const f32 e = -planeDistance(out.nearPlane, p.center) - out.farDistance;
     if (e <= p.radius) {
         if (e < 0) return true;
         for (const core::Vec3& vert : p.vertices)
             if (planeDistance(out.nearPlane, vert) < 0) return true;
     }
+
     return false;
 }
 
@@ -760,6 +803,7 @@ void SectorSystem::traversePortal(u32 index, u32 volume, u16 dest, const SectorC
             near = whole = true;
         }
     }
+
     if (!near && !portalInVolume(p, out.volumes[volume], out)) return;
 
     // The portal's polygon, clipped in two lists that keep their storage from portal to portal (the polygon is
@@ -776,6 +820,7 @@ void SectorSystem::traversePortal(u32 index, u32 volume, u16 dest, const SectorC
             std::swap(current, other);
         }
     }
+
     std::vector<core::Vec3>& poly = *current;
     if (poly.size() < 3) return;
 
@@ -794,6 +839,7 @@ void SectorSystem::traversePortal(u32 index, u32 volume, u16 dest, const SectorC
             for (f32& c : pl) c = -c;
         next.planes.push_back(pl);
     }
+
     out.volumes.push_back(std::move(next));
     busy[index] = 1;
     traverseSector(dest, u32(out.volumes.size() - 1), true, cam, out, busy, occ, carried);
@@ -806,11 +852,13 @@ std::string SectorSystem::describe(const SectorView& view) const {
         if (view.everything) return "no sector (all drawn)";
         return core::format("no sector · checks %zu sectors against frustum", sectorCount());
     }
+
     std::string s = "sector ";
     for (size_t i = 0; i < view.cameraSectors.size(); i++) {
         if (i) s += ", ";
         s += core::format("%s (%u)", name(view.cameraSectors[i]).c_str(), view.cameraSectors[i]);
     }
+
     return s + core::format(" · sees %zu of %zu", view.visibleSectors() - (view.first[0] >= 0 ? 1 : 0), sectorCount());
 }
 
@@ -820,6 +868,7 @@ void SectorSystem::print() const {
         leaves += n.leaf;
         entries += n.sectors.size();
     }
+
     std::printf("sector tree: %zu nodes, %zu leaves holding %zu entries\n", tree_.size(), leaves, entries);
     for (size_t i = 1; i < sectors_.size(); i++) {
         const Sector& s = sectors_[i];
@@ -833,17 +882,20 @@ void SectorSystem::print() const {
             for (u16 v : s.visible) std::printf(" %u", v);
             std::printf("\n");
         }
+
         if (!s.active.empty()) {
             std::printf("           active:");
             for (u16 v : s.active) std::printf(" %u", v);
             std::printf("\n");
         }
+
         for (const Sector::Link& l : s.portals) {
             const Portal& pt = portals_[l.portal];
             std::printf("           portal %-28s -> %u", pt.name.c_str(), l.sector);
             if (std::getenv("ZD_SECTORS_VERTICES")) {  // the portal's polygon
                 for (const core::Vec3& v : pt.vertices) std::printf(" (%.2f %.2f %.2f)", v.x, v.y, v.z);
             }
+
             std::printf("\n");
         }
     }

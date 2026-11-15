@@ -70,9 +70,11 @@ Archive::Archive(std::filesystem::path path) : id_(nextArchiveId++), path_(std::
             if (c.size == kUnusedChunkRow) continue;
             chunks_.push_back(c);
         }
+
         taken += use;
         blockOff = core::readU64(blockHeader.data() + 8);
     }
+
     std::sort(chunks_.begin(), chunks_.end(),
               [](const Chunk& a, const Chunk& b) { return a.unpackedOffset < b.unpackedOffset; });
 }
@@ -91,6 +93,7 @@ std::function<std::shared_ptr<const std::vector<u8>>()> Archive::chunkDecoder(co
             throw core::LoadError(core::format("%s: bad LZO chunk at 0x%llx", path.filename().c_str(),
                                                (unsigned long long)chunk.fileOffset));
         }
+
         return std::shared_ptr<const std::vector<u8>>(std::move(data));
     };
 }
@@ -121,6 +124,7 @@ std::vector<u8> Archive::read(const Entry& entry, u64 offset, u64 size) const {
         covered = std::min(end, cEnd);
         if (covered == end) break;
     }
+
     if (covered != end) {
         throw core::LoadError(
             core::format("%s: %s not mapped by the chunk table", path_.filename().c_str(), entry.name.c_str()));
@@ -132,6 +136,7 @@ std::vector<u8> Archive::read(const Entry& entry, u64 offset, u64 size) const {
         for (const Chunk* c : covering)
             pending.push_back(ChunkCache::shared().request({id_, c->unpackedOffset}, chunkDecoder(*c)));
     }
+
     for (size_t i = 0; i < covering.size(); i++) {
         const Chunk& c = *covering[i];
         const ChunkCache::Data data = pending.empty() ? chunkData(c) : pending[i].get();
@@ -141,6 +146,7 @@ std::vector<u8> Archive::read(const Entry& entry, u64 offset, u64 size) const {
         out.insert(out.end(), src, src + take);
         pos += take;
     }
+
     return out;
 }
 
@@ -149,6 +155,7 @@ Library::Library(const std::filesystem::path& dataDir) {
     for (const auto& de : std::filesystem::directory_iterator(dataDir)) {
         if (de.path().extension() == ".bfz") paths.push_back(de.path());
     }
+
     std::sort(paths.begin(), paths.end());
     for (const auto& p : paths) {
         try {
@@ -157,6 +164,7 @@ Library::Library(const std::filesystem::path& dataDir) {
             LOG_WARN("skipping archive: %s", e.what());
         }
     }
+
     for (const auto& a : archives_) {
         for (const Entry& e : a->entries()) {
             // The first archive wins; copies are identical, and the rest are kept as fallbacks.
@@ -184,6 +192,7 @@ std::optional<std::vector<u8>> Library::read(u32 key) const {
                 return it->second.archive->read(*it->second.entry);
             } catch (const core::LoadError&) {}
         }
+
         throw;
     }
 }
@@ -199,10 +208,12 @@ u32 Library::keyByName(std::string_view name) const {
         for (char& c : out) c = char(std::tolower(u8(c)));
         return out;
     };
+
     std::call_once(namesOnce_, [&] {
         for (const auto& archive : archives_)
             for (const Entry& e : archive->entries()) keysByName_.try_emplace(lower(e.name), e.key);
     });
+
     auto it = keysByName_.find(lower(name));
     return it == keysByName_.end() ? 0 : it->second;
 }

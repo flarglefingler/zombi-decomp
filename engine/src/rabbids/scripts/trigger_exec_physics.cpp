@@ -55,6 +55,7 @@ i32 addLinearImpulse(ai::Model*, const reflx::zd_MethodParams* p) {
         offset = v->vec3Field("m_offset").value_or(core::Vec3{});
         impulsion = v->vec3Field("m_impulsion").value_or(core::Vec3{});
     }
+
     if (!object || !g_physics_Interface) return 0;
 
     zd_MDF* motion = g_AIFunctionTable->OBJ_MDFGet(object, kMotionModifier, 0);
@@ -72,6 +73,7 @@ i32 addLinearImpulse(ai::Model*, const reflx::zd_MethodParams* p) {
     } else {
         body->zd_WorldCenterOfMassGet(&point);
     }
+
     point = point + offset;
 
     core::Mat4 frame;

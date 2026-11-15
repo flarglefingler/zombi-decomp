@@ -99,6 +99,7 @@ void zd_Hud::start() {
             g_FIRe_FIRe_Interface->zd_PlayerDisplaySet(5, 2);
         }
     }
+
     if (!initDone_) return;  // [I] (the DLL has no check: init always ran before)
     hitScreen_->elementCreate();
     for (auto& e : elements_) e->elementCreate();
@@ -111,6 +112,7 @@ void zd_Hud::start() {
 
         if (!visible || (e.flags() & 2) || !(e.flags() & 1)) e.flagsSet(e.flags() | 3);
     }
+
     for (auto& c : crosshairs_) c->elementCreate();
 
     // The GamePad's part's start (+0xD8, 0x1012C310)
@@ -127,6 +129,7 @@ void zd_Hud::update(f32 dt) {
         queueTimer_ -= dt;
         if (queueTimer_ <= 0.0f) queueTimer_ = 0;
     }
+
     for (u32 i = 0; i < 6; i++) {
         if (i != crosshair_) crosshairs_[i]->visibleSet(false);  // vt+0x14(0)
         crosshairs_[i]->update(dt);                              // vt+0x20
@@ -151,10 +154,12 @@ void zd_Hud::update(f32 dt) {
             m.flagsSet(m.flags() | 0xC);
             m.frameSet(0x2D);
         }
+
         rebirthShown_ = false;
         rebirthState_ = -1;
         rebirthTime_ = -1;
     }
+
     if (dirty_) activeTextSend(activeTextEmpty() ? 0 : 1, true);
     FireManager* fm = FireManager::instance();
     if (fm && fm->commandGet("ClearCross") != 0 && activeTextEmpty()) {
@@ -188,6 +193,7 @@ void zd_Hud::rebirthLogSend() {
         text.txdRank = id;
         return text.text();  // 0x10010D10 (L"" without a text)
     };
+
     event(firePlayer_, "SetRebirthLogEvent",
           {pm->survivorName(dna), label(0x26), PlayerManager::survivorAge(dna), label(0x27), pm->survivorJob(dna),
            label(0x28), time});
@@ -198,6 +204,7 @@ void zd_Hud::rebirthLogSend() {
             m.flagsSet(m.flags() | 0xC);
             m.frameSet(2);
         }
+
         rebirthShown_ = true;
     }
 }
@@ -255,6 +262,7 @@ void zd_Hud::activeTextSet(bool show, const std::string& text, i32 icon) {
             s = want;
         }
     };
+
     switch (icon) {
         case 5:
             slot(slots_[0]);
@@ -271,6 +279,7 @@ void zd_Hud::activeTextSet(bool show, const std::string& text, i32 icon) {
         default:
             break;
     }
+
     if (!activeTextEmpty()) dirty_ = true;
     if (kFlag6 && kFlag12) icon = original;
     slots_ = {};
@@ -327,6 +336,7 @@ i32 zd_Hud::icon(i32 type, i32 action, i32 press) {
                 return 0;
         }
     }
+
     if (type == 1) {
         switch (g) {
             case 0:
@@ -351,6 +361,7 @@ i32 zd_Hud::icon(i32 type, i32 action, i32 press) {
                 return 0;
         }
     }
+
     if (type == 2 || type == 3) {
         switch (g) {
             case 0:
@@ -374,6 +385,7 @@ i32 zd_Hud::icon(i32 type, i32 action, i32 press) {
                 return 0;
         }
     }
+
     if (type == 5) {
         switch (g) {
             case 0:
@@ -393,6 +405,7 @@ i32 zd_Hud::icon(i32 type, i32 action, i32 press) {
                 return 0;
         }
     }
+
     return 0;
 }
 

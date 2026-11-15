@@ -38,13 +38,16 @@ void Actor::corpseSet(bool cheap) {
                 }
             }
         }
+
         if (limp) {
             p->categorySet(2);            // vt+0x120
             p->ragdollUsedSet(true);      // +0x284
             p->ragdollCommand(0x35, 0.0f);  // 0x10276080
         }
+
         p->ragdollStateUpdate();  // 0x10275F30
     }
+
     cheap_ = cheap;
 }
 

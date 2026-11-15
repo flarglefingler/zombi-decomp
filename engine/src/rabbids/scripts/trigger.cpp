@@ -66,6 +66,7 @@ i32 Trigger::run() const {
             std::fprintf(stderr, "trigger unbound operation %08X class %08X object %08X\n", operation_, classId_,
                          objectKey_);
         }
+
         return -2;
     }
 
@@ -74,6 +75,7 @@ i32 Trigger::run() const {
         trace(-1);
         return -1;
     }
+
     ai::Model* instance = rabbids::g_ai_EngineInterface->zd_ModelGet(modifier_);
 
     // [I] The original calls the method with a null instance when the modifier has none; here none is
@@ -82,6 +84,7 @@ i32 Trigger::run() const {
         trace(-1);
         return -1;
     }
+
     const reflx::zd_MethodParams view{this, 0x80, kTriggerClass, true};  // 0x102FE670
     const i32 result = method_->function(instance, &view);
     trace(result);
@@ -149,6 +152,7 @@ std::unique_ptr<reflx::zd_TriggerStock> zd_TriggerStockCreate(const reflx::zd_Re
     } catch (const std::exception& e) {
         LOG_WARN("sound trigger stock: %s", e.what());
     }
+
     return nullptr;
 }
 

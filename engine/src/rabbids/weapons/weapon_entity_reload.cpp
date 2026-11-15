@@ -139,10 +139,12 @@ void Weapon_Entity::transfer(bool rumble) {
         if (r < n) n = r;
         if (0 < r && clipCapacity_ != -1) clip_ = clip_ + n < clipCapacity_ ? clip_ + n : clipCapacity_;
     }
+
     if (PlayableActor* pa = playableOf(owner_); pa && pa->player()) {
         if (Inventory* inv = pa->inventory()) inv->transfer(clip_ - before);
         pa->weaponFlagsClear(0x10);
     }
+
     if (rumble) {
         PadRumble::queue(rumbleReload_);
         hudStateUpdate();
@@ -216,6 +218,7 @@ void Weapon_Entity::reloadEnter() {
         puppet_->actions().speedSet(puppetAction_, attack.reloadingAnimationSpeed);
         ai.SND_InstanceParamSet(-1, 0xA5, attack.reloadingAnimationSpeed);
     }
+
     reloadTimer_ = 0.0f;
     if (!reloadOneByOne_) {
         reloadCount_ = 0;
@@ -231,11 +234,13 @@ void Weapon_Entity::reloadEnter() {
             reloadBothBarrels_ = 0;
         }
     }
+
     if (!reloadOneByOne_ && 0 <= puppetAction_ && dynamic_cast<const Weapon_Puppet*>(puppet_) &&
         puppet_->hasAction(puppetAction_, false)) {
         const f32 d = puppet_->actionDuration(puppetAction_);  // 0x1025BD90
         if (0.0f < d) attack.reloadingDuration = d;
     }
+
     if (pa) pa->weaponFlagsSet(0x10);
 }
 
@@ -248,6 +253,7 @@ void Weapon_Entity::reloadUpdate(f32 dt) {
         reloadOneByOneUpdate(dt);
         return;
     }
+
     const AttackType& attack = *attack_;
     auto played = [&] { return !puppet_ || puppet_->actions().zd_NotPlaying(puppetAction_); };  // 0x1025BE80
     const bool transferNow = reloadTransferNow_ || played() || attack.reloadingDuration < reloadTimer_;
@@ -257,14 +263,17 @@ void Weapon_Entity::reloadUpdate(f32 dt) {
         if (PlayableActor* pa = playableOf(owner_)) pa->weaponFlagsClear(0x10);
         reloadTransferred_ = true;
     }
+
     if (reloadCount_ == 0 && (played() || attack.reloadingDuration < reloadTimer_)) {
         if (!reloadTransferred_) {
             transfer(true);
             if (PlayableActor* pa = playableOf(owner_)) pa->weaponFlagsClear(0x10);
         }
+
         reloadTransferred_ = false;
         machine_.dispatch(9);
     }
+
     reloadTimer_ = dt + reloadTimer_;
 }
 
@@ -306,6 +315,7 @@ void Weapon_Entity::reloadOneByOneUpdate(f32 dt) {
         specialReloadUpdate(dt);
         return;
     }
+
     if (0 < reloadCount_) {
         if (currentAttack().reloadingDuration <= reloadTimer_) {
             reloadRoundIn_ = false;
@@ -316,10 +326,13 @@ void Weapon_Entity::reloadOneByOneUpdate(f32 dt) {
                 PadRumble::queue(rumbleReload_);  // 0x10056570 -> 0x102BE6B0
                 reloadRoundIn_ = true;
             }
+
             reloadTimer_ = reloadTimer_ + dt;
         }
+
         if (0 < reloadCount_ && reserve() != 0) return;
     }
+
     const i32 end = reloadExpert() ? 0xD : 4;
     auto played = [&](i32 a) { return !puppet_ || puppet_->actions().zd_NotPlaying(a); };  // 0x1025BE80
     const bool hasEnd = puppet_ && puppet_->hasAction(end, false);  // 0x10272F90
@@ -329,14 +342,17 @@ void Weapon_Entity::reloadOneByOneUpdate(f32 dt) {
         puppet_->stopAction(0);
         return;
     }
+
     if (!hasEnd) {
         if (puppet_) {
             puppet_->stopAction(puppetAction_);
             puppet_->stopAction(0);
         }
+
         machine_.post(9);
         return;
     }
+
     if (puppetAction_ == end && puppet_->actions().zd_NotPlaying(end)) machine_.post(9);  // 0x10273350
 }
 

@@ -168,6 +168,7 @@ void LightModifier::zd_Seti(u64 key, i64 value) {
         notImplemented("MDF_Seti", key);
         return;
     }
+
     if ((flags_ & LightFlags::kEnabled) != (before & LightFlags::kEnabled))
         if (obj::GameObject* o = owner()) o->stateChange(1);
 }
@@ -193,15 +194,18 @@ void LightModifier::zd_Setf(u64 key, f32 value) {
             current_->farRadius = value;
         return;
     }
+
     if (type == LightType::Spot) {
         if (key == 104) {
             current_->littleAlpha = value;
             return;
         }
+
         if (key == 105) {
             current_->bigAlpha = value;
             return;
         }
+
         if (key >= 106 && key <= 108) {
             current_->shaft[key - 106] = value;
             return;
@@ -214,20 +218,24 @@ void LightModifier::zd_Setf(u64 key, f32 value) {
         (&current_->boxFar.x)[key - 202] = value;
         return;
     }
+
     if ((type == LightType::BoxEnv && key == 302) || (type == LightType::SphericEnv && key == 402)) {
         current_->env.twist = value;
         return;
     }
+
     if (type == LightType::SphericEnv && (key == 400 || key == 401)) {
         (key == 400 ? current_->nearRadius : current_->farRadius) = value;
         return;
     }
+
     if (type == LightType::Sun && key >= 500 && key <= 502) {
         if (key == 500) current_->sunMaxShadowDist = value;
         if (key == 501) current_->sunCascadeFactor = value;
         if (key == 502) current_->sunThresholdFarCulling = value;
         return;
     }
+
     notImplemented("MDF_Setf", key);
 }
 
@@ -244,6 +252,7 @@ f32 LightModifier::zd_Getf(u64 key) const {
         if (key == 105) return current_->bigAlpha;
         if (key >= 106 && key <= 108) return current_->shaft[key - 106];
     }
+
     if (type == LightType::BoxDir && key >= 202 && key <= 204) return (&current_->boxFar.x)[key - 202];
     if ((type == LightType::BoxEnv && key == 302) || (type == LightType::SphericEnv && key == 402))
         return current_->env.twist;
@@ -251,11 +260,13 @@ f32 LightModifier::zd_Getf(u64 key) const {
         if (key == 400) return current_->nearRadius;
         if (key == 401) return current_->farRadius;
     }
+
     if (type == LightType::Sun) {
         if (key == 500) return current_->sunMaxShadowDist;
         if (key == 501) return current_->sunCascadeFactor;
         if (key == 502) return current_->sunThresholdFarCulling;
     }
+
     if (key != 0 && key < 0x1F7) notImplemented("MDF_Getf", key);
     return 0.0f;
 }

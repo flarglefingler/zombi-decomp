@@ -141,6 +141,7 @@ bool HumanPuppetFPS::armsOffset(f32 dt, core::Vec3& arms) {
         arms = {f * 0.0f + arms.x, f * 0.0f + arms.y, f * 1.0f + arms.z};
         jumpT_ = dt + jumpT_;
     }
+
     return force;
 }
 

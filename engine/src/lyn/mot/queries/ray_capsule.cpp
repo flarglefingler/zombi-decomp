@@ -64,6 +64,7 @@ bool ShapeCapsule::castRay(const QueryRecord& q, ShapeHits& hits) const {
         if (-ay >= 0.0f) ay = 0.0f;
         if (radius * radius >= (ay * ay + o.x * o.x) + o.z * o.z) return false;
     }
+
     const u32 need = inside ? 2u : 1u;
     const bool topFirst = 0.0f > d.y;
     capHit(*this, r, hits, topFirst, offset);
@@ -118,6 +119,7 @@ bool ShapeCapsule::castRay(const QueryRecord& q, ShapeHits& hits) const {
             // (the exit root with the flags' 0x2: 0x8EECD8)
         }
     }
+
     if (hits.size() == need) return true;
     capHit(*this, r, hits, !topFirst, offset);
     return !hits.empty();
@@ -136,6 +138,7 @@ bool ShapeCapsule::anyRayHit(const QueryRecord& q) const {
         if (-ay >= 0.0f) ay = 0.0f;
         if (radius * radius >= (o.x * o.x + ay * ay) + o.z * o.z) return false;
     }
+
     const f32 L = r.length;
     const f32 vx = d.x * L, vy = d.y * L, vz = d.z * L;
     const f32 k = h * 2.0f;
@@ -160,6 +163,7 @@ bool ShapeCapsule::anyRayHit(const QueryRecord& q) const {
             sN = D, tN = c + b, tD = a;
         }
     }
+
     f32 sc, tc;
     if (0.0f > tN) {
         tc = 0.0f;
@@ -183,6 +187,7 @@ bool ShapeCapsule::anyRayHit(const QueryRecord& q) const {
         tc = tN / tD;
         sc = sN / sD;
     }
+
     const f32 dy = (wy + k * sc) - vy * tc;
     const f32 dz = (wz + sc * 0.0f) - vz * tc;
     const f32 dx = (wx + sc * 0.0f) - vx * tc;

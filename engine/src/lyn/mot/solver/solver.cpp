@@ -48,9 +48,11 @@ void initBodies(const Island& island, f32 h, V4 gravity, SolverState& s) {
                 f = {crt::libm_sse2_powf(1.0f - d[0], h), crt::libm_sse2_powf(1.0f - d[1], h),
                      crt::libm_sse2_powf(1.0f - d[2], h), crt::libm_sse2_powf(1.0f - d[3], h)};
             }
+
             v = f * vg;
             w = f.wwww() * w;
         }
+
         s.linear[i] = v;
         s.angular[i] = w;
         s.invMass[i] = V4::splat(keyframed ? 0.0f : b.inverseMass());
@@ -121,6 +123,7 @@ void solveIsland(Island& island, f32 h, const WorldDesc& desc) {
         for (FrictionRow2& r : rows.frictions2) f(r);
         for (FrictionRow& r : rows.frictions) f(r);
     };
+
     each([&](auto& r) { prepareRow(r, s); });
     for (u32 it = 0; it < desc.velocityIterations; it++) each([&](auto& r) { solveRow(r, s); });
 

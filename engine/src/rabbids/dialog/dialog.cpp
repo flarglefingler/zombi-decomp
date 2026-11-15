@@ -37,6 +37,7 @@ void Dialog::zd_Reset() {
         e.rank = rank++;
         entries_.push_back(e);  // 0x1017AC50
     }
+
     for (Entry& e : entries_) sdk->zd_FileGet(e.txt, i32(file), &e.cursor);  // vt+0x20
 }
 
@@ -48,6 +49,7 @@ void Dialog::zd_Update(f32 dt) {
         play(randomSpeechTxtRank_, true, randomSpeechTxdRank_, -1, 0);
         return;
     }
+
     timer_ = timer_ - dt;
 }
 
@@ -75,6 +77,7 @@ i32 dialogPlay(ai::Model* instance, const reflx::zd_MethodParams* p) {
         if (DialogManager::flowHoldsDialogues()) return 0;
         if (m && m->voicePlaying()) return 0;
     }
+
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
     if (m) m->speakerSet(paramObject(*v, "m_Speaker"));

@@ -56,6 +56,7 @@ FaceQuery queryFacesS(const Frame& fa, const Polytope& a, const Frame& fb, const
         if (separation > 0.0f) return {separation, i32(i)};
         if (separation > best.separation) best = {separation, i32(i)};
     }
+
     return best;
 }
 
@@ -120,6 +121,7 @@ u32 faceContactsS(Contact* out, u32 max, const Frame& fa, const Polytope& a, con
             prev = cur;
         }
     }
+
     n = clipPolygon(poly, n, planes, planeCount);
     f32 sep[kClipMax];
     const u32 kept = filterClipped(sep, poly, n, {nw, dw}, reduce);
@@ -141,10 +143,12 @@ u32 faceContactsS(Contact* out, u32 max, const Frame& fa, const Polytope& a, con
             c.pointA = {p.x, p.y, p.z};
             c.pointB = onA;
         }
+
         c.separation = s;
         c.featureId = 0;
         c.key = 0xFFFF0000u;
     }
+
     return count;
 }
 

@@ -83,6 +83,7 @@ TextureDesc parseTex(const res::Resource& resource) {
         d.videoKey = r.readU32();
         r.skip(32);  // the type-1 animation's two float4s
     }
+
     if (d.flags & 0x1000000) r.skip(8);
     for (f32& v : d.colorScale) v = r.readF32();
     for (f32& v : d.colorOffset) v = r.readF32();
@@ -117,11 +118,13 @@ TextureData parseTdt(const res::Resource& resource) {
                 w = r.readU16();
                 h = r.readU16();
             }
+
             size_t size = levelSize(t.format, w, h);
             const u8* p = r.take(size);
             t.levels.push_back({w, h, std::vector<u8>(p, p + size)});
         }
     }
+
     if (r.remaining() != 0) throw core::LoadError("unparsed bytes after texture levels");
     return t;
 }

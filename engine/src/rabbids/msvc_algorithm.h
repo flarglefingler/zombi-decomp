@@ -35,6 +35,7 @@ inline u32 zd_RandBelow(u32 n) {
                 m = (m << 15) | 0x7FFFu;
             } while (m < n - 1);
         }
+
         if (!(m / n <= r / n && m % n != n - 1)) return r % n;
     }
 }
@@ -89,11 +90,13 @@ std::pair<It, It> unguardedPartition(It first, It last, Less less) {
             if (less(*gfirst, *pfirst)) break;
             std::swap(*plast++, *gfirst);
         }
+
         for (; first < glast; --glast) {
             if (less(*(glast - 1), *pfirst)) continue;
             if (less(*pfirst, *(glast - 1))) break;
             std::swap(*--pfirst, *(glast - 1));
         }
+
         if (glast == first && gfirst == last) return {pfirst, plast};
         if (glast == first) {
             if (plast != gfirst) std::swap(*pfirst, *plast);
@@ -122,6 +125,7 @@ void insertion(It first, It last, Less less) {
                 *p = *q;
                 p = q;
             }
+
             *p = val;
         }
     }
@@ -134,6 +138,7 @@ void pushHeap(It first, std::ptrdiff_t hole, std::ptrdiff_t top, typename std::i
         *(first + hole) = *(first + idx);
         hole = idx;
     }
+
     *(first + hole) = val;
 }
 
@@ -147,10 +152,12 @@ void adjustHeap(It first, std::ptrdiff_t hole, std::ptrdiff_t bottom, typename s
         *(first + hole) = *(first + idx);
         hole = idx;
     }
+
     if (idx == bottom) {
         *(first + hole) = *(first + (bottom - 1));
         hole = bottom - 1;
     }
+
     pushHeap(first, hole, top, val, less);
 }
 
@@ -184,6 +191,7 @@ void sort(It first, It last, std::ptrdiff_t ideal, Less less) {
             last = mid.first;
         }
     }
+
     if (32 < count)
         heapSort(first, last, less);
     else if (1 < count)

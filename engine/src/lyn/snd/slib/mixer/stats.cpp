@@ -42,6 +42,7 @@ void MixerStats::record(u32 frames, u32 outputRate, Clock::duration duration, Cl
         maxNs_.store(ns, std::memory_order_relaxed);
         budgetNs_.store(budget, std::memory_order_relaxed);
     }
+
     raise(maxLockNs_, lockNs);
     if (budget > 0 && ns * 2 > budget) overHalf_.fetch_add(1, std::memory_order_relaxed);
     if (budget > 0 && ns > budget) overBudget_.fetch_add(1, std::memory_order_relaxed);
@@ -72,6 +73,7 @@ void MixerStats::report(bool final) {
                  (unsigned long long)overHalf, (unsigned long long)overBudget);
         return;
     }
+
     LOG_INFO("ZD_AUDIO_STATS total: callbacks %llu, max %.3f ms, max lock wait %.1f us, over half the budget %llu, "
              "over it %llu",
              (unsigned long long)totalCallbacks_, ms(totalMaxNs_), double(totalMaxLockNs_) / 1e3,

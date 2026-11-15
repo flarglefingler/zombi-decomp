@@ -47,6 +47,7 @@ i32 DebugMenu::itemCount(Page page) {
         case kAiDirector:
             return 3;
     }
+
     return 0;
 }
 
@@ -64,6 +65,7 @@ void DebugMenu::back() {
         owner_.pause().resume();
         return;
     }
+
     enter(kTop);
 }
 
@@ -79,6 +81,7 @@ void DebugMenu::update() {
         if (DebugInput::pressed(DebugInput::kUp)) list_.up();
         if (DebugInput::pressed(DebugInput::kConfirm)) pick(page_, list_.selection);
     }
+
     draw();
 }
 
@@ -130,6 +133,7 @@ std::string DebugMenu::label(Page page, i32 item) const {
             return item >= 0 && item < 3 ? names[item] : "";
         }
     }
+
     return "";
 }
 
@@ -157,6 +161,7 @@ std::string DebugMenu::value(Page page, i32 item) const {
                 return "";
         }
     }
+
     if (page == kDisplay) {
         switch (item) {
             case 0:
@@ -183,6 +188,7 @@ std::string DebugMenu::value(Page page, i32 item) const {
                 return "";
         }
     }
+
     if (page == kAiDirector) {
         // The AI manager's +0x60 (the AIDirector): +0x27C, +0x27D through 0x101220E0, and the third row's
         // 0x1029B3A0 (its tuning's +0x398 / +0x39C against its +0x264, which start() zeroes; the tuning is
@@ -198,6 +204,7 @@ std::string DebugMenu::value(Page page, i32 item) const {
                 return "";
         }
     }
+
     return "";
 }
 
@@ -226,6 +233,7 @@ void DebugMenu::pick(Page page, i32 item) {
                     enter(kAiDirector);
                     break;
             }
+
             break;
         case kGeneral:
             switch (item) {
@@ -256,6 +264,7 @@ void DebugMenu::pick(Page page, i32 item) {
                 default:
                     break;  // 4 (no case), 6 (AutoTest: unavailable)
             }
+
             break;
         case kDisplay:
             switch (item) {
@@ -293,6 +302,7 @@ void DebugMenu::pick(Page page, i32 item) {
                     c->enemyCount = !c->enemyCount;
                     break;
             }
+
             break;
         case kTracking:
             // Curves / Statistics post the events that open the tracking graphs (0x1028B6B0 ...: not
@@ -329,6 +339,7 @@ void DebugMenu::draw() const {
 
         DebugText::print(0.5f, 0.15f, kWhite, title);
     }
+
     DebugText::print(0.1f, 0.9f, kWhite, "Exit (Back & B)");
     DebugText::print(0.6f, 0.9f, kWhite, "Confirm (A)");
     DebugText::print(0.8f, 0.9f, kWhite, "Back (B)");

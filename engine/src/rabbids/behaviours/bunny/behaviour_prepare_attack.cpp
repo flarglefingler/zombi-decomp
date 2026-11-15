@@ -45,6 +45,7 @@ void zd_BehaviourPrepareAttack::enter(bool resumed) {
         p->playGenericAction(generic_, false, false, 0);  // 0x1025BF90
         p->actions().genericSpeedSet(generic_, rate_);  // 0x1025BF30 -> 0x102735F0
     }
+
     timer_ = 0.0f;
     prompted_ = false;
     decided_ = false;
@@ -64,6 +65,7 @@ bool zd_BehaviourPrepareAttack::inAngle(core::Vec3 zombie, core::Vec3 target) co
         y = k * y;
         z = k * 0.0f;
     }
+
     return std::cos(angle_) <= y * s.y + x * s.x + s.z * z;
 }
 
@@ -86,6 +88,7 @@ i32 zd_BehaviourPrepareAttack::update(f32 dt, bool) {
         pa->avoidWindowOpen();  // 0x100E3130
         prompted_ = true;
     }
+
     if (!((timer_ < window_ && alive) || decided_)) {
         const core::Vec3 zp = a.object->zd_PosGet();
         const core::Vec3 tp = pa->object->zd_PosGet();
@@ -123,6 +126,7 @@ i32 zd_BehaviourPrepareAttack::update(f32 dt, bool) {
             default:
                 break;
         }
+
         if (close && !crawling) pa->avoidWindowClose();  // 0x100DF170
 
         // (0x1006E130: the actor's AI model fetched, nothing done)
@@ -135,6 +139,7 @@ i32 zd_BehaviourPrepareAttack::update(f32 dt, bool) {
         decided(pa);  // vt+0x38
         decided_ = true;
     }
+
     if (decided_ && window_ <= timer_) finish(&ret);  // vt+0x3C
 
     // Facing the target: sight and look at it (0x1000CBA0, 0x1025A4E0 twice), submitted (0x1025B880)
@@ -168,6 +173,7 @@ void zd_BehaviourPrepareAttack::decided(PlayableActor* target) {
         target->grabNearlyShake(actor().object->zd_PosGet());
         target->rumbleGrabNearly();
     }
+
     if (BaseEnemy_Puppet* p = puppet()) p->playGenericAction(generic_, false, false, 0);  // 0x1025BF90
     if (auto* bunny = dynamic_cast<BunnyActor*>(&actor())) bunny->rageMissedGrab();  // 0x10098380
 }
@@ -183,6 +189,7 @@ void zd_BehaviourPrepareAttack::finish(i32* ret) {
         *ret = 1;
         return;
     }
+
     BaseEnemy_Puppet* p = puppet();
     if (!p || p->actions().genericDone(generic_)) {  // 0x1025BEA0
         *ret = result_;

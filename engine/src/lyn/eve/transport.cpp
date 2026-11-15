@@ -66,6 +66,7 @@ void EventTransport::seekTrack(size_t trackIndex, f32 seconds) {
         } else
             seconds = std::clamp(seconds, 0.0f, duration);
     }
+
     state.cueIndex = 0;
     while (size_t(state.cueIndex) + 2 < track.cues.size() &&
            f32(track.cues[size_t(state.cueIndex) + 1].frame) * timeline_.frameDelay <= seconds)
@@ -108,6 +109,7 @@ f32 EventTransport::advanceTrack(size_t trackIndex, f32 dt, const ApplyCue& appl
         state.cueDuration = f32(end - track.cues[cue].frame) * timeline_.frameDelay;
         state.flags &= ~u16(4);
     };
+
     f32 left = 0;
     size_t steps = 0;  // (the exe has no bound; a corrupt list of zero-length cues must not hang the host)
     for (;;) {
@@ -129,6 +131,7 @@ f32 EventTransport::advanceTrack(size_t trackIndex, f32 dt, const ApplyCue& appl
                 if (left < 0.0001f) left = 0;
                 state.cueTime = state.cueDuration;
             }
+
             const f32 fraction = state.cueDuration == 0.0f ? 0.0f : state.cueTime / state.cueDuration;
             zd_eventCueScale().fraction = fraction;  // DAT_00DAD3BC
             if (!(cue.flags & 6) && (!(cue.flags & 8) || !(state.flags & 4))) {
@@ -137,6 +140,7 @@ f32 EventTransport::advanceTrack(size_t trackIndex, f32 dt, const ApplyCue& appl
                     state.cueTime = state.cueDuration;
                 state.flags |= 4;
             }
+
             if (state.flags & 2) break;
             if (left == 0.0f &&
                 ((forward && state.cueTime < state.cueDuration - 0.0001f) || (!forward && state.cueTime > 0.0001f)))
@@ -159,6 +163,7 @@ f32 EventTransport::advanceTrack(size_t trackIndex, f32 dt, const ApplyCue& appl
                     stopTrack(trackIndex, stop);
                     return left;
                 }
+
                 stopTrack(trackIndex, stop);
                 enter(count >= 2 ? count - 2 : 0);
                 state.cueTime = state.cueDuration;
@@ -183,6 +188,7 @@ std::optional<size_t> EventTransport::advanceSoundTrack(f32 dt, const ApplyCue& 
         advanceTrack(i, dt, apply, stop);
         return i;
     }
+
     return std::nullopt;
 }
 
@@ -207,6 +213,7 @@ void EventTransport::update(f32 dt, const ApplyCue& apply, const StopTrack& stop
             stopTrack(i, stop);
             continue;
         }
+
         if (!master_) {
             advanceTrack(i, std::max(dt, 0.0f), apply, stop);
         } else if (i != *master_) {
@@ -221,9 +228,11 @@ void EventTransport::update(f32 dt, const ApplyCue& apply, const StopTrack& stop
                     seekTrack(i, 0.0f);
                 }
             }
+
             advanceTrack(i, soundPosition - own, apply, stop);
         }
     }
+
     if (master_)
         clock_ = position(*master_);
     else

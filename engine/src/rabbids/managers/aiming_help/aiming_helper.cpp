@@ -31,6 +31,7 @@ AimingHelper::AimingHelper(const reflx::View& values) {
         bones_[i].factor = bone.f("m_ShapeSnapBoneFactor");
         bones_[i].position = bone.v("m_ShapeSnapBonePosition");
     }
+
     for (size_t i = 0; i < 2; i++)
         if (const auto v = values.keyElement("m_ShapeSnapBoneOffSet", i)) boneOffset_[i] = std::bit_cast<f32>(*v);
     snapShapeFactor_ = curveGet(t.key("m_SnapShapeFactorCurve"));
@@ -82,6 +83,7 @@ void AimingHelper::zd_ObjectPassEnd() {
         sum.x = bone.position.x * factor + sum.x;
         sum.z = factor * bone.position.z + sum.z;
     }
+
     shapePosition_ = sum;
 }
 
@@ -95,6 +97,7 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
         const Actor* actor = owner ? static_cast<const Actor*>(owner->zd_ActorGet()) : nullptr;
         takesPart = owner == nullptr || (actor != nullptr && 0.0f < actor->health());
     }
+
     if (!takesPart || !object->zd_ControlAppliedGet() || !object->zd_ControlRenderGet()) return false;
     const core::Vec3 position = object->zd_PosGet();
     const f32* m = view.m;
@@ -125,6 +128,7 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
         sizeX = shapeAimingScale_.x * sizeX;
         sizeY = shapeAimingScale_.y * sizeY;
     }
+
     if (shape_ == 0) {
         // The ellipse: a point 0.7071 of the size along the view's right plus up, projected, gives the radius
         sizeX = sizeX * 0.70710677f;
@@ -156,6 +160,7 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
             snapHalfX = (snapSizeX / sizeX) * halfX;
             snapHalfY = (snapSizeY / sizeY) * halfY;
         }
+
         const f32 offsetX = std::fabs(point.x - centre.x);
 
         // 0x102B3960: the record's score, ratio and snap numbers cleared
@@ -170,14 +175,17 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
             score_ = ai.MTH_FloatCurve(distanceFactor_, distance_) * score_;
             inBox = true;
         }
+
         if (offsetX < snapHalfX && std::fabs(point.y - centre.y) < snapHalfY) {
             snapRatio_ = offsetX / snapHalfX;
             snapScore_ = ai.MTH_FloatCurve(snapShapeFactor_, snapRatio_);
             snapScore_ = ai.MTH_FloatCurve(snapDistanceFactor_, distance_) * snapScore_;
             return true;
         }
+
         return inBox;
     }
+
     return false;
 }
 

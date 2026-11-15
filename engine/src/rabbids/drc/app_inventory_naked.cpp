@@ -32,6 +32,7 @@ void AppInventory::setNaked(bool naked, zd_OBJ* lootObject) {
         if ((type >= 0 && type < 0x56) || type == 0x12E || type == 0x12F) {
             if (actor) actor->weaponRemove(index);
         }
+
         const bool basic = type == 6 || type == 1 || type == 0x1F6 || type == 0x1F7;
         if (basic || loot->add(type, count)) slot = Slot{};  // 0x101F6450
     }
@@ -43,8 +44,10 @@ void AppInventory::setNaked(bool naked, zd_OBJ* lootObject) {
             const auto& item = loot->item(i);
             saved.push_back({item.type, item.count});
         }
+
         universe->saves().lootWrite(lootObject->zd_SaveKeyGet(), saved);
     }
+
     equipped_ = -1;
     if (actor) {
         zd_BehaviourHandle handle;

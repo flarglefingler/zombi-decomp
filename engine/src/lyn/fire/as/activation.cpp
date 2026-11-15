@@ -53,6 +53,7 @@ struct Reader {
             p = d.size();
             return {};
         }
+
         std::string s(reinterpret_cast<const char*>(d.data() + p), e - p);
         p = e + 1;
         return s;
@@ -77,9 +78,11 @@ std::string describe(Runtime& rt, const Value& v) {
                 DisplayObject* d = static_cast<StageObject*>(o)->display();
                 return d ? "[" + displayPath(*d) + "]" : "[removed clip]";
             }
+
             return o->isFunction() ? "[function]" : "[object]";
         }
     }
+
     return "?";
 }
 
@@ -113,6 +116,7 @@ Value Activation::runFunction(Runtime& rt, ScriptFunction& fn, const Value& this
         rt.error("call depth past %u", kMaxCallDepth);
         return Value();
     }
+
     const FunctionCode& code = fn.code();
     StageObject* base = fn.baseClip();
     if (!base || !base->display()) {
@@ -121,6 +125,7 @@ Value Activation::runFunction(Runtime& rt, ScriptFunction& fn, const Value& this
                    ? static_cast<StageObject*>(t)
                    : rt.objectFor(rt.host().root());
     }
+
     Object* locals = rt.heap().make<Object>();
     Scope* scope = rt.heap().make<Scope>(fn.scope(), Scope::Kind::Local, locals);
     std::vector<Value> registers(code.registerCount);
@@ -138,6 +143,7 @@ Value Activation::runFunction(Runtime& rt, ScriptFunction& fn, const Value& this
         if (r < registers.size()) registers[r] = v;
         r++;
     };
+
     if (f & FunctionCode::kPreloadThis) preload(f & FunctionCode::kSuppressThis ? Value() : thisVal);
     if (!(f & FunctionCode::kSuppressArguments) || (f & FunctionCode::kPreloadArguments)) {
         ArrayObject* arguments = rt.makeArray(args);
@@ -149,6 +155,7 @@ Value Activation::runFunction(Runtime& rt, ScriptFunction& fn, const Value& this
         else
             locals->define("arguments", Value(static_cast<Object*>(arguments)));
     }
+
     if ((f & FunctionCode::kPreloadSuper) || !(f & FunctionCode::kSuppressSuper)) {
         Object* thisObj = thisVal.object();
         Object* zuper =
@@ -159,11 +166,13 @@ Value Activation::runFunction(Runtime& rt, ScriptFunction& fn, const Value& this
         else if (zuper)
             locals->define("super", Value(zuper));
     }
+
     if (f & FunctionCode::kPreloadRoot) preload(objectOf(rt, rootOf(base->display())));
     if (f & FunctionCode::kPreloadParent) {
         // a root has no _parent: nothing is preloaded, and _global takes its register (Flash's)
         if (DisplayObject* parent = base->display()->parent()) preload(objectOf(rt, parent));
     }
+
     if (f & FunctionCode::kPreloadGlobal) preload(Value(rt.global()));
     for (size_t i = 0; i < code.params.size(); i++) {
         const FunctionCode::Param& p = code.params[i];
@@ -174,6 +183,7 @@ Value Activation::runFunction(Runtime& rt, ScriptFunction& fn, const Value& this
             locals->define(p.name, v);
         }
     }
+
     if (rt.traceLevel() >= 2)
         LOG_INFO("fire as: call %s(%zu args)", code.name.empty() ? "<anonymous>" : code.name.c_str(), args.size());
     ScriptFunction* callerCallee = rt.currentCallee;
@@ -235,6 +245,7 @@ bool Activation::inLocalScope() const {
         if (s->kind() == Scope::Kind::Local) return true;
         if (s->kind() == Scope::Kind::Target) return false;
     }
+
     return false;
 }
 
@@ -270,8 +281,10 @@ Object* Activation::resolveTargetPath(Object* start, std::string path, bool firs
                     slash = true;
                     break;
                 }
+
                 pos++;
             }
+
             const std::string name = path.substr(0, pos);
             path = pos + 1 <= path.size() ? path.substr(pos + 1) : "";
             if (handleThis && name == "this") {
@@ -289,10 +302,12 @@ Object* Activation::resolveTargetPath(Object* start, std::string path, bool firs
                     val = object->get(rt_, name);
             }
         }
+
         firstElement = false;
         object = val.object();
         if (!object) return nullptr;
     }
+
     return object;
 }
 
@@ -329,10 +344,12 @@ Value Activation::getVariable(const std::string& path, Object** holder) {
                 }
         return Value();
     }
+
     if (path.find('/') != std::string::npos) {
         for (Scope* s = scope_; s; s = s->parent())
             if (Object* o = resolveTargetPath(s->object(), path, false, false)) return Value(o);
     }
+
     return resolve(path, holder);
 }
 
@@ -342,6 +359,7 @@ void Activation::setVariable(const std::string& path, const Value& value) {
         this_ = value;
         return;
     }
+
     const size_t sep = path.find_last_of(":.");
     if (sep != std::string::npos) {
         const std::string objPath = path.substr(0, sep), var = path.substr(sep + 1);
@@ -352,6 +370,7 @@ void Activation::setVariable(const std::string& path, const Value& value) {
             }
         return;
     }
+
     scope_->set(rt_, path, value, objectOf(rt_, targetOrRoot()).object());
 }
 
@@ -377,6 +396,7 @@ void Activation::setTarget(const std::string& target) {
         Object* o = resolveTargetPath(objectOf(rt_, base).object(), target, true, false);
         if (o && o->cls() == Object::Class::Stage) clip = static_cast<StageObject*>(o);
     }
+
     setTargetClip(clip);
 }
 
@@ -390,6 +410,7 @@ Value Activation::callValue(const Value& fn, const Value& thisVal, Args args, u8
         if (rt_.traceLevel() >= 2) LOG_INFO("fire as: %s is not a function", name.c_str());
         return Value();
     }
+
     if (rt_.traceLevel() >= 2 && f->cls() == Object::Class::Function && !dynamic_cast<ScriptFunction*>(f))
         LOG_INFO("fire as: native %s(%zu args)", name.c_str(), args.size());
     return f->call(rt_, thisVal, args, depth);
@@ -403,6 +424,7 @@ Value Activation::callMethodOn(const Value& objectVal, const std::string& name, 
         SuperObject* zuper = static_cast<SuperObject*>(object);
         return name.empty() ? zuper->construct(rt_, args) : zuper->callMethod(rt_, name, args);
     }
+
     if (name.empty()) return callValue(Value(object), Value(), args, 0, "<anonymous>");
     Value fn;
     u8 depth = 0;
@@ -413,6 +435,7 @@ Value Activation::callMethodOn(const Value& objectVal, const std::string& name, 
             LOG_INFO("fire as: no method %s on %s", name.c_str(), describe(rt_, objectVal).c_str());
         return Value();
     }
+
     return callValue(fn, thisVal, args, std::max<u8>(depth, 1), name);
 }
 
@@ -436,6 +459,7 @@ Value Activation::defineFunction(std::span<const u8> payload, std::span<const u8
     } else {
         for (u16 i = 0; i < count; i++) code->params.push_back({0, r.cstr()});
     }
+
     code->code = body;
     StageObject* base = baseClip_;
     auto* fn =
@@ -449,6 +473,7 @@ Value Activation::defineFunction(std::span<const u8> payload, std::span<const u8
         defineLocal(code->name, v);
         return Value();
     }
+
     return v;
 }
 
@@ -467,13 +492,16 @@ Value Activation::run(std::span<const u8> code) {
                 rt_.error("action %#x at %zu runs past its block", op, start);
                 break;
             }
+
             payload = code.subspan(pc, len);
             pc += len;
         }
+
         if (rt_.traceLevel() >= 1) {
             std::string top = stack_.empty() ? "" : describe(rt_, stack_.back());
             LOG_INFO("fire as: %05zx %s%s%s", start, actionName(op), stack_.empty() ? "" : "  top=", top.c_str());
         }
+
         switch (op) {
             case 0x00:  // End
                 return Value();
@@ -501,6 +529,7 @@ Value Activation::run(std::span<const u8> code) {
                     c->stop();
                     gotoFrameNumber(rt_, *c, i32(frame) + 1);
                 }
+
                 break;
             }
             case 0x8C: {  // GoToLabel: stop and goto, if the label is there (0xB201F0's 0x8C)
@@ -510,6 +539,7 @@ Value Activation::run(std::span<const u8> code) {
                     if (c->labelFrame(label)) c->stop();
                     gotoLabel(rt_, *c, label);
                 }
+
                 break;
             }
             case 0x9F: {  // GotoFrame2: flags (bit 0 play, bit 1 scene bias), u16 bias; the frame popped
@@ -541,6 +571,7 @@ Value Activation::run(std::span<const u8> code) {
                 } else {
                     setTarget(rt_.toString(t));
                 }
+
                 break;
             }
             case 0x83:    // GetURL
@@ -549,6 +580,7 @@ Value Activation::run(std::span<const u8> code) {
                     pop();
                     pop();
                 }
+
                 rt_.error("GetURL: loading isn't supported");
                 break;
             }
@@ -608,6 +640,7 @@ Value Activation::run(std::span<const u8> code) {
                             break;
                     }
                 }
+
                 break;
             }
             case 0x17:  // Pop
@@ -872,6 +905,7 @@ Value Activation::run(std::span<const u8> code) {
                 } else if (!scope_->object()->has(rt_, name)) {
                     scope_->defineLocal(rt_, name, Value());
                 }
+
                 break;
             }
             case 0x3A: {  // Delete
@@ -893,6 +927,7 @@ Value Activation::run(std::span<const u8> code) {
                 } else {
                     done = scope_->remove(rt_, name);
                 }
+
                 push(Value(done));
                 break;
             }
@@ -920,12 +955,14 @@ Value Activation::run(std::span<const u8> code) {
                     push(Value());
                     break;
                 }
+
                 Object* o = rt_.makeObject();
                 for (i32 i = 0; i < i32(n); i++) {
                     const Value value = pop();
                     const std::string name = rt_.toString(pop());
                     o->set(rt_, name, value);
                 }
+
                 push(Value(o));
                 break;
             }
@@ -935,6 +972,7 @@ Value Activation::run(std::span<const u8> code) {
                     push(Value());
                     break;
                 }
+
                 std::vector<Value> elements;
                 for (i32 i = 0; i < i32(n); i++) elements.push_back(pop());
                 push(Value(static_cast<Object*>(rt_.makeArray(elements))));
@@ -1001,8 +1039,10 @@ Value Activation::run(std::span<const u8> code) {
                         noteEvent(o == rt_.global() ? std::string("enumerate: _global")
                                                     : std::string("enumerate: ") + kinds[size_t(o->cls())]);
                     }
+
                     for (size_t i = keys.size(); i-- > 0;) push(Value(keys[i]));
                 }
+
                 break;
             }
             case 0x45: {  // TargetPath
@@ -1063,6 +1103,7 @@ Value Activation::run(std::span<const u8> code) {
                     push(Value());
                     break;
                 }
+
                 Object* object = rt_.toObject(objectVal);
                 const std::string name = nameVal.isUndefined() ? std::string() : rt_.toString(nameVal);
                 Value ctor = name.empty() ? Value(object) : object->get(rt_, name);
@@ -1124,6 +1165,7 @@ Value Activation::run(std::span<const u8> code) {
                     removeClip(rt_, *d);
                     if (targetClip_ && !targetClip_->display()) setTargetClip(baseClip_);
                 }
+
                 break;
             }
             case 0x27: {  // StartDrag: no pointer in the HUD
@@ -1133,6 +1175,7 @@ Value Activation::run(std::span<const u8> code) {
                 if (rt_.toBoolean(pop())) {
                     for (int i = 0; i < 4; i++) pop();
                 }
+
                 break;
             }
             case 0x28:  // EndDrag
@@ -1171,6 +1214,7 @@ Value Activation::run(std::span<const u8> code) {
                 break;
         }
     }
+
     return Value();
 }
 

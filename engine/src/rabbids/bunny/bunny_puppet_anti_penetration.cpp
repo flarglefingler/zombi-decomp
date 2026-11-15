@@ -37,6 +37,7 @@ void BunnyPuppet::antiPenetrationInit() {
         physics.zd_ResultRelease(penetrationResult_);  // vt+0xB8
         penetrationResult_ = nullptr;
     }
+
     if (!penetrationRay_) penetrationRay_ = physics.zd_RayNew();
     if (!penetrationParams_) penetrationParams_ = physics.zd_QueryParamsNew();
     penetrationParams_->zd_Reset();  // vt+4 ([I] the ray's own vt+4: the stand-in's is set afresh on each cast)
@@ -123,11 +124,13 @@ void BunnyPuppet::antiPenetration(f32 dt) {
             break;
         }
     }
+
     const core::Vec3 shift = penetrationShift_;  // (local_20, local_24, local_1c)
     if (penetrationResult_) {
         physics.zd_ResultRelease(penetrationResult_);  // vt+0xB8
         penetrationResult_ = nullptr;
     }
+
     penetrationParams_->zd_Reset();  // vt+4 (and the ray's: the stand-in's is set afresh below)
 
     // The reach: back to nothing, and, when a bone scored, moved 6 m/s toward the wanted offset (its
@@ -172,6 +175,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
             rate = kShiftRateMin;
             if (kShiftRateMin - m * 2.0f < 0.0f) rate = m * 2.0f;
         }
+
         const f32 dx = target.x - shift.x;
         const f32 dy = target.y - shift.y;
         const f32 dz = target.z - shift.z;

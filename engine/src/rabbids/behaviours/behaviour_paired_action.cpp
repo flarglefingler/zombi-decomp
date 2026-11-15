@@ -66,6 +66,7 @@ bool tilt(const Puppet& ground, bool noLift, core::Vec3 from, core::Vec3 to, cor
             return true;
         }
     }
+
     if (!noLift) return false;
     const core::Vec3 d{to.x - from.x, to.y - from.y, to.z - from.z};
     const core::Vec3 v{d.x, d.y, 0.0f};
@@ -113,6 +114,7 @@ i32 zd_BehaviourPairedAction::pairedUpdate(bool abort, bool player, void (*hook)
                 owner_->followModeSet(2);                         // +0x1A4
                 p->updateDelegateSet(this, hook);                 // 0x10090BA0(this, the hook)
             }
+
             state_ = 1;
             break;
         }
@@ -134,6 +136,7 @@ i32 zd_BehaviourPairedAction::pairedUpdate(bool abort, bool player, void (*hook)
         if (auto* enemy = dynamic_cast<BaseEnemy_Puppet*>(p))
             enemy->steeringMutable().rootMotionVerticalScaleSet(verticalScale_);
     }
+
     return abort ? 3 : r;
 }
 
@@ -176,6 +179,7 @@ bool zd_BehaviourPairedAction::align() {
         align_ = 0;
         other->align_ = 0;
     }
+
     core::Mat4 ro, rp;
     if (!reference(ro) || !other->reference(rp) || align_ == 0) return false;
     core::Mat4 mo = p->matrix(), mp = pp->matrix();  // the objects' (vt+0x1C -> vt+0x3C)
@@ -228,6 +232,7 @@ bool zd_BehaviourPairedAction::align() {
                     }
                 }
             }
+
             frame_ = rpw;
             const bool noLift = !p->signalNow(0x1F42) && !pp->signalNow(0x1F42);
             core::Vec3 axis;
@@ -254,6 +259,7 @@ bool zd_BehaviourPairedAction::align() {
                     face = 0.0f > (py.y * ry.y + py.x * ry.x) + py.z * ry.z;
                 }
             }
+
             if (face) {
                 // The object turned to face the partner where it stands (0x102FF6F0 with its Z), with
                 // its reference
@@ -271,6 +277,7 @@ bool zd_BehaviourPairedAction::align() {
                 rowSet(y, 3, at);
                 frame_ = mulRows(ro, y);
             }
+
             const bool noLift = !p->signalNow(0x1F42) && !pp->signalNow(0x1F42);
             core::Vec3 axis;
             f32 angle = 0.0f;

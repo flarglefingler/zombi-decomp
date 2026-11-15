@@ -29,6 +29,7 @@ CcdConstraint::CcdConstraint(Body& body, Body& hit, Vec3 point, Vec3 n, f32 sepa
         const M34 r{V4::from(t.x), V4::from(t.y), V4::from(t.z)};
         return rowDots(r, world - V4::from(t.t));
     };
+
     pointA = local(*bodyA, pointA);
     pointB = local(*bodyB, pointB);
 }
@@ -81,6 +82,7 @@ void CcdConstraint::setupRows(JointRowContext& c) {
         const Frame fb = Frame::from(bodyB->transform());
         pointB_world = fb.t + mulRows(fb.rotation(), pointB);
     }
+
     const V4 u = pointVelB - (cross4(wA, rA) + vA);
     const V4 delta = pointB_world - (fa.com + rA);
     const V4 half = V4::splat(0.5f) * delta;

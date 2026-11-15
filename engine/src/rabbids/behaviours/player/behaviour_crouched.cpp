@@ -42,6 +42,7 @@ void zd_BehaviourCrouched::areaFind() {
             }
         }
     }
+
     a.crouchAreaInSet(best);
 }
 
@@ -56,6 +57,7 @@ i32 zd_BehaviourCrouched::update(f32, bool abort) {
         if (p) p->requestStand();  // vt+0x16C
         return abort ? kAborted : kDone;
     }
+
     return abort ? kAborted : kRunning;
 }
 
@@ -72,6 +74,7 @@ void zd_BehaviourCrouched::exit(bool) {
         a.playSound(74, list, -1, -1, 0);
         if (Weapon_Entity* w = a.weaponInUse()) w->hudStateUpdate();
     }
+
     a.weaponFlagsClear(4);
 }
 

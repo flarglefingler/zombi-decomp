@@ -133,6 +133,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision,
     } catch (const std::exception& e) {
         LOG_WARN("player: no FIRe: %s", e.what());
     }
+
     snd::nativesSet(&slibAi_, &snk_);
     library_ = std::make_unique<ai::Library>("librabbids.dylib", registry_);
     const auto toolsGet = reinterpret_cast<zd_RabbidsToolsGetFn>(library_->symbol(kRabbidsToolsGet));
@@ -146,6 +147,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision,
         fire_->setLocalizeHandler(
             [this](const std::vector<std::string>& args) { return fireLocalizer_.localize(args); });
     }
+
     tools_->zd_LocalSecondSet(0);
 }
 
@@ -175,6 +177,7 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
             }
         }
     }
+
     objects_.loadedKitObjectsSet(std::move(held));
 
     // 0x610FD0 drops the previous session's kit worlds when the next load no
@@ -228,6 +231,7 @@ void PlayerSession::startSession(const core::Mat4* start) {
         pendingContinue_.reset();
         if (!continueOk_) throw core::LoadError("save: cannot load continue slot");
     }
+
     if (pendingOpening_) openingDone();
     loading_.setBootState(state_);
 
@@ -407,6 +411,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
         const core::Mat4 m = mth::mul(flare->hierarchyLocal, pad->matrix);
         flare->zd_MatrixSetM44(&m);
     }
+
     if (!loadKitObject(requireKey(library, "ScannerBlueLight.obj"))) LOG_WARN("player: no scanner blue light");
 
     // Application 19 and its camera are the two AI modifiers of A6D0260A in the
@@ -597,6 +602,7 @@ void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
         startFrames_++;
         if (onFrame) onFrame(startFrames_);
     }
+
     if (!spawned())
         throw core::LoadError(core::format("the game flow made no player (state %#x after %u frames)",
                                            u32(tools_->zd_FlowStateGet()), startFrames_));
@@ -633,6 +639,7 @@ PlayerSession::~PlayerSession() {
         objects_.worldsDrop(std::unordered_set<u32>(levelWorlds_.begin(), levelWorlds_.end()));
         objects_.flush();
     }
+
     objects_.clear();
     objects_.setUniverse(nullptr);
     universe_.reset();
@@ -663,6 +670,7 @@ void PlayerSession::zombieKitsLoad(u32 state) {
                 } catch (const std::exception&) {
                     continue;
                 }
+
                 if (!component) continue;
                 for (const char* className : kManagerClasses)
                     if (component->className == className) wanted.push_back(key);
@@ -671,6 +679,7 @@ void PlayerSession::zombieKitsLoad(u32 state) {
             LOG_WARN("player: zombie kit %s: %s", library.nameOf(worldKey).c_str(), e.what());
         }
     }
+
     const std::set<u32> wantedSet(wanted.begin(), wanted.end());
     for (u32 old : zombieKitObjects_)
         if (!wantedSet.count(old))
@@ -689,6 +698,7 @@ size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_lis
         LOG_WARN("player: no %s", worldName);
         return 0;
     }
+
     size_t n = 0;
     try {
         const wor::World world = wor::parse(key, res::Resource(readFile(library, key)));
@@ -699,6 +709,7 @@ size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_lis
             } catch (const std::exception&) {
                 continue;
             }
+
             if (!c) continue;
             bool wanted = false;
             for (const char* cls : classes) wanted = wanted || c->className == cls;
@@ -707,6 +718,7 @@ size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_lis
     } catch (const std::exception& e) {
         LOG_WARN("player: %s: %s", worldName, e.what());
     }
+
     return n;
 }
 
@@ -719,6 +731,7 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
         if (levelZones_)
             for (const k3d::SceneAiObject& o : *levelZones_) builtRun.insert(o.objectKey);
     }
+
     const std::set<u32>& run = runOverride ? *runOverride : builtRun;
     const bool profile = std::getenv("ZD_LOAD_PROFILE") != nullptr;
     for (const k3d::SceneMotionObject& o : objects) {
@@ -733,6 +746,7 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - motionStart).count();
                 if (ms >= 5.0) LOG_INFO("ZD_LOAD_PROFILE MOTION parse %08X: %.1f ms", o.mtnKey, ms);
             }
+
             bool allStatic = !probe->file().bodies.empty();
             for (const motion::Body& b : probe->file().bodies)
                 if (b.type != motion::Body::Static) allStatic = false;
@@ -755,6 +769,7 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
                 levelBodies_.push_back(b);
                 continue;
             }
+
             const auto levelStart =
                 profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
             auto placed = motion::Modifier::level(library, o.mtnKey, o.objectKey, o.transform);
@@ -768,6 +783,7 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - levelStart).count();
                 if (ms >= 5.0) LOG_INFO("ZD_LOAD_PROFILE MOTION entity %08X: %.1f ms", o.mtnKey, ms);
             }
+
             levelMotionWorlds_.push_back(o.worldKey);
         } catch (const core::LoadError& e) {
             LOG_WARN("motion: %08X of %s: %s", o.mtnKey, library.nameOf(o.objectKey).c_str(), e.what());
@@ -790,6 +806,7 @@ std::optional<core::Mat4> PlayerSession::findStart(const big::Library& library, 
         for (char& c : s) c = char(std::tolower(u8(c)));
         return s;
     };
+
     const std::string want = lower(std::string(name)) + ".obj";
     for (u32 w : worldKeys) {
         try {
@@ -803,6 +820,7 @@ std::optional<core::Mat4> PlayerSession::findStart(const big::Library& library, 
                     const obj::Object f = obj::parse(res::Resource(readFile(library, o.fatherKey)));
                     m = f.transform.matrix() * m;
                 }
+
                 LOG_INFO("player start: %s in %s", library.nameOf(key).c_str(), library.nameOf(w).c_str());
                 return m;
             }
@@ -810,6 +828,7 @@ std::optional<core::Mat4> PlayerSession::findStart(const big::Library& library, 
             LOG_WARN("player start: world %08X: %s", w, e.what());
         }
     }
+
     return std::nullopt;
 }
 
@@ -835,6 +854,7 @@ void PlayerSession::debugKeysFrame(const io::Input& input) {
         for (const auto& k : keys)
             if (pressed(k.vk)) tools_->zd_DebugMenuKey(k.button);
     }
+
     debugKeysPrev_ = input.vk;
 }
 
@@ -883,6 +903,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
         core::perf::Scope scope(core::perf::ObjectPass);
         objects_.pass(dt, loadingSession);
     }
+
     {
         core::perf::Scope scope(core::perf::ObjectEnd);
         objects_.endFrame();
@@ -896,6 +917,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
         core::perf::Scope scope(core::perf::Motion);
         if (!objects_.physicsPaused()) motion_.update(dt);
     }
+
     if (core::perf::enabled() && motion_.frame() % 240 == 0) {
         const auto& entities = motion_.world(0).library().entities();
         size_t bodies = 0;
@@ -905,6 +927,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
             bodies += e->bodies().size();
             names[e->name()]++;
         }
+
         std::fprintf(stderr, "ZD_CPU_PROFILE motion frame %u entities %zu bodies %zu\n", motion_.frame(),
                      entities.size(), bodies);
         static std::unordered_map<std::string, size_t> previous;
@@ -916,10 +939,12 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
             }
         previous = std::move(names);
     }
+
     {
         core::perf::Scope scope(core::perf::Queries);
         physics_.zd_QueriesRun(1);
     }
+
     callbacks_.run(wor::WorldCallbacks::kAfterPhysics);
     objects_.prepare();
 
@@ -935,6 +960,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
         const core::Mat4& m = cam::view(v)->matrix;
         return core::Vec3{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
     };
+
     renderParams_.viewUpdate(0, time_::TIME_Get(), cameraOf(0));
 
     // The later display entries' views (0x63C260 -> 0x607270 for each CAM view making one: without its
@@ -953,6 +979,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
         core::perf::Scope scope(core::perf::RenderUpdate);
         objects_.renderUpdate(dt, {-camera.m[4], -camera.m[5], -camera.m[6]});
     }
+
     {
         core::perf::Scope scope(core::perf::AiSound);
         slibAi_.update();
@@ -998,6 +1025,7 @@ int PlayerSession::spawnerPlace(const big::Library& library, const std::string& 
         obj::GameObject::from(z.spawner)->initMatrix = obj::GameObject::from(z.spawner)->matrix;
         moved++;
     }
+
     return moved;
 }
 
@@ -1015,6 +1043,7 @@ int PlayerSession::spawnerApply(const big::Library& library, const std::string& 
         o->zd_ControlRenderSet(true);
         applied++;
     }
+
     return applied;
 }
 
@@ -1069,8 +1098,10 @@ std::string PlayerSession::zonePairs(const big::Library& library, const std::str
             std::snprintf(line, sizeof line, " %08X", static_cast<obj::GameObject*>(found[i])->key());
             text += line;
         }
+
         text += "\n";
     }
+
     return text;
 }
 
@@ -1113,6 +1144,7 @@ i32 PlayerSession::scriptMethodCall(const big::Library& library, const std::stri
         named = k ? objects_.levelObject(k, false) : nullptr;
         if (!named) return -4;
     }
+
     return tools_->zd_ScriptMethodCall(found, className.c_str(), rank, method.c_str(), argument, argument1, named);
 }
 
@@ -1132,6 +1164,7 @@ int PlayerSession::spawnerEvolved(const big::Library& library, const std::string
             continue;
         if (tools_->zd_ZombieSpawnerEvolvedSet(z.spawner)) changed++;
     }
+
     return changed;
 }
 
@@ -1142,6 +1175,7 @@ int PlayerSession::spawnerRoamingRadius(const big::Library& library, const std::
             continue;
         if (tools_->zd_ZombieSpawnerRoamingRadiusSet(z.spawner, radius)) changed++;
     }
+
     return changed;
 }
 
@@ -1152,6 +1186,7 @@ int PlayerSession::spawnerItem(const big::Library& library, const std::string& n
             continue;
         if (tools_->zd_ZombieSpawnerItemAdd(z.spawner, type, count)) changed++;
     }
+
     return changed;
 }
 

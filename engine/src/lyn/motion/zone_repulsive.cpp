@@ -86,6 +86,7 @@ void PhysicsBody::updateRepulsiveZone() {
             const f32 k = 1.0f / speed;
             dir = {vz.x * k, vz.y * k, vz.z * k};
         }
+
         if (!(5.0f - speed >= 0.0f)) speed = 5.0f;
         vz = {dir.x * speed, dir.y * speed, dir.z * speed};
 
@@ -150,6 +151,7 @@ void PhysicsBody::updateRepulsiveZone() {
         const core::Mat4 m = skeleton->bone(repulsive.bones[b]);         // 0x637F50
         pos[b] = {m.m[12], m.m[13], m.m[14]};
     }
+
     const Vec3 mid1 = {(pos[0].x + pos[1].x) * 0.5f, (pos[0].y + pos[1].y) * 0.5f, (pos[0].z + pos[1].z) * 0.5f};
     const Vec3 mid2 = {(pos[2].x + pos[3].x) * 0.5f, (pos[2].y + pos[3].y) * 0.5f, (pos[2].z + pos[3].z) * 0.5f};
     const Vec3 mid = {(mid1.x + mid2.x) * 0.5f, (mid1.y + mid2.y) * 0.5f, (mid1.z + mid2.z) * 0.5f};

@@ -263,6 +263,7 @@ int headlessMain(int argc, char** argv) {
             "[--paf type,damage,period] [--give NAME[,clip,reserve]] [--gore]\n");
         return 2;
     }
+
     big::Library lib(argv[1]);
     std::vector<u32> worlds;
     bool frontEndProbe = false;  // trace the retail no-state boot through the flow
@@ -607,6 +608,7 @@ int headlessMain(int argc, char** argv) {
                 std::fprintf(stderr, "no level state %s\n", name.c_str());
                 return 2;
             }
+
             const auto w = wor::worldsToLoad(lib, key);
             worlds.insert(worlds.end(), w.begin(), w.end());
             if (!bootState) bootState = key;
@@ -661,6 +663,7 @@ int headlessMain(int argc, char** argv) {
                 if (comma > from) soundSpans.push_back({list.substr(from, comma - from), 0});
                 from = comma + 1;
             }
+
             withSound = true;
         } else if (a == "--particles") {
             particleFilter = value();
@@ -672,6 +675,7 @@ int headlessMain(int argc, char** argv) {
                 std::fprintf(stderr, "--weather-set needs STATE,T (STATE 0 dry, 1 light, 2 heavy)\n");
                 return 2;
             }
+
             weatherSets.push_back(w);
         } else if (a == "--subtitles") {
             subtitles = true;
@@ -690,6 +694,7 @@ int headlessMain(int argc, char** argv) {
                     "--mission needs ACTION,M,O,T (activate, validate, silence, osilence or reset; e.g. validate,1,1,2)\n");
                 return 2;
             }
+
             missionActs.push_back(m);
         } else if (a == "--custom-bits") {
             const std::string v = value();
@@ -702,6 +707,7 @@ int headlessMain(int argc, char** argv) {
                 std::fprintf(stderr, "--custom-bits needs NAME,set,clear,T (e.g. GPE_Generator,1,0,2)\n");
                 return 2;
             }
+
             c.name = v.substr(0, comma);
             customBits.push_back(c);
         } else if (a == "--mdf-active") {
@@ -714,6 +720,7 @@ int headlessMain(int argc, char** argv) {
                 std::fprintf(stderr, "--mdf-active needs OBJECT,CLASS,RANK,ON,T (e.g. 0xADD19835,0x45,1,1,2)\n");
                 return 2;
             }
+
             m.object = v.substr(0, comma);
             mdfActives.push_back(m);
         } else if (a == "--zone-pairs") {
@@ -735,6 +742,7 @@ int headlessMain(int argc, char** argv) {
                 std::fprintf(stderr, "--eval-triggers needs OBJECT,T,PERIOD[,EXEC[,SEQUENCE]]\n");
                 return 2;
             }
+
             item.object = v.substr(0, comma);
             evalTriggers.push_back(std::move(item));
         } else if (a == "--obj-apply") {
@@ -746,6 +754,7 @@ int headlessMain(int argc, char** argv) {
                 std::fprintf(stderr, "--obj-apply needs OBJECT,ON,T\n");
                 return 2;
             }
+
             item.object = v.substr(0, comma);
             objectApplies.push_back(std::move(item));
         } else if (a == "--area-change") {
@@ -758,11 +767,13 @@ int headlessMain(int argc, char** argv) {
                 std::fprintf(stderr, "--area-change needs WOG,MAP_ID,T\n");
                 return 2;
             }
+
             change.state = lib.keyByName(spec.substr(0, comma) + ".wog");
             if (!change.state) {
                 std::fprintf(stderr, "--area-change: unknown level state\n");
                 return 2;
             }
+
             areaChanges.push_back(change);
         } else if (a == "--teleport") {
             Teleport t;
@@ -770,6 +781,7 @@ int headlessMain(int argc, char** argv) {
                 std::fprintf(stderr, "--teleport needs T,x,y,z,yawDeg (e.g. 2,46.32,-18.7,1.73,180)\n");
                 return 2;
             }
+
             teleports.push_back(t);
         } else if (a == "--input") {
             script = value();
@@ -782,6 +794,7 @@ int headlessMain(int argc, char** argv) {
                 std::fprintf(stderr, "--dt-jitter needs SEED,MIN_MS,MAX_MS[,FIRST,LAST]\n");
                 return 2;
             }
+
             jitterSeed = seed ? seed : 1;
             jitterMin = lo;
             jitterMax = hi;
@@ -811,10 +824,12 @@ int headlessMain(int argc, char** argv) {
                 if (to == std::string::npos) to = v.size();
                 parts.push_back(v.substr(from, to - from));
             }
+
             if (parts.size() < 6 || parts.size() > 7) {
                 std::fprintf(stderr, "--call needs OBJECT,CLASS,RANK,METHOD,ARG,T[,PERIOD]\n");
                 return 2;
             }
+
             item.object = parts[0];
             item.className = parts[1];
             item.rank = std::atoi(parts[2].c_str());
@@ -826,6 +841,7 @@ int headlessMain(int argc, char** argv) {
                 item.stockObject = arg.substr(at + 1);
                 arg.resize(at);
             }
+
             item.argument = u32(std::strtoul(arg.c_str(), nullptr, 0));
             if (const size_t colon = arg.find(':'); colon != std::string::npos)
                 item.argument1 = u32(std::strtoul(arg.c_str() + colon + 1, nullptr, 0));
@@ -931,6 +947,7 @@ int headlessMain(int argc, char** argv) {
                 std::fprintf(stderr, "--paf needs type,damage,period[,f2C[,fromDegrees]] (e.g. 0x1008001,20,2)\n");
                 return 2;
             }
+
             melee = true;
         } else if (a == "--paf-count") {
             pafCount = u32(std::strtoul(value().c_str(), nullptr, 0));
@@ -948,6 +965,7 @@ int headlessMain(int argc, char** argv) {
                 std::fprintf(stderr, "--ray needs F,ox,oy,oz,dx,dy,dz[,mask,max]; --ray-eye F,length[,mask,max]\n");
                 return 2;
             }
+
             probes.push_back(pr);
         } else if (a == "--zpaf") {
             ZPaf z;
@@ -959,6 +977,7 @@ int headlessMain(int argc, char** argv) {
                     "--zpaf needs type,damage,weaponType,part,start,period,count (e.g. 0x100032,65,6,6,3,0.5,4)\n");
                 return 2;
             }
+
             zpafs.push_back(z);
             melee = true;
         } else if (a == "--zreset") {
@@ -975,6 +994,7 @@ int headlessMain(int argc, char** argv) {
                     stderr, "--opaf needs NAME,type,damage,weaponType,start (e.g. PFB_GPE_GazTank.obj,0x101,77,1,2)\n");
                 return 2;
             }
+
             o.name = v.substr(0, comma);
             opafs.push_back(o);
             melee = true;
@@ -988,6 +1008,7 @@ int headlessMain(int argc, char** argv) {
                 std::fprintf(stderr, "--zplace needs name,x,y,z,yawDeg (e.g. Roaming_01,3.99,1.2,55.5,90)\n");
                 return 2;
             }
+
             zp.name = v.substr(0, comma);
             zplaces.push_back(zp);
             zombies = true;
@@ -1006,6 +1027,7 @@ int headlessMain(int argc, char** argv) {
                 std::fprintf(stderr, "--zroam needs name,radius (e.g. SPW_ZombieAScanner,0)\n");
                 return 2;
             }
+
             zr.name = v.substr(0, comma);
             zroams.push_back(zr);
             zombies = true;
@@ -1018,6 +1040,7 @@ int headlessMain(int argc, char** argv) {
                 std::fprintf(stderr, "--zitem needs name,type,count (e.g. AscShaft_A1_4,101,3)\n");
                 return 2;
             }
+
             zi.name = v.substr(0, comma);
             zitems.push_back(zi);
             zombies = true;
@@ -1031,6 +1054,7 @@ int headlessMain(int argc, char** argv) {
                     "--matanim needs target,channel,on,start (target zombie, weapon or arms; e.g. zombie,0xB,1,2)\n");
                 return 2;
             }
+
             ms.target = std::string(target) == "zombie" ? 0 : std::string(target) == "weapon" ? 1 : 2;
             matSwitches.push_back(ms);
         } else if (a == "--zcmd") {
@@ -1045,6 +1069,7 @@ int headlessMain(int argc, char** argv) {
                                  "--zcmd needs t:id,value entries separated by ';' (e.g. 2:0x32,0;2:0x33,1.5)\n");
                     return 2;
                 }
+
                 zcmds.push_back(c);
                 at = end + 1;
             }
@@ -1071,12 +1096,14 @@ int headlessMain(int argc, char** argv) {
                 std::fprintf(stderr, "--seq-done needs MAP,OBJECT[,SEQUENCE]\n");
                 return 2;
             }
+
             std::string name = v.substr(comma + 1);
             u32 sequence = 0xFFFFFFFFu;
             if (const size_t second = name.find(','); second != std::string::npos) {
                 sequence = u32(std::strtoul(name.c_str() + second + 1, nullptr, 10));
                 name.resize(second);
             }
+
             sequencersDone.emplace_back(std::atoi(v.c_str()), std::move(name), sequence);
         } else if (a == "--bed-use") {
             const std::string spec = value();
@@ -1087,6 +1114,7 @@ int headlessMain(int argc, char** argv) {
                 std::fprintf(stderr, "--bed-use needs NAME,T\n");
                 return 2;
             }
+
             b.name = spec.substr(0, comma);
             bedUses.push_back(std::move(b));
         } else if (a == "--loot-zombie") {
@@ -1181,6 +1209,7 @@ int headlessMain(int argc, char** argv) {
                 std::fprintf(stderr, "--sound-probe needs SET,x,y,z\n");
                 return 2;
             }
+
             soundProbeSet = arg.substr(0, comma);
             withSound = true;
         } else if (a == "--sound-probe-every") {
@@ -1194,6 +1223,7 @@ int headlessMain(int argc, char** argv) {
                 std::fprintf(stderr, "--start needs x,y,z,yawDeg\n");
                 return 2;
             }
+
             haveStart = true;
         } else if (a == "--front-end-probe") {
             frontEndProbe = true;
@@ -1240,6 +1270,7 @@ int headlessMain(int argc, char** argv) {
             std::fprintf(stderr, "--continue: slot %d is missing or invalid\n", continueSlot);
             return 2;
         }
+
         try {
             const auto root = reflx::decodeNode(payload);
             const reflx::View profile({}, &root, {}, nullptr);
@@ -1248,10 +1279,12 @@ int headlessMain(int argc, char** argv) {
             std::fprintf(stderr, "--continue: %s\n", e.what());
             return 2;
         }
+
         if (!bootState) {
             std::fprintf(stderr, "--continue: slot %d has no resume level\n", continueSlot);
             return 2;
         }
+
         worlds = wor::worldsToLoad(lib, bootState);
     }
 
@@ -1285,6 +1318,7 @@ int headlessMain(int argc, char** argv) {
         for (const std::string& line : lines) std::printf("%s\n", line.c_str());
         return 0;
     }
+
     if (scriptClasses) {
         // What tools/level_scripts.py --classes compares the data's AI classes with
         std::vector<std::string> lines;
@@ -1326,6 +1360,7 @@ int headlessMain(int argc, char** argv) {
         soundWorld->activate();
         player.setSoundWorld(soundWorld.get());
     });
+
     player.setLocalSecond(localSecond);
     if (critRoll) player.criticalRollForce(true);
 
@@ -1345,6 +1380,7 @@ int headlessMain(int argc, char** argv) {
                 return 2;
             }
         }
+
         const bool verbose = !frontEndInput.empty();
         player.setFireEventLog(
             [verbose](u32 fp, const std::string& name, const std::vector<std::string>& args, bool sent) {
@@ -1381,6 +1417,7 @@ int headlessMain(int argc, char** argv) {
                     if (p.objectKey == openingLights[i]) on[i] = p.lightsVisible ? 1 : 0;
             return on;
         };
+
         std::array<i32, 3> lightsBefore{-1, -1, -1}, lightsAfter{-1, -1, -1};
         bool skipVideoBefore = false, skipVideoClosed = false, skipPlayable = false;
         std::printf("front end frame 0 state %#x\n", previous);
@@ -1408,6 +1445,7 @@ int headlessMain(int argc, char** argv) {
                 openingDoorFrame = frame;
                 std::printf("front opening placed frame %u\n", frame);
             }
+
             if (frontEndOpeningProbe && openingDoorPlaced && frame == openingDoorFrame + 30) input.vk[0x45] = true;
             if (frontEndOpeningProbe && !openingPadPlaced && frame == 9999 && player.levelState() == 0xADD190F0) {
                 core::Mat4 m = core::Mat4::identity();
@@ -1440,6 +1478,7 @@ int headlessMain(int argc, char** argv) {
                 player.teleport(m);
                 std::printf("front generator placed frame %u\n", frame);
             }
+
             if (frontEndOpeningProbe && generatorFrame && frame == generatorFrame + 30) input.vk[0x45] = true;
 
             // 0x1019F440: a Return key at the start screen.
@@ -1476,6 +1515,7 @@ int headlessMain(int argc, char** argv) {
                 input.vk[0x0D] =
                     frame == 30 || frame == 60 || (!std::getenv("ZD_FRONT_HOLD") && (frame == 120 || frame == 160));
             }
+
             player.frontEndFrame(dt, input);
             if (verbose) {
                 // The pointer's glyph (0x10009A60's STR_DisplayViewport_W): when it appears, moves or
@@ -1492,6 +1532,7 @@ int headlessMain(int argc, char** argv) {
                     pointerShown = at;
                 }
             }
+
             if (frontEndSkipProbe && (frame == 299 || frame == 300 || frame == 400)) {
                 const size_t videos = player.eventVideoFrames().size();
                 const i32 flow = player.flowState();
@@ -1502,6 +1543,7 @@ int headlessMain(int argc, char** argv) {
                 if (frame == 300) skipVideoClosed = videos == 0;
                 if (frame == 400) skipPlayable = videos == 0 && flow == 0x14 && behaviour != 0;
             }
+
             if (frontEndOpeningProbe && (frame == 9999 || frame == 10201 || frame == 10700)) {
                 const zd_DrcInfo drc = player.drc();
                 const zd_InventoryInfo inv = player.inventory();
@@ -1509,6 +1551,7 @@ int headlessMain(int argc, char** argv) {
                             drc.prepperPad, inv.itemCount);
                 for (i32 i = 0; i < inv.itemCount; ++i) std::printf("front item %d %d\n", i, inv.items[i].type);
             }
+
             if (frontEndOpeningProbe)
                 for (const zd_FlowEvent& e : player.flowEvents()) {
                     if (e.kind == zd_FlowEvent::kMission || e.kind == zd_FlowEvent::kSequence ||
@@ -1529,6 +1572,7 @@ int headlessMain(int argc, char** argv) {
                 if (frame == generatorFrame - 1) lightsBefore = on;
                 if (frame == generatorFrame + 600) lightsAfter = on;
             }
+
             if (frontEndViewEvery && frame % frontEndViewEvery == 0) {
                 // The window's view (cam::windowView) as the views manager left it: whether a camera
                 // owns it, its position and sight
@@ -1541,12 +1585,14 @@ int headlessMain(int argc, char** argv) {
                 else
                     std::printf("front view frame %u view %d none\n", frame, w);
             }
+
             if (frontEndIdleProbe && (frame == 260 || frame == 320 || frame == 380 || frame == 440)) {
                 if (const cam::View* view = cam::view(0))
                     std::printf("front idle camera frame %u position %.4f %.4f %.4f sight %.4f %.4f %.4f\n", frame,
                                 view->matrix.at(0, 3), view->matrix.at(1, 3), view->matrix.at(2, 3),
                                 view->matrix.at(0, 1), view->matrix.at(1, 1), view->matrix.at(2, 1));
             }
+
             if (sound) {
                 for (snd::System::InstanceId id : player.takeStartedSounds()) soundsUnnamed.push_back(id);
                 sound->update(dt);
@@ -1557,28 +1603,35 @@ int headlessMain(int argc, char** argv) {
                         ++it;
                         continue;
                     }
+
                     const std::string what = sound->describe(*it);
                     if (!what.empty() || sound->playing(*it)) {
                         std::printf("front sound frame %u %s\n", frame, what.c_str());
                         if (verbose) soundsLive.emplace_back(*it, what.substr(0, what.find(' ')));
                     }
+
                     it = soundsUnnamed.erase(it);
                 }
+
                 for (auto it = soundsLive.begin(); it != soundsLive.end();) {
                     if (sound->playing(it->first)) {
                         ++it;
                         continue;
                     }
+
                     std::printf("front sound frame %u ends %s\n", frame, it->second.c_str());
                     it = soundsLive.erase(it);
                 }
+
                 std::vector<f32> pcm(u32(std::lround(f32(sound->outputRate()) * dt)) * 2);
                 sound->render(pcm.data(), u32(pcm.size() / 2));
             }
+
             if (verbose && player.quitRequested() && !quitShown) {  // the display's quit (vt+0x48)
                 std::printf("front quit frame %u\n", frame);
                 quitShown = true;
             }
+
             const i32 state = player.flowState();
             if (state != previous) {
                 std::printf("front end frame %u state %#x level %08X fire0 %zu fire1 %zu\n", frame, state,
@@ -1586,6 +1639,7 @@ int headlessMain(int argc, char** argv) {
                 previous = state;
             }
         }
+
         if (frontEndOpeningProbe) {
             const zd_DrcInfo drc = player.drc();
             if (player.levelState() != 0xADD190F0 || drc.level != 2 || !drc.prepperPad) {
@@ -1600,12 +1654,15 @@ int headlessMain(int argc, char** argv) {
                 return 1;
             }
         }
+
         if (frontEndSkipProbe && !(skipVideoBefore && skipVideoClosed && skipPlayable)) {
             std::fprintf(stderr, "front skip: video closure or playable-state check failed\n");
             return 1;
         }
+
         return 0;
     }
+
     u32 hudFrame = 0;  // the frame being run (0: the start)
     if (rumble)
         player.setPadRumbleOutput([&](i32 pad, u16 low, u16 high, u32 ms) {
@@ -1628,6 +1685,7 @@ int headlessMain(int argc, char** argv) {
                 if (it != gamePadLast.end() && it->second == list) return;
                 gamePadLast[key] = list;
             }
+
             std::printf("%6u %7.3f hud %u %s(%s)%s\n", hudFrame, hudFrame * dt, fp, name.c_str(), list.c_str(),
                         sent ? "" : " no movie");
         });
@@ -1912,6 +1970,7 @@ int headlessMain(int argc, char** argv) {
                         now.currSound, now.nextSound, now.xtraSound);
             musicSeen = now;
         }
+
         if (!row) return;
         for (const auto& [what, id] : {std::pair<const char*, snd::System::InstanceId>{"current", now.currSound},
                                        {"next", now.nextSound},
@@ -1937,10 +1996,12 @@ int headlessMain(int argc, char** argv) {
         musicLines.insert(t);
         return musicLinesBefore.count(t) != 0;
     };
+
     auto musicFrameEnd = [&] {
         musicLinesBefore = std::move(musicLines);
         musicLines.clear();
     };
+
     auto printFlow = [&](i32 frame) {
         if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog && !minimapLog && !dropLog &&
             !ressLog)
@@ -1949,6 +2010,7 @@ int headlessMain(int argc, char** argv) {
             const std::string t = flowText(e);
             if (!t.empty() && !musicRepeat(e, t)) std::printf("%6d %s\n", frame, t.c_str());
         }
+
         musicFrameEnd();
     };
 
@@ -1967,6 +2029,7 @@ int headlessMain(int argc, char** argv) {
             m.at(1, col) = axes[col].y;
             m.at(2, col) = axes[col].z;
         }
+
         m.at(0, 3) = startX;
         m.at(1, 3) = startY;
         m.at(2, 3) = startZ;
@@ -1984,6 +2047,7 @@ int headlessMain(int argc, char** argv) {
             const std::string t = flowText(e);
             if (!t.empty() && !musicRepeat(e, t)) std::printf("    B%u %s\n", frame, t.c_str());
         }
+
         musicFrameEnd();
     };
 
@@ -2007,6 +2071,7 @@ int headlessMain(int argc, char** argv) {
         std::fprintf(stderr, "--profile: %s isn't rebirth or new\n", profile.c_str());
         return 2;
     }
+
     if (survival) player.testSurvivalSet(true);
     if (chicken) player.testChickenSet(true);
 
@@ -2051,6 +2116,7 @@ int headlessMain(int argc, char** argv) {
         scoreLast = line;
         std::printf("%6u %7.3f player %s\n", frame, frame * dt, line.c_str());
     };
+
     auto drcCheck = [&](u32 frame) {
         if (!drcLog) return;
         const zd_DrcInfo d = player.drc();
@@ -2175,10 +2241,12 @@ int headlessMain(int argc, char** argv) {
             line += core::format(" %u (%.4f %.4f %.4f %.4f) camera %d", v, view->rect[0], view->rect[1], view->rect[2],
                                  view->rect[3], int(view->hasCamera));
         }
+
         if (line == displaysLast) return;
         displaysLast = line;
         std::printf("%6u %7.3f displays%s\n", frame, frame * dt, line.c_str());
     };
+
     u32 cinematicLogLast = ~0u;  // --cinematic-locks
 
     // --fire-players: a line whenever FIRe's drawn players change
@@ -2212,16 +2280,19 @@ int headlessMain(int argc, char** argv) {
                               inv.slots[i].countMax);
                 line += buf;
             }
+
             line += " | items";
             for (int i = 0; i < inv.itemCount; i++) {
                 std::snprintf(buf, sizeof buf, " %d%s", inv.items[i].type, inv.items[i].object ? "" : "(gone)");
                 line += buf;
             }
         }
+
         if (line == inventoryLast) return;
         inventoryLast = line;
         std::printf("%6u %7.3f inventory %s\n", frame, frame * dt, line.c_str());
     };
+
     const std::vector<tools::InputStep> steps = tools::loadInputScript(script);
 
     // speed: the DYN's speed after the frame. The mv columns are what the view saw this frame:
@@ -2234,6 +2305,7 @@ int headlessMain(int argc, char** argv) {
         const core::Mat4& m = player.puppetMatrix();
         return core::Vec3{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
     };
+
     core::Vec3 lastFeet;  // (from the play's start)
     u32 lastFrame = 0;
 
@@ -2253,6 +2325,7 @@ int headlessMain(int argc, char** argv) {
                         (r->flags & dyn::contact::Embedded) ? " embedded" : "");
         }
     };
+
     auto print = [&](u32 frame) {
         if (!player.puppetObject()) {  // the session's player gone (back to the front end): the window's view
             const cam::View* view = cam::view(u32(cam::windowView()));
@@ -2264,6 +2337,7 @@ int headlessMain(int argc, char** argv) {
                 std::printf("%6u %7.3f no player\n", frame, frame * dt);
             return;
         }
+
         const zd_PlayerState p = player.state();
         const dyn::Dyn& d = player.puppetDyn();
         const core::Vec3 v = d.speed();
@@ -2298,6 +2372,7 @@ int headlessMain(int argc, char** argv) {
                     std::printf("%6u video target %08X display %u full %d time %.3f\n", frame, video.textureKey,
                                 video.display, int(video.fullScreen), video.frame->time);
         }
+
         if (viewLog) {
             const f32 sx = cam.at(0, 1), sy = cam.at(1, 1), sz = cam.at(2, 1);
             std::printf("%6u view yaw %.3f pitch %.3f\n", frame, std::atan2(sy, sx) * 57.29578f,
@@ -2314,6 +2389,7 @@ int headlessMain(int argc, char** argv) {
                             dx * cam.m[8] + dy * cam.m[9] + dz * cam.m[10]);
             }
         }
+
         if (anim) {
             obj::GameObject* o = player.puppetObject();
             auto* kit = o ? static_cast<act::Modifier*>(o->modifier(act::kComponent, 0)) : nullptr;
@@ -2362,6 +2438,7 @@ int headlessMain(int argc, char** argv) {
                 }
             }
         }
+
         if (interact) {
             // The interactions: the prompt, player 0's selection, the actor's current interaction and
             // crouch area, the interaction behaviours running
@@ -2376,6 +2453,7 @@ int headlessMain(int argc, char** argv) {
                         name(p.crouchAreaObject).c_str(), p.behaviours, pk ? pk->tree().nodeCount() : 0,
                         sound ? sound->instanceCount() : 0);
         }
+
         if (reports) dynReports(d);
         if (breath && sound) {
             // The breath list, the Stamina (10) and MC_State (7) switches (global: owner 0), and the
@@ -2390,11 +2468,13 @@ int headlessMain(int argc, char** argv) {
                         sound->instanceParam(id, 5), sound->switchValue(0, 10), sound->switchValue(0, 7),
                         p.wallBumped ? 1 : 0, voices.c_str());
         }
+
         if (switches && sound) {
             // The enemy manager's switches (global: owner 0): MC_State (7), Weapon_Level (9)
             std::printf("%6s switches MC_State %u Weapon_Level %u\n", "", sound->switchValue(0, 7),
                         sound->switchValue(0, 9));
         }
+
         if (melee) {
             // The health, then the weapon in use and the front kick: their machines' states, their
             // puppets' actions, the shots counted and the entities reached; aiming; the action's
@@ -2426,6 +2506,7 @@ int headlessMain(int argc, char** argv) {
                     const auto* a = static_cast<const act::NodeAction*>(wk->tree().root);
                     tree = core::format("A%d[%.4f]", a->number == 0xFFFF ? -1 : int(a->number), a->ratio);
                 }
+
                 int own = 0;
                 for (const auto& m : wo->modifiers())
                     if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->skinned())
@@ -2448,6 +2529,7 @@ int headlessMain(int argc, char** argv) {
                         }
                     }
                 }
+
                 std::printf("%6s wpup %s act %d tree %s skin %s moved %s\n", "", lib.nameOf(wo->key()).c_str(),
                             p.weaponPuppetAction, tree.c_str(),
                             own == 1   ? "own"
@@ -2466,6 +2548,7 @@ int headlessMain(int argc, char** argv) {
                         shells += core::format(" %s -", kShell[i]);
                         continue;
                     }
+
                     const obj::GameObject* c = obj::GameObject::from(p.weaponCartridges[i]);
                     f32 d = -1.0f;
                     if (ws) {
@@ -2475,9 +2558,11 @@ int headlessMain(int argc, char** argv) {
 
                         d = std::sqrt(dx * dx + dy * dy + dz * dz) * 1000.0f;
                     }
+
                     shells += core::format(" %s %d %.1f", kShell[i],
                                            (c->control & obj::GameObject::kControlRender) ? 1 : 0, d);
                 }
+
                 if (p.weaponCartridges[0] || p.weaponCartridges[1] || p.weaponCartridges[2] || p.weaponCartridges[3])
                     std::printf("%6s shells%s shown %d %d\n", "", shells.c_str(), p.weaponCartridgeLeftShown ? 1 : 0,
                                 p.weaponCartridgeRightShown ? 1 : 0);
@@ -2492,6 +2577,7 @@ int headlessMain(int argc, char** argv) {
                     p.weaponCategory, p.weaponLevel, p.recoilGauge, p.recoilGaugeAtShot, p.recoilPitch * 57.29578f,
                     p.recoilYaw * 57.29578f);
         }
+
         if (assist) {
             std::printf(
                 "%6s assist helpers %d target %d dist %7.3f ratio %6.3f strength %7.4f blend %5.3f strafe %8.5f turn %5.3f "
@@ -2500,6 +2586,7 @@ int headlessMain(int argc, char** argv) {
                 p.assistBlend, p.assistStrafe, p.assistTurnFactor, p.assistSnapOn ? 1 : 0, p.assistSnapTimer, p.yawRate,
                 p.pitchRate, p.lookYaw, p.lookPitch);
         }
+
         if (cinematicLog) {
             // A line whenever the sequence check (0x10288D60) or the third-person puppet changes
             const u32 state = (p.cinematicLocksInputs ? 1u : 0u) | (p.thirdPerson ? 2u : 0u) | (u32(p.actionSet) << 2);
@@ -2509,6 +2596,7 @@ int headlessMain(int argc, char** argv) {
                             p.cinematicLocksInputs ? 1 : 0, p.thirdPerson ? 1 : 0, p.actionSet);
             }
         }
+
         if (torch) {
             const std::vector<k3d::LightItem> items = player.lightItems();
             std::string lights;
@@ -2519,9 +2607,11 @@ int headlessMain(int argc, char** argv) {
                 lights += core::format(" at %.4f,%.4f,%.4f dir %.4f,%.4f,%.4f", l.position.x, l.position.y,
                                        l.position.z, l.direction.x, l.direction.y, l.direction.z);
             }
+
             std::printf("%6s torch on %d high %d battery %7.3f f %6.3f lights %s\n", "", p.torchOn ? 1 : 0,
                         p.torchHighBeam ? 1 : 0, p.torchBattery, p.torchFactor, lights.empty() ? "-" : lights.c_str());
         }
+
         if (lights) {
             for (const k3d::LightItem& item : player.lightItems())
                 std::printf("%6s light %08X %s multiplier %.3f at %.3f,%.3f,%.3f\n", "", item.placed.objectKey,
@@ -2543,6 +2633,7 @@ int headlessMain(int argc, char** argv) {
         std::fprintf(stderr, "no sound probe set %s\n", soundProbeSet.c_str());
         return 2;
     }
+
     std::vector<snd::System::InstanceId> soundProbes;
 
     // --breath: the breath list's last item, instance, playing state and what the instance plays
@@ -2570,6 +2661,7 @@ int headlessMain(int argc, char** argv) {
             f, f * dt, what, doorName(d.object).c_str(), d.state, d.angle, d.progress, d.direction, d.enabled ? 1 : 0,
             d.flags, d.locks, d.lockedMask, m.at(0, 1), m.at(1, 1));
     };
+
     auto doorsCheck = [&](u32 f) {
         const std::vector<zd_DoorState> now = player.doors();
         for (const zd_DoorState& d : now) {
@@ -2600,6 +2692,7 @@ int headlessMain(int argc, char** argv) {
                         std::strcmp(b.text, l.text) == 0 && std::strcmp(b.failText, l.failText) == 0)
                         continue;
                 }
+
                 std::printf(
                     "%6u %7.3f door lock %s %d type %d active %d on %d offered %d enabled %d text \"%s\" fail \"%s\"\n",
                     f, f * dt, doorName(d.object).c_str(), i, l.type, l.active ? 1 : 0, l.on ? 1 : 0, l.offered ? 1 : 0,
@@ -2611,6 +2704,7 @@ int headlessMain(int argc, char** argv) {
                 std::printf("%6u %7.3f door zone %s holds %d placed %d\n", f, f * dt, doorName(d.object).c_str(),
                             d.unstickFound, d.unstickPlaced);
         }
+
         lastDoors = now;
     };
 
@@ -2629,6 +2723,7 @@ int headlessMain(int argc, char** argv) {
                 pos = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
                 sight = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
             }
+
             const CommodeSeen* before = nullptr;
             for (const CommodeSeen& b : lastCommodes)
                 if (b.s.door == c.door) before = &b;
@@ -2650,6 +2745,7 @@ int headlessMain(int argc, char** argv) {
                     sight.x, sight.y, c.on ? 1 : 0, c.active ? 1 : 0, c.offered ? 1 : 0, c.enabled ? 1 : 0,
                     c.inUse ? 1 : 0);
         }
+
         lastCommodes.clear();
         for (const zd_CommodeState& c : player.commodes()) {
             CommodeSeen seen{c, {}, {}};
@@ -2658,6 +2754,7 @@ int headlessMain(int argc, char** argv) {
                 seen.pos = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
                 seen.sight = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
             }
+
             lastCommodes.push_back(seen);
         }
     };
@@ -2676,6 +2773,7 @@ int headlessMain(int argc, char** argv) {
                 pos = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
                 sight = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
             }
+
             char line[512];
             std::snprintf(
                 line, sizeof line,
@@ -2691,6 +2789,7 @@ int headlessMain(int argc, char** argv) {
             if (lastLoot[c.object] != text) std::printf("%6u %7.3f loot %s\n", f, f * dt, text.c_str());
             lastLoot[c.object] = text;
         }
+
         std::string looting =
             "looting " + std::to_string(rows.looting ? 1 : 0) + " count " + std::to_string(rows.count) + " entries";
         for (i32 i = 0; i < 8 && i < rows.count; i++)
@@ -2739,6 +2838,7 @@ int headlessMain(int argc, char** argv) {
                 pos = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
                 x = {m.at(0, 0), m.at(1, 0), m.at(2, 0)};
             }
+
             char line[384];
             std::snprintf(line, sizeof line,
                           "%s%s at %.3f,%.3f,%.3f x %.3f,%.3f,%.3f type %d count %d/%d picked %d applied %d",
@@ -2747,6 +2847,7 @@ int headlessMain(int argc, char** argv) {
             now[p.object] = line;
             if (lastPickup[p.object] != line) std::printf("%6u %7.3f pickup %s\n", f, f * dt, line);
         }
+
         std::vector<std::string> gone;  // (sorted: the map's order is the objects' addresses)
         for (const auto& [o, text] : lastPickup)
             if (!text.empty() && !now.count(o)) gone.push_back(text);
@@ -2775,10 +2876,12 @@ int headlessMain(int argc, char** argv) {
                     weapons += core::format(" %d@%d", r.type, r.area);
                     continue;
                 }
+
                 std::string& m = maps[r.mapId];
                 if (m.empty()) m = core::format("ressources map %d:", r.mapId);
                 m += core::format(" %d:%d@%d", r.type, r.qty, r.area);
             }
+
             now.push_back(weapons);
             for (const auto& [id, text] : maps) now.push_back(text);
             std::string scanned = "ressources scanned:";
@@ -2786,6 +2889,7 @@ int headlessMain(int argc, char** argv) {
             now.push_back(scanned);
             now.push_back(core::format("ressources place %d", place));
         }
+
         if (now != lastRess)
             for (const std::string& line : now) std::printf("%6u %7.3f %s\n", f, f * dt, line.c_str());
         lastRess = std::move(now);
@@ -2809,6 +2913,7 @@ int headlessMain(int argc, char** argv) {
             }
         return std::pair<u32, u32>{key, it.instanceColor};
     };
+
     auto visibleExtra = [](zd_OBJ* o) -> u32 {
         if (!o) return 0;
         auto* v = dynamic_cast<k3d::VisualModifier*>(obj::GameObject::from(o)->modifier(3, 0));
@@ -2859,6 +2964,7 @@ int headlessMain(int argc, char** argv) {
         if (line != lastSurvivorLook) std::printf("%6u %7.3f look %s\n", f, f * dt, line);
         lastSurvivorLook = line;
     };
+
     std::string lastArms;
     auto armsCheck = [&](u32 f) {
         if (!armsLog) return;
@@ -2891,6 +2997,7 @@ int headlessMain(int argc, char** argv) {
                     if (v->drawMask() & kDepthRange) on++;
                 }
         };
+
         u32 armsOn = 0, armsAll = 0, weaponOn = 0, weaponAll = 0;
         if (const auto* table = dynamic_cast<const tbl::Modifier*>(puppet->modifier(7, 0)))
             table->zd_LinksVisit([&](u32, u32, const obj::GameObject& o) {
@@ -2913,6 +3020,7 @@ int headlessMain(int argc, char** argv) {
         if (line != lastArms) std::printf("%6u %7.3f arms %s\n", f, f * dt, line.c_str());
         lastArms = line;
     };
+
     auto survivorVisualsCheck = [&](u32 f) {
         if (!survivorVisuals || f % u32(every) != 0) return;
         const zd_SurvivorLook s = player.survivorLook();
@@ -2931,6 +3039,7 @@ int headlessMain(int argc, char** argv) {
                 o->zd_tableLink && o->zd_tableLink->owner ? lib.nameOf(o->zd_tableLink->owner->key()).c_str() : "-",
                 sectors.c_str(), it.dynamicState, it.shData && it.shData->hasHit ? 1u : 0u);
         };
+
         state("first", s.first);
         state("arms", s.arms);
         state("third", s.third);
@@ -2957,6 +3066,7 @@ int headlessMain(int argc, char** argv) {
             state("cineUpper", s.cineUpper);
             state("cineLower", s.cineLower);
         }
+
         for (const auto& object : player.objects().all()) {
             const obj::GameObject* o = object.get();
             if (!o->duplicated || o->destroyed) continue;
@@ -2966,9 +3076,11 @@ int headlessMain(int argc, char** argv) {
                 state("liveHead", object.get());
         }
     };
+
     auto zombieShown = [&](const zd_ZombieState& z) {
         return zombieFilter.empty() || objName(z.spawner).find(zombieFilter) != std::string::npos;
     };
+
     auto zombieRow = [&](u32 f, const zd_ZombieState& z) {
         if (!zombieShown(z)) return;
 
@@ -2999,16 +3111,19 @@ int headlessMain(int argc, char** argv) {
                 const core::Mat4 h = skl->boneDrawn(0x07C159A2);
                 head = {h.m[4], h.m[5], h.m[6]};
             }
+
             f32 bearing = 0;
             if (z.target) {
                 const core::Vec3 t = obj::GameObject::from(z.target)->zd_PosGet();
                 const f32 dx = t.x - z.position.x, dy = t.y - z.position.y;
                 bearing = std::atan2(z.sight.x * dy - z.sight.y * dx, z.sight.x * dx + z.sight.y * dy) * 57.29578f;
             }
+
             std::printf("%6u %7.3f look %s w %.3f type %d head %.4f,%.4f,%.4f yaw %.1f tgt %.1f\n", f, f * dt,
                         objName(z.spawner).c_str(), z.lookAtWeight, z.lookType, head.x, head.y, head.z,
                         std::atan2(-head.x, head.y) * 57.29578f, bearing);
         }
+
         if (penetrationRows && z.puppet)
             std::printf("%6u %7.3f penetration %s reach %.4f,%.4f,%.4f shift %.4f,%.4f,%.4f\n", f, f * dt,
                         objName(z.spawner).c_str(), z.penetrationReach.x, z.penetrationReach.y, z.penetrationReach.z,
@@ -3032,6 +3147,7 @@ int headlessMain(int argc, char** argv) {
                         objName(z.spawner).c_str(), z.stuckBolts, z.firstBoltPosition.x, z.firstBoltPosition.y,
                         z.firstBoltPosition.z, z.boltLootCount);
     };
+
     auto zombiesCheck = [&](u32 f) {
         const std::vector<zd_ZombieState> now = player.zombies();
         if (lastZombies.empty()) {
@@ -3044,8 +3160,10 @@ int headlessMain(int argc, char** argv) {
                             objName(z.spawner).c_str(), z.applied ? 1 : 0, z.delay, z.zombieType, m.at(0, 3),
                             m.at(1, 3), m.at(2, 3));
             }
+
             std::printf("%6u %7.3f spawners %zu, %u applied\n", f, f * dt, now.size(), applied);
         }
+
         for (size_t i = 0; i < now.size(); i++) {
             const zd_ZombieState& z = now[i];
             if (!zombieShown(z)) continue;
@@ -3085,6 +3203,7 @@ int headlessMain(int argc, char** argv) {
                     visibleExtra(z.lowerObject), objName(z.upperObject).c_str(), objName(z.lowerObject).c_str(),
                     z.upSkinSub, z.upClothSub, z.lowSkinSub, z.lowClothSub);
             }
+
             if (z.puppet) {
                 // The body's components in their order (class ids: 69 AI, 15 action kit, 21 DYN, ...)
                 std::string mdf;
@@ -3093,6 +3212,7 @@ int headlessMain(int argc, char** argv) {
                 std::printf("%6u %7.3f spawner %s body components %s\n", f, f * dt, objName(z.spawner).c_str(),
                             mdf.c_str());
             }
+
             if (z.status >= 0) zombieRow(f, z);
         }
 
@@ -3155,6 +3275,7 @@ int headlessMain(int argc, char** argv) {
                         soundWorld->bindName(0, d.fieldBind[0]).c_str(),
                         soundWorld->bindName(1, d.fieldBind[1]).c_str());
         }
+
         const std::vector<snd::SoundWorld::LayerReport> now = soundWorld->report();
         lastFields.resize(now.size());
         for (size_t i = 0; i < now.size(); i++) {
@@ -3172,6 +3293,7 @@ int headlessMain(int argc, char** argv) {
             lastFields[i] = what;
         }
     };
+
     std::vector<std::string> lastSources;
     auto sourcesCheck = [&](u32 f) {
         const std::vector<std::string> now = soundWorld->activeSources();
@@ -3180,6 +3302,7 @@ int headlessMain(int argc, char** argv) {
         for (const std::string& s : now) std::printf("%6u %7.3f ambient source %s\n", f, f * dt, s.c_str());
         lastSources = now;
     };
+
     u32 frame = 0;
 
     // --paf: a paf to the player every period (the first a period in), before the frame
@@ -3234,6 +3357,7 @@ int headlessMain(int argc, char** argv) {
                 std::printf("%6u %7.3f bullet velocity %.4f,%.4f,%.4f |v| %.4f\n", f, f * dt, v.x, v.y, v.z,
                             std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z));
         }
+
         for (const zd_StimulusInfo& st : player.stimuli())
             std::printf("%6u %7.3f stimulus type %d at %.4f,%.4f,%.4f timer %.2f radius %.2f prio %d\n", f, f * dt,
                         st.type, st.position.x, st.position.y, st.position.z, st.timer, st.radius, st.priority);
@@ -3255,6 +3379,7 @@ int headlessMain(int argc, char** argv) {
                 o = {cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)};
                 d = core::Vec3{cam.at(0, 1), cam.at(1, 1), cam.at(2, 1)} * pr.length;
             }
+
             physics::Interface& phys = player.physics();
             physics::zd_QueryParams* q = phys.zd_QueryParamsNew();
             physics::zd_Ray* r = phys.zd_RayNew();
@@ -3280,6 +3405,7 @@ int headlessMain(int argc, char** argv) {
                     h->normal.z, objName(h->zd_ObjectGet()).c_str(), h->zd_BodyKindGet(), h->zd_ShapePartGet(),
                     h->zd_MaterialGet(), h->zd_GameMaterialGet());
             }
+
             if (res) phys.zd_ResultRelease(res);
             phys.zd_QueryParamsRelease(q);
             phys.zd_RayRelease(r);
@@ -3333,6 +3459,7 @@ int headlessMain(int argc, char** argv) {
                         ++effectCount;
                         if (e.objectSerial) effectIds[e.objectSerial] = effectCount;
                     }
+
                     std::printf(
                         "%6u %7.3f gore impact %s fx%u material %d weapon %d at %.4f,%.4f,%.4f normal %.4f,%.4f,%.4f "
                         "count %d\n",
@@ -3355,6 +3482,7 @@ int headlessMain(int argc, char** argv) {
                         if (e.objectSerial) effectIds[e.objectSerial] = effectCount;
                         cam = core::format("fx%u %s", effectCount, lib.nameOf(e.templateKey).c_str());
                     }
+
                     std::printf("%6u %7.3f gore blood %s, arms %s, weapon %s, reads left %d\n", f, f * dt, cam.c_str(),
                                 e.count < 0 ? "none" : core::format("on (%d entries)", e.count).c_str(),
                                 e.material < 0 ? "none" : core::format("on (%d levels)", e.material).c_str(), e.to);
@@ -3432,6 +3560,7 @@ int headlessMain(int argc, char** argv) {
                 previous = key;
             }
         }
+
         if (rows && corpseRows && frame % u32(std::max(1, every)) == 0) {
             const auto corpses = player.corpses();
             std::printf("%6u %7.3f corpses %zu\n", frame, frame * dt, corpses.size());
@@ -3446,6 +3575,7 @@ int headlessMain(int argc, char** argv) {
                             corpse.ragdollMax, corpse.deadCount, corpse.cadaverCount, corpse.effects);
             }
         }
+
         if (rows && ragdollSlots) {
             // A line each frame the awake count or a ragdoll's bodies asleep change (and every `--every` frames):
             // the count and the cap, then every ragdoll with a body in mode 0 or 2 (the ones 0x10275F30 counts),
@@ -3477,13 +3607,16 @@ int headlessMain(int argc, char** argv) {
                                       z.ragdollBodyAngular[k], (z.ragdollAsleepMask >> k) & 1 ? "z" : "");
                         b += bb;
                     }
+
                     line += "\n" + b;
                 }
+
                 std::snprintf(one, sizeof one, "#%u:%X:%X:%X;", index, z.ragdollFlags, z.ragdollCountedMask,
                               z.ragdollAsleepMask);
                 key += one;
                 if (z.ragdollAsleepMask == z.ragdollCountedMask) ++sleeping;
             }
+
             key = core::format("%u/%u;", awake, cap) + key;
             static std::string lastSlots;
             if (frame % u32(std::max(1, every)) == 0 || key != lastSlots)
@@ -3491,6 +3624,7 @@ int headlessMain(int argc, char** argv) {
                             sleeping, line.c_str());
             lastSlots = key;
         }
+
         if (rows && corpseAttachments && frame % u32(std::max(1, every)) == 0) {
             for (const zd_ZombieState& corpse : player.corpses()) {
                 if (!corpse.hanging && !corpse.stuckBolts) continue;
@@ -3499,11 +3633,13 @@ int headlessMain(int argc, char** argv) {
                             corpse.visibleBolts, corpse.boltLootCount, corpse.hanging, corpse.ropeVisible);
             }
         }
+
         if (rows && corpseBehaviours && frame % u32(std::max(1, every)) == 0) {
             for (const zd_ZombieState& corpse : player.corpses())
                 std::printf("%6u %7.3f corpse-beh %s beh [%s] brain %#X\n", frame, frame * dt,
                             objName(corpse.puppet).c_str(), corpse.behaviours, u32(corpse.brainState));
         }
+
         inventoryCheck(frame);
         drcCheck(frame);
         scoreCheck(frame);
@@ -3528,6 +3664,7 @@ int headlessMain(int argc, char** argv) {
                 std::printf("%6u %7.3f matanim clock %.4f threshold %.4f opacity %.4f\n", frame, frame * dt, v[0], v[1],
                             v[2]);
         }
+
         if (shakeLog) {
             const zd_PlayerState shaken = player.state();
             const i32 now[3] = {shaken.shakeCount, shaken.shakeAction, shaken.cameraKitAction};
@@ -3546,17 +3683,20 @@ int headlessMain(int argc, char** argv) {
                             feedback[1], feedback[2], shaken.vomitTime);
             for (int i = 0; i < 4; i++) hitFeedbackLast[i] = feedback[i];
         }
+
         if (melee) pafsCheck(frame);
         if (!probes.empty()) probesCheck(frame);
         if (gore) {
             goreCheck(frame);
             projectionsCheck(frame);
         }
+
         if (boneReads && rows && frame % u32(std::max(1, every)) == 0) {
             const skl::ReadStats r = skl::readStats();
             std::printf("%6u %7.3f bone reads %llu older %llu\n", frame, frame * dt, (unsigned long long)r.reads,
                         (unsigned long long)r.older);
         }
+
         if (sound) {
             // The sounds the gamecode started this frame (with the Material switch of their kit
             // and the globals 10, the fall's height, and 11, the speed, as the frame left
@@ -3584,6 +3724,7 @@ int headlessMain(int argc, char** argv) {
                 std::printf("%6u %7.3f sound probe %s at %.3f,%.3f,%.3f -> %u\n", frame, frame * dt,
                             soundProbeSet.c_str(), probe.position.x, probe.position.y, probe.position.z, id);
             }
+
             if (soundWorld) {
                 soundWorld->update(dt, listener);  // (the fields and emitters, then the system)
             } else {
@@ -3605,6 +3746,7 @@ int headlessMain(int argc, char** argv) {
                     std::printf("%6u %7.3f sound %s%s\n", frame, frame * dt, what.c_str(), it->second.c_str());
                 it = soundStartLines.erase(it);
             }
+
             if (!soundWatch.empty() && rows && frame % u32(std::max(every, 1)) == 0) {
                 const auto instances = sound->instances(lib.keyByName(soundWatch));
                 std::printf("%6u %7.3f sound watch %s live %zu\n", frame, frame * dt, soundWatch.c_str(),
@@ -3617,6 +3759,7 @@ int headlessMain(int argc, char** argv) {
                                         voice.level, voice.bus, sound->busLevel(voice.bus), voice.userVolume,
                                         voice.lowpass);
             }
+
             for (SoundSpan& span : soundSpans) {
                 const size_t live = sound->instances(lib.keyByName(span.set)).size();
                 if (live != span.live)
@@ -3624,6 +3767,7 @@ int headlessMain(int argc, char** argv) {
                                 span.live, live);
                 span.live = live;
             }
+
             if (soundBuses && rows && frame % u32(std::max(every, 1)) == 0)
                 std::printf(
                     "%6u %7.3f sound buses zombie %d zombie-fx %d player-fx %d voice %d voices %zu streams %zu\n",
@@ -3667,12 +3811,14 @@ int headlessMain(int argc, char** argv) {
                         }
                     }
                 }
+
                 for (auto it = muteWatch.begin(); it != muteWatch.end();) {
                     const auto voices = sound->voices(it->first);
                     if (frame - it->second >= 20 || voices.empty()) {
                         it = muteWatch.erase(it);
                         continue;
                     }
+
                     for (const auto& v : voices)
                         if (!v.snapshot)
                             std::printf("%6u %7.3f sound mute %s: age %u, level %d mB, low-pass %u Hz\n", frame,
@@ -3681,6 +3827,7 @@ int headlessMain(int argc, char** argv) {
                     ++it;
                 }
             }
+
             if (breath) {
                 // The breath list after the frame and the sound system's update: a line when its
                 // item or instance changes, or the instance ends (an ended one's set is the one
@@ -3707,6 +3854,7 @@ int headlessMain(int argc, char** argv) {
                 anxiousPlaying = aon;
             }
         }
+
         if (renderParamsLog) {
             // The render parameters' view 0 (k3d/render_params_manager.h): a line for each group whose
             // block or fade changed
@@ -3719,6 +3867,7 @@ int headlessMain(int argc, char** argv) {
                     if (key == k3d::RenderParamsManager::kCompositeKey) return std::string("volumes' composite");
                     return key ? lib.nameOf(key) : std::string("defaults");
                 };
+
                 std::printf("%6u %7.3f render params group %#x %s -> %s over %.2f s (priority %u)\n", frame, frame * dt,
                             1u << g, name(f.from).c_str(), name(f.to).c_str(), f.duration, v.priority[g]);
 
@@ -3751,8 +3900,10 @@ int headlessMain(int argc, char** argv) {
                                       : "defaults",
                             t, strength, b, v.priority[g]);
             }
+
             lastRenderParams = v;
         }
+
         if (interact) {
             // A line whenever the prompt or the behaviours change
             const zd_PlayerState p = player.state();
@@ -3761,6 +3912,7 @@ int headlessMain(int argc, char** argv) {
                 std::printf("%6u %7.3f interact prompt \"%s\" beh [%s]\n", frame, frame * dt, p.prompt, p.behaviours);
             lastInteract = now;
         }
+
         if (doors) doorsCheck(frame);
         if (commodes) commodesCheck(frame);
         if (loot) lootCheck(frame);
@@ -3779,6 +3931,7 @@ int headlessMain(int argc, char** argv) {
             lastKeyedProbes = probes;
             lastKeyedWaiting = waiting;
         }
+
         if (soundVoices && rows && frame % u32(std::max(every, 1)) == 0) {
             // Every live SLib instance, whoever started it (a field's bed, a kit's player, the gamecode's SND_Play):
             // its sets, where it is (none: unpositioned), the switch owner, and each voice's level and cutoffs
@@ -3814,6 +3967,7 @@ int headlessMain(int argc, char** argv) {
                 }
             }
         }
+
         if (zombies) zombiesCheck(frame);
         survivorLookCheck(frame);
         survivorVisualsCheck(frame);
@@ -3823,6 +3977,7 @@ int headlessMain(int argc, char** argv) {
             player.surface(&material, &noise);
             std::printf("%6u %7.3f surface material %d noise %.4f\n", frame, frame * dt, material, noise);
         }
+
         armsCheck(frame);
         if (rows && frame % u32(every) == 0) {
             print(frame);
@@ -3834,6 +3989,7 @@ int headlessMain(int argc, char** argv) {
                                 frame, frame * dt, who, w.inWater ? 1 : 0, w.deep ? 1 : 0, w.depth, w.level, w.material,
                                 w.ripple ? 1 : 0, w.deadRipple ? 1 : 0, beh);
                 };
+
                 const zd_PlayerState ps = player.state();
                 line("player", ps.water, ps.behaviours);
 
@@ -3844,6 +4000,7 @@ int headlessMain(int argc, char** argv) {
                     for (const zd_ZombieState& z : player.zombies())
                         if (z.status >= 0 && zombieShown(z)) line(objName(z.spawner).c_str(), z.water, z.behaviours);
             }
+
             if (weatherLog) {
                 const zd_WeatherInfo w = player.weather();
                 std::printf(
@@ -3879,6 +4036,7 @@ int headlessMain(int argc, char** argv) {
                         }
                     }
                 }
+
                 std::printf("%6u %7.3f weather fps rain layers arms %u/%u weapon %u/%u\n", frame, frame * dt, armsWet,
                             armsLayers, weaponWet, weaponLayers);
 
@@ -3904,6 +4062,7 @@ int headlessMain(int argc, char** argv) {
                                             objName(z.spawner).c_str(), z.underWaterCurtain ? 1 : 0, z.curtainFxCount);
                         }
             }
+
             if (!particleFilter.empty()) {
                 for (const auto& object : player.objects().all()) {
                     const std::string name = lib.nameOf(object->key());
@@ -3926,6 +4085,7 @@ int headlessMain(int argc, char** argv) {
                     }
                 }
             }
+
             if (splashLog) {
                 // Each shape sprite generator in the world: in the render's update list, and per
                 // subsystem its ID, whether it's on, its rate and its last update's spawns per second
@@ -3944,11 +4104,13 @@ int headlessMain(int argc, char** argv) {
                                     lib.nameOf(o->key()).c_str(), int(g->zd_Registered()), subs.c_str());
                     }
                 }
+
                 const k3d::zd_SpritePackManager& packs = player.objects().spritePacks();
                 std::printf("%6u %7.3f splashes packs %u live %u groups %zu clock %.3f views %zu\n", frame, frame * dt,
                             packs.zd_PackCount(), packs.zd_LiveSpriteCount(), packs.groups().size(), packs.clock(),
                             k3d::zd_GeneratorViews().size());
             }
+
             if (!skinPlacementFilter.empty()) {
                 for (const k3d::VisualItem& item : player.visualItems()) {
                     const std::string name = lib.nameOf(item.objectKey);
@@ -3957,6 +4119,7 @@ int headlessMain(int argc, char** argv) {
                                 item.skinTransform.at(0, 3), item.skinTransform.at(1, 3), item.skinTransform.at(2, 3));
                 }
             }
+
             if (navActors) tools::navigationListing(player.navigation(), frame, dt);
             if (!faunaFilter.empty()) {
                 for (const auto& object : player.objects().all()) {
@@ -3971,6 +4134,7 @@ int headlessMain(int argc, char** argv) {
                             faunaFilter.substr(from, comma == std::string::npos ? comma : comma - from);
                         matches |= part == "copies" ? object->duplicated : name.find(part) != std::string::npos;
                     }
+
                     if (!matches) continue;
                     const auto* kit = dynamic_cast<const act::Modifier*>(object->modifier(act::kComponent, 0));
                     if (!kit) continue;
@@ -3987,6 +4151,7 @@ int headlessMain(int argc, char** argv) {
                         const core::Mat4 world = object->matrix * skeleton->boneDrawn(0xDED10611u);
                         body = {world.at(0, 3), world.at(1, 3), world.at(2, 3)};
                     }
+
                     std::printf(
                         "%6u %7.3f fauna %s %08X copy %d applied %d rendered %d action %d signals %zu at %.3f,%.3f,%.3f body %.3f,%.3f,%.3f\n",
                         frame, frame * dt, name.c_str(), object->key(), int(object->duplicated),
@@ -3996,6 +4161,7 @@ int headlessMain(int argc, char** argv) {
                         position.x, position.y, position.z, body.x, body.y, body.z);
                 }
             }
+
             if (!objectStateFilter.empty()) {
                 for (const auto& object : player.objects().all()) {
                     if (object->destroyed) continue;
@@ -4006,6 +4172,7 @@ int headlessMain(int argc, char** argv) {
                         if (to == std::string::npos) to = objectStateFilter.size();
                         listed = name.find(objectStateFilter.substr(from, to - from)) != std::string::npos;
                     }
+
                     if (!listed) continue;
                     const core::Vec3 position = object->zd_PosGet();
                     std::printf("%6u %7.3f object-state %s copy %d applied %d rendered %d at %.4f,%.4f,%.4f\n", frame,
@@ -4029,6 +4196,7 @@ int headlessMain(int argc, char** argv) {
                             frame, frame * dt, name.c_str(), x.x, x.y, x.z, sight.x, sight.y, sight.z, up.x, up.y,
                             up.z);
                     }
+
                     if (objectActivity) {
                         // 0x602FE0: active whatever its sectors with control bit 0x40000 (the file's 0x20000; a zombie's
                         // death clears it, 0x10095D50), else in sector 0 / none, or one of its sectors raised (+0x244)
@@ -4041,11 +4209,13 @@ int headlessMain(int argc, char** argv) {
                                     frame * dt, name.c_str(), int((object->control & 0x40000u) != 0),
                                     int((object->flags & 0x10000u) != 0), where.c_str());
                     }
+
                     if (objectDyn) {
                         const auto* dynamics = dynamic_cast<dyn::Modifier*>(object->modifier(dyn::kComponent, 0));
                         std::printf("%6u %7.3f object-dyn %s flags %#x\n", frame, frame * dt, name.c_str(),
                                     dynamics ? dynamics->dyn.flags() : 0u);
                     }
+
                     if (objectTransform) {
                         f32 lengths[3];
                         for (int axis = 0; axis < 3; ++axis) {
@@ -4053,11 +4223,13 @@ int headlessMain(int argc, char** argv) {
                                                object->matrix.at(2, axis)};
                             lengths[axis] = core::length(v);
                         }
+
                         std::printf("%6u %7.3f object-transform %s lengths %.6f,%.6f,%.6f\n", frame, frame * dt,
                                     name.c_str(), lengths[0], lengths[1], lengths[2]);
                     }
                 }
             }
+
             if (!placementFilter.empty())
                 for (const k3d::ObjectPlacement& p : player.placements())
                     if (lib.nameOf(p.objectKey).find(placementFilter) != std::string::npos)
@@ -4087,6 +4259,7 @@ int headlessMain(int argc, char** argv) {
                     }
                 }
             }
+
             if (ladderRows) {
                 for (const auto& object : player.objects().all()) {
                     zd_LadderState ladder;
@@ -4095,6 +4268,7 @@ int headlessMain(int argc, char** argv) {
                                 object->zd_SaveKeyGet(), ladder.type, ladder.bottomEnabled, ladder.topReach);
                 }
             }
+
             if (c4Rows) {
                 for (const auto& object : player.objects().all()) {
                     zd_C4State wall;
@@ -4108,12 +4282,14 @@ int headlessMain(int argc, char** argv) {
                             ++rank;
                         }
                     }
+
                     std::printf(
                         "%6u %7.3f c4 %08X exploded %d available %d prompt %d timer %.3f charge %d collision %u visuals %X\n",
                         frame, frame * dt, object->zd_SaveKeyGet(), wall.exploded, wall.available, wall.prompt,
                         wall.countdown, wall.charge != nullptr, collision, visuals);
                 }
             }
+
             if (mineRows) {
                 for (const auto& object : player.objects().all()) {
                     auto* o = object.get();
@@ -4130,6 +4306,7 @@ int headlessMain(int argc, char** argv) {
                                     o->duplicated, m.pafRecords);
                 }
             }
+
             if (destructibleRows) {
                 // A generic destructible's health, machine and flags (docs/gameplay/throwables.md 10)
                 for (const auto& object : player.objects().all()) {
@@ -4146,6 +4323,7 @@ int headlessMain(int argc, char** argv) {
                         d.hitTimer, d.delay, d.copies, d.reactType, pos.x, pos.y, pos.z);
                 }
             }
+
             if (explosionRows) {
                 // An Effect_Explosion's machine, wait, falling fire and zone (docs/gameplay/throwables.md 8)
                 for (const auto& object : player.objects().all()) {
@@ -4161,6 +4339,7 @@ int headlessMain(int argc, char** argv) {
                         e.life, e.copies, pos.x, pos.y, pos.z);
                 }
             }
+
             if (motionRows) {
                 std::vector<const obj::GameObject*> puppets;
                 if (motionZombies)
@@ -4169,6 +4348,7 @@ int headlessMain(int argc, char** argv) {
                 tools::motionRows(lib, player.objects(), frame, frame * dt, motionFilter,
                                   motionZombies ? &puppets : nullptr);
             }
+
             if (motionSupportRows) tools::motionSupport(lib, player.objects(), frame, frame * dt, motionSupportFilter);
             if (zombies)
                 for (const zd_ZombieState& z : lastZombies)
@@ -4186,6 +4366,7 @@ int headlessMain(int argc, char** argv) {
                             w += core::format("%s%u", i ? " " : "", g->sectors.sector[i]);
                         return w + "]";
                     };
+
                     std::printf(
                         "%6u %7.3f player zombie actor %s applies %d rank %d %s body %s applies %d rank %d %s\n", frame,
                         frame * dt, objName(z.actor).c_str(), z.actorApplies ? 1 : 0, z.actorRank,
@@ -4206,6 +4387,7 @@ int headlessMain(int argc, char** argv) {
         printBoot(f);
         if (f > 0) afterFrame(0, false);
     });
+
     if (torchFull) player.torchFull();
     if (flowLog)
         std::printf("%6d flow in state %#x after %u frames\n", 0, u32(player.flowState()), player.startFrames());
@@ -4217,6 +4399,7 @@ int headlessMain(int argc, char** argv) {
             return 2;
         }
     }
+
     lastFeet = feetOf();
     print(frame);
     survivorLookCheck(frame);
@@ -4350,6 +4533,7 @@ int headlessMain(int argc, char** argv) {
                 for (std::size_t to; (to = text.find('\n', from)) != std::string::npos; from = to + 1)
                     std::printf("%6u %7.3f zone-pairs %s\n", frame, frame * dt, text.substr(from, to - from).c_str());
             }
+
             for (const MdfActive& m : mdfActives)
                 if (frame == u32(std::lround(m.start / dt))) {
                     const bool done = player.mdfActive(lib, m.object, m.type, m.rank, m.on != 0);
@@ -4375,6 +4559,7 @@ int headlessMain(int argc, char** argv) {
                                     : (result == -3 ? " (no method)" : (result == -2 ? " (no instance)" : "")));
                 }
             }
+
             for (const EvalTriggers& item : evalTriggers) {
                 const u32 first = u32(std::lround(item.start / dt));
                 const u32 period = std::max(1u, u32(std::lround(item.period / dt)));
@@ -4386,6 +4571,7 @@ int headlessMain(int argc, char** argv) {
                                 passed == -2 ? " (no object)" : (passed == -1 ? " (no sequencer)" : ""));
                 }
             }
+
             for (const AreaChange& change : areaChanges)
                 if (frame == u32(std::lround(change.time / dt))) {
                     const bool done = player.testAreaChange(change.state, change.map);
@@ -4403,6 +4589,7 @@ int headlessMain(int argc, char** argv) {
                         m.at(1, col) = axes[col].y;
                         m.at(2, col) = axes[col].z;
                     }
+
                     m.at(0, 3) = t.x;
                     m.at(1, 3) = t.y;
                     m.at(2, 3) = t.z;
@@ -4420,6 +4607,7 @@ int headlessMain(int argc, char** argv) {
                 jitterSeed ^= jitterSeed << 5;
                 frameDt = (jitterMin + (jitterMax - jitterMin) * f32(jitterSeed & 0xFFFFu) / 65535.0f) * 0.001f;
             }
+
             player.frame(frameDt, step.input);
             core::perf::frameEnd(
                 std::chrono::duration<double, std::milli>(core::perf::Clock::now() - frameStart).count());
@@ -4427,12 +4615,14 @@ int headlessMain(int argc, char** argv) {
             afterFrame(frame, true);
         }
     }
+
     if (!soundWav.empty()) {
         std::ofstream wav(soundWav, std::ios::binary);
         if (!wav) {
             std::fprintf(stderr, "can't write %s\n", soundWav.c_str());
             return 1;
         }
+
         auto u32le = [&](u32 v) { wav.write(reinterpret_cast<const char*>(&v), 4); };
         auto u16le = [&](u16 v) { wav.write(reinterpret_cast<const char*>(&v), 2); };
         const u32 bytes = u32(soundPcm.size() * sizeof(i16));
@@ -4452,5 +4642,6 @@ int headlessMain(int argc, char** argv) {
         wav.write(reinterpret_cast<const char*>(soundPcm.data()), bytes);
         std::printf("sound WAV %s: %.2f s\n", soundWav.c_str(), f64(soundPcm.size()) / (2 * sound->outputRate()));
     }
+
     return 0;
 }

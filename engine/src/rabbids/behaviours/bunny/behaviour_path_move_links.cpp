@@ -54,6 +54,7 @@ bool zd_BehaviourPathMove::claim() {
             return true;
         }
     }
+
     link_ = nullptr;
     linkObject_ = nullptr;
     door_ = nullptr;
@@ -84,6 +85,7 @@ bool zd_BehaviourPathMove::linkPlay() {
             played = true;
         }
     }
+
     a.crossingSet(played, linkType_ != 0x200 || linkStep_ == 2);  // 0x102559D0
     return played;
 }
@@ -121,6 +123,7 @@ void zd_BehaviourPathMove::doorBash(f32 dt) {
         request();
         return;
     }
+
     Door& d = *door_;
     bool next = false;
     d.damageExtraSet(0.0f);  // +0x658
@@ -130,6 +133,7 @@ void zd_BehaviourPathMove::doorBash(f32 dt) {
         d.damageExtraSet(needed);
         gaveWay = d.breaking1() + needed + d.breaking2() < d.damage();
     }
+
     if (gaveWay || (d.flags() & Door::kFlagOpen) != 0 || !d.displayVisual()) {
         if (linkStep_ != 1) {
             if (linkStep_ == 2 && !(p && p->actions().zd_NotPlaying(action_))) return;
@@ -140,6 +144,7 @@ void zd_BehaviourPathMove::doorBash(f32 dt) {
             request();
             return;
         }
+
         linkStep_ = 2;
     } else {
         d.storedOpenerSet(actor().object->zd_PosGet());  // +0x64C
@@ -152,9 +157,11 @@ void zd_BehaviourPathMove::doorBash(f32 dt) {
             linkStep_ = 1;
             next = true;
         }
+
         if (!(path_ && path_->zd_HasPath()) || d.zombiesHeldOff()) state_ = 2;
         if (!next) return;
     }
+
     if (p) p->stopAction(action_);
     action_ = -1;
     if (linkPlay()) return;
@@ -202,6 +209,7 @@ void zd_BehaviourPathMove::linkStart() {
     } else {
         return;
     }
+
     linkStep_ = 0;
     action_ = -1;
     linkType_ = -1;
@@ -224,9 +232,11 @@ void zd_BehaviourPathMove::linkSkipOpen() {
             linkType_ = i32(info.type);
             netDirection_ = linkDir();
         }
+
         atLink_ = true;
         return;
     }
+
     curLink_ = false;
     cur_.isLink = 0;
     f32 dx = next_.pos.x - cur_.pos.x, dy = next_.pos.y - cur_.pos.y, dz = next_.pos.z - cur_.pos.z;
@@ -237,6 +247,7 @@ void zd_BehaviourPathMove::linkSkipOpen() {
         dy = dy * inv;
         dz = dz * inv;
     }
+
     const f32 cx2 = (dz * (cur_.pos.y - p0_.y) - dy * vz) * (dz * (cur_.pos.y - p0_.y) - dy * vz);
     const f32 cy = dx * vz - dz * (cur_.pos.x - p0_.x);
     const f32 cz = dy * (cur_.pos.x - p0_.x) - dx * (cur_.pos.y - p0_.y);

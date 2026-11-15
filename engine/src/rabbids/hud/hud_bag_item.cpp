@@ -54,6 +54,7 @@ std::string countText(i32 mode, i32 value, const char* otherColour) {
         default:
             break;
     }
+
     char buf[64];
     std::snprintf(buf, sizeof buf, "<font color=\"%s\">%d</font>", colour, value);
     return buf;
@@ -75,14 +76,17 @@ void zd_HudBagItem::update(f32 dt) {
         fire->movieElementSetText(p, max_, countText(maxMode_, maxShown, "#000000").c_str());
         partFlags_ &= ~2u;
     }
+
     if ((partFlags_ & 0x20) && fire->isMovieElementValid(p, content_)) {
         fire->movieElementGotoFrame(p, content_, contentFrame_, false);  // vt+0x84
         partFlags_ &= ~0x20u;
     }
+
     if ((partFlags_ & 0x80) && fire->isMovieElementValid(p, selection_)) {
         fire->movieElementSetVisible(p, selection_, selected_ != 0);
         partFlags_ &= ~0x80u;
     }
+
     if (partFlags_ & 0x40) {
         partFlags_ &= ~0x40u;
         fire->movieElementSetVisible(p, count_, 0 < countShown_);
@@ -334,6 +338,7 @@ void zd_HudBagItem::positionSet(f32 x, f32 y) {
         fire->zd_MovieElementScaleGet(player(), element(), &sx, &sy);  // vt+0x98
         fire->zd_MovieElementSizeGet(player(), element(), &w, &h);     // vt+0x94
     }
+
     constexpr f32 kX = 0.00078125f, kY = 0.0013888889f;  // 1 / 1280, 1 / 720
     zoneController_->zoneMove(zone_, x * kX, y * kY, w * sx * kX + x * kX, h * sy * kY + y * kY);
 }
@@ -348,6 +353,7 @@ void zd_HudBagItem::zoneAdd(PlayerManager* controller) {
         zoneController_->zoneRemove(zone_);
         zone_ = 0x80;
     }
+
     zone_ = zoneController_->zoneAdd(x, y, width() * kX + x, height() * kY + y);
 }
 

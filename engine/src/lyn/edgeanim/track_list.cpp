@@ -37,12 +37,14 @@ TrackList TrackList::load(const res::Resource& resource) {
             }
         }
     }
+
     const u32 size = r.readU32();
     const u8* blob = r.take(size);
     if (size) {
         t.animation_ = edge::Animation::parse(std::vector<u8>(blob, blob + size));
         t.hasAnimation_ = true;
     }
+
     r.skip(4);  // isEdgeAnimOrig
     if (version >= 0x20) t.speed_ = r.readF32();
     if (r.remaining()) throw core::LoadError(core::format("track list: %zu bytes left over", r.remaining()));

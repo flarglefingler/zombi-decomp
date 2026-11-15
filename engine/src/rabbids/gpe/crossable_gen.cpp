@@ -134,6 +134,7 @@ void Crossable_Gen::build() {
         a = groundSnap({h.x + p.x, h.y + p.y, h.z + p.z});
         b = groundSnap({p.x - h.x, p.y - h.y, p.z - h.z});
     }
+
     desc_.type = u32(type_);                    // +0x6C
     desc_.uniDirectional = uniDirectional_;     // +0x70
     desc_.layer = layer_;                       // +0x74

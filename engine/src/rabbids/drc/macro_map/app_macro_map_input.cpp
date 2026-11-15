@@ -36,6 +36,7 @@ void APPMacroMap::popupNo() {
         popupEl_->flagsSet(popupEl_->flags() | 0xC);
         popupEl_->frameSet(8);
     }
+
     popup_ = false;
     popupClosed_ = true;  // (+0x8AC, +0x8AD: one word, 0x100)
     if (manager_) manager_->soundPlay(0x1C);  // 0x102ABF90
@@ -47,6 +48,7 @@ void APPMacroMap::popupClose() {
         popupEl_->flagsSet(popupEl_->flags() | 0xC);
         popupEl_->frameSet(8);
     }
+
     popup_ = false;
     popupClosed_ = true;
     if (manager_) manager_->soundPlay(0x1C);
@@ -130,6 +132,7 @@ void APPMacroMap::input(f32 dt) {
             used = true;
         }
     }
+
     if ((!travel_ || !popup_) && !bottomPress_ && !used) {
         if (touch & kTouchPressed) {
             // The press: its place (the last move's, × 854 and × 480), its time, the scroll's start
@@ -142,6 +145,7 @@ void APPMacroMap::input(f32 dt) {
             zonePressed_ = false;
             moving_ = false;
         }
+
         dragging_ = false;
         if (!(touch & kTouchHeld) || (manager_ && manager_->askedIs(type_)) || zonePressed_) {
             if (!travel_) {
@@ -164,13 +168,16 @@ void APPMacroMap::input(f32 dt) {
                     samples_[size_t(i)] = samples_[size_t(i + 1)];
                     sampleTimes_[size_t(i)] = sampleTimes_[size_t(i + 1)];
                 }
+
                 sampleCount_ = 29;
             }
+
             samples_[size_t(sampleCount_)] = {dragX_, dragY_, 0};
             sampleTimes_[size_t(sampleCount_)] = now;
             sampleCount_++;
         }
     }
+
     if ((touch & kTouchReleased) && (!travel_ || !popup_)) {
         // The release: the velocity of the last half second's samples, the inertia past 10 (100 at most)
         i32 n = 0;
@@ -188,6 +195,7 @@ void APPMacroMap::input(f32 dt) {
                     if (when < earliest) earliest = when;
                 }
             }
+
             const f32 inv = 1.0f / (t - earliest);
             core::Vec3 v{(1.0f / f32(n)) * sx * inv, (1.0f / f32(n)) * sy * inv, 0.0f};
             const f32 len = ai.MTH_VecNorm(&v);
@@ -199,12 +207,15 @@ void APPMacroMap::input(f32 dt) {
                     v = {k * v.x, k * v.y, k * v.z};
                     velocity_ = {v.x * 100.0f, v.y * 100.0f, v.z * 100.0f};
                 }
+
                 velocity_ = {v.x * 6.0f, v.y * 6.0f, v.z * 6.0f};
                 inertia_ = true;
             }
         }
+
         sampleCount_ = 0;
     }
+
     if (dragging_ && !bottom && !bottomPress_) {
         // A drag past 10 pixels moves the scroll from its start
         core::Vec3 a{dragX_, dragY_, 0}, b = pressAt_;
@@ -221,6 +232,7 @@ void APPMacroMap::input(f32 dt) {
         flags_ |= 1;
         if (manager_) manager_->macroMapTravelClose();
     }
+
     if (!on_) return;
     selectTimer_ = ai.MTH_FloatBlend(selectTimer_, 50.0f, ai.TIME_GetDT() * 3.0f);
     if (!popup_) {
@@ -257,10 +269,12 @@ void APPMacroMap::input(f32 dt) {
                             selectTimer_ = 0;
                             moving_ = true;
                         }
+
                         break;
                     }
                 }
             }
+
             if (!moving_) {
                 stickDir_ = -1;
             } else {
@@ -319,10 +333,12 @@ void APPMacroMap::input(f32 dt) {
             popupClose();
             return;
         }
+
         lastTap_ = now;
         popupNo();
         return;
     }
+
     if (ai.IO_KeyboardKeyJustPressed(0x1B) != 0) {
         lastTap_ = now;
         popupNo();

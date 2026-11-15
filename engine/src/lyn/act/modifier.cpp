@@ -65,6 +65,7 @@ void Modifier::merge(const Modifier& source, u32 flags, u32 from, u32 to) {
         if (((flags & 1) == 0 || table_.actions[i] == nullptr) && ((flags & 2) == 0 || sourceAction != nullptr))
             table_.actions[i] = sourceAction;
     }
+
     if (source.kit_ && std::find(merged_.begin(), merged_.end(), source.kit_) == merged_.end())
         merged_.push_back(source.kit_);
 }
@@ -124,6 +125,7 @@ void ownerMagicBoxMove(obj::GameObject& owner, const core::Mat4& box, bool trans
                 move.x * owner.matrix.m[axis] + move.y * owner.matrix.m[4 + axis] + move.z * owner.matrix.m[8 + axis];
         }
     }
+
     if (rotate) {
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 3; column++) {
@@ -133,6 +135,7 @@ void ownerMagicBoxMove(obj::GameObject& owner, const core::Mat4& box, bool trans
             }
         }
     }
+
     owner.zd_MatrixSetM44(&matrix);
 }
 
@@ -167,6 +170,7 @@ void Modifier::apply(f32) {
         if (moveOwnerAfterJob) ownerMagicBoxMove(*owner(), tree_.mb(), translate, rotate);
         return;
     }
+
     const skl::Skeleton& s = skeleton_->skeleton();
 
     // (emptied first: the job leaves them as they are when it has nothing to evaluate)
@@ -179,6 +183,7 @@ void Modifier::apply(f32) {
         if (moveOwnerAfterJob) ownerMagicBoxMove(*owner(), tree_.mb(), translate, rotate);
         return;
     }
+
     std::vector<core::Mat4>& l = poseLocals_;
     std::vector<core::Mat4>& o = poseOwners_;
     l.resize(locals.size());

@@ -32,6 +32,7 @@ void zd_BehaviourHitLanding::enter(bool resumed) {
     } else {
         p->categorySet(2);
     }
+
     if (health == 0)
         if (auto* enemy = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet()))
             enemy->effects().splash(enemy->position(), normal_ * -1.0f, false);

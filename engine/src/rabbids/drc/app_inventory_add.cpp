@@ -102,8 +102,10 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
             APPNotebook::pageOfItem(type, &page, &key);
             notebook->pageAcquire(page, key);
         }
+
         if (u32(type - 0x260) < 7) questPath = true;
     }
+
     i32 placed = count;  // (what's returned: the count, as clamped, unless the slots say otherwise)
     if (!questPath) {
         if (!mapPiece) {
@@ -137,6 +139,7 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
                     n = countMax;
                 }
             }
+
             const bool added = q->add(t, n);  // 0x10210870
             notice(1);  // 0x101CF150 (the campaign's)
 
@@ -183,6 +186,7 @@ bool AppInventory::holsterStack(i32 type, i32* n) {
         h.count += room;
         return true;
     }
+
     h.count += *n;
     *n = 0;
     return true;
@@ -201,6 +205,7 @@ bool AppInventory::slotStack(i32 type, i32* n) {
         s.count += room;
         return true;
     }
+
     s.count += *n;
     *n = 0;
     return true;
@@ -215,14 +220,17 @@ bool AppInventory::newHolster(i32 type, i32* n, i32 countMax) {
             *n = 0;
             return true;
         }
+
         return false;
     }
+
     for (i32 i = 0; i < nbHolster_; i++) {
         if (holsters_[size_t(i)].type != -1) continue;
         holsters_[size_t(i)] = {type, *n, countMax};
         *n = 0;
         return true;
     }
+
     return false;
 }
 
@@ -234,6 +242,7 @@ bool AppInventory::newSlot(i32 type, i32* n, i32 countMax) {
         *n = 0;
         return true;
     }
+
     return false;
 }
 
@@ -244,6 +253,7 @@ i32 AppInventory::place(i32 type, i32 count, i32 countMax, bool holsterFirst, bo
         countMax = 99;
         holsterFirst = true;
     }
+
     i32 n = count;
 
     // Holster first unless a backpack and dressed (0x102AC010)
@@ -263,6 +273,7 @@ i32 AppInventory::place(i32 type, i32 count, i32 countMax, bool holsterFirst, bo
             while (0 < n && slotStack(type, &n)) {}
             if (0 < n || weapon(type)) taken = newSlot(type, &n, countMax);
         }
+
         if (n != 0)
             any = newHolster(type, &n, countMax);
         else if (taken)
@@ -300,8 +311,10 @@ i32 AppInventory::place(i32 type, i32 count, i32 countMax, bool holsterFirst, bo
             m.m[r * 4 + 1] = y * c + x * s;
             m.m[r * 4] = x * c - y * s;
         }
+
         if (PlayableActor* a = player_ ? player_->actor : nullptr) a->itemLeftover(type, n, countMax, m);
     }
+
     return count - n;
 }
 
@@ -313,6 +326,7 @@ bool AppInventory::fits(i32 type, i32 count) const {
         notice(0x1A);  // 0x101CF150
         return false;
     };
+
     if (type == 0x218 || (0x258 < type && type < 0x267)) return true;
     if (questItem(type)) {
         // Not naked, or not a little or medium backpack: the quest items' application's fit
@@ -322,8 +336,10 @@ bool AppInventory::fits(i32 type, i32 count) const {
             const APPQuestItems* q = drc ? drc->questItems() : nullptr;
             return q && q->fits();
         }
+
         return true;
     }
+
     if (type == -1) return true;
     if (u32(type - 0x65) < 10) {
         // Ammunition: a free entry, or a stack of the type with room left (the pickup's stack size,
@@ -335,27 +351,33 @@ bool AppInventory::fits(i32 type, i32 count) const {
             room += max - s.count;
             return 0 < room;
         };
+
         if (!naked_) {
             for (i32 i = 0; i < nbSlot_ + nbHolster_; i++) {
                 const Slot& s = entry(i);
                 if (s.type == -1) return true;
                 if (s.type == type && stackRoom(s)) return true;
             }
+
             return full();
         }
+
         if (nbHolster_ < 1) {
             for (i32 i = 0; i < 12; i++) {
                 const Slot& s = slots_[size_t(i)];
                 if (s.type == -1) return true;
                 if (s.type == type && stackRoom(s)) return true;
             }
+
             return full();
         }
+
         for (i32 i = 0; i < nbHolster_; i++) {
             const Slot& s = holsters_[size_t(i)];
             if (s.type == -1) return true;
             if (s.type == type && stackRoom(s)) return true;
         }
+
         return full();
     }
 
@@ -366,11 +388,13 @@ bool AppInventory::fits(i32 type, i32 count) const {
             if (entry(i).type == -1) return true;
         return full();
     }
+
     if (nbHolster_ < 1) {
         for (i32 i = 0; i < 12; i++)
             if (slots_[size_t(i)].type == -1) return true;
         return full();
     }
+
     for (i32 i = 0; i < nbHolster_; i++)
         if (holsters_[size_t(i)].type == -1) return true;
     return full();

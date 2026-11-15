@@ -30,6 +30,7 @@ void AppInventory::lootStart(AI_InteractiveObjectCallback* container) {
         lootEnd();
         return;
     }
+
     loot_trace::line("inventory looting STARTS: container %08X (serial %u) app on %d",
                      container->object->zd_SaveKeyGet(), container->object->zd_DebugSerialGet(), on_ ? 1 : 0);
     lootRight_ = true;       // +0x9C5
@@ -63,8 +64,10 @@ void AppInventory::lootEndAs(bool appOn) {
             for (i32 i = 0; i < nbSlot_; i++) lootScreen_[size_t(i)].element->zoneRemove();
             lootZonesMade_ = false;
         }
+
         if (AI_InteractiveObjectCallback* c = lootContainer()) c->closeByApp(player_);  // 0x10177710
     }
+
     lootRef_ = nullptr;
     looting_ = false;
 }
@@ -88,6 +91,7 @@ void AppInventory::lootList() {
         if (drc) drc->lootClose(nullptr, false);  // 0x102ACC70(0, 0)
         return;
     }
+
     if (player_ && player_->actor && (player_->actor->grabber() || player_->actor->puncher())) {
         if (!announced) {
             loot_trace::line("loot list: the player is %s: close (the screen goes, the kneel stays until the attack "
@@ -95,10 +99,12 @@ void AppInventory::lootList() {
                              player_->actor->grabber() ? "GRABBED" : "PUNCHED");
             if (drc) drc->zd_LootTrace("the zombie that holds the attack slot");
         }
+
         announced = true;
         if (drc) drc->lootClose(nullptr, false);
         return;
     }
+
     announced = false;
     lootCount_ = c->slotCount();     // vt+0x60
     lootEntries_ = c->entryCount();  // vt+0x58
@@ -111,6 +117,7 @@ void AppInventory::lootList() {
             s = Slot{-1, -1, -1};
             continue;
         }
+
         const AI_InteractiveObjectCallback::Item& it = c->item(i);
         s.type = it.type;
         s.count = it.count;

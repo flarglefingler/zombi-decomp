@@ -26,12 +26,14 @@ i32 BunnyActor::linkAction(i32 type, i32 sub) {
         if (sub == 3) return kLadderLike3;
         return -1;
     }
+
     if (type == 0x200) {
         if (sub == 0) return kDoorLoop1;
         if (sub == 1) return kDoorLoop2;
         if (sub == 2) return kDoorLoopEnd;
         return -1;
     }
+
     if (type != 2 && type != 4 && type != 8 && type != 0x40 && type != 0x80) return -1;
 
     // 0x10097020
@@ -43,6 +45,7 @@ i32 BunnyActor::linkAction(i32 type, i32 sub) {
                 linkVariant_ = zd_RandomRange(0, 4);  // 0x10046D90(0, 4)
                 return linkVariant_ + (type == 0x40 ? kClimbUp125 : kClimbUp);
             }
+
             if (sub == 1) return linkVariant_ + kClimbFall;
             if (sub == 2) return linkVariant_ + kClimbRecept;
             return -1;
@@ -63,12 +66,15 @@ i32 BunnyActor::linkAction(i32 type, i32 sub) {
                     linkVariant_ = 0;
                     return 0x274 - (leg ? 1 : 0);
                 }
+
                 return -1;
             }
+
             if (sub == 0) {
                 linkVariant_ = zd_RandomRange(0, 3);
                 return linkVariant_ + kEnter;
             }
+
             if (sub == 1) return linkVariant_ + kFall;
             if (sub == 2) return kRecept;
             return -1;

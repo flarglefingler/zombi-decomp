@@ -84,6 +84,7 @@ std::vector<const obj::Modifier*> ObjectsCheck::shownVisuals(const Objects& w) {
             if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_ItemShown())
                 out.push_back(v);
     }
+
     return out;
 }
 
@@ -94,6 +95,7 @@ std::vector<const obj::Modifier*> ObjectsCheck::registeredParticles(const Object
         for (const auto& m : o->modifiers())
             if (const auto* p = dynamic_cast<const vfx::Modifier*>(m.get()); p && p->registered()) out.push_back(p);
     }
+
     return out;
 }
 
@@ -105,6 +107,7 @@ std::vector<const obj::Modifier*> ObjectsCheck::registeredTrails(const Objects& 
             if (const auto* t = dynamic_cast<const k3d::TrailModifier*>(m.get()); t && t->registered())
                 out.push_back(t);
     }
+
     return out;
 }
 
@@ -116,6 +119,7 @@ std::vector<const obj::Modifier*> ObjectsCheck::registeredEffects(const Objects&
             if (const auto* e = dynamic_cast<const k3d::EffectModifier*>(m.get()); e && e->registered())
                 out.push_back(e);
     }
+
     return out;
 }
 
@@ -128,6 +132,7 @@ std::vector<const obj::Modifier*> ObjectsCheck::registeredLights(const Objects& 
                 l && l->registered() && !(sceneLights && l->fileRendered()))
                 out.push_back(l);
     }
+
     return out;
 }
 
@@ -143,6 +148,7 @@ std::vector<const obj::Modifier*> ObjectsCheck::renderUpdates(const Objects& w) 
                 out.push_back(m.get());
         }
     }
+
     return out;
 }
 
@@ -159,6 +165,7 @@ std::vector<const obj::Modifier*> ObjectsCheck::levelSkeletons(const Objects& w)
             if (const auto* visual = dynamic_cast<const k3d::VisualModifier*>(m.get()))
                 if (visual->zd_SceneDrawn()) out.push_back(visual);
     }
+
     return out;
 }
 
@@ -173,6 +180,7 @@ std::vector<eve::EventVideoFrame> ObjectsCheck::videoFrames(const Objects& w) {
             frames.insert(frames.end(), active.begin(), active.end());
         }
     }
+
     return frames;
 }
 
@@ -215,6 +223,7 @@ std::vector<k3d::ObjectPlacement> ObjectsCheck::placements(const Objects& w) {
             }
         out.push_back(std::move(p));
     }
+
     if (w.placed_) {
         std::unordered_map<u32, std::optional<core::Mat4>> cache;
         std::unordered_set<u32> visiting;
@@ -247,6 +256,7 @@ std::vector<k3d::ObjectPlacement> ObjectsCheck::placements(const Objects& w) {
             out.push_back(std::move(p));
         }
     }
+
     for (const k3d::ObjectPlacement& g : w.gone_) out.push_back(g);
     return out;
 }

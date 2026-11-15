@@ -109,6 +109,7 @@ int saveStreamCheck() {
         } catch (const std::exception&) {
             rejected = true;
         }
+
         require(rejected, "truncated stream must be rejected");
         std::puts(
             "save stream: descriptors, order, UTF-16, fixed tails, vector constructors, absent fields, truncation pass");

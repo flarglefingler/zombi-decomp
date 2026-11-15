@@ -32,6 +32,7 @@ void zd_ScrRegister(scr::Registry& r) {
         e.pushFloat(e.frameDt());
         return scr::NativeResult{};
     });
+
     r.add(0x1BEE0000, [](scr::Evaluator& e) {  // 0x677430: TIME_Get, DAT_00D93A58
         e.pushFloat(TIME_Get());
         return scr::NativeResult{};

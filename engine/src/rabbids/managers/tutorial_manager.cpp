@@ -28,6 +28,7 @@ void windowEvent(bool visible, const std::string& text) {
         const char* argv[2] = {v.c_str(), text.c_str()};
         g_FIRe_FIRe_Interface->zd_EventCall(kHudPlayer, "DisplayTutoWindowEvent", 2, argv);
     }
+
     zd_FlowEvent e;  // (tools)
     e.kind = zd_FlowEvent::kNote;
     std::snprintf(e.text, sizeof(e.text), "tutorial %s: %s", visible ? "shown" : "hidden", text.c_str());
@@ -95,9 +96,11 @@ void TutorialManager::restore(const std::vector<Record>& records) {
                 t.triggered = r.triggered;
                 t.canBeTriggered = r.triggered < t.canTrigger;
             }
+
             break;
         }
     }
+
     restored_ = true;
 }
 
@@ -108,6 +111,7 @@ std::vector<TutorialManager::Record> TutorialManager::capture() const {
         if (tutorial.template_ == 1 || tutorial.template_ == 2)
             records.push_back({tutorial.id, u8(tutorial.triggered), tutorial.enumKey});
     }
+
     return records;
 }
 
@@ -138,20 +142,24 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
         shown_ = nullptr;
         return false;
     }
+
     shown_ = t;
     if (!t->canBeTriggered) return false;
     auto show = [&] {
         windowEvent(true, text());  // 0x102F1830
     };
+
     auto timed = [&] {
         if (time != -1.0f) {
             duration_ = time;
             time_ = 0;
         }
     };
+
     auto record = [] {
         if (Universe* universe = Universe::instance()) universe->saves().tutorialsCapture();
     };
+
     switch (t->template_) {
         case 1:
             if (t->oasisId != 0xFFFFFFFFu) show();
@@ -170,6 +178,7 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
                 record();
                 return true;
             }
+
             if (t->template_ == 4) t->canBeTriggered = false;
             break;
         case 3:
@@ -179,6 +188,7 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
         default:
             break;
     }
+
     t->canTrigger = 0;
     return false;
 }
@@ -190,6 +200,7 @@ void TutorialManager::windowRefresh(bool visible) {
         shown_ = nullptr;
         return;
     }
+
     windowEvent(visible, StringStruct::textOf(object, 0, i32(shown_->oasisId), 0));
 }
 

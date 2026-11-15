@@ -53,6 +53,7 @@ bool ScannerPickable::result(zd_OBJ* target) {
         if (door) door->locksOff();
         return true;
     }
+
     if (!APPAim::blockerType(type)) {
         switch (type) {
             case kZombie: {
@@ -93,6 +94,7 @@ bool ScannerPickable::result(zd_OBJ* target) {
                     if (hubPickable->useSpecificFloor()) m.targetFloor = hubPickable->specificFloor();
                     GameManager::instance()->markerAdd(m);
                 }
+
                 hubCheck();  // 0x101DF500
                 return true;
             }
@@ -105,6 +107,7 @@ bool ScannerPickable::result(zd_OBJ* target) {
                     if (pm->minimapTime() <= 1.0f) return false;
                     pm->minimapObjectiveRemove(target);
                 }
+
                 GameManager::instance()->markerRemoveTarget(target);
                 relatedMiniMapsReveal();
                 return true;
@@ -132,6 +135,7 @@ bool ScannerPickable::result(zd_OBJ* target) {
         persistant_ = false;
         return true;
     }
+
     return true;
 }
 

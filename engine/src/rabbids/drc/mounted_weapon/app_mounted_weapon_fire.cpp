@@ -42,6 +42,7 @@ bool AppMountedWeapon::cameraOriginBlocked() const {
 
         blocked = hit && hit != (puppet ? puppet->object : nullptr);
     }
+
     if (result) physics.zd_ResultRelease(result);
     physics.zd_QueryParamsRelease(params);
     physics.zd_RayRelease(ray);
@@ -64,6 +65,7 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
         firing_ = reload_ = false;
         idle_ = true;
     }
+
     Inventory* inventory = player_->actor ? player_->actor->inventory() : nullptr;
     if (controller_->held(20) && !reloading_ && weapon_->ammunition_ < weapon_->magazineSize_ && inventory &&
         inventory->has(110)) {
@@ -71,6 +73,7 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
         firing_ = idle_ = false;
         reload_ = true;
     }
+
     if (!firing_) return;
 
     if (shotDelay_ > 0) {
@@ -102,6 +105,7 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
             projectileObject->zd_ControlApplySet(true);
             projectileObject->zd_ControlRenderSet(true);
         }
+
         endpoint = endpoint * 100.0f;
         core::Vec3 rayDelta = endpoint;
         dispersionApply(rayDelta);
@@ -127,6 +131,7 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
             projectile->launchBy(direction, matrix, weapon_->range(), attack,
                                  g_ai_EngineInterface->zd_ObjectGet(weapon_->projectileEffectKey_), {}, player_->actor);
         }
+
         if (result) physics.zd_ResultRelease(result);
         physics.zd_QueryParamsRelease(params);
         physics.zd_RayRelease(ray);
@@ -151,6 +156,7 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
             --weapon_->ammunition_;
         }
     }
+
     if (dispersionTime_ < g_AIFunctionTable->MTH_FloatCurveMaxXGet(weapon_->dispersionCurve_))
         dispersionTime_ += dt * 2.0f;
 }

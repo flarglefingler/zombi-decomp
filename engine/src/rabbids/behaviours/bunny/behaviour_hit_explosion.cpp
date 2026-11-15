@@ -16,6 +16,7 @@ void zd_BehaviourHitExplosion::enter(bool resumed) {
         const f32 k = 1.0f / std::sqrt(y * y + x * x + z * z);
         paf_.dir = {k * x, k * y, k * z};
     }
+
     if (paf_.weaponType != 0x52) paf_.weaponType = 0x12F;
 
     // Set on fire with m_DamageExplosion_BurningProbability (0x10254B40): vt+0x118(paf, 1).

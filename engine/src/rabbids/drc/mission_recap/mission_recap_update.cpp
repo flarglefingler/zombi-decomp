@@ -33,6 +33,7 @@ void MissionRecap::zd_Update(f32 dt) {
         else
             flags_ &= ~2u;
     }
+
     iconsUpdate();  // vt+0x64 (the base's, 0x101CF600)
     const bool hidden = !on_ && !(manager_ && manager_->askedIs(type_));  // 0x102ABF60
     zd_Hud* hud = zd_GameHud();
@@ -41,6 +42,7 @@ void MissionRecap::zd_Update(f32 dt) {
         scrollDrag_ = false;
         return;
     }
+
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (hud && hud->drcPart() && fire)
         if (const zd_HudElement* recap = hud->drcPart()->element(4))  // dps_missionRecap (the part's +0x18)
@@ -67,8 +69,10 @@ void MissionRecap::zd_Update(f32 dt) {
             selection_--;
             rebuilt_ = true;
         }
+
         lastStickY_ = stick.y;
     }
+
     if (rebuilt_) {
         // A new selection: the scrollbar's zone back at its top, the scroll 0, the description at 164
         scrollbar_->placeKnow();  // 0x101253C0
@@ -85,6 +89,7 @@ void MissionRecap::zd_Update(f32 dt) {
         description_->placeKnow();
         description_->positionSet(description_->x(), 164.0f);  // vt+4
     }
+
     description_->placeRead();  // 0x101258C0
     description_->placeKnow();
     contentHeight_ = (description_->height() + description_->y()) - description_->y();
@@ -99,6 +104,7 @@ void MissionRecap::zd_Update(f32 dt) {
             scrollDrag_ = false;
             scroll_ = f32(f64(u32(scrollFrame_ - 1)) * 1.7373737);
         }
+
         bool scrolled = false;
         if (!scrollDrag_) {
             // Action 0x107's vector (the right stick), up unless the options invert it (the
@@ -111,6 +117,7 @@ void MissionRecap::zd_Update(f32 dt) {
                 scrolled = true;
             }
         }
+
         if (!scrollDrag_ && !scrolled) {
             place = false;
         } else {
@@ -146,6 +153,7 @@ void MissionRecap::zd_Update(f32 dt) {
         scrollbar_->framePlaySet(1, false);
         description_->placeKnow();
     }
+
     if (place) description_->positionSet(description_->x(), y);  // vt+4
     listUpdate(dt);           // 0x1020E4B0
     scrollbar_->update(dt);   // vt+0x10

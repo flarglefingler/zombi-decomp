@@ -74,18 +74,21 @@ Pose towards(const Pose& pose, const Pose& bind, double t) {
         d = -d;
         for (double& v : b) v = -v;
     }
+
     double cb = 1 - t, cp = t;
     if (d < 0.999) {
         const double theta = std::acos(d);
         cb = std::sin((1 - t) * theta) / std::sin(theta);
         cp = std::sin(t * theta) / std::sin(theta);
     }
+
     Pose out;
     for (int i = 0; i < 4; i++) out.q[i] = pose.q[i] * cp + b[i] * cb;
     for (int i = 0; i < 3; i++) {
         out.t[i] = bind.t[i] + (pose.t[i] - bind.t[i]) * t;
         out.s[i] = bind.s[i] + (pose.s[i] - bind.s[i]) * t;
     }
+
     return out;
 }
 
@@ -105,13 +108,16 @@ int edgeWeightsCheck(const big::Library& lib) {
             failures++;
             return anim::TrackList();
         }
+
         return anim::TrackList::load(res::Resource(std::move(*bytes)));
     };
+
     auto bytes = lib.read(0x05D190B2);  // H_M_reg_Skelet.skn
     if (!bytes) {
         std::printf("FAIL  the skeleton isn't in the archives\n");
         return 1;
     }
+
     const skl::Skeleton skeleton = skl::Skeleton::load(res::Resource(std::move(*bytes)));
     const edge::Skeleton& edgeSkeleton = *skeleton.edge();
     const anim::TrackList weighted = load(0xAF000D40);   // MC1_FGH_W01_STD_Select_In: weights 0, 51, 153, 204, 255
@@ -148,6 +154,7 @@ int edgeWeightsCheck(const big::Library& lib) {
                 worstPartial =
                     std::max(worstPartial, distance(local[j], matrixOf(towards(p, bind, weights[j] / 255.0))));
         }
+
         std::printf("      alone: largest matrix difference %.2g (weight 0), %.2g (0xFF), %.2g (between)\n", worstZero,
                     worstFull, worstPartial);
         expect(worstZero < 1e-5, "alone: a joint weighed 0 is the skeleton's bind pose");
@@ -196,13 +203,16 @@ int edgeWeightsCheck(const big::Library& lib) {
                 p.t[i] = pa.t[i] * (1 - ap) + pb.t[i] * ap;
                 p.s[i] = pa.s[i] * (1 - ap) + pb.s[i] * ap;
             }
+
             if (w != 255) {
                 p = towards(p, pose(edgeSkeleton.bindPose()[j]), w / 255.0);
                 towardsBind++;
             }
+
             worstBlend = std::max(worstBlend, distance(blended[j], matrixOf(p)));
             blends++;
         }
+
         std::printf(
             "      blended with an unweighted animation: %zu left only, %zu blends (%zu then towards the bind pose); "
             "largest difference %.2g, %.2g\n",
@@ -211,6 +221,7 @@ int edgeWeightsCheck(const big::Library& lib) {
         expect(worstBlend < 5e-4, "blend: alpha rescaled by the weights, the new weight applied towards the bind pose");
         expect(towardsBind > 0, "blend: some joints end with a weight below 0xFF (partial weights survive a blend)");
     }
+
     return failures ? 1 : 0;
 }
 

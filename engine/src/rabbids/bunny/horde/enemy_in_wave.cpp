@@ -61,6 +61,7 @@ u32 EnemyInWave::reset(const std::vector<u32>& points, zd_OBJ* hordePoint) {
         totalToAll_ += m.spawnCount;
         total += m.spawnCount;
     }
+
     if (delay_ <= 0.06f) delay_ = kMinDelay;
     return total;
 }
@@ -109,8 +110,10 @@ void EnemyInWave::update(f32 dt) {
                 delayTimer_ = delay_;
             }
         }
+
         delayTimer_ = delayTimer_ - dt;
     }
+
     waitTimer_ = dt + waitTimer_;
     if (spawned_ == 0 || spawned_ < countAtStart_) return;
 
@@ -127,6 +130,7 @@ void EnemyInWave::update(f32 dt) {
             m->done = true;
             countAtStart_ += m->spawnCount;
         }
+
         m->timer = m->timer + dt;
     }
 }
@@ -140,6 +144,7 @@ void EnemyInWave::prune() {
             i++;
             continue;
         }
+
         list_.erase(list_.begin() + i);  // (0x100930D0 / 0x1009B6D0)
         if (persistent_) {
             zd_OBJ* model = model_ ? ai.OBJ_IsLoaded(model_) : nullptr;
@@ -171,6 +176,7 @@ void EnemyInWave::kill() {
             ai.OBJ_DestroyRequest(o);
         }
     }
+
     list_.clear();
 }
 

@@ -21,6 +21,7 @@ u64 hashTexels(const std::vector<u32>& words) {
             h *= 0x100000001B3ull;
         }
     }
+
     return h;
 }
 
@@ -39,6 +40,7 @@ bool parseKey(u32 mode, const std::string& ratios, const std::vector<std::string
         key.rgba[i][2] = u8(c >> 8);
         key.rgba[i][3] = u8(c);
     }
+
     return true;
 }
 
@@ -50,6 +52,7 @@ int fireRampCheck(const char* file) {
         std::fprintf(stderr, "can't read %s\n", file);
         return 2;
     }
+
     std::string line;
     fire::GradientKey key;
     int cases = 0, failures = 0, radial = 0, linear = 0, refused = 0;
@@ -90,9 +93,11 @@ int fireRampCheck(const char* file) {
                     std::printf("FAIL case %d (mode %u, %u stops): size %ux%u vs %ux%u, texels %s\n", cases, key.mode,
                                 key.count, ramp.width, ramp.height, w, h, texelsOk ? "match" : "differ");
             }
+
             haveKey = false;
         }
     }
+
     std::printf("%d ramps (%d linear, %d radial, %d refused) against the exe's code, %d differ\n", cases, linear,
                 radial, refused, failures);
     return failures ? 1 : 0;

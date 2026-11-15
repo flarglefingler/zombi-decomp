@@ -50,6 +50,7 @@ void BootSequence::update(double dt) {
         alpha_ = std::clamp(alpha_ + alphaStep_, 0, 255);
         if (alpha_ == 0 || alpha_ == 255) alphaStep_ = 0;
     }
+
     if (expired) next();
 }
 

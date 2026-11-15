@@ -59,6 +59,7 @@ core::Vec3 volumePanOffset(const Volume3d* volume, const core::Vec3 axes[3], cor
         const f32 half = volume->boxSize * 0.5f;
         offset = axes[axis] * std::clamp(core::dot(axes[axis], toListener), -half, half);
     }
+
     return offset;
 }
 
@@ -87,6 +88,7 @@ std::array<PanPair, 8> positionedPan(const Insert::Pan& pan, u32 flags, core::Ve
                 dynamic[side] = 0; // 0x5F3310 returns zero before applying the bounds.
                 continue;
             }
+
             const f32 aim =
                 directionCoordinate(core::dot(unit, axes[side]), thresholds.inner[side], thresholds.outer[side]);
             const auto& b = pan.bounds[side];
@@ -97,10 +99,12 @@ std::array<PanPair, 8> positionedPan(const Insert::Pan& pan, u32 flags, core::Ve
                 low = (over->values[2 + side] - low) * over->weight + low;
                 high = (over->values[4 + side] - high) * over->weight + high;
             }
+
             dynamic[side] = std::clamp((low + high) * 0.5f + (high - low) * 0.5f * std::clamp(aim * scale, -1.0f, 1.0f),
                                        -1.0f, 1.0f);
         }
     }
+
     for (size_t channel = 0; channel < result.size(); channel++) {
         const u32 mode = pan.channelFlags[channel] & 0x30000u;
         f32 coordinate[2]{};
@@ -120,8 +124,10 @@ std::array<PanPair, 8> positionedPan(const Insert::Pan& pan, u32 flags, core::Ve
                     std::clamp(dynamic[side] + (fixed - dynamic[side]) * weight * pan.bounds[side][3], -1.0f, 1.0f);
             }
         }
+
         result[channel] = stereoLevels(coordinate[0]);
     }
+
     return result;
 }
 
@@ -136,8 +142,10 @@ std::array<PanPair, 8> unpositionedPan(const Insert::Pan& pan, u32 flags, u32 ch
             // File +0x78/+0x80 are the first axis's low/high spread endpoints.
             coordinate = pan.spread[0] + (pan.spread[2] - pan.spread[0]) * draws[channel * 2];
         }
+
         result[channel] = stereoLevels(coordinate);
     }
+
     return result;
 }
 

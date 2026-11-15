@@ -41,6 +41,7 @@ void MtnConstraint::link() {
         linkTo(&own, info.attachedBodyIndex);  // [I] a level component without its object (the tools)
         return;
     }
+
     obj::GameObject* o = self->world().levelObject(info.ownerKey, false);  // DAT_00DB9258 vt+0x28
     if (!o) o = self;  // [I] T55 (1)
     auto* m = static_cast<Modifier*>(o->modifier(kComponent, info.attachedModifierRank));  // 0x6339A0
@@ -48,6 +49,7 @@ void MtnConstraint::link() {
         linkTo(nullptr, 0);  // 0x7C48C0(0, 0, 1)
         return;
     }
+
     linkTo(m, info.attachedBodyIndex);
 }
 
@@ -58,6 +60,7 @@ void MtnConstraint::linkTo(Modifier* m, u32 index) {
         if (target) target->attachedRemove(this);  // 0x73EEF0
         if (m) m->attachedAdd(this);              // 0x857EC0 on +0x70
     }
+
     target = m;
     attachedIndex = m ? index : ~0u;
     createJoint();  // 0x7C3590
@@ -136,6 +139,7 @@ void MtnConstraint::createJoint() {
         default:
             return;
     }
+
     joint->link = this;
     base->entity().updateLists();  // 0x72F9A0
 }

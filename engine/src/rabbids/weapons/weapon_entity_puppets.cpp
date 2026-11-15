@@ -41,6 +41,7 @@ void Weapon_Entity::puppetsSetup() {
                 created = true;
             }
     }
+
     auto* main = dynamic_cast<Weapon_Puppet*>(puppet_);
     if (!main) return;
 
@@ -68,6 +69,7 @@ void Weapon_Entity::puppetsSetup() {
                 }
         }
     }
+
     if (!changed) return;
     main->setActor(this);                             // 0x10274B00
     main->controlSet(true, true);                     // vt+0x84(1, 1)

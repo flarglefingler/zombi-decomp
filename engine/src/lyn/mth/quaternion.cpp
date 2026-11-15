@@ -12,6 +12,7 @@ Quat slerp(Quat a, Quat b, f32 t) {
         b = {-b.x, -b.y, -b.z, -b.w};
         d = -d;
     }
+
     f32 wa = 1 - t, wb = t;
     if (std::abs(d - 1.0f) > 1e-7f) {
         const f32 angle = std::acos(d);
@@ -19,6 +20,7 @@ Quat slerp(Quat a, Quat b, f32 t) {
         wa = std::sin((1 - t) * angle) * invSin;
         wb = std::sin(t * angle) * invSin;
     }
+
     Quat q{a.x * wa + b.x * wb, a.y * wa + b.y * wb, a.z * wa + b.z * wb, a.w * wa + b.w * wb};
     const f32 length = std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
     if (length > 0) {
@@ -27,6 +29,7 @@ Quat slerp(Quat a, Quat b, f32 t) {
         q.z /= length;
         q.w /= length;
     }
+
     return q;
 }
 
@@ -62,6 +65,7 @@ Quat matrixQuat(const core::Mat4& m) {
         const f32 s = std::sqrt(1 - x - y + z), k = 0.5f / s;
         q = {(m.at(0, 2) + m.at(2, 0)) * k, (m.at(1, 2) + m.at(2, 1)) * k, s * 0.5f, (m.at(1, 0) - m.at(0, 1)) * k};
     }
+
     const f32 len = std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
     if (len > 0) {
         q.x /= len;
@@ -69,6 +73,7 @@ Quat matrixQuat(const core::Mat4& m) {
         q.z /= len;
         q.w /= len;
     }
+
     return q;
 }
 

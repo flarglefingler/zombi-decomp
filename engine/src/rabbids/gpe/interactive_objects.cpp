@@ -130,11 +130,13 @@ void InteractiveObjects::zd_Update(f32 dt) {
         promptShow(true);
         return;
     }
+
     if (mode_ != 1) return;
     if (timerRemaining_ > 0.0f) {
         timerRemaining_ -= dt;
         return;
     }
+
     timerRemaining_ = delay_;
     available_ = true;
     for (const ai::Trigger& t : timerDeactivate_)

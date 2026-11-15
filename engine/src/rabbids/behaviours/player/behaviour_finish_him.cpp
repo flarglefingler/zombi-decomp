@@ -41,12 +41,14 @@ void zd_BehaviourFinishHim::enter(bool) {
         viewMode_ = true;
         if (p) p->viewModeSet(2, 0.2f);  // vt+0x1C8
     }
+
     template_->use(a.player());  // vt+0xC8 (+0x328)
     const i32 generic = template_->genericAction();  // vt+0xB0
     if (p) {
         p->playGenericAction(generic, false, false, 0);  // the actor's 0x1025BF90
         p->softColGet()->excludedSet(6, 0);                  // vt+0xE0 -> 0x100130C0
     }
+
     a.followModeSet(2);  // +0x1A4
 }
 
@@ -153,6 +155,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
             e.params = phys.zd_QueryParamsNew();
             e.ray = phys.zd_RayNew();
         }
+
         zd_MDF* dyn = pp->dyn();  // +0x1F8
         const std::vector<zd_OBJ*> ignored = pp->unColList();  // (0x10043FF0: a copy)
         f32 sizes[3];
@@ -178,6 +181,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
                 const f32 inv = 1.0f / len;
                 d = {inv * d.x, inv * d.y, inv * d.z};
             }
+
             const f32 size = ai.DYN_ZDMSizeGet(dyn, i);
             sizes[i] = size;
             const f32 s = size + len;
@@ -192,6 +196,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
             if (e.result) phys.zd_ResultRelease(e.result);
             e.result = phys.zd_CastRayWorld(2, world, e.ray, 1, e.params);
         }
+
         phys.zd_QueriesRun(2);
         f32 share = 1.0f;
         for (int i = 0; i < 3; i++) {
@@ -202,6 +207,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
             if (sizes[i] <= hit->distance && hit->distance != sizes[i]) r = hit->distance / e.ray->zd_LengthGet();
             if (r < share) share = r;
         }
+
         f32 c = share < 0.0f ? 0.0f : share;
         if (1.0f - share < 0.0f) c = 1.0f;
         pos = {(pos.x - P.m[12]) * c + P.m[12], (pos.y - P.m[13]) * c + P.m[13], (pos.z - P.m[14]) * c + P.m[14]};
@@ -247,6 +253,7 @@ void zd_BehaviourFinishHim::exit(bool aborted) {
         viewMode_ = false;
         if (p) p->viewModeSet(0, 0.2f);
     }
+
     if (p) p->softColGet()->excludedSet(0, 6);
 }
 

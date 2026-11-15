@@ -23,6 +23,7 @@ ManagerFile parseManager(const res::Resource& resource) {
         if (e.flags & 0x20) e.value = r.readU32();
         m.movies.push_back(e);
     }
+
     for (u32 i = 0; i < playerCount; i++) {
         ManagerFile::PlayerEntry p;
         p.name = r.readString();
@@ -33,6 +34,7 @@ ManagerFile parseManager(const res::Resource& resource) {
         p.screen = r.readU16();
         m.players.push_back(std::move(p));
     }
+
     if (r.readU32() != 0 || r.remaining() != 0) throw core::LoadError(".fir: doesn't end where expected");
     return m;
 }

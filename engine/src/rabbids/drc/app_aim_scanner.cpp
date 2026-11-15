@@ -197,6 +197,7 @@ void APPAim::focusSet(const Target& t) {
         t.pickable->focusedSet(true);
         if (scanOver(t.pickable)) focusOver_ = true;
     }
+
     focus_ = t;
 }
 
@@ -221,10 +222,12 @@ void APPAim::scannerActiveSet(bool on) {
             soundListStop(ambient_);
             ambientPlaying_ = false;
         }
+
         if (scanPlaying_) {
             soundListStop(scanLoop_);
             scanPlaying_ = false;
         }
+
         if (scannerShown_) scannerLook(false);  // 0x101D88C0
         return;
     }
@@ -238,6 +241,7 @@ void APPAim::scannerActiveSet(bool on) {
         scannerLook(true);
         ambientPlaying_ = true;
     }
+
     if (focus_.pickable) focusClear();  // 0x101DB310(0)
     bestDistance_ = 1e6f;
     bestScreen_ = 99.9f;  // (0x42C7CCCD)
@@ -249,6 +253,7 @@ void APPAim::scannerActiveSet(bool on) {
         manager_->elementsShow(this);
         manager_->applicationInputClear();  // 0x102AC460: the pending pull and key requests cleared
     }
+
     scannerShown_ = true;  // +0x3B9 (never cleared: every later close hides the look again)
 
     // (+0x3C0 cleared) 0x101D83E0(0, 1): the HUD's blue light button hidden
@@ -277,6 +282,7 @@ void APPAim::scannerLook(bool on) {
             light->zd_MatrixSetM44(&identity);  // (vt+0x40)
         }
     }
+
     for (u32 key : {kBlueFlare, kBlueFlare2})
         if (zd_OBJ* f = blueFlare(key)) ai.OBJ_ControlRenderSet(f, on ? 1 : 0);
 
@@ -289,6 +295,7 @@ void APPAim::scannerLook(bool on) {
     } else if (actor) {
         actor->flashLightSetOn(torchWasOn_, false);  // 0x100E2470(+0x3C1, 0, 0)
     }
+
     if (manager_) manager_->eventSet(on ? 0x400000u : 0x800000u);
 }
 
@@ -334,6 +341,7 @@ void APPAim::scannerOpening() {
         player_->cameraSet(1, camera_);
         if (player_->cameras[1]) player_->cameras[1]->zoom = openingZoom_;
     }
+
     if (ViewportManager* views = ViewportManager::instance()) views->layout();
 
     // After vt+0x98 in the original: the candidates emptied; the zombies alive (the enemy manager's
@@ -364,6 +372,7 @@ void APPAim::scannerOpening() {
             }
         }
     }
+
     if (const GameManager* gm = GameManager::instance())
         for (zd_OBJRef* r : gm->scannables())
             if (zd_OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(r))
@@ -409,6 +418,7 @@ void APPAim::scannerClosing() {
             }
         }
     }
+
     const GameManager* gm = GameManager::instance();
     if (gm)
         for (zd_OBJRef* r : gm->scannables())

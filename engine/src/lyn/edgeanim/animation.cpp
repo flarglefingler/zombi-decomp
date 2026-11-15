@@ -44,6 +44,7 @@ Animation Animation::parse(std::vector<u8> blob) {
         a.lists_[i] = at;
         at += padded(a.counts_[i], i == 0 ? 8 : 4) * 2;
     }
+
     a.constR_ = rel(blob, 0x40);
     a.constT_ = rel(blob, 0x44);
     a.constS_ = rel(blob, 0x48);
@@ -109,6 +110,7 @@ bool Animation::frameLocate(f32 time, Frame& f) const {
                 hi = mid;
         } while (lo + 1 < hi);
     }
+
     const u32 first = core::readU16(b + setTable_ + 4 * lo);
     f.n = core::readU16(b + setTable_ + 4 * lo + 2);
 
@@ -147,6 +149,7 @@ bool Animation::frameLocate(f32 time, Frame& f) const {
         LOG_WARN("edgeAnim: frame set %u is out of the animation", lo);
         return false;
     }
+
     return true;
 }
 
@@ -175,6 +178,7 @@ void Animation::keyInterpolate(const Frame& f, int kind, u32 c, u32 channel, u32
         total += k;
         if (p < f.idx) before += k;
     }
+
     u32 f0 = 0, f1 = f.n + 1;
     for (u32 p = f.idx; p-- > 0;)
         if (keyBit(f, channel, p)) {
@@ -230,6 +234,7 @@ void Animation::evaluate(f32 time, const Skeleton& skeleton, std::vector<JointPo
             keyInterpolate(f, kind, c, channelBase + c, run, pose[joints[4 + kind][c]]);
             run += keyCount(f, channelBase + c);
         }
+
         channelBase += counts_[4 + kind];
     }
 }
@@ -270,8 +275,10 @@ JointPose Animation::evaluateJoint(f32 time, const Skeleton& skeleton, u32 index
                 keyInterpolate(f, kind, u32(ca), channelBase + u32(ca), run, jp);
             }
         }
+
         channelBase += counts_[4 + kind];
     }
+
     return jp;
 }
 

@@ -126,6 +126,7 @@ bool ShapeMesh::castRay(const QueryRecord& q, ShapeHits& hits) const {
         hits.push_back(h);
         return true;
     });
+
     return !hits.empty();
 }
 
@@ -148,6 +149,7 @@ bool ShapeMesh::anyRayHit(const QueryRecord& q) const {
         hit = true;
         return false;
     });
+
     return hit;
 }
 

@@ -64,6 +64,7 @@ void MountedWeapon::zd_Reset() {
         bodyMaterials_[0] = g_AIFunctionTable->MATANIM_CreateInstanceAnim(visual, 0);
         bodyMaterials_[1] = g_AIFunctionTable->MATANIM_CreateInstanceAnim(visual, 1);
     }
+
     sounds_.init(object);
 }
 
@@ -117,6 +118,7 @@ void MountedWeapon::activate() {
         app->resultPointerSet(&result_);
         app->weaponSet(this);
     }
+
     g_AIFunctionTable->SKL_GlobalSet(skeleton_, 0x4CA613DD, &initialBarrel_);
     for (i64 material : bodyMaterials_) g_AIFunctionTable->MATANIM_SetInt(material, 1, 0x10000001, 0);
 }

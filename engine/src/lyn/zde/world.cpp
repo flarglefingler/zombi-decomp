@@ -35,6 +35,7 @@ void trace(const Modifier& zone, const motion::PhysicsBody& body) {
         const zde::Modifier* other = r.other ? r.other->entity().zone : nullptr;
         std::fprintf(stderr, " %u:%08X", r.state, other && other->owner() ? other->owner()->key() : 0u);
     }
+
     std::fprintf(stderr, "\n");
 }
 }  // namespace
@@ -75,6 +76,7 @@ size_t World::overlapObjects(const Modifier& zone, zd_OBJ** out, size_t max) {
         out[n++] = h;
         return n != max;
     });
+
     return n;
 }
 
@@ -91,6 +93,7 @@ size_t World::overlapObjectsAt(const Modifier& zone, zd_OBJ** out, size_t max) {
         out[n++] = h;
         return n != max;
     });
+
     return n;
 }
 
@@ -104,6 +107,7 @@ size_t World::overlapModifiers(const Modifier& zone, zd_MDF** out, size_t max) {
         out[n++] = h;
         return n != max;
     });
+
     return n;
 }
 

@@ -48,6 +48,7 @@ TriBox triangleBox(const std::vector<Vec3>& points, const std::array<u16, 3>& t,
             hi[k] = p[k] > hi[k] ? p[k] : hi[k];  // MAXPS(p, acc)
         }
     }
+
     for (int k = 0; k < 3; k++) b.lo[k] = lo[k], b.hi[k] = hi[k];
     b.centre[0] = (lo[0] + hi[0]) * 0.5f;
     b.centre[1] = (hi[1] + lo[1]) * 0.5f;
@@ -88,6 +89,7 @@ public:
                 r.hi[k] = hi(t.hi[k], r.hi[k]);
             }
         }
+
         return r;
     }
 
@@ -110,6 +112,7 @@ private:
             std::stable_sort(perm_.begin() + start, perm_.begin() + end, [&](u16 a, u16 b) { return key(a) < key(b); });
             return;
         }
+
         scratch_.resize(n);
         u16* from = perm_.data() + start;
         u16* to = scratch_.data();
@@ -123,6 +126,7 @@ private:
                 c = sum;
                 sum += here;
             }
+
             for (u32 i = 0; i < n; i++) to[counts[(key(from[i]) >> shift) & 0xFF]++] = from[i];
             std::swap(from, to);
         }
@@ -158,6 +162,7 @@ Builder::Split Builder::sah(u32 start, u32 end) {
                 lo[k] = minOf(t.lo[k], lo[k]);
                 hi[k] = maxOf(t.hi[k], hi[k]);
             }
+
             pre_[i] = volume(lo, hi);
         }
     }
@@ -174,10 +179,12 @@ Builder::Split Builder::sah(u32 start, u32 end) {
                 lo[k] = minOf(t.lo[k], lo[k]);
                 hi[k] = maxOf(t.hi[k], hi[k]);
             }
+
             j--;
             suf_[at--] = volume(lo, hi);
         }
     }
+
     const u32 mid = (end - 2 + start) >> 1;
     f32 best = f32(mid) + 0.0f;
     f32 reference = (pre_[mid] + suf_[mid]) * 0.95f;
@@ -186,6 +193,7 @@ Builder::Split Builder::sah(u32 start, u32 end) {
     auto accept = [&](u32 i, f32 sum) {
         return 0.0f <= sum - std::fabs(pre_[i] - suf_[i]) * 1.25f && sum - reference * 0.99f < 0.0f;
     };
+
     if (mid != start) {
         for (u32 k = 1; k <= mid - start; k++) {
             const u32 below = mid - k;
@@ -194,20 +202,24 @@ Builder::Split Builder::sah(u32 start, u32 end) {
                 best = f32(mid) - step;
                 reference = sumBelow;
             }
+
             const u32 above = mid + k;
             const f32 sumAbove = pre_[above] + suf_[above];
             if (accept(above, sumAbove)) {
                 best = step + f32(mid);
                 reference = sumAbove;
             }
+
             step = step + 1.0f;
         }
     }
+
     if (((n - 1) & 1) == 0) {  // an odd count leaves its last candidate, end - 2, out of the walk above
         const f32 sum = suf_[end - 2] + pre_[end - 2];
         if (0.0f <= sum - std::fabs(pre_[end - 2] - suf_[end - 2]) * 1.25f && sum - reference * 0.99f < 0.0f)
             best = step + f32(mid);
     }
+
     const u32 b = u32(best);  // FISTP truncating (the control word's rounding bits set to 11)
     f32 cost = suf_[b];
     if (suf_[b] - pre_[b] < 0.0f) cost = pre_[b];
@@ -246,6 +258,7 @@ void writeNode(MeshTreeNode& node, const Box6& a, const Box6& b, const Box6& par
             node.high[k] = pmax - pmin == 0.0f ? 0 : truncatedByte(((pmax - t) * 255.0f) / (pmax - pmin));
         }
     }
+
     node.flags = u8(flags | leafFlags);
     node.child[0] = left;
     node.child[1] = right;
@@ -317,12 +330,14 @@ void Builder::build(const f32 sizeIn[3], const f32 originIn[3], std::vector<Mesh
         } else {
             leftIndex = u16(nextNode++);
         }
+
         if (rightCount == 1) {
             leafFlags |= 2;
             rightIndex = tri_[perm_[split]].index;
         } else {
             rightIndex = u16(nextNode++);
         }
+
         MeshTreeNode& node = nodes[slot];
         writeNode(node, a, b, parent, leafFlags, leftIndex, rightIndex);
 
@@ -339,6 +354,7 @@ void Builder::build(const f32 sizeIn[3], const f32 originIn[3], std::vector<Mesh
             first.hi[k] = firstLower ? upper : parent.hi[k];
             second.hi[k] = firstLower ? parent.hi[k] : upper;
         }
+
         auto sizeOf = [&](const Box6& c, int k) { return (c.hi[k] - c.lo[k]) * kGrow; };
 
         // The left child, a node that needs its range worked: right now when nothing waits in the queue,
@@ -373,6 +389,7 @@ void Builder::build(const f32 sizeIn[3], const f32 originIn[3], std::vector<Mesh
             loaded = false;
             takeRight = true;
         }
+
         if (takeRight || (!loaded && !leftNext)) {
             // Work the right child next
             for (int k = 0; k < 3; k++) size[k] = sizeOf(second, k), origin[k] = second.lo[k];
@@ -384,6 +401,7 @@ void Builder::build(const f32 sizeIn[3], const f32 originIn[3], std::vector<Mesh
             for (int k = 0; k < 3; k++) size[k] = sizeOf(first, k), origin[k] = first.lo[k];
             slot = leftIndex;
         }
+
         pos = pos + 1;
         if (i32(queue.size()) <= pos) return;
     }
@@ -401,6 +419,7 @@ MeshTree::MeshTree(const std::vector<Vec3>& points, const std::vector<std::array
         size[k] = (all.hi[k] - all.lo[k]) * kGrow;
         origin[k] = all.lo[k];
     }
+
     size_ = {size[0], size[1], size[2]};
     origin_ = {origin[0], origin[1], origin[2]};
     nodes_.assign(builder.count() > 1 ? builder.count() - 1 : 0, MeshTreeNode{});

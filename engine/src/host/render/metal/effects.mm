@@ -27,11 +27,13 @@ void Renderer::Impl::buildShaftMesh() {
     auto add = [&](f32 x, f32 y, f32 z, f32 u, f32 uvV) {
         v.insert(v.end(), {x, y, z, 0, 0, 0, walkU + u, walkV + uvV, dirs[dir][0], dirs[dir][1]});
     };
+
     auto nextSlice = [&]() {
         dir = (dir + 1) % 3;
         walkU = (rnd.next() * 2.0f - 1.0f) * 0.025f + walkU;
         walkV = (rnd.next() * 2.0f - 1.0f) * 0.025f + walkV;
     };
+
     for (int plane = 0; plane < 2; plane++) {
         for (int i = 0; i < 20; i++) {
             const f32 t = f32(i) / 19.0f * 2.0f - 1.0f;
@@ -44,10 +46,12 @@ void Renderer::Impl::buildShaftMesh() {
                 add(-0.5f, 0.5f, t * 0.5f, 0.125f, 0.5f), add(0.5f, 0.5f, t * 0.5f, 0.375f, 0.5f);
                 add(-1, 1, t, 0.25f, 1.0f), add(1, 1, t, 0.75f, 1.0f);
             }
+
             idx.insert(idx.end(), {b, b + 1, b + 2, b + 1, b + 3, b + 2, b + 2, b + 3, b + 4});
             nextSlice();
         }
     }
+
     for (int i = 0; i < 40; i++) {
         const f32 a = f32(i + 1) * 0.025f, h = a * 0.5f;
         const u32 b = u32(v.size() / kFloats);
@@ -56,6 +60,7 @@ void Renderer::Impl::buildShaftMesh() {
         idx.insert(idx.end(), {b, b + 1, b + 2, b + 2, b + 1, b + 3});
         nextSlice();
     }
+
     for (size_t t = 0; t < idx.size(); t += 3) {  // flat: one normal per slice
         core::Vec3 p[3];
         for (int k = 0; k < 3; k++)
@@ -66,6 +71,7 @@ void Renderer::Impl::buildShaftMesh() {
             vn[0] = n.x, vn[1] = n.y, vn[2] = n.z;
         }
     }
+
     shaftVertices = [device newBufferWithBytes:v.data()
                                         length:v.size() * sizeof(f32)
                                        options:MTLResourceStorageModeShared];
@@ -100,6 +106,7 @@ id<MTLTexture> Renderer::Impl::restoredDirt(u32 texKey, k3d::Assets& assets) {
         [ce endEncoding];
         [cb commit];  // the queue runs it before any frame that samples it
     }
+
     restoredDirts.emplace(texKey, restored);
     return restored;
 }
@@ -133,6 +140,7 @@ void Renderer::Impl::placeLensFlare(GpuLensFlare& flare, const core::Mat4& matri
             flare.boundsMin = boxWorld;
             flare.boundsMax = boxWorld;
         }
+
         flare.boundsMin = {std::min(flare.boundsMin.x, boxWorld.x), std::min(flare.boundsMin.y, boxWorld.y),
                            std::min(flare.boundsMin.z, boxWorld.z)};
         flare.boundsMax = {std::max(flare.boundsMax.x, boxWorld.x), std::max(flare.boundsMax.y, boxWorld.y),
@@ -161,8 +169,10 @@ void Renderer::Impl::setLensFlares(const k3d::Scene& scene, k3d::Assets& assets)
             if (e.dirt) dirt = options.restoreLensDirt ? restoredDirt(e.dirt, assets) : texture(e.dirt, assets);
             g.dirts.push_back(dirt);
         }
+
         flares.push_back(std::move(g));
     }
+
     flareVisibility = [device newBufferWithLength:std::max<size_t>(flares.size(), 1) * sizeof(f32)
                                           options:MTLResourceStorageModeShared];
     flareHits = [device newBufferWithLength:std::max<size_t>(flares.size(), 1) * sizeof(u32)
@@ -194,6 +204,7 @@ void Renderer::Impl::encodeLensFlareQueries(id<MTLCommandBuffer> cb, const Frame
             const core::Vec3 boxMax{g.flare->boxMax[0], g.flare->boxMax[1], g.flare->boxMax[2]};
             seen = sectorView.acceptsOrientedBox(flareSectors[fi], g.world, boxMin, boxMax);
         }
+
         flareSeen[fi] = seen;
         if (debug.logFlareVolumes && g.registered && g.flare && viewSees(g.flare->viewports)) {  // ZD_LOG_FLARE_VOLUMES
             const bool box = sectorView.acceptsBox(flareSectors[fi], g.boundsMin, g.boundsMax);
@@ -202,6 +213,7 @@ void Renderer::Impl::encodeLensFlareQueries(id<MTLCommandBuffer> cb, const Frame
                          library ? library->nameOf(g.objectKey).c_str() : "?", g.position.x, g.position.y, g.position.z,
                          seen ? "keeps" : "drops", box ? "keeps" : "drops");
         }
+
         any |= flareSeen[fi] != 0;
     }
 
@@ -229,6 +241,7 @@ void Renderer::Impl::encodeLensFlareQueries(id<MTLCommandBuffer> cb, const Frame
         [qe setFragmentBytes:&q length:sizeof(q) atIndex:2];
         [qe drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:36];
     }
+
     [qe endEncoding];
 }
 
@@ -267,6 +280,7 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
         [ce setBytes:&v length:sizeof(v) atIndex:2];
         [ce dispatchThreads:MTLSizeMake(1, 1, 1) threadsPerThreadgroup:MTLSizeMake(1, 1, 1)];
     }
+
     [ce endEncoding];
 
     MTLRenderPassDescriptor* d = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -304,6 +318,7 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
             auto lerpBy = [&](const f32 v[2], u32 flag) {
                 return (el.flags & flag) ? (1 - dist) * v[0] + v[1] * dist : v[0];
             };
+
             f32 size = lerpBy(el.size, 2);
             const f32 alpha = lerpBy(el.alpha, 8);
             const f32 aspect = lerpBy(el.aspect, 4);
@@ -321,6 +336,7 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
                 if (ey < 0.5f) a = -a;
                 angle += a;
             }
+
             const f32 edge = inFront ? std::clamp(el.edgeFade * (1 - dist * 1.4142135f), 0.0f, 1.0f) : 0.0f;
 
             // The original skips elements whose alpha (with the visibility) is under 1/255;
@@ -344,6 +360,7 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
                 u.dirt[1] = options.restoreLensDirt ? 1.0f : 0.0f;
                 u.dirt[2] = kLensDirtRestore * options.lensDirtStrength;
             }
+
             u.flare = u32(fi);
             [e setVertexBytes:&u length:sizeof(u) atIndex:2];
             [e setFragmentBytes:&u length:sizeof(u) atIndex:2];
@@ -353,6 +370,7 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
             drawn++;
         }
     }
+
     [e endEncoding];
     return drawn > 0;
 }
@@ -386,6 +404,7 @@ bool Renderer::Impl::encodeRefraction(id<MTLCommandBuffer> cb, const FrameUnifor
         [be endEncoding];
         postDepth = sceneDepthRT;
     }
+
     MTLRenderPassDescriptor* rp = [MTLRenderPassDescriptor renderPassDescriptor];
     rp.colorAttachments[0].texture = perturbationRT;
     rp.colorAttachments[0].loadAction = MTLLoadActionClear;
@@ -410,11 +429,13 @@ bool Renderer::Impl::encodeRefraction(id<MTLCommandBuffer> cb, const FrameUnifor
             std::copy(rows, rows + 4, u.uvMat[2 * k]);
             std::copy(rows + 4, rows + 8, u.uvMat[2 * k + 1]);
         }
+
         if (m.features & Refr::kAnimatedTexture) {
             u.atlas[0] = m.columns;
             u.atlas[1] = 1.0f / m.columns;
             u.atlas[3] = m.speed * globalTime;
         }
+
         u.bumpParams[0] = m.intensity;
         u.features[0] = m.features;
         u.features[1] = vertexColours ? 1 : 0;  // USE_RLI1
@@ -423,6 +444,7 @@ bool Renderer::Impl::encodeRefraction(id<MTLCommandBuffer> cb, const FrameUnifor
         [enc setFragmentTexture:m.bump atIndex:0];
         [enc setFragmentTexture:m.mask atIndex:1];
     };
+
     if (!items.empty()) {
         [enc setRenderPipelineState:refractionPass];
         for (const DrawItem* d : items) {
@@ -430,6 +452,7 @@ bool Renderer::Impl::encodeRefraction(id<MTLCommandBuffer> cb, const FrameUnifor
             drawIndexed(enc, *d, stats);
         }
     }
+
     if (particles) {  // world-space quads with vertex colours
         [enc setRenderPipelineState:refractionParticlePass];
         const core::Mat4 identity = core::Mat4::identity();
@@ -438,6 +461,7 @@ bool Renderer::Impl::encodeRefraction(id<MTLCommandBuffer> cb, const FrameUnifor
             drawParticles(enc, p, particleVertices, stats);
         }
     }
+
     [enc endEncoding];
     return true;
 }

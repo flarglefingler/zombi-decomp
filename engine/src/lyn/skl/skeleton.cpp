@@ -45,6 +45,7 @@ Skeleton Skeleton::load(const res::Resource& resource) {
         global[i] = p < 0 ? s.bones_[i].local : mth::mul(s.bones_[i].local, global[size_t(p)]);
         s.invBind_.push_back(mth::invertAffine(global[i]));
     }
+
     s.bind_ = global;  // skn+0x18
 
     // u32 b_HasMorph (0x636950): morph targets follow when set, and they aren't read
@@ -67,6 +68,7 @@ Skeleton Skeleton::load(const res::Resource& resource) {
         LOG_WARN(".skn: the Edge skeleton has %u joints for %u bones; not used", s.edge_->numJoints(), count);
         s.edge_.reset();
     }
+
     return s;
 }
 

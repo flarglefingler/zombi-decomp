@@ -51,6 +51,7 @@ int particleFollowCheck() {
             return 1;
         }
     }
+
     std::puts("ok  PAM 0x1000 carries existing particles by emitter translation without turning velocity");
     std::puts("ok  particles without follow flags remain in world space");
     return 0;

@@ -32,6 +32,7 @@ LightBounds coneBounds(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle) 
         b.max = {std::max(b.max.x, c.x + span.x * r), std::max(b.max.y, c.y + span.y * r),
                  std::max(b.max.z, c.z + span.z * r)};
     }
+
     return b;
 }
 
@@ -45,6 +46,7 @@ bool reaches(const LightBounds& b, core::Vec3 c, f32 r) {
         const f32 s = b.radius + r;
         return core::dot(d, d) < s * s;
     }
+
     f32 t = b.min.x - c.x, d2 = t > 0 ? t * t : 0.0f;
     if ((t = b.min.y - c.y) > 0) d2 += t * t;
     if ((t = b.min.z - c.z) > 0) d2 += t * t;
@@ -69,6 +71,7 @@ bool reachesBox(const LightBounds& b, core::Vec3 lo, core::Vec3 hi) {
         if (c.z - hi.z > 0) d2 += (c.z - hi.z) * (c.z - hi.z);
         return d2 < b.radius * b.radius;
     }
+
     return !(b.max.x < lo.x || hi.x < b.min.x || b.max.y < lo.y || hi.y < b.min.y || b.max.z < lo.z || hi.z < b.min.z);
 }
 
@@ -100,6 +103,7 @@ void Renderer::Impl::addEnvLight(const k3d::SceneLight& sl, k3d::Assets& assets)
             toBox.at(axis, 1) = a.y;
             toBox.at(axis, 2) = a.z;
         }
+
         copyMatrix(toBox, g.shadowViewProj);
     } else if (l.type == k3d::LightType::SphericEnv) {
         // f4_LightInfo.xy (0x4B30E0): on the squared distance, 1 inside near', 0 at far
@@ -107,6 +111,7 @@ void Renderer::Impl::addEnvLight(const k3d::SceneLight& sl, k3d::Assets& assets)
         g.info[0] = -1.0f / (farR * farR - nearR * nearR);
         g.info[1] = -(g.info[0] * farR * farR);
     }
+
     g.misc[0] = u32(l.type);
     g.misc[1] = l.flags;
     EnvLight e;
@@ -117,6 +122,7 @@ void Renderer::Impl::addEnvLight(const k3d::SceneLight& sl, k3d::Assets& assets)
         if (id<MTLTexture> cube = texture(l.env.cubemap, assets); cube && cube.textureType == MTLTextureTypeCube)
             e.baked = cube;
     }
+
     e.capturePosition = sl.position + l.env.offset;
     e.reach = l.type == k3d::LightType::BoxEnv       ? boxReach(g)
               : l.type == k3d::LightType::SphericEnv ? l.farRadius
@@ -133,6 +139,7 @@ f32 Renderer::Impl::lightReach(const GpuLight& g) {
         if (g.misc[0] == 7) return std::sqrt(g.info[1] / -g.info[0]);  // far
         return 1e30f;  // infinite
     }
+
     return -g.info[1] / g.info[0];  // omni, spot: the far radius (distance attenuation is 0 beyond)
 }
 
@@ -152,6 +159,7 @@ f32 Renderer::Impl::boxReach(const GpuLight& g) {
 
             reach = std::max(reach, core::length(fromBox.transformPoint(corner) - origin));
         }
+
         return reach;
     }
 }
@@ -180,6 +188,7 @@ void Renderer::Impl::cullLights(id<MTLCommandBuffer> cb, const std::vector<GpuLi
         if (i < lightHidden.size() && lightHidden[i]) reach = -1;  // in no sector the view reaches
         bounds[i] = {c.x, c.y, c.z, reach < 0 ? -1.0f : reach * 1.01f + 0.05f + std::fabs(c.z) * 0.002f};
     }
+
     LightCullUniforms cu{};
     cu.proj[0] = proj.at(0, 0);
     cu.proj[1] = proj.at(1, 1);
@@ -204,6 +213,7 @@ void Renderer::Impl::cullLights(id<MTLCommandBuffer> cb, const std::vector<GpuLi
                offset:0
               atIndex:1];
     }
+
     [ce setBuffer:tileMasks offset:0 atIndex:2];
     [ce setTexture:zReadRT atIndex:0];  // GBufferZRead
     [ce dispatchThreadgroups:MTLSizeMake(tilesX, tilesY, 1)
@@ -236,6 +246,7 @@ GpuLight Renderer::Impl::makeLight(const k3d::Light& l, core::Vec3 position, cor
         g.info[2] = 1.0f / (cosLittle - cosBig);
         g.info[3] = -cosBig / (cosLittle - cosBig);
     }
+
     g.direction[0] = direction.x;
     g.direction[1] = direction.y;
     g.direction[2] = direction.z;
@@ -267,6 +278,7 @@ void Renderer::Impl::collectForwardLights(const std::vector<GpuLight>& frameList
         } else if (b.box ? !frustum.overlapsBox(b.min, b.max) : !frustum.overlaps(b.min, b.radius)) {
             continue;
         }
+
         viewForward.push_back({i, b, lightMaskOf[i]});
     }
 
@@ -323,6 +335,7 @@ ForwardLights Renderer::Impl::pickForwardLights(core::Vec3 center, f32 radius, u
                     half.y += std::fabs(toBox.at(k, 1)) * g.direction[k];
                     half.z += std::fabs(toBox.at(k, 2)) * g.direction[k];
                 }
+
                 if (box[0].x > pos.x + half.x || pos.x - half.x > box[1].x || box[0].y > pos.y + half.y ||
                     pos.y - half.y > box[1].y || box[0].z > pos.z + half.z || pos.z - half.z > box[1].z)
                     continue;
@@ -334,10 +347,12 @@ ForwardLights Renderer::Impl::pickForwardLights(core::Vec3 center, f32 radius, u
                 for (int k = 0; k < 3; k++) outside += std::pow(std::max(a[k] - g.direction[k], 0.0f), 2.0f);
                 if (outside > radius * radius) continue;
             }
+
             envCount++;
             if (i < envCubeOf.size() && envCubeOf[i]) fl.env[envKept++] = i + 1;
             continue;
         }
+
         if (box ? !reachesBox(c.bounds, box[0], box[1]) : !reaches(c.bounds, center, radius)) continue;
         if (g.misc[0] == 4) {
             if (spotCount < 6)
@@ -350,12 +365,14 @@ ForwardLights Renderer::Impl::pickForwardLights(core::Vec3 center, f32 radius, u
             overflowOmnis++;
         }
     }
+
     if (std::getenv("ZD_LOG_FORWARD_FULL") && (overflowSpots || overflowOmnis)) {
         static int n = 0;
         if (n++ < 400)
             LOG_INFO("forward pick full, draw centre %.1f %.1f %.1f: omni %u (+%u), spot %u (+%u)", center.x, center.y,
                      center.z, omniCount, overflowOmnis, spotCount, overflowSpots);
     }
+
     for (u32 k = 0; k < omniCount; k++) fl.index[fl.omni++] = omni[k];
     for (u32 k = 0; k < spotCount; k++) fl.index[fl.omni + fl.spot++] = spot[k];
     return fl;
@@ -377,6 +394,7 @@ void Renderer::Impl::staticLightMultiplierSet(size_t index, f32 multiplier) {
             if (e.light == index && e.pool >= 0) envPool[e.pool].serial++;
         return;
     }
+
     if (g.misc[0] != u32(k3d::LightType::Omni) && g.misc[0] != u32(k3d::LightType::Spot)) return;
     const f32 intensity = std::fabs(multiplier);
     g.color[0] = src.rgb.x * intensity;
@@ -519,6 +537,7 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
             shaftJobs.push_back(j);
         }
     }
+
     if (sl.spin && l.type == k3d::LightType::Spot) {
         SpinningLight sp;
         sp.light = u32(lights.size());
@@ -532,6 +551,7 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
         LOG_INFO("renderer: light %08X spins by %.4f %.4f %.4f rad every %.4f s (event track)", sl.ligKey,
                  sp.spin.step.x, sp.spin.step.y, sp.spin.step.z, sp.spin.period);
     }
+
     lights.push_back(g);
     lightRadius.resize(lights.size(), 0.0f);
     lightRadius.back() = farR;
@@ -588,20 +608,24 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
             darkKept.push_back(lights.size());
             dark++;
         }
+
         if (l.type >= k3d::LightType::BoxEnv && l.type <= k3d::LightType::InfiniteEnv) {
             addEnvLight(sl, assets);
             recordLight(sl, l);
             continue;
         }
+
         if (l.type != k3d::LightType::Omni && l.type != k3d::LightType::Spot) {
             skipped++;  // box lights aren't drawn yet
             LOG_INFO("renderer: light %s (type %u) not drawn yet", assets.library().nameOf(sl.objectKey).c_str(),
                      unsigned(l.type));
             continue;
         }
+
         addLight(sl, l, assets);
         if (l.type == k3d::LightType::Omni) placedOmniLights[sl.objectKey].push_back(lights.size() - 1);
     }
+
     sceneLightMasks = lightRenderMask;
     for (size_t index : darkKept) lightRenderMask[index] = 0;
     for (size_t i = 0; i < lightObjects.size(); ++i) placedStaticLights[lightObjects[i]].push_back(i);
@@ -625,6 +649,7 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
         forwardOmni += lights[i].misc[0] == 0;
         forwardSpot += lights[i].misc[0] == 4;
     }
+
     LOG_INFO("renderer: forward list: %zu omni, %zu spot lights", forwardOmni, forwardSpot);
     for (const EnvLight& e : envLights) captured += e.baked == nil;
     LOG_INFO("renderer: %zu lights (%zu deferred, %zu forward; %zu with shadow maps, %zu environment lights, %zu of "
@@ -638,6 +663,7 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
             kinds[sl.light->b91]++;
             shadowed[sl.light->b91] += (sl.light->flags & k3d::LightFlags::kCastShadows) != 0;
         }
+
         for (int k = 0; k < 256; k++)
             if (kinds[k])
                 LOG_INFO("renderer: lights with +0x91 = %d: %zu (%zu cast shadows)", k, kinds[k], shadowed[k]);
@@ -681,6 +707,7 @@ void Renderer::Impl::collectLightItems() {
             addLight(item.placed, l, *assets);
         }
     }
+
     if (shadowJobs.size() > shadowSlices) {  // more maps than slices: every map again
         shadowSlices = u32(shadowJobs.size());
         shadowMaps = makeShadowMaps(shadowSlices);
@@ -735,6 +762,7 @@ void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam
         if (e.reach >= 0 && !frustum.overlaps({g.position[0], g.position[1], g.position[2]}, e.reach)) continue;
         list.push_back(&e);
     }
+
     if (debug.logSectors) {  // ZD_LOG_SECTORS: the view's environment lights after the sector test
         std::string names;
         for (const EnvLight* e : list) names += " " + e->name;
@@ -751,6 +779,7 @@ void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam
             toCapture.push_back(e);
         }
     }
+
     for (const EnvLight& e : envLights) envCubeOf[e.light] = captureOf(e);  // for the captures' forward draws
     for (EnvLight* e : toCapture) {
         // 0x4C4310: the pool's least recently used cube (the first of equals)
@@ -771,10 +800,12 @@ void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam
             d.storageMode = MTLStorageModePrivate;
             cube.texture = [device newTextureWithDescriptor:d];
         }
+
         e->pool = i32(slot);
         e->serial = cube.serial;
         captureEnvLight(cb, *e, cube.texture, vs, stats);
     }
+
     for (const EnvLight& e : envLights) envCubeOf[e.light] = captureOf(e);
     for (EnvLight* e : list) {
         if (!envCubeOf[e->light]) continue;
@@ -815,6 +846,7 @@ void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e,
             d.storageMode = MTLStorageModePrivate;
             envCaptureLevels[m] = [device newTextureWithDescriptor:d];
         }
+
         const u32 s = kEnvCaptureSize;
         captureTargets = {makeTarget(kAlbedoFormat, s, s),
                           makeTarget(kNormalFormat, s, s),
@@ -864,6 +896,7 @@ void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e,
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [enc endEncoding];
     }
+
     swapSceneTargets(captureTargets);
 
     // 0x4B1CC0: levels 1-4 blurred from the level above, tech_EnvFilter with f4_Offset.x =
@@ -892,6 +925,7 @@ void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e,
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [enc endEncoding];
     };
+
     for (u32 m = 1; m < 5; m++) {
         EnvFaceUniforms u{};
         u.filter[0] = f32(1u << m) * 0.02f * l.env.filter;
@@ -899,6 +933,7 @@ void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e,
             facePass(envCaptureLevels[m], m, face, envFilterPass, envCaptureLevels[m - 1], u,
                      "environment capture: filter");
     }
+
     EnvFaceUniforms cu{};
     const core::Vec3 rgb = l.rgb();
     const f32 multiplier = e.light < lightSources.size() ? lightSources[e.light].multiplier : l.multiplier;

@@ -23,6 +23,7 @@ ParticleBox itemBox(size_t slotCount, const std::vector<VolumeEmitter>& emitters
         box.hi = {1, 1, 1};
         return box;
     }
+
     f32 lo[3] = {kHuge, kHuge, kHuge};
     f32 hi[3] = {-kHuge, -kHuge, -kHuge};
     for (const VolumeEmitter& e : emitters) {
@@ -47,11 +48,13 @@ ParticleBox itemBox(size_t slotCount, const std::vector<VolumeEmitter>& emitters
                 if (ehi[j] - p < 0.0f) ehi[j] = p;
             }
         }
+
         for (int j = 0; j < 3; j++) {
             if (elo[j] - lo[j] < 0.0f) lo[j] = elo[j];
             if (hi[j] - ehi[j] < 0.0f) hi[j] = ehi[j];
         }
     }
+
     box.lo = {lo[0], lo[1], lo[2]};
     box.hi = {hi[0], hi[1], hi[2]};
     return box;
@@ -95,6 +98,7 @@ ParticleVolumeData particleVolumeData(const big::Library& library, u32 parKey) {
                      library.nameOf(el.pamKey).c_str(), ex.what());
         }
     }
+
     data.emitters = emitters.size();
     data.box = itemBox(def.slotCount, emitters);
     return data;

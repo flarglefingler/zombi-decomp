@@ -67,6 +67,7 @@ bool DialogManager::heldMissionsActive() {
         const s_mission* m = mm->missionAt(index);
         return m && mm->missionActive(m->enumID);
     };
+
     return active(0x13) || active(0x12);
 }
 
@@ -100,9 +101,11 @@ void DialogManager::zd_Update(f32 dt) {
             e.c = i32(line_);
             zd_FlowLogAdd(e);
         }
+
         line_ = 0xFFFFFFFFu;
         priority_ = 0;
     }
+
     cineUpdate(dt);  // 0x10298370
 
     // More than three subtitles kept: the oldest dropped (+0x70)
@@ -128,6 +131,7 @@ void DialogManager::zd_Update(f32 dt) {
                 radioState_ = 3;
                 return;
             }
+
             voiceLeft_ = voiceLeft_ - dt;
             return;
         case 3:
@@ -152,6 +156,7 @@ void DialogManager::play(zd_MDF* txt, TeXTs::zd_TextCursor* cursor, bool random,
         zd_FlowLogAdd(e);
         return;
     }
+
     if (!(priority_ < priority || priority == 0)) {
         zd_FlowEvent e;
         e.kind = zd_FlowEvent::kDialog;
@@ -161,6 +166,7 @@ void DialogManager::play(zd_MDF* txt, TeXTs::zd_TextCursor* cursor, bool random,
         zd_FlowLogAdd(e);
         return;
     }
+
     if (!random) {
         if (txdRank != -1) sdk->zd_EntrySelect(cursor, txdRank, sub);  // vt+0x30 for sub −1, else vt+0x2C
     } else {
@@ -170,6 +176,7 @@ void DialogManager::play(zd_MDF* txt, TeXTs::zd_TextCursor* cursor, bool random,
         const i32 r = count ? i32(g_zd_Random.step()) % std::abs(count) : 0;
         sdk->zd_EntrySelect(cursor, r, sub);
     }
+
     u32 lines[4] = {};
     const u32 n = sdk->zd_EntryLinesGet(cursor, lines);  // vt+0x34 into +0x74
     if (n == 0) return;
@@ -237,6 +244,7 @@ i32 playDialog(ai::Model* instance, const reflx::zd_MethodParams* p) {
                           i32(stockWord(stock, 0x10)));
         return 0;
     }
+
     const reflx::View* v = methodParams(p);
     if (!m || !v) return 0;
     m->scriptPlay(paramObject(*v, "m_TextOwner"), paramObject(*v, "m_Speaker"), v->i32Field("m_Rank").value_or(0),

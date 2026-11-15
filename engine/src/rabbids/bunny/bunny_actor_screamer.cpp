@@ -43,6 +43,7 @@ bool BunnyActor::screamerSpawners(std::vector<zd_OBJ*>& out) const {
         if (!o) return false;
         out.push_back(o);
     }
+
     return true;
 }
 

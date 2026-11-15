@@ -25,6 +25,7 @@ void Island::removeBody(Body& body) {
         bodies[slot]->island = this;
         bodies[slot]->islandSlot = slot;
     }
+
     body.island = nullptr;
     body.islandSlot = 0xFFFF;
 }
@@ -40,6 +41,7 @@ void Island::removePairsOf(Body& body) {
         r->island = -1;
         if (size_t(at) < pairs.size()) pairs[size_t(at)]->island = at;
     }
+
     for (size_t k = constraints.size(); k-- > 0;) {
         Constraint* c = constraints[k];
         if (c->bodyA != &body && c->bodyB != &body) continue;
@@ -93,15 +95,18 @@ void Island::absorb(Island& other) {
         b->island = this;
         bodies.push_back(b);
     }
+
     for (ContactRecord* r : other.pairs) {
         r->island = i32(pairs.size());
         pairs.push_back(r);
     }
+
     for (Constraint* c : other.constraints) {
         c->index = i32(constraints.size());
         c->island = this;
         constraints.push_back(c);
     }
+
     other.bodies.clear();
     other.pairs.clear();
     other.constraints.clear();
@@ -131,12 +136,14 @@ void Island::redistribute(std::vector<Island*>& labels) {
             bodies[i]->islandSlot = u16(i);
             labels[i] = labels[count - 1];
         }
+
         count--;
         b->island = target;
         b->islandSlot = u16(target->bodies.size());
         target->bodies.push_back(b);
         i--;
     }
+
     labels.resize(count);
     for (size_t k = 0; k < pairs.size(); k++) {
         ContactRecord* r = pairs[k];
@@ -145,6 +152,7 @@ void Island::redistribute(std::vector<Island*>& labels) {
         r->bodyA->island->addPair(*r);
         k--;
     }
+
     for (size_t k = 0; k < constraints.size(); k++) {
         Constraint* c = constraints[k];
         if (c->bodyA->island == this) continue;
@@ -154,6 +162,7 @@ void Island::redistribute(std::vector<Island*>& labels) {
             constraints[k]->island = this;
             constraints[k]->index = i32(k);
         }
+
         c->island = nullptr;
         c->index = -1;
         Island* to = c->bodyA->island;
@@ -162,6 +171,7 @@ void Island::redistribute(std::vector<Island*>& labels) {
             c->index = i32(to->constraints.size());
             to->constraints.push_back(c);
         }
+
         k--;
     }
 }
@@ -172,6 +182,7 @@ void Island::trySleep(f32 h, f32 duration, f32 linear, f32 angular) {
         b->updateSleepTimer(h, duration, linear, angular);
         ready = ready && b->sleepState() == 1;
     }
+
     if (!bodies.empty() && !ready) return;
     for (Body* b : bodies) b->deactivate();
     asleep = true;
@@ -194,6 +205,7 @@ void Island::integrateVelocities(f32 h, Vec3 gravity) {
             const f32 d[4] = {b.linearDamping[0], b.linearDamping[1], b.linearDamping[2], b.angularDamping};
             for (int i = 0; i < 4; i++) f[i] = crt::libm_sse2_powf(1.0f - d[i], h);
         }
+
         const Vec3 g = b.gravityDisabled() ? Vec3{0, 0, 0} : gh;
         const Vec3 v = b.linearVelocity, w = b.angularVelocity;
         b.linearVelocity = {f[0] * (v.x + g.x), f[1] * (v.y + g.y), f[2] * (v.z + g.z)};

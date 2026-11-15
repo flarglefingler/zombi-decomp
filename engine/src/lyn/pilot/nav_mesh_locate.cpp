@@ -27,6 +27,7 @@ bool prepare(const NavMesh& mesh, PathEndpoint* e) {
         e->pos = mesh.toLocal(e->pos);
         e->dir = mesh.directionToLocal(e->dir);
     }
+
     return true;
 }
 
@@ -46,8 +47,10 @@ bool rayVertical(const NavMesh& mesh, const Triangle& tri, const PathEndpoint& e
             if (!(maxX > v->x)) maxX = v->x;
             if (!(maxY > v->y)) maxY = v->y;
         }
+
         if (minX > e.pos.x || e.pos.x > maxX || minY > e.pos.y || e.pos.y > maxY) return false;
     }
+
     const Vec4 n = normalizeNewton(cross(p2 - p1, p0 - p1));
     return rayTriangle(e.pos, e.dir, p0, p1, p2, n, t, e.flags & 1);
 }
@@ -97,6 +100,7 @@ bool NavMesh::hitTriangle(bool vertical, u16 index, const PathEndpoint& e, NavIn
             return true;
         }
     }
+
     f32 t = 0;
     bool hit;
     if (vertical) {
@@ -116,6 +120,7 @@ bool NavMesh::hitTriangle(bool vertical, u16 index, const PathEndpoint& e, NavIn
         out->t = t;
         return true;
     }
+
     return false;
 }
 
@@ -130,6 +135,7 @@ bool NavMesh::locateHint(const PathEndpoint& e, NavIndex* out, u32 tried[3]) con
     auto heightOk = [&](const Triangle& h) {
         return !(e.minHeight - 0.0f >= kEps && std::fabs(e.pos.z - h.centre.z) - e.minHeight >= kEps);
     };
+
     if (rayVertical(*this, *tri, e, &t) && heightOk(*tri)) {
         out->tri = (u32(index_) << 16) | hint;
     } else {
@@ -150,9 +156,11 @@ bool NavMesh::locateHint(const PathEndpoint& e, NavIndex* out, u32 tried[3]) con
             if (rayVertical(*this, *n, e, &t) && (e.minHeight <= 0 || std::fabs(e.pos.z - n->centre.z) <= e.minHeight))
                 found = (u32(index_) << 16) | u16(nb);
         }
+
         if (found == kNoTriangle) return false;
         out->tri = found;
     }
+
     out->posLocal = e.dir * t + e.pos;
     out->t = t;
     return true;
@@ -174,6 +182,7 @@ bool NavMesh::locateVertical(const PathEndpoint& e, NavIndex* out, std::vector<u
         if (id == e.hint || id == tried[0] || id == tried[1] || id == tried[2]) continue;
         hitTriangle(vertical, c, e, out);
     }
+
     if (out->tri == kNoTriangle) return false;
     if (e.minHeight > 0.0f) {
         const Triangle* t = triangle(u16(out->tri));
@@ -182,6 +191,7 @@ bool NavMesh::locateVertical(const PathEndpoint& e, NavIndex* out, std::vector<u
             return false;
         }
     }
+
     out->posLocal = e.dir * out->t + e.pos;
     return true;
 }
@@ -199,6 +209,7 @@ bool NavMesh::locateNearest(const PathEndpoint& e, NavIndex* out, const std::vec
         gatherCandidates(e, &own);
         candidates = &own;
     }
+
     f32 best = kFltMax;
     u32 bestTri = 0xFFFF;
     for (u16 c : *candidates) {
@@ -210,12 +221,14 @@ bool NavMesh::locateNearest(const PathEndpoint& e, NavIndex* out, const std::vec
                 if (e.pos.z > vertices_[v].pos.z + e.minHeight) above = true;
             if (!above) continue;
         }
+
         const f32 d = triangleDistanceSq(e.pos, vertices_[t.v[0]].pos, vertices_[t.v[1]].pos, vertices_[t.v[2]].pos);
         if (d != -kFltMax && best > d) {
             best = d;
             bestTri = c;
         }
     }
+
     if (bestTri == 0xFFFF) return false;
 
     // 0x429470: the point of the triangle's edges nearest the endpoint (0x434450), moved toward the
@@ -232,6 +245,7 @@ bool NavMesh::locateNearest(const PathEndpoint& e, NavIndex* out, const std::vec
             cp = q;
         }
     }
+
     const Vec4 toCentre = t.centre - cp;
     const f32 len = length(toCentre);
     const Vec4 dir{toCentre.x / len, toCentre.y / len, toCentre.z / len, toCentre.w / len};
@@ -246,6 +260,7 @@ bool NavMesh::locateNearest(const PathEndpoint& e, NavIndex* out, const std::vec
         const Vec4 b = e.dir * e.length + e.pos;
         if (segmentDistanceSq(out->posLocal, a, b) > e.radius * e.radius) return false;
     }
+
     out->tri = (u32(index_) << 16) | bestTri;
     return true;
 }
@@ -262,6 +277,7 @@ bool NavMesh::locate(const PathEndpoint& endpoint, NavIndex* out, bool allowNear
     } else if (allowNear && locateNearest(e, out, &candidates)) {
         found = true;  // +0x34 left as the caller had it
     }
+
     if (found) out->pos = toWorld(out->posLocal);
     return found;
 }

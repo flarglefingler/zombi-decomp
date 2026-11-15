@@ -181,6 +181,7 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
                 h.environment.push_back(miss);
                 hits.push_back(h);
             }
+
             continue;
         }
 
@@ -245,11 +246,13 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
                 entry = &hits.back();
                 if (entity) entry->entity = entity->handle();
             }
+
             if (!entity) {
                 // No entity: an environment record {the surface's sound id, the point, the normal, nth}
                 entry->environment.push_back({u8(material), pos, normal, nth});
                 continue;
             }
+
             entityHit = true;
 
             // A body-part record (0x10050600) {kind, part, sound id, normal, nth, 1, the offset}, or an

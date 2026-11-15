@@ -49,6 +49,7 @@ FaceQuery queryFaces(const Frame& fa, const Polytope& a, const Frame& fb, const 
         if (0.0f < separation) return {separation, i32(i)};
         if (best.separation < separation) best = {separation, i32(i)};
     }
+
     return best;
 }
 
@@ -111,12 +112,14 @@ EdgeQuery queryEdges(const Frame& fa, const Polytope& a, const Frame& fb, const 
                 if (out < 0.0f) n = {-n.x, -n.y, -n.z};
                 separation = dotYXZ3(n, q0) - dotYXZ3(n, p0);
             }
+
             if (most < separation && separation < 0.0f) {
                 most = separation;
                 best = {separation, i32(i), i32(j)};
             }
         }
     }
+
     return best;
 }
 
@@ -131,6 +134,7 @@ SatResult querySat(const Frame& fa, const Polytope& a, const Frame& fb, const Po
         if (qa.separation * 0.98f + 0.01f < qe.separation && qb.separation * 0.98f + 0.01f < qe.separation)
             return {2, qe.edgeA, qe.edgeB, qe.separation};
     }
+
     if (qb.separation * 0.98f + 0.01f < qa.separation) return {0, qa.face, -1, qa.separation};
     return {1, -1, qb.face, qb.separation};
 }

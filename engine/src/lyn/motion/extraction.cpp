@@ -73,11 +73,13 @@ bool bodyRayHit(PhysicsBody& b, core::Vec3 origin, core::Vec3 delta, core::Vec3&
         } else {
             continue;
         }
+
         physics::zd_CapsuleContact k;
         if (!physics::zd_RaySegment(origin, delta, q0, q1, reach, k)) continue;
         hit = k.onCapsule;
         any = true;
     }
+
     return any;
 }
 
@@ -138,6 +140,7 @@ void PhysicsEntity::extractFrom(u32 index, bool clear, core::Vec3 ref, f32 facto
                     if (bodyRayHit(ch, cc, dir, hit))
                         push = {(hit.x - cc.x) * factor, (hit.y - cc.y) * factor, (hit.z - cc.z) * factor};
                 }
+
                 const core::Vec3 end{cc.x + push.x, cc.y + push.y, cc.z + push.z};
                 const core::Vec3 d{end.x - c.x, end.y - c.y, end.z - c.z};
 
@@ -152,11 +155,13 @@ void PhysicsEntity::extractFrom(u32 index, bool clear, core::Vec3 ref, f32 facto
                 }
             }
         }
+
         if (!ok) {
             // Moved by the offset from its centre to the reference (vt+0x84, vt+0x80)
             const core::Vec3 p = ch.position();
             ch.setPosition({p.x + (ref.x - cc.x), p.y + (ref.y - cc.y), p.z + (ref.z - cc.z)});
         }
+
         extractFrom(childIndex, ok, ref, factor, twoWay);
     }
 }

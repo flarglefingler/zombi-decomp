@@ -26,6 +26,7 @@ std::vector<FacePlane> distinctFacePlanes(const Vec3* p, const HullTriangle* tri
             }
         if (!known) planes.push_back({n, a});
     }
+
     return planes;
 }
 

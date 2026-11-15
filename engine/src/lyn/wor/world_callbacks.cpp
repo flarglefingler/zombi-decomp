@@ -37,6 +37,7 @@ void WorldCallbacks::run(u32 event) const {
                     (!(o->control & obj::GameObject::kControlApplied) || (o->control & 0x20000000u) || o->destroyed))
                     continue;
             }
+
             if (ai::Model* m = c.aiModifier->model()) c.callback(m);
         }
 }

@@ -14,6 +14,7 @@ bool EditorImplementation::loadBlob(res::Reader& r, std::vector<u64>* ids) {
         if (id == ~u64(0)) return false;
         ids->push_back(id);
     }
+
     return true;
 }
 

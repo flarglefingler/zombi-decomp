@@ -56,8 +56,10 @@ void TextField::setText(const std::string& plain) {
             else
                 s += c;
         }
+
         text_ = s;
     }
+
     currentFormat_ = Format{};
     revision_++;
 }

@@ -32,6 +32,7 @@ std::optional<WaveFormat> parseWaveHeader(std::span<const u8> file) {
             f.dataSize = chunkSize;
             return f.channels ? std::optional<WaveFormat>(f) : std::nullopt;
         }
+
         if (chunkSize > avail) break;
         if (std::memcmp(id, "fmt ", 4) == 0 && chunkSize >= 16) {
             f.formatTag = core::readU16(body);
@@ -51,8 +52,10 @@ std::optional<WaveFormat> parseWaveHeader(std::span<const u8> file) {
                 f.cues.push_back({core::readU32(c), core::readU32(c + 4), core::readU32(c + 20)});
             }
         }
+
         p += 8 + chunkSize + (chunkSize & 1);
     }
+
     return std::nullopt;
 }
 
@@ -72,6 +75,7 @@ bool SoundHeaders::load(const std::filesystem::path& path) {
         if (auto f = parseWaveHeader({&bytes[p], size})) formats_.emplace(key, std::move(*f));
         p += size;
     }
+
     return true;
 }
 

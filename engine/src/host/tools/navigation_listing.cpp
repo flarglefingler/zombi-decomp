@@ -49,6 +49,7 @@ void navigationListing(navigation::Implementation& navigation, u32 frame, f32 dt
                             point.up.x, point.up.y, point.up.z, point.noActor);
             } while (path->zd_PointNext(&point));
         }
+
         path->zd_Release();
     }
 }

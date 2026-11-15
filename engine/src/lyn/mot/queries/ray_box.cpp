@@ -45,6 +45,7 @@ struct Slabs {
 
             if (!(0.0f > tx) || !(0.0f > ty) || !(0.0f > tz)) return false;
         }
+
         const f32 ix = 1.0f / (d.x + tiny), iy = 1.0f / (d.y + tiny), iz = 1.0f / (d.z + tiny);
         const f32 lx = (-h.x - o.x) * ix, ly = (-h.y - o.y) * iy, lz = (-h.z - o.z) * iz;
         const f32 ux = (h.x - o.x) * ix, uy = (h.y - o.y) * iy, uz = (h.z - o.z) * iz;

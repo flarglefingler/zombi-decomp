@@ -28,6 +28,7 @@ void Door::scriptLock(i32 mode) {
         l.enableSet(1);  // +0x30
         if (!l.on()) l.useEnd(true);  // 0x1016E110(1)
     };
+
     switch (mode) {
         case 0:
             lock(2);
@@ -43,6 +44,7 @@ void Door::scriptLock(i32 mode) {
         default:
             break;
     }
+
     scannerClear();
 }
 

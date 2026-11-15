@@ -45,6 +45,7 @@ bool blocked(const AimingHelper* helper, zd_OBJ* helperObject, zd_OBJ* ignored, 
             isBlocked = !(owner && owner->owner() == helperObject);
         }
     }
+
     if (result) physics.zd_ResultRelease(result);  // vt+0xB8
     physics.zd_QueryParamsRelease(params);         // vt+0xF8
     physics.zd_RayRelease(ray);                    // vt+0xC0
@@ -80,10 +81,12 @@ bool AimingHelper::lineOfSight(i32 viewIndex, const PlayableActor& actor) const 
             highZ = bone.position.z;
             high = bone.position;
         }
+
         sum = {bone.position.x * bone.factor + sum.x, bone.position.y * bone.factor + sum.y,
                bone.position.z * bone.factor + sum.z};
         any = true;
     }
+
     if (!any) {
         // No bone: the one ray to the aim point (the record's +0xF4) with the default query mask
         const core::Vec3 delta{aimPoint_.x - eye.x, aimPoint_.y - eye.y, aimPoint_.z - eye.z};
@@ -103,6 +106,7 @@ bool AimingHelper::lineOfSight(i32 viewIndex, const PlayableActor& actor) const 
 
         if (blocked(this, object, ignored, eye, delta, true)) blockedCount++;
     }
+
     return blockedCount <= kBlockedMax;
 }
 

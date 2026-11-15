@@ -40,6 +40,7 @@ int reaperCheck(const char* file) {
         std::fprintf(stderr, "no %s\n", file);
         return 2;
     }
+
     std::string line;
     Mesh mesh;
     size_t sweeps = 0, sweepHits = 0, sweepFailures = 0;
@@ -67,6 +68,7 @@ int reaperCheck(const char* file) {
                 a.tri[k] = bits(t[7 + 2 * k]);
                 a.elem[k] = u16(bits(t[8 + 2 * k]));
             }
+
             mesh.exeAdjacency.back().push_back(a);
         } else if (t[0] == "m") {
             mth::TrMatrix m;
@@ -95,6 +97,7 @@ int reaperCheck(const char* file) {
                         }
                     }
                 }
+
                 if (!ok) adjacencyFailures++;
             }
         } else if (t[0] == "w") {
@@ -125,6 +128,7 @@ int reaperCheck(const char* file) {
                     ok = bitsOf(points[k].x) == bits(t[21 + 3 * k]) && bitsOf(points[k].y) == bits(t[22 + 3 * k]) &&
                          bitsOf(points[k].z) == bits(t[23 + 3 * k]);
             }
+
             if (!ok) {
                 sweepFailures++;
                 if (sweepFailures <= 8)
@@ -165,6 +169,7 @@ int reaperCheck(const char* file) {
             const auto same = [](core::Vec3 a, core::Vec3 b) {
                 return bitsOf(a.x) == bitsOf(b.x) && bitsOf(a.y) == bitsOf(b.y) && bitsOf(a.z) == bitsOf(b.z);
             };
+
             const bool ok = ret == wantRet && same(r.point, wantPoint) && same(r.normal, wantNormal) &&
                             same(r.nextNormal, wantNext) && r.element == wantElement && r.triangle == wantTriangle;
             if (wantRet) completed++;
@@ -179,6 +184,7 @@ int reaperCheck(const char* file) {
             }
         }
     }
+
     std::printf("reaper: %zu meshes (%zu edges' adjacency, %zu differ), %zu walks (%zu returning 1), %zu failures\n",
                 meshes, adjacencyEdges, adjacencyFailures, cases, completed, failures);
     std::printf("sweep: %zu sphere-triangle sweeps (%zu hits), %zu failures\n", sweeps, sweepHits, sweepFailures);

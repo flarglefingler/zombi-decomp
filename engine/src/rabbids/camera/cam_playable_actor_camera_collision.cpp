@@ -86,10 +86,12 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
                     ai.DYN_ZDMLocalPosGet(dyn, 2, &l2);
                     b = objectPoint(pm, l2);
                 }
+
                 b = closestOnSegment(actor->eye(), a, b);  // vt+0x5C
             } else {
                 b = {pm.m[8] + a.x, pm.m[9] + a.y, pm.m[10] + a.z};
             }
+
             const core::Vec3 q = closestOnSegment(start, a, b);
             const f32 dx = q.x - start.x, dy = q.y - start.y, dz = q.z - start.z;
             if (std::sqrt((dy * dy + dx * dx) + dz * dz) > r) {

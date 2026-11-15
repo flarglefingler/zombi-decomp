@@ -48,6 +48,7 @@ i32 zd_BehaviourWalk::update(f32 dt, bool abort) {
     } else if (breath_.item != -1) {
         stop = true;
     }
+
     if (stop) soundListStop(breath_);
     if (0.0f <= firstMoveTimer_) firstMoveTimer_ = firstMoveTimer_ + dt;
     return abort ? kAborted : kRunning;

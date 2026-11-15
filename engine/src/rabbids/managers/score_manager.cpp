@@ -25,6 +25,7 @@ ScoreManager::ScoreManager(const reflx::View& values) {
         d.subCount = e.i32Field("m_TxdSubRankCount").value_or(0);
         deathDialogs_.push_back(d);
     }
+
     if (AIManager* m = AIManager::instance()) m->scoreSet(this);
 }
 

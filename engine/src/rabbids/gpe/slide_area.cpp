@@ -141,6 +141,7 @@ bool SlideArea::canInteract(zd_Player* player) {
             return false;
         return r;
     }
+
     const core::Vec3 Pa = player->actor->object->zd_PosGet();  // FUN_1019A150
     if (g_AIFunctionTable->ZDE_OverlapBvPos(zoneF_, &Pa) == 0) return false;
     return r;

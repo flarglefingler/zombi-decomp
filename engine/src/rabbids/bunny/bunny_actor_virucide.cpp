@@ -38,6 +38,7 @@ void BunnyActor::virucideRoll() {
         if (found == 0) first = p->actor;
         found++;
     }
+
     if (found == 0 || !first || !first->inventory()) return;
     virucideRolled_ = true;  // +0xEE0
 
@@ -75,6 +76,7 @@ void BunnyActor::virucideCallbackReset() {
         serum_->buttonSet(1);
         serum_->genericActionSet(0x100002F);
     }
+
     serum_->lastTestSet([this](zd_Player* p) { return finishHimLastTest(p); });
     serum_->beginCheckSet([this](zd_Player*) {
         // 0x10098B50: a full injector refuses a serum extraction, with the scanner's message.
@@ -93,6 +95,7 @@ void BunnyActor::virucideCallbackReset() {
         serum_->timedTextShow(message, 1.5f);
         return false;
     });
+
     serum_->enable(false);
 }
 

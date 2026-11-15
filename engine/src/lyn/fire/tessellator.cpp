@@ -57,6 +57,7 @@ struct ShapeMeshes::Impl {
             b.batch.xy = verts[i];
             mesh.batches.push_back(std::move(b));
         }
+
         mesh.toTwips = f32(i32(tess::inverseScale(scale))) * 1.5258789e-05f;
         return mesh;
     }
@@ -80,6 +81,7 @@ struct ShapeMeshes::Impl {
             tess::triangulate(regions, nullptr, b.batch.xy);
             if (!b.batch.xy.empty()) out.push_back(std::move(b));
         }
+
         return out;
     }
 };
@@ -105,6 +107,7 @@ const ShapeMesh* ShapeMeshes::at(const i32 matrix[4]) {
         fill = s.fills.emplace(exponent, s.buildFills(tess::scaleAtExponent(s.cachedScale, exponent))).first;
         s.started = true;
     }
+
     const std::array<i32, 5> key = {exponent, s.hasLines ? matrix[0] : 0, s.hasLines ? matrix[1] : 0,
                                     s.hasLines ? matrix[2] : 0, s.hasLines ? matrix[3] : 0};
     auto composite = s.composites.find(key);
@@ -121,8 +124,10 @@ const ShapeMesh* ShapeMeshes::at(const i32 matrix[4]) {
             if (s.strokes.size() >= kMaxStrokeSets) s.strokes.clear();
             it = s.strokes.emplace(m, s.buildStrokes(matrix)).first;
         }
+
         lines = it->second;
     }
+
     ShapeMesh mesh;
     mesh.toTwips = fill->second.toTwips;
     size_t f = 0, l = 0;
@@ -133,6 +138,7 @@ const ShapeMesh* ShapeMeshes::at(const i32 matrix[4]) {
         else
             mesh.batches.push_back(lines[l++].batch);
     }
+
     return &s.composites.emplace(key, std::move(mesh)).first->second;
 }
 

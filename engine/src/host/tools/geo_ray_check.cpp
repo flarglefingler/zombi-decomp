@@ -42,6 +42,7 @@ int geoRayCheck(const char* file) {
         std::fprintf(stderr, "geo-ray-check: can't open %s\n", file);
         return 1;
     }
+
     std::map<u32, Mesh> meshes;
     u32 current = 0;
     size_t pointsExpected = 0;
@@ -76,6 +77,7 @@ int geoRayCheck(const char* file) {
                 for (int k = 0; k < 3; k++) tri.point[k] = u16(std::stoul(t[2 + 3 * i + size_t(k)]));
                 e.triangles.push_back(tri);
             }
+
             m.mesh.elements.push_back(std::move(e));
         } else if (t[0] == "O") {
             Mesh& m = meshes[current];
@@ -96,6 +98,7 @@ int geoRayCheck(const char* file) {
                 for (size_t k = 0; k < count; k++) list.triangles.push_back(u16(std::stoul(t[at++])));
                 node.lists.push_back(std::move(list));
             }
+
             m.mesh.octree.nodes.push_back(std::move(node));
         } else if (t[0] == "R") {
             Mesh& m = meshes[u32(std::stoul(t[1]))];
@@ -158,6 +161,7 @@ int geoRayCheck(const char* file) {
             }
         }
     }
+
     std::printf("geo ray: %d casts (%d hits), %d differ\n", cases, hits, bad);
     return bad == 0 && cases > 0 ? 0 : 1;
 }

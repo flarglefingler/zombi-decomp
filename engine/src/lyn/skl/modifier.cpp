@@ -68,6 +68,7 @@ void Modifier::ownersUpdate() {
         ownersValid_ = true;
         return;
     }
+
     const std::vector<i32>& parents = skeleton_.parents();
     for (size_t i = 0; i < locals_.size(); i++) {
         const i32 p = parents[i];
@@ -75,6 +76,7 @@ void Modifier::ownersUpdate() {
             owners[i] = locals_[i];
             continue;
         }
+
         const f32* l = locals_[i].m;
         const f32* P = owners[size_t(p)].m;
         f32* o = owners[i].m;
@@ -86,6 +88,7 @@ void Modifier::ownersUpdate() {
                 o[4 * r + c] = v;
             }
     }
+
     ownersValid_ = true;
 }
 
@@ -142,6 +145,7 @@ void Modifier::stateChange(u32 flags) {
     } else if (o.volume && o.volume->kind != k3d::ObjectVolume::Kind::None) {
         position = k3d::volumeCenter(*o.volume, world);
     }
+
     for (const auto& m : o.modifiers()) m->zd_SkinPlace(world, position, *this);  // 0x63DAC0
     if (updated_) {  // 0x6382A0: the index flips, +0x64 kept
         index_ = 1 - index_;
@@ -176,6 +180,7 @@ void Modifier::boneSet(u32 boneHash, const core::Mat4& m) {
         if (!ownersValid_) ownersUpdate();
         locals_[size_t(b)] = mth::mul(m, mth::invertAffine(owners_[index_][size_t(parent)]));
     }
+
     localsChanged();
 }
 
@@ -219,6 +224,7 @@ void Modifier::globalRotationSet(u32 boneHash, const core::Mat4& m) {
         if (!ownersValid_) ownersUpdate();
         p = mth::mul(owners_[index_][size_t(parent)], world);  // 0x6379F0
     }
+
     const core::Mat4 t = mth::mul(m, mth::invertAffine(p));  // 0x4B0A90, 0x4B0EE0
     core::Mat4& l = locals_[size_t(b)];
     for (int r = 0; r < 3; r++)
@@ -238,6 +244,7 @@ void Modifier::globalSet(u32 boneHash, const core::Mat4& m) {
         if (!ownersValid_) ownersUpdate();
         p = mth::mul(owners_[index_][size_t(parent)], world);
     }
+
     locals_[size_t(b)] = mth::mul(m, mth::invertAffine(p));
     localsChanged();
 }

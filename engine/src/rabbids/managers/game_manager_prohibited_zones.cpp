@@ -35,6 +35,7 @@ bool GameManager::prohibitedZoneMove(core::Vec3& position) const {
             return true;
         }
     }
+
     return false;
 }
 

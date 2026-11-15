@@ -46,6 +46,7 @@ const Transition* NodeAction::transitionTo(u32 a) const {
         if (const Transition* t = it.transition(u16(a))) return t;
         if (const Transition* t = it.transition(0xFFFE)) return t;
     }
+
     const Transition* t = nullptr;
     const act::Action* dest = tree->table->actions[a];
     if (dest && !dest->items.empty()) t = dest->items[0].transition(0xFFFF);
@@ -81,6 +82,7 @@ void NodeAction::transitionApply(const Transition& t, u32 a) {
         isTransition = true;
         target = t.transAction;
     }
+
     if (t.blendFrames == 0) {
         const f32 old = ratio;
         switchTo(target);
@@ -103,6 +105,7 @@ void NodeAction::transitionApply(const Transition& t, u32 a) {
         old->father = father;
         father->children[size_t(father->childIndex(this))] = old;
     }
+
     father = nullptr;
     switchTo(target);
 
@@ -113,6 +116,7 @@ void NodeAction::transitionApply(const Transition& t, u32 a) {
         top = p;
         p = p->father;
     }
+
     auto* blend = static_cast<NodeBlend*>(tree->nodeMake(kBlend));
     blend->duration = f32(t.blendFrames) * 0.016666668f;
     blend->blendFlags = (t.flags & 1) | (t.flags & 2) | (t.flags & 4);
@@ -122,6 +126,7 @@ void NodeAction::transitionApply(const Transition& t, u32 a) {
     } else {
         blend->setRatio(top->ratio);
     }
+
     top->father = nullptr;
     top->fatherSet(blend);  // child 1: the old side
     if (!p) {
@@ -130,6 +135,7 @@ void NodeAction::transitionApply(const Transition& t, u32 a) {
         p->children[size_t(p->childIndex(top))] = blend;
         blend->father = p;
     }
+
     blend->weight = top->weight;
 }
 
@@ -160,6 +166,7 @@ void NodeAction::nextItem(Node* previous) {
         frozen->itemSet(prevItem);
         frozen->setRatio(1.0f);
     }
+
     flagsSet(kAllDirty);
     if (item) item->reset();
 }
@@ -215,6 +222,7 @@ f32 NodeAction::totalPlayTime() {
         Node* item = currentItem();
         cachedTotal = item ? item->totalPlayTime() / speed : -1.0f;
     }
+
     flags &= ~kTotalDirty;
     return cachedTotal;
 }
@@ -250,17 +258,21 @@ f32 NodeAction::goForward(f32 dt, u32 goFlags) {
                 c = d / k;
                 if (c < 0.0001f) c = 0.0f;
             }
+
             c = father->goForward(c, goFlags);
             magicBoxCompose(mb, item->mb);  // the same (old) item again
             return c;
         }
+
         item = currentItem();
     }
+
     f32 c = 0.0f;
     if (d != 0.0f && k != 0.0f) {
         c = d / k;
         if (c < 0.0001f) c = 0.0f;
     }
+
     ratio = item ? item->ratio : -1.0f;
     return c;
 }
@@ -284,8 +296,10 @@ f32 NodeAction::goForwardRatio(f32 dRatio, u32 goFlags) {
             magicBoxCompose(mb, item->mb);
             return c;
         }
+
         item = currentItem();
     }
+
     ratio = item ? item->ratio : -1.0f;
     return c;
 }

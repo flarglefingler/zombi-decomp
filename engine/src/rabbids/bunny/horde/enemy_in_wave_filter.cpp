@@ -108,6 +108,7 @@ void EnemyInWave::filterRebuild() {
         phys.zd_QueriesRun(kQueryContext);  // vt+0xFC
         if (firstHitStatic(firstResult) && firstHitStatic(secondResult)) filter_.push_back(u32(i));
     }
+
     if (secondResult) phys.zd_ResultRelease(secondResult);
     phys.zd_QueryParamsRelease(secondParams);
     phys.zd_RayRelease(secondRay);

@@ -69,6 +69,7 @@ f32 RenderParamsManager::boxWeight(const core::Mat4& worldToLocal, const f32 nea
 
         w = std::min(w, s);
     }
+
     return w;
 }
 
@@ -89,8 +90,10 @@ f32 RenderParamsManager::stackByLayer(std::vector<Stacked>& volumes) {
             rem = std::max(0.0f, 1.0f - acc);
             cur = v.layer;
         }
+
         v.weight *= rem;
     }
+
     f32 total = 0;
     for (const Stacked& v : volumes) total += v.weight;
     if (total > 0)
@@ -114,6 +117,7 @@ void RenderParamsManager::buildComposite(u32 index, core::Vec3 camera) {
         const Volume& v = volumes_[i];
         weights[i] = boxWeight(v.worldToLocal, v.nearBox, v.farBox, camera);
     }
+
     std::vector<Stacked> stacked;
     for (u32 g = 0; g < kGroups; ++g) {
         // The group's volumes with a weight (0x6ACED0 lists a volume in each group its block claims)
@@ -215,11 +219,13 @@ void RenderParamsManager::viewUpdate(u32 index, f32 now, core::Vec3 camera) {
                         origin->from = f.origin;
                         origin->b = shown;
                     }
+
                     f.origin = std::move(origin);
                 }
             } else {
                 f.origin = nullptr;  // (the defaults)
             }
+
             f.duration = rising[g] ? b->fadeIn : old->fadeOut;
             f.start = now;
             f.from = old->key;
@@ -227,6 +233,7 @@ void RenderParamsManager::viewUpdate(u32 index, f32 now, core::Vec3 camera) {
             v.source[g] = b;
         }
     };
+
     take(&defaults_);
     for (const Block* b : list) take(b);
     v.now = now;

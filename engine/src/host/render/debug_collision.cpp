@@ -31,6 +31,7 @@ std::vector<CollisionVertex> dynamicCollisionVertices(const mot::World& world) {
                         vertices.push_back({{p.x, p.y, p.z}, {color[0], color[1], color[2], color[3]}});
                     }
                 };
+
                 const auto& shape = *entry.shape;
                 switch (shape.type()) {
                     case mot::Shape::Box: {
@@ -44,6 +45,7 @@ std::vector<CollisionVertex> dynamicCollisionVertices(const mot::World& world) {
                             tri(corners[f[0]], corners[f[1]], corners[f[2]]);
                             tri(corners[f[0]], corners[f[2]], corners[f[3]]);
                         }
+
                         break;
                     }
                     case mot::Shape::Convex: {
@@ -78,11 +80,13 @@ std::vector<CollisionVertex> dynamicCollisionVertices(const mot::World& world) {
                             return core::Vec3{r * std::cos(b), half * (halfLength + radius * std::sin(a)),
                                               r * std::sin(b)};
                         };
+
                         for (int side = 0; side < sides; ++side) {
                             if (capsule) {
                                 tri(point(-1, 0, side), point(1, 0, side), point(1, 0, side + 1));
                                 tri(point(-1, 0, side), point(1, 0, side + 1), point(-1, 0, side + 1));
                             }
+
                             for (int half : {-1, 1})
                                 for (int ring = 0; ring < rings; ++ring) {
                                     tri(point(half, ring, side), point(half, ring + 1, side),
@@ -92,6 +96,7 @@ std::vector<CollisionVertex> dynamicCollisionVertices(const mot::World& world) {
                                             point(half, ring + 1, side + 1));
                                 }
                         }
+
                         break;
                     }
                 }

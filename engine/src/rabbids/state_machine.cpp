@@ -71,6 +71,7 @@ bool zd_StateMachine::perform(i32 to, f32 dt, const Delegate& action) {
         if (s == common) break;
         down.push_back(s);
     }
+
     std::reverse(down.begin(), down.end());
     for (i32 c = states_[to].children.empty() ? -1 : states_[to].children.front(); c >= 0;
          c = states_[c].children.empty() ? -1 : states_[c].children.front())
@@ -79,6 +80,7 @@ bool zd_StateMachine::perform(i32 to, f32 dt, const Delegate& action) {
         active_.push_back(s);
         if (states_[s].enter) states_[s].enter(dt);
     }
+
     return true;
 }
 
@@ -111,6 +113,7 @@ void zd_StateMachine::dispatch(i32 event) {
         queue_.push_back({event, 0.0f});
         return;
     }
+
     busy_ = true;
     process(event, 0.0f);
     drain();
@@ -126,6 +129,7 @@ void zd_StateMachine::reset() {
         active_.pop_back();
         if (states_[s].exit) states_[s].exit(0.0f);
     }
+
     started_ = false;
     queue_.clear();
 }
@@ -143,6 +147,7 @@ void zd_StateMachine::tick(f32 dt) {
             busy_ = false;
         }
     }
+
     if (transitioned_) return;  // a tick transition: no updates
     for (size_t i = 0; i < active_.size(); i++) {
         if (transitioned_) return;  // an earlier update made a transition

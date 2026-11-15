@@ -70,6 +70,7 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
             left = 0x200;
         }
     }
+
     if (vs.effects & 0x10) {
         if (vs.remapMaskDefault >= 0.01f || (bits & 1)) {
             if (bits & 3) use |= 0x10;
@@ -77,6 +78,7 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
             left |= 0x10;
         }
     }
+
     if ((vs.effects & 0x8000) && !(vs.fullscreenFlags & 2)) {
         if (vs.fullscreenMaskDefault < 0.01f && !(bits & 0x10)) {
             left |= 0x8000;
@@ -84,6 +86,7 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
             use |= 0x8000;
         }
     }
+
     if (std::getenv("ZD_LOG_VIEW"))
         LOG_INFO(
             "post-process mask: %zu items, view bits %02X, defaults remap %.2f box blur %.2f fullscreen %.2f (flags %u), "
@@ -104,6 +107,7 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
         if (255.0f - x < 0.0f) x = 255.0f;
         return f64(std::nearbyint(x)) / 255.0;
     };
+
     MTLRenderPassDescriptor* rp = [MTLRenderPassDescriptor renderPassDescriptor];
     rp.colorAttachments[0].texture = postProcessMaskRT;
     rp.colorAttachments[0].loadAction = MTLLoadActionClear;
@@ -132,10 +136,12 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
             [enc setVertexBuffer:d->mesh->blend offset:0 atIndex:kSkinBlendSlot];
             [enc setVertexBuffer:d->palette offset:0 atIndex:kSkinPaletteSlot];
         }
+
         if (d->maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(mw), double(mh), 0, double(d->maxZ)}];
         drawIndexed(enc, *d, stats);
         if (d->maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(mw), double(mh), 0, 1}];
     }
+
     [enc endEncoding];
 
     fu.mask[0] = (use & 0x10) ? 1.0f : 0.0f;

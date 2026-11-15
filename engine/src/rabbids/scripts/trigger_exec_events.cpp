@@ -63,6 +63,7 @@ i32 activatorEventHidePlayer(ai::Model*, const reflx::zd_MethodParams* params) {
         event->zd_HidePlayersSet(view->boolField("m_HidePlayer").value_or(false));
         if (auto* views = rabbids::ViewportManager::instance()) views->layout();
     }
+
     return 0;
 }
 
@@ -170,6 +171,7 @@ i32 displayRebirthMessage(ai::Model*, const reflx::zd_MethodParams* params) {
         display = view->boolField("m_Display").value_or(false);
         time = view->f32Field("m_Time").value_or(0.0f);
     }
+
     if (rabbids::zd_Hud* hud = rabbids::zd_GameHud()) hud->rebirthMessageSet(display, time);
     return 1;
 }
@@ -190,10 +192,12 @@ i32 startCinematicCamera(ai::Model*, const reflx::zd_MethodParams* params) {
         flow->flagsSet(rabbids::zd_GameFlow::kFlagCinematicCamera, true);
         cameraBitNote(*flow);
     }
+
     if (camera) {
         camera->displayTarget = view->i32Field("m_TargetViewport").value_or(0);
         views->cinematicCameraStart(camera, view->f32Field("m_BlendDuration").value_or(0));
     }
+
     return 1;
 }
 
@@ -212,6 +216,7 @@ i32 stopCinematicCamera(ai::Model*, const reflx::zd_MethodParams* params) {
         flow->flagsSet(rabbids::zd_GameFlow::kFlagCinematicCamera, false);
         cameraBitNote(*flow);
     }
+
     return camera && views->cinematicCameraStop(camera, view->f32Field("m_BlendDuration").value_or(0)) ? 1 : 0;
 }
 

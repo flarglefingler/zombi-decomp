@@ -48,6 +48,7 @@ void padToken(io::XInputPad& pad, const std::string& token, int lineNo) {
             return;
         }
     }
+
     const size_t eq = name.find('=');
     if (eq == std::string::npos)
         throw core::LoadError(core::format("input script line %d: unknown pad control '%s'", lineNo, token.c_str()));
@@ -102,6 +103,7 @@ std::vector<InputStep> parseInputScript(const std::string& text) {
                     step.input.windowActive = false;
                     continue;
                 }
+
                 if (word.rfind("pointer=", 0) == 0) {
                     if (std::sscanf(word.c_str() + 8, "%f,%f", &step.input.pointerX, &step.input.pointerY) != 2 ||
                         !(step.input.pointerX >= 0 && step.input.pointerX <= 1 && step.input.pointerY >= 0 &&
@@ -110,16 +112,19 @@ std::vector<InputStep> parseInputScript(const std::string& text) {
                             core::format("input script line %d: bad pointer '%s'", lineNo, word.c_str()));
                     continue;
                 }
+
                 if (word.rfind("pad:", 0) == 0) {
                     padToken(step.input.pads[0], word.substr(4), lineNo);
                     continue;
                 }
+
                 if (word.find(',') != std::string::npos) {
                     if (std::sscanf(word.c_str(), "%f,%f", &step.input.mouseX, &step.input.mouseY) != 2)
                         throw core::LoadError(
                             core::format("input script line %d: bad mouse '%s'", lineNo, word.c_str()));
                     continue;
                 }
+
                 std::istringstream keys(word);
                 std::string key;
                 while (std::getline(keys, key, '+')) {
@@ -142,9 +147,11 @@ std::vector<InputStep> parseInputScript(const std::string& text) {
                             core::format("input script line %d: unknown key '%s'", lineNo, key.c_str()));
                 }
             }
+
             steps.push_back(step);
         }
     }
+
     return steps;
 }
 
@@ -156,6 +163,7 @@ std::vector<InputStep> loadInputScript(const std::string& pathOrText) {
         s << f.rdbuf();
         return parseInputScript(s.str());
     }
+
     return parseInputScript(pathOrText);
 }
 

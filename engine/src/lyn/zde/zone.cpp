@@ -30,13 +30,16 @@ Zone parse(const res::Resource& resource) {
             while (((1u << bit) & bitfield) == 0) bit++;
             z.layer = bit;
         }
+
         if (4 < z.layer) z.layer = 1;
     }
+
     u8 shape = r.readU8();
     if (v == 1) {
         if (shape == 3) shape = 2;
         if (shape == 2) shape = 1;
     }
+
     z.flags = r.readU8();
     z.byte35 = v < 4 ? 0 : r.readU8();
     z.designFlags = r.readU32();
@@ -50,6 +53,7 @@ Zone parse(const res::Resource& resource) {
         p.z = r.readF32();
         return p;
     };
+
     if (shape == 0) {  // 0x548850
         z.radius = r.readF32();
         z.center = vec3();
@@ -60,11 +64,13 @@ Zone parse(const res::Resource& resource) {
         z.center = vec3();
         r.skip(4);
     }
+
     if (v < 7) r.skip(4);
     if (5 < v) {
         z.affectsNavmesh = r.readU32() != 0;
         r.skip(4 + 1 + 1 + 1);  // the navmesh layer mask, area type mask, operation, priority: discarded
     }
+
     return z;
 }
 
@@ -78,10 +84,12 @@ bool Zone::contains(const core::Mat4& objectWorld, core::Vec3 point) const {
         const core::Vec3 s = mth::scaleOf(t);
         local = {local.x / s.x, local.y / s.y, local.z / s.z};
     }
+
     if (shape == 0) {
         const core::Vec3 e = local - center;
         return mth::lengthSq(e) <= radius * radius;
     }
+
     if (shape < 4) {
         // 0x75E6E0: the half-extents and the box's own centre
         const core::Vec3 half{(max.x - min.x) * 0.5f, (max.y - min.y) * 0.5f, (max.z - min.z) * 0.5f};
@@ -89,6 +97,7 @@ bool Zone::contains(const core::Mat4& objectWorld, core::Vec3 point) const {
         return std::fabs(local.x - c.x) <= half.x && std::fabs(local.y - c.y) <= half.y &&
                std::fabs(local.z - c.z) <= half.z;
     }
+
     return false;
 }
 

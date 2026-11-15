@@ -22,6 +22,7 @@ i32 zd_BehaviourFall::update(f32, bool abort) {
         const f32 sign = sight.z < 0 ? 1.0f : -1.0f;
         horizontal = {sign * up.x, sign * up.y, 0};
     }
+
     zd_EntityCommand command;
     command.sight.direction(core::normalize(horizontal));
     command.sight.up = {0, 0, 1};  // 0x1025A4A0

@@ -24,6 +24,7 @@ int motionTriboxCheck(const char* path) {
         std::fprintf(stderr, "motion tribox: cannot read %s\n", path);
         return 2;
     }
+
     std::string line;
     int cases = 0, failures = 0, overlapping = 0;
     while (std::getline(in, line)) {
@@ -37,6 +38,7 @@ int motionTriboxCheck(const char* path) {
             std::fprintf(stderr, "motion tribox: bad line %d\n", cases + 1);
             return 2;
         }
+
         auto v = [&](size_t i) { return core::Vec3{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2])}; };
         const bool expected = t[13] == "1";
         const bool got = mot::overlapTriangleBox(v(0), v(3), v(6), v(9));
@@ -47,6 +49,7 @@ int motionTriboxCheck(const char* path) {
                          line.c_str());
         ++cases;
     }
+
     std::printf("tribox: %d cases (%d overlapping), %d differ%s\n", cases, overlapping, failures,
                 failures ? " FAIL" : " ok");
     return failures ? 1 : 0;

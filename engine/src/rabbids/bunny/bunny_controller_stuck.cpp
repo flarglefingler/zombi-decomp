@@ -26,6 +26,7 @@ std::unique_ptr<zd_Behaviour> stuckGeneric(const BunnyActor& actor, i32 generic,
     } else {
         b = std::make_unique<zd_BehaviourGenericAction>(0);
     }
+
     b->configure(generic, -1, command, false, true, 0.0f);
     return b;
 }
@@ -64,6 +65,7 @@ void zd_BunnyController::stuckUpdate() {
         start(stuckGeneric(actor_, generic, command_));
         stuckStep_ = step;
     };
+
     switch (stuckStep_) {
         case 0: {
             // 0x100B6080: the fake former survivor ignores detector stimuli. It wakes as soon as
@@ -77,6 +79,7 @@ void zd_BunnyController::stuckUpdate() {
             } else {
                 wake = fresh(0x3113);
             }
+
             if (wake) play(9, 1);  // waking
             break;
         }

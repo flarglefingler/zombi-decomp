@@ -76,6 +76,7 @@ void checkHull(Reader& r, Tally& t, int line) {
         p.y = r.flt();
         p.z = r.flt();
     }
+
     r.word();  // |
     const size_t count = size_t(r.num());
     std::vector<core::Vec3> want(count);
@@ -84,6 +85,7 @@ void checkHull(Reader& r, Tally& t, int line) {
         p.y = r.flt();
         p.z = r.flt();
     }
+
     const std::vector<core::Vec3> got = k3d::convexHull(pts, weld);
     bool ok = got.size() == want.size();
     for (size_t i = 0; ok && i < got.size(); i++) ok = sameBits(&got[i].x, &want[i].x, 3);
@@ -134,8 +136,10 @@ void checkSector(Reader& r, Tally& t, int line) {
             p.y = r.flt();
             p.z = r.flt();
         }
+
         occ.push_back(k3d::Occluder::make(poly));
     }
+
     r.word();  // |
     std::vector<size_t> want(size_t(r.num()));
     for (size_t& w : want) w = size_t(r.num());
@@ -144,6 +148,7 @@ void checkSector(Reader& r, Tally& t, int line) {
         g.resize(4 * size_t(r.num()));
         r.floats(g.data(), g.size());
     }
+
     struct EntryState {
         f32 area, key;
         int planes;
@@ -162,6 +167,7 @@ void checkSector(Reader& r, Tally& t, int line) {
         occ[c].stamp = stamp - 1;
         list.push_back(&occ[c]);
     }
+
     std::vector<k3d::Occluder*> inSector;
     for (auto& o : occ) inSector.push_back(&o);
     const std::vector<k3d::PlaneGroup> groups = k3d::enterSector(view, inSector, gathers, vol, stamp, list);
@@ -170,12 +176,14 @@ void checkSector(Reader& r, Tally& t, int line) {
         ok = size_t(list[i] - occ.data()) == want[i] && bitsOf(list[i]->area) == bitsOf(wantState[i].area) &&
              list[i]->planeCount == wantState[i].planes && bitsOf(list[i]->key) == bitsOf(wantState[i].key);
     }
+
     ok = ok && groups.size() == wantGroups.size();
     for (size_t g = 0; ok && g < groups.size(); g++) {
         ok = groups[g].planes.size() * 4 == wantGroups[g].size();
         for (size_t p = 0; ok && p < groups[g].planes.size(); p++)
             ok = sameBits(groups[g].planes[p].data(), &wantGroups[g][4 * p], 4);
     }
+
     t.note(ok, "sector entry", line);
 }
 
@@ -196,6 +204,7 @@ void checkGroups(Reader& r, Tally& t, int line) {
         g.planes.resize(size_t(r.num()));
         for (auto& p : g.planes) r.floats(p.data(), 4);
     }
+
     r.word();  // |
     const bool accepted = r.num() != 0;
 
@@ -222,6 +231,7 @@ void checkBoxGroups(Reader& r, Tally& t, int line) {
         g.planes.resize(size_t(r.num()));
         for (auto& p : g.planes) r.floats(p.data(), 4);
     }
+
     r.word();  // |
     const bool accepted = r.num() != 0;
     t.note(!k3d::groupsHideOrientedBox(groups, world, centre, half) == accepted, "box groups", line);
@@ -235,6 +245,7 @@ int occluderCheck(const char* path) {
         std::printf("occluders: cannot read %s\n", path);
         return 1;
     }
+
     Tally t;
     std::string text;
     int line = 0, hulls = 0, views = 0, sectors = 0, groupsN = 0;
@@ -260,6 +271,7 @@ int occluderCheck(const char* path) {
             groupsN++;
         }
     }
+
     std::printf(
         "occluders: %d cases (%d hulls, %d view matrices, %d sector entries, %d group tests), %d differ from the exe's\n",
         t.cases, hulls, views, sectors, groupsN, t.bad);

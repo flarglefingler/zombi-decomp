@@ -40,6 +40,7 @@ zd_OBJ* TBL_DuplicateShapeObj(zd_MDF* table, i64 channel, i64 id, core::Mat4* bi
             copy->zd_MatrixSetM44(&m);  // 0x62F880(.., 1, 1)
         }
     }
+
     return copy;
 }
 
@@ -58,6 +59,7 @@ i64 TBL_ShapeObjsGet(zd_MDF* table, zd_OBJ** out, i64 count) {
         if (n >= count) break;
         out[n++] = o;
     }
+
     return n;
 }
 

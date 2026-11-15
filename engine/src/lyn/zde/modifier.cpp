@@ -109,6 +109,7 @@ void Modifier::shapeCreate() {
                               (zone_.max.z - zone_.min.z) * kHalf};
         shape = std::make_unique<mot::ShapeBox>(half);
     }
+
     if (shape) {
         const f32 density = body.isStatic() ? 0.0f : body.density();
         const u32 entry = body.library().addShape(std::move(shape), mot::Transform());
@@ -116,6 +117,7 @@ void Modifier::shapeCreate() {
             if (mot::RigidBody* r = body.rigid()) r->setShapeDensity(entry, density * 1000.0f);
         body.shapes().push_back(std::make_unique<motion::PhysicsShape>(body, entry, nullptr));
     }
+
     shapeMade_ = zone_.shape;
     shapePlace();
     groupApply();
@@ -134,6 +136,7 @@ void Modifier::shapePlace() {
             if (!(now[i] == placed_[i])) return true;  // (UCOMISS: a NaN differs)
         return false;
     };
+
     if (zone_.shape == 0) {
         if (differs(0, 4)) {
             shape.setRadius(zone_.radius);
@@ -156,6 +159,7 @@ void Modifier::shapePlace() {
             shape.setTransform(m);
         }
     }
+
     placed_ = now;
 }
 
@@ -181,6 +185,7 @@ void Modifier::groupApply() {
         default:
             break;
     }
+
     shape.setGroup(group, true);
     shape.setQueryFlags(bit);
     layerApplied_ = zone_.layer;
@@ -228,6 +233,7 @@ core::Mat4 Modifier::block() const {
         default:
             break;
     }
+
     return b;
 }
 

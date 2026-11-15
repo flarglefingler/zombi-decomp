@@ -29,8 +29,10 @@ Manager::Manager(const big::Library& library, const ManagerFile& file, const std
         } catch (const std::exception& ex) {
             LOG_WARN("fire: movie %08X (%s): %s", e.key, library.nameOf(e.key).c_str(), ex.what());
         }
+
         movies_.push_back(std::move(m));
     }
+
     players_.resize(file.players.size());
     for (size_t i = 0; i < file.players.size(); i++) {
         const ManagerFile::PlayerEntry& e = file.players[i];
@@ -103,6 +105,7 @@ std::vector<Player*> Manager::drawn(i16 display) {
         if (p.display != -1 && p.display != display) continue;
         out.push_back(p.player.get());
     }
+
     return out;
 }
 

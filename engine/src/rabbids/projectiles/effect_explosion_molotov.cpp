@@ -59,6 +59,7 @@ void Effect_Explosion::state7Enter() {
             q[i].params->zd_Commit();
             q[i].result = phys.zd_CastRayWorld(2, phys.zd_WorldGet(0), q[i].ray, 1, q[i].params);
         }
+
         phys.zd_QueriesRun(2);
         const physics::zd_CastHit* wall =
             q[0].result && q[0].result->zd_CountGet() ? q[0].result->zd_HitGet(0) : nullptr;
@@ -70,6 +71,7 @@ void Effect_Explosion::state7Enter() {
             banking = falling->zd_BankingGet();
             if (zd_OBJ* glass = ai.SCR_ObjRefResolve(glass_)) glass->zd_SightBankingSet(&sight, &banking);
         }
+
         const physics::zd_CastHit* floor =
             q[1].result && q[1].result->zd_CountGet() ? q[1].result->zd_HitGet(0) : nullptr;
         fallTo_ = floor ? floor->position : pos;
@@ -80,6 +82,7 @@ void Effect_Explosion::state7Enter() {
             phys.zd_QueryParamsRelease(query.params);
         }
     }
+
     waitElapsed_ = 0;
     wait_ *= std::sqrt(fallDelta_.x * fallDelta_.x + fallDelta_.y * fallDelta_.y + fallDelta_.z * fallDelta_.z);
 }
@@ -108,8 +111,10 @@ void Effect_Explosion::state7Update(f32 dt) {
                 ai.OBJ_DestroyRequest(falling);
             fallTo_ = fallFrom_ = {};
         }
+
         machine_.post(7);
     }
+
     waitElapsed_ += dt;
 }
 

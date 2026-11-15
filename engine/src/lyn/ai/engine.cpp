@@ -76,6 +76,7 @@ bool Engine::zd_ModelValuesRead(zd_MDF* aiModifier, ModelValuesFn read, void* co
         LOG_WARN("%s: %s", m->component().className.c_str(), e.what());
         return false;
     }
+
     return true;
 }
 
@@ -90,6 +91,7 @@ zd_OBJ* Engine::zd_ObjectGetByName(const char* name) {
         LOG_WARN("no %s in the archives", name);
         return nullptr;
     }
+
     return objects_.model(key);
 }
 

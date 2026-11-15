@@ -77,6 +77,7 @@ void sweepEntries(QueryRecord& q, f32& length, Body& b, QueryHits& hits, bool& h
             go = true;
         }
     }
+
     if (any) hit = true;
 }
 
@@ -156,6 +157,7 @@ QueryResult runBodies(QueryRecord& q, const std::vector<Body*>& candidates, cons
         if (!go) break;
         test(q, *b, filter, hits, hit, go);
     }
+
     QueryResult r;
     r.hit = hit;
     r.hits = hits.inOrder();

@@ -30,6 +30,7 @@ zd_OBJ* EnemyInWave::pick() {
         default:
             return nullptr;
     }
+
     if (n == 0) return hordePoint_;
 
     // (with m_EnemyInWave_Spawn_DEBUG_DisplayPoint each point's custom bits read and its position
@@ -112,6 +113,7 @@ bool EnemyInWave::spawn(zd_OBJ* model, zd_OBJ* point, f32 radius, i32 count) {
             const core::Vec3 h = result->zd_HitGet(0)->position;    // +0x1C
             pos = {up.x * 0.05f + h.x, up.y * 0.05f + h.y, up.z * 0.05f + h.z};
         }
+
         if (instanceOf<Entity>(model)) {
             // An entity to spawn: a copy of it asked of the entity manager (0x102A70A0), its ready
             // callback 0x10171710 (the copy listed and counted, placed there, applied): [I] not
@@ -126,16 +128,19 @@ bool EnemyInWave::spawn(zd_OBJ* model, zd_OBJ* point, f32 radius, i32 count) {
                 list_.push_back(ai.OBJ_ObjRefGet(e->object));  // (0x10006150, 0x10024890)
                 spawned_++;
             }
+
             zd_notes_.push_back({e != nullptr, pos});
         } else {
             zd_OBJ* copy = ai.OBJ_DuplicatePosSet(model, &pos);
             ai.OBJ_ControlRenderSet(copy, 1);
             ai.OBJ_ControlApplySet(copy, 1);
         }
+
         if (result) phys.zd_ResultRelease(result);  // vt+0xB8
         phys.zd_QueryParamsRelease(params);         // vt+0xF8
         phys.zd_RayRelease(ray);                    // vt+0xC0
     }
+
     return true;
 }
 

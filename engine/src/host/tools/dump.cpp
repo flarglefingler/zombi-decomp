@@ -118,6 +118,7 @@ static int checkLights(const big::Library& lib) {
             }
         }
     }
+
     std::printf("lights: %zu parsed, %zu failed, %zu live, %zu SH probes; by type:", ok, failed, live, probes);
     for (auto [t, n] : types) std::printf(" %u:%zu", t, n);
     std::printf("\n");
@@ -157,12 +158,14 @@ static int checkMaterials(const big::Library& lib) {
                         if (here.insert(m.layers[i].className).second) c.materials++;
                     }
                 }
+
                 if (!m.unregisteredClass.empty()) {
                     unregistered.push_back(core::format(
                         "%08X %s: layer %zu is '%s', a class the exe doesn't register; the load stops with %zu layer(s)",
                         e.key, e.name.c_str(), m.layers.size(), m.unregisteredClass.c_str(), m.layers.size()));
                     layers["(unregistered) " + m.unregisteredClass]++;
                 }
+
                 for (const k3d::MaterialLayer& l : m.layers) {
                     layers[l.className]++;
                     inactive += l.inactive;
@@ -186,6 +189,7 @@ static int checkMaterials(const big::Library& lib) {
                         } else {
                             kind += l.alpha == k3d::AlphaMode::Blend ? " forward" : " G-buffer";
                         }
+
                         if (test) kind += " alpha test";
                         shadowKinds[kind]++;
                         if (std::getenv("ZD_LIST_SHADOW_LAYERS") &&
@@ -194,6 +198,7 @@ static int checkMaterials(const big::Library& lib) {
                             !l.isClass("CrackDirt"))
                             std::printf("  shadow-flagged %s layer: %08X %s\n", kind.c_str(), e.key, e.name.c_str());
                     }
+
                     if (!l.isClass("SplashRabbids")) continue;
                     splashLayers++;
                     splashBlend[l.splash.blendMode]++;
@@ -203,6 +208,7 @@ static int checkMaterials(const big::Library& lib) {
                     for (const k3d::UvMapper& mp : l.splash.uv)
                         for (const k3d::UvModifier& md : mp.modifiers) modifiers[md.type]++;
                 }
+
                 if (m.allLayersRead) {
                     full++;
                     if (m.trailingBytes == 0) {
@@ -220,6 +226,7 @@ static int checkMaterials(const big::Library& lib) {
             }
         }
     }
+
     std::printf("materials: %zu, %zu failed, %zu read to the last layer (%zu end exactly)\n", files, failed, full,
                 exact);
     std::printf("layers read by class:");
@@ -236,6 +243,7 @@ static int checkMaterials(const big::Library& lib) {
         std::printf("  %-22s %3zu layers, %3zu materials, %3zu base, %3zu later, %3zu followed\n", cls, c.layers,
                     c.materials, c.base, c.later, c.followed);
     }
+
     std::printf("PostProcessMask layers by channel modes (x = +0x178, y = +0x174, z = +0x17C):\n");
     for (auto& [k, n] : maskModes) std::printf("  %s: %zu\n", k.c_str(), n);
     std::printf("\nSplashRabbids layers %zu (%zu refracting); blend modes:", splashLayers, refraction);
@@ -277,6 +285,7 @@ static int checkWorlds(const big::Library& lib) {
             }
         }
     }
+
     std::printf("worlds: %zu read (%zu failed), %zu with a sector block, %zu with sectors: %zu sectors, %zu portals\n",
                 worlds, failed, withBlock, withSectors, sectors, portals);
     return failed ? 1 : 0;
@@ -308,6 +317,7 @@ static int checkTexts(const big::Library& lib) {
                             line = txt::parseLine(res::Resource(std::move(*bytes))).languages.front().text;
                         } catch (const core::LoadError&) {}
                     }
+
                     std::printf("%08X %-28s rank %3u id %#06x message \"%s\"\n", e.key, e.name.c_str(), t.rank, t.id,
                                 line.c_str());
                 }
@@ -317,6 +327,7 @@ static int checkTexts(const big::Library& lib) {
             }
         }
     }
+
     std::printf("text files: %zu read (%zu failed), %zu to their last byte; %zu entries, %zu messages; user1:", files,
                 failed, exact, entries, messages);
     for (auto& [v, n] : user1) std::printf(" %u x%zu", v, n);
@@ -380,6 +391,7 @@ static int checkTextMarkup(const big::Library& lib) {
                                                                                              : r - q - 5)]++;
                                     }
                                 }
+
                                 any = true;
                                 i = end;
                             } else if (text[i] == '&') {
@@ -390,12 +402,14 @@ static int checkTextMarkup(const big::Library& lib) {
                                 }
                             }
                         }
+
                         withMarkup += any;
                     }
                 }
             } catch (const core::LoadError&) {}
         }
     }
+
     std::printf("text files: %zu; texts (every language): %zu, with markup: %zu\ntags:", files, texts, withMarkup);
     for (auto& [n, c] : tags) std::printf(" <%s> x%zu", n.c_str(), c);
     std::printf("\nattributes:");
@@ -444,6 +458,7 @@ static int checkVfx(const big::Library& lib) {
             }
         }
     }
+
     std::printf(
         "particle systems: %zu (%zu exact, %zu elements); emitters: %zu (%zu exact); %zu failed; element flags:", par,
         parExact, elements, pam, pamExact, failed);
@@ -461,6 +476,7 @@ int printReflection(const big::Library& lib, int argc, char** argv) {
         std::fprintf(stderr, "no file %s\n", argv[0]);
         return 1;
     }
+
     const ai::ReflectionFiles files(lib, key, argv[1]);
     const reflx::Reflected r(files.instance(), files.defaults());
     for (int i = 2; i < argc; i++) {
@@ -476,6 +492,7 @@ int printReflection(const big::Library& lib, int argc, char** argv) {
                     ? v.structField(part)
                     : v.element(part.substr(0, br), std::strtoul(part.c_str() + br + 1, nullptr, 10));
         }
+
         std::printf("%-50s", path.c_str());
         if (const size_t br = field.find('['); br != std::string::npos) {  // a packed value array's element
             const auto e = v.keyElement(field.substr(0, br), std::strtoul(field.c_str() + br + 1, nullptr, 10));
@@ -485,6 +502,7 @@ int printReflection(const big::Library& lib, int argc, char** argv) {
                 std::printf(" (absent)\n");
             continue;
         }
+
         if (auto f = v.f32Field(field))
             std::printf(" f32 %g  u32 %u (0x%08X)", *f, *v.u32Field(field), *v.u32Field(field));
         else if (auto k = v.vec3Field(field))
@@ -498,6 +516,7 @@ int printReflection(const big::Library& lib, int argc, char** argv) {
         if (auto k = v.keyField(field); k && *k && lib.find(*k)) std::printf("  -> %s", lib.nameOf(*k).c_str());
         std::printf("\n");
     }
+
     return 0;
 }
 
@@ -508,11 +527,13 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
         u32 key = u32(std::strtoul(s, &end, 16));
         return *end != 0 ? lib.keyByName(s) : key;
     };
+
     auto read = [&](u32 key) {
         auto bytes = key ? lib.read(key) : std::nullopt;
         if (!bytes) throw core::LoadError(core::format("%08X: not found", key));
         return res::Resource(std::move(*bytes));
     };
+
     u32 key = keyOf(meshName);
     const std::string name = lib.nameOf(key);
     if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".vii") == 0)
@@ -524,6 +545,7 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
         std::printf("%08X %s: no skin\n", key, lib.nameOf(key).c_str());
         return 1;
     }
+
     const k3d::Skin& skin = *mesh.skin;
     const skl::Skeleton skeleton = skl::Skeleton::load(read(keyOf(sknName)));
     std::vector<u32> hashes;
@@ -544,6 +566,7 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
         const i32 p = skeleton.bones()[i].parent;
         owners[i] = p < 0 ? skeleton.bones()[i].local : mth::mul(skeleton.bones()[i].local, owners[size_t(p)]);
     }
+
     std::vector<f32> palette;
     k3d::paletteBuild(map, skeleton.invBind(), owners, palette);
 
@@ -552,6 +575,7 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
         std::printf("  no skinned vertices (the GPU data isn't read)\n");
         return 1;
     }
+
     f64 maxPos = 0, maxNrm = 0, minSum = 1e9, maxSum = -1e9;
     size_t worst = 0, outOfRange = 0;
     u32 influences[5] = {};
@@ -573,6 +597,7 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
             sum += b.weights[j];
             n += b.weights[j] > 0;
         }
+
         influences[n]++;
         minSum = std::min<f64>(minSum, sum);
         maxSum = std::max<f64>(maxSum, sum);
@@ -586,6 +611,7 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
             t[r] = nr[0] * s[r][0] + nr[1] * s[r][1] + nr[2] * s[r][2];
             len += t[r] * t[r];
         }
+
         len = std::sqrt(len);
 
         // (the shader normalises the blended normal; the mesh's normals are near unit length)
@@ -594,9 +620,11 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
             dp = std::max(dp, std::fabs(q[r] - p[r]));
             if (len > 0 && nlen > 0) dn = std::max(dn, std::fabs(t[r] / len - nr[r] / nlen));
         }
+
         if (dp > maxPos) maxPos = dp, worst = i;
         maxNrm = std::max(maxNrm, dn);
     }
+
     std::printf(
         "  %zu vertices; weights sum %.6f..%.6f; by influences: 1 %u, 2 %u, 3 %u, 4 %u (0 %u); %zu indices past the bones\n",
         rm.vertices.size(), minSum, maxSum, influences[1], influences[2], influences[3], influences[4], influences[0],
@@ -622,6 +650,7 @@ static int findNames(const big::Library& lib, const char* text) {
             found.push_back({e.name, e.key});
         }
     }
+
     std::sort(found.begin(), found.end());
     for (const auto& [name, key] : found) std::printf("%08X  %s\n", key, name.c_str());
     return 0;
@@ -647,6 +676,7 @@ static int findRefs(const big::Library& lib, u32 key, std::vector<std::string> e
             } catch (const core::LoadError&) {}
         }
     }
+
     return 0;
 }
 
@@ -656,6 +686,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "usage: zd_dump <Data dir> <key hex>...\n");
         return 2;
     }
+
     big::Library lib(argv[1]);
     LOG_INFO("%zu archives, %zu keys", lib.archiveCount(), lib.keyCount());
     if (std::strcmp(argv[2], "--find") == 0 && argc > 3) return findNames(lib, argv[3]);
@@ -686,6 +717,7 @@ int main(int argc, char** argv) {
             return 1;
         }
     }
+
     if (std::strcmp(argv[2], "--dyn") == 0) {
         for (int i = 3; i < argc; i++) {
             char* end = nullptr;
@@ -696,6 +728,7 @@ int main(int argc, char** argv) {
                 std::printf("%s: not found\n", argv[i]);
                 continue;
             }
+
             const dyn::Dyn d = dyn::Dyn::load(res::Resource(std::move(*bytes)));
             std::printf("%08X %s: rec %u, wall cos %.4f, max step %.2f, control z %d\n", key, lib.nameOf(key).c_str(),
                         d.maxRec(), d.wallCosAngle(), d.maxStep(), int(d.controlZSpeedAfterWallCollision()));
@@ -705,8 +738,10 @@ int main(int argc, char** argv) {
                             unsigned(s.flags), s.center.x, s.center.y, s.center.z, s.radius);
             }
         }
+
         return 0;
     }
+
     for (int i = 2; i < argc; i++) {
         char* end = nullptr;
         u32 key = u32(std::strtoul(argv[i], &end, 16));
@@ -717,6 +752,7 @@ int main(int argc, char** argv) {
                 std::printf("%08X  (not found)\n", key);
                 continue;
             }
+
             u64 h = 0xcbf29ce484222325ull;
             for (u8 b : *data) h = (h ^ b) * 0x100000001b3ull;
             std::printf("%08X  %-48s %9zu  fnv=%016llx\n", key, lib.nameOf(key).c_str(), data->size(),
@@ -733,6 +769,7 @@ int main(int argc, char** argv) {
                         std::printf(" textures");
                         for (u32 key : l.textureSlots) std::printf(" %08X", key);
                     }
+
                     if (l.className == "SplashRabbids") {
                         const auto& sp = l.splash;
                         std::printf(", blend %u, textures", sp.blendMode);
@@ -740,6 +777,7 @@ int main(int argc, char** argv) {
                         std::printf(", curves %08X/%.2f %08X/%.2f, selfIllum %.2f, period %.2f", sp.curves[0].key,
                                     sp.curves[0].value, sp.curves[1].key, sp.curves[1].value, sp.selfIllum, sp.period);
                     }
+
                     if (l.className == "SkyMat") {
                         const auto& k = l.sky;
                         std::printf(
@@ -748,11 +786,13 @@ int main(int argc, char** argv) {
                             k.slope[0], k.slope[1], k.textures[0], k.layers[0].color[0], k.layers[0].color[1],
                             k.layers[0].color[2], k.layers[0].color[3]);
                     }
+
                     if (l.className == "LDRBloom") {
                         const auto& b = l.ldrBloom;
                         std::printf(": texture %08X (used %u), colour %.3f %.3f %.3f %.3f x %.3f", l.textureSlots[0],
                                     b.useTexture, b.color[0], b.color[1], b.color[2], b.color[3], b.intensity);
                     }
+
                     if (l.className == "PostProcessMask")
                         std::printf(": texture %08X, modes %u %u %u", l.textureSlots[0], l.postProcessMask.mode178,
                                     l.postProcessMask.mode174, l.postProcessMask.mode17C);
@@ -768,16 +808,19 @@ int main(int argc, char** argv) {
                                     l.castShadowOnly.values[4], l.castShadowOnly.flags);
                     std::printf("\n");
                 }
+
                 if (!m.unregisteredClass.empty())
                     std::printf("  layer '%s': not a class the exe registers, the load stops here\n",
                                 m.unregisteredClass.c_str());
                 continue;
             }
+
             if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".mat") == 0) {
                 for (u32 entry : k3d::parseMaterialList(res::Resource(std::move(*data))))
                     std::printf("  entry %08X  %s\n", entry, entry ? lib.nameOf(entry).c_str() : "(empty)");
                 continue;
             }
+
             if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".lig") == 0) {
                 k3d::Light l = k3d::parseLight(res::Resource(std::move(*data)));
                 auto c = l.rgb();
@@ -791,5 +834,6 @@ int main(int argc, char** argv) {
             std::printf("%08X  error: %s\n", key, e.what());
         }
     }
+
     return 0;
 }

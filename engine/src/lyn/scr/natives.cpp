@@ -34,6 +34,7 @@ u32 methodHash(std::string_view name) {
         const u64 value = (u64(hash) * 61) ^ u64(i64(static_cast<signed char>(c)) - 32);
         hash = u32(value >> 32) ^ u32(value);
     }
+
     return hash;
 }
 
@@ -62,6 +63,7 @@ i32 SCR_CallAINativeOperation(obj::GameObject& object, const ai::ClassRegistrato
         const reflx::zd_MethodParams params{stock.data(), 0x8c, 0xA423B612u, false};
         return method->function(modifier->model(), &params);
     }
+
     return -1;
 }
 
@@ -91,21 +93,25 @@ void zd_ScrRegister(Registry& r) {
             return NativeResult{};
         });
     }
+
     r.add(0x1BE10000, [](Evaluator& e) {  // 0x66E860: SCR_RulePauseMe, the running rule
         if (!e.ruleControl()) return NativeResult::stop("SCR rule control has no model host");
         e.ruleControl()->pauseCurrent();
         return NativeResult{};
     });
+
     r.add(0x1BC00000, [](Evaluator& e) {  // 0x672A10: SCR_TrackCurStop, the current function slot and its PC
         if (!e.trackControl()) return NativeResult::stop("SCR track control has no model host");
         e.trackControl()->stopCurrentTrack();
         return NativeResult{};
     });
+
     r.add(0x1BBE0000, [](Evaluator& e) {  // 0x672840: SCR_TrackCurChangeNow, an EFC key into the slot
         if (!e.trackControl()) return NativeResult::stop("SCR track control has no model host");
         e.trackControl()->changeCurrentTrack(e.popWord());
         return NativeResult{};
     });
+
     r.add(0x1BC20000, [](Evaluator& e) {  // 0x66DBB0: SCR_MdfMe, the frame's +0x24014
         Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR current modifier has no world host");
@@ -114,6 +120,7 @@ void zd_ScrRegister(Registry& r) {
         e.pushWord(*modifier);
         return NativeResult{};
     });
+
     r.add(0x1BC50000, [](Evaluator& e) {  // 0x66DB00 -> 0x66DB30: SCR_MainActorSet(slot, actor)
         const u32 actor = e.popWord();
         const i32 slot = i32(e.popWord());
@@ -122,6 +129,7 @@ void zd_ScrRegister(Registry& r) {
         g_mainActors[size_t(slot)] = actor;
         return NativeResult{};
     });
+
     r.add(0x1BC60000, [](Evaluator& e) {  // 0x66D990 -> 0x66D9C0: SCR_MainActorClear(slot)
         const i32 slot = i32(e.popWord());
         if (slot < 0 || size_t(slot) >= g_mainActors.size())
@@ -129,6 +137,7 @@ void zd_ScrRegister(Registry& r) {
         g_mainActors[size_t(slot)] = 0;
         return NativeResult{};
     });
+
     r.add(0x1BC70000, [](Evaluator& e) {  // 0x66DA00 -> 0x66DA80: SCR_MainActorGet(slot)
         const i32 slot = i32(e.popWord());
         if (slot < 0 || size_t(slot) >= g_mainActors.size())
@@ -136,6 +145,7 @@ void zd_ScrRegister(Registry& r) {
         e.pushWord(g_mainActors[size_t(slot)]);
         return NativeResult{};
     });
+
     r.add(0x222E0000, [](Evaluator& e) {  // 0x66E120 -> 0x606D50: SCR_ObjRefResolve
         Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR object reference has no world host");
@@ -144,6 +154,7 @@ void zd_ScrRegister(Registry& r) {
         e.pushWord(*object);
         return NativeResult{};
     });
+
     r.add(0x1C050000, [](Evaluator& e) {  // 0x6687B0 -> 0x6688B0: SCR_CallAINativeOperation
         Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR AI native has no world host");
@@ -168,9 +179,11 @@ void zd_ScrRegister(Registry& r) {
                 LOG_INFO("SCR AI %08X %.*s -> %d", selected, int(method.size()), method.data(), result);
             }
         }
+
         e.pushWord(u32(result));
         return NativeResult{};
     });
+
     r.add(0x17780000, [](Evaluator&) {  // DBG_Error: 0x657520 registers it to 0x829D80, an empty body
         return NativeResult{};
     });

@@ -20,10 +20,12 @@ void CCTV_Office::zd_Init() {
         callback_.genericActionSet(0x1000011);
         return true;
     });
+
     callback_.activationSet([this] {
         callback_.genericActionSet(0x100003B);
         if (DRCManager* drc = DRCManager::instance()) drc->cctvOpen();
     });
+
     callback_.endSet([](bool) {
         if (DRCManager* drc = DRCManager::instance()) drc->cctvClose();
     });

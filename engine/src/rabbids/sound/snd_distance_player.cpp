@@ -22,6 +22,7 @@ void SND_DistancePlayer::zd_Update(f32) {
             break;
         }
     }
+
     const core::Vec3 own = object->zd_PosGet();
     const f32 dy = player.y - own.y;
     const f32 dx = player.x - own.x;
@@ -49,6 +50,7 @@ i32 computeStartStop(ai::Model* instance, const reflx::zd_MethodParams* p) {
         if (!v) return 0;
         start = v->i32Field("m_Start").value_or(v->boolField("m_Start").value_or(false) ? 1 : 0);
     }
+
     if (auto* player = dynamic_cast<SND_DistancePlayer*>(instance)) player->startStop(start);
     return 0;
 }

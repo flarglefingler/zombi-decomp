@@ -84,6 +84,7 @@ bool Pathfinder::extract(const PathResult& result, std::vector<PathPoint>* point
             p.kind = m->kind();
         }
     }
+
     return true;
 }
 

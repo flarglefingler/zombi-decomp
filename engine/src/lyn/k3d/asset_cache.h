@@ -43,6 +43,7 @@ public:
                 ++it;
             }
         }
+
         return dropped;
     }
 

@@ -20,6 +20,7 @@ u32 isqrt(u32 v) {
         if (guess * guess > v) guess--;
         return guess;
     }
+
     u32 guess;
     bool twice = false;
     if (v < 0x1000000) {
@@ -34,6 +35,7 @@ u32 isqrt(u32 v) {
         else
             guess = v < 0x40000000 ? table(v >> 22) << 7 : table(v >> 24) << 8;
     }
+
     if (twice) guess = (guess + v / guess + 1) >> 1;
     guess = (guess + v / guess + 1) >> 1;
     if (guess * guess > v) guess--;

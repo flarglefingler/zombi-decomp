@@ -139,6 +139,7 @@ void zd_MatAnimScrRegister(scr::Registry& r) {
         e.pushWord(value ? env->animHandle(reinterpret_cast<MatAnimInstance*>(value)) : 0);
         return scr::NativeResult{};
     });
+
     r.add(0x00AE0003, [](scr::Evaluator& e) {  // 0x7D6D00 -> 0x7D6E30: MATANIM_SetFloat(inst, level, param, value)
         scr::Environment* env = e.environment();
         if (!env) return scr::NativeResult::stop("SCR material animation has no world host");
@@ -153,6 +154,7 @@ void zd_MatAnimScrRegister(scr::Registry& r) {
         MATANIM_SetFloat(reinterpret_cast<i64>(instance.get()), level, param, value);
         return scr::NativeResult{};
     });
+
     r.add(0x00B00003, [](scr::Evaluator& e) {  // 0x7D6A10 -> 0x7D6C20: MATANIM_SetFloat4, seven arguments
         scr::Environment* env = e.environment();
         if (!env) return scr::NativeResult::stop("SCR material animation has no world host");

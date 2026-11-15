@@ -25,6 +25,7 @@ std::vector<std::pair<i32, i32>> pairs(const reflx::View& values, const char* li
         const reflx::View e = values.element(list, i);
         out.emplace_back(e.i32Field(first).value_or(-1), e.i32Field(second).value_or(-1));
     }
+
     return out;
 }
 }  // namespace
@@ -115,6 +116,7 @@ void APPAim::zd_Reset() {
         for (u32 key : {kBlueFlare, kBlueFlare2})
             if (zd_OBJ* f = blueFlare(key)) g_AIFunctionTable->OBJ_ControlRenderSet(f, 0);
     }
+
     zoom_ = 1.0f;
     zoomAtMin_ = true;
 }
@@ -129,14 +131,17 @@ void APPAim::zd_Update(f32 dt) {
         scanTime_ = scanTime_ + dt;
         if (currentType_ == 3) scanUpdate(dt);
     }
+
     if (currentType_ == 1 && on_ && g_AIFunctionTable) {
         if (g_AIFunctionTable->IO_MouseButtonJustPressed(8)) zoomAtMin_ = false;
         if (g_AIFunctionTable->IO_MouseButtonJustPressed(16)) zoomAtMin_ = true;
     }
+
     if (zoom2Hud_) {
         zoom2Hud_->elementCreate();
         zoom2Hud_->update(dt);
     }
+
     if (zoom4Hud_) {
         zoom4Hud_->elementCreate();
         zoom4Hud_->update(dt);
@@ -164,6 +169,7 @@ void APPAim::activeSet(bool on) {
         recoilTime_ = 0.0f;
         recoilOn_ = false;
     }
+
     if (currentType_ == 3) {
         scannerActiveSet(on);
 
@@ -171,6 +177,7 @@ void APPAim::activeSet(bool on) {
         if (!on) closingStart(0.0f);
         return;
     }
+
     if (currentType_ != 1) return;
 
     // Off: the closing phase at once (vt+0xA0(0), 0x101CF070 -> 0x101D74B0: the scope's end and its
@@ -205,6 +212,7 @@ void APPAim::openingPhase(f32 dt) {
         shownStart(dt);  // vt+0x98
         return;
     }
+
     if (currentType_ != 1 || !player_ || !player_->camera()) return;
     sightViews();  // 0x101D8090, each opening frame
     if (!scopeOpened_) {
@@ -237,6 +245,7 @@ void APPAim::openingPhase(f32 dt) {
         if (controller_) controller_->actionSetSet(1);
         scopeOpened_ = true;
     }
+
     shownStart(dt);  // 0x101D6CF0 -> vt+0x98
 }
 
@@ -257,6 +266,7 @@ void APPAim::shownPhase(f32 dt) {
         if (player_ && player_->cameras[1]) player_->cameras[1]->zoom = scannerFocal_;
         return;
     }
+
     if (currentType_ != 1) return;
     sightViews();  // 0x101D8090
     viewUpdate(dt);  // 0x101D6100
@@ -296,12 +306,14 @@ void APPAim::closingPhase(f32 dt) {
         if (player_) player_->cameraSet(1, nullptr);
         if (ViewportManager* views = ViewportManager::instance()) views->layout();
     }
+
     if (currentType_ == 1) {
         // 0x101D74B0: the paired voice-kit item 0x13 on closing.
         if (player_ && player_->actor) {
             zd_SoundInstanceList list{{0}, 0};
             player_->actor->playSound(0x13, list, -1, -1, 1);
         }
+
         scopeEnd();
         PlayableActor* a = player_ ? player_->actor : nullptr;
         if (thirdDepth_ && a) {
@@ -310,10 +322,12 @@ void APPAim::closingPhase(f32 dt) {
                 if (Puppet* wp = w->puppet() ? w->puppet()->puppetOfKind(2) : nullptr) wp->depthRangeSet(false, true);
             thirdDepth_ = false;
         }
+
         if (a && a->camera()) a->camera()->firstPersonRequest(true);  // 0x101935F0(1)
         if (player_) player_->cameraSet(1, nullptr);
         if (ViewportManager* views = ViewportManager::instance()) views->layout();
     }
+
     if (controller_) controller_->actionSetSet(0);  // 0x10196A90(0)
     flags_ |= 1;  // base phase done
 
@@ -353,6 +367,7 @@ void APPAim::scopeEnd() {
         g_AIFunctionTable->OBJ_ControlRenderSet(ironSight_, 0);
         ironSight_ = nullptr;
     }
+
     scopeOpened_ = false;
 }
 
@@ -384,6 +399,7 @@ std::string APPAim::itemName(i32 type, bool matchup) const {
         for (const Matchup& m : matchups_)
             if (m.inventoryItemType == type) return entityName(m.scannerPickableType, false);
     }
+
     return "UNKNOWN SCANNED ITEM !!!";
 }
 
@@ -397,6 +413,7 @@ std::string APPAim::entityName(i32 type, bool matchup) const {
         i32 item = -1;
         if (matchupItem(type, &item)) return itemName(item, false);
     }
+
     return "UNKNOWN SCANNED ENTITY !!!";
 }
 

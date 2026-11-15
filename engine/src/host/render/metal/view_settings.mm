@@ -11,6 +11,7 @@ bool Renderer::Impl::isBlank(const k3d::TextureData& t) {
     for (u8 b : t.levels[0].pixels) {
         if (b != 0 && b != 0xAA) return false;  // 0xAA: the index bytes of an all-zero block
     }
+
     return true;
 }
 
@@ -21,6 +22,7 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
         v.fillColor[i] = f32((rs.color9C >> (8 * i)) & 0xFF) / 255.0f;
         v.rimColor[i] = f32((rs.rimColor >> (8 * i)) & 0xFF) / 255.0f;
     }
+
     v.lightFactor = rs.lightFactor;
     std::copy(rs.precompGroups, rs.precompGroups + 4, v.precompGroups);
     v.envIntensity = rs.envIntensity;
@@ -89,6 +91,7 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
         if (pp.remapCurves[i]) v.remapCurves.exact[i] = assets.curve(pp.remapCurves[i]);
         v.remap |= grade && v.remapCurves.exact[i] != nullptr;
     }
+
     for (int k = 0; k < 4; k++) v.fullscreenRgba[k] = f32((pp.fullscreenColor >> (8 * k)) & 0xFF) / 255.0f;
     v.bloomExtra.fogFade = pp.depthFog ? 1.0f : 0.0f;  // set by the loader (end of 0x4D4180)
     if (pp.vignetteTexture) {
@@ -109,8 +112,10 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
                              assets.library().nameOf(key).c_str(),
                              assets.library().nameOf(kWiiUVignetteStandIn).c_str());
             }
+
             useStandIn = at->second;
         }
+
         if (useStandIn) key = kWiiUVignetteStandIn;
         v.vignette = texture(key, assets);
         v.vignetteKey = key;
@@ -118,6 +123,7 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
         v.vignetteCenter = pp.vignetteCenter;
         v.vignetteWidth = pp.vignetteWidth;
     }
+
     return v;
 }
 
@@ -145,6 +151,7 @@ void Renderer::Impl::setViewSettings(const k3d::Scene& scene, k3d::Assets& asset
         src.applied = wm.params.applied;
         if (!src.applied) scripted++;
     }
+
     volumeSources.assign(scene.renderParams.size(), -1);
     for (size_t i = 0; i < scene.renderParams.size(); ++i) {
         const k3d::SceneRenderParams& rp = scene.renderParams[i];
@@ -153,6 +160,7 @@ void Renderer::Impl::setViewSettings(const k3d::Scene& scene, k3d::Assets& asset
             scripted++;
             continue;
         }
+
         volumeSources[i] = i32(sources.size());
         SettingsSource& v = add(rp.params);
         v.volume = true;
@@ -163,6 +171,7 @@ void Renderer::Impl::setViewSettings(const k3d::Scene& scene, k3d::Assets& asset
         std::copy(rp.params.boxFar, rp.params.boxFar + 3, v.farBox);
         volumes++;
     }
+
     LOG_INFO("renderer: render settings from %zu world modifiers and %zu volumes (%zu more wait for scripts)",
              sources.size() - volumes - scripted, volumes, scripted);
 }
@@ -205,6 +214,7 @@ u32 Renderer::Impl::lerpBytes(u32 a, u32 b, f32 t) {
         const f32 v = lerp(f32((a >> (8 * k)) & 0xFF), f32((b >> (8 * k)) & 0xFF), t);
         out |= u32(std::clamp(int(v + 0.5f), 0, 255)) << (8 * k);
     }
+
     return out;
 }
 
@@ -218,6 +228,7 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
         const bool on = b >= 1.0f ? (to.effects & bit) != 0 : ((from.effects | to.effects) & bit) != 0;
         out.effects = on ? (out.effects | bit) : (out.effects & ~bit);
     };
+
     const f32 bs = std::clamp(b, 0.0f, 1.0f);
     switch (group) {
         case Group::kAo:  // 0x6A6940, case 8: +0xC8..+0xD0 copied from the target at once, no fade
@@ -230,6 +241,7 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
                 out.fillColor[i] = lerp(from.fillColor[i], to.fillColor[i], b);
                 out.rimColor[i] = lerp(from.rimColor[i], to.rimColor[i], b);
             }
+
             out.lightFactor = lerp(from.lightFactor, to.lightFactor, b);
             out.envIntensity = lerp(from.envIntensity, to.envIntensity, b);
             for (int i = 0; i < 4; i++) out.precompGroups[i] = lerp(from.precompGroups[i], to.precompGroups[i], b);
@@ -275,6 +287,7 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
                 out.dof.nearRamp[i] = lerp(f.dof.nearRamp[i], t.dof.nearRamp[i], b);
                 out.dof.farRamp[i] = lerp(f.dof.farRamp[i], t.dof.farRamp[i], b);
             }
+
             out.dof.blurSpread = lerp(f.dof.blurSpread, t.dof.blurSpread, b);
             out.dof.border = lerp(f.dof.border, t.dof.border, b);
             effect(0x4);
@@ -305,6 +318,7 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
                     out.remapLut[i][c] = f32(int(m * 255.0f + 0.5f)) / 255.0f;
                 }
             }
+
             effect(0x10);
             break;
         }
@@ -337,6 +351,7 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
                     out.vignetteOld = from.vignetteOld;
                     out.vignetteOldKey = from.vignetteOldKey;
                 }
+
                 out.vignette = t.vignette;
                 out.vignetteKey = t.vignetteKey;
                 out.vignetteBlend = b;
@@ -357,6 +372,7 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
                 out.vignetteOld = from.vignetteOld;
                 out.vignetteOldKey = from.vignetteOldKey;
             }
+
             effect(0x4000);
             break;
         }
@@ -387,6 +403,7 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
                 const u32 byte = c >= 1.0f ? 0xFFu : c > 0.0f ? u32(c * 255.0f + 0.5f) & 0xFFu : 0u;
                 out.fullscreenColor |= byte << (8 * k);
             }
+
             effect(0x8000);
             break;
         }
@@ -428,10 +445,12 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols
                     c.fillColor[i] += v.w * s.fillColor[i];
                     c.rimColor[i] += v.w * s.rimColor[i];
                 }
+
                 c.lightFactor += v.w * s.lightFactor;
                 c.envIntensity += v.w * s.envIntensity;
                 for (int i = 0; i < 4; i++) c.precompGroups[i] += v.w * s.precompGroups[i];  // 0x6A98B0
             }
+
             break;
         case Group::kFog:  // 0x6AADC0
             c.fog = {};
@@ -450,6 +469,7 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols
                     c.fog.maxFog += v.w * f.maxFog;
                 }
             }
+
             break;
         case Group::kBloom: {
             ViewSettings z;  // the composite starts from zeros (0x48A7A0)
@@ -480,6 +500,7 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols
                     low[k] += v.w * f32((e.fogColorLow >> (8 * k)) & 0xFF);
                     high[k] += v.w * f32((e.fogColorHigh >> (8 * k)) & 0xFF);
                 }
+
                 o.fogSaturation += v.w * e.fogSaturation;
                 o.mergeScale += v.w * e.mergeScale;
                 o.fogDensity += v.w * e.fogDensity;
@@ -488,11 +509,13 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols
                 o.fogStrength += v.w * e.fogStrength;
                 o.fogFade += v.w * e.fogFade;
             }
+
             auto pack = [](const f32 v[3]) {
                 u32 out = 0;
                 for (int k = 0; k < 3; k++) out |= u32(std::clamp(int(v[k] + 0.5f), 0, 255)) << (8 * k);
                 return out;
             };
+
             z.bloomExtra.fogBloomRange = pack(range);
             z.bloomExtra.fogColorLow = pack(low);
             z.bloomExtra.fogColorHigh = pack(high);
@@ -517,6 +540,7 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols
                 for (int k = 0; k < 4; k++)
                     for (int i = 0; i < 16; i++) r.samples[k][i] += v.w * s.remapCurves.eval(k, f32(i) / 15.0f);
             }
+
             c.remapCurves = r;
             c.saturation = sat;
             c.remap = any;
@@ -557,14 +581,17 @@ ViewSettings Renderer::Impl::blockSettings(u32 key, const std::vector<k3d::Rende
             if (share.group != g || share.volume >= volumeSources.size() || volumeSources[share.volume] < 0) continue;
             vols.push_back({&sources[size_t(volumeSources[share.volume])], share.share});
         }
+
         ViewSettings composite = neutral;
         compositeGroup(group, vols, composite);
         return composite;
     }
+
     if (key) {
         for (const SettingsSource& src : sources)
             if (!src.volume && src.key == key) return (src.groups & group) ? src.settings : neutral;
     }
+
     return base;
 }
 
@@ -660,6 +687,7 @@ void Renderer::Impl::settingsFromSources(core::Vec3 p, ViewSettings& s, f32* cov
                 priority = src.priority;
             }
         }
+
         std::vector<Weighted> vols;
         for (const Weighted& v : active)
             if (compositeSeen && (v.src->groups & group)) vols.push_back(v);
@@ -676,6 +704,7 @@ void Renderer::Impl::settingsFromSources(core::Vec3 p, ViewSettings& s, f32* cov
             c = 0;
             if (group == Group::kBloom) s.bloomBlend = 1;  // no cross-fade without a session
         }
+
         coverage[g] = c;
     }
 }
@@ -696,6 +725,7 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) {
         s.fog.on = true;
         std::sscanf(f, "%f,%f", &s.fog.density, &s.fog.maxFog);
     }
+
     if (const char* f = std::getenv("ZD_FORCE_REFRACTION")) {  // debug: refraction on, with these flags
         s.effects |= 0x8;
         s.refractionFlags = u32(std::strtoul(f, nullptr, 0));
@@ -711,13 +741,16 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) {
             s.fullscreenRgba[k] = c[k] / 255.0f;
             s.fullscreenColor |= u32(std::clamp(int(c[k] + 0.5f), 0, 255)) << (8 * k);
         }
+
         s.fullscreenMaskDefault = c[4] / 255.0f;
         s.fullscreenFlags = 1;
     }
+
     if (const char* f = std::getenv("ZD_FORCE_AO")) {  // debug: the AO switch on, with this contrast
         s.ao = true;
         s.aoContrast = f32(std::atof(f));
     }
+
     if (std::getenv("ZD_LOG_VIEW")) {
         // The render parameters' groups still cross-fading (setRenderParams)
         for (u32 g = 0; renderParams.updated && g < k3d::RenderParamsManager::kGroups; ++g) {
@@ -727,11 +760,13 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) {
                 LOG_INFO("view settings: group %#x fading %08X -> %08X, %.2f of %.2f s", 1u << g, f.from, f.to,
                          renderParams.now - f.start, f.duration);
         }
+
         auto info = [&](u32 group) {
             const int g = std::countr_zero(group);
             return core::format("%d%s", winnerPriority[g],
                                 coverage[g] > 0 ? core::format(" (volumes %.2f)", coverage[g]).c_str() : "");
         };
+
         LOG_INFO(
             "view settings: effects %05X; priorities colours %s, bloom %s, grade %s, noise %s, vignette %s, "
             "chromatic %s, AA %s, refraction %s (flags %X); bloom threshold %.2f %.2f %.2f %.2f weight %.2f radius %.1f, depth fog %s "
@@ -755,6 +790,7 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) {
             s.vignetteWidth, textureName(s.vignetteOldKey).c_str(), s.vignetteBlend, (s.effects & 0x40) ? "on" : "off",
             s.remanenceWeight, s.remanenceCap, s.remanenceScale);
     }
+
     return s;
 }
 

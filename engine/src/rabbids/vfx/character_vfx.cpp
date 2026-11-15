@@ -106,6 +106,7 @@ zd_OBJRef* CharacterVFX::rainFxSpawn(u32 key, u32 bone, i32& link, bool reverse)
         offset.m[10] = -1.0f;
         ai.TBL_LinkOffsetSet(table_, link, &offset);
     }
+
     return ref;
 }
 
@@ -130,6 +131,7 @@ zd_OBJRef* CharacterVFX::curtainFxSpawn(u32 key, u32 bone, i32& link, bool rever
         offset.m[10] = -1.0f;
         ai.TBL_LinkOffsetSet(table_, link, &offset);
     }
+
     return ref;
 }
 
@@ -141,6 +143,7 @@ void CharacterVFX::curtainSpawn() {
         if (curtainLinks_[1] == -1)
             curtainFx_[1] = curtainFxSpawn(shoulderCurtain_, 0x2D4660A8u, curtainLinks_[1], false);
     }
+
     if (headCurtain_ && g_ai_EngineInterface->zd_ObjectGet(headCurtain_) && curtainLinks_[2] == -1)
         curtainFx_[2] = curtainFxSpawn(headCurtain_, 0x07C159A2u, curtainLinks_[2], false);
     curtainOn_ = true;
@@ -155,6 +158,7 @@ void CharacterVFX::curtainClear() {
         curtainLinks_[i] = -1;
         Puppet::effectDestroy(curtainFx_[i]);  // 0x1003E560 -> 0x1011FDF0(1, 1), else OBJ_DestroyRequest
     }
+
     curtainOn_ = false;
 }
 
@@ -201,12 +205,14 @@ void CharacterVFX::rainSet(bool on, i32 channel) {
         rainFxClear();
         return;
     }
+
     if (shoulderRain_) {
         if (rainLinks_[1] == -1) rainShoulder_[1] = rainFxSpawn(shoulderRain_, 0xF60647E5u, rainLinks_[1], true);
         if (rainLinks_[0] == -1) rainShoulder_[0] = rainFxSpawn(shoulderRain_, 0x2D4660A8u, rainLinks_[0], false);
         rainFxPhase(rainShoulder_[1], channel == 1, channel == 2);
         rainFxPhase(rainShoulder_[0], channel == 1, channel == 2);
     }
+
     if (headRain_) {
         if (rainLinks_[2] == -1) rainHead_ = rainFxSpawn(headRain_, 0x07C159A2u, rainLinks_[2], false);
         rainFxPhase(rainHead_, channel == 1, channel == 2);
@@ -231,8 +237,10 @@ void CharacterVFX::rainUpdate(f32 dt) {
             const f32 x = projected.x - req.pos.x, y = projected.y - req.pos.y;
             exposed = x * x + y * y < 0.05f;
         }
+
         path->zd_Release();
     }
+
     if (exposed == rainVisible_) return;
     rainVisible_ = exposed;
     const auto& ai = *g_AIFunctionTable;
@@ -242,6 +250,7 @@ void CharacterVFX::rainUpdate(f32 dt) {
             ai.OBJ_ControlApplySet(fx, exposed ? 1 : 0);
         }
     }
+
     puppet_->channelSet(rainChannel_, exposed, 0x7F);
 }
 
@@ -261,14 +270,17 @@ void CharacterVFX::clear(bool start) {
         Puppet::effectDestroy(headshotFx_);
         Puppet::effectDestroy(bloodspurtFx_);
     }
+
     if (halfHeadShown_) {
         halfHeadShown_ = false;
         Puppet::effectDestroy(halfHeadFx_);
     }
+
     if (headSmashed_) {
         headSmashed_ = false;
         Puppet::effectDestroy(headSmashFx_);
     }
+
     if (exploded_) {
         exploded_ = false;
         Puppet::effectDestroy(explodedFx_);
@@ -318,6 +330,7 @@ void CharacterVFX::clear(bool start) {
         if (zd_MDF* byId = ai.OBJ_MDFGetByID(o, kVisual, ai.MDF_IDGet(m))) ai.MDF_ControlRenderSet(byId, 0);
         for (i32 channel : {0xC, 0xD, 0xB, 2, 1}) puppet_->channelSet(channel, false, 0x7F);
     }
+
     if (start) {
         if (zd_MDF* m = ai.OBJ_MDFGetByID(o, kVisual, visualNormal_)) ai.MDF_ControlRenderSet(m, 1);
         enabled_ = true;
@@ -373,10 +386,12 @@ bool CharacterVFX::projectileStick(zd_OBJRef* projectile, u32 bone, core::Vec3 h
             default:
                 break;
         }
+
         pos = {tip * sight.x + projectedWeight * projected.x + hitWeight * plane.x,
                tip * sight.y + projectedWeight * projected.y + hitWeight * plane.y,
                tip * sight.z + projectedWeight * projected.z + hitWeight * plane.z};
     }
+
     ai.OBJ_PosSetCut(bolt, &pos);
     const i64 link = ai.TBL_LinkCreate(table_, i64(u64(bone)), bolt);
     if (link == -1) return false;
@@ -391,6 +406,7 @@ bool CharacterVFX::projectileStick(zd_OBJRef* projectile, u32 bone, core::Vec3 h
             world.m[12 + row] -= 0.23f * (local.m[1] * boneMatrix.m[4 + row] + local.m[0] * boneMatrix.m[row] +
                                           local.m[2] * boneMatrix.m[8 + row]);
     }
+
     const core::Mat4 offset = mulRows(world, inverseRows(boneMatrix));
     ai.TBL_LinkOffsetSet(table_, link, &offset);
     stuckProjectiles_.push_back({projectile, link, bone});
@@ -434,6 +450,7 @@ void CharacterVFX::update(f32 dt) {
     } else if (!under) {
         curtainClear();  // 0x1026A790
     }
+
     spitterArms();  // 0x1026A280
     burnFadeUpdate(dt); // 0x1026AC20
 }
@@ -483,6 +500,7 @@ void CharacterVFX::mouthUpdate(f32 dt) {
             }
         }
     }
+
     Puppet::effectActiveSet(mouthSpreadFx_, spreading);  // 0x10272890(+0x268): never made
 }
 

@@ -33,6 +33,7 @@ void ActionQueue::run(Runtime& rt) {
                 break;
             }
         }
+
         if (!found) return;
         runOne(rt, a);
     }

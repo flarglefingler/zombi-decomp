@@ -82,15 +82,18 @@ void Gamepads::added(SDL_JoystickID id) {
         for (i32 i = 0; i < 4 && slot < 0; i++)
             if (!slots_[i]) slot = i;
     }
+
     if (slot < 0) {
         LOG_WARN("pad: %s ignored (XInput's four user indices are taken)", SDL_GetGamepadNameForID(id));
         return;
     }
+
     SDL_Gamepad* g = SDL_OpenGamepad(id);
     if (!g) {
         LOG_WARN("pad: %s", SDL_GetError());
         return;
     }
+
     SDL_SetGamepadPlayerIndex(g, slot);
     slots_[slot] = g;
     LOG_INFO("pad %d: %s connected", slot, SDL_GetGamepadName(g));

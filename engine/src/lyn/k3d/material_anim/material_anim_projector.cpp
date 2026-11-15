@@ -54,6 +54,7 @@ void affineInverse(const f32* m, f32* out) {
         i22 = (m[0] * m[5] - m[1] * m[4]) * inv;
         i11 = (m[0] * m[10] - m[2] * m[8]) * inv;
     }
+
     const f32 tx = -m[12], ty = -m[13], tz = -m[14];
     out[0] = i00, out[1] = i01, out[2] = i02, out[3] = 0;
     out[4] = i10, out[5] = i11, out[6] = i12, out[7] = 0;
@@ -94,6 +95,7 @@ bool followed(const VisualModifier& ri, i32 rank, M16 bone, M16 matrix) {
         copy16(ri.zd_Matrix().m, matrix);
         return false;
     }
+
     core::Mat4 b, m;
     if (!ri.zd_BindingBone(rank, b, m)) {
         // [I] A render instance without a skin binding: the exe reads through its null +0xB0; here the
@@ -101,6 +103,7 @@ bool followed(const VisualModifier& ri, i32 rank, M16 bone, M16 matrix) {
         copy16(ri.zd_Matrix().m, matrix);
         return false;
     }
+
     copy16(b.m, bone);
     copy16(m.m, matrix);
     return true;
@@ -117,6 +120,7 @@ i32 MatAnimProjector::addProjDesc(const zd_TextureProjectorDesc& d, i32 rank, bo
         k = oldest_;
         oldest_ = (oldest_ + 1) & 3;
     }
+
     Slot& s = slots_[k];
 
     // The box: 0xB63A40(−w, w, −h, h, near, far) times the bias (0x4791A0's identity with
@@ -143,6 +147,7 @@ i32 MatAnimProjector::addProjDesc(const zd_TextureProjectorDesc& d, i32 rank, bo
         affineInverse(b, inv);
         affineMul(s.matrix, inv, s.matrix);
     }
+
     s.texture = d.texture;  // (the texture's handle by key, [0xDB9258] vt+0x28)
     draw_.lastSlot = i32(k);
     return i32(k);
@@ -167,6 +172,7 @@ void MatAnimProjector::update(bool force, const VisualModifier* ri) {
         } else {
             affineMul(s.matrix, matrix, w);  // the render instance's (+0x20)
         }
+
         MatAnimProjectorDraw::Slot& o = draw_.slots[k];
 
         // (tools) how far the projector's origin is from the bone's world position this frame: the

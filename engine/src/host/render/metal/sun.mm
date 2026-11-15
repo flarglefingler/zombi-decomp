@@ -56,6 +56,7 @@ void Renderer::Impl::pickSun(const Camera& cam) {
         if (!sectorView.sees(c.placed.sectors)) return;  // a sun's volume is infinite: sector 0
         if (!chosen || !(chosen->flags & 2)) chosen = &c;
     };
+
     for (const SunCandidate& c : sceneSuns) consider(c);
     for (const SunCandidate& c : items) consider(c);
     if (!chosen || !(chosen->placed.light->editableRenderMask & 0x4000)) return;
@@ -109,6 +110,7 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
         view.at(r, 0) = axes[r].x, view.at(r, 1) = axes[r].y, view.at(r, 2) = axes[r].z;
         view.at(r, 3) = -core::dot(axes[r], lp);
     }
+
     const u32 n = std::min<u32>(l.sunCascades, 4);
     sun.cascadeCount = n;
     const f32 W = f32(kSunShadowWidth), H = f32(kSunShadowHeight);
@@ -181,11 +183,13 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
             const f32 t = clamp01(split[i + (k >> 2)]);
             p[k] = view.transformPoint(nearC[k & 3] + (far[k & 3] - nearC[k & 3]) * t);
         }
+
         f32 minX = p[0].x, maxX = p[0].x, minY = p[0].y, maxY = p[0].y;
         for (int k = 1; k < 8; k++) {
             minX = std::min(minX, p[k].x), maxX = std::max(maxX, p[k].x);
             minY = std::min(minY, p[k].y), maxY = std::max(maxY, p[k].y);
         }
+
         const f32 diag = std::max(core::length(p[4] - p[3]), core::length(p[4] - p[7]));
         const f32 texel = invW * diag * 1.1f, half = diag * 1.1f * 0.5f;
         const f32 cx = texelFloor((maxX + minX) * 0.5f * (1.0f / texel));
@@ -245,6 +249,7 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
         f32* centreOffset = i < 2 ? s.vpOffset12 : s.vpOffset34;  // +0x104, +0x108: -(the viewport's centre)
         centreOffset[(i % 2) * 2] = -c.texOffset[0], centreOffset[(i % 2) * 2 + 1] = -c.texOffset[1];
     }
+
     s.vpValidMad[0] = (invW * 4.0f + 1.0f) * -6.6666665f;
     s.vpValidMad[1] = (invH * 4.0f + 1.0f) * -26.666666f;
     s.vpValidMad[2] = 3.3333333f;
@@ -275,6 +280,7 @@ void Renderer::Impl::renderSunShadowMap(id<MTLCommandBuffer> cb, const Camera& c
         d.storageMode = MTLStorageModePrivate;
         sun.map = [device newTextureWithDescriptor:d];
     }
+
     MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
     pass.depthAttachment.texture = sun.map;
     pass.depthAttachment.loadAction = fresh ? MTLLoadActionClear : MTLLoadActionLoad;
@@ -315,6 +321,7 @@ void Renderer::Impl::renderSunShadowMap(id<MTLCommandBuffer> cb, const Camera& c
             if (debug.viewDistances && d.viewDistance < c.sizeThreshold / objectDistanceScale) return false;
             return !c.sectors.everything || frustum.overlaps(d.center, d.radius);
         };
+
         [enc setRenderPipelineState:shadow];
         for (const DrawItem& d : shadowSolid)
             if (lodShown(d) && kept(d)) drawItem(enc, d, stats, false);
@@ -327,11 +334,13 @@ void Renderer::Impl::renderSunShadowMap(id<MTLCommandBuffer> cb, const Camera& c
             [enc setRenderPipelineState:d.palette ? shadowSkinned : shadow];
             drawVisualItem(enc, d, stats, false, kSunShadowWidth, kSunShadowWidth, c.viewportY);
         }
+
         for (const DrawItem& d : itemShadowMasked) {
             if (!kept(d)) continue;
             [enc setRenderPipelineState:d.palette ? shadowMaskSkinned : shadowMask];
             drawVisualItem(enc, d, stats, true, kSunShadowWidth, kSunShadowWidth, c.viewportY);
         }
+
         if (!shadowSfx.empty()) {
             [enc setRenderPipelineState:shadowSfxPass];
             SfxShadowUniforms su{};
@@ -355,6 +364,7 @@ void Renderer::Impl::renderSunShadowMap(id<MTLCommandBuffer> cb, const Camera& c
             }
         }
     }
+
     [enc endEncoding];
 }
 

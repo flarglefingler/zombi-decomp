@@ -37,10 +37,12 @@ u32 collideMeshCapsule(const CollisionPair& pair, Contact* out, u32 max) {
             const Vec3 p = data.points()[i];
             return V4{p.x * mesh.scale.x, p.y * mesh.scale.y, p.z * mesh.scale.z, 0};
         };
+
         const u32 key = u32(t) << 16 | data.patch(t);
         count += collideTriangleCapsule(seg, l, capsule.radius, point(tri[0]), point(tri[1]), point(tri[2]),
                                         pair.frameA, out + count, max - count, key);
     }
+
     if (pair.patchFilter) filterPatches(out, count);
     return count;
 }

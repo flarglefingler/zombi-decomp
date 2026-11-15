@@ -38,6 +38,7 @@ std::vector<u32> tableParts(const big::Library& library, const res::Resource& ta
         else if (tag == "SHP_")
             shapes = tbl::parseShapeTable(res::Resource(std::move(*bytes)));
     }
+
     std::vector<u32> parts;
     if (!group) return parts;
     std::unordered_set<u32> seen;
@@ -46,12 +47,14 @@ std::vector<u32> tableParts(const big::Library& library, const res::Resource& ta
         if (at >= 0 && seen.insert(group->objects[size_t(at)].key).second)
             parts.push_back(group->objects[size_t(at)].key);
     };
+
     if (shapes) {
         for (const tbl::Shape& shape : shapes->shapes)
             for (const tbl::Shape::Entry& entry : shape.entries) add(entry.object);
     } else {
         for (const tbl::Group::Object& object : group->objects) add(object.id);
     }
+
     return parts;
 }
 
@@ -86,6 +89,7 @@ std::vector<u32> worldVisuals(const big::Library& library, const std::vector<u32
                     }
                 }
             }
+
             if (depth >= kMaxDepth) return;
             const auto component = ai::findComponent(library, key);
             auto reflx = component && component->reflxKey ? library.read(component->reflxKey) : std::nullopt;
@@ -96,6 +100,7 @@ std::vector<u32> worldVisuals(const big::Library& library, const std::vector<u32
             // (a file that doesn't parse is reported when something loads it)
         }
     };
+
     for (u32 worldKey : worldKeys) {
         try {
             auto bytes = library.read(worldKey);
@@ -106,6 +111,7 @@ std::vector<u32> worldVisuals(const big::Library& library, const std::vector<u32
             LOG_WARN("world %08X (%s): %s", worldKey, library.nameOf(worldKey).c_str(), e.what());
         }
     }
+
     return visuals;
 }
 

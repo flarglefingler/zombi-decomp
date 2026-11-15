@@ -95,7 +95,7 @@ Reading it: the gamecode is better commented than the engine, but its folders di
 ### 1.3 Functions, files and classes
 
 - 12,959 functions found. Median 5 lines, 90th percentile 31. 165 are over 100 lines and 18 over 300.
-- Longest 20 overall: `headlessMain` 3,772 (`host/tools/player.cpp:255`), `viewerMain` 1,221, `Activation::run` 680 (`lyn/fire/as/activation.cpp:454`, an ActionScript interpreter switch: 113 cases), `Renderer::Impl::encodeScene` 634, `scene.cpp main` 624, `vmCheck` 619, `zd_ProfileRecordsRegister` 603 (a field table written as code), `buildScene` 568, `zd_PlayerController::lookInput` 448, `Evaluator::run` 441, `APPAim::scanUpdate` 322, `zd_PlayerController::weaponControl` 308. In gamecode the next ones are `APPNotebook::zd_Update` 282, `AppInventory::screenUpdate` 276, `zd_BehaviourHitReaction::enter` 264, `APPMacroMap::input` 232, `SaveManager::treeUpdate` 228 and `treeRead` 225, `HumanPuppetThird::aimingIk` 226. The full top-20 per area is `tools/cleanup_measure.py`'s output.
+- Longest 20 overall: `headlessMain` 3,772 (`host/tools/player.cpp:255`), `viewerMain` 1,221, `Activation::run` 680 (`lyn/fire/as/activation.cpp:479`, an ActionScript interpreter switch: 113 cases), `Renderer::Impl::encodeScene` 634, `scene.cpp main` 624, `vmCheck` 619, `zd_ProfileRecordsRegister` 603 (a field table written as code), `buildScene` 568, `zd_PlayerController::lookInput` 448, `Evaluator::run` 441, `APPAim::scanUpdate` 322, `zd_PlayerController::weaponControl` 308. In gamecode the next ones are `APPNotebook::zd_Update` 282, `AppInventory::screenUpdate` 276, `zd_BehaviourHitReaction::enter` 264, `APPMacroMap::input` 232, `SaveManager::treeUpdate` 228 and `treeRead` 225, `HumanPuppetThird::aimingIk` 226. The full top-20 per area is `tools/cleanup_measure.py`'s output.
 - 112 files define four or more types; the extremes are `host/render/metal/renderer_impl.h` (71 types, 1,740 lines), `abi/tools.h` (44), `lyn/k3d/material.h` (25). In gamecode only `player_manager.h` (16) and `save_manager.h` (15) pass 10.
 - Headers: 844, median 46 lines, 14 over 500. The widest in gamecode: `playable_actor.h` 1,051, `player_manager.h` 845, `bunny_actor.h` 706, `weapon_entity.h` 566, `puppet.h` 547, `drc_manager.h` 521, `app_inventory.h` 521.
 - Class splits: 28 gamecode classes live in four or more `.cpp` files (236 files). The biggest: `PlayableActor` 23 files / 4,117 lines, `BunnyActor` 19 / 2,472, `TriggerExec` 16, `AppInventory` 13, `TriggerTest` 11, `MiniMap` 10, `HumanPuppetFPS` 10, `GameFlow` 10. 56 files under 60 lines sit inside such splits: those are the merge candidates. Of 533 gamecode `.cpp` files only 67 are under 40 lines; of 294 gamecode headers, 94 are (forward-declaration-sized headers, fine).
@@ -146,7 +146,7 @@ So the code is far less snake_case than the brief feared: identifiers are camelC
 ### 1.7 Duplication and dead code
 
 - Near-duplicate code (8 consecutive normalised lines occurring more than once): 7.7% of code lines (15,756). Mostly legitimate (parallel registrations, the `abi/` table, mirrored DLL functions); the clusters worth a look are `save/records_*.cpp` (34 + 27 + 26 repeated windows between the three files: the record registration), `drc/game_manual/*` against `drc/notebook/*` (24 + 16 + 12: the two GamePad apps are the same pages with different data), `mot/collision/collide_triangle_hull.cpp` against `polytope_contacts.cpp` (14), `gpe/crouch_area.h` against `slide_area.h` (11), `gpe/minimap/minimap_area_text.cpp` against `minimap_danger.cpp` (12).
-- Functions with no mention anywhere else (so no caller): 241 in `engine/` (4,754 lines), 240 in `gamecode` (1,459 lines), 2 in `core/`, 135 in `host/` (by name; a virtual override or a table entry can be a false positive, so every one needs a look before it is deleted). The biggest: `readInsert` (`lyn/snd/slib/set.cpp:11`, 156 lines), `wrapLine` (`lyn/fire/text_lines.cpp:85`, 124), `findLineCapsule` (`lyn/mth/wml.cpp:39`, 100).
+- Functions with no mention anywhere else (so no caller): 241 in `engine/` (4,754 lines), 240 in `gamecode` (1,459 lines), 2 in `core/`, 135 in `host/` (by name; a virtual override or a table entry can be a false positive, so every one needs a look before it is deleted). The biggest: `readInsert` (`lyn/snd/slib/set.cpp:11`, 156 lines), `wrapLine` (`lyn/fire/text_lines.cpp:87`, 124), `findLineCapsule` (`lyn/mth/wml.cpp:40`, 100).
 - Production functions that only the tools mention: 175 in `engine/`, 76 in `gamecode`, 5 in `core/` (see section 6).
 - Every `.cpp` is named in a CMake file (0 orphans): CMake lists all 1,103 sources by hand, so every move or rename edits `engine/CMakeLists.txt` (1,299 lines).
 
@@ -200,7 +200,7 @@ bool HumanPuppetFPS::headroomBlocked() {
 `c` is the sweep's start height, `a` and `b` its two ends, `1e-07f` is the zero-length test: all findable in the comment above, none in the code.
 
 ```cpp
-// rabbids/gpe/interactive_objects_manager.cpp:96-108
+// rabbids/gpe/interactive_objects_manager.cpp:98-110
 void InteractiveObjectsManager::update(f32) {
     if (templates_.empty()) return;
     playerCount_ = 0;
@@ -247,7 +247,7 @@ Also the opposite: 14 headers over 500 lines (`playable_actor.h` 1,051, `player_
 - Ghidra's own variable names in code, in one file:
 
 ```cpp
-// lyn/k3d/occluder/occluder_narrow.cpp:61-76 (the function is 278 lines)
+// lyn/k3d/occluder/occluder_narrow.cpp:64-79 (the function is 278 lines)
         local_c = (L[1] - R[1]) * fVar13 + R[1];
         fVar8 = (L[0] - fVar10) * fVar13 + fVar10;
         fVar9 = 1.0f / R[3];
@@ -259,7 +259,7 @@ Also the opposite: 14 headers over 500 lines (`playable_actor.h` 1,051, `player_
 ```
 
 - Magic hex with no name (9,268 of them): `(actions_.customFlags() & 0x40u) == 0 && actions_.action() != kGrabCrouchEscape` (`human_puppet_fps_crouch.cpp:23`: what is custom flag `0x40`?), `generic_ == 0x10000`, `interactive template state == 1`, `0x1779` named only because someone did it. The game's flag names exist in reflection and docs for many of these.
-- Registration written as code, 603 lines of `{"type", reflx::hashName("type"), 0x00200405, 0x00000000, 0}` (`rabbids/save/records_profile.cpp:6-20`): a table that should be data (a `constexpr` array of descriptors with named flag bits).
+- Registration written as code, 603 lines of `{"type", reflx::hashName("type"), 0x00200405, 0x00000000, 0}` (`rabbids/save/records_profile.cpp:6-21`): a table that should be data (a `constexpr` array of descriptors with named flag bits).
 - Offsets, vtable slots and addresses as the only explanation: `vt+0xA4`, `+0x283 = +0x284 = 0`. Correct and necessary, but a reader needs the word next to it (`ragdollFlagsSet(false, false)` does carry one; many others do not).
 - No explanation of intent: 22% of functions uncommented and 445 files with no header comment.
 
@@ -270,7 +270,7 @@ Also the opposite: 14 headers over 500 lines (`playable_actor.h` 1,051, `player_
 ### P6. Tools woven into the game (section 6)
 
 ```cpp
-// rabbids/drc/app_aim_scanner.cpp:390 and managers/interest_manager.cpp:119
+// rabbids/drc/app_aim_scanner.cpp:399 and managers/interest_manager.cpp:121
 const char* pcCorpses = std::getenv("ZD_PC_SCANNER_CORPSES");
 ...
 static const bool trace = std::getenv("ZD_INTEREST_TRACE") != nullptr;  // tools: each stimulus added

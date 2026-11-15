@@ -37,6 +37,7 @@ void Sondra::aimFieldsRead(const reflx::View& values) {
         joint.pitch.curve = curveGet(values.keyField("m_VerticalAiming_" + suffix).value_or(0));
         joint.speed = values.f32Field("m_Aiming_BlendSpeed_" + suffix).value_or(0);
     };
+
     for (size_t i = 0; i < spineAim_.size(); ++i) readJoint(spineAim_[i], "Spine" + std::to_string(i));
     readJoint(shoulderAim_, "Shoulder");
     headAim_.curve = curveGet(values.keyField("m_Aiming_Head").value_or(0));
@@ -63,6 +64,7 @@ void Sondra::aimPoseUpdate(f32 dt) {
         ai.SKL_OwnerGet(skeleton_, bone, &matrix);
         return matrix;
     };
+
     std::array<core::Mat4, kBones.size()> animated;
     for (size_t i = 0; i < kBones.size(); ++i) ai.SKL_LocalGet(skeleton_, kBones[i], &animated[i]);
 
@@ -102,6 +104,7 @@ void Sondra::aimPoseUpdate(f32 dt) {
             rotateLocalZ(pose, joint.pitch.angle);
             ai.SKL_LocalSet(skeleton_, kBones[Spine + i], &pose);
         }
+
         const f32 shoulderStep = std::min(shoulderAim_.speed * dt, 1.0f);
         shoulderAim_.yaw.follow(yaw, shoulderStep);
         shoulderAim_.pitch.follow(pitch, shoulderStep);
@@ -143,6 +146,7 @@ void Sondra::aimPoseUpdate(f32 dt) {
             head = mulRows(mulRows(head, neckInverse), neck);
             turnAtJoint(head, matrixSlerp(identity, turn, 0.6f));
         }
+
         aimedLocals_[Neck] = mulRows(neck, inverseRows(owner(kBones[Spine + 2])));
         aimedLocals_[Head] = mulRows(head, neckInverse);
     }

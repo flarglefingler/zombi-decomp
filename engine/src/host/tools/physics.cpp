@@ -88,6 +88,7 @@ u32 findByName(const big::Library& lib, std::string name, const std::string& ext
         for (char& c : s) c = char(std::tolower(u8(c)));
         return s;
     };
+
     name = lower(name);
     for (const auto& a : lib.archives()) {
         for (const big::Entry& e : a->entries()) {
@@ -95,6 +96,7 @@ u32 findByName(const big::Library& lib, std::string name, const std::string& ext
             if (n == name || n == name + ext) return e.key;
         }
     }
+
     return 0;
 }
 
@@ -109,6 +111,7 @@ std::string flagNames(u32 f) {
     auto add = [&](u32 bit, const char* n) {
         if (f & bit) s += s.empty() ? n : std::string("|") + n;
     };
+
     add(dyn::flag::Resting, "resting");
     add(dyn::flag::OnGround, "ground");
     add(dyn::flag::AlwaysCollide, "0x40");
@@ -154,6 +157,7 @@ int main(int argc, char** argv) {
                              "[--speed vx,vy[,vz]] [--frames N] [--dt a/b] [--dyn file] [--quiet]\n");
         return 2;
     }
+
     if (argc > 2 && std::string(argv[2]) == "--motion-overlap-check") return tools::motionOverlapCheck();
     if (argc > 2 && std::string(argv[2]) == "--motion-non-finite-check") return tools::motionNonFiniteCheck();
     if (argc > 2 && std::string(argv[2]) == "--motion-mpr-sweep") return tools::motionMprSweep();
@@ -255,8 +259,10 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "no .mtn %s\n", name.c_str());
             return 1;
         }
+
         tools::motionListFile(lib, key);
     }
+
     if (!motionFiles.empty() && worlds.empty() && wog.empty()) return 0;
     if (!wog.empty()) {
         char* end = nullptr;
@@ -266,9 +272,11 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "no world group %s\n", wog.c_str());
             return 1;
         }
+
         const std::vector<u32> w = wor::worldsToLoad(lib, key);
         worlds.insert(worlds.end(), w.begin(), w.end());
     }
+
     k3d::Assets assets(lib);
     const k3d::Scene scene = k3d::buildScene(assets, worlds);
     const cob::World world = cob::buildWorld(lib, scene.collisionObjects);
@@ -288,6 +296,7 @@ int main(int argc, char** argv) {
                 i.active ? "" : " INACTIVE", i.boxMin.x, i.boxMin.y, i.boxMin.z, i.boxMax.x, i.boxMax.y, i.boxMax.z);
         }
     }
+
     if (listMotionLevel) tools::motionListLevel(lib, scene.motionObjects, motionLevel);
     if (!censusIds.empty()) tools::gmatCensus(lib, world, scene.motionObjects, censusIds);
     if (motionChain) {
@@ -296,18 +305,22 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "no Fixed_Part_skeleton.mtn\n");
             return 1;
         }
+
         tools::motionChain(lib, scene.motionObjects, ragdoll, pos, frames, dt, motionChainPowered);
         return 0;
     }
+
     if (motionDrop) {
         const u32 ragdoll = findByName(lib, "Fixed_Part_skeleton", ".mtn");
         if (!ragdoll) {
             std::fprintf(stderr, "no Fixed_Part_skeleton.mtn\n");
             return 1;
         }
+
         tools::motionDrop(lib, scene.motionObjects, ragdoll, pos, frames, dt);
         return 0;
     }
+
     if (!dumpName.empty()) {  // --dump text: the world triangles of the COBs whose object name contains it
         for (const cob::Instance& i : world.instances) {
             if (i.name.find(dumpName) == std::string::npos) continue;
@@ -329,6 +342,7 @@ int main(int argc, char** argv) {
             }
         }
     }
+
     if (!run) return 0;
 
     // The player's DYN
@@ -342,10 +356,12 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "no .dyn %s\n", dynArg.c_str());
             return 1;
         }
+
         d = dyn::Dyn::load(res::Resource(std::move(*bytes)));
         std::printf("DYN %s: %zu shapes, RecCount %u, WallCos %.4f, MaxStep %.2f\n", lib.nameOf(key).c_str(),
                     d.zdmCount(), d.maxRec(), d.wallCosAngle(), d.maxStep());
     }
+
     d.maxRecSet(10);                  // 0x1007B780
     d.crossableSet(crossMask, 0);     // 0x10072500 sets 0x40000002 for the player (NPCs: 0x80000001)
     ToolObjects toolObjects(outOfRange);
@@ -374,6 +390,7 @@ int main(int argc, char** argv) {
             if (d.hasGroundReport() && v.z < 0) v.z = 0;
             d.frictionModelMinSpeedSet(2.0f * dt * std::fabs(gravity.z));
         }
+
         d.flagsSet(dyn::flag::StopOnReverse, 0);
         d.speedSet({wanted.x, wanted.y, v.z + wanted.z});
         d.gravitySet(gravity);
@@ -391,5 +408,6 @@ int main(int argc, char** argv) {
                     d.hasWallReport() ? "  W" : "");
         for (const dyn::Dyn::Report* r : d.keptReports()) std::printf("       %s\n", reportText(*r).c_str());
     }
+
     return 0;
 }

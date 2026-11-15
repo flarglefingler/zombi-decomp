@@ -45,6 +45,7 @@ int particleVolumeCheck(const char* path) {
         std::printf("particle volume: cannot read %s\n", path);
         return 1;
     }
+
     int cases = 0, bad = 0, lists = 0, empty = 0, nulls = 0, emitters = 0;
     std::string text;
     int line = 0;
@@ -72,6 +73,7 @@ int particleVolumeCheck(const char* path) {
                 emitters++;
             }
         }
+
         r.word();  // |
         f32 want[6], wantVolume[6];
         for (f32& v : want) v = r.flt();
@@ -90,6 +92,7 @@ int particleVolumeCheck(const char* path) {
         lists += slots != 0;
         if (!same && bad++ < 8) std::printf("particle volume: case on line %d differs from the exe's\n", line);
     }
+
     std::printf(
         "particle volume: %d cases (%d lists with %d emitters, %d empty slots, %d emitters without a .pam), %d differ from the exe's\n",
         cases, lists, emitters, empty, nulls, bad);

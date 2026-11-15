@@ -24,6 +24,7 @@ void zd_BehaviourWeaponSwitch::enter(bool) {
         else if (mode_ == 1)
             a->selectPreviousGun();
     }
+
     aimAfter_ = false;
 }
 
@@ -52,6 +53,7 @@ i32 zd_BehaviourWeaponSwitch::stop(i32 reason) {
     } else if (reason == kAborted) {
         return kFailed;
     }
+
     return reason;
 }
 

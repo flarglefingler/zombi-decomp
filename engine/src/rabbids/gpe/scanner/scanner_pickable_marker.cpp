@@ -59,6 +59,7 @@ bool zombieMarkerValid(BunnyActor& z) {
             if (BaseEnemy_Puppet* body = z.body()) gm->markerRemove(body->object, nullptr);
         return false;
     }
+
     return true;
 }
 
@@ -110,6 +111,7 @@ bool ScannerPickable::worldMarkerDraw() {
                 retired_ = true;
                 return false;
             }
+
             at = body->headPosition();
             at.z = at.z + 0.3f;
             colour = kBlue;
@@ -150,6 +152,7 @@ bool ScannerPickable::worldMarkerDraw() {
             if (GPE_Raven* raven = instanceOf<GPE_Raven>(object)) at = raven->scanPoint();
         at.z = at.z + 0.2f;
     }
+
     if (!player) return false;
 
     // The distance from the player's position (0x1019A150: its actor's object) within the scanner's

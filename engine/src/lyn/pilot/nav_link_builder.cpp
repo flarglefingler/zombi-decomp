@@ -28,6 +28,7 @@ bool NavMeshManager::linkAdd(const NavLinkDesc& desc, bool allowNear) {
         for (auto& link : made) links_->add(std::move(link));  // 0x41C150 (a refusal isn't reported)
         return true;
     }
+
     auto link = std::make_unique<NavLink>();
     for (int i = 0; i < 2; i++) {
         PathEndpoint e = desc.ends[size_t(i)];
@@ -38,10 +39,12 @@ bool NavMeshManager::linkAdd(const NavLinkDesc& desc, bool allowNear) {
                      double(e.pos.x), double(e.pos.y), double(e.pos.z), i == 0 ? "Source" : "Destination");
             return false;
         }
+
         link->side[i].p0 = idx.posLocal;  // 0x403D00
         link->side[i].p1 = {};
         link->side[i].tri = idx.tri;
     }
+
     link->typeLo = desc.typeLo;
     link->typeHi = desc.typeHi;
     link->clientId = desc.clientId;
@@ -82,6 +85,7 @@ bool NavMeshManager::linkStateSet(u8 layer, u64 clientId, u32 state) {
         LOG_WARN("NavLinks not found.");
         return false;
     }
+
     for (NavLink* l : *v) l->state = state;
     return true;
 }

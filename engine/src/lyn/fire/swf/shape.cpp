@@ -24,6 +24,7 @@ FillStyle readFillStyle(TagReader& r, u8 version) {
             rec.color = version >= 3 ? r.rgba() : r.rgb();
             f.gradient.records.push_back(rec);
         }
+
         if (f.type == FillStyle::kFocalGradient) f.gradient.focalPoint = f32(i16(r.u16_())) / 256.0f;
     } else if (f.isBitmap()) {
         f.bitmapId = r.u16_();
@@ -33,6 +34,7 @@ FillStyle readFillStyle(TagReader& r, u8 version) {
     } else {
         throw core::LoadError(core::format("fire: fill style type %#x", f.type));
     }
+
     return f;
 }
 
@@ -63,6 +65,7 @@ void readLineStyles(TagReader& r, u8 version, std::vector<LineStyle>& out) {
         } else {
             l.color = version >= 3 ? r.rgba() : r.rgb();
         }
+
         out.push_back(l);
     }
 }
@@ -87,6 +90,7 @@ Shape parseShape(u16 tagCode, std::span<const u8> payload) {
         default:
             throw core::LoadError(core::format("fire: tag %u isn't a shape", tagCode));
     }
+
     TagReader r(payload);
     s.id = r.u16_();
     {
@@ -95,6 +99,7 @@ Shape parseShape(u16 tagCode, std::span<const u8> payload) {
         if (s.version == 4) s.edgeBounds = readRect(bits);
         r.seek(bits.bytePos());
     }
+
     if (s.version == 4) s.flags = r.u8_();
     readFillStyles(r, s.version, s.fills);
     readLineStyles(r, s.version, s.lines);
@@ -116,6 +121,7 @@ Shape parseShape(u16 tagCode, std::span<const u8> payload) {
                 x = f32(bits.sb(n));
                 y = f32(bits.sb(n));
             }
+
             const u32 f0 = (flags & 0x02) ? bits.ub(fillBits) : 0;
             const u32 f1 = (flags & 0x04) ? bits.ub(fillBits) : 0;
             const u32 l = (flags & 0x08) ? bits.ub(lineBits) : 0;
@@ -135,11 +141,13 @@ Shape parseShape(u16 tagCode, std::span<const u8> payload) {
                 // the old tables are gone: a style the record doesn't select is none
                 fill0 = fill1 = line = 0;
             }
+
             if (flags & 0x02) fill0 = global(f0, fillBase);
             if (flags & 0x04) fill1 = global(f1, fillBase);
             if (flags & 0x08) line = global(l, lineBase);
             continue;
         }
+
         Edge e;
         e.x0 = x;
         e.y0 = y;
@@ -164,10 +172,12 @@ Shape parseShape(u16 tagCode, std::span<const u8> payload) {
             x = e.cx + f32(bits.sb(n));
             y = e.cy + f32(bits.sb(n));
         }
+
         e.x1 = x;
         e.y1 = y;
         s.edges.push_back(e);
     }
+
     return s;
 }
 

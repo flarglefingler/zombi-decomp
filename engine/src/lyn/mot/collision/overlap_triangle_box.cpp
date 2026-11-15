@@ -48,6 +48,7 @@ bool overlapTriangleBox(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 half) {
     auto edgeAcrossX = [&](Vec3 e) {
         return Vec3{e.z * ux.y - e.y * ux.z, e.x * ux.z - e.z * ux.x, e.y * ux.x - e.x * ux.y};
     };
+
     auto reachYZ = [&](Vec3 a) { return half.y * std::fabs(a.y) + half.z * std::fabs(a.z); };
 
     // 1: e0 × X, with the first and last point (the first edge is perpendicular to the axis)

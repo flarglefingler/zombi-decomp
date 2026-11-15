@@ -24,6 +24,7 @@ void BunnyPuppet::effectSpawnSignal(i32 id) {
                 ai.SKL_GlobalGet(skeleton_, kHead, &m);
                 effectSpawn(tpl, kHead, &m, true);
             }
+
             break;
         }
         case 0x6B:
@@ -42,6 +43,7 @@ void BunnyPuppet::effectSpawnSignal(i32 id) {
                 rotateLocalZ(m, 3.14159274f);  // 0x10024BE0(0x40490FDB)
                 effectSpawn(tpl, chin, &m, true);
             }
+
             break;
         }
         default:

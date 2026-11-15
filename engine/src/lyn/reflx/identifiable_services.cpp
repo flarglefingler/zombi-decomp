@@ -66,6 +66,7 @@ std::vector<u8> stringBytes(const Node& value) {
             ++units;
         }
     }
+
     std::vector<u8> result(4 + (units + 1) * stride, 0);
     for (u32 b = 0; b < 4; ++b) result[b] = u8((units + 1) >> (b * 8));
     if (units) std::copy_n(value.value.begin() + 4, units * stride, result.begin() + 4);
@@ -105,8 +106,10 @@ Node IdentifiableServices::zd_Construct(u32 classHash) const {
         } else {
             child.value.resize(scalarSize(child.type), 0);
         }
+
         value.children.push_back(std::move(child));
     }
+
     if (record->construct) record->construct(value);
     return value;
 }
@@ -145,6 +148,7 @@ Node IdentifiableServices::writeClass(const Node& value, u32 classHash, u32 kind
                     source->children.empty() ? zd_Construct(descriptor.classHash) : source->children.front();
                 outputField.children.push_back(writeClass(element, descriptor.classHash, 1, mask));
             }
+
             outputField.value.clear();
             outputField.elements.clear();
         } else if (outputField.isArray()) {
@@ -156,8 +160,10 @@ Node IdentifiableServices::writeClass(const Node& value, u32 classHash, u32 kind
             throw core::LoadError(core::format("reflection: invalid scalar size for %s.%s", record->name.c_str(),
                                                descriptor.name.c_str()));
         }
+
         output.children.push_back(std::move(outputField));
     }
+
     return output;
 }
 
@@ -192,6 +198,7 @@ void IdentifiableServices::readClass(const Node& source, Node& target, u8 mask) 
             for (size_t b = 0; b < output->value.size(); ++b) output->value[b] = u8(number >> (b * 8));
             continue;
         }
+
         if (type == 0x20) {
             const size_t count = input.isArray() ? input.children.size() : 1;
 
@@ -203,6 +210,7 @@ void IdentifiableServices::readClass(const Node& source, Node& target, u8 mask) 
                 for (size_t i = 0; i < destinationCount; ++i)
                     output->children.push_back(zd_Construct(definition.classHash));
             }
+
             for (size_t i = 0; i < std::min(input.children.size(), output->children.size()); ++i)
                 readClass(input.children[i], output->children[i], mask);
         } else if (input.isArray()) {

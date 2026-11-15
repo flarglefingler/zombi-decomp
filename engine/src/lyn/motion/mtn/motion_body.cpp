@@ -120,6 +120,7 @@ void MotionBody::resolveFloatingEffects() {
         const u32 key = i < data_.floating->visualFx.size() ? data_.floating->visualFx[i] : 0;
         if (key && o) floatingEffects_[i] = o->world().model(key);
     }
+
     floatingSound_ = {};
     if (!data_.floating->soundFx.empty()) {
         const FloatingZone::SoundFx& s = data_.floating->soundFx[0];
@@ -182,6 +183,7 @@ void MotionBody::createShapes() {
             default:
                 continue;
         }
+
         const u32 entry = w.library().addShape(std::move(shape), local);
         if (density != 0.0f)
             if (mot::RigidBody* r = w.rigid()) r->setShapeDensity(entry, density * 1000.0f);
@@ -233,6 +235,7 @@ void MotionBody::setTriangleMaterials(mot::ShapeMesh& mesh, const MeshGeometry& 
             pick[t] = u32(k);
         }
     }
+
     mesh.triangleMaterials = std::move(table);
     const mot::MeshData& data = *mesh.data;
     mesh.triangleMaterial.resize(data.triangles().size());
@@ -260,6 +263,7 @@ void MotionBody::applyProperties() {
         if (!w.isStatic() && data_.density != w.density() && 0.0f < data_.density && w.volume() != 0.0f)
             w.setDensity(data_.density);
     }
+
     w.setFlag4(f & 0x2);                 // 0x742F60 (vt+0xE4)
     w.setContactReports(f & 0x80);       // 0x742F10 (vt+0xEC)
     w.setEffectorOnContact(f & 0x100);   // 0x79B9B0
@@ -286,6 +290,7 @@ void MotionBody::applyProperties() {
         if (data_.type == Body::Dynamic || data_.type == Body::Keyframed) w.setKeyframed(data_.type == Body::Keyframed);
         w.setGravityDisabled(f & 0x20);  // 0x742CA0
     }
+
     w.setEnabled(!disabled);  // 0x742B50 (the flag 0x40)
     if (!w.isStatic()) w.setCanSleep(!(f & 0x8));  // 0x742890
 
@@ -307,6 +312,7 @@ core::Mat4 MotionBody::target() const {
         else
             t = mth::mulAffine(skeleton->bone(data_.boneChannel), owner_.objectMatrix());  // 0x637A70
     }
+
     mth::orthonormalize(t);  // 0xB6B760
     return t;
 }
@@ -490,6 +496,7 @@ void MotionBody::updateEvolution(f32 dt) {
             next = evolutionGoal;
             endEvolution();
         }
+
         setMotorStrength(next);
     }
 }

@@ -36,6 +36,7 @@ void ContactAnalysis::analyze(PhysicsEntity& entity, f32 dt) {
             contact = true;
             found = b.contact(0);
         }
+
         const core::Vec3 v = b.linearVelocity();  // vt+0x24
         current = {current.x + v.x, current.y + v.y, current.z + v.z};
     }
@@ -45,6 +46,7 @@ void ContactAnalysis::analyze(PhysicsEntity& entity, f32 dt) {
         const f32 count = f32(n);
         current = {current.x / count, current.y / count, current.z / count};
     }
+
     bool impact = false;
     if (contact)
         impact = norm3({current.x - previous.x, current.y - previous.y, current.z - previous.z}) > impactThreshold;
@@ -64,6 +66,7 @@ void ContactAnalysis::analyze(PhysicsEntity& entity, f32 dt) {
         persistenceTimer = persistence;
         held = found;  // 0x72F1F0(+0xDC)
     }
+
     u32 s;
     if (!contact)
         s = (state & 3) == 0 ? 1 : 2;
@@ -86,6 +89,7 @@ void ContactAnalysis::playSounds(PhysicsEntity& entity) {
     auto active = [&](int i) {
         return slib && slib->system() && slib->system()->playing(snd::System::InstanceId(sound[i]));
     };  // 0x72DFC0
+
     const bool inContact = (state & 0xC) != 0;
     const bool isMoving = (state & 0xC0) != 0;
     const bool contactMoving = inContact && isMoving;
@@ -101,6 +105,7 @@ void ContactAnalysis::playSounds(PhysicsEntity& entity) {
         const f32 jump = norm3({current.x - previous.x, current.y - previous.y, current.z - previous.z});
         if (slib) slib->zd_InstanceParamSet(sound[0], 0x7D, jump);  // vt+0x88
     }
+
     const bool canSlide = !impactStopsOthers || !active(0);
     if (contactMoving && canSlide && !active(1) && settled) sound[1] = play(1, found.surface(1.0f, 1));
     if (active(1) && slib) slib->zd_InstanceParamSet(sound[1], 0x7D, norm3(current));

@@ -32,6 +32,7 @@ mot::Frame readFrame(const std::vector<std::string>& t, size_t at) {
     auto row = [&](size_t i) {
         return mot::V4{asFloat(t[at + i]), asFloat(t[at + i + 1]), asFloat(t[at + i + 2]), asFloat(t[at + i + 3])};
     };
+
     mot::Frame f;
     f.r0 = row(0), f.r1 = row(4), f.r2 = row(8), f.t = row(12);
     return f;
@@ -45,6 +46,7 @@ std::unique_ptr<mot::Shape> readShape(char kind, const std::vector<std::string>&
         i += 1;
         return s;
     }
+
     auto c = std::make_unique<mot::ShapeCapsule>(asFloat(t[i]), asFloat(t[i + 1]));
     i += 2;
     return c;
@@ -109,6 +111,7 @@ int motionPairsSettle() {
     auto capsule = [](f32 h, f32 r) {
         return [h, r] { return std::unique_ptr<mot::Shape>(new mot::ShapeCapsule(h, r)); };
     };
+
     const std::vector<Settle> cases = {
         {"sphere on sphere (0x925C90)", sphere(0.5f), sphere(0.25f), at(0, 0, 0), at(0, 0, 1.5f), 0.75f},
         {"sphere on capsule (0x926680)", capsule(0.8f, 0.3f), sphere(0.2f), alongX(0, 0, 0), at(0.2f, 0, 1.2f), 0.5f},
@@ -130,6 +133,7 @@ int motionPairsCheck(const char* file) {
         std::fprintf(stderr, "no %s\n", file);
         return 2;
     }
+
     std::string line;
     size_t cases = 0, failures = 0, contactCount = 0;
     std::vector<size_t> perRoutine(3, 0);
@@ -180,12 +184,14 @@ int motionPairsCheck(const char* file) {
                 }
             }
         }
+
         if (n != expected) std::printf("  %s case %zu: exe %u contacts, engine %u\n", name.c_str(), cases, expected, n);
         if (!ok) failures++;
         contactCount += n;
         const size_t kind = name == "ss" ? 0 : name == "sc" ? 1 : 2;
         perRoutine[kind]++;
     }
+
     std::printf(
         "motion pairs: %zu cases (sphere-sphere %zu, sphere-capsule %zu, capsule-capsule %zu), %zu contacts, %zu failures\n",
         cases, perRoutine[0], perRoutine[1], perRoutine[2], contactCount, failures);

@@ -23,6 +23,7 @@ void Loading::zd_Request(const u32* keys, u32 count) {
         status_ = loading::kLoading;
         return;
     }
+
     pending_ = state;
     if (begin_) {
         begin_(state);
@@ -43,6 +44,7 @@ void Loading::zd_CommitAllow() {
         status_ = loading::kLoading;
         return;
     }
+
     finishCommit();
 }
 
@@ -67,6 +69,7 @@ void Loading::frameEnd() {
         if (commitStep_()) finishCommit();
         return;
     }
+
     if (status_ == loading::kLoading && ready_ && ready_(pending_)) {
         status_ = loading::kLoaded;
         return;

@@ -22,6 +22,7 @@ void SoundAreaForManager::beforeDestroy(ai::Model* model) {
         zd_MDF* field = g_AIFunctionTable->OBJ_MDFGet(model->object, 0x17, 0);
         m->sound()->fieldRemove(field);
     }
+
     g_ai_EngineInterface->zd_WorldCallbacksRemove(model->modifier);
 }
 

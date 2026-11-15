@@ -22,6 +22,7 @@ std::string zd_FormatW(size_t size, size_t count, const char* format, ...) {
     } else if (s.size() >= size) {
         s.clear();
     }
+
     return s;
 }
 

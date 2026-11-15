@@ -42,6 +42,7 @@ int strTimedCheck() {
         store.tick(1.0f / 60.0f);
         frames++;
     }
+
     const str::Entry& slot = store.entries()[size_t(timed)];
     expect(frames == 120 || frames == 121, "2 s at 60 fps runs out in the 120th or 121st count");
     expect(!slot.displayed && slot.expiring, "the entry in its last frame is no longer in use but is drawn once more");

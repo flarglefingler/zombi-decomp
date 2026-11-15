@@ -53,12 +53,14 @@ public:
                 if (!loop_) break;
                 frame_ = 0;
             }
+
             const size_t n = std::min<size_t>(want - done, total - frame_);
             std::memcpy(dst + size_t(done) * pcm_->channels, pcm_->samples.data() + frame_ * pcm_->channels,
                         n * pcm_->channels * sizeof(i16));
             frame_ += n;
             done += u32(n);
         }
+
         return done;
     }
 
@@ -123,12 +125,14 @@ public:
             eof_ = true;
             return false;
         }
+
         const size_t samples = bytes.size() / sizeof(i16);
         for (size_t i = 0; i < samples; i++) {
             i16 s;
             std::memcpy(&s, &bytes[i * 2], 2);
             ring_[(w + i) & (kRingSamples - 1)] = s;
         }
+
         written_.store(w + samples, std::memory_order_release);
         offset_ += bytes.size();
         if (offset_ >= format_.dataSize || bytes.empty()) {
@@ -138,6 +142,7 @@ public:
                 eof_ = true;
             }
         }
+
         return true;
     }
 
@@ -163,6 +168,7 @@ Streamer::~Streamer() {
         std::lock_guard<std::mutex> lock(mutex_);
         quit_ = true;
     }
+
     wake_->release();
     if (thread_.joinable()) thread_.join();
 }
@@ -187,6 +193,7 @@ std::shared_ptr<Source> Streamer::open(u32 waveKey, const WaveFormat& format, bo
         wake_->release();
         return s;
     }
+
     auto& pcm = resident_[waveKey];
     if (pcm) pcm->generation = generation_;
     if (!pcm) {
@@ -199,6 +206,7 @@ std::shared_ptr<Source> Streamer::open(u32 waveKey, const WaveFormat& format, bo
         lock.unlock();
         wake_->release();
     }
+
     return std::make_shared<ResidentSource>(pcm, loop);
 }
 
@@ -225,6 +233,7 @@ bool Streamer::work() {
             loads_.pop_front();
         }
     }
+
     if (job.second) {
         Pcm& pcm = *job.second;
         try {
@@ -239,8 +248,10 @@ bool Streamer::work() {
             LOG_WARN("wave %08X (%s): %s", job.first, lib_.nameOf(job.first).c_str(), e.what());
             pcm.failed = true;
         }
+
         did = true;
     }
+
     std::vector<std::shared_ptr<StreamSource>> active;
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -248,6 +259,7 @@ bool Streamer::work() {
             if (auto s = w.lock()) active.push_back(std::move(s));
         }
     }
+
     for (auto& s : active) did |= s->refill();
     return did;
 }
@@ -275,6 +287,7 @@ void Streamer::run() {
                 }
             }
         }
+
         if (!work()) sleep();
     }
 }

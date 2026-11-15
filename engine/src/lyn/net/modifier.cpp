@@ -33,8 +33,10 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 fileKe
             if (l.rank >= count) throw core::LoadError("NET: link outside node list");
             n.links.push_back(l);
         }
+
         nodes.push_back(std::move(n));
     }
+
     if (r.remaining() != 16) throw core::LoadError("NET: unexpected footer size");
     return std::make_unique<Modifier>(fileKey, objectKey, std::move(nodes));
 }

@@ -124,6 +124,7 @@ void PlayableActor::hudUpdate(f32 dt) {
                     bar->alphaSetIfChanged(t);  // 0x100E2420
             }
         }
+
         if (change) {
             healthShown_ = health;
             healthBarTimer_ = kGaugeTime;
@@ -137,9 +138,11 @@ void PlayableActor::hudUpdate(f32 dt) {
                 bar->frameSet(frame);
                 bar->flagsSet((bar->flags() & ~4u) | 8u);
             }
+
             alphaOne(*bar);
             if (!alive) bar->update(0.0f);  // vt+0x10(0): sent at once
         }
+
         healthBarHeld_ = gamePad || healthBarLowPercentage_ >= health;
     }
 
@@ -171,6 +174,7 @@ void PlayableActor::hudUpdate(f32 dt) {
                 gauge->alphaSetIfChanged(t);  // 0x100E2420
             }
         }
+
         if (send) {
             // 1 − battery × 0.010101 (0x1032AEB4, 1/99 in floats), "%f" into (8, 7)
             const f32 used = 1.0f - battery_ * std::bit_cast<f32>(0x3C257EB5u);
@@ -188,6 +192,7 @@ void PlayableActor::hudUpdate(f32 dt) {
         } else {
             ammoUpdate();
         }
+
         ammoGamePad_ = gamePad;
         if (!gamePad && !ammoLow_ && 0.0f < ammoTimer_) {
             const f32 t = ammoTimer_ - dt;
@@ -196,6 +201,7 @@ void PlayableActor::hudUpdate(f32 dt) {
                 event("displayAmmoEvent", {zd_FormatW(8, 7, "0")});
                 return;
             }
+
             if (!(1.0f < t)) ammo->alphaSetIfChanged(t);
         }
     }
@@ -236,6 +242,7 @@ void PlayableActor::ammoUpdate() {
         ammoTimer_ = kGaugeTime;
         alphaOne(*ammo);
     }
+
     ammoLow_ = low;
     if (0.0f < ammoTimer_ && ratio != ammoRatio_) {
         ammoRatio_ = ratio;
@@ -294,11 +301,13 @@ void PlayableActor::ammoDisplay() {
                 break;
         }
     }
+
     event("displayAmmoEvent", {zd_FormatW(8, 7, shown ? "1" : "0"), zd_FormatW(8, 7, "%d", icon)});
     if (!shown) {
         ammoTimer_ = 0.0f;
         return;
     }
+
     alphaOne(*ammo);
     ammoTimer_ = kGaugeTime;
     const i32 clip = weaponInUse_->ammunition();

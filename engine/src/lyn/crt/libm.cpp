@@ -32,6 +32,7 @@ f64 log(f64 x) {
         m = m * 2.0;
         e = e - 1;
     }
+
     const f64 s = (m - 1.0) / (m + 1.0);
     const f64 s2 = s * s;
     f64 sum = 1.0 / 23.0;
@@ -93,15 +94,18 @@ f32 libm_sse2_powf(f32 x, f32 y) {
         const f32 r = y > 0.0f ? 0.0f : std::numeric_limits<f32>::infinity();
         return odd && std::signbit(x) ? -r : r;
     }
+
     if (std::isinf(y)) {
         const f32 ax = std::fabs(x);
         if (ax == 1.0f) return 1.0f;
         return (ax > 1.0f) == (y > 0.0f) ? std::numeric_limits<f32>::infinity() : 0.0f;
     }
+
     if (std::isinf(x)) {
         const f32 r = y > 0.0f ? std::numeric_limits<f32>::infinity() : 0.0f;
         return x < 0.0f && odd ? -r : r;
     }
+
     if (x < 0.0f && !integer) return std::numeric_limits<f32>::quiet_NaN();
     const f64 r = exp(f64(y) * log(std::fabs(f64(x))));
     return f32(x < 0.0f && odd ? -r : r);
@@ -164,6 +168,7 @@ f64 libm_sse2_atan2(f64 y, f64 x) {
         if (std::isinf(y)) return std::copysign(x > 0.0 ? 0.5 * (kPio2Hi + kPio2Lo) : 1.5 * (kPio2Hi + kPio2Lo), y);
         return x > 0.0 ? std::copysign(0.0, y) : std::copysign(pi, y);
     }
+
     if (std::isinf(y)) return std::copysign(kPio2Hi + kPio2Lo, y);
     const f64 ax = std::fabs(x), ay = std::fabs(y);
     f64 a = ay <= ax ? atanUnit(ay / ax) : (kPio2Hi - atanUnit(ax / ay)) + kPio2Lo;

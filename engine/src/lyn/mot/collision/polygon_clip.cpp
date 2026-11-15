@@ -15,6 +15,7 @@ u32 clipByPlane(ClipPoint* out, const ClipPoint* in, u32 n, const ClipPlane& pla
         if (!(std::fabs(d) - 1e-5f >= 0.0f)) d = 0.0f;  // COMISS: a NaN too
         return d;
     };
+
     for (u32 i = 0; i < n; i++) dist[i] = distance(in[i]);
     auto signOf = [](f32 v) { return u32(std::bit_cast<i32>(v) >> 31); };
     u32 count = 0;
@@ -36,10 +37,12 @@ u32 clipByPlane(ClipPoint* out, const ClipPoint* in, u32 n, const ClipPlane& pla
             o.z = ((c.z - a.z) * dp) * inv + a.z;
             o.w = (a.w & prevSign) | (c.w & sign);
         }
+
         if (std::bit_cast<i32>(dk) > -1) out[count++] = in[k];
         prevSign = sign;
         prev = k;
     }
+
     return count;
 }
 
@@ -58,6 +61,7 @@ u32 clipPolygon(ClipPoint* poly, u32 n, const ClipPlane* planes, u32 planeCount)
         cur = other;
         other = t;
     }
+
     m = clipByPlane(poly, cur, m, planes[planeCount - 1]);
     return m < 3 ? 0 : m;
 }
@@ -90,6 +94,7 @@ u32 filterClipped(f32* sep, ClipPoint* poly, u32 n, const ClipPlane& plane, bool
                 sep[j] = sep[kept];
                 continue;
             }
+
             j++;
         }
     }
@@ -104,8 +109,10 @@ u32 filterClipped(f32* sep, ClipPoint* poly, u32 n, const ClipPlane& plane, bool
             poly[i] = p4[i];
             sep[i] = s4[i];
         }
+
         kept = 4;
     }
+
     return kept;
 }
 

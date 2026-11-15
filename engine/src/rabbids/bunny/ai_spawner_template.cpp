@@ -83,11 +83,13 @@ void AI_Spawner_Template::zd_Update(f32 dt) {
                 spawn();
                 entities->lock();
             }
+
             timer_ = -1.0f;
             post();
             return;
         }
     }
+
     if (0.0f <= t) timer_ = t + dt;
     post();
 }
@@ -106,6 +108,7 @@ zd_OBJ* AI_Spawner_Template::spawn() {
         // (docs/gameplay/zombie_types.md 2)
         actorObject = ccm->specialMake(actorTemplate, tuning_.specialType);
     }
+
     if (!actorObject) return nullptr;
     if (BunnyActor* bunny = instanceOf<BunnyActor>(actorObject)) {  // 0x10049490
         // +0xEDC = m_ItemPolicy; with 1 or 2, each item but −1 and 0x219 given to its loot
@@ -115,6 +118,7 @@ zd_OBJ* AI_Spawner_Template::spawn() {
             for (const zd_ZombiTunning::Item& it : tuning_.items)
                 if (it.type != -1 && it.type != 0x219) bunny->lootAdd(it.type, it.quantity);
     }
+
     Entity* entity = instanceOf<Entity>(actorObject);  // 0x1001AF10
     if (!entity) return actorObject;
 
@@ -137,6 +141,7 @@ void AI_Spawner_Template::ready(Entity* entity) {
             zombie_ = dynamic_cast<BunnyActor*>(entity);  // (vt+0xAC)
             ai.OBJ_DestroyRequest(entity->object);
         }
+
         return;
     }
 
@@ -206,6 +211,7 @@ void AI_Spawner_Template::callbacksRemove() {
         zombie_->deathCallbackRemove(this, &spawnedGone);
         g_ai_EngineInterface->zd_CallbackRemove(zombie_->modifier, ai::kCallbackBeforeDestroy, modifier, &spawnedGone);
     }
+
     callbacksHooked_ = false;
 }
 
@@ -231,6 +237,7 @@ void AI_Spawner_Template::post() {
         status_ = 2;
         return;
     }
+
     if (zombie_ && zombie_->health() <= 0.0f) status_ = 1;  // (vt+0x180, reviving: never here)
 }
 

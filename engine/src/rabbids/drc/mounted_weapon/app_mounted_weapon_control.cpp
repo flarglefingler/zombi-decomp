@@ -22,6 +22,7 @@ void AppMountedWeapon::puppetVisibility(bool visible) {
         const u32 mask = current->viewportMask();
         actor->viewportSet(visible ? mask | 1 : mask & ~1u, 0xF);
     }
+
     puppetHidden_ = !visible;
 }
 
@@ -65,6 +66,7 @@ void AppMountedWeapon::reloadUpdate() {
         // 0x1015B170
         weapon_->reloadRequested_ = weapon_->reloading_ = weapon_->reloadCamera_ = true;
     }
+
     reloading_ = weapon_->reloading_;
     if (!reloading_) {
         hudDirty_ = true;

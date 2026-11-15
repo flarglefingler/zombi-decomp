@@ -80,6 +80,7 @@ void zd_HudElement::positionGetRatio(f32* x, f32* y, i32 layout, bool ratio) {
         w = 854.0f;
         h = 480.0f;
     }
+
     *x = x_ / w;
     *y = y_ / h;
 }
@@ -110,6 +111,7 @@ void zd_HudElement::positionSetRatio(f32 x, f32 y, i32 layout, bool ratio) {
     } else {
         y = y * 720.0f;
     }
+
     positionSet(w * x, y);
     changed_ = true;  // +0x34
 }
@@ -122,22 +124,27 @@ void zd_HudElement::update(f32) {
         fire->movieElementSetVisible(player_, element_, (flags_ & 1) != 0);  // vt+0x74
         flags_ &= ~2u;
     }
+
     if (flags_ & 0x80) {
         fire->movieElementSetAlpha(player_, element_, alpha_);  // vt+0x78
         flags_ &= ~0x80u;
     }
+
     if (flags_ & 0x40) {
         fire->movieElementSetPosXY(player_, element_, x_, y_);  // vt+0x64
         flags_ &= ~0x40u;
     }
+
     if (flags_ & 0x20) {
         fire->movieElementSetScale(player_, element_, scaleX_, scaleY_);  // vt+0x68
         flags_ &= ~0x20u;
     }
+
     if (0.0f <= rotation_) fire->movieElementSetRotation(player_, element_, rotation_);  // vt+0x70
     if ((flags_ & 8) && (flags_ & 1)) {
         if (fire->movieElementGotoFrame(player_, element_, frame_, (flags_ >> 2) & 1)) flags_ &= ~8u;  // vt+0x84
     }
+
     if (flags_ & 0x10) {
         if (fire->movieElementSetSize(player_, element_, width_, height_)) flags_ &= ~0x10u;  // vt+0x6C
     }

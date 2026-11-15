@@ -61,6 +61,7 @@ std::vector<std::unique_ptr<ContactRecord>> NarrowPhase::drop(const std::vector<
         if (!a.movable() || (a.state & 0xF) == 2) continue;
         if (std::unique_ptr<ContactRecord> r = take(e.serialA, e.serialB)) out.push_back(std::move(r));
     }
+
     return out;
 }
 
@@ -87,6 +88,7 @@ void NarrowPhase::run(const std::vector<PairEntry>& pairs) {
                 createOverlap(p);
             continue;
         }
+
         collide(p);
     }
 
@@ -97,6 +99,7 @@ void NarrowPhase::run(const std::vector<PairEntry>& pairs) {
         r->bodyA->records.push_back(r);
         r->bodyB->records.push_back(r);
     }
+
     fileNewOverlaps();  // 0x88CF30, then 0x88C4C0
 }
 
@@ -117,6 +120,7 @@ void NarrowPhase::collide(const PairEntry& pair) {
         records_[{pair.serialA, pair.serialB}] = std::move(r);
         newRecords_.push_back(record);
     }
+
     const bool sameEntity = a.entity() == b.entity();
     const bool localOnly = a.proxy.flags & Proxy::LocalOnly;
     const bool edgeAxes = (a.flags6E & Body::Flag40) || (b.flags6E & Body::Flag40);
@@ -125,6 +129,7 @@ void NarrowPhase::collide(const PairEntry& pair) {
     auto detects = [](const ShapeEntry& e) {
         return e.shape && (e.flags & ShapeEntry::Collidable) && (e.flags & ShapeEntry::Detects);
     };
+
     for (size_t ia = 0; ia < a.entries().size(); ia++) {
         const ShapeEntry& ea = a.entries()[ia];
         if (!detects(ea)) continue;
@@ -139,6 +144,7 @@ void NarrowPhase::collide(const PairEntry& pair) {
                 record->removeShapePair(sa, sb);
                 continue;
             }
+
             const bool meshA = meshy(*ea.shape), meshB = meshy(*eb.shape);
             if (meshA && meshB) continue;  // mesh against mesh: nothing
             CollisionPair cp{frameA, entryFrame(eb, bodyB), ea.shape.get(), eb.shape.get(), true, edgeAxes};
@@ -152,6 +158,7 @@ void NarrowPhase::collide(const PairEntry& pair) {
                 } else if (m) {
                     m->count = 0;  // 0x9033F0
                 }
+
                 if (m) {
                     if (m->count == 0)
                         record->remove(sa, sb, 0);
@@ -159,6 +166,7 @@ void NarrowPhase::collide(const PairEntry& pair) {
                         m->flags =
                             u8((m->flags & ~Manifold::Active) | (record->shapesRespond(sa, sb) ? Manifold::Active : 0));
                 }
+
                 continue;
             }
 
@@ -171,6 +179,7 @@ void NarrowPhase::collide(const PairEntry& pair) {
                 record->removeShapePair(sa, sb);
         }
     }
+
     bool any = false;
     for (const ContactRecord::Slot& s : record->manifolds) any = any || (s.manifold->flags & Manifold::Active);
     record->flags = u8(any ? record->flags | ContactRecord::AnyActive : record->flags & ~ContactRecord::AnyActive);

@@ -32,6 +32,7 @@ void Echo::process(f32* output, const f32* sends, u32 frames) {
             slot = in + feedback * delayed;
             if (on) output[size_t(f) * 2 + size_t(c)] += delayed * settings_.wetGain;
         }
+
         cursor_ = cursor_ + 1 == size ? 0 : cursor_ + 1;
     }
 }

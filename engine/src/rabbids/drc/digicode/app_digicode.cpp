@@ -55,6 +55,7 @@ void APPDigicode::zonesRemove() {
         if (b.zone != 0x80 && controller_) controller_->zoneRemove(b.zone);
         b.zone = 0x80;
     };
+
     remove(valid_);
     remove(cancel_);
     for (Button& b : digits_) remove(b);
@@ -68,10 +69,12 @@ void APPDigicode::activeSet(bool on) {
         zonesRemove();
         return;
     }
+
     if (manager_) {
         manager_->elementsShow(this);
         manager_->callElementsShow(false, false);
     }
+
     if (hudDrc_) hudDrc_->element(3)->visibleSet(false);
     entered_ = 0;
     acceptedTime_ = 0;
@@ -87,6 +90,7 @@ void APPDigicode::activeSet(bool on) {
         b.zone = controller_->zoneAdd((e.x() + 213) / 1280, (e.y() + 120) / 720, (e.x() + e.width() + 213) / 1280,
                                       (e.y() + e.height() + 120) / 720);
     };
+
     place(valid_);
     place(cancel_);
     for (Button& b : digits_) place(b);
@@ -110,6 +114,7 @@ void APPDigicode::iconsUpdate() {
         s.subRank = 0;
         return s.text();
     };
+
     const std::string a = label(0xEA), b = label(0xE9), c = label(0xDF);
     const char* args[] = {"1", "5", a.c_str(), "1", b.c_str(), "4", c.c_str(), "30"};
     if (auto* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(1, "displayDigicodeEvent", 8, args);

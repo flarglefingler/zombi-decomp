@@ -38,10 +38,12 @@ void ellipseClosestPoint(f32 x, f32 y, f32 a, f32 b, f32& px, f32& py) {
                 return;
             }
         }
+
         px = 0.0f;
         py = below(y, 0.0f) ? -b : b;
         return;
     }
+
     if (!below(kSmall, std::fabs(y))) {
         // On the x axis, likewise
         if (below(b, a)) {
@@ -56,10 +58,12 @@ void ellipseClosestPoint(f32 x, f32 y, f32 a, f32 b, f32& px, f32& py) {
                 return;
             }
         }
+
         py = 0.0f;
         px = below(x, 0.0f) ? -a : a;
         return;
     }
+
     const f32 ka = x2 * a2;  // [EBP−8]
     const f32 kb = y2 * b2;  // [EBP−0xC]
     const f32 invA = 1.0f / a;
@@ -72,6 +76,7 @@ void ellipseClosestPoint(f32 x, f32 y, f32 a, f32 b, f32& px, f32& py) {
         const f32 m = below(b - a, 0.0f) ? a : b;
         t = std::sqrt(y2 + x2) * m;
     }
+
     f32 p = 0, r = 0;
     int i = 0;
     for (;;) {
@@ -87,6 +92,7 @@ void ellipseClosestPoint(f32 x, f32 y, f32 a, f32 b, f32& px, f32& py) {
         t = t - f / d;
         if (++i >= 19) break;
     }
+
     if (std::fabs(r) > std::fabs(p)) {
         px = (a2 * x) / r;
         f32 u = px * invA;
@@ -97,6 +103,7 @@ void ellipseClosestPoint(f32 x, f32 y, f32 a, f32 b, f32& px, f32& py) {
         py = below(p * y, 0.0f) ? -s : s;
         return;
     }
+
     py = (b2 * y) / p;
     f32 u = py * invB;
     u = u * u;
@@ -121,6 +128,7 @@ ConeLimit coneLimit(V4 swing, V4 phi, V4 cone1, V4 cone2, V4 c, V4 base) {
         out.error = cone1 - swing;
         return out;
     }
+
     const f32 tiny = 9.9999997e-06f;  // 0xCB28A0
     if (swing.x < tiny && swing.y < tiny && swing.z < tiny) return out;
     const f32 s = swing.x;

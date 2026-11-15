@@ -48,6 +48,7 @@ bool ActorDetector::ignored(zd_OBJRef* emitter, u32 type) const {
         if (e.emitter != emitter || e.type != type) continue;
         if (!(e.probability < g_zd_RandomTable.next())) return true;
     }
+
     return false;
 }
 
@@ -76,6 +77,7 @@ void ActorDetector::ignoreDecay(f32 dt) {
             i++;
             continue;
         }
+
         const f32 p = e.probability - e.rate * dt;
         e.probability = p;
         if (0.0f < p)
@@ -100,6 +102,7 @@ bool ActorDetector::lineOfSight(const Actor& target, f32 halfAngle) const {
         const core::Vec3 look = puppet_ ? puppet_->look() : object->zd_SightGet();
         if (halfAngle < vecAngleUnsigned(delta, look)) return false;  // 0x1006EA50
     }
+
     physics::Interface& phys = *g_physics_Interface;
     physics::zd_QueryParams* q = phys.zd_QueryParamsNew();  // vt+0xF4
     physics::zd_Ray* r = phys.zd_RayNew();                  // vt+0xBC
@@ -140,6 +143,7 @@ bool ActorDetector::torchSees(f32 distance, const PlayableActor* player) const {
         const f32 k = 1.0f / al;
         ax = {k * ax.x, k * ax.y, k * ax.z};
     }
+
     const f32 dl = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
     if (!(std::cos(0.2618f) < (d.x * ax.x + d.y * ax.y + d.z * ax.z) / dl)) return false;
     physics::Interface& phys = *g_physics_Interface;
@@ -169,6 +173,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
         omniTimer_ = omniTimer_ - dt;
         if (omniTimer_ <= 0.0f) detectorType_ = timedSavedType_;  // only the type: known-bugs.md #43
     }
+
     u32 bits = capacity_;
     heard_ = false;
     perceived_ = 0;
@@ -180,6 +185,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
             im->select(bits, ai.OBJ_ObjRefGet(object), *this, object->zd_PosGet(), 0.9f, 1.0f);  // 0x102955A0
         }
     }
+
     zd_Player* players[4];
     const i32 n = validPlayers(players);
     if (!(bits & 0x100) && !(bits & 2)) {
@@ -216,8 +222,10 @@ void ActorDetector::perceptionUpdate(f32 dt) {
                             im->emit(pa->object->zd_PosGet(), 5.0f, 0.0f, 0.0f, 1, false, object, 0x2000, object);
                     }
                 }
+
                 perceived_ = (bits & 0x100) ? 0x100 : 2;
             }
+
             if (!pa->alive() || (s.flags & 8)) continue;
             const core::Vec3 pp = pa->object->zd_PosGet();  // 0x1019A150
             const f32 dx = pp.x - p0.x, dy = pp.y - p0.y;
@@ -237,6 +245,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
                             const f32 k = 1.0f / d;
                             dir = {dx * k, dy * k, k * 0.0f};
                         }
+
                         const f32 c =
                             evalCurve(distanceByDotCurve_, dir.y * look.y + dir.x * look.x + dir.z * look.z, 0.0f);
                         seen = d < c * D;
@@ -255,12 +264,14 @@ void ActorDetector::perceptionUpdate(f32 dt) {
                         break;
                 }
             }
+
             if (seen) {
                 s.distance = d;
                 s.flags = (s.flags & ~4u) | 8u;
                 s.timer = 0.0f;
                 perceived_ = 0x100;
             }
+
             if (!(s.flags & 8) && (bits & 2)) {
                 if (forceTorch_ || torchSees(d, pa)) {
                     s.distance = d;
@@ -280,6 +291,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
         if (auto* e = m ? dynamic_cast<Entity*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr)
             if (ai.OBJ_IsDying(e->object)) attacker_ = nullptr;
     }
+
     if (perceived_ != 0) roamValid_ = false;
 }
 
@@ -302,6 +314,7 @@ void ActorDetector::attackerLearn(const zd_Paf& paf) {
         s.distance = std::sqrt((pp.y - zp.y) * (pp.y - zp.y) + (pp.x - zp.x) * (pp.x - zp.x) + z * z);
         return;
     }
+
     if (sender && sender->type() != 0x15) attacker_ = g_AIFunctionTable->OBJ_ObjRefGet(sender->object);
 }
 

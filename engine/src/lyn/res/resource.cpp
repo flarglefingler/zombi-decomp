@@ -23,6 +23,7 @@ Resource::Resource(std::vector<u8> file) : bytes_(std::move(file)) {
     if (size1 != size1b || kHeaderSize + u64(size1) + size2 > bytes_.size() || size2 % 12 != 0) {
         throw core::LoadError(core::format("%s: inconsistent resource sizes", tag_.c_str()));
     }
+
     dataOffset_ = kHeaderSize;
     dataSize_ = size1;
     const u8* refs = h + kHeaderSize + size1;
@@ -40,6 +41,7 @@ u32 Resource::keyAt(size_t dataOffset, u32 stored) const {
     for (const Ref& r : refs_) {
         if (!r.resolvedByLoader() && r.role == dataOffset) return r.key;
     }
+
     return stored;
 }
 

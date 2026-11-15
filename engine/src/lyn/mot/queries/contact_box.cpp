@@ -43,6 +43,7 @@ u32 silhouetteEdges(const BoxCast& box, V4 n, BoxEdge out[12]) {
             secondIndex = i;
         }
     }
+
     u32 count = 0;
     for (const auto& e : kEdges) {
         // (a − second)(b − second)(a − best)(b − best) ≠ 0 in 32-bit arithmetic
@@ -51,6 +52,7 @@ u32 silhouetteEdges(const BoxCast& box, V4 n, BoxEdge out[12]) {
         if (product == 0) continue;
         out[count++] = {corner[e[0]], corner[e[1]]};
     }
+
     return count;
 }
 
@@ -62,6 +64,7 @@ size_t boxAgainstFace(const CastMotion& motion, const BoxCast& box, V4 normal, c
         segmentAgainstFace(motion, edges[i].p0, edges[i].p1, sides, count, plane, radius, out);
         if (out.size() == motion.maxHits) break;
     }
+
     return out.size();
 }
 

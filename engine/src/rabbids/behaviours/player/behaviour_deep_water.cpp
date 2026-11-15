@@ -64,6 +64,7 @@ i32 zd_BehaviourDeepWater::update(f32, bool abort) {
                             bag_ = g_AIFunctionTable->OBJ_ObjRefGet(b);
                         }
             }
+
             break;
         case 1:
             // The take-out played (the puppet of kind 0's 0x10273500 / 0x10273350)
@@ -82,6 +83,7 @@ i32 zd_BehaviourDeepWater::update(f32, bool abort) {
                 state_ = 3;
                 break;
             }
+
             const bool onGround = a.puppet() && a.puppet()->onGround();  // vt+0xCC (0x100542A0)
             const i32 want = (0.05f < a.speed() && onGround) ? kLiftMove : kLiftWait;
             const i32 cur = a.puppet() ? a.puppet()->actions().action() : -1;  // +0xBC +0xE8
@@ -98,6 +100,7 @@ i32 zd_BehaviourDeepWater::update(f32, bool abort) {
         default:
             break;
     }
+
     if (abort) result = kAborted;
     return result;
 }
@@ -111,8 +114,10 @@ void zd_BehaviourDeepWater::exit(bool) {
             if (bagLink_ != -1) puppet_->boneUnlink(bagLink_);  // 0x102722D0
             bag_ = nullptr;
         }
+
         puppet_->deepWaterSet(false);  // 0x102722C0
     }
+
     a.raiseWeapon(true);  // 0x100E5870(1)
 }
 

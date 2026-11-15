@@ -180,6 +180,7 @@ struct Queries::Body final : zd_Body {
             *out = {};
             return;
         }
+
         const core::Mat4& m = o->matrix;
         *out = {m.m[12], m.m[13], m.m[14]};
         const motion::Body& b = modifier->file().bodies[index];
@@ -202,6 +203,7 @@ struct Queries::Body final : zd_Body {
             *out = core::Mat4::identity();
             return;
         }
+
         *out = o->matrix;
         const motion::Body& b = modifier->file().bodies[index];
         auto* skeleton = static_cast<skl::Modifier*>(o->modifier(skl::kComponent, 0));
@@ -293,6 +295,7 @@ zd_Entity* Queries::zd_EntityGet(zd_MDF* m) {
             e->bodies[i].index = i;
         }
     }
+
     return e.get();
 }
 
@@ -366,6 +369,7 @@ void Queries::zd_WorldGravityGet(zd_World* world, core::Vec3* out) {
         *out = p->world(u32(world->index)).library().desc().gravity;
         return;
     }
+
     *out = {0.0f, 0.0f, -20.0f};
 }
 
@@ -542,6 +546,7 @@ zd_OBJ* Queries::levelObjectOf(const motion::Modifier& m) {
         o->matrix = m.objectMatrix();
         o->initMatrix = o->matrix;
     }
+
     return o.get();
 }
 

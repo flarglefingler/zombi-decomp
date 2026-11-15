@@ -54,6 +54,7 @@ int viewPointerCheck() {
             barOut ? "" : " (the corner isn't read as in a bar)");
         if (worst > bound + 0.01f || !barOut) bad++;
     }
+
     std::printf("view pointer: %d of %zu window sizes beyond what the exe's roundings allow\n", bad,
                 sizeof(sizes) / sizeof(sizes[0]));
     return bad == 0 ? 0 : 1;

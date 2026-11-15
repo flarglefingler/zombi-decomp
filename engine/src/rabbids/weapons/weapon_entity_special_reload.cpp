@@ -99,6 +99,7 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
             if (p) p->cartridgesEject(reloadBothBarrels_ == 1);
             reloadEjectTimer_ = -1.0f;
         }
+
         reloadEjectTimer_ = reloadEjectTimer_ + dt;
     } else if (inBegin() && puppetActionPlayed(puppetAction_)) {
         const i32 a = expert ? kRightExpert : kRight;
@@ -115,6 +116,7 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
             checkEnd = false;
         }
     }
+
     const bool end = (checkEnd && reloadBothBarrels_ == 1 && inLeft() && puppetActionPlayed(puppetAction_)) ||
                      (reloadBothBarrels_ == 0 && inRight() && puppetActionPlayed(puppetAction_));
     if (end) {
@@ -125,6 +127,7 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
         reloadFromAim_ = false;
         return;
     }
+
     if (reloadTransferNow_ && !reloadBarrelRoundIn_) {
         reloadRoundInsert();
         PadRumble::queue(rumbleReload_);  // 0x10056570 -> 0x102BE6B0, once per shell
@@ -134,6 +137,7 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
         hudStateUpdate();
         return;
     }
+
     if ((puppetAction_ == kEnd || puppetAction_ == kEndExpert) && puppetActionPlayed(puppetAction_)) machine_.post(9);
 }
 

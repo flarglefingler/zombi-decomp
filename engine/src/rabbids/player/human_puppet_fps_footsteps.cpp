@@ -27,6 +27,7 @@ void HumanPuppetFPS::footsteps(f32 dt) {
         spinTime_ = 0;
         return;
     }
+
     if (speed_ <= 1e-07f) {  // vt+0xAC: turning in place
         f32 d = -1.0f;
         if (spinDelayCurve_) {
@@ -41,6 +42,7 @@ void HumanPuppetFPS::footsteps(f32 dt) {
         } else {
             spinTime_ = 0;
         }
+
         if (0.0f <= d && d <= spinTime_) {
             // A scuff every ScuffFrequency-th step (a counter that starts at 0 never gives one)
             i32 type = 0;
@@ -49,11 +51,14 @@ void HumanPuppetFPS::footsteps(f32 dt) {
                 type = 4;
                 scuffCount_ = scuffFrequency_;
             }
+
             footstepPlay(type);
         }
+
         stepTime_ = 0;
         return;
     }
+
     f32 d = -1.0f;
     if (!stepDelayCurve_) {
         stepTime_ = 0;
@@ -64,6 +69,7 @@ void HumanPuppetFPS::footsteps(f32 dt) {
         else
             stepTime_ = dt + stepTime_;
     }
+
     if (0.0f <= d) {
         // The foley FolleyDelay (−0.05 s) before the step, once per step; then the step, the
         // other foot next
@@ -71,6 +77,7 @@ void HumanPuppetFPS::footsteps(f32 dt) {
             footstepPlay(gait_ == 1 ? 10 + (stepRight_ ? 1 : 0) : 6 + (stepRight_ ? 1 : 0));  // vt+0x1A4
             foleyDone_ = true;
         }
+
         if (d <= stepTime_) {
             const i32 type = gait_ == 1 ? 8 + (stepRight_ ? 1 : 0) : (stepRight_ ? 1 : 0);
             stepTime_ = 0;
@@ -81,6 +88,7 @@ void HumanPuppetFPS::footsteps(f32 dt) {
             return;
         }
     }
+
     spinTime_ = 0;
 }
 
@@ -147,6 +155,7 @@ void Puppet::footstepPlay(i32 type) {
             default:
                 break;
         }
+
         g_AIFunctionTable->SKL_GlobalTranslationGet(skeleton_, i64(i32(bone)), &pos);
         switch (type) {
             case 0:
@@ -165,6 +174,7 @@ void Puppet::footstepPlay(i32 type) {
                 break;
         }
     }
+
     surfaceSoundPlay(item, pos, 0);
 }
 
@@ -194,6 +204,7 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
     } else {
         m = 0x12;  // another (the mud, 20): Water_Medium
     }
+
     if (item != -1) {
         lastMaterial_ = m;
         playSound(item, stepSounds_, kMaterialSwitch, m, 0);  // 0x10274DE0 into +0x1A0
@@ -227,6 +238,7 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
         const f32 p = g_AIFunctionTable->MTH_FloatCurve(footstepCurve_, distance);
         spawn = f32(i32(g_zd_Random.step())) * 7.629453e-06f <= p;
     }
+
     if (spawn) {
         core::Mat4 at = core::Mat4::identity();
         at.m[12] = pos.x;

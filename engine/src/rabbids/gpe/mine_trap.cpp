@@ -122,6 +122,7 @@ void AI_MineTrap::armingEnter() {
                     moved(o, true);
             }
     }
+
     if (!scriptActivation_ && !activeAtInit_) sound(10);
 }
 void AI_MineTrap::armedEnter() {
@@ -135,6 +136,7 @@ bool AI_MineTrap::moved(zd_OBJ* o, bool initial) {
             return distance2(i.position, o->zd_PosGet()) >= 0.25f &&
                    distance2(o->zd_PosGet(), object->zd_PosGet()) < 0.36f;
     }
+
     initial_.push_back({o->zd_PosGet(), g_AIFunctionTable->OBJ_ObjRefGet(o)});
     return !initial;
 }
@@ -178,11 +180,13 @@ void AI_MineTrap::armedUpdate(f32 dt) {
         playerSafe_ = false;
         return;
     }
+
     if (playerSafe_) {
         zd_OBJ* player = playerObject();
         if (!player || distance2(player->zd_PosGet(), object->zd_PosGet()) >= safeRadius_ * safeRadius_)
             playerSafe_ = false;
     }
+
     i32 count = 0;
     for (i64 i = 0; i < n; ++i) {
         zd_MDF* z = overlaps[i];
@@ -196,8 +200,10 @@ void AI_MineTrap::armedUpdate(f32 dt) {
             else if (!enemy)
                 eligible = moved(o, false);
         }
+
         if (eligible && !blocked(o)) ++count;
     }
+
     if (count) {
         machine_.post(10);
         if (auto* danger = instanceOf<MiniMap_Danger>(object)) {
@@ -221,6 +227,7 @@ void AI_MineTrap::triggeredUpdate(f32) {
             g_AIFunctionTable->MDF_ControlApplySet(danger->modifier, 0);
             danger->goneSet();
         }
+
         if (scanner_) scanner_->retiredSet(true); // 0x101E0720
         explode();
         halo(false);
@@ -229,6 +236,7 @@ void AI_MineTrap::triggeredUpdate(f32) {
             Universe::instance()->saves().pickupWrite(object->zd_SaveKeyGet(), true);
         g_AIFunctionTable->OBJ_DestroyRequest(object);
     }
+
     fuse_ += dt_;
 }
 void AI_MineTrap::sound(i32 item) {
@@ -261,6 +269,7 @@ void AI_MineTrap::halo(bool on) {
         h = model ? g_AIFunctionTable->OBJ_DuplicatePosSet(model, &pos) : nullptr;
         halo_ = h ? g_AIFunctionTable->OBJ_ObjRefGet(h) : nullptr;
     }
+
     if (!h) return;
     const auto sight = object->zd_SightGet(), banking = object->zd_BankingGet();
     h->zd_SightBankingSet(&sight, &banking);

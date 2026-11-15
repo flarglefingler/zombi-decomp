@@ -14,6 +14,7 @@ bool MixFiles::registerExcluded(const SceneMix& mix) {
         excluded_.insert(mix.excludedKeys.begin(), mix.excludedKeys.end());  // zd_AIRegistry_Register
         return true;
     }
+
     return registered_ == &mix;
 }
 
@@ -61,6 +62,7 @@ Millibel MixFiles::level(u32 setKey, Millibel base) const {
         value = f32(roundAway(value));
         value = (f32(record.level[0]) - value) * record.weight[0] + value;
     }
+
     return clampMb(roundAway(value));
 }
 

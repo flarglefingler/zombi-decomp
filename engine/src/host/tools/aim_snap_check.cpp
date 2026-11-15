@@ -40,10 +40,13 @@ std::vector<Case> read(const std::string& path) {
                 after = true;
                 continue;
             }
+
             (after ? c.out : c.in).push_back(u32(std::stoul(word, nullptr, 16)));
         }
+
         cases.push_back(std::move(c));
     }
+
     return cases;
 }
 
@@ -97,6 +100,7 @@ int aimSnapCheck(PlayerSession& session, const std::string& goldenFile) {
         std::fprintf(stderr, "--check-aim-snap: no cases in %s\n", goldenFile.c_str());
         return 2;
     }
+
     Tally to2D{"CAM_View3Dto2D"}, to3D{"CAM_View2Dto3D"}, snap{"snap vector"};
     for (const Case& c : cases) {
         if (c.kind == "V3" || c.kind == "V2") {
@@ -140,6 +144,7 @@ int aimSnapCheck(PlayerSession& session, const std::string& goldenFile) {
                 a.boneFactor[k] = f(b[1]);
                 a.bonePosition[k] = {f(b[2]), f(b[3]), f(b[4])};
             }
+
             f32 out[2];
             session.aimSnapVector(a, out);
 
@@ -151,12 +156,14 @@ int aimSnapCheck(PlayerSession& session, const std::string& goldenFile) {
                 worst = std::max(worst,
                                  std::isfinite(out[i]) && std::isfinite(want) ? f64(std::fabs(out[i] - want)) : 1e30);
             }
+
             char what[200];
             std::snprintf(what, sizeof what, "got %g %g want %g %g (point %g %g, case line %zu)", out[0], out[1],
                           f(c.out[0]), f(c.out[1]), a.point[0], a.point[1], size_t(&c - cases.data()) + 1);
             snap.add(worst, 1e-5, what);
         }
     }
+
     to2D.print();
     to3D.print();
     snap.print();

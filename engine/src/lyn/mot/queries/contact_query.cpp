@@ -39,6 +39,7 @@ std::vector<Body*> candidates(const World& world, const ContactQuery& q, Vec3 c,
             continue;
         out.push_back(b);
     }
+
     return out;
 }
 
@@ -126,6 +127,7 @@ void testBody(const ContactQuery& q, Body& b, Collector& out, bool& go) {
                             CastMotion{V4{dir.x, dir.y, dir.z, 0.0f}, d.length, q.maxHits, centre, ext, q.material},
                             contacts);
         }
+
         appendHits(out, b, i, f, contacts);
         go = !out.full();
     }
@@ -152,11 +154,13 @@ std::vector<ContactHit> runContactQuery(const World& world, const ContactQuery& 
         centre = d.centre, dir = d.dir, length = d.length;
         extent = {(d.boxMax.x - d.boxMin.x) * 0.5f, (d.boxMax.y - d.boxMin.y) * 0.5f, (d.boxMax.z - d.boxMin.z) * 0.5f};
     }
+
     bool go = true;
     for (Body* b : candidates(world, q, centre, dir, length, extent)) {
         if (!go) break;
         testBody(q, *b, out, go);
     }
+
     return hits;
 }
 

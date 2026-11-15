@@ -93,10 +93,12 @@ void APPMashing::activeSet(bool on) {
             if (in) in->zoneRemove(zone_);  // 0x10196BE0
             zone_ = 0x80;
         }
+
         mode_ = 0;
         presses_ = 3;
         return;
     }
+
     if (manager_) manager_->elementsShow(this);  // 0x102AF880
     started_ = false;
     timer_ = -1.0f;
@@ -117,6 +119,7 @@ void APPMashing::activeSet(bool on) {
         message_->flagsSet(message_->flags() | 0xC);
         message_->frameSet(1);
     }
+
     message_->visibleSet(true);
     gauge_ = keyLast_ = touchLast_ = padLast_ = 1.0f;
 }
@@ -134,6 +137,7 @@ void APPMashing::zd_Update(f32 dt) {
         if (wasOn_) wasOn_ = false;  // (0x101FFEF0: nothing)
         return;
     }
+
     if (!wasOn_) wasOn_ = true;
     PlayerManager* in = controller_;
     const bool asked = manager_ && manager_->askedIs(type_);  // 0x102ABF60
@@ -169,6 +173,7 @@ void APPMashing::zd_Update(f32 dt) {
                 if (keyLast_ == gauge_) gauge_ = step + gauge_;
                 keyLast_ = gauge_;
             }
+
             if (in && in->menuPadPressed(0x103)) {
                 if (padLast_ == gauge_) gauge_ = step + gauge_;
                 padLast_ = gauge_;
@@ -179,6 +184,7 @@ void APPMashing::zd_Update(f32 dt) {
                 if (touchLast_ == gauge_) gauge_ = step + gauge_;
                 touchLast_ = gauge_;
             }
+
             if (gauge_ <= before) {
                 // No rise: down by 50 / 3 a second, at least 1; the sources' last gauges with it
                 gauge_ = gauge_ - dt * 50.0f * 0.33333334f;
@@ -254,12 +260,14 @@ void APPMashing::closingPhase(f32 dt) {
             s->animToPlaySet(result_ == 1 ? 0x100002A : 0x100002B);  // (vt+0xF8)
         return;
     }
+
     if (mode_ == 2 || mode_ == 3) {
         zd_OBJ* target = target_ ? g_AIFunctionTable->SCR_ObjRefResolve(target_) : nullptr;
         if (BunnyActor* zombie = target ? instanceOf<BunnyActor>(target) : nullptr)
             zombie->virucideExtractionResult(result_ == 1);  // 0x10096050 / 0x10096090
         return;
     }
+
     if (mode_ == 4 || mode_ == 5) {
         if (resultPointer_) *resultPointer_ = result_ == 1;
         flags_ |= 1u;

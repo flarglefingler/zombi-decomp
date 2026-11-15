@@ -80,8 +80,10 @@ std::vector<ContactQuery> CcdPass::casts(const RigidBody& rb, f32 h) {
         } else {
             continue;
         }
+
         out.push_back(q);
     }
+
     return out;
 }
 
@@ -128,6 +130,7 @@ void CcdPass::removeConstraints() {
         else
             world_.removeConstraint(*c);
     }
+
     made_.clear();
 }
 

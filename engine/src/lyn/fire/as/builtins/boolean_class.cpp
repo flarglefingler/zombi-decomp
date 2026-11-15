@@ -30,6 +30,7 @@ void installBooleanClass(Runtime& rt, Object* global) {
         const Value* v = primitiveOf(thisVal, Object::Class::Boolean);
         return v ? *v : Value();
     });
+
     rt.defineMethod(proto, "toString", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         const Value* p = thisVal.isBoolean() ? &thisVal : primitiveOf(thisVal, Object::Class::Boolean);
         return p ? Value(p->boolean() ? "true" : "false") : Value();

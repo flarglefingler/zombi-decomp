@@ -54,6 +54,7 @@ void skipPilotNavLink(res::Reader& r) {
         skipSide(r);
         skipSide(r);
     }
+
     r.skip(4 + 4 + 8 + 1);
 }
 
@@ -96,6 +97,7 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
         v.pos = readVec3(r);
         v.valence = r.readU32() & 0x7F;
     }
+
     for (u32 n = r.readU32(); n; n--) r.skip(4);  // [empty]
 
     // the triangles (+0x14, 0x4342D0)
@@ -109,12 +111,14 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
         t.areaType = r.readU8();
         t.mask = r.readU8();
     }
+
     for (u32 n = r.readU32(); n; n--) skipPilotNavLink(r);  // GlobalNavLinksManager (0x41BF60) [none]
     for (u32 n = r.readU32(); n; n--) r.skip(2);           // +0x1E0 [empty]
     for (u32 n = r.readU32(); n; n--) {                      // 0x448680 [empty]
         r.skip(2);
         for (u32 k = r.readU32(); k; k--) r.skip(4);
     }
+
     m.actorId_ = i32(r.readU32());  // +0x114
     m.kind_ = i32(r.readU32());     // +0x11C
     for (f32& f : m.matrix_) f = r.readF32();  // +0x120, column by column (0x427A20)
@@ -128,6 +132,7 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
             r.skip(4 + 4 + 12 + 12 + 10 + 1);
         r.skip(10 + 10 + 4 + 4 + 8 + 4);
     }
+
     m.agentRadius_ = r.readF32();  // +0x1E8
     m.agentHeight_ = r.readF32();
     m.cellSize_ = r.readF32();
@@ -144,6 +149,7 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
             m.max_ = {std::max(m.max_.x, v.pos.x), std::max(m.max_.y, v.pos.y), std::max(m.max_.z, v.pos.z), 0};
         }
     }
+
     return mesh;
 }
 

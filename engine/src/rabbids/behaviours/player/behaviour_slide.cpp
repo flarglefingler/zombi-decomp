@@ -34,6 +34,7 @@ void zd_BehaviourSlide::enter(bool) {
         a.object->zd_MatrixGetM44(&m);
         lookStart_ = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
     }
+
     state_ = 0;
 }
 
@@ -61,6 +62,7 @@ i32 zd_BehaviourSlide::walkIn() {
         const f32 n = 1.0f / std::sqrt((D.y * D.y + D.x * D.x) + D.z * D.z);
         D = {n * D.x, n * D.y, n * D.z};
     }
+
     const core::Vec3 f{D.x * -1.0f, D.y * -1.0f, D.z * -1.0f};
     core::Vec3 x{1, 0, 0};  // DAT_1035C0D0
     if (1e-07f < std::fabs(std::fabs(f.z) - 1.0f)) {
@@ -68,6 +70,7 @@ i32 zd_BehaviourSlide::walkIn() {
         const f32 n = 1.0f / std::sqrt(f.y * f.y + mx * mx);
         x = {n * f.y, n * mx, n * 0.0f};
     }
+
     const core::Vec3 up{x.y * f.z - x.z * f.y, x.z * f.x - x.x * f.z, x.x * f.y - x.y * f.x};
 
     // The stand point: 1 m back from it
@@ -87,6 +90,7 @@ i32 zd_BehaviourSlide::walkIn() {
         a.object->zd_MatrixGetM44(&m);
         look = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
     }
+
     if (nonNull(v)) {
         const f32 n = 1.0f / std::sqrt((v.y * v.y + v.x * v.x) + v.z * v.z);
         v = {n * v.x, n * v.y, n * v.z};
@@ -123,6 +127,7 @@ i32 zd_BehaviourSlide::walkIn() {
         const core::Vec3 prev{s.x - f.x, s.y - f.y, s.z - f.z}, next{f.x + s.x, f.y + s.y, f.z + s.z};
         arrived = a.reachedOnPath(prev, s, next, up, ratio * 0.2f) && a.facing(f, 0.2f);
     }
+
     if (!arrived || !p) return kRunning;
 
     // The weapon: the lowering still asked for, or done, or past 0.7 of it (0x100E6DC0, 0x100E6D30,
@@ -160,6 +165,7 @@ i32 zd_BehaviourSlide::slide(f32 dt) {
         const core::Vec3 X{m.at(0, 0), m.at(1, 0), m.at(2, 0)};  // vt+0x24
         look = rotateCW(look, moveToward0(diff, dt * 1.5707964f), X);  // FUN_103016D0
     }
+
     zd_EntityCommand c;
     c.look.direction(look);
     a.commandSubmit(c);

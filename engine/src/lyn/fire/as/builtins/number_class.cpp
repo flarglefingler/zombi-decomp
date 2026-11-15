@@ -42,6 +42,7 @@ void installNumberClass(Runtime& rt, Object* global) {
         std::memcpy(&d, &bits, 8);
         return d;
     };
+
     ctor->define("MIN_VALUE", Value(fromBits(0x3D3C25C268497682ull)), constant);
     ctor->define("MAX_VALUE", Value(fromBits(0x42DFFFFFFFFFF900ull)), constant);
 

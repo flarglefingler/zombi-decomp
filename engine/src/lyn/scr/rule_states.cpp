@@ -20,6 +20,7 @@ void RuleStates::reset() {
         state.wait = 0;
         state.resumeWord = 0;
     }
+
     current_ = entries_.size();
 }
 
@@ -54,6 +55,7 @@ RuleStates::State* RuleStates::find(std::string_view name) {
         while (i < name.size() && fold(candidate[i]) == fold(name[i])) ++i;
         if (i == name.size()) return &state;
     }
+
     return nullptr;
 }
 

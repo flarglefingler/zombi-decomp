@@ -82,6 +82,7 @@ void PlayerManager::zd_TouchMouse(f32 x, f32 y, i32 event) {
         t.delta = {(x - t.last.x) * 3.0f, (y - t.last.y) * 3.0f, -t.last.z * 3.0f};
         t.last = at;
     }
+
     t.position = at;  // +0x2C68
 }
 
@@ -203,6 +204,7 @@ void PlayerManager::touchUpdate(f32 dt) {
         if (f & 0x20000) f = (f & ~0x20000u) | 0x10000;
         pointerUpdate(dt);
     }
+
     zonesUpdate();
     // (Then the controller's listeners, vt+0x2C each: listenersUpdate, at the end of readPadActions, which
     // the controller's control read runs before this: [I] their place between the two, T156)
@@ -234,12 +236,14 @@ bool PlayerManager::pointerInputUsed() const {
         io->zd_PadStick(&v, player_.pad, g == 17 ? 0 : 1);
         if (0.45f < touchLength(v)) return true;
     }
+
     if (io->zd_PadHeld(player_.pad, 0x800)) return true;  // 0x100
     for (u32 action = 0x101; action <= 0x11E; action++) {
         if ((action > 0x106 && action < 0x109) || (action > 0x109 && action < 0x115)) continue;
         const i32 g = padGroupOf(padXbox360_, action);
         if (0 <= g && g < i32(padGroupHeld_.size()) && padGroupHeld_[size_t(g)]) return true;
     }
+
     return false;
 }
 
@@ -262,6 +266,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
     const auto pointerChanged = [&] {
         return padThere && (io->zd_PadJustPressed(pad, 0x800) || io->zd_PadJustReleased(pad, 0x800));
     };
+
     const i32 aimGroup = padGroupOf(padXbox360_, 7);
     const bool aimBound = aimGroup >= 0;
     const bool aimHeld =
@@ -277,6 +282,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
         held = (t.flags & 0x10) != 0;
         t.time += dt;
     }
+
     bool end = false;  // (goto LAB_101986fe)
     bool pointer = false;  // local_5
     if (pad == -1 || !inputsRead() || actionSet_ != 1) {
@@ -285,6 +291,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
     } else {
         pointer = pointerHeld();
     }
+
     if (!end) {
         const bool aim = pad != -1 && aimBound && aimHeld;  // local_6
         if ((pointer && aim) || held || pressed) {
@@ -308,6 +315,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
                     views->flags = (views->flags & ~6u) | (bits << 1);
                     views->layout();
                 }
+
                 t.flags |= 0x8000;
                 end = true;
             } else if (t.flags & 0x8000) {
@@ -317,9 +325,11 @@ void PlayerManager::pointerUpdate(f32 dt) {
                 t.time = 0;
                 t.start = pos;
             }
+
             if (!end) t.last = pos;
             end = true;
         }
+
         if (!end) {
             // A release (the touch's, or the pad's pointer button changing with action 7 held): a
             // tap (4) when it moved less than the click distance, 0x100, the double tap's 0x80000
@@ -335,8 +345,10 @@ void PlayerManager::pointerUpdate(f32 dt) {
                         t.flags = (t.flags & ~0x80000u) | 0x100100;
                     t.tapTime = 0;
                 }
+
                 t.flags &= ~0x8000u;
             }
+
             if (!t.down) t.flags &= ~0x10000u;
         }
     }
@@ -367,6 +379,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
     } else if (pointerInputUsed()) {
         t.cursor = false;
     }
+
     if (!t.cursor) draw = false;
 
     // STR's "+" at the position less (0.009, 0.037) in viewport 3 (option 0x3727C5AC)
@@ -387,6 +400,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
     } else if (padTap) {
         if (zd_Player* p = player(u32(viewPlayer)); p && p->controller) p->controller->touch_.flags |= 0x100;
     }
+
     const bool marked = (t.flags & 0x10) || (t.flags & 8) || (t.flags & 0x20);
     if (draw) g_AIFunctionTable->STR_DisplayViewport_W(marked ? u"/CFF0000FF/+" : u"/CFFFFFFFF/+", &at, 0x3727C5AC, 3);
 }

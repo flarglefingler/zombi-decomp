@@ -87,6 +87,7 @@ bool MiniMap::shownOnFloor(zd_OBJ* obj, i32 kind) const {
             }
         if (!text) text = dynamic_cast<const MiniMap_AreaText*>(model);
     }
+
     if (count != 0) {
         if (objective) {
             // An objective's floor, else the floor its object stands in (0x102DAE30) with one
@@ -97,16 +98,20 @@ bool MiniMap::shownOnFloor(zd_OBJ* obj, i32 kind) const {
                 if (index < pm->minimapFloors().size()) return pm->minimapFloors()[index].floor == floorId_;
             }
         }
+
         if (pickable) {
             // A pickable's floor, found once (0x101DF420) but for a zombie's or a destructible's
             if (pickable->type() != ScannerPickable::kZombie && pickable->type() != ScannerPickable::kDestructible) {
                 if (pickable->useSpecificFloor()) return pickable->specificFloor() == floorId_;
                 pickable->minimapFloorFind();
             }
+
             if (pickable->useSpecificFloor()) return pickable->specificFloor() == floorId_;
         }
+
         if (text && text->useSpecificFloor()) return text->specificFloor() == floorId_;
     }
+
     if (iconDisplayMode_ != 0) {
         // 1: its floor's index against the player's (666 none)
         if (!pm) return false;
@@ -139,6 +144,7 @@ bool MiniMap::ellipseClamp(const core::Vec3& point, core::Vec3* out, f32* angle,
         dy = (1.0f / e) * dy;
         inside = false;
     }
+
     const f32 x = centre.x + dx, y = centre.y + dy;
     auto keep = [](f32 v, f32 lo, f32 hi) {
         f32 r = lo;
@@ -146,6 +152,7 @@ bool MiniMap::ellipseClamp(const core::Vec3& point, core::Vec3* out, f32* angle,
         if (hi - v < 0.0f) r = hi;
         return r;
     };
+
     if (!inner) {
         out->x = keep(x, 0.0f, 1.0f);
         out->y = keep(y, 0.0f, 1.0f);
@@ -153,6 +160,7 @@ bool MiniMap::ellipseClamp(const core::Vec3& point, core::Vec3* out, f32* angle,
         out->x = keep(x, 0.05f, 0.95f);
         out->y = keep(y, 0.2f, 0.95f);
     }
+
     out->z = 0.0f;
     *angle = kPi;
     if (e <= 1.0f && !arrow) return true;
@@ -185,6 +193,7 @@ void MiniMap::playerUpdate() {
         arrow->rotationSet(angle);  // vt+0xC
         return;
     }
+
     icon->positionSetRatio(out.x, out.y, 1, true);
     shownSet(icon, true);
     shownSet(arrow, false);
@@ -215,6 +224,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
         icon->scaleSet(1.0f, 1.0f);
         objectiveIcons_.push_back(std::move(icon));
     }
+
     f32 best = 999.0f;
     for (u32 i = 0; i < n; i++) {
         const auto& entry = list[i];
@@ -240,6 +250,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
             icon->update(dt);
             continue;
         }
+
         const core::Vec3 pos = obj->zd_PosGet();
         MiniMap_Objective* objective = entry.instance;
         const bool big = objective && objective->icon() == 2;  // m_icon
@@ -270,6 +281,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
                 vy = r * vy * k;
                 vz = r * k * 0.0f;
             }
+
             core::Vec3 edge{vx + pos.x, vy + pos.y, vz + pos.z};
 
             // (MTH_VecDotProduct of the offset with itself, below 0: the edge at the centre; never)
@@ -289,6 +301,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
                 scale = objectiveCircleScale_ * scale;
                 ai.CAM_View3Dto2D(1, &pos, &at);
             }
+
             icon->positionSetRatio(at.x, at.y, 1, true);
         }
 
@@ -305,6 +318,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
                 scale = ai.MTH_FloatCurve(newIconScaleCurve_, entry.time) * scale;
             }
         }
+
         icon->scaleSet(scale, scale);
         if (arrow) {
             // Its arrow (miniMapObjArrow_%d, made when there are too few), at the icon's place, turned
@@ -318,6 +332,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
             } else {
                 a = arrowIcons_[arrowsUsed_ - 1].get();
             }
+
             shownSet(a, true);
             opaque(a);
             a->scaleSet(scale, scale);
@@ -343,6 +358,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
                 selectedPos_ = {at.x, at.y, at.z};
             }
         }
+
         icon->update(dt);
     }
 

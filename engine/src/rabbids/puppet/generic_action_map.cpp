@@ -29,6 +29,7 @@ void GenericActionMap::add(zd_MDF* kit, u32 generic, i32 action, i32 category, b
             if (x == a) return;
         list.push_back(a);
     };
+
     push(action);
     if (!kit) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -67,9 +68,11 @@ i32 GenericActionMap::lookup(u32 generic, i32 category, const std::vector<i32>& 
             } else {
                 index = i32(g_zd_Random.step()) % std::abs(count);
             }
+
             if (pick) *pick = index;
             action = e->actions[size_t(index)];
         }
+
         if (action != -1) return action;
 
         // The category's parent (the puppet's +0x134 table: 8-byte entries, the parent first)

@@ -28,6 +28,7 @@ void ScriptTrack::apply(EventModifier& event, size_t track, size_t cue, f32 frac
                  cue, ref.objectIndex, ref.flags, ref.modifier, linked ? "linked" : "none",
                  linked ? linked->fileKey() : 0);
     }
+
     if (it == file.scripts.end() || cue >= it->cues.size() || !target || it->cues[cue].words.empty()) return;
     wor::Objects& world = event.owner()->world();
     scr::Environment env(world);

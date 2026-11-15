@@ -119,6 +119,7 @@ void matrixInverse(f32 r[16], const f32 m[16]) {
         std::memcpy(r, identity, sizeof identity);
         return;
     }
+
     det = 1.0f / det;
     f32 o[16];
     o[0] = fVar10c * det;
@@ -162,6 +163,7 @@ OcclusionView makeOcclusionView(const DeviceCamera& dev, const f32 nearPlane[4],
     } else {
         W[0] = W[1] = W[2] = 0;
     }
+
     W[4] = 0;
     W[5] = 0;
     W[6] = 1.0f;
@@ -175,6 +177,7 @@ OcclusionView makeOcclusionView(const DeviceCamera& dev, const f32 nearPlane[4],
     } else {
         W[8] = W[9] = W[10] = 0;
     }
+
     f32 V[16];
     matrixRigidInverse(V, W);
 
@@ -204,6 +207,7 @@ OcclusionView makeOcclusionView(const DeviceCamera& dev, const f32 nearPlane[4],
         std::memcpy(&Pn[10], &up, 4);
         std::memcpy(&Pn[14], &down, 4);
     }
+
     f32 invP[16];
     matrixInverse(invP, Pn);
     OcclusionView v;
@@ -233,6 +237,7 @@ OcclusionView occlusionViewForCamera(const f32 eye[3], const f32 right[3], const
         c[8 + i] = forward[i];
         c[12 + i] = eye[i];
     }
+
     c[15] = 1.0f;
     const f32 ys = 1.0f / std::tan(fovY * 0.5f);
     f32* P = dev.projection;

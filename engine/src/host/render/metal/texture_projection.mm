@@ -37,29 +37,35 @@ void screenRect(const k3d::TextureProjector& p, const core::Mat4& vp, f32 rect[4
         const auto clip = [&](int r) {
             return vp.at(r, 0) * w.x + vp.at(r, 1) * w.y + vp.at(r, 2) * w.z + vp.at(r, 3);
         };
+
         if (clip(2) < 0.0f) {
             rect[0] = 0, rect[1] = 0, rect[2] = 1, rect[3] = 1;
             return;
         }
+
         const f32 inv = 1.0f / clip(3);
         const f32 sx = inv * clip(0), sy = inv * clip(1);
         if (maxX < sx) {
             maxX = sx;
             if (1.0f - sx < 0.0f) maxX = 1.0f;
         }
+
         if (sx < minX) {
             minX = sx;
             if (sx - -1.0f < 0.0f) minX = -1.0f;
         }
+
         if (maxY < sy) {
             maxY = sy;
             if (1.0f - sy < 0.0f) maxY = 1.0f;
         }
+
         if (sy < minY) {
             minY = -1.0f;
             if (0.0f <= sy - -1.0f) minY = sy;
         }
     }
+
     rect[0] = (minX + 1.0f) * 0.5f;
     if (0.0f <= -rect[0]) rect[0] = 0.0f;
     rect[1] = 0.5f - maxY * 0.5f;
@@ -115,6 +121,7 @@ void Renderer::Impl::setupTextureProjection() {
         c.destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
         c.writeMask = MTLColorWriteMaskRed | MTLColorWriteMaskGreen | MTLColorWriteMaskBlue;
     }
+
     pd.depthAttachmentPixelFormat = kDepthFormatMtl();
     pd.stencilAttachmentPixelFormat = kStencilFormat;
     NSError* error = nil;
@@ -132,6 +139,7 @@ void Renderer::Impl::setupTextureProjection() {
             sd.colorAttachments[i].pixelFormat = formats[i];
             sd.colorAttachments[i].writeMask = MTLColorWriteMaskNone;
         }
+
         sd.depthAttachmentPixelFormat = kDepthFormatMtl();
         sd.stencilAttachmentPixelFormat = kStencilFormat;
         id<MTLRenderPipelineState> ps = [device newRenderPipelineStateWithDescriptor:sd error:&error];
@@ -187,6 +195,7 @@ void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const Fram
         if (!assets || !texture(p.texture, *assets)) continue;
         kept.push_back(&p);
     }
+
     if (kept.empty()) return;
     MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
     id<MTLTexture> targets[2] = {albedoRT, lightParamsRT};
@@ -273,6 +282,7 @@ void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const Fram
         [enc drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
         stats.drawCalls++;
     }
+
     [enc endEncoding];
 }
 

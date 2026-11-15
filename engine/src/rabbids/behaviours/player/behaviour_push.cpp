@@ -20,6 +20,7 @@ void zd_BehaviourPush::enter(bool resumed) {
         time_ = 0.0f;
         shot_ = false;
     }
+
     if (!pa) return;
     pa->invincibilityRaise(pa->pushInvincibility());  // +0xE64 to m_TimePushBack_Invicibility
     action_ = kPush;
@@ -30,6 +31,7 @@ void zd_BehaviourPush::enter(bool resumed) {
         voiceAllowed_ = true;
         return;
     }
+
     state_ = 3;
     voiceAllowed_ = true;
 }
@@ -67,8 +69,10 @@ i32 zd_BehaviourPush::update(f32 dt, bool abort) {
                     pa->playSound(kVoicePushBack, p->ownSoundList(), -1, -1, 1);
                     voiceAllowed_ = false;
                 }
+
                 if (!(boots && boots->shotRunning())) state_ = 2;
             }
+
             time_ = time_ + dt;
             break;
         case 2:

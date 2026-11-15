@@ -94,6 +94,7 @@ void GameManager::shortcutLock(i32 shortcutId) {
         item->discovered = false;
         recordToSave(*this);
     }
+
     shortcutsCount();
 }
 
@@ -122,6 +123,7 @@ void GameManager::shortcutsCount() {
         if (2 <= n) break;
         n += item.discovered ? 1 : 0;
     }
+
     twoDiscovered_ = 1 < n;
 }
 

@@ -48,6 +48,7 @@ void PauseDebugMenu::show() {
             controller->actionSetSet(kPagesActionSet);  // 0x10124030 sets it each frame from here
         }
     }
+
     active_ = true;
     suspended_ = false;
     page_ = kList;
@@ -82,6 +83,7 @@ void PauseDebugMenu::update() {
         draw(page_);
         return;
     }
+
     if (DebugInput::pressed(DebugInput::kConfirm)) confirm(page_, list_.selection);  // 0x101239A0
     if (active_ && !suspended_) draw(page_);
 }
@@ -92,6 +94,7 @@ std::string PauseDebugMenu::label(Page page, i32 item) const {
         static const char* const names[] = {"Resume", "Options", "Debug", "Cheat", "Restart"};
         return item >= 0 && item < 5 ? names[item] : "";
     }
+
     switch (item) {
         case 0:
             return "Inverse Aim";
@@ -134,6 +137,7 @@ void PauseDebugMenu::confirm(Page page, i32 item) {
                 if (flow) flow->debugRestart();
                 break;
         }
+
         return;
     }
 

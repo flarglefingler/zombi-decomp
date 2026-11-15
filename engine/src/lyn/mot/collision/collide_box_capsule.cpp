@@ -56,6 +56,7 @@ void boxFaceSidePlanes(V4 planes[4], const Frame& f, V4 he, u32 face) {
     } else if (axis == 1) {
         rb = f.r2, hb = he.z;
     }
+
     const f32 sa = dot3(ra, f.t), sb = dot3(rb, f.t);
     planes[0] = {-ra.x, -ra.y, -ra.z, ha - sa};
     planes[1] = {ra.x, ra.y, ra.z, sa + ha};
@@ -121,6 +122,7 @@ u32 collideBoxCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
                 c.pointB = (sp.p - radius * m).xyz();
                 c.key = kConvexKey;
             }
+
             return k;
         }
         // fewer than two points left: the closest points' contact (0x92AE77; with one left the exe

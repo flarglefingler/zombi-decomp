@@ -43,6 +43,7 @@ void installColorClass(Runtime& rt, Object* global) {
         d->markScripted();
         return Value();
     });
+
     rt.defineMethod(proto, "getRGB", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         DisplayObject* d = targetOf(rt, thisVal);
         if (!d) return Value();
@@ -64,10 +65,12 @@ void installColorClass(Runtime& rt, Object* global) {
             if (!m.isUndefined()) c.mult[i] = i32(rt.toNumber(m) * 256.0 / 100.0);
             if (!a.isUndefined()) c.add[i] = i32(rt.toNumber(a));
         }
+
         d->setColorTransform(c);
         d->markScripted();
         return Value();
     });
+
     rt.defineMethod(proto, "getTransform", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         DisplayObject* d = targetOf(rt, thisVal);
         if (!d) return Value();
@@ -80,6 +83,7 @@ void installColorClass(Runtime& rt, Object* global) {
             o->define(mults[i], Value(f64(c.mult[i]) * 100.0 / 256.0));
             o->define(adds[i], Value(f64(c.add[i])));
         }
+
         return Value(o);
     });
 }

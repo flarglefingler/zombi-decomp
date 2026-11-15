@@ -69,6 +69,7 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
         rotationTweak_.padXRemap[profile] = curveGet(rot.key(field("rotationPadValueXRemap").c_str()));
         rotationTweak_.padYRemap[profile] = curveGet(rot.key(field("rotationPadValueYRemap").c_str()));
     }
+
     rotationTweak_.changeDirection90 = rot.f("RotTweak90DegreeChangeDirection");
     rotationTweak_.timeSameDirection = rot.f("TimeSameDirectionFor");
     rotationTweak_.joyNullEpsilon = rot.f("JoyNullEpsilon");
@@ -97,6 +98,7 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
         staminaDelay_[e] = f("m_Stamina_DelayBeforeRefill");
         staminaDelayLow_[e] = f("m_Stamina_DelayBeforeRefillAndLow");
     }
+
     zoomIn_ = curveGet(t.key("m_ViewTweaks_RunningStartZoomCurve"));
     zoomOut_ = curveGet(t.key("m_ViewTweaks_RunningEndZoomCurve"));
 
@@ -174,6 +176,7 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
         for (size_t i = 0; i < count && i < n; i++)
             if (auto key = actor.keyElement(name, i)) out[i] = curveGet(*key);
     };
+
     curves("m_flashLight_BlinkCurve", blinkCurves_, 10);
     curves("m_flashLight_CinematicCurve", cinematicCurves_, 10);
     curves("m_flashLight_JammerCurve", jammerCurves_, 3);
@@ -211,6 +214,7 @@ void PlayableActor::teardown() {
         for (zd_MDF*& l : highLights_) l = nullptr;  // +0xE88..+0xE90
         lowLights_[0] = nullptr;                    // +0xE94
     }
+
     forcedMove_.reset();  // +0x1010
     g_ai_EngineInterface->zd_WorldCallbacksRemove(modifier);  // vt+0x58
     if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&flashLightUser_);
@@ -342,10 +346,12 @@ void PlayableActor::setGait(int gait) {
             zoomT_ = 0;
             zoomRate_ = 1;
         }
+
         if (zoomCurve_)
             zoomT_ = g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_) *
                      std::fmin(1.0f, std::fmax(0.0f, 1.0f - done));  // FUN_100DCD30
     }
+
     puppet.setGait(gait);
 }
 
@@ -374,9 +380,11 @@ void PlayableActor::updateStamina(int kind, f32 dt) {
                 PadRumble::queue(rumbleStamina_);
                 staminaRumbleQueued_ = true;
             }
+
             refillDelay_ = refillDelay_ - dt;
         }
     }
+
     applyStamina(delta);
 }
 
@@ -428,6 +436,7 @@ void PlayableActor::updateRunningZoom(f32 dt) {
             if (z <= target) goto use;
             keep = end < z;
         }
+
         if (!keep && end != z) target = z;
     }
 use:

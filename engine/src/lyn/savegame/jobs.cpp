@@ -25,6 +25,7 @@ bool Files::start(std::function<Result()> operation) {
         result_ = 1;
         return false;
     }
+
     result_ = 1;
     task_ = std::async(std::launch::async, [operation = std::move(operation)] {
         // A save or a load runs in the background (the menu polls its result): the efficiency cores, as the
@@ -38,6 +39,7 @@ bool Files::start(std::function<Result()> operation) {
             return failed;
         }
     });
+
     return true;
 }
 
@@ -68,6 +70,7 @@ bool Files::zd_SaveStart(const char* name, const std::vector<u8>& payload) {
             result.code = 11;
             result.workOpen = 0;
         }
+
         return result;
     });
 }
@@ -97,6 +100,7 @@ bool Files::zd_Enumerate() {
         result_ = 1;
         return false;
     }
+
     fileList_.clear();
     return start([this] {
         Result result;
@@ -111,6 +115,7 @@ bool Files::zd_Enumerate() {
                     result.files.push_back(entry.path().filename().string());
             }
         }
+
         return result;
     });
 }
@@ -122,9 +127,11 @@ bool Files::zd_Delete(const std::vector<std::string>& names) {
             result_ = 1;
             return false;
         }
+
         result_ = 0;
         return true;
     }
+
     return start([this, names] {
         for (const std::string& name : names) zd_Erase(name.c_str());
         return Result{};

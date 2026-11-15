@@ -41,8 +41,10 @@ bool Implementation::linkMake(const zd_LinkDescriptor& desc) {
             pd.ends[k + 1].pos = {x.position2.x, x.position2.y, x.position2.z, 0.0f};
             k++;
         }
+
         k++;
     }
+
     pd.kind = desc.kind;
     pd.typeLo = desc.type;
     pd.typeHi = 0;

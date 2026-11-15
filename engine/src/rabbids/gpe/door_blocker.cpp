@@ -99,6 +99,7 @@ void DoorBlocker::init(zd_MDF* owner) {
         } else {
             cb.needToUseThirdPersonViewSet(false);
         }
+
         cb.exclusionAdd(blocker());  // 0x10161350
         cb.cameraModeDefaultSet(0);  // +0x48 (cb+0x48)
         if (cb.camera().mode != 4) cb.cameraModeSet(-1);  // +0x6C
@@ -107,6 +108,7 @@ void DoorBlocker::init(zd_MDF* owner) {
         if (cb.camera().mode != 4) cb.cameraModeSet(-1);
         if (zd_OBJ* b = blocker()) cb.exclusionAdd(b);
     }
+
     hackWait_ = -1.0f;               // +0x438
     hackArmed_ = hackDone_ = false;  // +0x43C (u16)
 }
@@ -135,8 +137,10 @@ void DoorBlocker::saveUnlockedRestore(bool unlocked) {
             restoredMoved_ = !initialOn_;
             return;
         }
+
         enable_ = 0;
     }
+
     onSet(false);
 }
 
@@ -146,6 +150,7 @@ zd_OBJ* DoorBlocker::blocker() const {
         blocker_ = blockerKey_ ? g_ai_EngineInterface->zd_LevelObjectGet(blockerKey_) : nullptr;
         blockerResolved_ = true;
     }
+
     return blocker_;
 }
 
@@ -154,6 +159,7 @@ zd_OBJ* DoorBlocker::destroyedBlocker() const {
         destroyed_ = destroyedKey_ ? g_ai_EngineInterface->zd_LevelObjectGet(destroyedKey_) : nullptr;
         destroyedResolved_ = true;
     }
+
     return destroyed_;
 }
 
@@ -181,6 +187,7 @@ void DoorBlocker::onSet(bool on) {
                 if (trigger.hasMethod()) trigger.run();
         }
     }
+
     on_ = on;
     placePending_ = true;  // +0x3E4
 }
@@ -200,6 +207,7 @@ bool DoorBlocker::beginCheck(zd_Player* player) {
         callback_->needToUseThirdPersonViewSet(available);
         callback_->reachPositionSet(available);
     }
+
     return true;
 }
 
@@ -220,6 +228,7 @@ bool DoorBlocker::barricadeBegin(zd_Player* player) {
             refuse(player, 0x21);
             return false;
         }
+
         if (0 < inv->countOf(0x207)) return true;
         refuse(player, 0x20);
         return false;
@@ -234,6 +243,7 @@ bool DoorBlocker::barricadeBegin(zd_Player* player) {
         cb.reachPositionSet(true);
         return true;
     }
+
     cb.genericActionSet(0);
     cb.savedActionSet(0);
     cb.needToUseThirdPersonViewSet(false);
@@ -272,6 +282,7 @@ void DoorBlocker::damage(f32 doorDamage) {
         damageBase_ = doorDamage;
         return;
     }
+
     const f32 d = doorDamage - damageBase_;
     if (overtime_ < d && damageStage_ == 2) {
         damageStage_ = 3;
@@ -306,6 +317,7 @@ void DoorBlocker::damageShow(i32 stage) {
         visualSet(2, false);
         visualSet(3, true);
     }
+
     zd_OBJ* b = blocker();
     if (!b || !tpl) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -322,6 +334,7 @@ void DoorBlocker::burst() {
         g_AIFunctionTable->OBJ_ControlApplySet(b, 0);
         g_AIFunctionTable->OBJ_ControlRenderSet(b, 0);
     }
+
     damageShow(3);
     onSet(false);  // 0x1016DE80
 }
@@ -354,6 +367,7 @@ void DoorBlocker::useEnd(bool succeeded) {
                 d->lockOpen(user_);  // 0x10156000(+0x3DC, 0, 1, 0)
                 user_ = nullptr;
             }
+
             if (lockType_ == 7 || lockType_ == 9) d->locksOff();  // 0x10155F40
             return;
         }
@@ -413,8 +427,10 @@ void DoorBlocker::update(f32 dt) {
                 visualSet(2, false);
                 visualSet(3, false);
             }
+
             f3E2_ = true;
         }
+
         if (!callback_->inUse() && used_) {  // 0x10161CB0: +0xA0
             // The switch with that application, or for a commode, a bar, a hack, a card lock or a
             // barricade (0x1016C0C0's test: the application, or types 5, 6, 10, 8, 4)
@@ -448,8 +464,10 @@ void DoorBlocker::update(f32 dt) {
                         failShow(true);
                     }
                 }
+
                 succeeded_ = false;
             }
+
             used_ = false;
             f3E3_ = false;
             callback_->genericActionSet(animToPlay_);  // vt+0xF8(+0x400)
@@ -461,6 +479,7 @@ void DoorBlocker::update(f32 dt) {
             }
         }
     }
+
     if (lockType_ == 10) hackUpdate(dt);
 }
 
@@ -491,6 +510,7 @@ void DoorBlocker::activation() {
                         keypad->codeSet(digicodeUnlockNumber_);
                 }
             }
+
             break;
         }
         case 7: {
@@ -543,9 +563,11 @@ void DoorBlocker::activation() {
                         app->doneClear();
                         app->closedPointerSet(&appClosed_);
                     }
+
                     m->mashingOpen(4, door_);
                 }
             }
+
             break;
         }
         case 6:
@@ -561,8 +583,10 @@ void DoorBlocker::activation() {
                     app->doneClear();
                     app->closedPointerSet(&appClosed_);
                 }
+
                 m->mashingOpen(5, door_);
             }
+
             break;
         case 8:
             // A card lock: no application (+0x3E3 = 0); a locked one fails (+0x3D5 = 0), so its use only
@@ -586,6 +610,7 @@ void DoorBlocker::activation() {
                     succeeded_ = true;
                 }
             }
+
             break;
         }
         case 0:
@@ -596,6 +621,7 @@ void DoorBlocker::activation() {
         default:
             break;  // (the default of 0x1016D960 is the cases 0 and 5 above; 1 and 2 are the Wii U's)
     }
+
     callback_->promptShow(false);  // cb vt+0x58(0)
 }
 
@@ -678,6 +704,7 @@ void DoorBlocker::commodePlace() {
                           o.y + ((r[0].y * fx + r[1].y * fy) + r[2].y * zero),
                           o.z + ((r[0].z * fx + r[1].z * fy) + r[2].z * zero)};
     };
+
     const f32 fx = local.x + visualPosition_.x, fy = local.y + visualPosition_.y;
     onPosition_ = at(fx, fy);  // +0x418: in front of the door, m_Visual.m_Position out
     const core::Vec3 s = d->initSight(), axis = d->axis();
@@ -760,11 +787,13 @@ void DoorBlocker::hackUpdate(f32 dt) {
     } else {
         ok = prepperHackTrigTest_.run() != 0;
     }
+
     if (hackWait_ <= 0.0f) {
         if (ok) hackEnd();
     } else {
         hackWait_ = hackWait_ - std::min(hackWait_, dt);  // MTH_FloatMin(wait, dt)
     }
+
     hackTime_ = hackTime_ + dt;  // +0x440
 }
 

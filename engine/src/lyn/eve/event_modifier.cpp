@@ -129,6 +129,7 @@ u32 EventModifier::currentFrameNumber() const {
         const f32 time = f32(track.cues[state.cueIndex].frame) * delay + state.cueTime;
         frame = std::max(frame, u32(u16((time / delay + 0.5f) - 0.0001f))); // 0x6FF0D0
     }
+
     return frame;
 }
 
@@ -175,6 +176,7 @@ std::unique_ptr<EventModifier> EventModifier::load(const big::Library& library, 
         const u32 stored = core::readU32(data.data() + at + 8);
         bindings.push_back({core::readU32(data.data() + at), type, event.keyAt(at + 8, stored)});
     }
+
     auto file = std::make_shared<EventComponent>(
         EventComponent{trackListKey, std::move(*timeline), std::move(trackList), std::move(sounds), std::move(videos),
                        std::move(scripts), std::move(bindings), obj::readModifierHeader(event).flags});

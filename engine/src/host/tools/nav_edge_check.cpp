@@ -46,6 +46,7 @@ int edgeGoldenCheck(const char* path) {
         std::fprintf(stderr, "cannot read %s\n", path);
         return 2;
     }
+
     std::string line;
     size_t cases = 0, bad = 0;
     std::vector<std::string> routines;
@@ -62,6 +63,7 @@ int edgeGoldenCheck(const char* path) {
             ss >> t;
             x = u32(std::strtoul(t.c_str(), nullptr, 16));
         }
+
         ss >> nOut;
         want.resize(nOut);
         for (u32& x : want) {
@@ -69,6 +71,7 @@ int edgeGoldenCheck(const char* path) {
             ss >> t;
             x = u32(std::strtoul(t.c_str(), nullptr, 16));
         }
+
         std::vector<u32> got;
         if (name == "tri") {
             got.push_back(pilot::pointInTriangle(vec(w, 0), vec(w, 4), vec(w, 8), vec(w, 12), fromBits(w[16])));
@@ -121,6 +124,7 @@ int edgeGoldenCheck(const char* path) {
         } else {
             continue;
         }
+
         cases++;
         bool ok = got.size() == want.size();
         for (size_t i = 0; ok && i < got.size(); i++) ok = same(got[i], want[i]);
@@ -131,6 +135,7 @@ int edgeGoldenCheck(const char* path) {
             routines.push_back(name);
             counts.push_back(0);
         }
+
         counts[k]++;
         if (!ok) {
             bad++;
@@ -142,6 +147,7 @@ int edgeGoldenCheck(const char* path) {
             }
         }
     }
+
     for (size_t k = 0; k < routines.size(); k++) std::printf("%-4s %zu cases\n", routines[k].c_str(), counts[k]);
     std::printf("%zu cases, %zu differ\n", cases, bad);
     return bad ? 1 : 0;

@@ -81,8 +81,10 @@ void BunnyActor::armouredTake(const zd_ZombiTunning& t) {
             bp->armoredMapSet();
             bp->forcedCategorySet(10);  // +0xACC
         }
+
         p->categorySet(10);  // vt+0x120
     }
+
     armour_ |= 0xE;
     maxHealth_ = armoredStats_.health;         // +0x2C0
     punchDamage_ = armoredStats_.punch;        // +0xBC8
@@ -122,6 +124,7 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
             p->categorySet(0x1B);
             p->effects().jammerLookSet(true, true);
         }
+
         jammerPoints_ = t.jammerTeleportPoints;
 
         // +0xCBC, +0xCC0..+0xCC3 and +0xD2D cleared
@@ -136,6 +139,7 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
         jammerReappearIn_ = jammerReappear_[1] * g_zd_RandomTable.next();  // +0xCC8
         jammerReattackIn_ = jammerReattack_[1] * g_zd_RandomTable.next();  // +0xCCC
     }
+
     explosive_ = t.explosif;  // +0xD26
     if (explosive_) {
         // The explosive: the stats, walking, not exploded (+0xD27); its zone object (a copy of
@@ -152,6 +156,7 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
             p->categorySet(0x19);
         }
     }
+
     spitter_ = t.spitter;  // +0xCD8
     if (spitter_) {
         // The spitter (0x10099A4F): the stats, always facing its target (+0x224), walking, the
@@ -176,6 +181,7 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
             p->effects().spitterSmokeStart();
         }
     }
+
     evolvedSet(t.evolved);
     superZombieSet(t.superZombie);
     stuckSet(t.stuckZombie, t.stuckType);  // 0x10099340, the stuck zombie
@@ -235,6 +241,7 @@ void BunnyActor::superZombieSet(bool on) {
         if (auto* bp = dynamic_cast<BunnyPuppet*>(p)) bp->superMapSet();
         p->effects().superLookStart();
     }
+
     healthSet(healthCoefficient() * maxHealth_, false, true);  // 0x100967E0
     linkTypesSet();
 }

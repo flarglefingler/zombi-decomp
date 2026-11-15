@@ -104,6 +104,7 @@ void Tweens::advance(Runtime& rt, float dt) {
         std::erase_if(active_, [&](const Tween& old) {
             return old.target.object() == tween.target.object() && old.property == tween.property;
         });
+
         active_.push_back(std::move(tween));
     }
 
@@ -117,6 +118,7 @@ void Tweens::advance(Runtime& rt, float dt) {
             active_.erase(active_.begin() + i);
             continue;
         }
+
         tween.elapsed += dt;
         bool finished = tween.elapsed > tween.duration;  // strict, 0xAC4A20
         if (finished) {
@@ -129,8 +131,10 @@ void Tweens::advance(Runtime& rt, float dt) {
                 tween.change = -tween.change;
                 tween.elapsed = 0;
             }
+
             if (!event.empty()) rt.extendedEvents().dispatch(rt, event, {});
         }
+
         propertySet(rt, *target, tween.property,
                     tweenEase(tween.ease, tween.elapsed, tween.begin, tween.change, tween.duration, tween.point1,
                               tween.point2));

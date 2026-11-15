@@ -52,6 +52,7 @@ core::Mat4 inverseAffine(const core::Mat4& w) {
         r[7] = (p[1] * p[8] - p[0] * p[9]) * k;
         r[8] = (p[0] * p[5] - p[1] * p[4]) * k;
     }
+
     core::Mat4 out;
     for (int i = 0; i < 3; i++)
         for (int j = 0; j < 3; j++) out.m[i * 4 + j] = r[i * 3 + j];
@@ -74,6 +75,7 @@ bool boxNear(core::Vec3 lo, core::Vec3 hi, const std::vector<core::Vec3>& points
         if (const f32 e = p.z - hi.z; 0.0f < e) d = d + e * e;
         if (d < radius * radius) return true;
     }
+
     return false;
 }
 
@@ -100,6 +102,7 @@ bool accept(core::Vec3 p, const Spawn& s) {
             if (dist2(p, a) < r2) return true;
         return false;
     }
+
     for (size_t j = 0; j < s.cameras->size(); j++)
         if (inner * inner <= dist2(p, (*s.cameras)[j]) && dist2(p, (*s.ahead)[j]) < r2) return true;
     return false;
@@ -134,6 +137,7 @@ void spawnOnPart(const ShapeSpriteGenFile::Part& part, const Spawn& s) {
                         } else {
                             hi = mid - 1;
                         }
+
                         mid = (hi + lo) >> 1;
                         tri = &tris[mid];
                     } while (lo < hi);
@@ -142,6 +146,7 @@ void spawnOnPart(const ShapeSpriteGenFile::Part& part, const Spawn& s) {
                 tri = &tris[last - 1];
             }
         }
+
         const f32 a = f32(i32(lcg())) * kRand17Scale;
         const f32 b = f32(i32(lcg())) * kRand17Scale;
         const f32 big = a < b ? b : a, small = a < b ? a : b;
@@ -165,12 +170,14 @@ u32 fadedColor(u32 color, core::Vec3 p, const std::vector<core::Vec3>& cameras, 
             f = 1.0f;
             break;
         }
+
         if (farDist >= d) {
             f32 t = 1.0f - (d - nearDist) / (farDist - nearDist);
             t = t * t;
             if (f - t < 0.0f) f = t;
         }
     }
+
     const f32 alpha = f32(f64(color >> 24)) * f;
     return (u32(i32(alpha)) << 24) | (color & 0xFFFFFF);
 }
@@ -334,6 +341,7 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
                     r.direction2[c] = world.m[4 + c];
                 }
             }
+
             packs.submit(batch, n, mtaKey, mat, viewportMask);  // 0x498F30
             done += n;
         }

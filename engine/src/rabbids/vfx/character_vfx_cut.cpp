@@ -59,6 +59,7 @@ void CharacterVFX::cut(u32 part) {
         headOff(s->bone);
         return;
     }
+
     if (part == kHeadDeform1) {
         halfHead(s->bone);
         return;
@@ -81,6 +82,7 @@ void CharacterVFX::cut(u32 part) {
         m.m[4 * r + 2] = rows[r].z;
         m.m[4 * r + 3] = 0;
     }
+
     m.m[12] = p.x;
     m.m[13] = p.y;
     m.m[14] = p.z;
@@ -127,6 +129,7 @@ void CharacterVFX::headOff(u32 bone) {
         halfHeadShown_ = false;
         Puppet::effectDestroy(halfHeadFx_);
     }
+
     headshotFx_ = puppet_->effectSpawn(kJapan ? headshotJapan_ : headshot_, bone, nullptr, false);  // +0x254
     bloodspurtFx_ = puppet_->effectSpawn(bloodspurt_, bone, nullptr, false);                         // +0x258
 }
@@ -187,9 +190,11 @@ u32 CharacterVFX::explode(i32 limbs, bool head) {
         } else if (bone != kHead) {
             bone = parts[i];
         }
+
         parts[i] = parts.back();
         parts.pop_back();
     }
+
     return bone;
 }
 

@@ -71,6 +71,7 @@ Hit castDown(zd_OBJ* ignore, core::Vec3 from, core::Vec3 delta) {
         const physics::zd_CastHit* h = result->zd_HitGet(0);
         hit = {h->zd_ObjectGet(), h->normal, h->position};
     }
+
     if (result) phys.zd_ResultRelease(result);
     phys.zd_QueryParamsRelease(params);
     phys.zd_RayRelease(ray);
@@ -226,6 +227,7 @@ bool GPE_Destructible_Gen::accepts(const zd_Paf& p) const {
         else if (e == 6)
             ok = p.weaponType != 4;
     }
+
     return ok;
 }
 
@@ -246,6 +248,7 @@ void GPE_Destructible_Gen::onPaf(ai::Model* m, const zd_Paf& p) {
             danger->radiusFromCurve(e->playerDamageCurve());
         danger->alertSet(true);
     }
+
     if (!d.firstHit_) {
         // The first hit: m_VFX_Idle copied at the object (+0x6D0), Z its banking, Y its own
         // sight (vt+0x38), the object its father, applied and rendered; trigger_OnFirstPaf
@@ -260,9 +263,11 @@ void GPE_Destructible_Gen::onPaf(ai::Model* m, const zd_Paf& p) {
             ai.OBJ_ControlApplySet(copy, 1);
             ai.OBJ_ControlRenderSet(copy, 1);
         }
+
         run(d.firstTriggers_);
         d.firstHit_ = true;
     }
+
     if (d.hp_ <= 0.0f) {
         d.depleted_ = true;
     } else {
@@ -279,6 +284,7 @@ void GPE_Destructible_Gen::onPaf(ai::Model* m, const zd_Paf& p) {
             ai.OBJ_ControlRenderSet(copy, 1);
             d.impactFx_.push_back(ai.OBJ_ObjRefGet(copy));  // 0x10006150
         }
+
         d.hp_ = d.hp_ - p.damage;
         // (without a GRP owner, the material flash's 0x10010040(0): no instance, nothing)
     }
@@ -347,10 +353,12 @@ void GPE_Destructible_Gen::zd_Update1(f32 dt) {
         // alone (docs/gameplay/throwables.md 10.3)
         kickShown_ = false;
     }
+
     if (idlePending_) {
         idlePending_ = false;
         play(idleSounds_, idleSound_);
     }
+
     if (firstHit_ && autoDamage_ && !depleted_) {
         // The leak: one m_DamagePerSecond dose on the update after its timer reaches 1 s
         if (leakTimer_ < 1.0f)
@@ -360,6 +368,7 @@ void GPE_Destructible_Gen::zd_Update1(f32 dt) {
             hp_ = hp_ - damagePerSecond_;
         }
     }
+
     if (!depleted_) {
         // Its danger applies while hit (+0x6B4, which TrigTest_Paf consumes)
         MiniMap_Danger* danger = instanceOf<MiniMap_Danger>(object);
@@ -372,6 +381,7 @@ void GPE_Destructible_Gen::zd_Update1(f32 dt) {
             if (danger) danger->goneSet();  // 0x101F0EC0
         }
     }
+
     if (state_ == 1)
         forceTests(dt);
     else if (state_ == 2)
@@ -394,6 +404,7 @@ void GPE_Destructible_Gen::forceTests(f32 dt) {
     } else if (b) {
         force = force2_.run() != 0;
     }
+
     if (force || depleted_) state_ = 2;
 
     // (the material flash's update, 0x100100F0: nothing without its instance)
@@ -438,6 +449,7 @@ void GPE_Destructible_Gen::cleanup() {
         soundListStop(hitSounds_);   // 0x1003A440
         soundListStop(idleSounds_);
     }
+
     if (zd_OBJ* o = resolve(idleFx_); o && !ai.OBJ_IsDying(o)) ai.OBJ_DestroyRequest(o);
     for (zd_OBJRef* ref : impactFx_)
         if (zd_OBJ* o = resolve(ref); o && !ai.OBJ_IsDying(o)) ai.OBJ_DestroyRequest(o);
@@ -480,6 +492,7 @@ i32 GPE_Destructible_Gen::scriptDestroy(const reflx::View& v) {
         const i32 a = animationPick(destructionAnimations_, 2);
         if (a != -1) ai.ACT_CurSet(action_, a, 0);
     }
+
     zd_OBJ* dust = paramObject(v, "o_dust");
     zd_OBJ* at = paramObject(v, "o_SfxPosition");
     if (dust) {
@@ -503,6 +516,7 @@ i32 GPE_Destructible_Gen::scriptDestroy(const reflx::View& v) {
             ai.OBJ_ControlRenderSet(copy, 1);
             ai.OBJ_RejoinAndOrient(copy, object);
         }
+
         if (ai.OBJ_MDFGet(dust, 4, 0)) {
             // [I] T204: a dust with a GRP modifier (class 4) is applied, rendered and placed through
             // GRP_ApplySet / GRP_RenderSet / GRP_OwnerPosSet / GRP_SightSet, which the engine
@@ -530,10 +544,12 @@ i32 GPE_Destructible_Gen::scriptDestroy(const reflx::View& v) {
                     if (hit.object) dust->zd_BankingSightSet(&hit.normal, &kSight);
                 }
             }
+
             ai.OBJ_ControlApplySet(dust, 1);
             ai.OBJ_ControlRenderSet(dust, 1);
         }
     }
+
     if (v.boolField("i_transmit_paf").value_or(false)) transmitPaf();
     if (v.i32Field("o_mode").value_or(0) == 0) {
         removeAfterAction_ = true;
@@ -546,6 +562,7 @@ i32 GPE_Destructible_Gen::scriptDestroy(const reflx::View& v) {
             if (second) ai.MDF_ControlRenderSet(second, 1);
         }
     }
+
     return 1;
 }
 

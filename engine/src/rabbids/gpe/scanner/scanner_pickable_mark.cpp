@@ -33,6 +33,7 @@ void ScannerPickable::markAdd(i32 kind, zd_OBJ* marked, zd_OBJ* target, i32 floo
         m.time = 99.0f;
         flagE6_ = false;
     }
+
     gm->markerAdd(m);
 }
 
@@ -90,6 +91,7 @@ void ScannerPickable::mark(zd_OBJ* marked, i32 contents, zd_OBJ* target, i32 flo
             }
         }
     }
+
     markAdd(kind, marked, target, floor, targetFloor);  // 0x101DF010
 }
 

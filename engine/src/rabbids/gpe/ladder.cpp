@@ -73,6 +73,7 @@ void Ladder::zd_Reset() {
         bottom_.at(r, 0) = x * c + y * s;
         bottom_.at(r, 1) = y * c - x * s;
     }
+
     for (int r = 0; r < 3; r++) bottom_.at(r, 3) = bottom_.at(r, 3) + bottom_.at(r, 2);
 
     // The top callback first: the ladder's object, its reset, its point the top frame's T, its
@@ -110,6 +111,7 @@ void Ladder::zd_Init() {
         down_->enable(true);
         if (unfoldTrigger_.hasMethod()) unfoldTrigger_.run();
     }
+
     for (size_t i = 0; i < 2; ++i) {
         zd_OBJ* part = partKeys_[i] ? g_ai_EngineInterface->zd_LevelObjectGet(partKeys_[i]) : nullptr;
         if (!part) continue;
@@ -123,6 +125,7 @@ void Ladder::zd_Init() {
                 destructible->destructionCallbackSet([this] { unfold(); });
             }
         }
+
         if (saved) {
             const core::Vec3 base = object->zd_PosGet();
             part->zd_PosSet(&base);
@@ -150,6 +153,7 @@ void Ladder::zd_Update(f32 dt) {
             arrived++;
             continue;
         }
+
         const f32 distance = std::sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
         const f32 step = std::min(distance, dt * 9.0f);
         if (distance > 0.0f) {
@@ -158,6 +162,7 @@ void Ladder::zd_Update(f32 dt) {
             part->zd_PosSet(&pos);
         }
     }
+
     if (arrived == 2) {
         down_->enable(true);
         if (unfoldTrigger_.hasMethod()) unfoldTrigger_.run();

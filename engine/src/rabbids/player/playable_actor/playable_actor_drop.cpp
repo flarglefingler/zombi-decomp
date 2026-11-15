@@ -32,6 +32,7 @@ zd_OBJ* PlayableActor::itemDrop(i32 type, i32 count, i32 countMax) {
         v = turnAbout(v, r * 6.2831855f, object->zd_BankingGet());  // vt+0x34
         along = {v.x * 2.0f, v.y * 2.0f, v.z * 2.0f};
     }
+
     return itemThrow(from, along, type, count, countMax);  // 0x100DECD0
 }
 
@@ -74,6 +75,7 @@ zd_OBJ* PlayableActor::itemThrow(const core::Vec3& from, const core::Vec3& along
         at = {hit->position.x - along.x * 0.01f, hit->position.y - along.y * 0.01f, hit->position.z - along.z * 0.01f};
         normal = hit->normal;
     }
+
     zd_OBJ* copy = ai.OBJ_DuplicatePosSet(model, &at);
     itemLay(type, normal, copy);  // 0x100DEFC0
     if (PickableObject* pick = copy ? instanceOf<PickableObject>(copy) : nullptr) {
@@ -81,6 +83,7 @@ zd_OBJ* PlayableActor::itemThrow(const core::Vec3& from, const core::Vec3& along
         if (0 <= countMax) pick->capacityMaxSet(countMax);  // +0x438
         pick->dropSound();                              // vt+0xF0
     }
+
     ai.OBJ_ControlApplySet(copy, 1);
     ai.OBJ_ControlRenderSet(copy, 1);
 
@@ -107,6 +110,7 @@ zd_OBJ* PlayableActor::itemLeftover(i32 type, i32 count, i32 countMax, const cor
         if (0 <= countMax) pick->capacityMaxSet(countMax);
         pick->dropSound();  // vt+0xF0
     }
+
     ai.OBJ_ControlApplySet(copy, 1);
     ai.OBJ_ControlRenderSet(copy, 1);
     return copy;

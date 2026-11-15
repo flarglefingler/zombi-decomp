@@ -32,6 +32,7 @@ void VideoTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
         player_ = std::make_unique<bink::Player>(world.library(), c.clipKey, sound ? &sound->mixer() : nullptr);
         cueTime_ = 0;
     }
+
     player_->update(std::max(0.0f, cueTime - cueTime_));
     cueTime_ = cueTime;
 }

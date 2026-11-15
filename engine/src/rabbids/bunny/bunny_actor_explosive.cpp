@@ -54,6 +54,7 @@ bool BunnyActor::explosiveTrigger(zd_Paf& paf) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         if (zd_OBJ* o = ai.SCR_ObjRefResolve(paf.f50)) ai.OBJ_DestroyRequest(o);
     }
+
     explode();  // 0x10096150
     paf.type = 0x80000;
     return true;
@@ -77,6 +78,7 @@ void BunnyActor::explode() {
         fx->apply({0.0f, 0.0f, 1.0f}, zd_WeaponPafRecord{}, true, nullptr, -1, nullptr, 0, true);
         fx->start();
     }
+
     exploded_ = true;  // +0xD27
 }
 

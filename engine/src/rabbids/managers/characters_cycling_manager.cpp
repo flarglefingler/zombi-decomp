@@ -198,6 +198,7 @@ zd_OBJ* CharactersCyclingManager::zombieMake(zd_OBJ* actorTemplate, const std::v
         shapes->picksMake(shape, variant, head, 0, 0, 0);  // 0x1027B110(param_4, param_5, param_6, 0, 0, 0)
         shapes->zd_PuppetSetup(nullptr, body, 0, true);   // 0x10278FD0(0, body, 0, 1)
     }
+
     return actorObject;
 }
 
@@ -228,6 +229,7 @@ zd_OBJ* CharactersCyclingManager::playerZombieMake(zd_OBJ* actorTemplate, i32 fa
         if (actorObject) g_AIFunctionTable->OBJ_DestroyRequest(actorObject);
         return nullptr;
     }
+
     if (Puppet* puppet = instanceOf<Puppet>(body)) actor->puppetSet(puppet);
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {
         shapes->familyManagerSet(family);  // 0x102BD4A0, Shape_Manager +0xB4
@@ -239,6 +241,7 @@ zd_OBJ* CharactersCyclingManager::playerZombieMake(zd_OBJ* actorTemplate, i32 fa
         shapes->spawnDataSet(look);
         shapes->zd_PuppetSetup(nullptr, body, infected ? 0 : 2, false);  // 0x10278FD0(0, body, kind, 0)
     }
+
     if (AIManager::instance() && instanceOf<BunnyPuppet>(body))
         voiceMerge(body, fixed, outfit != 2 || family == 0x1B, false);  // 0x102BD4A0
     return actorObject;
@@ -266,12 +269,14 @@ zd_OBJ* CharactersCyclingManager::specialMake(zd_OBJ* actorTemplate, i32 special
         ai.OBJ_DestroyRequest(body);
         return nullptr;
     }
+
     Actor* actor = instanceOf<Actor>(actorObject);  // 0x10090330
     if (!actor) {
         ai.OBJ_DestroyRequest(body);
         ai.OBJ_DestroyRequest(actorObject);
         return nullptr;
     }
+
     if (Puppet* puppet = instanceOf<Puppet>(body)) actor->puppetSet(puppet);  // 0x1025C7C0
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {             // 0x100717C0
         shapes->familyManagerSet(familyManagerId(special));                    // +0xB4 = 0x102BCEA0
@@ -300,6 +305,7 @@ zd_OBJ* CharactersCyclingManager::bodyMake(const std::vector<i32>& familySet, i3
                  familyManagerId(family));
         return nullptr;
     }
+
     i32 id = outfit;
     zd_OBJ* tmpl = outfit != 0 ? it->second->objectById(outfit) : it->second->pick(&id);
     if (!tmpl) return nullptr;
@@ -356,10 +362,12 @@ void CharactersCyclingManager::voiceMerge(zd_OBJ* body, zd_OBJ* fixedPart, bool 
         femaleVoice_ = (femaleVoice_ + 1) % i32(femaleSoundBanks_.size());
         found = true;
     }
+
     if (found) {
         zd_OBJ* bankObject = bank ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr;
         g_AIFunctionTable->OBJ_MdfMergeById(body, bankObject, kSoundKit, 0);
     }
+
     body->zd_MdfCopy(fixedPart, kSoundKit, 1, 0x10);  // vt+0xA0
 }
 
@@ -385,6 +393,7 @@ zd_OBJ* CharactersCyclingManager::puppetMake(zd_OBJ* survivor, i32 kind) const {
         p->zd_MdfCopy(soundBankObject_->object, kSoundKit, 0, 0xD);
         p->zd_MdfCopy(soundBankObject_->object, kSoundKit, 1, 0xE);
     }
+
     g_AIFunctionTable->OBJ_ControlOldPosSet(p, 1);  // (0x102BC930's own call: the old transform kept)
     p->zd_Reinit();
     return p;

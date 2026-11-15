@@ -54,6 +54,7 @@ void ContactRecord::removeShapePair(u16 shapeA, u16 shapeB) {
             found = true;
             break;
         }
+
         if (!found) return;
     }
 }
@@ -88,6 +89,7 @@ void ContactRecord::updateMeshManifolds(Contact* c, u32 n, u16 shapeA, u16 shape
                 remove(shapeA, shapeB, key);
                 break;
             }
+
             if (keyOf(pos) == key) break;
             pos = runEnd(pos);
         }

@@ -50,6 +50,7 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
                 {p.x, p.y, p.z}, {u, v}, {rgb[0], rgb[1], rgb[2], u8(std::clamp(life * 255.0f + 0.5f, 0.0f, 255.0f))}};
             vertices.push_back(out);
         };
+
         for (size_t i = 0; i + 1 < points.size(); i++) {
             const f32 segment = core::length(points[i + 1] - points[i]);
 
@@ -70,11 +71,14 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
                 makeVertex(e0.second, u0, 1, a0);
                 makeVertex(e1.second, u1, 1, a1);
             }
+
             distance += segment;
         }
+
         d.count = u32(vertices.size()) - d.first;
         if (d.count) draws.push_back(d);
     }
+
     if (std::getenv("ZD_LOG_TRAILS") && !runtimeTrails.empty())
         LOG_INFO("trails: %zu registered, %zu draws, %zu vertices", runtimeTrails.size(), draws.size(),
                  vertices.size());
@@ -114,6 +118,7 @@ id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<vfx::P
                                 0,
                                 {rgba[0], rgba[1], rgba[2], rgba[3]}});
         }
+
         DrawUniforms uniforms{};
         copyMatrix(core::Mat4::identity(), uniforms.model);
         std::fill(uniforms.instanceColor, uniforms.instanceColor + 4, 1.0f);
@@ -125,6 +130,7 @@ id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<vfx::P
             draws.push_back({first, 6, line.zList, center, material, uniforms});
         }
     }
+
     if (vertices.empty()) return nil;
     return frameBuffers.take(device, shFrameStamp, vertices.data(), vertices.size() * sizeof(vfx::ParticleVertex));
 }

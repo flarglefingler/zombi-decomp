@@ -65,6 +65,7 @@ f32 AimingHelpManager::update(core::Vec2 point, i32 view, const PlayableActor& a
         frame.m[r * 4 + 1] = rows[r]->y;
         frame.m[r * 4 + 2] = rows[r]->z;
     }
+
     const bool aiming = actor.aiming();  // vt+0x1CC
     best_ = nullptr;
     snap_ = nullptr;
@@ -81,11 +82,13 @@ f32 AimingHelpManager::update(core::Vec2 point, i32 view, const PlayableActor& a
             bestDistance = helper->distance();
             bestScore = ai.MTH_FloatMax(helper->score(), bestScore);
         }
+
         if (snapScore < helper->snapScore()) {
             snap_ = helper;
             snapScore = helper->snapScore();
         }
     }
+
     AimingHelper* const firstBest = best_;
     AimingHelper* const firstSnap = snap_;
 
@@ -94,10 +97,12 @@ f32 AimingHelpManager::update(core::Vec2 point, i32 view, const PlayableActor& a
         bestScore = 0.0f;
         best_ = nullptr;
     }
+
     if (firstBest != firstSnap) {
         if (snap_ && !snap_->lineOfSight(view, actor)) snap_ = nullptr;
         return bestScore;
     }
+
     snap_ = best_;
     return bestScore;
 }

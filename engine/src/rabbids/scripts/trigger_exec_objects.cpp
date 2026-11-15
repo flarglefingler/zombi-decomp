@@ -46,11 +46,13 @@ i32 gaoControlFlagSet(ai::Model*, const reflx::zd_MethodParams* p) {
         default:
             break;
     }
+
     for (zd_OBJ* o : paramObjects(*v, "m_objects")) {
         if (!o) continue;
         g_AIFunctionTable->OBJ_ControlApplySet(o, apply ? 1 : 0);
         g_AIFunctionTable->OBJ_ControlRenderSet(o, render ? 1 : 0);
     }
+
     return 1;
 }
 
@@ -113,8 +115,10 @@ i32 teleport(ai::Model*, const reflx::zd_MethodParams* p) {
                 at = from + d;
             }
         }
+
         target->zd_PosSet(&at);
     }
+
     return 1;
 }
 
@@ -166,6 +170,7 @@ i32 teleporter(ai::Model*, const reflx::zd_MethodParams* p) {
             at = from + n * step;
         }
     }
+
     core::Mat4 m;
     (v->boolField("m_WithOrientation").value_or(false) ? dest : actor->object)->zd_MatrixGetM44(&m);
     actor->placeAt(at, axis(m, 1), axis(m, 2), true, v->boolField("m_ZeroSpeed").value_or(false), true, true);
@@ -206,6 +211,7 @@ i32 duplicateObj(ai::Model*, const reflx::zd_MethodParams* p) {
             if (v->i32Field("m_hierarchyWithWhere").value_or(0) != 0) g_AIFunctionTable->OBJ_HieSetFather(made, where);
         }
     }
+
     return made ? 1 : 0;
 }
 
@@ -258,6 +264,7 @@ i32 startFade(ai::Model*, const reflx::zd_MethodParams* p) {
     } else {
         return 0;
     }
+
     zd_FlowEvent e{zd_FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "fade way %d duration %.2f colour %d sound %d", f.way, f.duration, f.color,
                   f.smx);

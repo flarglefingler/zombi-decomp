@@ -59,6 +59,7 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
         inPlane = dirB;
         across = dirA;
     }
+
     const Vec3 f = mth::cross(n, e);
     mth::TrMatrix frame;  // rows e, f, n at the current point (0x490CB0, 0x4B5EF0)
     const Vec3 rows[3] = {e, f, n};
@@ -69,6 +70,7 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
         frame.r[4 * i + 2] = rows[i].z;
         frame.r[4 * i + 3] = 0;
     }
+
     for (int i = 0; i < 16; i++) frame.m[i] = frame.r[i];
     frame.t = cur;
     frame.flags = 0;
@@ -90,6 +92,7 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
     } else {
         dir = mth::normalized(d1);
     }
+
     const Vec3 lab = lb - la, lac = lc - la, lbc = lc - lb;
     f32 tAB = kNone, tAC = kNone, tBC = kNone;
     f32 sAB = 0, sAC = 0, sBC = 0;
@@ -102,6 +105,7 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
         t = 0;
         return false;
     };
+
     if (tAB == kNone && tAC == kNone && tBC == kNone) return fail();
     bool flip = false;
     if (tAB < 0 && tAC < 0 && tBC < 0) {
@@ -110,6 +114,7 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
         if (tBC != kNone) tBC = tBC * -1.0f;
         flip = true;
     }
+
     const bool inverse = flip && iter == 0;
     if (0 <= tAB) {
         bool next = false;
@@ -119,6 +124,7 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
             return true;
         }
     }
+
     if (0 <= tAC) {
         bool next = false;
         if (0 < tAB && !(inverse ? tAC < tAB : tAB < tAC)) next = true;
@@ -129,6 +135,7 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
             return true;
         }
     }
+
     if (tBC < 0) return fail();
     if (0 < tAB && !(inverse ? tBC < tAB : tAB < tBC)) return fail();
     if (0 < tAC && !(inverse ? tBC < tAC : tAC < tBC)) return fail();
@@ -162,6 +169,7 @@ u32 crossEdge(u32& element, u32& triangle, u32 edge, const mth::TrMatrix& matrix
     } else {
         return 0;
     }
+
     const Geometry::Adjacent& adj = g.adjacency()[element][triangle];
     bool stop = false;
     for (int k = 0; k < 3; k++) {
@@ -181,6 +189,7 @@ u32 crossEdge(u32& element, u32& triangle, u32 edge, const mth::TrMatrix& matrix
             if (!p.elementFlag) return 0;
             stop = true;
         }
+
         const Vec3 nNext = faceNormal(g, nElem, nTri);
         const f32 crease = (nCur.x * nNext.x + nCur.y * nNext.y) + nCur.z * nNext.z;
         if (crease < p.creaseCos) {
@@ -189,6 +198,7 @@ u32 crossEdge(u32& element, u32& triangle, u32 edge, const mth::TrMatrix& matrix
             if (!p.creaseFlag) return 0;
             stop = true;
         }
+
         const f32 z = upness(mth::mulVector(matrix, nNext));
         const bool floor = p.floorCos < z || z < p.ceilingCos;
         if (p.floorValue && floor) {
@@ -197,19 +207,23 @@ u32 crossEdge(u32& element, u32& triangle, u32 edge, const mth::TrMatrix& matrix
             if (!p.floorFlag) return 0;
             stop = true;
         }
+
         if (p.wallValue && !floor) {
             prevElement = nElem;
             prevTriangle = nTri;
             if (!p.wallFlag) return 0;
             stop = true;
         }
+
         if (!stop) {
             element = nElem;
             triangle = nTri;
             next = &other;
         }
+
         return 1;
     }
+
     element = 0xFFFFFFFF;
     triangle = 0xFFFFFFFF;
     prevElement = 0xFFFFFFFF;
@@ -241,6 +255,7 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
             done = true;
         }
     }
+
     if (done) return 1;
 
     const Vec3 origin = cur;
@@ -257,11 +272,13 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
             if (!p.maxDistanceFlag) break;
             done = true;
         }
+
         if (tooHigh()) {
             ret = p.maxHeightFlag;
             curTri = nullptr;
             break;
         }
+
         if (done) break;
         const auto& tri = *curTri;
         Vec3 a = mth::mulPoint(matrix, g.points[tri[0]]);
@@ -289,6 +306,7 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
             } else {
                 enter0 = enter1 = 0xFFFF;
             }
+
             const Vec3 along = pB - pA;
             cur = Vec3{along.x * t, along.y * t, along.z * t};
             cur = {cur.x + pA.x, cur.y + pA.y, cur.z + pA.z};
@@ -299,15 +317,18 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
                 if (!p.maxDistanceFlag) break;
                 done = true;
             }
+
             if (tooHigh()) {
                 ret = p.maxHeightFlag;
                 curTri = nullptr;
                 if (!p.maxHeightFlag) break;
                 done = true;
             }
+
             ret = crossEdge(element, triangle, info & 0xFF, matrix, g, prevElement, prevTriangle, curTri, p);
             if (ret != 0 && done) curTri = nullptr;
         }
+
         iter++;
         if (iter == p.maxIterations - 1) curTri = nullptr;
         if (!curTri || p.maxIterations <= iter) break;
@@ -327,9 +348,11 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
             out.element = prevElement;
             out.triangle = prevTriangle;
         }
+
         out.point = cur;
         return ret;
     }
+
     out.point = cur;
     out.normal = out.nextNormal = {};
     out.element = out.triangle = 0xFFFFFFFF;

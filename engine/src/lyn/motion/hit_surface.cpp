@@ -34,8 +34,10 @@ bool elementOf(const MeshGeometry& g, u32 triangle, u32& element, u32& local) {
             local = triangle - base;
             return true;
         }
+
         base += n;
     }
+
     return false;
 }
 
@@ -102,6 +104,7 @@ std::shared_ptr<const std::vector<u32>> loadSurfaceSounds(const big::Library& li
         LOG_WARN("motion: material list %08X (%s): %s", matKey, library.nameOf(matKey).c_str(), e.what());
         list.reset();
     }
+
     cache[matKey] = list;
     return list;
 }

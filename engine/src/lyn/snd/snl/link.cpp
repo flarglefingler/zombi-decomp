@@ -15,6 +15,7 @@ SnlLink SnlLink::parse(const res::Resource& resource) {
         const size_t at = r.pos();
         return resource.keyAt(at, r.readU32());
     };
+
     const u32 count = r.readU32();  // po_New->mu_EntriesCount
     l.entries.resize(count);
     for (u32 i = 0; i < count; i++) {
@@ -27,6 +28,7 @@ SnlLink SnlLink::parse(const res::Resource& resource) {
         e.transitionIdx.resize(count);         // ...->au_TransitionIdx (0x4EA410: count words)
         for (u32 j = 0; j < count; j++) e.transitionIdx[j] = r.readU32();
     }
+
     const u32 transitions = r.readU32();  // po_New->mu_TransitionCount
     l.transitions.resize(transitions);
     for (u32 i = 0; i < transitions; i++) {
@@ -44,6 +46,7 @@ SnlLink SnlLink::parse(const res::Resource& resource) {
             t.backInDelay = r.readF32();  // f_BackInDelay
             t.backOutDelay = r.readF32(); // f_BackOutDelay
         }
+
         t.fadeInCurve = key();
         if (l.version >= 4) t.fadeInScale = r.readF32();  // f_FadeInScale
         t.fadeInDelay = r.readF32();      // f_FadeInDelay

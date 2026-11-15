@@ -39,10 +39,12 @@ bool DisplayObject::linkMask(DisplayObject& mask) {
         mask.maskPartner_->maskPartner_ = nullptr;
         mask.maskPartner_->isScriptMask_ = false;
     }
+
     if (maskPartner_) {
         maskPartner_->maskPartner_ = nullptr;
         maskPartner_->isScriptMask_ = false;
     }
+
     mask.isScriptMask_ = true;
     mask.maskPartner_ = this;
     mask.clipDepth_ = 0;
@@ -57,6 +59,7 @@ void DisplayObject::unlinkMask() {
         maskPartner_->maskPartner_ = nullptr;
         maskPartner_->isScriptMask_ = false;
     }
+
     isScriptMask_ = false;
     maskPartner_ = nullptr;
 }
@@ -69,6 +72,7 @@ void DisplayObject::setMatrix(const Matrix& m) {
         matrix_.ty = m.ty;
         return;
     }
+
     matrix_ = m;
     scaleRotation_ = scaleRotationOf(matrix_);
 }

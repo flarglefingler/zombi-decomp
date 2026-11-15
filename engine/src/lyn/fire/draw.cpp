@@ -73,6 +73,7 @@ void colorConstants(const ColorTransform& cx, const Rgba& c, bool premultiply, D
             s.color[i] = bytes[i] / 255.0f;
             s.mult[i] = f32(cx.mult[i]) / 256.0f;
         }
+
         s.add[i] = f32(cx.add[i]) / 255.0f;
     }
 }
@@ -94,6 +95,7 @@ Affine floatInverse(const Matrix& m) {
         r.ty = -ty;
         return r;
     }
+
     const f32 inv = 1.0f / det;
     r.a = d * inv;
     r.b = -b * inv;
@@ -118,6 +120,7 @@ void drawGradientFill(Context& ctx, const FillStyle& f, const ColorTransform& cx
         colorConstants(cx, count ? stops[0].color : Rgba{0, 0, 0, 255}, true, s);
         return;
     }
+
     GradientKey key;
     key.count = u8(count);
     key.mode = f.type == FillStyle::kLinearGradient ? 0 : f.type == FillStyle::kRadialGradient ? 1 : 2;
@@ -128,6 +131,7 @@ void drawGradientFill(Context& ctx, const FillStyle& f, const ColorTransform& cx
         key.rgba[i][2] = stops[i].color.b;
         key.rgba[i][3] = stops[i].color.a;
     }
+
     colorConstants(cx, Rgba{255, 255, 255, 255}, true, s);
     s.ramp = &ctx.player.ramp(key);
     s.repeat = true;
@@ -162,6 +166,7 @@ void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matri
                 warnOnce("a line style's fill", l.fill.type);
                 continue;
             }
+
             colorConstants(cx, l.color, true, s);
         } else {
             const FillStyle& f = shape.fills[b.style];
@@ -202,6 +207,7 @@ void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matri
                 continue;
             }
         }
+
         s.uvMatrix = uv;
 
         // a stroke's vertices are in quarter pixels with the matrix applied: drawn with its translation
@@ -213,6 +219,7 @@ void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matri
             s.matrix.tx = f32(m.tx) / f32(1 << kSubPixelShift);
             s.matrix.ty = f32(m.ty) / f32(1 << kSubPixelShift);
         }
+
         verts.resize(b.xy.size() / 2);
         for (size_t i = 0; i < verts.size(); i++) {
             const f32 x = b.xy[i * 2] * unit, y = b.xy[i * 2 + 1] * unit;
@@ -220,6 +227,7 @@ void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matri
             uv.apply(x, y, u, v);
             verts[i] = {x, y, u, v};
         }
+
         ctx.device.drawTriangles(s, VertexFormat::XYUV, verts.data(), u32(verts.size()));
     }
 }
@@ -248,10 +256,12 @@ void drawText(Context& ctx, const TextField& field, const Matrix& m, const Color
 
             for (const VertexXYUV& v : {tl, tr, bl, tr, br, bl}) verts.push_back(v);
         }
+
         if (first.page >= first.font->pages().size()) {
             i = j;
             continue;
         }
+
         DrawState s;
         s.matrix = deviceMatrix(m);
         s.blend = blend;
@@ -277,6 +287,7 @@ void submitMasks(Context& ctx) {
         ctx.device.disableMask();
         return;
     }
+
     ctx.submittingMask = true;
     for (size_t i = 0; i < ctx.masks.size(); i++) {
         if (i == 0)
@@ -286,6 +297,7 @@ void submitMasks(Context& ctx) {
         const Context::Mask& mk = ctx.masks[i];
         drawObject(ctx, *mk.object, mk.parent, ColorTransform{}, BlendMode::Normal);
     }
+
     ctx.submittingMask = false;
     ctx.device.endSubmitMask();
 }
@@ -328,6 +340,7 @@ void drawChildren(Context& ctx, const MovieClip& clip, const Matrix& m, const Co
         ctx.masks.pop_back();
         submitMasks(ctx);
     };
+
     for (const auto& [depth, child] : clip.children()) {
         while (!clipDepths.empty() && depth > clipDepths.back()) popMask();
         if (depth > emptyUntil) emptyUntil = 0;
@@ -342,11 +355,13 @@ void drawChildren(Context& ctx, const MovieClip& clip, const Matrix& m, const Co
                 emptyUntil = std::max(emptyUntil, child->clipDepth());
                 continue;
             }
+
             clipDepths.push_back(child->clipDepth());
             ctx.masks.push_back({child.get(), m});
             submitMasks(ctx);
             continue;
         }
+
         if (emptyUntil) continue;
         drawObject(ctx, *child, m, cx, blend);
     }
@@ -400,6 +415,7 @@ void drawObject(Context& ctx, const DisplayObject& obj, const Matrix& parent, co
         ctx.masks.push_back({scriptMask, worldOfParent(ctx, *scriptMask)});
         submitMasks(ctx);
     }
+
     const MaskScope maskScope{ctx, scriptMask != nullptr};
     switch (obj.kind()) {
         case DisplayObject::Kind::Shape:

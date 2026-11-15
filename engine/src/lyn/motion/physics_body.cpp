@@ -129,6 +129,7 @@ void PhysicsBody::setLinearDamping(f32 d) {
         savedLinearDamping = d;
         return;
     }
+
     linearDamping_[0] = linearDamping_[1] = linearDamping_[2] = d;
     if (mot::RigidBody* r = rigid()) {
         const f32 l = dampingToLibrary(d);
@@ -154,6 +155,7 @@ void PhysicsBody::setAngularDamping(f32 d) {
         savedAngularDamping = d;
         return;
     }
+
     angularDamping_ = d;
     if (mot::RigidBody* r = rigid()) r->angularDamping = dampingToLibrary(d);
 }
@@ -198,6 +200,7 @@ PhysicsBody::Drive PhysicsBody::driveVelocities(const core::Mat4& c, const core:
     auto centre = [&](const core::Mat4& m, int i) {
         return ((m.m[i] * com.x + m.m[12 + i]) + m.m[4 + i] * com.y) + m.m[8 + i] * com.z;
     };
+
     Drive d;
     d.v = {(centre(t, 0) - centre(c, 0)) * inv, (centre(t, 1) - centre(c, 1)) * inv,
            (centre(t, 2) - centre(c, 2)) * inv};
@@ -224,6 +227,7 @@ PhysicsBody::Drive PhysicsBody::driveVelocities(const core::Mat4& c, const core:
 
         w[i] = k + k;
     }
+
     d.w = {w[0], w[1], w[2]};
     d.v2 = d.v.x * d.v.x + (d.v.y * d.v.y + d.v.z * d.v.z);
     d.w2 = d.w.x * d.w.x + (d.w.y * d.w.y + d.w.z * d.w.z);
@@ -248,10 +252,12 @@ void PhysicsBody::driveTo(const core::Mat4& target, f32 dt, f32 maxLinear, f32 m
         auto moving = [&](core::Vec3 v) {
             return !(std::fabs(v.x) <= still && std::fabs(v.y) <= still && std::fabs(v.z) <= still);
         };
+
         if (moving(v0)) setLinearVelocity({}, true);
         if (moving(w0)) setAngularVelocity({}, true);
         return;
     }
+
     const Drive d = driveVelocities(c, target, localCenterOfMass(), dt);
 
     // COMISS: a NaN passes both tests
@@ -259,6 +265,7 @@ void PhysicsBody::driveTo(const core::Mat4& target, f32 dt, f32 maxLinear, f32 m
         teleport(target);  // 0x729C50
         return;
     }
+
     setLinearVelocity(d.v, true);   // vt+0x20
     setAngularVelocity(d.w, true);  // vt+0x28
 }
@@ -412,6 +419,7 @@ void PhysicsBody::updateActive() {
         markOverlapsExited();
         if (isFloatingZone()) releaseFloatingZone();
     }
+
     library_->setEnabled(active);  // 0x878BF0
     if (!active)
         if (mot::RigidBody* r = rigid()) r->linearVelocity = r->angularVelocity = {};
@@ -533,8 +541,10 @@ void PhysicsBody::makeContactReports() {
             const obj::GameObject* o = b ? b->entity().ownerObject() : nullptr;
             return o && o->destroyed;
         };
+
         if (!destroyed(r.body) && !destroyed(r.other)) reports_.push_back(r);  // 0x79AE00
     }
+
     contacts_.clear();  // 0x7991B0
 }
 
@@ -555,6 +565,7 @@ void PhysicsBody::makeOverlapReports() {
             start += overlapCounts_[substep];
             substep++;
         }
+
         bool seen = false;
         for (size_t j = 0; j < start; j++)
             if (overlaps_[j].other == overlaps_[i].other && overlaps_[j].state == overlaps_[i].state) {
@@ -574,8 +585,10 @@ void PhysicsBody::makeOverlapReports() {
             const obj::GameObject* o = b ? b->entity().ownerObject() : nullptr;
             return o && o->destroyed;
         };
+
         if (!destroyed(r.body) && !destroyed(r.other)) overlapReports_.push_back(r);  // 0x79AEC0
     }
+
     overlaps_.clear();       // 0x799210
     overlapCounts_.clear();  // 0x6B00D0
 }

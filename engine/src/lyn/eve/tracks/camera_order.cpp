@@ -79,8 +79,10 @@ void cameraOrderApply(const res::Resource& file, const EventTrackRef& track, siz
                     const f32 one = 1.0f - t;
                     return b * t * t * t + p1 * 3.0f * t * t * one + p0 * 3.0f * t * one * one + a * one * one * one;
                 }
+
                 return a * (1.0f - t) + b * t;
             };
+
             f32* angles[] = {&current->rotationDegrees.x, &current->rotationDegrees.y, &current->rotationDegrees.z};
             const f32 nextAngles[] = {next->rotationDegrees.x, next->rotationDegrees.y, next->rotationDegrees.z};
             for (size_t axis = 0; axis < 3; ++axis)
@@ -103,6 +105,7 @@ void cameraOrderApply(const res::Resource& file, const EventTrackRef& track, siz
         target.hierarchyLocal = m;
         m = mth::mul(m, target.father->matrix);
     }
+
     target.zd_MatrixSetM44(&m);
     if (auto* camera = dynamic_cast<cam::Modifier*>(target.modifier(0x34, 0))) camera->focalSet(current->focal);
 }

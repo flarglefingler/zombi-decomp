@@ -25,6 +25,7 @@ void QueryHits::insert(const ShapeHit& h, Body& body, u32 entry, const Transform
         slot = u32(slots_.size());
         slots_.emplace_back();
     }
+
     QueryHit& q = slots_[slot];
     q.entity = body.entity();
     q.body = &body;
@@ -45,6 +46,7 @@ void QueryHits::insert(const ShapeHit& h, Body& body, u32 entry, const Transform
         else
             lo = mid;
     }
+
     order_.insert(order_.begin() + hi, u16(slot));
 }
 
@@ -113,6 +115,7 @@ void testRayBody(QueryRecord& q, Body& b, const QueryFilter& filter, QueryHits& 
             go = true;
         }
     }
+
     q.ray = saved;
     if (any) hit = true;
 }
@@ -161,6 +164,7 @@ QueryResult castRayBodies(const std::vector<Body*>& candidates, Vec3 origin, Vec
         if (!go) break;
         testRayBody(q, *b, filter, hits, hit, go);
     }
+
     QueryResult r;
     r.hit = hit;
     r.hits = hits.inOrder();

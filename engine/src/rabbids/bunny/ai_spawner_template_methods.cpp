@@ -41,6 +41,7 @@ void AI_Spawner_Template::perceptionChange(i32 mode, f32 duration) {
         z->omniscientSet(mode, duration);  // vt+0x150
         return;
     }
+
     perceptionPending_ = true;
     perceptionMode_ = mode;
     perceptionDuration_ = duration;
@@ -110,6 +111,7 @@ void AI_Spawner_Template::animationPlay(i32 generic) {
     } else {
         b = std::make_unique<zd_BehaviourGenericAction>(0x51);
     }
+
     b->configure(generic, -1, noCommand(), false, true, 0.0f);
     zd_BehaviourHandle h;
     a->startDirect(h, std::move(b));
@@ -223,6 +225,7 @@ i32 zombieInfoGet(ai::Model* instance, const reflx::zd_MethodParams* p) {
         std::memcpy(&bits, &health, 4);
         stockWordSet(stock, 0x14, bits);
     }
+
     return 0;
 }
 

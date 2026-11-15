@@ -36,6 +36,7 @@ std::u16string wide(const std::string& utf8) {
             cp = c & 0x1F;
             extra = 1;
         }
+
         for (size_t k = 1; k <= extra && i + k < utf8.size(); ++k) cp = (cp << 6) | (u8(utf8[i + k]) & 0x3F);
         i += extra + 1;
         if (cp >= 0x10000) {
@@ -46,6 +47,7 @@ std::u16string wide(const std::string& utf8) {
             out.push_back(char16_t(cp));
         }
     }
+
     return out;
 }
 }  // namespace
@@ -71,6 +73,7 @@ i32 displayText(ai::Model*, const reflx::zd_MethodParams* p) {
         text = wide(v->stringField("m_StringToDisplay").value_or(std::string{}));
         timeBits = std::bit_cast<u32>(v->f32Field("m_timedisplay").value_or(0.0f));
     }
+
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const core::Vec3 middle{0.5f, 0.5f, 0.0f};
     const i64 number = ai.STR_DisplayViewport_W(text.c_str(), &middle, i64(timeBits), i64(viewport));

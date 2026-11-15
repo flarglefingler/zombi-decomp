@@ -38,6 +38,7 @@ void zd_BehaviourHandle::release() {
         *it = h.back();
         h.pop_back();
     }
+
     record_ = nullptr;
 }
 
@@ -49,6 +50,7 @@ zd_BehaviourManager::~zd_BehaviourManager() {
             r->handles.clear();
             delete r;
         }
+
         l->clear();
     }
 }
@@ -186,6 +188,7 @@ bool zd_BehaviourManager::run(zd_BehaviourRecord* r, f32 dt, bool push) {
     } else {
         result = zd_Behaviour::kAborted;
     }
+
     r->flags = (r->flags & ~3u) | zd_BehaviourRecord::kEnded;  // ended before its stop runs
     result = r->behaviour->stop(result);                         // vt+0x18
     u32 outcome = 0;
@@ -198,11 +201,13 @@ bool zd_BehaviourManager::run(zd_BehaviourRecord* r, f32 dt, bool push) {
     } else if (result == 3) {
         outcome = zd_BehaviourRecord::kAborted;
     }
+
     r->flags |= outcome;
     if (r->flags & zd_BehaviourRecord::kResumable) {
         suspended_.push_back(r);  // aborted and resumable: waits to resume
         return true;
     }
+
     retire(r);
     return true;
 }
@@ -225,6 +230,7 @@ void zd_BehaviourManager::update(f32 dt) {
             pending_.push_back(r);
             return true;
         }
+
         retire(r);
         return true;
     });
@@ -245,6 +251,7 @@ void zd_BehaviourManager::update(f32 dt) {
                 retire(r);
             return true;
         }
+
         const u32 ch = channelsOf(*r), bl = blockedOf(*r);
         for (const zd_BehaviourRecord* o : running_)
             if ((blockedOf(*o) & ch) != 0 || (channelsOf(*o) & bl) != 0) return false;
@@ -262,6 +269,7 @@ std::string zd_BehaviourManager::text() const {
         std::snprintf(b, sizeof b, "%s%02X%s", s.empty() ? "" : " ", unsigned(r->behaviour->id()), suffix);
         s += b;
     };
+
     for (const zd_BehaviourRecord* r : running_) add(r, "");
     for (const zd_BehaviourRecord* r : pending_) add(r, "p");
     for (const zd_BehaviourRecord* r : suspended_) add(r, "s");

@@ -123,6 +123,7 @@ void zd_BunnyController::tick(f32 dt) {
         const f32 x = b.x - a.x, y = b.y - a.y, z = b.z - a.z;
         dist = std::sqrt(y * y + x * x + z * z);
     }
+
     if (actor_.stuck()) {
         // A stuck zombie (A+0xE78): its detector on and, once (+0x159, state 9's), state 9 (0xA:
         // root -> 9); nothing else
@@ -133,6 +134,7 @@ void zd_BunnyController::tick(f32 dt) {
     } else {
         tickDecide(dist);
     }
+
     actor_.rageRadiusSet(dist);  // 0x10098400
     machine_.tick(dt);           // 0x10014800
     time_ = time_ + dt;
@@ -162,6 +164,7 @@ void zd_BunnyController::tickDecide(f32 dist) {
             machine_.dispatch(8);
         }
     }
+
     (void)skip;
 
     // A jammer sent away by the damage she took (0x100B2540) teleports (0x1D: root -> 0x1C)
@@ -216,6 +219,7 @@ bool zd_BunnyController::fresh(u32 mask) const {
         if (!pointValid_) return true;
         return point_.x != p.x || point_.y != p.y || point_.z != p.z;  // 0x10050230
     }
+
     return false;
 }
 

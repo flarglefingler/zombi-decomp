@@ -33,6 +33,7 @@ void Renderer::Impl::setupProjector(GpuMaterial& gm, const k3d::MaterialLayer& l
             f |= Proj::kDiffuse;
         }
     }
+
     if (u32 key = l.slotKey(1); key && (flags & (F::kDiffuseLighting | F::kSpecularLighting))) {
         if (auto t = assets.texture(key)) {
             if (id<MTLTexture> tex = texture(key, assets)) {
@@ -42,6 +43,7 @@ void Renderer::Impl::setupProjector(GpuMaterial& gm, const k3d::MaterialLayer& l
             }
         }
     }
+
     if (m.p.uv.transforms()) f |= Proj::kUvTransform;
 
     // [I] A planar mapper's projection isn't made here (none of the two shipped layers' is planar)
@@ -70,6 +72,7 @@ void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawIt
             std::copy(s.worldToTexture[j], s.worldToTexture[j] + 4, u.worldToTexture[3 * k + j]);
         std::copy(s.direction, s.direction + 4, u.projDirection[k]);
     }
+
     f32 rows[8];
     k3d::uvMatrix(m.p.uv, uvClock, rows);
     std::copy(rows, rows + 8, &u.uvMat[0][0]);
@@ -86,6 +89,7 @@ void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawIt
         fade[2 * (k & 1) + 1] = inv;
         u.globalFade[k] = k < count ? pd->slots[k].fade : 0.0f;
     }
+
     u.thresholdSelfIllum[0] = m.p.threshold;  // c8: +0x8C, +0x3F4, 0, 0
     u.thresholdSelfIllum[1] = m.p.selfIllum;
     std::copy(m.diffuseColor, m.diffuseColor + 4, u.diffuseColor);
@@ -111,6 +115,7 @@ void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawIt
         u.lightCounts[0] = fl.omni;
         u.lightCounts[1] = fl.spot;
     }
+
     [enc setRenderPipelineState:d.palette ? projForwardSkinned[m.blend] : projForward[m.blend]];
     [enc setDepthStencilState:depthDecal];  // the list's default: LESSEQUAL, no depth writes
     [enc setVertexBytes:&u length:sizeof(u) atIndex:2];
@@ -123,6 +128,7 @@ void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawIt
         if (k < count && pd->slots[k].texture) t = texture(pd->slots[k].texture, *assets);
         [enc setFragmentTexture:t ? t : white atIndex:k];
     }
+
     [enc setFragmentTexture:m.diffuse atIndex:4];
     [enc setFragmentTexture:m.normal atIndex:5];
     if (d.maxZ < 1.0f)
@@ -131,6 +137,7 @@ void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawIt
         [enc setVertexBuffer:d.mesh->blend offset:0 atIndex:5];  // include/OpGeom.h kSkinBlendBuffer
         [enc setVertexBuffer:d.palette offset:0 atIndex:6];      // kSkinPaletteBuffer
     }
+
     drawIndexed(enc, d, stats);
     if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(hdrRT.width), double(hdrRT.height), 0, 1}];
 }

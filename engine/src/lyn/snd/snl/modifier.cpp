@@ -38,6 +38,7 @@ std::unique_ptr<SnlModifier> SnlModifier::load(const big::Library& library, u32 
         if (!sld) throw core::LoadError(core::format("%08X: its .sld %08X isn't in the archives", snlKey, linkKey));
         link = std::make_shared<const SnlLink>(SnlLink::parse(res::Resource(std::move(*sld))));
     }
+
     return std::make_unique<SnlModifier>(snlKey, objectKey, linkKey, std::move(link));
 }
 
@@ -118,8 +119,10 @@ Millibel SnlModifier::volumeGet(f32 t, f32 scale, u32 curveKey, bool* done) cons
             over = true;
             t = c->maxX;
         }
+
         mb = roundHalfAway(c->evaluate(t) * 100.0f);
     }
+
     if (done) *done = over;
     return mb;
 }
@@ -210,6 +213,7 @@ void SnlModifier::oldInstanceInit(u32 idx) {
         next_.sound = next_.mix = 0;
         nextIdx_ = -1;
     }
+
     oldXtra_.sound = xtra_.sound;
     oldXtra_.volume = xtra_.volume;
     xtra_.sound = 0;
@@ -308,8 +312,10 @@ System::InstanceId SnlModifier::startRq(u32 name) {
                     state_ = 0;
                     startRq(e.name);
                 }
+
                 return 0;
             }
+
             instanceDestroy(next_);
             clock_ = initTriggerClock(*t);
             const Transition* back = link_->transition(idx, u32(currIdx_));
@@ -321,6 +327,7 @@ System::InstanceId SnlModifier::startRq(u32 name) {
                 // NextInstance_Resume (0x777E70): the held sound taken back. [I] Transition mode 1
                 // isn't mirrored (no shipped transition has it), so nothing is ever held (T177)
             }
+
             if (!next_.sound) return 0;
             nextIdx_ = i32(idx);
             xtraInstancePlay(idx);
@@ -387,6 +394,7 @@ void SnlModifier::apply(f32) {
         s->destroy(xtra_.sound);
         xtra_.sound = 0;
     }
+
     oldInstanceFadeOutUpdate();
     switch (state_) {
         case 1:
@@ -409,6 +417,7 @@ void SnlModifier::apply(f32) {
                     }
                 }
             }
+
             break;
         case 2:
         case 3: {
@@ -418,6 +427,7 @@ void SnlModifier::apply(f32) {
                 zd_Reinit();
                 break;
             }
+
             if (state_ == 3) {
                 // Past the fade-out's start, the current's mix stopped to end by itself (transition
                 // mode 1 would hold it: not mirrored)
@@ -425,6 +435,7 @@ void SnlModifier::apply(f32) {
                     autoDestroy(curr_.mix);
                     curr_.mix = 0;
                 }
+
                 clock_ += dt;
             } else {
                 // Waiting for the cue (TriggerClockUpdate 0x7782E0, not mirrored: state 2 needs a
@@ -434,8 +445,10 @@ void SnlModifier::apply(f32) {
                     if (next_.sound) s->startDelaySet(next_.sound, delay);
                     if (next_.mix) s->startDelaySet(next_.mix, delay);
                 }
+
                 if (xtra_.sound) s->startDelaySet(xtra_.sound, t->xtraSoundDelay - clock_ + dt);
             }
+
             if (curr_.sound) {
                 currInstanceUpdateFadeOutVolume(*t);
 
@@ -449,6 +462,7 @@ void SnlModifier::apply(f32) {
                     curr_.sound = 0;
                 }
             }
+
             if (next_.sound) nextInstanceUpdateFadeInVolume(*t);
             if (!curr_.sound) {
                 // The next's fade-in over (strictly): it's the current
@@ -463,11 +477,13 @@ void SnlModifier::apply(f32) {
                     state_ = 1;
                 }
             }
+
             break;
         }
         default:
             break;
     }
+
     allInstanceSetPosition();
 }
 

@@ -38,6 +38,7 @@ std::unique_ptr<VisualModifier> VisualModifier::load(const big::Library& library
         if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
         return res::Resource(std::move(*bytes));
     };
+
     auto vi = std::make_shared<const VisualInstance>(parseVisualInstance(read(viiKey)));
 
     // The visual's skin (0x4D3200 looks it up on the instance's mesh, 0x4872A0(-1) -> 0x5255E0(2)):
@@ -55,6 +56,7 @@ std::unique_ptr<VisualModifier> VisualModifier::load(const big::Library& library
             resource = read(v.lod.levels[0]);
             v = parseVisual(resource);
         }
+
         if (v.type == VisualType::Mesh) {
             skin = v.mesh.skin;
             volume = meshVolume(v.mesh);
@@ -72,6 +74,7 @@ std::unique_ptr<VisualModifier> VisualModifier::load(const big::Library& library
             }
         }
     }
+
     auto m = std::make_unique<VisualModifier>(viiKey, objectKey, std::move(vi), std::move(skin), volume);
     m->elementMaterials_ = std::move(elementMaterials);
     m->visualMaterialKey_ = materialKey;
@@ -103,6 +106,7 @@ void VisualModifier::stateChange(u32 changes) {
         if (vi_->visualKey) volume_ = storedVolume_, volumeBone_ = 0;
         if (o->zd_tableLink) boneVolume();
     }
+
     if (changes & 2) matrix_ = o->matrix;  // 0x4C2B90: the object's transform block
     if (changes & 1) {
         // (+0xC & 0x1008) == 8, with 0x1000 set when the instance has no visual or bounding
@@ -133,6 +137,7 @@ std::optional<ObjectVolume> VisualModifier::zd_Volume() const {
         v.kind = ObjectVolume::Kind::Box;
         v.half = volume_.half;
     }
+
     v.center = volume_.center;
     return v;
 }

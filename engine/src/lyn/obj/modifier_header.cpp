@@ -26,6 +26,7 @@ ModifierHeader readModifierHeader(const res::Resource& resource) {
             h.version = r.readU16();
         }
     }
+
     return h;
 }
 

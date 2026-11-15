@@ -108,6 +108,7 @@ void MiniMap::sonarUpdate(f32 dt) {
             dots_[size_t(dotIndex)].time = 0.0f;
         }
     }
+
     const DRCManager* drc = manager_;
     if (drc && drc->jamMask() != 0) return;  // (the manager's +0x670)
 
@@ -124,6 +125,7 @@ void MiniMap::sonarUpdate(f32 dt) {
             dots_.erase(dots_.begin() + i32(i));  // 0x100D8C20
             continue;
         }
+
         const zd_SonarActor* entry = d.entry;
         const f32 dx = entry->position.x - player3D_.x, dy = entry->position.y - player3D_.y;
         const f32 distance = std::sqrt(dx * dx + dy * dy);
@@ -134,10 +136,12 @@ void MiniMap::sonarUpdate(f32 dt) {
         } else if (((state_ & 0x800) || entry->ownerFlag) && distance < radius) {
             shown = true;
         }
+
         if (shown) {
             d.position = entry->position;
             dotsInRadius_++;
         }
+
         d.shown = shown;
         d.time = d.time + dt;
         f32 fade = d.time / dotLifetime();
@@ -163,11 +167,13 @@ void MiniMap::sonarUpdate(f32 dt) {
                     const std::u16string u = wide(s);
                     ai.STR_DisplayViewport_W(u.c_str(), &at, 0, 1);
                 }
+
                 if (shown && 0.01f <= at.x && 0.01f <= at.y && at.x <= 0.99f && at.y <= 0.99f) onMap++;
             } else if (state_ & 0x40000) {
                 onMap++;
             }
         }
+
         const core::Vec3 cam = object->zd_PosGet();  // vt+0x18
         const f32 cx = cam.x - d.position.x, cy = cam.y - d.position.y;
         const f32 dist2 = cy * cy + cx * cx;
@@ -176,6 +182,7 @@ void MiniMap::sonarUpdate(f32 dt) {
             closestDist2_ = dist2;
             closest_ = d.object;
         }
+
         i++;
     }
 
@@ -212,6 +219,7 @@ void MiniMap::sonarUpdate(f32 dt) {
             wave->alphaSetIfChanged(greenAlpha_);
         }
     }
+
     const u32 gf = flow ? flow->flags() : 0;
     if ((gf & 0x10) || (gf & 0x100)) return;
 
@@ -241,6 +249,7 @@ void MiniMap::sonarUpdate(f32 dt) {
             gauge->framePlaySet(1, false);
             soundKit_.playItem(0x10, false, object, 0, false, i64(0xFFFFFFFFu));
         }
+
         if (!(state_ & 0x800)) {
             // Reloaded, shown, with the game player and a controller with its pad: the sonar's key
             // (action 0x12, the set's mask 0x40000, the set 0) just pressed (the condition's vt+0x1C held,
@@ -287,10 +296,12 @@ void MiniMap::sonarSound(f32 dt) {
             } else {
                 sound = 2;
             }
+
             sonarSounds_++;
             soundTimer_ = 10.0f;
         }
     }
+
     f32 t = soundTimer_ - dt;
     if (t < 0.0f) t = 0.0f;
     soundTimer_ = t;

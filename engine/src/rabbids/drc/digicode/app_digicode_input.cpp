@@ -40,8 +40,10 @@ void APPDigicode::selectionUpdate(f32 dt) {
             selection_ = next;
             notice(8);
         }
+
         repeat_ = 0;
     }
+
     zd_HudElement* selected = selection_ < 9     ? digits_[size_t(selection_ + 1)].element.get()
                               : selection_ == 10 ? digits_[0].element.get()
                               : selection_ == 11 ? valid_.element.get()
@@ -71,6 +73,7 @@ void APPDigicode::zd_Update(f32 dt) {
         notice_ = true;
         return;
     }
+
     if (controller_ && controller_->menuPressed(0x101)) validate();
     if (!manager_ || !manager_->askedIs(type_)) {
         if (!accepted_ && controller_) {
@@ -84,6 +87,7 @@ void APPDigicode::zd_Update(f32 dt) {
                         break;
                     }
             }
+
             selectionUpdate(dt);
         } else if (accepted_) {
             acceptedTime_ += dt;
@@ -93,6 +97,7 @@ void APPDigicode::zd_Update(f32 dt) {
             }
         }
     }
+
     elementsUpdate(dt);
 }
 }  // namespace rabbids

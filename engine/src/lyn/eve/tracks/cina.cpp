@@ -82,8 +82,10 @@ void CinaTrack::applyChild(Nested& nested, obj::GameObject& target, size_t track
                 for (int row = 0; row < 3; ++row) nested.scale.at(row, col) = v[col * 3 + row];
             nested.hasScale = true;
         }
+
         return;
     }
+
     if (track.type != 12) return;
     cameraOrderApply(nested.file, track, cueIndex, fraction, target);
     if (core::debugTraces().eve && cueIndex % 30 == 0)
@@ -107,6 +109,7 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
                      ref.objectIndex);
         return;
     }
+
     wor::Objects& world = event.owner()->world();
     const auto data = file.trackList.data();
     const size_t p = ref.cues[cue].payload;
@@ -119,6 +122,7 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
         nested_.reset();
         return;
     }
+
     if (!nested_ || nested_->key != key) {
         auto bytes = world.library().read(key);
         if (!bytes) throw core::LoadError(core::format("EVE: CINA %08X is absent", key));
@@ -128,6 +132,7 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
         if (!timeline) throw core::LoadError(core::format("EVE: CINA %08X serializer failed", key));
         nested_ = std::make_unique<Nested>(key, std::move(resource), std::move(*timeline));
     }
+
     Nested& nested = *nested_;
     f32 duration = 0;
     for (const EventTrackRef& child : nested.timeline.tracks)
@@ -164,6 +169,7 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
             target->hierarchyLocal = m;
             m = mth::mul(m, target->father->matrix);  // 0x62F7F0/0x62F650/0x62F6D0
         }
+
         target->zd_MatrixSetM44(&m);
     }
 }

@@ -77,12 +77,14 @@ void Modifier::shapeSet(i32 shape) {
             i++;
             continue;
         }
+
         obj::GameObject* linked = links_[i].object;
         linked->zd_ControlApplySet(false);
         linked->zd_ControlRenderSet(false);
         linked->world().destroy(*linked);
         links_.erase(links_.begin() + i64(i));
     }
+
     shape_ = -1;
     if (shape >= 0 && size_t(shape) < shapes_->shapes.size()) {
         shape_ = shape;
@@ -210,6 +212,7 @@ void Modifier::stateChange(u32 flags) {
             hi = {std::max(hi.x, bhi.x), std::max(hi.y, bhi.y), std::max(hi.z, bhi.z)};
         }
     }
+
     if (!any) return;
     k3d::ObjectVolume v;  // 0xB6ECF0
     v.kind = k3d::ObjectVolume::Kind::Box;
@@ -229,6 +232,7 @@ u32 Modifier::linkCreate(u32 channel, obj::GameObject& o) {
                 break;
             }
     }
+
     if (type == 3) {
         skeleton_->bind(o);  // 0x638050
 
@@ -305,6 +309,7 @@ void Modifier::zd_Teardown() {
             l.object->zd_tableLink.reset();
         }
     }
+
     links_.clear();
     nextSerial_ = 0;  // (+0x60 = 0)
 }

@@ -55,6 +55,7 @@ f32 doorAngle(const V3& a, const V3& b, const V3& c, const V3& d, f32 t, const V
         l0 = A;
         l1 = B;
     }
+
     const f32 f = alongFraction(p, l0, l1);
     V3 toward;
     if (0.0f <= f) {
@@ -70,6 +71,7 @@ f32 doorAngle(const V3& a, const V3& b, const V3& c, const V3& d, f32 t, const V
         toward = {l0.x - p.x, l0.y - p.y, l0.z - p.z};
         if (0.5f < t) toward = {p.x - l0.x, p.y - l0.y, p.z - l0.z};
     }
+
     const f32 angle = signedAngle(face, toward);
     return angle * 57.295776f;
 }
@@ -101,6 +103,7 @@ f32 lineFalloff(const SoundField::Bind& s, const V3& pos, const BindCurveFn& cur
             v = 1.0f;
         }
     }
+
     if (s.curves.size() > 7 && s.curves[7]) v = curve(s.curves[7], v);
     return clamp01(v);
 }
@@ -203,6 +206,7 @@ void progressionDoorQuad(const SoundField::Bind& s, f32 open, const V3& posIn, c
             }
         }
     }
+
     if (s.transitionFlag & 1)
         out.angle = doorAngle(v3(point(s, 0)), v3(point(s, 1)), v3(point(s, 2)), v3(point(s, 3)), t, posIn, forward);
     out.progression = bindShapeOpenProgression(t, open);
@@ -288,6 +292,7 @@ void progressionMidQuad(const SoundField::Bind& s, f32 open, const V3& pos, core
             }
         }
     }
+
     out.progression = bindShapeOpenProgression(t, open);
     if (s.transitionFlag & 1) out.angle = doorAngle(q0, q1, q2, q3, t, pos, forward);
 }
@@ -332,6 +337,7 @@ void progressionEllipses(const SoundField::Bind& s, f32 open, const V3& posIn, c
             t = (1.0f - b) * ((1.0f - a) * 0.5f + a * s.corner[0]) + ((1.0f - a) * 0.5f + a * s.corner[3]) * b;
         }
     }
+
     if (s.transitionFlag & 1) out.angle = doorAngle(q1, q0, q2, q3, t, pos, forward);
     out.progression = bindShapeOpenProgression(t, open);
 }

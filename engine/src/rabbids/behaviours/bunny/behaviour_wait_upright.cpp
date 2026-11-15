@@ -14,6 +14,7 @@ void zd_BehaviourWaitUpright::enter(bool resumed) {
         generic_ = 0;
         if (body) generic_ = body->lyingPoseSet() ? 1 : 0;
     }
+
     zd_BehaviourGenericAction::enter(resumed);  // 0x10263630
     if (body) {
         body->ragdollFlagsSet(false, false);  // +0x283 = +0x284 = 0

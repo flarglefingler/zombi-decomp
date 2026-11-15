@@ -65,8 +65,10 @@ void Weapon_Puppet::cartridgesEject(bool both) {
             ai.OBJ_ControlRenderSet(o, 1);
             ai.OBJ_ControlApplySet(o, 1);
         }
+
         return true;
     };
+
     if (eject(ejectRight_, kBone[kRightFired])) rightShown_ = true;
     if (both && ejectLeft_ && g_ai_EngineInterface->zd_ObjectGet(ejectLeft_)) {
         leftShown_ = true;
@@ -81,6 +83,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
     auto render = [&](int i, bool on) {
         if (zd_OBJ* o = zd_Cartridge(i)) ai.OBJ_ControlRenderSet(o, on ? 1 : 0);
     };
+
     switch (mode) {
         case 0:
             // One barrel's reload begins: the left shell hidden, the right one as +0x380, the left
@@ -125,6 +128,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
                     const core::Vec3 banking = o->zd_BankingGet();
                     o->zd_SightBankingSet(&sight, &banking);
                 };
+
                 if (i == kLeft || i == kLeftFired) turn();
                 if (o) ai.OBJ_ControlRenderSet(o, fired ? 1 : 0);
                 if (i == kRight || i == kRightFired) turn();
@@ -139,6 +143,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
                 const core::Mat4 offset = mulRows(m, inverseRows(b));
                 ai.TBL_LinkOffsetSet(table_, cartridgeLink_[i], &offset);
             }
+
             return;
         }
         case 3:
@@ -152,6 +157,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
                 if (i == kLeft) leftShown_ = false;
                 if (i == kRight) rightShown_ = false;
             }
+
             return;
         default:
             return;

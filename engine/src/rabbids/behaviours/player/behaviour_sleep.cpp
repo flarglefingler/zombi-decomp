@@ -97,6 +97,7 @@ i32 zd_BehaviourSleep::stop(i32) {
         b->cineApplySet(false);  // 0x1017CA60
         b->onSet(true);          // +0x338
     }
+
     if (PlayerManager* c = controllerOf(actor_)) c->actionSetSet(0);  // 0x10196A90(0)
     if (zd_Hud* hud = zd_GameHud()) hud->fadeDisplay(0);              // 0x1012EC70(0)
     return done_ ? kDone : kFailed;

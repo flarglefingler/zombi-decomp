@@ -66,6 +66,7 @@ bool Files::zd_Write(const char* name, const u8* payload, u32 size, u32 version)
         std::filesystem::remove(temporary);
         LOG_WARN("savegame: can't commit %s: %s", file.string().c_str(), ec.message().c_str());
     }
+
     return !ec;
 }
 

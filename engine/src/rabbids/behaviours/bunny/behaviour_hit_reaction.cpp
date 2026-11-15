@@ -44,6 +44,7 @@ u32 zd_PafBone(const std::vector<zd_PafBodyPart>& parts) {
             bone = kBones[part];
         }
     }
+
     return bone;
 }
 
@@ -91,11 +92,13 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
                 explosionLevel = owner_->explosionLimbs(paf_.damage);
                 if (enemy) bone_ = enemy->effects().explode(explosionLevel, 2u < u32(explosionLevel));
             }
+
             if (!kill_) paf_.type = 0x8000;
         }
     } else {
         bone_ = kHead;
     }
+
     head_ = bone_ == kHead;
     leg_ = (bone_ == kLeftLeg || bone_ == kRightLeg) && first && first->category(0);
 
@@ -110,13 +113,16 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
                 if (auto* bp = dynamic_cast<BunnyPuppet*>(enemy)) bp->hatEject(paf_.dir, paf_.pos, true);
                 zombie->armourClear(1);
             }
+
             zombie->helmetDamageAdd(paf_.damage);
             armourHit_ = true;
         }
+
         if ((armour & 2) && (bone_ == kSpine || bone_ == kSpine1)) armourHit_ = true;
         if ((armour & 4) && (bone_ == kLeftForeArm || bone_ == kRightForeArm)) armourHit_ = true;
         if ((armour & 8) && (bone_ == kLeftLeg || bone_ == kRightLeg)) armourHit_ = true;
     }
+
     f32 graded = paf_.damage;  // local_14: what the combo grades
     if (!armourHit_ || explosion) {
         if (head_) {
@@ -127,6 +133,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
         graded = zombie->armorFactor() * graded;  // +0x4E8
         paf_.damage = graded;
     }
+
     damageApplied_ = paf_.damage;
     const bool wasDead = owner_->healthOf(head_) == 0.0f;  // local_5
     zd_BehaviourAction::enter(resumed);  // 0x1000E600
@@ -158,6 +165,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
             if (d.y * d.y + d.x * d.x + d.z * d.z <= r * r) pa->headshotBlood();
         }
     }
+
     if (enemy) {
         // 0x10260BAF: a crossbow paf carries the projectile object. After the impact's damage,
         // attach it to the bone picked from the paf's parts; a successful link adds one round of
@@ -170,6 +178,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
                     zombie->boltLootAdd();
             }
         }
+
         if (cut && !armourHit_) {
             u32 part = bone_;  // local_c
             if (head_) {
@@ -178,6 +187,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
                 // 0x1008CA20(dir, pos, 0)
                 if (auto* bp = dynamic_cast<BunnyPuppet*>(enemy)) bp->hatEject(paf_.dir, paf_.pos, false);
             }
+
             if (!zombie->d2e() || !head_) {
                 cut = (explosion && explosionLevel != 0) || !enemy->effects().boneCut(part);
                 if (paf_.weaponType == 4) {
@@ -221,6 +231,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
                 const f32 k = 1.0f / len;
                 v = {k * x, k * y, k * 0.0f};
             }
+
             const f32 angle = signedAngle(v, sight, first->object->zd_BankingGet());
             turnLeft_ = (level == 1 ? 0.5f : 1.0f) * angle;
         }
@@ -243,6 +254,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
             const f32 k = 1.0f / len;
             v = {k * x, k * y, k * 0.0f};
         }
+
         if (auto* e = dynamic_cast<BaseEnemy_Puppet*>(first)) e->pendingSightSet(v);  // +0xD4
     }
 
@@ -263,6 +275,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
             legCheck = false;
         }
     }
+
     if (legCheck && leg_ && !cut && !deadNow) {
         const f32 r = randomFloat(0.0f, 1.0f);  // 0x10116070(0, 1)
         if (owner_->legFallProbability() <= r && r != owner_->legFallProbability()) fall = 1;
@@ -294,6 +307,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
                     if (first->zd_InDeepWater() || zd_RandomRange(0, 5) == 0) generic = 0x80044;
                 }
             }
+
             if (paf_.damage != 0.0f && paf_.weaponType != -1 && (!wasDead || paf_.weaponType != 10)) {
                 // m_CharacterVFX's hit effect (0x10267A00: the weapon type's blood templates, the
                 // hole 0x10267F70, the wound to the Shape_Manager 0x10271400; gore.md 3.2), then
@@ -304,6 +318,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
             }
         }
     }
+
     deathGeneric_ = wasDead ? -1 : generic;  // +0x78
     if (!wasDead) {
         if (animate_ && generic != -1) {
@@ -324,6 +339,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
             generic_ = (g & 0x80000) ? g : -1;
         }
     }
+
     b2_ = true;  // +0x19
 
     // The sound: alive, or a melee hit, or an armoured zombie
@@ -340,6 +356,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
         zd_SoundInstanceList tmp{{0}, 0};
         owner_->playSound(0x15, tmp, -1, -1, 0);
     }
+
     level_ = level;
     down_ = down;
     reaction_ = generic;
@@ -360,6 +377,7 @@ i32 zd_BehaviourHitReaction::update(f32 dt, bool abort) {
         turnLeft_ = turnLeft_ - s * step;
         enemy->pendingTurnSet(s * step);  // +0xE0
     }
+
     return r;
 }
 

@@ -50,6 +50,7 @@ u32 collideSphereHull(const CollisionPair& pair, Contact* out, u32 /*max*/) {
             bestN = n;
         }
     }
+
     k.normal = (-bestN).xyz();
     k.separation = -(best + r.x);
     k.pointA = ((-r) * bestN + c).xyz();

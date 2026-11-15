@@ -53,6 +53,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     auto loadMs = [&] {
         return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - sceneStart).count();
     };
+
     library = &assets.library();
     this->assets = &assets;
     sweepBegin(scene, assets);  // (a no-op when the prewarm began it)
@@ -117,12 +118,14 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
                      assets.library().nameOf(inst.objectKey).c_str(), assets.library().nameOf(inst.meshKey).c_str(),
                      g.center.x, g.center.y, g.center.z, g.halfDiagonal, levels.c_str());
         }
+
         for (u8 i = 0; i < 6; i++) {
             const k3d::DrawInstance::LodLevel& level = inst.lodLevels[i];
             if (level.meshKey)
                 addInstance(inst, level.meshKey, level.partMaterials, level.partNoMaterial, id, i, assets);
         }
     }
+
     const double drawMs = profileLoad ? loadMs() : 0;
     {  // the instances' view distances (+0x64, k3d::cullDistance): how many a view with scale ~0.7 and far ~1575 caps
         size_t bands[5] = {};  // < 25 m, < 100, < 400, < 1500, more (the item's own distance, before the view's scale)
@@ -133,14 +136,17 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
                 noVolume++;
                 continue;
             }
+
             const f32 dist = k3d::cullDistance(&mesh->render.volume, ip->transform, ip->farCullFactor);
             bands[dist < 25 ? 0 : dist < 100 ? 1 : dist < 400 ? 2 : dist < 1500 ? 3 : 4]++;
         }
+
         LOG_INFO(
             "renderer: instance view distances: %zu under 25 m, %zu under 100, %zu under 400, %zu under 1500, %zu more "
             "(%zu without a mesh)",
             bands[0], bands[1], bands[2], bands[3], bands[4], noVolume);
     }
+
     sceneSectorLists = sectorLists.size();  // the visual items' lists go after (collectVisualItems)
     probeClouds = scene.probeClouds;
     for (const DrawItem& d : smogItems)
@@ -159,6 +165,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
         else if (litForward(d))
             litBasic++;
     }
+
     setViewSettings(scene, assets);
     const double settingsMs = profileLoad ? loadMs() : 0;
     setLensFlares(scene, assets);
@@ -171,6 +178,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
             const f32 w = vp.at(3, 0) * c.x + vp.at(3, 1) * c.y + vp.at(3, 2) * c.z + vp.at(3, 3);
             return w > 0 && std::fabs(p.x / w) < 1 && std::fabs(p.y / w) < 1 && p.z / w > 0 && p.z / w < 1;
         };
+
         for (const ShadowJob& sj : shadowJobs) {
             auto report = [&](const DrawItem& d, const char* how) {
                 if (inFrustum(sj.viewProj, d.center))
@@ -178,6 +186,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
                              assets.library().nameOf(d.objectKey).c_str(), assets.library().nameOf(d.mtaKey).c_str(),
                              sj.position.x, sj.position.y, sj.position.z);
             };
+
             for (const SfxCaster& c : shadowSfx)
                 report(c.item, c.mode == 0 ? "SplashRabbids, own shader" : "SplashRabbids, mask");
             for (const DrawItem& d : shadowSolid)
@@ -187,6 +196,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
                 if (d.material->alpha == k3d::AlphaMode::Blend) report(d, "forward, mask");
         }
     }
+
     if (warmedScene != &scene) {
         // Nothing prepared this scene's kit visuals (the boot's scene, a load without the worker): now
         warmKitMaterials.clear();
@@ -238,6 +248,7 @@ bool Renderer::Impl::prepareSceneResources(const k3d::Scene& scene, k3d::Assets&
                     seenMaterials.insert(materials[i]).second)
                     warmMaterials.push_back(materials[i]);
         };
+
         auto instance = [&](const k3d::DrawInstance& inst) {
             if (inst.lightmapKey && seenLightmaps.insert(inst.lightmapKey).second)
                 warmLightmaps.push_back(inst.lightmapKey);
@@ -249,13 +260,16 @@ bool Renderer::Impl::prepareSceneResources(const k3d::Scene& scene, k3d::Assets&
                 for (const auto& level : inst.lodLevels)
                     gather(level.meshKey, level.partMaterials, level.partNoMaterial);
         };
+
         for (const auto& inst : scene.instances) instance(inst);
         for (const auto& inst : scene.hiddenInstances) instance(inst);
     }
+
     const auto started = std::chrono::steady_clock::now();
     auto withinBudget = [&] {
         return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count() < 5.0;
     };
+
     do {
         if (warmMeshAt < warmMeshes.size()) {
             const u32 key = warmMeshes[warmMeshAt++];
@@ -334,6 +348,7 @@ Renderer::Impl::EmitterGpu Renderer::Impl::emitterGpuMake(const vfx::Emitter& e,
         const GpuMaterial* m = gpuMaterial(e.materialKey, layer, assets);
         if (m->sfx) g.layers.push_back(m);  // other sprite classes (8 BasicRabbids emitters) aren't drawn
     }
+
     g.refractionLayers = refractionLayers(e.materialKey, assets);
     return g;
 }
@@ -400,6 +415,7 @@ void Renderer::Impl::setParticles(const vfx::ParticleWorld* world, k3d::Assets& 
             emitterGpu.emplace(&e, std::move(g));
         }
     }
+
     LOG_INFO("renderer: %zu emitters, %zu particle material layers, %zu emitters with refraction layers",
              emitterGpu.size(), layers, refractionEmitters);
 }
@@ -430,6 +446,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
             d.storageMode = MTLStorageModePrivate;
             viewportTarget = [device newTextureWithDescriptor:d];
         }
+
         output = [MTLRenderPassDescriptor renderPassDescriptor];
         output.colorAttachments[0].texture = viewportTarget;
         output.colorAttachments[0].loadAction = MTLLoadActionDontCare;
@@ -456,17 +473,20 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
             d.storageMode = MTLStorageModePrivate;
             gammaTarget = [device newTextureWithDescriptor:d];
         }
+
         frameOutput = [MTLRenderPassDescriptor renderPassDescriptor];
         frameOutput.colorAttachments[0].texture = gammaTarget;
         frameOutput.colorAttachments[0].loadAction = MTLLoadActionDontCare;
         frameOutput.colorAttachments[0].storeAction = MTLStoreActionStore;
     }
+
     encodeVideo(cb);
     const auto cpuStart = std::chrono::steady_clock::now();
     if (debug.profile && !profilerStore) {  // switched on while running
         profilerStore = GpuProfiler::create(device);
         debug.profile = profilerStore != nullptr;
     }
+
     profiler = debug.profile ? profilerStore.get() : nullptr;
     if (profiler) profiler->beginFrame();
     FrameStats stats;
@@ -475,6 +495,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
         core::perf::Scope scope(core::perf::RenderTargets);
         ensureTargets(w, h);
     }
+
     collectLightItems();  // the run-time objects' lights, after the scene's
     encodeView(cb, frameOutput, cam, w, h, false, stats);
     encodeFullScreenVideo(cb, frameOutput, w, h);
@@ -498,6 +519,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
             td.storageMode = MTLStorageModePrivate;
             tvViewCopy = [device newTextureWithDescriptor:td];
         }
+
         id<MTLBlitCommandEncoder> be = beginBlit(cb, "display: the TV view's image");
         [be copyFromTexture:frame toTexture:tvViewCopy];
         [be endEncoding];
@@ -546,10 +568,12 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
             content.rect[3] *= height / dh;
             content.camera.aspect = (width / dw * d.rect[2] * w) / (height / dh * d.rect[3] * h);
         }
+
         if (content.scene) encodeDisplayView(cb, frameOutput, content, w, h, stats);
         if (!d.fire.empty()) encodeFire(cb, frameOutput, w, h, d.fire, d.rect, fitMap ? content.rect : nullptr);
         encodeStr(cb, frameOutput, w, h, d.strViewport, content.rect);
     }
+
     if (frameOutput != output) {
         id<MTLRenderCommandEncoder> e = beginPass(cb, output, "display: gamma ramp");
         [e setRenderPipelineState:gammaPass];
@@ -559,6 +583,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
         [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [e endEncoding];
     }
+
     if (boxed) {
         // The uncovered part: the whole back buffer cleared, then the viewport over it. The exe's clear
         // (0x482BB0 -> 0x4828E0, a D3DCOLOR) is set by the gamecode to 0x121212 (K3D_ClearUncoveredScreenSet),
@@ -578,8 +603,10 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
             [e setFragmentTexture:viewportTarget atIndex:0];
             [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         }
+
         [e endEncoding];
     }
+
     if (overlay)  // the host's
         overlay((__bridge void*)cb, (__bridge void*)windowOutput.colorAttachments[0].texture, windowWidth,
                 windowHeight);
@@ -604,6 +631,7 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
             core::perf::Scope scope(core::perf::VisualCollect);
             collectVisualItems(vs.camera.dc);
         }
+
         updateSpinningLights(globalTime);
         updateShadowLevels(cam.position);
 
@@ -623,6 +651,7 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
             core::perf::Scope scope(core::perf::Shadows);
             if (shadowsDirty) renderShadowMaps(cb, stats);
         }
+
         if (const char* path = std::getenv("ZD_SHADOW_HASH")) hashShadowMaps(cb, path);
     }
 
@@ -668,6 +697,7 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         core::perf::Scope scope(core::perf::SceneEncode);
         fu = encodeScene(cb, cam, w, h, vs, frameList, false, stats, vp, &refraction);
     }
+
     depthCull.distance = 0;
     {
         core::perf::Scope scope(core::perf::PostEncode);
@@ -691,6 +721,7 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> cb, MTLRenderPassDes
         td.storageMode = MTLStorageModePrivate;
         displayTarget = [device newTextureWithDescriptor:td];
     }
+
     if (!displayViewPass) {
         MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
         pd.vertexFunction = [shaderLibrary("core/utils") newFunctionWithName:@"vs_Copy"];
@@ -703,6 +734,7 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> cb, MTLRenderPassDes
             return;
         }
     }
+
     const u32 savedRequired = viewRequired, savedExcluded = viewExcluded;
     const k3d::RenderParamsManager::View savedParams = renderParams;
     const u32 savedFrame = frameIndex;
@@ -813,6 +845,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             if (sectorLights[i].misc[0] == 6) sectorLights[i].misc[2] = 0;  // box environment: no map
         }
     }
+
     const std::vector<GpuLight>& drawnLights = lightsHidden ? sectorLights : frameLightList;
     id<MTLBuffer> frameLights = drawnLights.empty() ? lightBuffer
                                                     : frameBuffers.take(device, shFrameStamp, drawnLights.data(),
@@ -821,6 +854,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     if (frameLightList.size() > kMaxCulledLights) {
         LOG_ERROR("renderer: %zu lights, only the first %u are drawn", frameLightList.size(), kMaxCulledLights);
     }
+
     fu.counts[0] = u32(std::min<size_t>(frameLightList.size(), kMaxCulledLights));
     fu.debug[0] = debug.sectionCut;
     fu.time[0] = globalTime;
@@ -848,6 +882,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         fu.vignette[3] = vs.vignetteStrength;
         fu.postExtra[0] = vs.vignetteOld && vs.vignette && !debug.noVignetteBlend ? 1.0f : 0.0f;
     }
+
     for (int i = 0; i < 16; i++)
         for (int c = 0; c < 3; c++) fu.remap[i][c] = vs.remapLut[i][c];
 
@@ -868,6 +903,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             fu.fogCoef[k] = range > 0 ? (hi - lo) / range : 1e6f;
             fu.fogOffset[k] = lo;
         }
+
         const f32 depthRange = be.fogDepth[1] - be.fogDepth[0];
         fu.fogCoef[3] = 1.0f / depthRange;
         fu.fogOffset[3] = -be.fogDepth[0] / depthRange;
@@ -889,6 +925,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         const Frustum view(vp);
         for (const DrawItem& d : smogItems) smogThisFrame |= visible(view, d);
     }
+
     if (smogThisFrame) {
         fu.smog[0] = vs.fog.smogDensity * 0.1f;  // PS_GlobalSmog3D.f4_SmogCurve
         fu.smog[1] = vs.fog.smogPower;
@@ -900,14 +937,17 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         fu.smogNearPlane[0] = f.x, fu.smogNearPlane[1] = f.y, fu.smogNearPlane[2] = f.z;
         fu.smogNearPlane[3] = -core::dot(f, p);
     }
+
     if (vs.fog.on) {  // 0x4BE4B0
         fu.worldFog[3] = std::log2(std::max(1.0f - vs.fog.density * 1e-4f, 1e-6f));
         fu.worldFogRange[0] = 1.0f - vs.fog.maxFog;
         fu.worldFogRange[1] = 1.0f;
     }
+
     if ((vs.effects & 0x8000) && vs.fullscreenColor != 0) {  // test 0x522070, constant 0x521FF0
         for (int k = 0; k < 4; k++) fu.fullscreen[k] = f32((vs.fullscreenColor >> (8 * k)) & 0xFF) / 255.0f;
     }
+
     if (vs.effects & 0x2) {  // AA (slot 1), constants 0x51C940 / 0x51CAD0
         const f32 sum = vs.aa.weights[0] + vs.aa.weights[1] + vs.aa.weights[2];
         for (int k = 0; k < 3; k++) fu.aaWeights[k] = sum != 0 ? vs.aa.weights[k] / sum : 0.0f;
@@ -916,11 +956,13 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         fu.aaParams[1] = vs.aa.zWeight;
         fu.aaParams[2] = (vs.aa.flags & 1) ? 1.0f : 0.0f;
     }
+
     if ((vs.effects & 0x10000) && vs.chromaticAberration > 0.0f) {  // 0x5221D0, 0x522150
         fu.chromatic[0] = 1.0f - vs.chromaticAberration * 0.01f;
         fu.chromatic[1] = 1.0f - vs.chromaticAberration * 0.02f;
         fu.chromatic[3] = 1.0f;
     }
+
     if (!capture) {
         // 0x51FFE0: the noise tiles about once per 32 pixels, rescaled and moved each
         // frame from a random table (+0x178 / +0x17C taken as 1). The Y scale mixes width
@@ -930,6 +972,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             h ^= h >> 15;
             return f32(h & 0xFFFF) / 65535.0f;
         };
+
         f32 fw = f32(w) / 32.0f, fh = f32(h) / 32.0f;
         fu.noiseTransform[0] = (fw * 1.2f - fw * 1.1f) * rnd(0) + fw * 1.1f;
         fu.noiseTransform[1] = (fw * 1.2f - fh * 1.1f) * rnd(1) + fh * 1.1f;
@@ -970,6 +1013,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         gpass.colorAttachments[i].storeAction = MTLStoreActionStore;
         gpass.colorAttachments[i].clearColor = MTLClearColorMake(0, 0, 0, 0);
     }
+
     gpass.depthAttachment.texture = depthRT;
     gpass.depthAttachment.loadAction = MTLLoadActionClear;
     gpass.depthAttachment.storeAction = MTLStoreActionStore;
@@ -1024,8 +1068,10 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             e.group = kInstance | d.item;
             e.sub = d.mesh && d.part ? u32(d.part - d.mesh->parts.data()) * 64 + u32(d.layer & 63) : 0;
         }
+
         gEntries.push_back(e);
     };
+
     for (const std::vector<DrawItem>* list : {&opaque, &meshOpaque, &mask, &meshMask})
         for (const DrawItem& d : *list)
             if (visible(frustum, d)) addDraw(GEntry::Basic, d);
@@ -1037,6 +1083,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             if (visible(frustum, d)) addDraw(k == 0 ? GEntry::Visual : GEntry::VisualMask, d);
         }
     }
+
     for (const std::vector<DrawItem>* list : {&sfxOpaque, &meshSfxOpaque})  // SplashRabbids blend mode 0 (tech_GBuffer)
         for (const DrawItem& d : *list)
             if (lodShown(d) && viewShown(d) && sectorVisible(d)) addDraw(GEntry::Sfx, d);
@@ -1044,6 +1091,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         if (!capture) logItemDraw(d, "G-buffer SplashRabbids", frustum);
         if (visible(frustum, d)) addDraw(GEntry::VisualSfx, d);
     }
+
     if (!debug.noParticles) {  // particles with blend mode 0 (tech_GBuffer)
         for (const ParticleDraw& p : particleOpaque) {
             GEntry e{GEntry::Particles, nullptr, &p};
@@ -1054,6 +1102,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             gEntries.push_back(e);
         }
     }
+
     {
         const core::Vec3 forward = cam.forward();
         const f32 translation = -core::dot(cam.position, forward);
@@ -1065,10 +1114,12 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                 items.push_back({i});
                 continue;
             }
+
             auto [at, fresh] = itemOf.try_emplace(gEntries[i].group, items.size());
             if (fresh) items.emplace_back();
             items[at->second].push_back(i);
         }
+
         std::vector<u32> keys(items.size());
         for (size_t g = 0; g < items.size(); g++) {
             std::stable_sort(items[g].begin(), items[g].end(),
@@ -1077,6 +1128,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             keys[g] = k3d::zd_RenderListKey(k3d::zd_RenderListDepth(first.centre, forward, translation, false, 0),
                                             first.zList);
         }
+
         std::vector<GEntry> sorted;
         sorted.reserve(gEntries.size());
         static const bool collectionOrder =
@@ -1140,6 +1192,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                     std::copy(d.matAnim->curves, d.matAnim->curves + 4, u.curves);
                     u.color[3] = d.matAnim->colorAlpha;
                 }
+
                 bindSfx(enc, m, u, d.lightmap, nil);
                 state.stencilReference(d.stencil);
                 if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(gw), double(gh), 0, double(d.maxZ)}];
@@ -1147,6 +1200,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                     state.vertexBuffer(d.mesh->blend, 0, kSkinBlendSlot);  // include/OpGeom.h kSkinBlendBuffer
                     state.vertexBuffer(d.palette, 0, kSkinPaletteSlot);  // kSkinPaletteBuffer
                 }
+
                 drawIndexedCached(enc, d, stats);
                 if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(gw), double(gh), 0, 1}];
                 depthRangeDrawn |= d.maxZ < 1.0f;
@@ -1190,6 +1244,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             drawVisualItem(enc, d, stats, true, gw, gh);
         }
     }
+
     [enc endEncoding];
 
     // The lens flares' occlusion queries, at the end of the G-buffer pass (0x4CA3C0 -> 0xC13AC0)
@@ -1239,9 +1294,11 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     for (u32 i = 0; i < kMaxEnvMaps; i++) {
         [enc setFragmentTexture:!capture && i < frameEnvMaps.size() ? frameEnvMaps[i] : blackCube atIndex:8 + i];
     }
+
     for (u32 i = 0; i < kMaxSpotMasks; i++) {
         [enc setFragmentTexture:i < spotMasks.size() ? spotMasks[i] : white atIndex:18 + i];
     }
+
     [enc setFragmentSamplerState:clampSampler atIndex:2];
     [enc setFragmentSamplerState:sampler atIndex:0];
     [enc setFragmentSamplerState:shadowSampler atIndex:1];
@@ -1277,6 +1334,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                 if (shaftClock > 100.0f) shaftClock -= 100.0f;
                 clockRan = true;
             }
+
             j.modParam[0] *= shaftClock;
             [enc setVertexBytes:&j length:sizeof(j) atIndex:2];
             [enc setFragmentBytes:&j length:sizeof(j) atIndex:2];
@@ -1289,6 +1347,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                      indexBufferOffset:0];
             stats.drawCalls++;
         }
+
         [enc endEncoding];
         for (int pass = 0; pass < 2; pass++) {  // horizontally into the temp, vertically back
             MTLRenderPassDescriptor* bp = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -1359,8 +1418,10 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                     su.c[5][c] = sky.haloColor[c];
                     su.c[7][c] = sky.colorBack[c];
                 }
+
                 for (int layer = 0; layer < 4; ++layer) std::copy_n(sky.layers[layer].color, 4, su.c[9 + 2 * layer]);
             }
+
             su.flags[0] = m.skyFlags;
             [enc setVertexBuffer:d.mesh->vertices offset:0 atIndex:0];
             DrawUniforms du = d.uniforms;
@@ -1375,6 +1436,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                      indexBufferOffset:d.part->firstIndex * sizeof(u32)];
             stats.drawCalls++;
         }
+
         [enc endEncoding];
     }
 
@@ -1413,6 +1475,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             [enc setFragmentBytes:&sd length:sizeof(sd) atIndex:2];
             drawIndexed(enc, d, stats);
         }
+
         [enc endEncoding];
         MTLRenderPassDescriptor* fp = [MTLRenderPassDescriptor renderPassDescriptor];
         fp.colorAttachments[0].texture = hdrRT;
@@ -1460,6 +1523,7 @@ bool Renderer::Impl::renderToPng(const Camera& cam, u32 w, u32 h, const std::str
         encode(warm, pass, cam, w, h);
         [warm commit];
     }
+
     id<MTLCommandBuffer> cb = [queue commandBuffer];
     encode(cb, pass, cam, w, h);
     id<MTLBuffer> readback = [device newBufferWithLength:size_t(w) * h * 4 options:MTLResourceStorageModeShared];
@@ -1481,6 +1545,7 @@ bool Renderer::Impl::renderToPng(const Camera& cam, u32 w, u32 h, const std::str
         u32 px = 0, py = 0;
         if (std::sscanf(v, "%u,%u", &px, &py) == 2 && px < w && py < h) pickWithMeshParticles(cam, w, h, px, py);
     }
+
     if (std::getenv("ZD_LOG_FLARES")) {  // each flare's visibility after the last frame
         const f32* v = static_cast<const f32*>(flareVisibility.contents);
         for (size_t i = 0; i < flares.size(); i++) {
@@ -1507,6 +1572,7 @@ bool Renderer::Impl::renderToPng(const Camera& cam, u32 w, u32 h, const std::str
                      std::max(core::length(g.center - cam.position) - g.halfDiagonal, 0.0f) * cam.fovY);
         }
     }
+
     return writePng(path, readback.contents, w, h, false);
 }
 
@@ -1550,6 +1616,7 @@ bool Renderer::Impl::renderSequenceToPngs(const std::vector<Camera>& cams, u32 w
         readbacks.push_back(readback);
         last = cb;
     }
+
     if (last) [last waitUntilCompleted];
     bool ok = true;
     for (size_t i = 0; i < readbacks.size() && i < paths.size(); i++)
@@ -1597,6 +1664,7 @@ bool Renderer::Impl::writePng(const std::string& path, void* pixels, u32 w, u32 
         ok = CGImageDestinationFinalize(dest);
         CFRelease(dest);
     }
+
     CGImageRelease(img);
     CGContextRelease(ctx);
     CGColorSpaceRelease(cs);

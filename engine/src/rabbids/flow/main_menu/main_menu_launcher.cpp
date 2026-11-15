@@ -41,6 +41,7 @@ void MainMenu::mapLauncherShow() {
     } else {
         launcherStart_ = start = selection - 1;
     }
+
     std::array<std::string, 21> a{};
     a[0] = "1";
     a[1] = std::to_string(i32(selection - start) + 1);

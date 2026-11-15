@@ -34,6 +34,7 @@ f64 run(Op op) {
         if (!sameBits(result, op(Precision::Double))) c.differFromDouble[i]++;
         if (!sameBits(result, op(Precision::Extended))) c.differFromExtended[i]++;
     }
+
     return made(result);
 }
 

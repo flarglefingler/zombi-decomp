@@ -38,6 +38,7 @@ int itemSpansCheck(const big::Library& lib) {
             } catch (const std::exception&) {
                 continue;
             }
+
             for (size_t i = 0; i < action.items.size(); i++) {
                 act::Item& item = action.items[i];
                 items++;
@@ -57,6 +58,7 @@ int itemSpansCheck(const big::Library& lib) {
                     const anim::Signal& s = list.signals[item.byte10];
                     found = span.start == s.time && span.end == s.time + s.length;
                 }
+
                 if (!found) {
                     std::printf("FAIL  that span is not the signal's\n");
                     failures++;
@@ -64,6 +66,7 @@ int itemSpansCheck(const big::Library& lib) {
             }
         }
     }
+
     std::printf("%zu items, %zu with a byte +0x10 other than 0xFF, %zu playing a sub-span\n", items, withByte, sub);
     std::printf(
         "%s  exactly one item plays a part of its track list, Interaction_SmashDoor (BackPack_Search_End names a\n"

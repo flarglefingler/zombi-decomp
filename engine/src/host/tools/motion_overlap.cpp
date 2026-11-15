@@ -41,6 +41,7 @@ int motionOverlapCheck() {
         std::printf("overlap %s: hit %d count %zu %s\n", name, int(result.hit), result.hits.size(), ok ? "ok" : "FAIL");
         if (!ok) ++failures;
     };
+
     mot::QueryFilter filter;
     check("sphere tangent", mot::overlapSphereWorld(world, {1, 0, 0}, 0.5f, 16, filter), true, 1);
     check("sphere outside", mot::overlapSphereWorld(world, {1.01f, 0, 0}, 0.5f, 16, filter), false, 0);
@@ -67,6 +68,7 @@ int motionOverlapCheck() {
         frame.t = at;
         return mot::overlapBoxWorld(world, frame, h, max, filter);
     };
+
     check("box on sphere", boxAt({1.2f, 0, 0}, {0.5f, 0.5f, 0.5f}), false, 0);
     check("box touching sphere", boxAt({1.0f, 0, 0}, {0.5f, 0.5f, 0.5f}), true, 1);
     check("box on box", boxAt({3.9f, 0, 0}, {0.5f, 0.5f, 0.5f}), true, 1);
@@ -125,6 +127,7 @@ int motionOverlapCheck() {
         auto sphereAt = [&](core::Vec3 at, f32 radius) {
             return mot::overlapSphereWorld(world, at, radius, 16, filter);
         };
+
         check("mesh sphere crossed", sphereAt({20.2f, 0, 0}, 0.25f), true, 1);
         check("mesh sphere beside", sphereAt({20.3f, 0, 0}, 0.25f), false, 0);
         check("mesh sphere behind", sphereAt({19.8f, 0, 0}, 0.25f), true, 1);
@@ -143,6 +146,7 @@ int motionOverlapCheck() {
         world.removeEntity(meshEntity);
         meshEntity.removeBody(meshBody);
     }
+
     world.removeEntity(entity);
     entity.removeBody(body);
     return failures ? 1 : 0;
@@ -176,6 +180,7 @@ int motionNonFiniteCheck() {
         std::printf("hit %d %s\n", int(result.hit), ok ? "ok" : "FAIL");
         if (!ok) ++failures;
     };
+
     const f32 nan = std::numeric_limits<f32>::quiet_NaN(), inf = std::numeric_limits<f32>::infinity();
     const core::Vec3 half{0.5f, 0.5f, 0.5f};
     query("finite box on the capsule", {0, 0.4f, 0}, half, true);
@@ -271,8 +276,10 @@ int motionMprSweep() {
 
             if (mot::overlapShapes(pair)) ++hits;
         }
+
         std::printf("mpr sweep %s: %d pairs, %d overlaps\n", kind.name, kPairs, hits);
     }
+
     return 0;
 }
 

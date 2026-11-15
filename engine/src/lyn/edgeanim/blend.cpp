@@ -36,6 +36,7 @@ void build(u16 branch, std::span<const Branch> branches, std::span<const Leaf> l
             out.push_back({2, leaf});
         }
     }
+
     if (br.flags & 1) warnOnce(warned, "a branch with flag 1 (command 4)");
     out.push_back({3, branch});
 }
@@ -88,6 +89,7 @@ void blend(Pose& left, const Pose& right, f32 alpha) {
                 l.translation[i] = l.translation[i] * b + r.translation[i] * a;
                 l.scale[i] = l.scale[i] * b + r.scale[i] * a;
             }
+
             l.translation[3] = l.scale[3] = 1.0f;
             const i32 w = i32((a * fB + b * fA) * 255.0f);
             weights[j] = u8(w < 0 ? 0 : (w > 255 ? 255 : w));
@@ -101,6 +103,7 @@ void blend(Pose& left, const Pose& right, f32 alpha) {
             weights[j] = 0;
         }
     }
+
     left.weighted = true;
 }
 
@@ -116,6 +119,7 @@ Matrix jointMatrix(const JointPose& p, bool weighedBetween = false) {
         const f32 k = 0.5f - r * r * len * 0.5f;
         return weighedBetween ? (k * c) * r + c * r : k * r * c + r * c;
     };
+
     const f32 x = unit(q.x), y = unit(q.y), z = unit(q.z), w = unit(q.w);
     const f32 x2 = x + x, y2 = y + y, z2 = z + z;
     const f32 sx = p.scale[0], sy = p.scale[1], sz = p.scale[2];
@@ -154,6 +158,7 @@ JointPose towardsBind(const JointPose& pose, const JointPose& bind, u8 weight) {
         d = -d;
         b = {-b.x, -b.y, -b.z, -b.w};
     }
+
     f32 cBind, cPose;
     if (0.999f <= d) {
         cBind = 1.0f - t;
@@ -164,6 +169,7 @@ JointPose towardsBind(const JointPose& pose, const JointPose& bind, u8 weight) {
         cBind = std::sin((1.0f - t) * theta) * inv;
         cPose = std::sin(theta * t) * inv;
     }
+
     JointPose out;
     out.rotation = {p.x * cPose + b.x * cBind, p.y * cPose + b.y * cBind, p.z * cPose + b.z * cBind,
                     p.w * cPose + b.w * cBind};
@@ -171,6 +177,7 @@ JointPose towardsBind(const JointPose& pose, const JointPose& bind, u8 weight) {
         out.translation[i] = bind.translation[i] + (pose.translation[i] - bind.translation[i]) * t;
         out.scale[i] = bind.scale[i] + (pose.scale[i] - bind.scale[i]) * t;
     }
+
     out.translation[3] = out.scale[3] = 1.0f;
     return out;
 }
@@ -228,6 +235,7 @@ void evaluate(std::span<const Branch> branches, std::span<const Leaf> leaves, co
             depth--;
         }
     }
+
     if (depth == 0) return;
 
     // The top pose's joint matrices, joint by joint in bone order. With weights (the pose's flag

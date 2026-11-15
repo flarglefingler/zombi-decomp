@@ -47,6 +47,7 @@ void SaveManager::tutorialsRestore() {
         records.push_back({id.i32Field("m_value").value_or(0), u8(record.u32Field("count").value_or(0)),
                            id.u32Field("m_enumKey").value_or(0)});
     }
+
     manager->restore(records);
 }
 
@@ -77,6 +78,7 @@ void SaveManager::snapshot() {
                     weaponsXp.elements.push_back(i * 4);
                     for (u32 b = 0; b < 4; b++) weaponsXp.value.push_back(u8(u32(slot->weaponXp[i]) >> (8 * b)));
                 }
+
                 setU32(objectField(state, "score", "rabbids_save::PlayerScore"), "currentScore", slot->score);
 
                 // 0x1019A5C0 (into +0xC08): the items seen and the weapons' perks as the player's
@@ -97,9 +99,11 @@ void SaveManager::snapshot() {
                         setBool(e, "active", perk.second);
                         perks.children.push_back(std::move(e));
                     }
+
                     weapons.children.push_back(std::move(n));
                 }
             }
+
             health_ = actor->healthOf(false);
             hasHealth_ = true;
             if (const DRCManager* drc = DRCManager::instance())
@@ -113,12 +117,14 @@ void SaveManager::snapshot() {
                         const i32 selected = inv->hotkey(i);
                         inventory_.hotkeys |= u32(selected < 0 ? 31 : selected) << (5 * i);
                     }
+
                     for (i32 i = 0; i < inv->slotCount(); i++) {
                         const auto& s = inv->slot(i);
                         i32 count = s.count;
                         if (s.type == 0x1F6 || s.type == 0x1F7) count = i32(actor->flashLightBattery());
                         inventory_.items.push_back({s.type, count, s.countMax});
                     }
+
                     for (i32 i = 0; i < inv->holsterCount(); i++) {
                         const auto& s = inv->holster(i);
                         inventory_.items.push_back({s.type, s.count, s.countMax});
@@ -204,8 +210,10 @@ void SaveManager::playerApply() {
                         const reflx::View e = w.element("perks", j);
                         st.perks.push_back({e.i32Field("perkType").value_or(0), e.boolField("active").value_or(false)});
                     }
+
                     states.push_back(std::move(st));
                 }
+
                 slot->weaponProgressionRestore(states);
                 slot->kills = state.u32Field("kills").value_or(0);
 
@@ -245,10 +253,12 @@ void SaveManager::questCapture() {
         const auto& e = app->entry(i);
         if (e.type != -1) quest_.items.push_back({e.type, e.count});
     }
+
     for (i32 i = 0; i < app->savedDocumentsCount(); i++) {
         const auto& e = app->entry(15 + i);
         if (e.type != -1) quest_.missionItems.push_back({e.type, e.count});
     }
+
     const auto& backpack = app->entry(APPQuestItems::kBackpack);
     quest_.backpack = {backpack.type, backpack.count};
 }
@@ -272,6 +282,7 @@ bool SaveManager::missionItemsLose(core::Vec3 position, bool keep) {
     } else {
         note("save: mission items lost");
     }
+
     quest_.missionItems.clear();
     return true;
 }
@@ -296,6 +307,7 @@ bool SaveManager::lostItemsFound(u32 id) {
         quest_.lostItems.erase(it);
         return true;
     }
+
     return false;
 }
 
@@ -334,12 +346,14 @@ void SaveManager::lastZombieRecord(i32 map, core::Vec3 position, bool infected) 
             if (item.type >= 0 && item.count != 0 && retained(item.type))
                 record.inventory.push_back({item.type, item.count});
         }
+
         for (i32 i = 0; i < inv->holsterCount(); i++) {
             const auto& item = inv->holster(i);
             if (item.type >= 0 && item.count != 0 && retained(item.type))
                 record.inventory.push_back({item.type, item.count});
         }
     }
+
     lastZombie_ = std::move(record);
     Node& player = objectField(profile_, "player", "rabbids_save::Player");
     Node& zombie = objectField(player, "lastZombie", "rabbids_save::PlayerZombie");
@@ -353,6 +367,7 @@ void SaveManager::lastZombieRecord(i32 map, core::Vec3 position, bool infected) 
         Node& character = field(zombie, "CharacterDNA", 0x20);
         character.children = {lastZombie_.dna};
     }
+
     Node& content = objectField(zombie, "inventory", "rabbids_save::InventoryContent");
     Node& items = array(content, "items");
     for (const ZombieItem& item : lastZombie_.inventory) {
@@ -361,6 +376,7 @@ void SaveManager::lastZombieRecord(i32 map, core::Vec3 position, bool infected) 
         setU32(n, "count", u32(item.count));
         items.children.push_back(std::move(n));
     }
+
     setI32(objectField(player, "zombifiedMapId", "data::EnumRef"), "m_value", map);
     note(infected ? "death: the previous survivor's zombie recorded (infected)"
                   : "death: the previous survivor's zombie recorded (not infected: a body)");
@@ -440,9 +456,11 @@ void SaveManager::rebirth(bool useRebirthState) {
             else
                 setI32(objectField(spawn, fields[i], "data::EnumRef"), "m_value", selected.spawn[i]);
         }
+
         setBool(objectField(dna, "idInfos", "rabbids::CharacterIdInfos"), "m_IsWoman", selected.woman);
         charactersSet(profile_, usedCharacters_);
     }
+
     treeRead();
     note("rebirth: player state replaced from the universe's template");
 }
@@ -579,6 +597,7 @@ void SaveManager::deathRecap() {
             changed();  // 0x101BCDE0
         }
     }
+
     zd_FlowEvent event{zd_FlowEvent::kNote};
     std::snprintf(event.text, sizeof(event.text), "death: recap score %u best %u deaths %u", lastDeathScore_, best,
                   stats.u32Field("deaths").value_or(0));

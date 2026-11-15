@@ -69,6 +69,7 @@ void BunnyActor::playerZombieRecordSet(bool fake, const std::vector<PlayerZombie
         maxHealth_ = 100.0f;
         healthSet(healthCoefficient() * maxHealth_, false, true);
     }
+
     if (AI_InteractiveObjectCallback* c = instanceOf<AI_InteractiveObjectCallback>(object)) {
         std::vector<AI_InteractiveObjectCallback::Saved> saved;
         for (const PlayerZombieLootItem& item : items) saved.push_back({item.type, item.count});
@@ -95,6 +96,7 @@ i32 BunnyActor::playerZombieLootTake() {
         const zd_Player* player = players->player(i);
         if (player && player->state == 0 && player->actor) first = player->actor;
     }
+
     Inventory* inventory = first ? first->inventory() : nullptr;
     if (!inventory) return 0;
     i32 taken = inventory->add(kBugOutBag, 1, 1, true);

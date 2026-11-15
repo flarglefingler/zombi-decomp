@@ -27,6 +27,7 @@ void zd_ScrRegister(scr::Registry& r) {
         CAM_ViewFocalSet(index, focal);
         return NativeResult{};
     });
+
     r.add(0x1C9A0000, [](Evaluator& e) {  // 0x64A940 -> 0x64A9A0: CAM_ViewSet
         scr::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR camera has no world host");
@@ -61,6 +62,7 @@ void zd_ScrRegister(scr::Registry& r) {
             return NativeResult{};
         });
     }
+
     r.add(0x1C910000, [](Evaluator& e) {  // 0x649DF0 -> 0x48C7A0: CAM_View3Dto2D
         if (!e.environment()) return NativeResult::stop("SCR camera projection has no host");
         const auto position = e.popVector();

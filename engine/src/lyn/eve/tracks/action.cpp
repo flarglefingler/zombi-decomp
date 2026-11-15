@@ -29,6 +29,7 @@ void ActionTrack::apply(EventModifier& event, size_t track, size_t cue, f32) {
         const f32 duration = node->totalPlayTime(); // vt+0x20
         if (duration != -1.0f) node->setRatio((f32(startFrame) / 60.0f) / duration);
     }
+
     if (core::debugTraces().eve)
         LOG_INFO("EVE %08X action track %zu cue %zu: action %u start %u", event.fileKey(), track, cue, action,
                  startFrame);

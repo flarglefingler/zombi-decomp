@@ -35,6 +35,7 @@ Curve parseCurve(const res::Resource& resource) {
         c.colors.reserve(count);
         for (u32 i = 0; i < count; ++i) c.colors.push_back(r.readU32());
     }
+
     return c;
 }
 
@@ -84,11 +85,13 @@ f32 Curve::sampleNormalized(f32 x) const {
                         k = 0;
                         break;
                 }
+
                 y = (b.y - a.y) * k + a.y;
                 if (!(flags & 8)) y = std::clamp(y, 0.0f, 1.0f);
             }
         }
     }
+
     return y;
 }
 
@@ -116,6 +119,7 @@ u32 Curve::evaluateColor(f32 x) const {
         const u32 mask = (0x100u - (1u << shift)) * 0x01010101u;
         result += (selected & mask) >> shift;
     }
+
     return result;
 }
 

@@ -97,12 +97,14 @@ void APPWeaponLevel::levelNotice(i32 shown, i32 category, i32 level, i32 kind, f
             if (delay - noticeDelay_ < 0.0f) noticeDelay_ = delay;
             return;
         }
+
         if (0.0f < noticeDelay_) return;
     } else {
         noticeLevel_ = level;
         noticeShown_ = shown;
         noticeCategory_ = category;
     }
+
     noticeKind_ = kind;
     if (delay <= 0.0f) delay = 1e-07f;
     noticeDelay_ = delay;
@@ -123,6 +125,7 @@ void APPWeaponLevel::noticeSend(i32 shown, i32 category, i32 level, i32 kind) co
             hud->lootAdd(text, 8, -1, 1);  // 0x1012D4C0
         }
     }
+
     event("displayHUDWeaponLevelEvent", {number(shown), number(category), number(level), number(kind)});
 }
 
@@ -132,6 +135,7 @@ void APPWeaponLevel::zd_Update(f32 dt) {
         ready_ = ready();  // vt+0x80
         if (!ready_) return;
     }
+
     iconsUpdate();  // vt+0x64 (the base's, 0x101CF600)
     if (on_ || (manager_ && manager_->askedIs(type_))) {  // 0x102ABF60
         // The carousel's slide (0x102AAF80: 1): dps_application_weapon_level (the manager's +0x6A0)
@@ -139,6 +143,7 @@ void APPWeaponLevel::zd_Update(f32 dt) {
         if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface; fire && manager_)
             fire->movieElementSetPosXY(kPlayer, manager_->weaponLevelElement(), 0.0f, 1.0f - 1.0f);
     }
+
     if (0.0f < noticeDelay_) {
         noticeDelay_ = noticeDelay_ - dt;
         if (noticeDelay_ <= 0.0f) noticeSend(noticeShown_, noticeCategory_, noticeLevel_, noticeKind_);

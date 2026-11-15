@@ -51,6 +51,7 @@ i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
         const f32 n = 1.0f / std::sqrt((d.y * d.y + d.x * d.x) + d.z * d.z);
         d = {d.x * n, d.y * n, d.z * n};
     }
+
     const core::Vec3 f{d.x * -1.0f, d.y * -1.0f, d.z * -1.0f};  // the crawl direction
     core::Vec3 s{1, 0, 0};  // DAT_1035C0D0
     if (1e-07f < std::fabs(std::fabs(f.z) - 1.0f)) {
@@ -58,6 +59,7 @@ i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
         const f32 n = 1.0f / std::sqrt(f.y * f.y + mx * mx);
         s = {f.y * n, mx * n, n * 0.0f};
     }
+
     const core::Vec3 u{s.y * f.z - s.z * f.y, s.z * f.x - s.x * f.z, s.x * f.y - s.y * f.x};
     pt = {pt.x + f.x * 0.1f, pt.y + f.y * 0.1f, f.z * 0.1f + pt.z};
 
@@ -102,6 +104,7 @@ i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
         const core::Vec3 prev{pt.x - f.x, pt.y - f.y, pt.z - f.z}, next{f.x + pt.x, f.y + pt.y, f.z + pt.z};
         arrived = a.reachedOnPath(prev, pt, next, u, ratio * 0.2f);
     }
+
     i32 r;
     if (!arrived) {
         r = 1.0f < timer_ ? kFailed : kRunning;  // gives up after 1 s
@@ -116,6 +119,7 @@ i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
         if (p) p->standTestRequest();  // vt+0x170
         r = kDone;
     }
+
     if (abort) r = kAborted;
     timer_ = timer_ + dt;
     return r;
@@ -135,6 +139,7 @@ i32 zd_BehaviourCrouchIn::stop(i32 reason) {
             p->standTestRequest();  // vt+0x170
             p->requestStand();      // vt+0x16C
         }
+
         a.crouchAreaClear();  // 0x100DD6E0
         if (reason == kFailed) a.raiseWeapon(true);
     }

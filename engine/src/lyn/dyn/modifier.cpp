@@ -37,6 +37,7 @@ public:
             if (owner_.father) owner_.zd_FatherSet(nullptr);
             return;
         }
+
         obj::GameObject* father = objectOf(cob);
         if (!father || father == &owner_ || father == owner_.father) return;
 

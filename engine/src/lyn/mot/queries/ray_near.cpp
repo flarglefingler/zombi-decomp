@@ -12,6 +12,7 @@ f32 bringRayNear(const RayDescriptor& r, f32 e, RayDescriptor& out) {
         out = r;
         return 0.0f;
     }
+
     const f32 s = -((d.x * o.x + d.y * o.y) + d.z * o.z);
     f32 a = s - e;
     if (-a >= 0.0f) a = 0.0f;  // (COMISS −a, 0; JB keeps a)

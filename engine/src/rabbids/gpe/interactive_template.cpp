@@ -61,6 +61,7 @@ InteractiveTemplate::~InteractiveTemplate() {
             if (v.empty()) holders().erase(it);
         }
     }
+
     if (InteractiveObjectsManager* m = manager()) m->unregisterTemplate(this, true);
 }
 
@@ -121,6 +122,7 @@ void InteractiveTemplate::zd_Update(f32 dt) {
         if (InteractiveObjectsManager* m = manager()) m->registerTemplate(this);
         registered_ = true;
     }
+
     input(dt);
 }
 
@@ -190,6 +192,7 @@ void InteractiveTemplate::input(f32 dt) {
             cooldownTime_ = 0;
         }
     }
+
     if (!user_ || cooldown_) return;
     if (!alive(user_)) return;
     const PlayerManager& ctrl = *user_->controller;
@@ -200,6 +203,7 @@ void InteractiveTemplate::input(f32 dt) {
         usedAtOnce(0);
         return;
     }
+
     if (a == -1) return;
 
     // The binding's edge (just pressed or released) while it's held now (FUN_10006980, the binding's
@@ -214,6 +218,7 @@ void InteractiveTemplate::input(f32 dt) {
                 startUseFor(user_);
                 cooldown_ = true;  // 2 s before this template takes input again
             }
+
             return;
         }
         case 1: {  // a hold of holdTime(); [I] the hold bar (0x10161B70) and the third-person view
@@ -227,6 +232,7 @@ void InteractiveTemplate::input(f32 dt) {
             } else {
                 holdTime_ = 0;
             }
+
             forced_ = false;
             if (!holdArmed_ && (ctrl.pressed(u32(a)) || ctrl.released(u32(a)))) holdArmed_ = true;
             return;

@@ -40,6 +40,7 @@ void zd_BehaviourScream::enter(bool resumed) {
         target_ = nullptr;
         return;
     }
+
     playGeneric(*owner_, sub_, 0x20003A);
     phase_ = 0;
     if (auto* zombie = dynamic_cast<BunnyActor*>(owner_))  // 0x100987C0
@@ -74,6 +75,7 @@ i32 zd_BehaviourScream::update(f32, bool abort) {
             result = signal ? kDone : kFailed;
             sub_.release();
         }
+
         if (!screamed_ && signal) {
             screamed_ = true;
             scream();
@@ -118,6 +120,7 @@ void zd_BehaviourScream::scream() {
             const f32 dz = p.z - at.z, dy = p.y - at.y, dx = p.x - at.x;
             return std::sqrt(dy * dy + dx * dx + dz * dz);
         };
+
         zd_MsvcSort(list.begin(), list.end(), [&](zd_OBJ* a, zd_OBJ* b) { return distance(a) < distance(b); });
     } else {
         n = u32(list.size());

@@ -54,6 +54,7 @@ Sequencer_LD::Sequencer_LD(const reflx::View& values) {
         bypassRead(s.skip, v.structField("m_Skip"));
         sequences_.push_back(std::move(s));
     }
+
     reinit_ = values.boolField("m_Reinit").value_or(false);
     deactivateObject_ = values.boolField("m_DeactivateObjectWhenComplete").value_or(false);
     save_ = values.boolField("m_Save").value_or(false);
@@ -81,6 +82,7 @@ void Sequencer_LD::zd_Reset() {
             std::fabs(g_AIFunctionTable->MTH_FloatRand(s.randomMin, s.randomMax) + s.activationCurrent);
         saveOnChange_ = saveOnChange_ || s.save;
     }
+
     rearm(true, false);  // 0x10248BA0(1, 0)
     allComplete_ = false;
 }
@@ -93,6 +95,7 @@ void Sequencer_LD::zd_Init() {
         for (ai::Trigger& t : s.execution) t.bind(modifier);
         for (ai::Trigger& t : s.skip.exec) t.bind(modifier);
     }
+
     for (ai::Trigger& t : skip_.exec) t.bind(modifier);
     if (saveOnChange_ && object) {
         if (Universe* u = Universe::instance()) {
@@ -147,6 +150,7 @@ void Sequencer_LD::saveRecord() {
             for (size_t i = 0; i < sequences_.size(); i++)
                 if (sequences_[i].save && sequences_[i].complete) r.details[i] |= 1;
         }
+
         u->saves().sequencerWrite(object->zd_SaveKeyGet(), r);
     }
 }
@@ -164,6 +168,7 @@ void Sequencer_LD::rearm(bool random, bool apply) {
                 std::fabs(g_AIFunctionTable->MTH_FloatRand(s.randomMin, s.randomMax) + s.activationCurrent);
         }
     }
+
     if (apply) {
         if (deactivateObject_)
             g_AIFunctionTable->OBJ_ControlApplySet(object, 1);
@@ -226,8 +231,10 @@ void Sequencer_LD::zd_Update(f32 dt) {
             rearm(false, true);
             sequenceLog(*this, -1, true);
         }
+
         return;
     }
+
     const i32 count = i32(sequences_.size());
     for (Sequence& s : sequences_) {
         if (s.complete) continue;

@@ -55,6 +55,7 @@ void Actor::groundMaterialUpdate(f32 dt) {
             gmatUp_ = -1;
         }
     }
+
     if (0.0f < gmatDownTimer_) {
         gmatDownTimer_ = gmatDownTimer_ - dt;
     } else {
@@ -69,6 +70,7 @@ void Actor::groundMaterialUpdate(f32 dt) {
             gmatDown_ = -1;
         }
     }
+
     if (0.0f < gmatContactTimer_) {
         gmatContactTimer_ = gmatContactTimer_ - dt;
     } else {
@@ -83,6 +85,7 @@ void Actor::groundMaterialUpdate(f32 dt) {
             if (zd_MDF* cob = reinterpret_cast<zd_MDF*>(ai.DYN_ReportGetI(puppet_->dyn(), 0, kWallReports, kReportCob)))
                 hitObject = ai.MDF_OwnerGet(cob);
         }
+
         if (const GMatManager::Damage* d = gmat ? gmat->damageRecordListed(material) : nullptr) {
             gmatDamage_ = damageOf(*d);
             gmatContactTimer_ = d->timer;

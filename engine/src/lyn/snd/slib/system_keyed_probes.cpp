@@ -88,6 +88,7 @@ bool System::keyedAcquire(const void* object, u32 bone, zd_OBJRef* ref) {
         if (++k->refs == 1) graceRemove(object, bone);  // taken back from the grace list (0x5CFF50)
         return true;
     }
+
     if (!keyedMakeRoom()) return false;
     keyedMake(object, bone, ref, 1);
     return true;
@@ -122,6 +123,7 @@ void System::keyedFree(const void* object, u32 bone) {
             ++f;
         }
     }
+
     graceRemove(object, bone);
     probeStepsOff(&(*it)->probe);
     propagation_.release((*it)->probe);
@@ -139,6 +141,7 @@ void System::keyedRelease(const void* object, u32 bone) {
     } else if (k->refs > 0) {
         return;
     }
+
     keyedFree(object, bone);
 }
 
@@ -154,6 +157,7 @@ void System::probeStepsOff(Propagation::Probe* probe) {
         probeListRemove(probe, leaders_);
         probe->leading = false;
     }
+
     probeListRemove(probe, probes_);
 }
 
@@ -177,6 +181,7 @@ void System::keyedFollow(SetPlay& sp, const void* object, u32 bone, zd_OBJRef* r
             p.keyBone = 0xFF;
             return;
         }
+
         if (keyedAcquire(object, bone, ref)) {
             followers_.push_back(&p);  // 0x5CF510
             probeStepsOff(&p);         // 0x5CFE20
@@ -184,6 +189,7 @@ void System::keyedFollow(SetPlay& sp, const void* object, u32 bone, zd_OBJRef* r
                 p.perceived = k->probe.perceived + (p.source - k->probe.source);
                 p.cutoff = k->probe.cutoff;  // the cutoff the keyed probe has, at once (0x5D01C0 copies +0x1D0)
             }
+
             return;
         }
     } else {
@@ -192,6 +198,7 @@ void System::keyedFollow(SetPlay& sp, const void* object, u32 bone, zd_OBJRef* r
         probeListRemove(&p, followers_);  // 0x5CFEF0
         probes_.push_back(&p);            // 0x5CF4D0
     }
+
     p.keyObject = nullptr;
     p.keyBone = 0xFF;
 }
@@ -224,6 +231,7 @@ void System::probeRelease(SetPlay& sp) {
         p.keyObject = nullptr;
         p.keyBone = 0xFF;
     }
+
     propagation_.release(p);
     sp.probeListed = false;
     --instanceProbes_;

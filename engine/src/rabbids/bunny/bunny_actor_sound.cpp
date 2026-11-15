@@ -26,6 +26,7 @@ void BunnyActor::smellSoundUpdate() {
             break;
         }
     }
+
     if (first && stimulus == 0) {
         const f32 range = first->smellDistance() + (playing ? smellDistanceOffset_ : 0.0f);
         const core::Vec3 at = object->zd_PosGet();
@@ -42,6 +43,7 @@ void BunnyActor::smellSoundUpdate() {
             }
         }
     }
+
     if (playing) puppet->smellSoundStop();
 }
 

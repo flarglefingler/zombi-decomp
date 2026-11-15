@@ -51,6 +51,7 @@ std::vector<u32> stringWords(std::string_view text) {
         for (size_t i = 0; i < 4 && at + i < text.size(); ++i) packed |= u32(u8(text[at + i])) << (i * 8);
         words.push_back(packed);
     }
+
     return words;
 }
 
@@ -109,6 +110,7 @@ int vmCheck() {
                      result.nextWord, result.waitSeconds, std::bit_cast<f32>(bits), result.reason.c_str());
         return 1;
     }
+
     const u32 branch[] = {
         0x0BBA0000, 0,            // destination
         0x00140000, 0,            // false
@@ -124,6 +126,7 @@ int vmCheck() {
                      branchResult.reason.c_str());
         return 1;
     }
+
     scr::Variables vectorVariables;
     vectorVariables.bufferSize = 12;
     vectorVariables.entries.push_back(scr::Variable{});
@@ -148,6 +151,7 @@ int vmCheck() {
                      transformed[0], transformed[1], transformed[2], vectorResult.reason.c_str());
         return 1;
     }
+
     scr::Evaluator constructedVector(vectorVariables);
     const u32 constructedStream[] = {
         0x0BBA0000, 0,                         // vector destination
@@ -169,6 +173,7 @@ int vmCheck() {
                      constructedResult.reason.c_str());
         return 1;
     }
+
     scr::Evaluator castEvaluator(variables);
     const u32 castStream[] = {
         0x0BBA0000, 0, 0x00140000, u32(-3),
@@ -182,6 +187,7 @@ int vmCheck() {
                      std::bit_cast<f32>(bits), castResult.reason.c_str());
         return 1;
     }
+
     scr::Evaluator metaEvaluator(variables);
     const u32 metaStream[] = {0x00140000, 0, 0x08190000, u32(-2), 0};
     const scr::EvalResult metaResult = metaEvaluator.run(metaStream);
@@ -208,6 +214,7 @@ int vmCheck() {
                      globalResult.reason.c_str());
         return 1;
     }
+
     std::vector<u8> shared = globals.initial;
     scr::Evaluator sharedEvaluator(variables, &globals, nullptr, nullptr, 0, nullptr, &shared);
     sharedEvaluator.setFrameDt(0.125f);
@@ -240,6 +247,7 @@ int vmCheck() {
                      fieldResult.reason.c_str());
         return 1;
     }
+
     scr::Evaluator stockEvaluator(structVars);
     const u32 stockStream[] = {0x0BBA0000, 1, 0x1BE80000, 0};
     const scr::EvalResult stockResult = stockEvaluator.run(stockStream);
@@ -269,6 +277,7 @@ int vmCheck() {
         e.pushWord(nativeProbe.seen ? 23u : u32(-1));
         return scr::NativeResult{};
     });
+
     scr::Evaluator nativeEvaluator(structVars);
     nativeEvaluator.setNatives(aiProbe);
     const u32 nativeStream[] = {
@@ -319,6 +328,7 @@ int vmCheck() {
         if (cintResult.status != scr::EvalResult::Returned || cintValue != expected)
             throw std::runtime_error("SCR cint _ftol2 check failed: " + std::to_string(cintValue));
     }
+
     struct ModifierProbe {
         bool found = false, set = false;
     } modifierProbe;
@@ -330,6 +340,7 @@ int vmCheck() {
         e.pushWord(modifierProbe.found ? 2 : 0);
         return scr::NativeResult{};
     });
+
     modifierNatives.add(0x3A9EFFFF, [&](scr::Evaluator& e) {  // MDF_Setf(param, index, value)
         const f32 value = e.popFloat();
         const i32 index = i32(e.popWord());
@@ -338,6 +349,7 @@ int vmCheck() {
         modifierProbe.set = e.takeModifier() == 2 && param == 4 && index == 1 && value == 0.25f;
         return scr::NativeResult{};
     });
+
     scr::Evaluator modifierEvaluator(variables);
     modifierEvaluator.setNatives(modifierNatives);
     const u32 modifierStream[] = {
@@ -362,6 +374,7 @@ int vmCheck() {
             e.takeModifier() == 0 && param == 100 && index == 0 && value == std::array<f32, 3>{1, 2, 3};
         return scr::NativeResult{};
     });
+
     scr::Evaluator vectorSetterEvaluator(variables);
     vectorSetterEvaluator.setNatives(vectorSetterNatives);
     const u32 vectorSetterStream[] = {
@@ -388,16 +401,19 @@ int vmCheck() {
         particleProbe.emitterSet = e.popWord() == 0x2468 && param == 0x3A && index == 0x3A && value == 1;
         return scr::NativeResult{};
     });
+
     particleNatives.add(0x0010000A, [&](scr::Evaluator& e) {  // PAR_ResetOldMatrix
         particleProbe.reset = e.takeModifier() == 2;
         return scr::NativeResult{};
     });
+
     particleNatives.add(0x3AADFFFF, [&](scr::Evaluator& e) {  // OBJ_MDFGet(type, index)
         const i32 index = i32(e.popWord());
         const u32 type = e.popWord();
         e.pushWord(e.takeObject() == 0x12345678 && type == 10 && index == 0 ? 2 : 0);
         return scr::NativeResult{};
     });
+
     scr::Evaluator particleEvaluator(variables);
     particleEvaluator.setNatives(particleNatives);
     const u32 particleStream[] = {
@@ -429,6 +445,7 @@ int vmCheck() {
         copyVars.entries[i].position = i * 140;
         copyVars.entries[i].size = 140;
     }
+
     for (u32 i = 0; i < 140; ++i) copyVars.initial[140 + i] = u8(i);
     scr::Evaluator copyEvaluator(copyVars);
     const u32 copyStream[] = {0x0BBA0000, 0, 0x0BBA0000, 1, 0x09F70000, 140, 0};
@@ -441,6 +458,7 @@ int vmCheck() {
                      copyResult.reason.c_str());
         return 1;
     }
+
     scr::Evaluator switchEvaluator(variables);
     const u32 switchStream[] = {
         0x0BBA0000, 0,    // assignment target
@@ -457,6 +475,7 @@ int vmCheck() {
                      switchResult.reason.c_str());
         return 1;
     }
+
     scr::Program callProgram;
     callProgram.libraries.emplace_back();
     scr::Procedure setter;
@@ -508,6 +527,7 @@ int vmCheck() {
                      callResult.status, bits, callResult.reason.c_str());
         return 1;
     }
+
     scr::Evaluator returnEvaluator(variables, &callGlobals, &callProgram);
     const u32 returnStream[] = {
         0x0BBA0000, 0,         // caller's assignment destination stays on its stack
@@ -522,6 +542,7 @@ int vmCheck() {
                      bits, returnResult.reason.c_str());
         return 1;
     }
+
     scr::Evaluator byRefEvaluator(variables, &callGlobals, &callProgram);
     const u32 byRefStream[] = {
         0x08230000, 0x0BBA0000, 0, 0x08220000, 0xFFFFFFFF, 2, 0x65527942, 0x00000066, // call "ByRef"
@@ -599,16 +620,19 @@ int vmCheck() {
         eventProbe.resurrected = e.takeObject() == 0x12345678;
         return scr::NativeResult{};
     });
+
     eventNatives.add(0x1BC3FFFF, [&](scr::Evaluator& e) {  // OBJ_RotateLocalY(angle)
         const f32 y = e.popFloat();
         eventProbe.rotated = e.takeObject() == 0x12345678 && y == 0.5f;
         return scr::NativeResult{};
     });
+
     eventNatives.add(0x1C850000, [&](scr::Evaluator& e) {  // CAM_ViewFocalSet(view, focal)
         const f32 value = e.popFloat();
         eventProbe.focal = e.popWord() == 0 && value == 0.6f;
         return scr::NativeResult{};
     });
+
     scr::Evaluator eventEvaluator(variables);
     eventEvaluator.setNatives(eventNatives);
     const u32 eventStream[] = {
@@ -648,6 +672,7 @@ int vmCheck() {
         return destroyProbe.destroyed == e.baseObject() ? scr::NativeResult{scr::NativeResult::Aborted, {}}
                                                         : scr::NativeResult{};
     });
+
     scr::Program destroyProgram;
     destroyProgram.globals.bufferSize = 8;
     destroyProgram.globals.initial.assign(8, 0);
@@ -700,6 +725,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "usage: zd_scr [<Data dir>] --vm-check | zd_scr <Data dir> --check\n");
         return 2;
     }
+
     try {
         const big::Library library{std::filesystem::path(argv[1])};
 
@@ -803,6 +829,7 @@ int main(int argc, char** argv) {
                        {modifier(*effectHandle), word(param), word(0), vectorWords(v[0], v[1], v[2]), {0x3AA0FFFF}})
                        .result.status == scr::EvalResult::Returned;
         };
+
         if (!effectHandle || !*effectHandle || !effect || !setv(101, {7, 8, 9}) || effect->effect().vectors[1].x != 7 ||
             !setv(150, {4, 5, 6}) || effect->effect().basis[0].z != 6)
             throw std::runtime_error("EFF sniper world modifier command failed");
@@ -816,6 +843,7 @@ int main(int argc, char** argv) {
                 runOnWorld(env, {stringWords(name), {0x0BBA0000, 1}, object(target), {0x1C050000}}, 0, stock);
             return run.result.status == scr::EvalResult::Returned && run.value ? i32(*run.value) : -3;
         };
+
         if (callAI(0x60006592u, "Test_ActorPivotInBV") != 23 || callAI(0x60006592u, "MissingMethod") != -1 ||
             callAI(0x12345678u, "Test_ActorPivotInBV") != -1)
             throw std::runtime_error("SCR native world dispatch check failed");
@@ -827,6 +855,7 @@ int main(int argc, char** argv) {
         auto control = [&](std::vector<u32> selection, u32 native, bool on) {
             return runOnWorld(env, {selection, word(on ? 1 : 0), {native}}).result.status == scr::EvalResult::Returned;
         };
+
         obj::GameObject* probeObject = world.loadedObject(0x60006592u);
         if (!probeObject) throw std::runtime_error("SCR native probe object vanished");
         zd_MDF* aiModifier = obj::OBJ_MDFGet(probeObject, ai::kComponent, 0);
@@ -863,6 +892,7 @@ int main(int argc, char** argv) {
             effectObject->modifierAdd(std::make_unique<scr::Modifier>(library, world, 0x5F10C6AFu, 0u));
             effectObject->modifiers().back()->init();
         }
+
         auto* own = dynamic_cast<scr::Modifier*>(effectObject->modifiers()[effectObject->modifiers().size() - 2].get());
         auto* other = dynamic_cast<scr::Modifier*>(effectObject->modifiers().back().get());
         scr::Environment ownEnv(world, own);
@@ -952,6 +982,7 @@ int main(int argc, char** argv) {
             for (size_t i = 0; i < 4 && at + i < textCall.size(); ++i) packed |= u32(u8(textCall[at + i])) << (i * 8);
             textCode.push_back(packed);
         }
+
         textCode.insert(textCode.end(), {0x09F70000, 140, 0});
         scr::Evaluator textVm(textCaller, nullptr, &textProgram, &env);
         const scr::EvalResult textResult = textVm.run(textCode);
@@ -985,6 +1016,7 @@ int main(int argc, char** argv) {
                         0x06D10285u, 0x06D10289u}) {
             if (!world.load(key)) throw std::runtime_error("Front Gates SCR background did not load");
         }
+
         std::array<unsigned, 6> counts{};
         unsigned graphs = 0;
         size_t linkedCalls = 0;
@@ -1035,6 +1067,7 @@ int main(int argc, char** argv) {
                                         packed |= u32(u8(name[at + byte])) << (byte * 8);
                                     code.push_back(packed);
                                 }
+
                                 code.push_back(0);
                                 const scr::EvalResult result = vm.run(code);
                                 u32 actual = 0;
@@ -1043,6 +1076,7 @@ int main(int argc, char** argv) {
                                     throw std::runtime_error("shipped SCR_Helico_SetInitSpeed call failed: " +
                                                              result.reason);
                             }
+
                             if (entry.key == 0x5F10C6AF) {  // Front Gates' shipped SCR graph
                                 // Execute the entire shipped init function, including its first
                                 // wait, visual modifier lookup, five material-animation creates,
@@ -1077,6 +1111,7 @@ int main(int argc, char** argv) {
                                                 std::to_string(offset));
                                     }
                                 }
+
                                 if (!initChecked) throw std::runtime_error("Front Gates SCR init function missing");
                                 auto boundKey = [&](std::string_view name) {
                                     for (const scr::Variable& v : program.globals.entries) {
@@ -1085,8 +1120,10 @@ int main(int argc, char** argv) {
                                         std::memcpy(&key, program.globals.initial.data() + v.position, 4);
                                         return key;
                                     }
+
                                     return 0u;
                                 };
+
                                 if (boundKey("c_thunder01") != 0xADD18633u ||
                                     boundKey("c_lighting_curve") != 0x06D10275u ||
                                     boundKey("c_door_rotate") != 0x5F10C1F9u)
@@ -1107,11 +1144,13 @@ int main(int argc, char** argv) {
                                         std::memcpy(&first, stock.bytes, 4);
                                         std::memcpy(&pivot, stock.bytes + 0x28, 4);
                                     }
+
                                     probe.seen = object == 0x60006592 && name == "Test_ActorPivotInBV" && first == 0 &&
                                                  pivot == 0x12345678;
                                     e.pushWord(probe.seen ? 1u : u32(-1));
                                     return scr::NativeResult{};
                                 });
+
                                 scr::Variables caller;
                                 caller.bufferSize = 4;
                                 caller.entries.push_back(scr::Variable{});
@@ -1129,6 +1168,7 @@ int main(int argc, char** argv) {
                                         packed |= u32(u8(name[at + byte])) << (byte * 8);
                                     code.push_back(packed);
                                 }
+
                                 code.insert(code.end(), {0x09F60000, 0});
                                 const scr::EvalResult result = vm.run(code);
                                 u32 actual = 0;
@@ -1151,6 +1191,7 @@ int main(int argc, char** argv) {
                                                    : u32(-1));
                                     return scr::NativeResult{};
                                 });
+
                                 const scr::Rule* start = program.rule("start_thunder");
                                 const scr::Rule* sun = program.rule("SUN_THUNDER");
                                 if (!start || !sun) throw std::runtime_error("shipped thunder rules not linked");
@@ -1159,6 +1200,7 @@ int main(int argc, char** argv) {
                                         if (state.rule == rule) return state.flags;
                                     throw std::runtime_error("shipped rule missing from rule states");
                                 };
+
                                 if (flagsFor(start) != 0 || flagsFor(sun) != 2)
                                     throw std::runtime_error("shipped rule initial flags mismatch");
                                 rules.setCurrent(start);
@@ -1204,6 +1246,7 @@ int main(int argc, char** argv) {
                                     throw std::runtime_error(
                                         "retained SCR world lost its rule or global state on reinit");
                             }
+
                             break;
                         }
                         case 3:
@@ -1218,9 +1261,11 @@ int main(int argc, char** argv) {
                     std::fprintf(stderr, "%08X %s: %s\n", entry.key, entry.name.c_str(), e.what());
                     return 1;
                 }
+
                 ++counts[kind];
             }
         }
+
         std::printf("SCR resources: ERU %u MDL %u INS %u EFG %u EFL %u EFC %u; %u instance graphs, %zu linked calls\n",
                     counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], graphs, linkedCalls);
         return counts == std::array<unsigned, 6>{36, 23, 23, 15, 3, 6} && graphs == 23 && linkedCalls == 518 &&

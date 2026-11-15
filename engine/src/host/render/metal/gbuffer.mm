@@ -65,6 +65,7 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
                 u.features[3] = m.selfIllumOpacityMask;
                 std::copy(m.selfIllumMaskColor, m.selfIllumMaskColor + 4, u.decalDiffuse);
             }
+
             if (m.vertexTransparency) std::copy(m.vertexSelfIllum, m.vertexSelfIllum + 3, u.decalDiffuse);
             if (m.basicOpaque) {
                 k3d::uvMatrix(m.basicUv, globalTime, &u.materialUv[0][0]);
@@ -96,6 +97,7 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
                 u.decalFade[0] = -1.0f / (farD * farD - nearD * nearD);
                 u.decalFade[1] = -(u.decalFade[0] * farD * farD);
             }
+
             [enc setFragmentBytes:&u length:sizeof(DrawUniforms) atIndex:2];
 
             // Each texture is bound when the encoder doesn't already have it in that slot (a part of the same
@@ -111,6 +113,7 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
             } else {
                 state.fragmentSampler(sampler, 0);
             }
+
             state.fragmentTexture(m.selfIllum ? (m.selfIllumMaskTexture ? m.selfIllumMaskTexture : white) : d.lightmap,
                                   1);
             state.fragmentTexture(d.material->uv1Params ? d.material->uv1Params : white, 2);
@@ -119,6 +122,7 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
             state.fragmentTexture(d.lightmapRnm[0] ? d.lightmapRnm[0] : white, 5);  // RNM2, RNM3 (stages 10 and 11)
             state.fragmentTexture(d.lightmapRnm[1] ? d.lightmapRnm[1] : white, 6);
         }
+
         [enc setVertexBytes:&u length:sizeof(DrawUniforms) atIndex:2];
         [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle
                         indexCount:d.part->indexCount

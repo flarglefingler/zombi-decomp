@@ -32,6 +32,7 @@ Config configRead(const big::Library& library) {
                 if (key == "AI_LibrariesList") c.library = value.substr(0, value.find(';'));
                 if (key == "AI_UniverseData") c.universe = u32(std::strtoul(value.c_str(), nullptr, 0));
             }
+
             return c;
         }
     throw core::LoadError("no default.cfg");

@@ -20,6 +20,7 @@ OccluderFile parseOccluder(const res::Resource& resource) {
         p.y = r.readF32();
         p.z = r.readF32();
     }
+
     return f;
 }
 
@@ -46,6 +47,7 @@ ObjectVolume OccluderFile::volume() const {
             hi = {hx, hy, hz};
         }
     }
+
     ObjectVolume v;
     v.kind = ObjectVolume::Kind::Box;
     v.center = (lo + hi) * 0.5f;
@@ -63,6 +65,7 @@ std::vector<core::Vec3> OccluderFile::worldPolygon(const core::Mat4& world) cons
 
         out.push_back({x + world.m[12], y + world.m[13], z + world.m[14]});
     }
+
     return out;
 }
 

@@ -17,6 +17,7 @@ void Weapon_Entity::perkSet(u32 perk, bool on) {
     } else if (perk < P::kPerks && perks_.perks[perk].canHave != 0) {
         perks_.perks[perk].onWeapon = on;
     }
+
     perksPass();
 }
 

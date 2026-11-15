@@ -168,6 +168,7 @@ void MainMenu::reset(bool start) {
         views->flags = (views->flags & ~4u) | 2u;
         views->layout();
     }
+
     stateToLoad_ = 0;  // DAT_1037B2E8, the null state
     mapToLoad_ = 0;
     developerList_ = false;  // +0xB4
@@ -274,6 +275,7 @@ void MainMenu::musicSet(bool on) {
         musicInstance_ = g_AIFunctionTable->SND_Play(kit, 0, source, 0);
         return;
     }
+
     if (musicInstance_ != -1) g_AIFunctionTable->SND_InstanceStop(musicInstance_);
     musicInstance_ = -1;
     g_AIFunctionTable->SND_Stop(kit, 0, source, 0);
@@ -358,12 +360,15 @@ void MainMenu::startScreenUpdate() {
                     idle_ += dt_;
                     if (kAttractIdleTime <= idle_) machine_.post(0x1D);
                 }
+
                 break;
             default:
                 break;
         }
+
         return;
     }
+
     if (code == kMenuConfirm || code == kMenuBack || code == kMenuClickValue || code == kMenuClickLabel) {
         zd_MenuPopupHide(false);
         popupShown_ = false;
@@ -439,9 +444,11 @@ void MainMenu::attractUpdate() {
             object->zd_ControlRenderSet(false);
             return;
         }
+
         const ActivatorEvent* event = instanceOf<ActivatorEvent>(object);
         if (!event || !event->over()) return;
     }
+
     machine_.post(0x1E);
 }
 
@@ -482,6 +489,7 @@ void MainMenu::profileWaitUpdate() {
         machine_.post(6);
         return;
     }
+
     if (!profileTextShown_ && timer_ > 0.5f) {
         profileTextShown_ = true;
         const PlayerManager* pm = PlayerManager::instance();
@@ -546,6 +554,7 @@ void MainMenu::topUpdate() {
         selection_ = topSelection_;
         topShow();
     }
+
     if (!quitPopup_) {
         const i32 code = zd_MenuInputRead(&selection_, zd_MenuListCount(), &timer_, false, 0xFFFF);
         i32 shown = selection_;
@@ -597,6 +606,7 @@ void MainMenu::topUpdate() {
             default:
                 return;
         }
+
         transitionTime_ = kTransition;
         zd_MenuTransitionShow(shown);
         return;
@@ -612,6 +622,7 @@ void MainMenu::topUpdate() {
                 if (g_lynutils_DisplayInterface) g_lynutils_DisplayInterface->zd_Quit();
                 return;
             }
+
             quitPopup_ = false;
             break;
         case kMenuBack:
@@ -629,6 +640,7 @@ void MainMenu::topUpdate() {
         default:
             return;
     }
+
     zd_MenuPopupHide(true);
     selection_ = popupRow_;
     popupShown_ = false;
@@ -694,6 +706,7 @@ void MainMenu::pauseUpdate() {
         popupShown_ = false;
         popup_ = false;
     };
+
     switch (code) {
         case kMenuStart:
             // Pad Start resumes, from the list or its popup (which it closes, whichever button is on)
@@ -703,10 +716,12 @@ void MainMenu::pauseUpdate() {
                     popupShown_ = false;
                     selection_ = pauseSelection_;
                 }
+
                 zd_MenuSound(2);
                 resume();
                 break;
             }
+
             [[fallthrough]];
         case kMenuConfirm:
             zd_MenuSound(2);
@@ -741,12 +756,14 @@ void MainMenu::pauseUpdate() {
             } else {
                 closePopup();
             }
+
             break;
         case kMenuBack:
             if (popup_) {
                 closePopup();  // (no cue)
                 break;
             }
+
             pauseSelection_ = 0;
             zd_MenuSound(3);
             resume();
@@ -759,6 +776,7 @@ void MainMenu::pauseUpdate() {
                 zd_MenuSound(0);
                 pauseRedisplay_ = true;
             }
+
             break;
         case kMenuRight:
         case kMenuLeft:
@@ -769,10 +787,12 @@ void MainMenu::pauseUpdate() {
                 zd_MenuSound(0);
                 pausePopupShow();
             }
+
             break;
         default:
             break;
     }
+
     if (pauseRedisplay_) {
         pauseShow();
         pauseRedisplay_ = false;
@@ -815,6 +835,7 @@ void MainMenu::continueLoadUpdate() {
             return;
         }
     }
+
     machine_.post(7);
 }
 

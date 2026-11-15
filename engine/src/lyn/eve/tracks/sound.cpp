@@ -55,6 +55,7 @@ void SoundTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
             params.positioned = true;
             params.position = target->zd_PosGet();
         }
+
         instance_ = sound->play(c.resourceKey, c.slibType, params);
         slotCue_ = mark;
 

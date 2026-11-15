@@ -29,10 +29,12 @@ CobFile parseCob(const res::Resource& resource) {
         at = r.pos();
         c.gml2Key = resource.keyAt(at, r.readU32());
     }
+
     if (v >= 2) {
         c.type = r.readU16();
         if (v <= 0x1A) r.skip(2);
     }
+
     if (v >= 0x1A) c.crossable = r.readU32();
 
     // 4 <= v <= 0x1A: legacy navmesh data (0x7B1D60), read and discarded; no shipped file has it
@@ -79,6 +81,7 @@ const std::vector<std::vector<Geometry::Adjacent>>& Geometry::adjacency() const 
             }
         }
     }
+
     return adjacency_;
 }
 
@@ -91,6 +94,7 @@ const core::Vec3& Geometry::normalSnapped(u32 element, u32 triangle) const {
         if (!(1e-5f <= std::fabs(n.z))) n.z = 0;
         e.snapped[triangle] = 1;
     }
+
     return n;
 }
 
@@ -111,11 +115,13 @@ Geometry buildGeometry(const k3d::GeometricMesh& mesh) {
                 e.triangles[t][k] = p;
             }
         }
+
         e.normals = src.faceNormals;  // (unsnapped: normalSnapped does what 0x7BA650 does in place)
         e.snapped.assign(e.normals.size(), 0);
         g.firstTriangle.push_back(g.triangleCount);
         g.triangleCount += u32(e.triangles.size());
     }
+
     if (g.triangleCount == 0) throw core::LoadError("collision mesh without triangles");
     g.materials = mesh.triangleMaterials;
     g.octree = mesh.octree;
@@ -128,6 +134,7 @@ Geometry buildGeometry(const k3d::GeometricMesh& mesh) {
         g.boundsMin = {std::min(g.boundsMin.x, p.x), std::min(g.boundsMin.y, p.y), std::min(g.boundsMin.z, p.z)};
         g.boundsMax = {std::max(g.boundsMax.x, p.x), std::max(g.boundsMax.y, p.y), std::max(g.boundsMax.z, p.z)};
     }
+
     if (mesh.tailRead && mesh.gpu.boundsType == 1) {
         g.boundsMin = mesh.gpu.boundsCenter - mesh.gpu.boundsHalf;
         g.boundsMax = mesh.gpu.boundsCenter + mesh.gpu.boundsHalf;
@@ -136,6 +143,7 @@ Geometry buildGeometry(const k3d::GeometricMesh& mesh) {
         g.boundsMin = mesh.gpu.boundsCenter - core::Vec3{r, r, r};
         g.boundsMax = mesh.gpu.boundsCenter + core::Vec3{r, r, r};
     }
+
     return g;
 }
 
@@ -221,8 +229,10 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionO
                     LOG_WARN("collision mesh %08X (%s): %s", inst.cob.geoKey, lib.nameOf(inst.cob.geoKey).c_str(),
                              e.what());
                 }
+
                 it = geometries.emplace(inst.cob.geoKey, g).first;
             }
+
             inst.geometry = it->second;
             if (!inst.geometry) continue;
             inst.gml = list(inst.cob.gmlKey);
@@ -234,6 +244,7 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionO
                      lib.nameOf(o.objectKey).c_str(), e.what());
         }
     }
+
     return world;
 }
 

@@ -49,6 +49,7 @@ void Modifier::instantiate(const wor::Objects& world) {
     } catch (const std::exception& e) {
         LOG_WARN("%s: %s", component_.className.c_str(), e.what());
     }
+
     if (!m) return;
     m->object = owner();
     m->modifier = handle();
@@ -106,6 +107,7 @@ void Modifier::zd_ObjectReinit() {
         init();
         return;
     }
+
     callbacksClear();
     zd_Reinit();
     zd_ReinitInit();
@@ -121,6 +123,7 @@ void Modifier::apply(f32 dt) {
         started_ = true;
         model_->zd_Start();
     }
+
     model_->zd_Update(dt);
 }
 

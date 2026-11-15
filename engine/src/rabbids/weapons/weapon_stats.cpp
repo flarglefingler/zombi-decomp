@@ -62,6 +62,7 @@ void zd_WeaponStats::perkSet(u32 perk, bool on) {
             if (e.canHave != 0) e.onWeapon = on;
         return;
     }
+
     if (perk < P::kPerks && perks.perks[perk].canHave != 0) perks.perks[perk].onWeapon = on;
 }
 
@@ -93,6 +94,7 @@ std::string zd_WeaponStats::firingSpeedText() const {
         v = shootAnimTimerBeforeSkip;
         if (v < 0.0f) v = firingAnimationSpeed;
     }
+
     return printed("%.2f", double(v));
 }
 

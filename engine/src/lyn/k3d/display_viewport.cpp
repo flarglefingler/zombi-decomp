@@ -39,12 +39,14 @@ Viewport displayViewport(u32 ratio, u32 windowWidth, u32 windowHeight) {
         v.y = u32(std::nearbyint((f32(h - i32(fitHeight)) + 1.0f) * 0.5f));
         v.height = u32(std::nearbyint(fitHeight + 0.5f));
     }
+
     const f32 fitWidth = f32(h) * aspect;
     if (fitWidth < f32(w)) {  // wider: bars at the sides
         v.height = windowHeight;
         v.x = u32(std::nearbyint((f32(w - i32(fitWidth)) + 1.0f) * 0.5f));
         v.width = u32(std::nearbyint(fitWidth + 0.5f));
     }
+
     return v;
 }
 

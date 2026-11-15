@@ -46,6 +46,7 @@ bool MusicPlayer::passed(const ai::Trigger& t, bool* empty) {
         *empty = false;
         return t.run() != 0;
     }
+
     *empty = !(t.modifier() && t.operation());
     return false;
 }
@@ -61,6 +62,7 @@ void MusicPlayer::zd_Update(f32 dt) {
             const bool ok = passed(*t, &empty);
             if (empty ? m_Operator == 0 : ok) count++;
         }
+
         if ((m_Operator == 0 && count == 2) || (m_Operator == 1 && count != 0)) {
             if (!pending_) musicLog(music_ID, i32(music_Delai * 1000.0f), 4, object);
             pending_ = true;
@@ -104,6 +106,7 @@ void MusicPlayer::zd_Update(f32 dt) {
     } else if (ok) {
         count++;
     }
+
     MusicManager* mm = MusicManager::instance();
     if (m_OperatorStop == 0 && count == 2 && mm) {
         musicLog(music_ID, music_Priority, 6, object);

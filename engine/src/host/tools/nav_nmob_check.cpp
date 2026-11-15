@@ -19,6 +19,7 @@ int nmobCheck() {
         if (actual != wanted) std::fprintf(stderr, "NMOB at %.3f: placement %d, expected %d\n", time, actual, wanted);
         return actual == wanted;
     };
+
     frame.at(0, 3) = 1;
     if (!expect(0.125f, false)) return 1;
     frame.at(0, 3) = 0.5f;

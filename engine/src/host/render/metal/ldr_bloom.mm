@@ -70,6 +70,7 @@ bool Renderer::Impl::encodeLdrBloomBatch(id<MTLCommandBuffer> cb, const FrameUni
         [enc setFragmentTexture:m.texture atIndex:0];
         drawIndexed(enc, *d, stats);
     }
+
     [enc endEncoding];
     return true;
 }

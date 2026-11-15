@@ -48,6 +48,7 @@ std::string hexBytes(const u8* p, int n) {
         std::snprintf(b, sizeof b, "%02x", p[i]);
         s += b;
     }
+
     return s;
 }
 
@@ -66,6 +67,7 @@ int fireNumberCheck(const char* file) {
         std::fprintf(stderr, "can't read %s\n", file);
         return 2;
     }
+
     std::string line, request;
     int cases = 0, failures = 0, counts[5] = {};
     while (std::getline(in, line)) {
@@ -73,6 +75,7 @@ int fireNumberCheck(const char* file) {
             request = line;
             continue;
         }
+
         std::istringstream rq(request);
         std::string kind;
         int pc = 0;
@@ -144,6 +147,7 @@ int fireNumberCheck(const char* file) {
         } else {
             continue;
         }
+
         cases++;
         if (!ok) {
             failures++;
@@ -151,6 +155,7 @@ int fireNumberCheck(const char* file) {
                 std::printf("FAIL %s: got '%s', exe '%s'\n", request.c_str(), got.c_str(), want.c_str());
         }
     }
+
     std::printf(
         "%d cases against the exe's code (%d formats, %d parses, %d operations, %d scalings, %d truncations), %d differ\n",
         cases, counts[0], counts[1], counts[2], counts[3], counts[4], failures);

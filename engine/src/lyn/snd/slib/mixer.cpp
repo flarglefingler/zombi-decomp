@@ -62,6 +62,7 @@ void Mixer::reap() {
         if (retired_.empty()) return;
         reaped_.swap(retired_);
     }
+
     reaped_.clear();  // the voices (and their sources) are freed here, outside the lock; the capacity stays
 }
 
@@ -84,6 +85,7 @@ Mixer::VoiceId Mixer::play(std::shared_ptr<Source> source, f32 gainLeft, f32 gai
         voices_.push_back(std::move(v));
         return id;
     }
+
     std::lock_guard<std::mutex> lock(mutex_);
     v->id = nextId_++;
     if (nextId_ == 0) nextId_ = 1;
@@ -97,6 +99,7 @@ void Mixer::submit(const MixerCommand& command, std::span<const f32> matrix) {
         apply(command, matrix);
         return;
     }
+
     std::lock_guard<std::mutex> lock(mutex_);
     if (command.kind == MixerCommand::Kind::Matrix)
         queued_.addMatrix(command, matrix);
@@ -120,6 +123,7 @@ void Mixer::apply(const MixerCommand& command, std::span<const f32> matrix) {
                         v->target[size_t(c) * 2 + (c & 1)] = (c & 1) ? command.b : command.a;
                 }
             }
+
             break;
         case MixerCommand::Kind::Matrix:
             if (!v->stopping && matrix.size() == v->target.size())
@@ -203,6 +207,7 @@ void Mixer::setReverb(const ReverbSettings& settings) {
         reverb_.set(settings);
         return;
     }
+
     std::lock_guard<std::mutex> lock(mutex_);
     queuedReverb_ = settings;
 }
@@ -212,6 +217,7 @@ void Mixer::setEcho(const EchoSettings& settings) {
         echo_.set(settings);
         return;
     }
+
     std::lock_guard<std::mutex> lock(mutex_);
     queuedEcho_ = settings;
 }
@@ -237,6 +243,7 @@ bool Mixer::playing(VoiceId id) const {
         const MixerVoice* v = find(id);
         return v && !v->done;
     }
+
     std::lock_guard<std::mutex> lock(mutex_);
     for (const VoicePosition& p : published_)
         if (p.id == id) return true;
@@ -252,6 +259,7 @@ f64 Mixer::playedFrames(VoiceId id) const {
         const MixerVoice* v = find(id);
         return v ? v->playedFrames() : 0;
     }
+
     std::lock_guard<std::mutex> lock(mutex_);
     for (const VoicePosition& p : published_)
         if (p.id == id) return p.played;
@@ -282,12 +290,14 @@ void Mixer::takeQueued(MixerStats::Clock::duration& lockWait) {
             queuedReverb_.reset();
             reverbChanged = true;
         }
+
         if (queuedEcho_) {
             echo = *queuedEcho_;
             queuedEcho_.reset();
             echoChanged = true;
         }
     }
+
     for (auto& v : incoming_) voices_.push_back(std::move(v));
     incoming_.clear();
     if (reverbChanged) reverb_.set(reverb);
@@ -300,6 +310,7 @@ void Mixer::takeQueued(MixerStats::Clock::duration& lockWait) {
 
         apply(command, matrix);
     }
+
     batch_.clear();
 }
 
@@ -354,6 +365,7 @@ void Mixer::render(f32* out, u32 frames) {
             kept++;
         }
     }
+
     voices_.erase(voices_.begin() + std::ptrdiff_t(kept), voices_.end());
     reverb_.process(out, reverbSends_.data(), frames);
     echo_.process(out, echoSends_.data(), frames);

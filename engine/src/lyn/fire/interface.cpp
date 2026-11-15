@@ -131,6 +131,7 @@ bool Interface::logged(u32 player, i32 element, const char* property, const std:
         if (p && element >= 0 && size_t(element) < p->elements.size()) name = p->elements[size_t(element)].name;
         elementLog_(player, name, property, value, taken);
     }
+
     return taken;
 }
 

@@ -30,6 +30,7 @@ u32 vertexSize(fire::VertexFormat f) {  // 0x4BF970
         case fire::VertexFormat::XYUVColor:
             return 20;
     }
+
     return 8;
 }
 
@@ -65,6 +66,7 @@ FirePass::FirePass(id<MTLDevice> device, id<MTLLibrary> library, std::function<i
             d.frontFaceStencil = s;
             d.backFaceStencil = s;
         }
+
         stencilStates_[i] = [device_ newDepthStencilStateWithDescriptor:d];
     }
 
@@ -96,6 +98,7 @@ id<MTLTexture> FirePass::rampTexture(const fire::GradientRamp& ramp) {
                withBytes:ramp.pixels.data()
              bytesPerRow:size_t(ramp.width) * 4];
     }
+
     return t;
 }
 
@@ -110,6 +113,7 @@ id<MTLSamplerState> FirePass::sampler(bool smooth, bool repeat) {
         d.sAddressMode = d.tAddressMode = repeat ? MTLSamplerAddressModeRepeat : MTLSamplerAddressModeClampToEdge;
         s = [device_ newSamplerStateWithDescriptor:d];
     }
+
     return s;
 }
 
@@ -158,6 +162,7 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
         LOG_ERROR("fire: shader: %s", error.localizedDescription.UTF8String);
         return pipelines_[key] = nil;
     }
+
     MTLVertexDescriptor* vd = [MTLVertexDescriptor new];  // the vertex declarations (+0x24C, +0x19C)
     vd.attributes[0].format = MTLVertexFormatFloat2;
     vd.attributes[0].offset = 0;
@@ -167,11 +172,13 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
         vd.attributes[1].offset = 8;
         vd.attributes[1].bufferIndex = 0;
     }
+
     if (colorInput) {  // a D3DCOLOR
         vd.attributes[2].format = MTLVertexFormatUChar4Normalized_BGRA;
         vd.attributes[2].offset = uvInput ? 16 : 8;
         vd.attributes[2].bufferIndex = 0;
     }
+
     vd.layouts[0].stride = vertexSize(format);
     MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
     pd.vertexFunction = vs;
@@ -186,6 +193,7 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
         c.sourceRGBBlendFactor = c.sourceAlphaBlendFactor = src;
         c.destinationRGBBlendFactor = c.destinationAlphaBlendFactor = dst;
     };
+
     using B = fire::BlendMode;
     if (mask) {
         c.writeMask = MTLColorWriteMaskNone;  // global blend 0x14
@@ -206,6 +214,7 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
         // factor 0xFFFF7F00 (set in flush), dst + src x (1, 0.5, 0, 1)
         factors(MTLBlendOperationAdd, MTLBlendFactorBlendColor, MTLBlendFactorOne);
     }
+
     id<MTLRenderPipelineState> p = [device_ newRenderPipelineStateWithDescriptor:pd error:&error];
     if (std::getenv("ZD_CPU_PROFILE"))
         LOG_INFO("ZD_CPU_PROFILE FIRe pipeline key %08X (%s): %.1f ms", key, preparing_ ? "prepared" : "made at a draw",
@@ -248,6 +257,7 @@ bool FirePass::prepare() {
         preparing_ = false;
         return false;
     }
+
     return true;
 }
 
@@ -287,6 +297,7 @@ void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32
 
         scissor_ = {x, y, xEnd > x ? xEnd - x : 0, yEnd > y ? yEnd - y : 0};
     }
+
     smoothAll_ = (player.flags() & 4) != 0;
     if (!stencil_ || stencil_.width != w || stencil_.height != h) {
         MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatStencil8
@@ -298,6 +309,7 @@ void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32
         d.storageMode = MTLStorageModePrivate;
         stencil_ = [device_ newTextureWithDescriptor:d];
     }
+
     player.draw(*this);
     cb_ = nil;
     target_ = nil;
@@ -348,6 +360,7 @@ void FirePass::beginSubmitMask() {
     } else {
         reference_++;
     }
+
     stencilMode_ = kReplace;
 }
 
@@ -401,6 +414,7 @@ void FirePass::flush() {
         if (c.clearStencil) break;
         stencilUnseen &= c.stencil == kNone;
     }
+
     bool cleanPass = false;  // the pass has no draw yet and its stencil is cleared
     if (encoder_ && encoderTarget_ == target_ && stencilUnseen) {
         [encoder_ setScissorRect:scissor_];  // this display's view rectangle
@@ -422,6 +436,7 @@ void FirePass::flush() {
             begin(true);
             cleanPass = true;
         }
+
         const fire::DrawState& s = c.state;
         const bool mask = c.stencil == kReplace || c.stencil == kIncrement;
         id<MTLRenderPipelineState> pipe = pipeline(c.format, s, mask);
@@ -438,6 +453,7 @@ void FirePass::flush() {
             k.colorTransformMul[i] = s.color[i] * s.mult[i];  // 0x4C0800: +0x50 x +0x60
             k.colorTransformAdd[i] = s.add[i];
         }
+
         EncoderState& state = EncoderState::of(encoder_);
         state.pipeline(pipe);
         state.depthStencil(stencilStates_[c.stencil]);
@@ -450,6 +466,7 @@ void FirePass::flush() {
         [encoder_ drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:c.count];
         cleanPass = false;
     }
+
     commands_.clear();
     vertices_.clear();
 }

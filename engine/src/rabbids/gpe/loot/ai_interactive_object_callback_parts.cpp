@@ -49,8 +49,10 @@ void AI_InteractiveObjectCallback::partsUpdate(f32 dt) {
             partSet(i, ratio);  // 0x10177250
             moving = true;
         }
+
         p.progress = dt + p.progress;
     }
+
     if (moving) return;
     const i32 state = partsState_;
     partsState_ = 0;
@@ -108,6 +110,7 @@ void AI_InteractiveObjectCallback::partReset(i32 i) {
         o->zd_XAxisBankingSet(&p.initX, &kUp);
         return;
     }
+
     o->zd_PosSet(&p.initPosition);
 }
 

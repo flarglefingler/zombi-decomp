@@ -66,6 +66,7 @@ i32 hypot16(i32 x, i32 y) {
         least = b;
         b = a;
     }
+
     if (b == 0) return 0;
     u32 ratio;
     if (least == 0 || b == 0x7FFFFFFF || b == 0x80000000)
@@ -97,6 +98,7 @@ i32 atan16(i32 y, i32 x) {
             least = x;
             most = y;
         }
+
         if (least == 0) {
             angle = 0;
         } else {
@@ -120,8 +122,10 @@ i32 atan16(i32 y, i32 x) {
             // x 180 / pi (0x394BB8 / 65536)
             angle = i32(((rl * 0x4BB8u + 0x8000u) >> 16) + u32(i32(i16(radians >> 16))) * 0x394BB8u + rl * 0x39u);
         }
+
         if (x < y) angle = 0x5A0000 - angle;
     }
+
     if (xNegative) angle = 0xB40000 - angle;
     if (yNegative) angle = -angle;
     return angle;
@@ -154,6 +158,7 @@ i32 cos16(i32 angle) {
     } else {
         angle -= 0x10E0000;
     }
+
     const i32 r = sineBy(u32(angle));
     return negative ? -r : r;
 }

@@ -21,6 +21,7 @@ APPMacroMap::APPMacroMap(const reflx::View& values) : DRCApplication(values) {
         const reflx::View e = values.element("m_MapIdToLevel", i);
         mapIdToLevel_.push_back({zd_EnumValue(e, "m_MapId"), e.i32Field("m_MacroMapLevel").value_or(0)});
     }
+
     for (size_t i = 0, n = values.arraySize("m_LevelToMapId"); i < n && i < size_t(kLevels); i++)
         levelToMapId_[i] = values.element("m_LevelToMapId", i).i32Field("m_value").value_or(0);
     for (size_t i = 0, n = values.arraySize("m_areaList"); i < n; i++) {
@@ -40,6 +41,7 @@ void APPMacroMap::currentPlaceSet(i32 level) {
         levels_[size_t(level)].visited = true;
         levels_[size_t(level)].current = true;
     }
+
     regionOn(currentPlace_);  // 0x10215430
     if (currentPlace_ < kLevels) {
         placePending_ = true;
@@ -84,6 +86,7 @@ void APPMacroMap::newAreaShow(i32 area, i32 subArea) {
             if (a.subArea == value) return a.textId;
         return 0;
     };
+
     const std::string a = zd_FormatW(0x80, 0x7F, "%s", StringStruct::textOf(object, 0, textId(area), 0).c_str());
     const std::string s = zd_FormatW(0x80, 0x7F, "%s", StringStruct::textOf(object, 0, textId(subArea), 0).c_str());
     if (g_FIRe_FIRe_Interface) {

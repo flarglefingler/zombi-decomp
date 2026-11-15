@@ -36,6 +36,7 @@ u32 polytopeSidePlanes(ClipPlane* out, const Frame& fa, const Polytope& a, u32 r
         pl.d = ((cw.y * fa.t.y + cw.x * fa.t.x) + cw.z * fa.t.z) + ((c.y * prev.y + c.x * prev.x) + c.z * prev.z);
         prev = cur;
     }
+
     return count;
 }
 
@@ -49,6 +50,7 @@ u32 incidentFace(const Frame& fb, const Polytope& b, Vec3 n) {
         const Vec3 m = b.faces[i].normal;
         return (m.y * l.y + m.x * l.x) + m.z * l.z;
     };
+
     u32 best = 0;
     f32 least = along(0);
     for (u32 i = 1; i < b.faceCount; i++) {
@@ -58,6 +60,7 @@ u32 incidentFace(const Frame& fb, const Polytope& b, Vec3 n) {
             best = i;
         }
     }
+
     return best;
 }
 
@@ -105,6 +108,7 @@ u32 edgeContact(Contact* out, u32 max, const Frame& fa, const Polytope& a, const
             tD = ee;
         }
     }
+
     f32 sc = 1.0f, tc = 0.0f;
     if (tN < 0.0f) {
         const f32 n = -cc;
@@ -117,6 +121,7 @@ u32 edgeContact(Contact* out, u32 max, const Frame& fa, const Polytope& a, const
         sc = sN / sD;
         tc = tN / tD;
     }
+
     const Vec3 sa{d1.x * sc, d1.y * sc, d1.z * sc};
     const Vec3 tb{d2.x * tc, d2.y * tc, d2.z * tc};
     const Vec3 diff{(sa.x + r.x) - tb.x, (sa.y + r.y) - tb.y, (sa.z + r.z) - tb.z};
@@ -193,10 +198,12 @@ u32 faceContacts(Contact* out, u32 max, const Frame& fa, const Polytope& a, cons
             c.pointA = {p.x, p.y, p.z};
             c.pointB = onA;
         }
+
         c.separation = s;
         c.featureId = 0;
         c.key = 0xFFFF0000u;
     }
+
     return count;
 }
 
