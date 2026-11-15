@@ -67,6 +67,7 @@ bool isTextFieldProperty(const std::string& n) {
     static const char* kNames[] = {"text",         "htmlText",   "html",       "autoSize",   "wordWrap", "multiline",
                                    "textWidth",    "textHeight", "textColor",  "length",     "scroll",   "maxscroll",
                                    "bottomScroll", "hscroll",    "maxhscroll", "embedFonts", "type",     "styleSheet"};
+
     for (const char* k : kNames)
         if (n == k) return true;
     return false;
@@ -237,6 +238,7 @@ void installTextFieldClass(Runtime& rt, Object* global) {
     Object* sheetProto = rt.makeObject();
     NativeFunction* sheet =
         rt.makeNative(nullptr, [](Runtime& rt, const Value& thisVal, Args) -> Value { return thisVal; }, sheetProto);
+
     ctor->define("StyleSheet", Value(static_cast<Object*>(sheet)), kDontEnum);
     rt.defineMethod(sheetProto, "setStyle", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         if (Object* o = thisVal.object()) o->set(rt, "__zd_style_" + rt.toString(arg(args, 0)), arg(args, 1));

@@ -33,6 +33,7 @@ u32 zd_PafBone(const std::vector<zd_PafBodyPart>& parts) {
                                    kHead,  kLeftForeArm, kLeftForeArm, kRightForeArm, kRightForeArm};
     std::map<u32, u32> counts;
     u32 best = 0, bone = kSpine;
+
     for (const zd_PafBodyPart& p : parts) {
         if ((p.flags & 6) != 2) continue;
         const u32 part = u32(p.flags) >> 3;
@@ -201,6 +202,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     bool front = true;  // local_24
     Puppet* body = owner_->puppet();
     const core::Vec3 sight = (body ? body->object : owner_->object)->zd_SightGet();  // vt+0x2C
+
     if (!b8B_ || !first || zombie->jammer() || zombie->stuck()) {
         // A jammer turns on the spot instead: +0x90 the signed angle (0x10300540) from the
         // horizontal of ±dir (− when hit from the front) to her sight about her first puppet's
@@ -214,6 +216,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
             const f32 x = f * paf_.dir.x, y = f * paf_.dir.y;
             const f32 len = std::sqrt(x * x + y * y);
             core::Vec3 v = sight;
+
             if (!(std::fabs(len) <= 1e-07f)) {
                 const f32 k = 1.0f / len;
                 v = {k * x, k * y, k * 0.0f};
@@ -235,6 +238,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
         const f32 x = f * paf_.dir.x, y = f * paf_.dir.y;
         const f32 len = std::sqrt(x * x + y * y);
         core::Vec3 v = sight;
+
         if (!(std::fabs(len) <= 1e-07f)) {
             const f32 k = 1.0f / len;
             v = {k * x, k * y, k * 0.0f};

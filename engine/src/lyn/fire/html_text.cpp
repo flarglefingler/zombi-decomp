@@ -11,6 +11,7 @@ std::u32string decodeUtf8(const std::string& s) {
         const u8 c = u8(s[i]);
         u32 cp = c;
         size_t n = 1;
+
         if (c >= 0xF0 && i + 3 < s.size()) {
             cp = (c & 0x07) << 18 | (u8(s[i + 1]) & 0x3F) << 12 | (u8(s[i + 2]) & 0x3F) << 6 | (u8(s[i + 3]) & 0x3F);
             n = 4;
@@ -160,6 +161,7 @@ std::vector<TextParagraph> parseHtmlText(const std::string& html, const TextForm
     std::vector<TextFormat> stack{defaultFormat};
     std::vector<std::string> open;  // the tags whose formats are on the stack
     std::u32string pending;
+
     auto flush = [&]() {
         b.text(pending, stack.back());
         pending.clear();
@@ -260,6 +262,7 @@ std::vector<TextParagraph> plainText(const std::string& text, const TextFormat& 
     std::vector<TextParagraph> out(1, TextParagraph{{}, defaultFormat});
     std::u32string cur;
     const std::u32string t = decodeUtf8(text);
+
     for (size_t i = 0; i < t.size(); i++) {
         if (t[i] == U'\r' || t[i] == U'\n') {
             if (!cur.empty()) out.back().runs.push_back({cur, defaultFormat});

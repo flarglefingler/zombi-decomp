@@ -64,6 +64,7 @@ Movie::Movie(std::vector<u8> swf) : swf_(std::move(swf)) {
     const std::span<const u8> d(swf_);
     const bool uef = d.size() >= 8 && d[0] == 'U' && d[1] == 'E' && d[2] == 'F';
     const bool fws = d.size() >= 8 && d[0] == 'F' && d[1] == 'W' && d[2] == 'S';
+
     if (!uef && !fws) throw core::LoadError("fire: not a FIRe movie (no UEF)");
     version_ = d[3];
     TagReader r(d, 8);

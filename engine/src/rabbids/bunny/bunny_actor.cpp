@@ -457,6 +457,7 @@ void BunnyActor::zd_Update3(f32 dt) {
     const core::Vec3 a = object->zd_PosGet(), b = pa->object->zd_PosGet();
     const f32 dy = a.y - b.y;
     const f32 d = std::sqrt((a.x - b.x) * (a.x - b.x) + dy * dy + (a.z - b.z) * (a.z - b.z));
+
     gasLeakUpdate(d);
     jammerTorchUpdate(*pa, d, dt);
 
@@ -550,6 +551,7 @@ i32 BunnyActor::turnGeneric(core::Vec3 direction, bool alerted, f32* turn, f32* 
     const core::Vec3 up = object->zd_BankingGet();  // vt+0x34
     const core::Vec3 sight = object->zd_SightGet();  // vt+0x2C
     const f32 a = vecAngle(direction, sight, up);    // 0x10300540
+
     *angle = a;
     i32 g = base;
     if (1.0471976f < std::fabs(a)) {
@@ -581,6 +583,7 @@ bool BunnyActor::forcePunch(bool lethal) const {
     const bool survivorNoForce = zd_ProfileSurvivor() && !forceFirstPunchSurvivor_;  // 0x101BD280, +0xBFC
     const bool grabAllowed = (survivorNoForce || !firstAttackPunch_) && (!jammer_ || lethal) &&
                              (!explosive_ || explosifCanGrab_) && (!(armour_ & 1) || armoredCanGrab_);
+
     return !grabAllowed;
 }
 
@@ -598,6 +601,7 @@ void BunnyActor::roam() {
     const f32 a = g_zd_RandomTable.next() * 6.2831855f - 3.1415927f;
     const core::Vec3 p{std::cos(a) * r + roamingCenter_.x, std::sin(a) * r + roamingCenter_.y, roamingCenter_.z};
     navigation::zd_Path* path = g_navigation_Interface ? g_navigation_Interface->zd_PathNew() : nullptr;
+
     if (!path) {
         roamValid_ = false;
         return;
@@ -614,6 +618,7 @@ void BunnyActor::roam() {
         core::Vec3 listed;
         InterestManager* interest = InterestManager::instance();  // (DAT_1038D7B4 + 0x50, not tested)
         InterestPoint* point = interest ? interest->pointNearest(p, &listed, interestPoint_) : nullptr;
+
         if (interestPoint_) {
             if (zd_OBJ* previous = g_AIFunctionTable->SCR_ObjRefResolve(interestPoint_))
                 if (InterestPoint* given = instanceOf<InterestPoint>(previous)) given->ticketGive();
@@ -733,6 +738,7 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
             physics::zd_Entity* ragdoll = phys.zd_EntityGet(ai.OBJ_MDFGet(puppet_->object, 0x44, 1));
             physics::zd_Body* head = ragdoll->zd_BodyGet(6);
             const u32 n = ragdoll->zd_BodyCountGet();
+
             for (u32 i = 0; i < n; i++) {
                 physics::zd_Body* b = ragdoll->zd_BodyGet(i);
                 b->zd_SleepingAngularVelocitySet(0.3f);  // vt+0xC8

@@ -223,6 +223,7 @@ void AppInventory::screenKeys() {
             const f32 size = dragSize_;  // +0x9E4
             f32* ratio = nullptr;
             const bool lootBar = looting_ && lootRight_ && 15 <= lootCount_;
+
             if (lootBar) {
                 ratio = &lootScrollRatio_;
                 *ratio = f32((f64(lootColumnLast_) - 6.0) / (f64(lootCount_ / 2 - 1 + lootCount_ % 2) - 6.0));
@@ -265,6 +266,7 @@ void AppInventory::drop() {
     Slot& s = slots_[size_t(selection_)];
     const i32 type = s.type;
     bool droppable = false;
+
     if (!questItem(type)) {
         if (type < 7)
             droppable = type != 6 && type != 1;   // not the bat or the pistol
@@ -385,6 +387,7 @@ void AppInventory::itemInfoSend() {
     const bool loot = looting_ && lootRight_ && 0 <= lootSelection_ && lootSelection_ < 32;
     const i32 type = loot ? loot_[size_t(lootSelection_)].type : slots_[size_t(selection_)].type;
     i32 title = -1, description = -1;
+
     for (const zd_Oasis& o : oasis_) {
         if (o.item != type) continue;
         title = o.title;

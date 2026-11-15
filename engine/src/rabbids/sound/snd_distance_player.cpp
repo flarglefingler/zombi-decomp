@@ -27,6 +27,7 @@ void SND_DistancePlayer::zd_Update(f32) {
     const f32 dx = player.x - own.x;
     const f32 dz = player.z - own.z;
     const f32 distance = std::sqrt(dy * dy + dx * dx + dz * dz);
+
     g_slib_ai->zd_InstanceParamSet(0, kGlobalParameterId, distance);  // vt+0x88
 }
 

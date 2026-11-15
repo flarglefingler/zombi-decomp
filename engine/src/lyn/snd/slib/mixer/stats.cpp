@@ -36,6 +36,7 @@ void MixerStats::record(u32 frames, u32 outputRate, Clock::duration duration, Cl
     const i64 ns = std::chrono::duration_cast<std::chrono::nanoseconds>(duration).count();
     const i64 lockNs = std::chrono::duration_cast<std::chrono::nanoseconds>(lockWait).count();
     const i64 budget = outputRate ? i64(1e9 * double(frames) / double(outputRate)) : 0;
+
     callbacks_.fetch_add(1, std::memory_order_relaxed);
     if (ns > maxNs_.load(std::memory_order_relaxed)) {
         maxNs_.store(ns, std::memory_order_relaxed);
@@ -57,6 +58,7 @@ void MixerStats::report(bool final) {
     const i64 budgetNs = budgetNs_.exchange(0);
     const u64 overHalf = overHalf_.exchange(0);
     const u64 overBudget = overBudget_.exchange(0);
+
     totalCallbacks_ += callbacks;
     totalMaxNs_ = std::max(totalMaxNs_, maxNs);
     totalMaxLockNs_ = std::max(totalMaxLockNs_, maxLockNs);

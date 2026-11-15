@@ -70,6 +70,7 @@ reflx::Node zd_RecordRead(const std::vector<u8>& stream, const char* className) 
     auto& service = *rabbids::g_reflx_IdentifiableServicesInterface;
     const u32 classHash = reflx::hashName(className);
     reflx::Node source = reflx::decodeNode(stream);
+
     if (source.hash != classHash) throw core::LoadError("save: unexpected record class");
 
     reflx::Node result = service.zd_Construct(classHash);

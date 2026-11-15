@@ -44,6 +44,7 @@ i32 zd_BehaviourMountedWeapon::update(f32, bool abort) {
     PlayerManager* controls = PlayerManager::instance();
     const auto& ai = *g_AIFunctionTable;
     i32 result = kRunning;
+
     switch (state_) {
         case 0:
             exitActionStarted_ = false;

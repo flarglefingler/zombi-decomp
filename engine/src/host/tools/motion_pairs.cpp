@@ -66,6 +66,7 @@ bool settles(const Settle& c) {
     mot::Entity lowerEntity("lower"), upperEntity("upper");
     mot::Body lower(mot::Body::Static);
     mot::RigidBody upper;
+
     lower.addShape(c.lowerShape(), mot::Transform{});
     lower.setTransform(c.lower);
     upper.addShape(c.upperShape(), mot::Transform{});
@@ -148,6 +149,7 @@ int motionPairsCheck(const char* file) {
         const std::unique_ptr<mot::Shape> b = readShape(kindB, t, i);
         const mot::Frame fa = readFrame(t, i + 1);
         const mot::Frame fb = readFrame(t, i + 1 + 16 + 1);
+
         i += 1 + 16 + 1 + 16 + 1;
         const u32 expected = asBits(t[i++]);
         mot::CollisionPair pair;
@@ -156,6 +158,7 @@ int motionPairsCheck(const char* file) {
         std::vector<mot::Contact> got(mot::kMaxContacts);
         const u32 n = mot::collideShapes(pair, got.data(), mot::kMaxContacts);
         bool ok = n == expected;
+
         for (u32 c = 0; ok && c < n; c++) {
             const u32 want[12] = {asBits(t[i + 12 * c + 0]), asBits(t[i + 12 * c + 1]),  asBits(t[i + 12 * c + 2]),
                                   asBits(t[i + 12 * c + 3]), asBits(t[i + 12 * c + 4]),  asBits(t[i + 12 * c + 5]),
@@ -165,6 +168,7 @@ int motionPairsCheck(const char* file) {
             const u32 have[12] = {bitsOf(k.normal.x), bitsOf(k.normal.y), bitsOf(k.normal.z), bitsOf(k.separation),
                                   bitsOf(k.pointA.x), bitsOf(k.pointA.y), bitsOf(k.pointA.z), k.featureId,
                                   bitsOf(k.pointB.x), bitsOf(k.pointB.y), bitsOf(k.pointB.z), k.key};
+
             for (int f = 0; f < 12; f++) {
                 // Feature ids and keys are integers; the exe leaves a contact's first lane of a
                 // normal that is not a number as it computes it, so compare bits throughout

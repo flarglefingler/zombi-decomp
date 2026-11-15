@@ -29,6 +29,7 @@ int main(int argc, char** argv) {
     auto t1 = std::chrono::steady_clock::now();
     k3d::Assets assets(lib);
     std::vector<u32> worlds;
+
     for (int i = 2; i < argc; i++) {
         // "wog:Name": a level state's worlds, as the game loads it (wor::worldsToLoad)
         if (std::strncmp(argv[i], "wog:", 4) == 0) {
@@ -73,10 +74,12 @@ int main(int argc, char** argv) {
                 const bool prepared = isApplied && (data->modifierFlags & 1);
                 const k3d::ObjectVolume asMade = k3d::objectVolume(assets, o, false),
                                         asBox = k3d::objectVolume(assets, o, true);
+
                 auto list = [&](const k3d::ObjectVolume& v) {
                     const k3d::SectorPlacement p = k3d::placeObject(scene.sectors, v, po.controlFlags, po.sectoMask,
                                                                     po.sectoExceptions, po.transform);
                     std::string s;
+
                     for (u8 i = 0; i < p.sectors.count; i++)
                         s += core::format("%s%u", i ? "," : "", p.sectors.sector[i]);
                     return std::make_pair(s.empty() ? std::string("0") : s, p.outside);
@@ -85,6 +88,7 @@ int main(int argc, char** argv) {
                 const auto [byBox, outBox] = list(asBox);
                 const auto [byPosition, outPosition] = list(k3d::ObjectVolume{});
                 const auto [byScene, outScene] = list(po.volume);
+
                 applied += prepared;
                 boxed += byBox != byMade;
                 differ += byBox != byPosition;
@@ -125,6 +129,7 @@ int main(int argc, char** argv) {
         constexpr u32 kCachedForward = 0x4493;
         size_t instances = 0, parts = 0, basicLayers = 0, otherLayers = 0, withVariant = 0, withoutVariant = 0;
         std::map<std::string, size_t> classes;
+
         const auto census = [&](const k3d::DrawInstance& inst, const char* where) {
             if (!inst.lightmapRnmKeys[0]) return;
             instances++;
@@ -232,6 +237,7 @@ int main(int argc, char** argv) {
                 auto mesh = assets.mesh(inst.meshKey);
                 const auto center =
                     inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
+
                 std::printf("diffuse %-32s %-32s at %.3f %.3f %.3f\n", lib.nameOf(inst.objectKey).c_str(),
                             lib.nameOf(materialKey).c_str(), center.x, center.y, center.z);
             }
@@ -285,6 +291,7 @@ int main(int argc, char** argv) {
             const k3d::Light& L = *l.light;
             auto c = L.rgb();
             std::string sectors;
+
             for (u8 i = 0; i < l.sectors.count; i++) sectors += core::format("%s%u", i ? "," : "", l.sectors.sector[i]);
             std::printf(
                 "  %-28s type %2u flags %08X pos %7.2f %7.2f %6.2f dir %5.2f %5.2f %5.2f rgb %.2f %.2f %.2f x%.2f "
@@ -353,6 +360,7 @@ int main(int argc, char** argv) {
                              (i & 2) ? mesh->render.boundsMax.y : mesh->render.boundsMin.y,
                              (i & 4) ? mesh->render.boundsMax.z : mesh->render.boundsMin.z};
                 core::Vec3 w = inst.transform.transformPoint(c);
+
                 lo = {std::min(lo.x, w.x), std::min(lo.y, w.y), std::min(lo.z, w.z)};
                 hi = {std::max(hi.x, w.x), std::max(hi.y, w.y), std::max(hi.z, w.z)};
             }
@@ -518,6 +526,7 @@ int main(int argc, char** argv) {
             const f32 sy = std::sqrt(t.m[4] * t.m[4] + t.m[5] * t.m[5] + t.m[6] * t.m[6]);
             const f32 sz = std::sqrt(t.m[8] * t.m[8] + t.m[9] * t.m[9] + t.m[10] * t.m[10]);
             std::string sectors;
+
             for (u8 i = 0; i < inst.sectors.count; i++)
                 sectors += core::format("%s%u", i ? "," : "", inst.sectors.sector[i]);
             std::printf(
@@ -578,10 +587,12 @@ int main(int argc, char** argv) {
         k3d::SectorView view;
         k3d::SectorCamera cam = k3d::SectorCamera::fromViewProj(vp, eye, 0.05f, 3000.0f);
         k3d::OcclusionView occlusion;
+
         if (scene.sectors.occluderCount() > 0 && !std::getenv("ZD_NO_OCCLUDERS")) {
             const core::Vec3 rt = core::normalize(core::cross(fwd, {0, 0, 1})), up = core::cross(rt, fwd);
             const f32 e[3] = {eye.x, eye.y, eye.z}, r[3] = {rt.x, rt.y, rt.z}, u[3] = {up.x, up.y, up.z},
                       f[3] = {fwd.x, fwd.y, fwd.z};
+
             occlusion = k3d::occlusionViewForCamera(e, r, u, f, fov * k, aspect, 0.05f, 3000.0f,
                                                     cam.frustum.planes[0].data(), cam.farDistance);
             cam.occlusion = &occlusion;
@@ -602,6 +613,7 @@ int main(int argc, char** argv) {
                 auto m = assets.mesh(inst.meshKey);
                 const core::Vec3 c = inst.transform.transformPoint((m->render.boundsMin + m->render.boundsMax) * 0.5f);
                 f32 r2 = 0;
+
                 for (const auto& v : m->render.vertices) {
                     const core::Vec3 d = core::Vec3{v.position[0], v.position[1], v.position[2]} -
                                          (m->render.boundsMin + m->render.boundsMax) * 0.5f;
@@ -619,6 +631,7 @@ int main(int argc, char** argv) {
             auto m = assets.mesh(inst.meshKey);
             const core::Vec3 lc = (m->render.boundsMin + m->render.boundsMax) * 0.5f;
             f32 r2 = 0;
+
             for (const auto& v : m->render.vertices) {
                 const core::Vec3 d = core::Vec3{v.position[0], v.position[1], v.position[2]} - lc;
                 r2 = std::max(r2, core::dot(d, d));
@@ -669,6 +682,7 @@ int main(int argc, char** argv) {
                 auto m = inst.partMaterials[p] ? assets.material(inst.partMaterials[p]) : nullptr;
                 const char* filter = std::getenv("ZD_LIST_DECALS");
                 bool byName = filter[0] != '1' && lib.nameOf(inst.partMaterials[p]).find(filter) != std::string::npos;
+
                 if (!m || (!m->crackDirt() && !byName)) continue;
                 const auto& part = mesh->render.parts[p];
                 f32 lo = 1, hi = 0;

@@ -54,6 +54,7 @@ i32 PuppetActions::pick(i32 action) const {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     i32 next = action + 1;
     i32 count = 1;
+
     if (ai.ACT_ActionExists(kit_, next) != 0) {
         do {
             if ((ai.ACT_ActionCustomBitGet(kit_, next, 0) & 0x80) == 0) break;
@@ -230,6 +231,7 @@ bool PuppetActions::zd_NotPlaying(i32 action) const {
     const i64 transition = ai.ACT_NodeActionIsTransition(kit_, 0, node_);
     const bool valid =
         kitAction_ != -1 && ai.ACT_ActionExists(kit_, kitAction_) != 0 && ai.ACT_ActionItemsNbGet(kit_, kitAction_) > 0;
+
     if (!valid) return true;
     if (transition != 0 && i32(next) == kitAction_) return false;
     if (i32(current) == kitAction_ && ai.ACT_NodeActionIsFinished(kit_, 0, node_) != 0) return !requested_;

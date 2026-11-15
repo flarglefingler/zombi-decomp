@@ -130,6 +130,7 @@ void zd_BehaviourScream::scream() {
         zd_OBJ* model = list[i];
         const core::Vec3 pos = model->zd_PosGet();
         zd_OBJ* copy = ai.OBJ_DuplicatePosSet(model, &pos);
+
         if (!copy) continue;
         ai.OBJ_ControlApplySet(copy, 1);
         if (AI_Spawner_Template* s = instanceOf<AI_Spawner_Template>(copy)) s->screamerSpawnSet();  // 0x100931F0
@@ -156,6 +157,7 @@ void zd_BehaviourScream::scream() {
     const core::Vec3 sp = zombie->object->zd_PosGet();
     const core::Vec3 dir{pp.x - sp.x, pp.y - sp.y, pp.z - sp.z};
     const Puppet* first = pa->puppet() ? pa->puppet()->puppetOfKind(0) : nullptr;
+
     if (!first) return;
     zd_PafSend(ai.OBJ_MdfByRankGet(first->object, 0), 0x200000, dir, 0.0f, 0.0f, owner_, pp, -1, 0, 0, zd_PafBodyPart{},
                nullptr);

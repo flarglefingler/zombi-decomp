@@ -202,6 +202,7 @@ bool Actor::reached(core::Vec3 pos, core::Vec3 up, f32 tolerance) const {
         const core::Vec3 d{pos.x - p.x, pos.y - p.y, pos.z - p.z};
         const f32 k = up.x * d.x + up.y * d.y + up.z * d.z;
         const f32 a = d.x - up.x * k, b = d.y - up.y * k, c = d.z - up.z * k;
+
         return !(tolerance * tolerance < std::fabs(b * b + a * a + c * c));
     };
     if (!near(object->zd_PosGet())) return false;
@@ -220,6 +221,7 @@ bool Actor::reachedOnPath(core::Vec3 prev, core::Vec3 cur, core::Vec3 next, core
         const f32 ia = 1.0f / std::sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
         const f32 ib = 1.0f / std::sqrt(b.y * b.y + b.x * b.x + b.z * b.z);
         const core::Vec3 p = object->zd_PosGet();
+
         r = 0.0f <= (p.y - cur.y) * (ib * b.y + ia * a.y) + (p.x - cur.x) * (ib * b.x + ia * a.x) +
                         (p.z - cur.z) * (ib * b.z + ia * a.z);
     }

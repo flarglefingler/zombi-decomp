@@ -33,6 +33,7 @@ void APPAim::levelsUpdate() {
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* gp = pm ? pm->player(0) : nullptr;  // 0x102DBCF0(0)
     const i32 level = gp ? gp->drcLevel : 0;               // 0x1019A070
+
     analysePickUps_ = 2 < level;
     analyseZombies_ = 2 < level;
     analyseMessages_ = 3 < level;
@@ -352,6 +353,7 @@ void APPAim::scannerOpening() {
             Entity* z = zombies[i];
             Puppet* body = z->puppet() ? z->puppet()->puppetOfKind(0) : nullptr;  // +0xBC vt+0x94(0)
             Shape_Manager* shapes = body && body->object ? instanceOf<Shape_Manager>(body->object) : nullptr;
+
             if (!shapes) continue;
             const BunnyActor* carrier = dynamic_cast<const BunnyActor*>(body->entity());  // the body's +0xBC
             if (carrier && carrier->virucide()) {
@@ -398,6 +400,7 @@ void APPAim::scannerClosing() {
                 const i32 list = i < aliveCount ? 0 : i < deadEnd ? 1 : 2;
                 const bool lit = shapes->zd_ChannelOn(0x20) || shapes->zd_ChannelOn(0x21);
                 const bool cleared = list == 0 || !dllCloseOnly;  // the DLL's loop is the live list (0x101D74B0)
+
                 if (lit) zd_ScannerLog(cleared ? 9 : 10, z->object, list);
                 if (!cleared) continue;
                 shapes->channelSet(0x20, false, 0x7F);

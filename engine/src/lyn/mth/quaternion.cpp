@@ -77,6 +77,7 @@ Quat eulerQuaternion(core::Vec3 degrees) {
     const f32 sx = std::sin(degrees.x * halfRadians), cx = std::cos(degrees.x * halfRadians);
     const f32 sy = std::sin(degrees.y * halfRadians), cy = std::cos(degrees.y * halfRadians);
     const f32 sz = std::sin(degrees.z * halfRadians), cz = std::cos(degrees.z * halfRadians);
+
     return {sx * cy * cz - cx * sy * sz, cx * sy * cz + sx * cy * sz, cx * cy * sz - sx * sy * cz,
             cx * cy * cz + sx * sy * sz};
 }

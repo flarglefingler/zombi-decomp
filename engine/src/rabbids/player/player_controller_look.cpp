@@ -70,6 +70,7 @@ void springStep(f32& position, f32& velocity, f32 dt) {
     const f32 k = 1.0f / (f * 0.48f * f + f + 1.0f + f * 0.235f * f * f);
     const f32 step = (x * kSpringRate + velocity) * dt;
     const f32 newPosition = (step + x) * k + 1.0f;
+
     velocity = (velocity - step * kSpringRate) * k;
     position = newPosition;
 }
@@ -177,6 +178,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
         const f32 directionLength = std::sqrt(direction.y * direction.y + direction.x * direction.x);
         const f32 turnLength = std::sqrt(turn.y * turn.y + turn.x * turn.x);
         const f32 dot = (direction.x * turn.x + direction.y * turn.y) + direction.z * turn.z;
+
         if (double(directionLength) * kCosineTurnedBack * double(turnLength) < double(dot)) {
             rampYaw_ += dt;
             rampPitch_ += dt;
@@ -220,6 +222,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
     AimingHelper* snapHelper = nullptr;  // local_10
     f32 strength = 0.0f;                 // local_28
     bool decay = view == nullptr || manager == nullptr;
+
     if (!decay) {
         const f32 score = manager->update(centre, view->index, actor_);
         const f32 factor = manager->rotationStickFactor(lengthSquared);  // 0x102B4590 at the stick's squared length
@@ -257,6 +260,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
             const f32 magnitude = ai.MTH_FloatAbs(strafe_);
             const f32 step = ai.MTH_FloatMin(actor_.noAimingHelperBlendSpeed() * dt, magnitude);
             const f32 sign = strafe_ < 0.0f ? -1.0f : 1.0f;  // MTH_FloatSign
+
             strafe_ = sign * (magnitude - step);
         }
     } else {
@@ -264,11 +268,13 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
         const f32 distance = target->distance();  // +0x18: +0x10C
         const core::Vec3 velocity = actor_.velocity();  // vt+0x70
         core::Vec3 local;
+
         ai.OBJ_VecGlobalToLocal(actor_.object, &velocity, &local);
         const f32 speed = ai.MTH_FloatAbs(local.x);
         const f32 factor = manager->strafeFactor(ratio, speed, distance);  // 0x102B45C0
         HumanPuppet* puppet = actor_.puppet();
         Puppet* body = puppet ? puppet->puppetOfKind(0) : nullptr;  // vt+0x94(0)
+
         if (body == nullptr) {
             strafe_ = 0.0f;  // (the DLL reads the missing puppet's object: not reachable, the player always has one)
         } else {
@@ -286,6 +292,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
             const core::Vec3 next{bodyPosition.x + velocity.x * deltaTime, bodyPosition.y + velocity.y * deltaTime,
                                   bodyPosition.z + velocity.z * deltaTime};
             const core::Vec3 toLine{ahead.x - next.x, ahead.y - next.y, ahead.z - next.z};
+
             if (1e-07f < std::fabs(toLine.x) || 1e-07f < std::fabs(toLine.y)) {
                 const f32 inverse = 1.0f / std::sqrt(toLine.y * toLine.y + toLine.x * toLine.x);
                 const core::Vec3 unit{toLine.x * inverse, toLine.y * inverse, inverse * 0.0f};
@@ -308,6 +315,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
             const f32 x = std::fabs(rawLook_.x);
             const f32 y = std::fabs(rawLook_.y);
             const f32 squared = y * y + x * x;
+
             if (double(squared) < kStickAlongSquared || x < kStickAlong) {
                 timeAlongX_ = 0;
             } else {
@@ -404,6 +412,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
             const f32 yawIs = speed * ramp * yawWanted;
             const f32 pitchIs = speed * ramp * pitchWanted;
             const f32 coef = actor_.aimRotationCoef();
+
             yawWanted = coef * yawIs;
             pitchWanted = pitchIs * coef;
             decreaseRate = tweak.blendDecrease[1];
@@ -491,6 +500,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
         const bool aimHeld = in.aimPadHeld;
         Universe* universe = Universe::instance();
         const bool noAssist = universe && universe->saves().optionBool("noAimingAssist", false);  // +0x10D3
+
         if (aiming && !noAssist && aimHeld) {
             snapping = true;
             f32 elapsed = snapTimer_;
@@ -505,10 +515,12 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
             const f32 t = elapsed / actor_.aimingHelperSnapTime();
             zd_OBJ* snapObject = ai.SCR_ObjRefResolve(snapTarget_);
             AimingHelper* snapOf = snapObject ? instanceOf<AimingHelper>(snapObject) : nullptr;  // 0x100EB920
+
             if (snapOn_ && snapOf != nullptr && t <= 1.0f) {
                 const f32 snapDistance = snapOf->distance();
                 const f32 snapLimit = actor_.aimingHelperSnapDistance();
                 const f32 speed = curveOr(actor_.aimingHelperSnapSpeed(), t, 0.0f);  // 0x100F41A0
+
                 if (0.0f < speed && snapDistance < snapLimit) {
                     core::Vec2 vector;
                     snapOf->snapVector(&vector, centre, view->index);  // 0x102B2750
@@ -559,6 +571,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
         const core::Vec3 sight = puppet ? puppet->look() : actor_.object->zd_SightGet();
         const f32 current = std::asin(sight.z);
         f32 limited = actor_.footkickMinPitch() * kDegreesToRadians;
+
         if (0.0f <= current - limited) limited = current;
         if (actor_.footkickMaxPitch() * kDegreesToRadians - limited < 0.0f)
             limited = actor_.footkickMaxPitch() * kDegreesToRadians;
@@ -581,6 +594,7 @@ f32 zd_PlayerController::angleRemap(core::Vec3& stick, f32 length, bool aiming) 
     const f32 degrees = vecAngle(reference, stick, kZ) * kRadiansToDegrees;
     const f32 absolute = std::fabs(degrees);
     f32 folded = absolute;
+
     if (90.0f < absolute) folded = 180.0f - absolute;
     const f32 value = curveOr(tweak.padValueFromAngle[aiming ? 1 : 0], folded, 0.0f);  // 0x100F3BA0 / 0x100F3F20
     f32 mapped = value;

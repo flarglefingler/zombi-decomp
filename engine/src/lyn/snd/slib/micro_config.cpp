@@ -13,6 +13,7 @@ MicroConfig parseMicroConfig(const res::Resource& resource) {
     res::Reader r(resource.data());
     const u32 head = r.readU32();
     const u32 version = head & 0xFFFF0000u;
+
     if (version != 0x10080000u) throw core::LoadError(core::format(".mic version %#x", head >> 16));
     MicroConfig config;
     config.micros.resize(head & 0xFFFF);

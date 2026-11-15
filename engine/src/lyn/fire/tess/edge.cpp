@@ -48,6 +48,7 @@ void EdgeRec::init(EdgeNode* n, i32 tolerance) {
     const i32 ddyRaw = shl(n->y1 - 2 * n->cy + n->y0, 16);
     i32 widest = absw(ddxRaw);
     const i32 ay = absw(ddyRaw);
+
     if (widest <= ay) widest = ay;
     const i32 q = mulw(widest >> 14, 0x5A83) / (tolerance >> 14);
     shift = 0;
@@ -98,6 +99,7 @@ bool EdgeRec::at(i32 y0, i32 y1, i32& outX, i32& outY, i32& frac) {
         i32 sx = dx;
         i32 nx = px + (sx >> shift);
         i32 ny = py + (sy >> shift);
+
         if (ny <= y0) {
             i32 idx = index;
             i32 nsy = sy + ddy;
@@ -139,6 +141,7 @@ bool EdgeRec::next(i32 y1, i32& outX, i32& outY, i32& stepX, i32& stepY) {
         const i32 px = x;
         const i32 ny = py + (dy >> shift);
         const i32 nx = (dx >> shift) + px;
+
         if (ny <= y1) {
             index++;
             dy += ddy;
@@ -194,6 +197,7 @@ void ActiveEdge::start(const EdgeNode& n, i32 row) {
         const u32 lowPart = low & 0xFFFF;
         const i32 scale = i32((u32(i32(high) + i32(high)) * lowPart + ((lowPart * lowPart) >> 16) + 0x80u) >> 8) +
                           mulw(mulw(high, high), 0x100);
+
         f10 = mulw(mulw(n.x1 + n.x0 - 2 * n.cx, 2), scale);
         f14 = mulw(mulw(n.y0 + n.y1 - 2 * n.cy, 2), scale);
         f8 = i32(low * u32((n.cx - n.x0) * 2) + u32(f10 >> 1));
@@ -233,6 +237,7 @@ void ActiveEdge::advanceTo(i32 rowRaw) {
     i32 left = steps;
     i32 ax = f8;
     i32 ay = fC;
+
     xPrev = px;
     for (; py < rowRaw && -1 < left; left--) {
         py += ay >> 8;

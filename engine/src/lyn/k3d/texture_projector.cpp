@@ -90,6 +90,7 @@ core::Mat4 projectorMatrix(const zd_TextureProjectorDesc& d) {
         const core::Vec3 z = dir;
         core::Vec3 y{0, 0, 1};
         core::Vec3 x = crossRows(y, z);
+
         if (std::fabs(x.x) <= 1e-7f && std::fabs(x.y) <= 1e-7f && std::fabs(x.z) <= 1e-7f) {
             y.x = y.x + 1.0f;
             x = crossRows(y, z);
@@ -110,6 +111,7 @@ core::Mat4 projectorMatrix(const zd_TextureProjectorDesc& d) {
                           qx * qz * 2.0f + c * qy * 2.0f,           qy * qz * 2.0f - c * qx * 2.0f,
                           1.0f - (qx * qx * 2.0f + qy * qy * 2.0f)};
         const core::Vec3 axes[3] = {x, y, z};
+
         for (int i = 0; i < 3; i++) {
             const core::Vec3 row = axes[0] * r[3 * i] + axes[1] * r[3 * i + 1] + axes[2] * r[3 * i + 2];
             matrix.m[4 * i] = row.x;
@@ -175,6 +177,7 @@ WorldBox TextureProjector::worldBox() const {
         z{matrix.m[8], matrix.m[9], matrix.m[10]}, o{matrix.m[12], matrix.m[13], matrix.m[14]};
     const f32 hd = (farPlane - nearPlane) * 0.5f;
     WorldBox box;
+
     box.center = o + z * ((nearPlane + farPlane) * 0.5f);
     box.axes = {x * halfWidth, y * halfHeight, z * hd};
     box.oriented = true;

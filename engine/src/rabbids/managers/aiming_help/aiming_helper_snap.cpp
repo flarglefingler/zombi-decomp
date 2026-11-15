@@ -147,6 +147,7 @@ void AimingHelper::snapVectorOf(core::Vec2* out, core::Vec2 point, i32 viewIndex
     const core::Vec2 bone2{boneScreen[2].x, boneScreen[2].y};
     const core::Vec2 bone3{boneScreen[3].x, boneScreen[3].y};
     core::Vec2 cross;
+
     if (segmentCross2D(&cross, lineLeft, lineRight, sideEnd(pivot, bone0), pivot)) {  // 0x102B2E84..0x102B2EA3
         target.x = cross.x;
     } else {

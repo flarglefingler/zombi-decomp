@@ -176,6 +176,7 @@ void APPMacroMap::input(f32 dt) {
         i32 n = 0;
         const f32 t = ai.TIME_Get();
         f32 sx = 0, sy = 0;
+
         if (0 < sampleCount_) {
             f32 earliest = t;
             for (i32 i = 0; i < sampleCount_ - 1; i++) {
@@ -190,6 +191,7 @@ void APPMacroMap::input(f32 dt) {
             const f32 inv = 1.0f / (t - earliest);
             core::Vec3 v{(1.0f / f32(n)) * sx * inv, (1.0f / f32(n)) * sy * inv, 0.0f};
             const f32 len = ai.MTH_VecNorm(&v);
+
             if (10.0f < ai.MTH_FloatAbs(len)) {
                 if (100.0f < len) {
                     // (Its × 100 overwritten below by the normalised velocity × 6: known-bugs.md #183)
@@ -269,6 +271,7 @@ void APPMacroMap::input(f32 dt) {
                     const f32 dy = ty - scrollY_, dx = tx - scrollX_;
                     const f32 dist = std::sqrt(dy * dy + dx * dx);
                     f32 speed = dist < 80.0f ? dist * 6.25f : 500.0f;
+
                     speed = speed * dt;
                     if (speed + 1.0f < dist) {
                         scrollX_ = dx * speed * (1.0f / dist) + scrollX_;

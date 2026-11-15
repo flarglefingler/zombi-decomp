@@ -53,6 +53,7 @@ void LoadingManager::preload(u32 state, i32 mode) {
     const bool loadedIsWanted = loaded_ != 0 && loaded_ == wanted_;
     const bool a = wanted_ != state || !load_ || loadedIsWanted;
     const bool b = wanted_ == 0 || wanted_ != state || load_ || loadedIsWanted;
+
     if (wanted_ == 0 || (a && b)) {
         giveUp(wanted_);
         wanted_ = state;
@@ -69,6 +70,7 @@ void LoadingManager::request(u32 state, i32 mode, bool keep) {
         const bool loadedIsWanted = loaded_ != 0 && loaded_ == wanted_;
         const bool a = wanted_ != state || !load_ || loadedIsWanted;
         const bool b = wanted_ == 0 || wanted_ != state || load_ || loadedIsWanted;
+
         if (wanted_ == 0 || (a && b)) giveUp(wanted_);
         wanted_ = state;
         wantedMode_ = mode;
@@ -142,6 +144,7 @@ void LoadingManager::step(bool hold) {
     bool wantedLoaded = loaded_ != 0 && loaded_ == wanted_;
     const bool kitsIdle = !kitsPending_ && !kitsLoading_;
     const bool toLoad = !wantedLoaded || !kitsIdle;
+
     if (handed_ == 0 && status() == loading::kIdle && !toLoad) return;
 
     // Another state handed and not committing yet: cancelled

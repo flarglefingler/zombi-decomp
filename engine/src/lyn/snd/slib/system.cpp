@@ -157,6 +157,7 @@ System::System(const big::Library& library, const std::filesystem::path& dataDir
                 const MicroDef::AngleInsert& insert = microConfig_.micros[0].angleInsert;
                 const u32 keys[4] = {insert.volumeAngle, insert.filterAngle, insert.volumeDistance,
                                      insert.filterDistance};
+
                 for (int i = 0; i < 4; i++) micCurves_[i] = keys[i] ? curve(keys[i]) : nullptr;
             }
         }
@@ -519,6 +520,7 @@ bool System::admitSet(Instance& inst, SetPlay& sp) {
                 const u32 rate = a.set->tracks.empty() ? 48000 : a.set->tracks.front().rate;
                 const u32 victimRate =
                     victim.set && !victim.set->tracks.empty() ? victim.set->tracks.front().rate : 48000;
+
                 if (!victim.set || rate < victimRate ||
                     (rate == victimRate &&
                      (priority(*a.set) < priority(*victim.set) ||
@@ -1488,6 +1490,7 @@ void System::applyDoppler(Instance& inst, SetPlay& sp, const Insert& in) {
     const f32 length = core::length(d);
     f32 factor = 1.0f;
     f32 speed = 0.0f;
+
     if (length >= 1e-5f) {
         const core::Vec3 rel = micVelocity_ - sp.velocity;
         const f32 along = core::dot(rel, d);
@@ -1521,6 +1524,7 @@ void System::applyCone(Instance& inst, SetPlay& sp, const Insert& in) {
     const core::Vec3 o{in.coneOrientation[0], in.coneOrientation[1], in.coneOrientation[2]};
     core::Vec3 axis = axes[0] * o.x + axes[1] * o.y + axes[2] * o.z;
     const f32 axisLength = core::length(axis);
+
     axis = axisLength != 0.0f ? axis * (1.0f / axisLength) : core::Vec3{};
     const core::Vec3 toMicro = listener_.position - soundPosition(inst, sp);
     const f32 length = core::length(toMicro);
@@ -1533,6 +1537,7 @@ void System::applyCone(Instance& inst, SetPlay& sp, const Insert& in) {
     Millibel volume;
     i32 frequency;
     const f32 inside = cosine - in.coneInner;
+
     if (inside >= 0.0f) {
         volume = volumeCurve ? atMb(*volumeCurve, volumeCurve->minX) : 0;
         frequency = filterCurve ? atHz(*filterCurve, filterCurve->minX) : 20000;
@@ -1765,6 +1770,7 @@ void System::applyGains(Instance& inst) {
         const bool is3d = v3 && inst.params.positioned;
         i64 mb = i64(sp.volume) + inst.params.volume + inst.frameVolume + fade(inst, sp) +
                  clampMb(sp.userMb + sp.urgentMb) + pauseFade(sp.levelBits);
+
         if (sp.set) mb += setBusLevel(sp.set->group, sp.key);
 
         // 0x5CA040: a group send cannot introduce a slot absent from the set. Override replaces the set send;
@@ -1831,6 +1837,7 @@ void System::applyGains(Instance& inst) {
                                 panOverridden ? &panOverride : nullptr)
                 : std::array<PanPair, 8>{};
         u32 lowpass = 20000, highpass = 0;
+
         if (filter) {
             // 0x5F52A0: the nested filter's mode 0 uses the low cutoff, 1 the high
             // cutoff, 2 both. Curves are evaluated at source-micro distance; with our
@@ -1978,6 +1985,7 @@ void System::update(f32 dt, f32 wallDt) {
             std::any_of(inst.sets.begin(), inst.sets.end(), [](const SetPlay& sp) { return sp.pauseFlags != 0; }) ||
             std::any_of(inst.snapshots.begin(), inst.snapshots.end(),
                         [](const Snapshot& s) { return s.pauseFlags != 0; });
+
         if (held) continue;
         if (inst.startDelay > 1e-7f) {
             inst.startDelay -= wallDt_;  // (a wall-clock time, 0x5D5820 against 0x462670)
@@ -2029,6 +2037,7 @@ void System::update(f32 dt, f32 wallDt) {
                                       [](const SetPlay& sp) { return sp.pauseFlags != 0 || sp.finished; }) &&
                           std::all_of(inst.snapshots.begin(), inst.snapshots.end(),
                                       [](const Snapshot& s) { return s.pauseFlags != 0 || s.state == 0; });
+
         if (held) {
             inst.frameVolume = 0;  // [I] SLib doesn't commit a held instance's +0x24 (its callers don't add then)
             continue;

@@ -31,12 +31,14 @@ bool BunnyActor::canSpit(Entity* target) {
     const core::Vec3 oe = eye();
     const core::Vec3 d{te.x - oe.x, te.y - oe.y, te.z - oe.z};
     const core::Vec3 s = object->zd_SightGet();  // vt+0x2C
+
     if (!(0.0f < s.y * d.y + s.x * d.x + s.z * d.z)) return false;
 
     // The ray from the own eye to the target's (0x1003C1C0: the default mask 0x52801)
     physics::Interface& phys = *g_physics_Interface;
     physics::zd_QueryParams* q = phys.zd_QueryParamsNew();
     physics::zd_Ray* r = phys.zd_RayNew();
+
     r->zd_Set(&oe, &d);  // vt+8
     if (puppet_) q->zd_IgnoreObject(puppet_->object);  // vt+0xC
     if (Puppet* tp = target->puppet(); tp && tp->object) q->zd_IgnoreObject(tp->object);

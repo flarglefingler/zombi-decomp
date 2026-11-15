@@ -179,6 +179,7 @@ int main(int argc, char** argv) {
     int frames = 60;
     f32 dt = 1.0f / 60.0f;
     std::vector<u32> worlds;
+
     for (int i = 2; i < argc; i++) {
         std::string a = argv[i];
         auto value = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
@@ -272,6 +273,7 @@ int main(int argc, char** argv) {
     const k3d::Scene scene = k3d::buildScene(assets, worlds);
     const cob::World world = cob::buildWorld(lib, scene.collisionObjects);
     size_t nodes = 0;
+
     for (const cob::Instance& i : world.instances) nodes += i.geometry->octree.nodes.size();
     std::printf("%zu worlds, %zu objects, %zu collision objects (%zu triangles, %zu octree nodes)\n", worlds.size(),
                 scene.objectCount, world.instances.size(), world.triangleCount(), nodes);
@@ -351,6 +353,7 @@ int main(int argc, char** argv) {
     const f32 minSpeed = 0.1f, minTraction = 0.1f;
     const core::Vec3 gravity{0, 0, -9.81f};
     core::Mat4 owner;  // facing +Y like Player_Start_LD (the heading doesn't change a sphere's collision)
+
     owner.at(0, 3) = pos.x;
     owner.at(1, 3) = pos.y;
     owner.at(2, 3) = pos.z;

@@ -15,6 +15,7 @@ Matrix3 axisAngle(Vec3 axis, f32 angle) {
     const f32 wz = w * z2, wy = w * y2, wx = w * x2;
     const f32 yy = y2 * qy, xx = x2 * qx, zz = qz * z2;
     const f32 yz = z2 * qy, xy = y2 * qx, xz = z2 * qx;
+
     return {{{1.0f - (zz + yy), xy + wz, xz - wy},
              {xy - wz, 1.0f - (zz + xx), yz + wx},
              {xz + wy, yz - wx, 1.0f - (yy + xx)}}};
@@ -46,6 +47,7 @@ Matrix3 invert(const Matrix3& m) {
     const f32 c20 = a4 * a9 - a8 * a5;
     const f32 c21 = a8 * a1 - a0 * a9;
     const f32 c22 = a0 * a5 - a4 * a1;
+
     if (!(9.9999997e-07f < std::fabs(det - 1.0f))) return {{{c00, c01, c02}, {c10, c11, c12}, {c20, c21, c22}}};
     const f32 inv = 1.0f / det;
     return {{{inv * c00, inv * c01, inv * c02}, {inv * c10, inv * c11, inv * c12}, {inv * c20, inv * c21, inv * c22}}};
@@ -55,6 +57,7 @@ V4 angleAbout(V4 a, V4 b, V4 c) {
     const V4 n = cross4(a, c);
     const f32 cosine = (b * c).hsumYXZ();
     const f32 sine = (b * n).hsumYXZ();
+
     return V4::splat(f32(crt::libm_sse2_atan2(f64(sine), f64(cosine))));
 }
 
@@ -65,12 +68,14 @@ Quaternion quaternionOf(const Matrix3& m) {
     const f32 a = (m00 - m11) - m22, b = (m11 - m00) - m22, c = (m22 - m00) - m11;
     f32 big = (m11 + m00) + m22;
     int pick = 0;
+
     if (a > big) big = a, pick = 1;
     if (b > big) big = b, pick = 2;
     if (c > big) big = c, pick = 3;
     const f32 s = std::sqrt(big + 1.0f) * 0.5f;
     const f32 k = 0.25f / s;
     Quaternion q;
+
     switch (pick) {
         case 0:
             q = {(m12 - m21) * k, (m20 - m02) * k, (m01 - m10) * k, s};

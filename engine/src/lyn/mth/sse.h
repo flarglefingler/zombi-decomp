@@ -27,6 +27,7 @@ inline f32 acosPoly(f32 x) {
     const f32 p1 = ((x * c0 + c1) * x + c2) * x + c3;
     const f32 p2 = ((x * d0 + d1) * x + d2) * x + d3;
     const f32 x2 = x * x;
+
     return p1 * (x2 * x2) + p2;
 }
 
@@ -36,6 +37,7 @@ inline f32 sqrtOneMinus(f32 x) {
     const f32 y = 1.0f - x;
     const f32 r = y == 0.0f ? 0.0f : rsqrtps(y);
     const f32 u = y * r;
+
     return (0.5f - u * (r * 0.5f)) * u + u;
 }
 

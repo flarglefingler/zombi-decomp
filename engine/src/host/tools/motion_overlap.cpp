@@ -27,6 +27,7 @@ int motionOverlapCheck() {
     mot::Entity entity("shapes");
     mot::Body body(mot::Body::Static);
     mot::Transform at;
+
     body.addShape(std::make_unique<mot::ShapeSphere>(0.5f), at);
     at.t = {3, 0, 0};
     body.addShape(std::make_unique<mot::ShapeBox>(core::Vec3{0.5f, 0.5f, 0.5f}), at);
@@ -99,6 +100,7 @@ int motionOverlapCheck() {
         std::vector<core::Vec3> points = {{-1, -1, 0}, {1, -1, 0}, {1, 1, 0}, {-1, 1, 0}};
         auto data = std::make_shared<mot::MeshData>(points, std::vector<u16>{0, 1, 2, 0, 2, 3});
         auto mesh = std::make_unique<mot::ShapeMesh>(data);
+
         mesh->scale = {2, 2, 1};
         mot::Material tagged;
         tagged.queriesFlags = 0x2;
@@ -156,6 +158,7 @@ int motionNonFiniteCheck() {
     mot::Entity entity("shapes");
     mot::Body body(mot::Body::Static);
     mot::Transform at;
+
     body.addShape(std::make_unique<mot::ShapeCapsule>(0.5f, 1.0f), at);
     at.t = {-311.32f, 113.96f, 6.0f};
     body.addShape(std::make_unique<mot::ShapeCapsule>(0.5f, 1.0f), at);
@@ -265,6 +268,7 @@ int motionMprSweep() {
                                     shapeOf(kind.b, i * 7 + 3),
                                     false,
                                     false};
+
             if (mot::overlapShapes(pair)) ++hits;
         }
         std::printf("mpr sweep %s: %d pairs, %d overlaps\n", kind.name, kPairs, hits);

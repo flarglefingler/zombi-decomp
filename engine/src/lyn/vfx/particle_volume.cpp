@@ -35,6 +35,7 @@ ParticleBox itemBox(size_t slotCount, const std::vector<VolumeEmitter>& emitters
         f32 elo[3] = {kHuge, kHuge, kHuge};
         f32 ehi[3] = {-kHuge, -kHuge, -kHuge};
         const f32 translation[3] = {e.translation.x, e.translation.y, e.translation.z};
+
         for (const auto& c : corners) {
             for (int j = 0; j < 3; j++) {
                 // x * row0[j] + y * row1[j] + z * row2[j], then the element's translation

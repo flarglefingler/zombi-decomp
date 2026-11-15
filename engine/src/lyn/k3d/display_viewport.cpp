@@ -34,6 +34,7 @@ Viewport displayViewport(u32 ratio, u32 windowWidth, u32 windowHeight) {
     const f32 aspect = ratioAspect(ratio);
     const i32 w = i32(windowWidth), h = i32(windowHeight);
     const f32 fitHeight = f32(w) / aspect;  // the height the window's width gives at that aspect
+
     if (fitHeight < f32(h)) {               // taller than the ratio: bars above and below
         v.y = u32(std::nearbyint((f32(h - i32(fitHeight)) + 1.0f) * 0.5f));
         v.height = u32(std::nearbyint(fitHeight + 0.5f));

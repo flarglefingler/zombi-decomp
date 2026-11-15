@@ -69,6 +69,7 @@ bool SaveManager::zd_TestProfileSelect(bool rebirth) {
         const Node currentDna = *dna;
         Node& player = objectField(profile_, "player", "rabbids_save::Player");
         Node& state = field(player, "state", 0x20);
+
         state.children = {rebirthState_};
         field(state.children.front(), "character", 0x20).children = {currentDna};
 
@@ -178,6 +179,7 @@ void SaveManager::slotRead(u32 slot, const std::vector<u8>& payload) {
     SlotInfo out;
     const Node info = rabbids_save::zd_RecordRead(payload, "rabbids_save::ProfileInfo");
     const reflx::View v = viewOf(info);
+
     out.present = true;
     out.gameover = v.boolField("gameover").value_or(false);
     out.dead = v.boolField("dead").value_or(false);

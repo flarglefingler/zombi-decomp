@@ -183,6 +183,7 @@ Millibel linearToMb(f32 gain) {
     const f32 gain0 = f32(table.gain[k]) * kGainUnit;
     const f32 gain1 = f32(table.gain[k + 1]) * kGainUnit;
     const f32 mb = ((level0 - level1) / (gain0 - gain1)) * (gain - gain0) + level0;
+
     return mb > 0.0f ? i32(mb + kHalf) : i32(mb - kHalf);
 }
 

@@ -99,6 +99,7 @@ void ContactRecord::updateMeshManifolds(Contact* c, u32 n, u16 shapeA, u16 shape
         const u32 end = runEnd(start);
         const u32 key = keyOf(start);
         Manifold* m = find(shapeA, shapeB, key);
+
         if (!m) m = add(shapeA, shapeB, key);
         m->flags = u8((m->flags & ~Manifold::Active) | respond);
         u32 len = end - start;

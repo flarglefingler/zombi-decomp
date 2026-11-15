@@ -69,6 +69,7 @@ struct ShapeMeshes::Impl {
             tess::Arena arena;
             tess::EdgeNode* edges =
                 tess::strokeEdges(arena, matrix, paths.records[i], shape.lines[paths.styles[i].index].width);
+
             if (!edges) continue;
             tess::RegionList regions;
             if (!tess::sweep(arena, edges, tess::kTolerance, regions)) continue;
@@ -107,6 +108,7 @@ const ShapeMesh* ShapeMeshes::at(const i32 matrix[4]) {
     const std::array<i32, 5> key = {exponent, s.hasLines ? matrix[0] : 0, s.hasLines ? matrix[1] : 0,
                                     s.hasLines ? matrix[2] : 0, s.hasLines ? matrix[3] : 0};
     auto composite = s.composites.find(key);
+
     if (composite != s.composites.end()) return &composite->second;
     if (s.hasLines && s.composites.size() >= kMaxStrokeSets) s.composites.clear();
 

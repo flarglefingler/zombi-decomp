@@ -27,6 +27,7 @@ FaceAxis segmentFaceAxis(const Frame& f, const Polytope& poly, V4 p0, V4 p1) {
         const f32 d = dot3(f.t, n) + pf.offset;
         const f32 d0 = dot3(p0, n) - d, d1 = dot3(p1, n) - d;
         const f32 m = d0 < d1 ? d0 : d1;
+
         if (0.0f < m) return {m, i32(i)};
         if (best.separation < m) best = {m, i32(i)};
     }
@@ -50,6 +51,7 @@ EdgeAxis segmentEdgeAxis(const Frame& f, const Polytope& poly, V4 p0, V4 p1) {
     const V4 u = (kOne / sqrt4(dot4(e, e))) * e;
     const f32 crossing = -std::bit_cast<f32>(0x358637BDu);  // 0xD251B0: −1e−6
     EdgeAxis best;
+
     for (u32 i = 0; i < poly.edgeCount; i++) {
         const PolytopeEdge& edge = poly.edges[i];
         const V4 n0 = V4::from(poly.faces[edge.f0].normal), n1 = V4::from(poly.faces[edge.f1].normal);
@@ -59,6 +61,7 @@ EdgeAxis segmentEdgeAxis(const Frame& f, const Polytope& poly, V4 p0, V4 p1) {
         const V4 axis = cross4(a - V4::from(poly.points[edge.v1]), g);
         const V4 length = sqrt4(dot4(axis, axis));
         f32 s = kLeast;
+
         if (!(length.x < std::bit_cast<f32>(0x3A83126Fu))) {  // 0xCB28B0: 0.001
             V4 n = axis / length;
             if (dot3(n1 + n0, n) < 0.0f) n = -n;
@@ -76,6 +79,7 @@ u32 clipSegment(SegmentPoint out[2], const SegmentPoint in[2], V4 n, f32 d) {
     const f32 d0 = dot3(n, in[0].p) - d;
     const f32 d1 = dot3(n, in[1].p) - d;
     u32 count = 0;
+
     if (d0 <= 0.0f) out[count++] = in[0];
     if (d1 <= 0.0f) out[count++] = in[1];
     if (d1 * d0 < 0.0f) {
@@ -128,6 +132,7 @@ u32 segmentFaceContacts(Contact* out, const Frame& f, const Polytope& poly, cons
                               {seg[1].masked(), 0x81000000u | (face & 0xFFF)}};
     const u32 count = clipSegmentByPlanes(points, planes, planeCount);
     u32 made = 0;
+
     for (u32 i = 0; i < count; i++) {
         const V4 p = points[i].p;
         const f32 s = dot3(n, p) - d;
@@ -135,6 +140,7 @@ u32 segmentFaceContacts(Contact* out, const Frame& f, const Polytope& poly, cons
         const V4 onPlane = p - V4::splat(s) * n;
         const V4 onCapsule = p - radius * n;
         Contact& c = out[made++];
+
         c.normal = swapped ? (-n).xyz() : n.xyz();
         c.separation = s - radius.x;
         c.pointA = swapped ? onCapsule.xyz() : onPlane.xyz();
@@ -160,6 +166,7 @@ u32 segmentEdgeContact(Contact* out, const Frame& f, const Polytope& poly, const
     const f32 a = dot3(d1, d1), b = dot3(d2, d1), e = dot3(d2, d2), c = dot3(d1, r), ff = dot3(d2, r);
     const f32 denom = e * a - b * b;
     f32 sN, sD, tN, tD;
+
     if (std::fabs(denom) <= a * std::bit_cast<f32>(0x3727C5ACu)) {  // 0xCB28A0: 1e−5
         sN = 0.0f, sD = e, tN = ff, tD = e;
     } else {
@@ -188,10 +195,12 @@ u32 segmentEdgeContact(Contact* out, const Frame& f, const Polytope& poly, const
     const V4 axis = cross4(d1, d2);
     const V4 diff = (sa + r) - tb;
     V4 n = (kOne / sqrt4(dot4(axis, axis))) * axis;
+
     if (dot3(n1 + n0, n) < 0.0f) n = -n;
     const V4 onEdge = sa + p;
     const V4 onCapsule = (tb + seg[0]) - radius * n;
     Contact& k = out[0];
+
     k.normal = swapped ? (-n).xyz() : n.xyz();
     k.separation = -(dot3(diff, diff) + radius.x);
     k.pointA = swapped ? onCapsule.xyz() : onEdge.xyz();

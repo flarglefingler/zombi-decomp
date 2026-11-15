@@ -17,6 +17,7 @@ void Renderer::Impl::uploadVideoPlanes(VideoTexture& video, const bink::Frame* f
                                                                                          width:width
                                                                                         height:height
                                                                                      mipmapped:NO];
+
             d.usage = MTLTextureUsageShaderRead;
             video.planes[i] = [device newTextureWithDescriptor:d];
         }
@@ -49,6 +50,7 @@ void Renderer::Impl::encodeFullScreenVideo(id<MTLCommandBuffer> cb, MTLRenderPas
     const double aspect = double(frame->width) / double(std::max(frame->height, 1u));
     const double width = std::min(double(w), double(h) * aspect);
     const double height = std::min(double(h), double(w) / aspect);
+
     [enc setViewport:MTLViewport{(double(w) - width) * 0.5, (double(h) - height) * 0.5, width, height, 0.0, 1.0}];
     [enc setRenderPipelineState:binkPass];
     for (NSUInteger i = 0; i < 4; ++i)
@@ -80,6 +82,7 @@ void Renderer::Impl::encodeBootImage(id<MTLCommandBuffer> cb, MTLRenderPassDescr
     constexpr double aspect = 16.0 / 9.0;
     const double width = std::min(double(w), double(h) * aspect);
     const double height = std::min(double(h), double(w) / aspect);
+
     [enc setViewport:MTLViewport{(double(w) - width) * 0.5, (double(h) - height) * 0.5, width, height, 0.0, 1.0}];
     [enc setRenderPipelineState:bootImagePass];
     [enc setFragmentTexture:source atIndex:0];

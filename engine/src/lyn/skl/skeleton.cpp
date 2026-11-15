@@ -10,6 +10,7 @@ Skeleton Skeleton::load(const res::Resource& resource) {
     res::Reader r(resource.data());
     Skeleton s;
     const u32 count = r.readU32();
+
     s.bones_.reserve(count);
     for (u32 i = 0; i < count; i++) {
         // bonePose: a 4x4 matrix stored as rows (X, Y, Z axes, then the translation; row

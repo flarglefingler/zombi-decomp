@@ -73,6 +73,7 @@ FirePass::FirePass(id<MTLDevice> device, id<MTLLibrary> library, std::function<i
                                                                                   width:1
                                                                                  height:1
                                                                               mipmapped:NO];
+
     white_ = [device_ newTextureWithDescriptor:td];
     const u8 px[4] = {255, 255, 255, 255};
     [white_ replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:px bytesPerRow:4];
@@ -88,6 +89,7 @@ id<MTLTexture> FirePass::rampTexture(const fire::GradientRamp& ramp) {
                                                                                      width:ramp.width
                                                                                     height:ramp.height
                                                                                  mipmapped:NO];
+
         t = [device_ newTextureWithDescriptor:d];
         [t replaceRegion:MTLRegionMake2D(0, 0, ramp.width, ramp.height)
              mipmapLevel:0
@@ -135,6 +137,7 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
     const bool bc4 = defines && s.textureBc4, multiply = defines && s.blend == fire::BlendMode::Multiply;
     const u32 key = pipelineKey(format, s, mask);
     auto it = pipelines_.find(key);
+
     if (it != pipelines_.end()) return it->second;
     const auto compileStart = std::chrono::steady_clock::now();
 
@@ -150,6 +153,7 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
                                         constantValues:cv
                                                  error:&error];
     id<MTLFunction> fs = vs ? [library_ newFunctionWithName:@"PS_FireBasicTex" constantValues:cv error:&error] : nil;
+
     if (!vs || !fs) {
         LOG_ERROR("fire: shader: %s", error.localizedDescription.UTF8String);
         return pipelines_[key] = nil;
@@ -269,6 +273,7 @@ void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32
     auto edge = [](f32 r, u32 size) { return u32(std::clamp(std::lrint(f64(size) * r + 0.5), 0l, long(size))); };
     const u32 left = edge(rect[0], w), top = edge(rect[1], h);
     const u32 right = edge(rect[0] + rect[2], w), bottom = edge(rect[1] + rect[3], h);
+
     rect_[0] = left;
     rect_[1] = top;
     rect_[2] = right > left ? right - left : 0;
@@ -279,6 +284,7 @@ void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32
         const u32 y = std::max(top, edge(clip[1], h));
         const u32 xEnd = std::min(right, edge(clip[0] + clip[2], w));
         const u32 yEnd = std::min(bottom, edge(clip[1] + clip[3], h));
+
         scissor_ = {x, y, xEnd > x ? xEnd - x : 0, yEnd > y ? yEnd - y : 0};
     }
     smoothAll_ = (player.flags() & 4) != 0;
@@ -287,6 +293,7 @@ void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32
                                                                                      width:w
                                                                                     height:h
                                                                                  mipmapped:NO];
+
         d.usage = MTLTextureUsageRenderTarget;
         d.storageMode = MTLStorageModePrivate;
         stencil_ = [device_ newTextureWithDescriptor:d];
@@ -409,6 +416,7 @@ void FirePass::flush() {
     const f32 sx = f32(rect_[2]) / f32(displayWidth_), sy = f32(rect_[3]) / f32(displayHeight_);
     const f32 kx = 2.0f * sx / width_, ky = -2.0f * sy / height_;
     const f32 bx = 2.0f * f32(rect_[0]) / width_ - 1.0f, by = 1.0f - 2.0f * f32(rect_[1]) / height_;
+
     for (const Command& c : commands_) {
         if (c.clearStencil && !cleanPass) {
             begin(true);
@@ -417,6 +425,7 @@ void FirePass::flush() {
         const fire::DrawState& s = c.state;
         const bool mask = c.stencil == kReplace || c.stencil == kIncrement;
         id<MTLRenderPipelineState> pipe = pipeline(c.format, s, mask);
+
         if (!pipe) continue;
         id<MTLTexture> tex = s.ramp ? rampTexture(*s.ramp) : s.texture ? textures_(s.texture) : white_;
         if (!tex) continue;  // [I] a texture that didn't load: the draw is skipped

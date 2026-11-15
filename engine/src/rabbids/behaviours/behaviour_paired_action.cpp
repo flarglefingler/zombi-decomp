@@ -147,6 +147,7 @@ bool zd_BehaviourPairedAction::reference(core::Mat4& out) const {
     const f32 duration = p->actionDuration(action);    // 0x102731E0
     const f32 ratio = p->actions().nodeRatio(action);  // 0x10273260
     const f32 t = ratio * duration;
+
     if (u32(reference_) < 4) p->actionBone(kReferenceBones[reference_], action, 0, t, out);  // 0x10273050
     return true;
 }
@@ -158,6 +159,7 @@ bool zd_BehaviourPairedAction::align() {
     const bool late = update_ + 1u < (mgr ? mgr->updates() : 0u);
     auto* partner = dynamic_cast<Actor*>(zd_EntityOfRef(partner_));
     Puppet* p = owner_->puppet();
+
     if (!p || !partner) return false;
     Puppet* pp = partner->puppet();
     if (!pp || !late) return false;
@@ -202,12 +204,14 @@ bool zd_BehaviourPairedAction::align() {
                 const core::Vec3 to = row(mo, 3), at = row(mp, 3);
                 const f32 dx = to.x - at.x, dy = to.y - at.y;
                 const f32 len = std::sqrt(dy * dy + dx * dx);
+
                 if (len > 0.1f) {
                     const f32 inv = 1.0f / len;
                     const core::Vec3 dir{inv * dx, inv * dy, inv * 0.0f};
                     const core::Vec3 y = row(mo, 1);
                     const core::Vec3 ry = row(row_, 1), py = row(rpw, 1);
                     bool turn = 0.0f > (y.y * dir.y + y.x * dir.x) + y.z * dir.z;
+
                     if (!turn) turn = 0.0f > (py.y * ry.y + py.x * ry.x) + py.z * ry.z;
                     if (turn) {
                         // The partner's frame faced from it toward this one (0x102FF6F0 with its Z), its
@@ -228,6 +232,7 @@ bool zd_BehaviourPairedAction::align() {
             const bool noLift = !p->signalNow(0x1F42) && !pp->signalNow(0x1F42);
             core::Vec3 axis;
             f32 angle = 0.0f;
+
             if (tilt(*pp, noLift, row(mo, 3), row(mp, 3), axis, angle))
                 frame_ = mulRows(frame_, rotationAbout(row(mp, 3), axis, angle));
             return true;
@@ -238,6 +243,7 @@ bool zd_BehaviourPairedAction::align() {
             const f32 len = std::sqrt(dy * dy + dx * dx);
             bool face = false;
             core::Vec3 dir;
+
             if (len > 0.1f) {
                 const f32 inv = 1.0f / len;
                 dir = {dx * inv, dy * inv, inv * 0.0f};
@@ -268,6 +274,7 @@ bool zd_BehaviourPairedAction::align() {
             const bool noLift = !p->signalNow(0x1F42) && !pp->signalNow(0x1F42);
             core::Vec3 axis;
             f32 angle = 0.0f;
+
             if (tilt(*p, noLift, row(mo, 3), row(mp, 3), axis, angle))
                 frame_ = mulRows(frame_, rotationAbout(row(mo, 3), axis, angle));
             return true;
@@ -290,11 +297,13 @@ core::Mat4 zd_BehaviourPairedAction::placement(core::Mat4& before) {
     const f32 dt = g_AIFunctionTable->TIME_GetDT();
     core::Mat4 t = frame_;       // 0x100914C0
     core::Mat4 r;
+
     if (!reference(r)) return m;  // vt+0x38
     const core::Mat4 a = mulRows(r, m);              // the reference in the world
     const core::Mat4 b = mulRows(m, inverseRows(a));  // the object in the reference's frame
     const f32 f = dt * 8.0f;
     f32 s = 0.0f <= f ? f : 0.0f;
+
     if (1.0f - f < 0.0f) s = 1.0f;
     const core::Vec3 at = row(a, 3), to = row(t, 3);
     const core::Vec3 pos{(to.x - at.x) * s + at.x, (to.y - at.y) * s + at.y, (to.z - at.z) * s + at.z};

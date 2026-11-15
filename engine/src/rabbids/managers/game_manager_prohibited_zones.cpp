@@ -17,6 +17,7 @@ void GameManager::prohibitedZoneRemove(zd_OBJ* object) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const auto it = std::find_if(prohibitedZones_.begin(), prohibitedZones_.end(),
                                  [&](zd_OBJRef* r) { return ai.SCR_ObjRefResolve(r) == object; });
+
     if (it != prohibitedZones_.end()) prohibitedZones_.erase(it);
 }
 

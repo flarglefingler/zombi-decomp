@@ -27,6 +27,7 @@ std::optional<PositionKey> positionKey(std::span<const u8> data, const EventCueR
     const u8* p = data.data() + cue.payload;
     PositionKey key;
     size_t at = 0;
+
     if (cue.flags & 0x20) {
         if (cue.payloadSize < 20) return std::nullopt;
         key.spline = core::readU32(p);
@@ -133,6 +134,7 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                              : (ref.flags & 0x8000) ? &event.owner()->initTransform()
                                                     : nullptr;
     core::Mat4 m = target->father ? target->hierarchyLocal : target->matrix;
+
     if (ref.type == 2) {
         // 0x83DD10: the current value below 1e-7 of the cue, the next above 0.9999999,
         // else a·(1 − t) + b·t, or with flag 0x20 the cue's spline from a to b (0x858630)
@@ -140,6 +142,7 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         const std::optional<PositionKey> to = next ? positionKey(bytes, ref.cues[*next]) : std::nullopt;
         const bool interpolate = to.has_value() && t >= 1e-7f;
         core::Vec3 p = from.value;
+
         if (interpolate && t > 0.9999999f) {
             p = to->value;
         } else if (interpolate && (key.flags & 0x20)) {
@@ -158,6 +161,7 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         const mth::Quat qa = quatAt(a);
         const mth::Quat q = !next || t < 0.0001f ? qa : t > 0.9999f ? quatAt(b) : mth::slerp(qa, quatAt(b), t);
         const core::Mat4 rotation = baseRotation(mth::quatMatrix(q), base);
+
         for (int col = 0; col < 3; ++col)
             for (int row = 0; row < 3; ++row) m.at(row, col) = rotation.at(row, col);
     } else {
@@ -171,6 +175,7 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
             const u8* cb = b + axis * 16;
             const u32 kind = core::readU32(ca);
             const f32 va = core::readF32(ca + 4);
+
             if (!next || t < 0.0001f) {
                 angle[axis] = va;
             } else if (t > 0.9999f) {

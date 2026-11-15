@@ -124,6 +124,7 @@ void MountedWeapon::smokeEmissionSet(bool on) {
     const auto& ai = *g_AIFunctionTable;
     zd_MDF* par = ai.OBJ_MDFGet(smoke, 0xA, 0);
     const i64 count = ai.MDF_Geti(par, 0x32, 0);
+
     for (i64 i = 0; i < count; ++i) ai.MDF_Seti(par, 0x3A, i, on);
     if (!on) smokeEnding_ = true;
 }

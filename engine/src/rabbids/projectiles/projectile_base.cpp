@@ -153,6 +153,7 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
     physics::zd_QueryParams* q = phys.zd_QueryParamsNew();  // vt+0xF4
     physics::zd_Ray* r = phys.zd_RayNew();                  // vt+0xBC
     const core::Vec3 delta{launchDir_.x * distanceMax_, launchDir_.y * distanceMax_, launchDir_.z * distanceMax_};
+
     r->zd_Set(&start_, &delta);
     if (ignored_) q->zd_IgnoreObject(ignored_);
     r->zd_Commit();
@@ -173,6 +174,7 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
             const u8 kind = h->zd_BodyKindGet();
             const u8 part = h->zd_ShapePartGet();
             core::Vec3 bodyPosition = h->position;
+
             if (zd_MDF* motion = ai.OBJ_MDFGet(hitObject, 0x44, kind))
                 if (physics::zd_Entity* bodies = phys.zd_EntityGet(motion))
                     if (physics::zd_Body* body = bodies->zd_BodyGet(part)) body->zd_PositionGet(&bodyPosition);
@@ -215,6 +217,7 @@ bool Projectile_Base::inWater() const {
     physics::zd_QueryParams* q = phys.zd_QueryParamsNew();
     physics::zd_Ray* ray = phys.zd_RayNew();
     core::Vec3 from = object->zd_PosGet();
+
     from.z += 2.0f;
     const core::Vec3 delta{0, 0, -4.0f};
     ray->zd_Set(&from, &delta);
@@ -261,6 +264,7 @@ void Projectile_Base::impactEffectSpawn() {
             zd_OBJ* copy = ai.OBJ_DuplicatePosSet(effect_, &p);
             const core::Vec3 banking = object->zd_BankingGet();  // vt+0x34
             const core::Vec3 sight = object->zd_SightGet();      // vt+0x2C
+
             copy->zd_SightBankingSet(&sight, &banking);          // vt+0x30
             Effect_Base* e = instanceOf<Effect_Base>(copy);      // 0x1006E130(copy, 0)
             if (!e) return;

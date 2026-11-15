@@ -103,6 +103,7 @@ void AppDoorPicking::displayUpdate() {
     const f32 y = (f32(g_zd_Random.step()) * 1.5258905e-05f - 1.0f) * 3.0f * shake_ + 137.0f;
     const f32 rotation = (f32(g_zd_Random.step()) * 1.5258905e-05f - 1.0f) * 0.03141593f * shake_ + angle - 1.5707964f;
     auto* fire = g_FIRe_FIRe_Interface;
+
     if (!fire) return;
     const i32 element = fire->zd_MovieElementCreate(1, "dps_lockpick");
     fire->movieElementSetRotation(1, element, rotation);

@@ -72,6 +72,7 @@ void ObstacleLow::frame() {
     core::Vec3 Y{m.at(0, 1), m.at(1, 1), 0.0f};
     const core::Vec3 Z{0, 0, 1};
     const f32 len = std::sqrt((Y.x * Y.x + Y.y * Y.y) + Y.z * Y.z);
+
     Y = Y * (1.0f / len);
     const core::Vec3 X{Y.y * Z.z - Y.z * Z.y, Y.z * Z.x - Y.x * Z.z, Y.x * Z.y - Y.y * Z.x};
     const f32 c = std::cos(angleFromSight_), s = std::sin(angleFromSight_);
@@ -79,6 +80,7 @@ void ObstacleLow::frame() {
     core::Vec3 Yp{Y.x * c - X.x * s, Y.y * c - X.y * s, Y.z * c - X.z * s};
     const core::Vec3 P = player_->actor->object->zd_PosGet();
     const core::Vec3 d{P.x - T.x, P.y - T.y, 0.0f};
+
     if (twoSides_ && (Yp.x * d.x + Yp.y * d.y) + Yp.z * d.z < 0.0f) {
         Xp = Xp * -1.0f;
         Yp = Yp * -1.0f;
@@ -88,6 +90,7 @@ void ObstacleLow::frame() {
     f32 lat = (Xp.x * d.x + Xp.y * d.y) + Xp.z * d.z;
     const f32 sign = lat >= 0.0f ? 1.0f : -1.0f;
     f32 a = std::fabs(lat);
+
     if (halfW - a < 0.0f) a = halfW;
     lat = a * sign;
     const f32 feetZ = player_->actor->object->zd_PosGet().z;
@@ -128,6 +131,7 @@ void ObstacleLow::promptShow(bool show) {
     const StringStruct* s = animation_ == kJumpOver                                   ? &jumpOverText_
                             : animation_ == kClimbOver || animation_ == kClimbOverZde ? &climbOverText_
                                                                                       : nullptr;
+
     if (!s) return;
     const std::string text = s->text();
     if (text.empty()) return;

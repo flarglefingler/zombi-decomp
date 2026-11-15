@@ -69,6 +69,7 @@ void Renderer::Impl::pickSun(const Camera& cam) {
     const core::Vec3 dir = row(sun.light.placed.transform, 1);
     const core::Vec3 rgb = l.rgb();
     const f32 intensity = std::fabs(sun.light.multiplier);
+
     sun.consts.dir[0] = dir.x, sun.consts.dir[1] = dir.y, sun.consts.dir[2] = dir.z, sun.consts.dir[3] = 1.0f;
     sun.consts.color[0] = rgb.x * intensity, sun.consts.color[1] = rgb.y * intensity,
     sun.consts.color[2] = rgb.z * intensity;
@@ -123,6 +124,7 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
                                centre + r0 * halfW - r1 * halfH, centre + r0 * halfW + r1 * halfH};
     const f32 nearFrac = clamp01(clipNear / maxDist);
     core::Vec3 nearC[4];
+
     for (int c = 0; c < 4; c++) nearC[c] = cam.position + (far[c] - cam.position) * nearFrac;
 
     // The splits: 1 at the far end, each earlier one f_CascadeFactor x f_CascadeVP x the next, 0 at the near plane
@@ -188,6 +190,7 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
         const f32 texel = invW * diag * 1.1f, half = diag * 1.1f * 0.5f;
         const f32 cx = texelFloor((maxX + minX) * 0.5f * (1.0f / texel));
         const f32 cy = texelFloor((maxY + minY) * 0.5f * (1.0f / texel));
+
         c.left = texel * cx - half, c.right = texel * cx + half;
         c.bottom = texel * cy - half, c.top = texel * cy + half;
         c.zNear = zNear, c.zFar = zFar;
@@ -267,6 +270,7 @@ void Renderer::Impl::renderSunShadowMap(id<MTLCommandBuffer> cb, const Camera& c
                                                                                      width:kSunShadowWidth
                                                                                     height:kSunShadowHeight
                                                                                  mipmapped:NO];
+
         d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
         d.storageMode = MTLStorageModePrivate;
         sun.map = [device newTextureWithDescriptor:d];

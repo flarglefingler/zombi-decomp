@@ -59,11 +59,13 @@ void HumanPuppetFPS::handIk() {
     core::Mat4 foreArm = boneOrIdentity(bones->foreArm);
     core::Mat4 hand = boneOrIdentity(bones->hand);
     const core::Mat4 target = boneOrIdentity(bones->target);
+
     armSolve(arm, foreArm, hand, target);
     const core::Mat4 armLocal = mulRows(arm, inverseRows(shoulder));
     const core::Mat4 foreArmLocal = mulRows(foreArm, inverseRows(arm));
     const core::Mat4 handLocal = mulRows(target, inverseRows(foreArm));
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     ai.SKL_LocalSet(skeleton_, key(bones->arm), &armLocal);
     ai.SKL_LocalSet(skeleton_, key(bones->foreArm), &foreArmLocal);
     ai.SKL_LocalSet(skeleton_, key(bones->hand), &handLocal);

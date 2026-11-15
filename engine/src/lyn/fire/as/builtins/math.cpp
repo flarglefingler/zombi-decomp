@@ -27,6 +27,7 @@ void installMath(Runtime& rt, Object* global) {
     static constexpr const char* kNames[] = {"abs",   "min",  "max",  "sin",  "cos",   "atan2",
                                              "tan",   "exp",  "log",  "sqrt", "round", "random",
                                              "floor", "ceil", "atan", "asin", "acos",  "pow"};
+
     for (int op = Abs; op <= Pow; op++) {
         rt.defineMethod(
             math, kNames[op],

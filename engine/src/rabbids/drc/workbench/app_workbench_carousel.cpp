@@ -29,6 +29,7 @@ const char* carouselName(i32 index) {
                                            "Hunting Crossbow",      "MP5 SD Sub-Machine Gun",
                                            "UMP45 Sub-Machine Gun", "AK-47 Assualt Rifle",
                                            "SA80a2 Assualt Rifle"};
+
     return 0 <= index && index < 13 ? kNames[index] : "";
 }
 
@@ -131,6 +132,7 @@ void APPWorkbench::carouselIconsSend(const std::array<i32, 7>& weapons, const st
         const i32 w = weapons[u < 7 ? u : 6];
         const i32 type = 0 <= w && size_t(w) < n ? weapons_[size_t(w)].type : -1;
         const std::string& icon = icons_[size_t(carouselIndex(type))].text;
+
         if (u == 7)
             texts[u] = title;
         else if (n < 2)
@@ -153,6 +155,7 @@ void APPWorkbench::carouselStart() {
     auto back = [n](i32 v) { return v < 0 ? v + n : v; };
     auto ahead = [n](i32 v) { return i32(u32(v + 1) % u32(n)); };
     const i32 c = carousel_;
+
     if (switching_ == 1 || switching_ == 2) {
         const i32 p1 = back(c - 1), p2 = back(p1 - 1), p3 = back(p2 - 1), p4 = back(p3 - 1);
         const i32 n1 = ahead(c), n2 = ahead(n1);
@@ -237,6 +240,7 @@ void APPWorkbench::carouselUpdate() {
         auto back = [n](i32 v) { return v < 0 ? v + n : v; };
         const i32 p1 = back(carousel_ - 1), p2 = back(p1 - 1), p3 = back(p2 - 1);
         const i32 n1 = i32(u32(carousel_ + 1) % u32(n)), n2 = i32(u32(n1 + 1) % u32(n)), n3 = i32(u32(n2 + 1) % u32(n));
+
         carouselIconsSend({p3, p2, p1, carousel_, n1, n2, n3}, carouselTitle(titled));
         iconsSend_ = false;
     }
@@ -327,6 +331,7 @@ void APPWorkbench::carouselSwitch() {
     auto back = [n](i32 v) { return v < 0 ? v + n : v; };
     const i32 p1 = back(carousel_ - 1), p2 = back(p1 - 1), p3 = back(p2 - 1);
     const i32 n1 = i32(u32(carousel_ + 1) % u32(n)), n2 = i32(u32(n1 + 1) % u32(n)), n3 = i32(u32(n2 + 1) % u32(n));
+
     carouselIconsSend({p3, p2, p1, carousel_, n1, n2, n3}, carouselTitle(carousel_));
     carouselFrame_ = 0x33;
 }

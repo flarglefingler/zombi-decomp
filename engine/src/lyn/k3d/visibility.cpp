@@ -46,10 +46,12 @@ f32 distanceToPolygon(core::Vec3 p, const std::vector<core::Vec3>& v) {
     const core::Vec3 q = p - n * core::dot(p - v[0], n);
     bool inside = true;
     f32 side = 0;
+
     for (size_t i = 0; i < v.size() && inside; i++) {
         const core::Vec3& a = v[i];
         const core::Vec3& b = v[(i + 1) % v.size()];
         const f32 s = core::dot(core::cross(b - a, q - a), n);
+
         if (s != 0) {
             if (side != 0 && (s > 0) != (side > 0)) inside = false;
             side = s;
@@ -64,6 +66,7 @@ f32 distanceToPolygon(core::Vec3 p, const std::vector<core::Vec3>& v) {
         const f32 len = core::length(e);
         const f32 t = len > 0 ? core::dot(p - a, e * (1.0f / len)) : 0.0f;
         const core::Vec3 closest = t <= 0 ? a : (t < len ? a + e * (t / len) : b);
+
         best = std::min(best, core::length(closest - p));
     }
     return best;
@@ -99,11 +102,13 @@ bool orientedBoxInside(const ViewVolume& v, const core::Mat4& world, core::Vec3 
                                 {world.m[4], world.m[5], world.m[6]},
                                 {world.m[8], world.m[9], world.m[10]}};
     const core::Vec3 origin{world.m[12], world.m[13], world.m[14]};
+
     auto test = [&](const std::array<f32, 4>& p, f32 pad, bool& outside) {
         const core::Vec3 n{p[0], p[1], p[2]};
         const f32 local[3] = {core::dot(n, axis[0]), core::dot(n, axis[1]), core::dot(n, axis[2])};
         const f32 d = p[3] + core::dot(n, origin) + local[0] * c.x + local[1] * c.y + local[2] * c.z;
         const f32 reach = std::fabs(local[0]) * e.x + std::fabs(local[1]) * e.y + std::fabs(local[2]) * e.z;
+
         outside = d + pad - reach > 0;
         return d + pad + reach;
     };
@@ -417,6 +422,7 @@ i32 SectorSystem::buildTree(const std::vector<u16>& list) {
         const Sector& t = sectors_[s];
         const f32 c = planeDistance(p, t.center);
         const f32 e = std::fabs(p[0]) * t.half.x + std::fabs(p[1]) * t.half.y + std::fabs(p[2]) * t.half.z;
+
         hi = c + e;
         lo = c - e;
     };
@@ -424,10 +430,12 @@ i32 SectorSystem::buildTree(const std::vector<u16>& list) {
     const size_t n = list.size();
     f32 bestScore = 0;
     std::array<f32, 4> best{};
+
     for (const core::Vec3& raw : kNormals) {
         const core::Vec3 nrm = core::normalize(raw);
         std::array<f32, 4> plane{nrm.x, nrm.y, nrm.z, 0};
         std::vector<f32> mins(n), maxs(n);
+
         for (size_t i = 0; i < n; i++) span(list[i], plane, mins[i], maxs[i]);
         std::sort(mins.begin(), mins.end());
         std::sort(maxs.begin(), maxs.end());
@@ -435,6 +443,7 @@ i32 SectorSystem::buildTree(const std::vector<u16>& list) {
         const f32 medMin = (n & 1) ? mins[half] : (mins[half - 1] + mins[half]) * 0.5f;
         const f32 medMax = (n & 1) ? maxs[half] : (maxs[half - 1] + maxs[half]) * 0.5f;
         const f32 split = (medMax + medMin) * 0.5f;
+
         plane[3] = -split;
         i32 below = i32(n) - 1;  // the last whose top is under the split
         while (below >= 0 && !(maxs[size_t(below)] < split)) below--;
@@ -513,6 +522,7 @@ void SectorSystem::boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap,
                                            std::fabs(core::dot(nrm, box.axes[2]))
                                      : std::fabs(n.plane[0]) * box.half.x + std::fabs(n.plane[1]) * box.half.y +
                                            std::fabs(n.plane[2]) * box.half.z;
+
         if (c + e > 0) boxQueryNode(n.front, box, mask, cap, hits, visited);
         if (c - e < 0) boxQueryNode(n.back, box, mask, cap, hits, visited);
         return;
@@ -529,6 +539,7 @@ void SectorSystem::boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap,
         const f32 tz = std::fabs(box.center.z - t.center.z) - t.half.z;
         const f32 lo = std::max({tx - box.half.x, ty - box.half.y, tz - box.half.z});
         const f32 hi = std::max({tx + box.half.x, ty + box.half.y, tz + box.half.z});
+
         if (lo < 0) {
             if (hits.size() >= cap) return;
             hits.push_back({s, hi <= 0});
@@ -605,6 +616,7 @@ void SectorSystem::traverse(const SectorCamera& cam, SectorView& out) const {
         const u8 level = sectors_[start[0]].levelMask;
         Found near = boxQuery({cam.eye, {0.05f, 0.05f, 0.05f}, 0.05f}, 0xFF, 10);
         size_t kept = 0;  // std::erase_if: those not above the level go, the order stays
+
         for (size_t i = 0; i < near.size(); i++)
             if (!(sectors_[near[i]].levelMask <= level)) near[kept++] = near[i];
         near.resize(kept);
@@ -670,10 +682,12 @@ void SectorSystem::traverseSector(u16 sector, u32 volume, bool followVisible, co
             const ViewVolume& vol = out.volumes[volume];
             u32 dropped = 0;
             bool outside = false;
+
             for (size_t i = 0; i < vol.planes.size() && !outside; i++) {
                 const auto& p = vol.planes[i];
                 const f32 c = planeDistance(p, t.center);
                 const f32 e = std::fabs(p[0]) * t.half.x + std::fabs(p[1]) * t.half.y + std::fabs(p[2]) * t.half.z;
+
                 if (c - e > 0)
                     outside = true;
                 else if (c + e < 0)
@@ -728,6 +742,7 @@ void SectorSystem::traversePortal(u32 index, u32 volume, u16 dest, const SectorC
     const f32 dist = core::dot(p.normal, cam.eye) + p.d;
     bool near = false, whole = false;
     const bool reverse = p.a != dest;
+
     if (!reverse) {  // into the positive side: the camera must be behind the plane
         if (dist < 0) {
             near = -cam.nearDistance < dist;
@@ -752,6 +767,7 @@ void SectorSystem::traversePortal(u32 index, u32 volume, u16 dest, const SectorC
     thread_local std::vector<core::Vec3> clipA, clipB;
     std::vector<core::Vec3>* current = &clipA;
     std::vector<core::Vec3>* other = &clipB;
+
     current->assign(p.vertices.begin(), p.vertices.end());
     if (!whole) {
         const ViewVolume& vol = out.volumes[volume];  // 0xB72650, from the first clipping plane

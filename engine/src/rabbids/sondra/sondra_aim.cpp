@@ -53,6 +53,7 @@ void Sondra::aimPoseUpdate(f32 dt) {
     const auto& ai = *g_AIFunctionTable;
     const u32 flags = u32(ai.ACT_ActionCustomBitGet(kit_, action_, ai.ACT_ItemCurGet(kit_)));
     const bool solve = (flags & 0x20) != 0;
+
     aimBlend_ = std::clamp(aimBlend_ + (solve ? dt : -dt) * 10.0f, 0.0f, 1.0f);
     if (solve) aimSolved_ = true;
     if (!aimSolved_ || aimBlend_ == 0.0f) return;
@@ -69,11 +70,13 @@ void Sondra::aimPoseUpdate(f32 dt) {
         core::Vec3 sight = object->zd_SightGet();
         const core::Vec3 worldAim = coneClamp(aimDirection_, sight, 1.2f);
         core::Vec3 localAim;
+
         ai.OBJ_VecGlobalToLocal(object, &worldAim, &localAim);
         core::Mat4 pivot = owner(kAimPivot);
         const core::Mat4 pivotInverse = inverseRows(pivot);
         const core::Vec3 target = translation(pivot) + localAim;
         core::Mat4 propInPivot[2], handInProp[2];
+
         for (size_t side = 0; side < 2; ++side) {
             const core::Mat4 prop = owner(kProps[side]);
             propInPivot[side] = mulRows(prop, pivotInverse);
@@ -106,6 +109,7 @@ void Sondra::aimPoseUpdate(f32 dt) {
             const size_t shoulder = RightShoulder + side;
             const f32 sign = side == 0 ? 1.0f : -1.0f;
             core::Mat4& pose = aimedLocals_[shoulder];
+
             pose = animated[shoulder];
             rotateLocalZ(pose, sign * shoulderAim_.yaw.angle);
             rotateLocalY(pose, sign * shoulderAim_.pitch.angle);
@@ -118,6 +122,7 @@ void Sondra::aimPoseUpdate(f32 dt) {
             const size_t arm = RightArm + side * 3;
             core::Mat4 chain[] = {owner(kBones[arm]), owner(kBones[arm + 1]), owner(kBones[arm + 2])};
             const core::Mat4 wrist = mulRows(handInProp[side], mulRows(propInPivot[side], pivot));
+
             chainSolve(chain, 3, wrist, 20, 0.01f);
             aimedLocals_[arm] = mulRows(chain[0], inverseRows(owner(kBones[RightShoulder + side])));
             aimedLocals_[arm + 1] = mulRows(chain[1], inverseRows(chain[0]));
@@ -130,6 +135,7 @@ void Sondra::aimPoseUpdate(f32 dt) {
             const core::Vec3 direction = core::normalize(target - translation(head));
             const core::Vec3 headSight = {head.m[4], head.m[5], head.m[6]};
             const core::Vec3 axis = core::normalize(core::cross(direction, headSight));
+
             headAim_.follow(signedAngle(headSight, direction, axis), std::min(headAimSpeed_ * dt, 1.0f));
             const core::Mat4 turn = axisRotation(axis, headAim_.angle);
             const core::Mat4 identity;
@@ -147,6 +153,7 @@ void Sondra::aimPoseUpdate(f32 dt) {
         const core::Vec3 from = translation(animated[i]);
         const core::Vec3 position = from + (translation(aimed) - from) * aimBlend_;
         core::Mat4 pose = matrixSlerp(animated[i], aimed, aimBlend_);
+
         pose.m[12] = position.x;
         pose.m[13] = position.y;
         pose.m[14] = position.z;

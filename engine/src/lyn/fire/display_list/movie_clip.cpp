@@ -122,6 +122,7 @@ void MovieClip::place(const PlaceObject& p) {
                          : m.editText(*p.character)   ? "text field"
                          : m.morphShape(*p.character) ? "morph shape"
                                                       : "?";
+
         as::noteEvent(*p.character == target->characterId()
                           ? std::string("place: replace ") + kindName(target->kind()) + " by itself"
                           : std::string("place: replace ") + kindName(target->kind()) + " by " + to);
@@ -239,6 +240,7 @@ void MovieClip::gotoFrame(u32 target) {
     const u32 from = rewind ? 0 : frame_ + 1;
     std::vector<GotoPlace> commands;
     u32 index = 0;
+
     for (u32 f = from; f <= target && f < def_.frames.size(); f++) {
         for (const ControlTag& t : def_.frames[f]) {
             if (const PlaceObject* p = std::get_if<PlaceObject>(&t)) {
@@ -281,6 +283,7 @@ void MovieClip::gotoFrame(u32 target) {
             const bool idEq = np.character && child->characterId() == *np.character;
             const bool clipEq = !np.clipDepth || child->clipDepth() == *np.clipDepth;
             bool survives = ratioEq;
+
             if (child->kind() == Kind::TextField) survives = ratioEq && idEq && clipEq;
             if (child->kind() == Kind::Shape || child->kind() == Kind::MorphShape) {
                 const bool mEq =
@@ -288,6 +291,7 @@ void MovieClip::gotoFrame(u32 target) {
                                    np.matrix->c == child->matrix().c && np.matrix->d == child->matrix().d &&
                                    np.matrix->tx == child->matrix().tx && np.matrix->ty == child->matrix().ty);
                 bool cEq = true;
+
                 if (np.colorTransform)
                     for (int i = 0; i < 4; i++)
                         cEq = cEq && np.colorTransform->mult[i] == child->colorTransform().mult[i] &&

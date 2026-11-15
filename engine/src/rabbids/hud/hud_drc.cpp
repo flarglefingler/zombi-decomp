@@ -23,6 +23,7 @@ zd_HudDrc::zd_HudDrc(u32 firePlayer) : firePlayer_(firePlayer) {
                          {13, "dps_XPBar", 0},           {14, "dps_levelNr_zombie", 0},
                          {15, "dps_text_level", 0},      {17, "dps_drc_speedUp", 0},
                          {18, "dps_ordering", 0}};
+
     for (const Made& m : made) elements_[m.slot] = std::make_unique<zd_HudElement>(m.dpsId, m.player);
 }
 

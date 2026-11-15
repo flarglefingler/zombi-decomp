@@ -69,6 +69,7 @@ void Door::scriptBreak(bool hasTime, f32 timeToBreak) {
     const f32 needed = damageExtra_ + breaking1_ + breaking2_;
     const f32 t = hasTime ? timeToBreak : needed;
     const core::Vec3 p = object->zd_PosGet(), y = object->zd_SightGet();
+
     storedOpener_ = core::Vec3{y.x + p.x, y.y + p.y, y.z + p.z};  // +0x64C
     const f32 scale = t <= 0.0f ? 1.0f : needed / t;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -133,6 +134,7 @@ void Door::shake(f32 dt) {
         const core::Vec3 s2 = object->zd_SightGet();
         const core::Vec3 to{s2.x * offset * side + initPosition_.x, initPosition_.y + s2.y * offset * side,
                             initPosition_.z + s2.z * offset * side};
+
         object->zd_PosSet(&to);  // vt+0x1C
         if (flags_ & 0x800) {
             dustSpawn(dust_);

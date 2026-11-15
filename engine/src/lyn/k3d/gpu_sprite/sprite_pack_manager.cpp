@@ -46,6 +46,7 @@ void zd_SpritePackManager::submit(const SpriteRecord* sprites, u32 n, u32 materi
             const SpriteRecord& s = sprites[used];
             const core::Vec3 c = pack.center();
             const f32 dy = c.y - s.position[1], dx = c.x - s.position[0], dz = c.z - s.position[2];
+
             if (!pack.full(clock_) && dy * dy + dx * dx + dz * dz < r * r) {
                 const u32 k = std::min(pack.room(), n - used);
                 pack.add(sprites + used, k, clock_);

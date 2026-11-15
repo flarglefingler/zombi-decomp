@@ -37,6 +37,7 @@ core::Mat4 inverseAffine(const core::Mat4& w) {
     f32 c20 = p[9] * p[4] - p[5] * p[8];    // local_18
     const f32 det = p[0] * c00 + p[1] * c10 + p[2] * c20;
     f32 r[9];
+
     if (det == 0.0f) {
         r[0] = 1, r[1] = 0, r[2] = 0, r[3] = 0, r[4] = 1, r[5] = 0, r[6] = 0, r[7] = 0, r[8] = 1;
     } else {
@@ -148,6 +149,7 @@ void spawnOnPart(const ShapeSpriteGenFile::Part& part, const Spawn& s) {
         const core::Vec3 p{(tri->c.x * small + wb * tri->b.x) + tri->a.x * wa,
                            (tri->c.y * small + tri->b.y * wb) + tri->a.y * wa,
                            (tri->c.z * small + tri->b.z * wb) + tri->a.z * wa};
+
         if (accept(p, s)) s.out->push_back(p);
     }
 }
@@ -288,6 +290,7 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
         core::Rand16x4& lanes = core::rand16x4();
         core::RandomTable& table = core::randomTable();
         SpriteRecord batch[kBatch];
+
         for (u32 done = 0; done < count;) {
             const u32 n = std::min(count - done, kBatch);
             for (u32 k = 0; k < n; k++) {
@@ -300,6 +303,7 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
                 const f32 x = (p.x * world.m[0] + world.m[12]) + p.y * world.m[4] + p.z * world.m[8];
                 const f32 y = (p.x * world.m[1] + world.m[13]) + p.y * world.m[5] + p.z * world.m[9];
                 const f32 z = (p.x * world.m[2] + world.m[14]) + p.y * world.m[6] + p.z * world.m[10];
+
                 r.position[0] = x + (f32(i32(lanes.state[0])) * spread[0] + sub.positionOffsetMin.x);
                 r.position[1] = y + (f32(i32(lanes.state[1])) * spread[1] + sub.positionOffsetMin.y);
                 r.position[2] = z + (f32(i32(lanes.state[2])) * spread[2] + sub.positionOffsetMin.z);

@@ -217,6 +217,7 @@ int motionCheck(const big::Library& lib) {
     std::unordered_set<u32> seen;
     size_t files = 0, exact = 0, failed = 0, entries = 0;
     std::map<std::string, size_t> counts;
+
     for (const auto& archive : lib.archives()) {
         for (const big::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".mtn") != 0) continue;
@@ -282,6 +283,7 @@ void motionListFile(const big::Library& lib, u32 key) {
     std::unique_ptr<motion::Modifier> m;
     motion::Physics physics;
     motion::Physics* previous = motion::Physics::instance();
+
     motion::Physics::setInstance(&physics);
     try {
         m = motion::Modifier::level(lib, key, 0, core::Mat4::identity());
@@ -338,6 +340,7 @@ void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame,
                 const motion::Body& data = m->body(i).data();
                 const core::Mat4 bm = w.matrix();
                 std::string bone;
+
                 if (data.linkedEntityType == 1 && m->skeleton() &&
                     m->skeleton()->skeleton().find(data.boneChannel) >= 0) {
                     const core::Mat4 g = mth::mulAffine(m->skeleton()->boneDrawn(data.boneChannel), o->matrix);
@@ -372,6 +375,7 @@ void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame,
                     const motion::Modifier* om = r.other ? r.other->entity().owner : nullptr;
                     const obj::GameObject* oo = om ? om->owner() : nullptr;
                     u32 otherType = 0, otherGroup = 0;
+
                     if (r.other && r.otherShape < r.other->library().entries().size()) {
                         const mot::ShapeEntry& e = r.other->library().entries()[r.otherShape];
                         if (e.shape) otherType = e.shape->type();
@@ -430,6 +434,7 @@ void motionSupport(const big::Library& lib, const wor::Objects& objects, u32 fra
                 const f32 cx = (box.max.x + box.min.x) * 0.5f, cy = (box.max.y + box.min.y) * 0.5f;
                 const f32 top = box.min.z + 0.05f;
                 mot::QueryFilter f;
+
                 f.ignored.push_back(&m->entity()->library());
                 f32 gap = 3.0f;
                 std::string on = "-";
@@ -453,6 +458,7 @@ void motionSupport(const big::Library& lib, const wor::Objects& objects, u32 fra
                     const f32 above = box.max.z + 0.05f;
                     const mot::QueryResult r =
                         mot::castRayWorld(world, {cx, cy, above}, {0.0f, 0.0f, -1.0f}, above - box.min.z, 1, f);
+
                     if (!r.hits.empty()) {
                         gap = box.min.z - (above - r.hits[0].distance);
                         on = nameOf(r.hits[0].body);

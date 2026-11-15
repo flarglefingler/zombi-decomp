@@ -23,6 +23,7 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
     std::map<std::pair<u32, u32>, Row> rows;
     u32 kitCount = 0, withTriggers = 0, stocks = 0, unreadable = 0;
     const char* slotName[snd::SoundKit::TriggerCount] = {"play test", "play exec", "stop test", "stop exec"};
+
     for (const auto& archive : library.archives()) {
         for (const big::Entry& entry : archive->entries()) {
             if (entry.name.size() < 4 || entry.name.substr(entry.name.size() - 4) != ".skm") continue;
@@ -44,6 +45,7 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
                 const reflx::zd_Resource resource{stock.bytes.data(), stock.bytes.size(), stock.refs.data(),
                                                   stock.refs.size()};
                 const auto trigger = classes.triggerStock(resource);
+
                 if (!trigger) {
                     unreadable++;
                     continue;

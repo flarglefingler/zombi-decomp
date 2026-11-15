@@ -29,6 +29,7 @@ Triangle triangleOf(const MeshData& m, u32 k, Vec3 s) {
     const auto& t = m.triangles()[k];
     const Vec3 a = m.points()[t[0]], b = m.points()[t[1]], c = m.points()[t[2]];
     Triangle r;
+
     r.p0 = {a.x * s.x, a.y * s.y, a.z * s.z};
     r.p1 = {b.x * s.x, b.y * s.y, b.z * s.z};
     r.p2 = {c.x * s.x, c.y * s.y, c.z * s.z};
@@ -38,6 +39,7 @@ Triangle triangleOf(const MeshData& m, u32 k, Vec3 s) {
     const f32 ny = e2x * e1z - e2z * e1x;
     const f32 nz = e2y * e1x - e2x * e1y;
     const f32 inv = 1.0f / std::sqrt((ny * ny + nx * nx) + nz * nz);
+
     r.normal = {nx * inv, ny * inv, nz * inv};
     return r;
 }
@@ -54,12 +56,14 @@ bool rayTriangle(const Triangle& tri, Vec3 o, Vec3 delta, f32& t) {
     const f32 py = uz * e2x - ux * e2z;
     const f32 pz = ux * e2y - uy * e2x;
     const f32 det = (py * e1y + px * e1x) + pz * e1z;
+
     if (det == 0.0f) return false;
     const f32 sx = o.x - P0.x, sz = o.z - P0.z;
     const f32 id = 1.0f / det;
     const f32 sy = o.y - P0.y;
     const f32 u = ((sy * py + sx * px) + sz * pz) * id;
     const f32 neps = -eps;
+
     if (neps > u) return false;
     const f32 lim = eps + 1.0f;
     if (u > lim) return false;
@@ -67,6 +71,7 @@ bool rayTriangle(const Triangle& tri, Vec3 o, Vec3 delta, f32& t) {
     const f32 qy = sz * e1x - sx * e1z;
     const f32 qz = sx * e1y - sy * e1x;
     const f32 v = ((qy * uy + qx * ux) + qz * uz) * id;
+
     if (neps > v) return false;
     if (v + u > lim) return false;
     t = ((qx * e2x + qy * e2y) + qz * e2z) * id;
@@ -101,6 +106,7 @@ bool ShapeMesh::castRay(const QueryRecord& q, ShapeHits& hits) const {
     const RayDescriptor& r = q.ray;
     const Vec3 o = r.origin;
     const Vec3 delta{r.dir.x * r.length, r.dir.y * r.length, r.dir.z * r.length};
+
     hits.clear();
     candidates(*this, r, [&](u32 k) {
         bool pass = true;
@@ -129,6 +135,7 @@ bool ShapeMesh::anyRayHit(const QueryRecord& q) const {
     const Vec3 o = r.origin;
     const Vec3 delta{r.dir.x * r.length, r.dir.y * r.length, r.dir.z * r.length};
     bool hit = false;
+
     candidates(*this, r, [&](u32 k) {
         bool pass = true;
         filteredMaterial(*this, q, k, pass);

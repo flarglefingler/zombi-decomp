@@ -41,6 +41,7 @@ void PhysicsEntity::enabledBox(core::Vec3 minMax[2]) const {
             f32& lo = (&minMax[0].x)[i];
             f32& hi = (&minMax[1].x)[i];
             const f32 blo = (&box[0].x)[i], bhi = (&box[1].x)[i];
+
             lo = 0.0f <= blo - lo ? lo : blo;
             hi = 0.0f <= hi - bhi ? hi : bhi;
         }

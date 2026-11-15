@@ -58,6 +58,7 @@ void installColorClass(Runtime& rt, Object* global) {
         ColorTransform c = d->colorTransform();
         const char* mults[4] = {"ra", "ga", "ba", "aa"};
         const char* adds[4] = {"rb", "gb", "bb", "ab"};
+
         for (int i = 0; i < 4; i++) {
             const Value m = t->get(rt, mults[i]), a = t->get(rt, adds[i]);
             if (!m.isUndefined()) c.mult[i] = i32(rt.toNumber(m) * 256.0 / 100.0);
@@ -74,6 +75,7 @@ void installColorClass(Runtime& rt, Object* global) {
         Object* o = rt.makeObject();
         const char* mults[4] = {"ra", "ga", "ba", "aa"};
         const char* adds[4] = {"rb", "gb", "bb", "ab"};
+
         for (int i = 0; i < 4; i++) {
             o->define(mults[i], Value(f64(c.mult[i]) * 100.0 / 256.0));
             o->define(adds[i], Value(f64(c.add[i])));

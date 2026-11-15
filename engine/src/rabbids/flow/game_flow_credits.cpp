@@ -23,6 +23,7 @@ void zd_GameFlow::creditsEnter() {
     const SaveManager& saves = Universe::instance()->saves();
     const i32 language = saves.running().languageText;
     const char* japanese = language == 0x1A || language == 7 ? "1" : "0";
+
     creditsEnding_ = false;
     creditsFinished_ = 0;
     creditsTime_ = 0;

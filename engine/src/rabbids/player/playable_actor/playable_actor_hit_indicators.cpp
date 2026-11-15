@@ -58,6 +58,7 @@ void PlayableActor::hitIndicatorsUpdate(f32 dt) {
         const HitIndicator& mark = hitIndicators_[hitIndicatorCopies_.size() - 1];
         const core::Vec3 at = object->zd_PosGet();
         core::Vec3 flat{mark.where.x - at.x, mark.where.y - at.y, 0.0f};
+
         if (ai.MTH_VecNullEpsilon(&flat) == 0) {
             const f32 inverse = 1.0f / std::sqrt(flat.x * flat.x + flat.y * flat.y + flat.z * flat.z);
             flat = {inverse * flat.x, inverse * flat.y, inverse * flat.z};
@@ -79,6 +80,7 @@ void PlayableActor::hitIndicatorsUpdate(f32 dt) {
         const core::Vec3 upOffset{up.x * local.y, up.y * local.y, up.z * local.y};
         const core::Vec3 placed{right.x * local.x + base.x + upOffset.x, right.y * local.x + base.y + upOffset.y,
                                 right.z * local.x + base.z + upOffset.z};
+
         copy->zd_PosSet(&placed);  // vt+0x1C
 
         // Its sight against the view's, its up along the offset on the view (vt+0x30)

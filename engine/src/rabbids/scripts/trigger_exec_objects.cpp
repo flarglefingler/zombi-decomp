@@ -67,6 +67,7 @@ i32 mdfFlagSet(const reflx::zd_MethodParams* p, bool render) {
     const i64 type = i16(v->u32Field("m_mdfType").value_or(0));
     const i64 rank = i16(v->u32Field("m_mdfRank").value_or(0));
     zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, type, rank);
+
     if (!m) return 0;
     const i64 on = v->boolField("m_active").value_or(false) ? 1 : 0;
     if (render)
@@ -106,6 +107,7 @@ i32 teleport(ai::Model*, const reflx::zd_MethodParams* p) {
             core::Vec3 d = at - from;
             const f32 step = g_AIFunctionTable->TIME_GetDT() * maxSpeed;
             const f32 len = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+
             if (step < len) {
                 d = d * (step / len);
                 at = from + d;
@@ -146,15 +148,18 @@ i32 teleporter(ai::Model*, const reflx::zd_MethodParams* p) {
     PlayableActor* actor = player->actor;
     const std::vector<zd_OBJ*> dests = paramObjects(*v, "m_Destinations");
     zd_OBJ* dest = dests.empty() ? nullptr : dests[0];
+
     if (!dest) return 1;  // ([I] the original reads a null destination unchecked)
     const core::Vec3 d0 = dest->zd_PosGet();
     core::Vec3 at{d0.x + 0.0f * 0.01f, d0.y + 0.0f * 0.01f, d0.z + 1.0f * 0.01f};
     const f32 maxSpeed = v->f32Field("m_MaxSpeed").value_or(0.0f);
+
     if (0.0f < maxSpeed) {
         const core::Vec3 from = actor->object->zd_PosGet();
         core::Vec3 d = at - from;
         const f32 step = g_AIFunctionTable->TIME_GetDT() * maxSpeed;
         const f32 len2 = d.x * d.x + d.y * d.y + d.z * d.z;
+
         if (step * step < len2) {
             const f32 len = std::sqrt(len2);
             const core::Vec3 n = len != 0.0f ? d * (1.0f / len) : core::Vec3{};
@@ -186,6 +191,7 @@ i32 duplicateObj(ai::Model*, const reflx::zd_MethodParams* p) {
         const core::Vec3 x = axis(m, 0), y = axis(m, 1), z = axis(m, 2), w = where->zd_PosGet();
         core::Vec3 at{x.x * off.x + y.x * off.y + z.x * off.z, x.y * off.x + y.y * off.y + z.y * off.z,
                       x.z * off.x + y.z * off.y + z.z * off.z};
+
         at = at + w;
         zd_OBJ* dup = paramObject(*v, "m_dup");
         made = dup ? g_AIFunctionTable->OBJ_DuplicatePosSet(dup, &at) : nullptr;

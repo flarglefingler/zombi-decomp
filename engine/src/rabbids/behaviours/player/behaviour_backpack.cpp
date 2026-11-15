@@ -49,6 +49,7 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
     PlayableActor& a = *actor_;
     HumanPuppet* puppet = a.puppet();  // +0xBC
     CAM_PlayableActorCamera* cam = a.camera();  // +0xBC4
+
     switch (state_) {
         case 0:
             if (a.loweredOrNone()) {  // 0x100E6D30

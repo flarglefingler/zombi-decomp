@@ -122,12 +122,14 @@ struct Stream::Impl {
             const auto fmt = AVSampleFormat(frame->format);
             const bool planar = av_sample_fmt_is_planar(fmt);
             AudioChunk chunk{u32(frame->sample_rate), u32(channels), {}};
+
             chunk.samples.resize(size_t(count) * channels);
             for (int i = 0; i < count; ++i) {
                 for (int c = 0; c < channels; ++c) {
                     const u8* base = frame->extended_data[planar ? c : 0];
                     const int offset = planar ? i : i * channels + c;
                     i16 value = 0;
+
                     switch (fmt) {
                         case AV_SAMPLE_FMT_FLT:
                         case AV_SAMPLE_FMT_FLTP:

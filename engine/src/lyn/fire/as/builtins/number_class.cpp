@@ -62,6 +62,7 @@ void installNumberClass(Runtime& rt, Object* global) {
         const bool neg = v < 0;
         u64 u = neg ? u64(-v) : u64(v);
         std::string s;
+
         do {
             const u32 d = u32(u % u64(radix));
             s.insert(s.begin(), char(d < 10 ? '0' + d : 'a' + d - 10));

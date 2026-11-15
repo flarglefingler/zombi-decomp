@@ -313,6 +313,7 @@ std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource
     std::vector<EventVideoTrack> found;
     const auto data = resource.data();
     const auto headers = trackHeaders(resource);
+
     if (headers.empty()) return found;
     const f32 frameDelay = core::readF32(data.data() + 8);
 
@@ -329,6 +330,7 @@ std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource
         const u32 targetKey = resource.keyAt(metadata, targetStored);
         const u32 fullScreen = core::readU32(data.data() + metadata + 4);
         const u32 videoTarget = core::readU32(data.data() + metadata + 8);
+
         if (fullScreen > 1 || (targetKey && !hasExtension(library.nameOf(targetKey), ".tex"))) continue;
 
         EventVideoTrack track;
@@ -342,10 +344,12 @@ std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource
         u32 frame = 0;
         bool hasBink = false;
         bool valid = true;
+
         for (u16 i = 0; i < count; ++i) {
             const size_t event = events + size_t(i) * 12;
             const u32 stored = core::readU32(data.data() + event + 4);
             const u32 clipKey = resource.keyAt(event + 4, stored);
+
             if (clipKey && !hasExtension(library.nameOf(clipKey), ".bik")) {
                 valid = false;
                 break;
@@ -365,6 +369,7 @@ std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& resource
     std::vector<EventSoundTrack> found;
     const auto data = resource.data();
     const auto headers = trackHeaders(resource);
+
     if (headers.empty()) return found;
     const f32 frameDelay = core::readF32(data.data() + 8);
     for (size_t index = 0; index < headers.size(); ++index) {
@@ -387,6 +392,7 @@ std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& resource
             const u32 stored = core::readU32(data.data() + event + 4);
             const u32 key = resource.keyAt(event + 4, stored);
             const u32 slibType = core::readU32(data.data() + event + 8);
+
             if (key && library.nameOf(key).empty()) {
                 valid = false;
                 break;
@@ -406,6 +412,7 @@ std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& resour
     std::vector<EventScriptTrack> found;
     const auto data = resource.data();
     const auto headers = trackHeaders(resource);
+
     if (headers.empty()) return found;
     const f32 frameDelay = core::readF32(data.data() + 8);
     for (size_t index = 0; index < headers.size(); ++index) {
@@ -415,6 +422,7 @@ std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& resour
         const size_t end = index + 1 < headers.size() ? headers[index + 1].start : data.size();
         size_t cursor = start + 27;
         EventScriptTrack track;
+
         track.trackIndex = u32(index);
         track.objectIndex = core::readU32(data.data() + start);
         track.flags = core::readU16(data.data() + start + 8);
@@ -429,6 +437,7 @@ std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& resour
             const u16 flags = core::readU16(data.data() + cursor);
             const u16 delay = core::readU16(data.data() + cursor + 2);
             const u32 words = core::readU32(data.data() + cursor + 4);
+
             cursor += 8;
 
             // 0x839340 stores the count as the first word of a run-time array
@@ -473,6 +482,7 @@ std::optional<EventSpin> parseEventSpin(const res::Resource& resource) {
     const u32 objectIndex = r.readU32();  // u32_ObjIdx: 0, the object that owns the list
     const u16 eventCount = r.readU16();   // u16_NumEvents
     const u8 type = r.readU8();           // u8_Type: 1, events that run AI scripts (0x791590)
+
     if (objectIndex != 0 || type != 1 || eventCount < 2) return std::nullopt;
     r.readU8();                              // u8_SpecFlags
     const u16 trackFlags = r.readU16();      // u16_Flags: 0x200 loops (0x791060)
@@ -493,6 +503,7 @@ std::optional<EventSpin> parseEventSpin(const res::Resource& resource) {
         const u16 delay = r.readU16();
         const u32 count = r.readU32();
         std::vector<u32> words(count > 0 ? count - 1 : 0);
+
         for (u32& w : words) w = r.readU32();
         if (e + 1 == eventCount) break;
         frames += delay;
@@ -509,6 +520,7 @@ std::optional<EventSpin> parseEventSpin(const res::Resource& resource) {
         static constexpr std::array<u32, 11> kPattern = {0x00190000, 0,          0x080C0000, 0x00150000, 0, 0x00150000,
                                                          0,          0x00150000, 0,          0x1BBCFFFF, 0};
         static constexpr std::array<u32, 7> kPatternOne = {0x00190000, 0, 0x080C0000, 0x00150000, 0, 0, 0};
+
         if (flags & 6) return std::nullopt;  // 2, 4: not run
         if (words.size() == kPattern.size()) {
             for (size_t i = 0; i < kPattern.size(); i++)

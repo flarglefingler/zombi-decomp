@@ -51,6 +51,7 @@ void PlayableActor::selectWeapon(i32 type, bool forward) {
     const i32 i = inventory_ ? inventory_->indexOf(type) : -1;  // 0x1024A360
     Weapon_Entity* w = i >= 0 ? inventory_->weaponOf(i) : nullptr;
     const i32 t = w ? type : -1;
+
     if (inventory_) inventory_->currentSet(t, forward);  // 0x1024A800
     if (w) {
         // The clip from the current type's slot (0x1024A570), unless the unlimited ammunition (off in

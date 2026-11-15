@@ -168,6 +168,7 @@ void System::keyedFollow(SetPlay& sp, const void* object, u32 bone, zd_OBJRef* r
     Propagation::Probe& p = sp.propagation;
     const void* oldObject = p.keyObject;
     const u32 oldBone = p.keyBone;
+
     p.keyObject = object;
     p.keyBone = bone;
     if (!oldObject) {

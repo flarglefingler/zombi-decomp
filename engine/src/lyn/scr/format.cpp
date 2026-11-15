@@ -69,6 +69,7 @@ RuleList readRuleList(const res::Resource& resource) {
     res::Reader reader(resource.data());
     RuleList out;
     u16 count = reader.readU16();
+
     if (count == 0xC0DE) {
         out.version = reader.readU16();
         count = reader.readU16();

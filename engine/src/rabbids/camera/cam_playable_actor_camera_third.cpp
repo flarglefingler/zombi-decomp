@@ -49,6 +49,7 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
             const core::Vec3 look = p.look();
             const core::Vec3 up = p.lookUp();
             core::Vec3 rows[3];
+
             frameRows(look, up, rows);
             rotationSet(m, rows);
             const core::Vec3 sight = vecSlerp(p.object->zd_SightGet(), look, 0.9f, true);  // 0x103006B0
@@ -57,6 +58,7 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
             const core::Vec3 pos = p.object->zd_PosGet();    // vt+0x18
             const core::Vec3 o = lookToAimOffset_;
             const core::Vec3 x = rows[0];
+
             m.m[12] = z.x * o.z + ((x.x * o.x + pos.x) + sight.x * o.y);
             m.m[13] = z.y * o.z + ((pos.y + x.y * o.x) + sight.y * o.y);
             m.m[14] = z.z * o.z + ((pos.z + x.z * o.x) + sight.z * o.y);
@@ -71,6 +73,7 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
             const f32 tx = r[8] * o.z + (o.x * r[0] + r[4] * o.y);
             const f32 ty = r[9] * o.z + (r[1] * o.x + r[5] * o.y);
             const f32 tz = r[10] * o.z + (r[2] * o.x + r[6] * o.y);
+
             m.m[12] = tx + m.m[12];
             m.m[13] = m.m[13] + ty;
             m.m[14] = m.m[14] + tz;

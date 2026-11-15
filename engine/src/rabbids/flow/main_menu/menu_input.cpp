@@ -181,6 +181,7 @@ void rows(Record& r, const MainMenu& menu) {
     u32 hit = r.count;
     i32 zone = -1;
     f32 previousY = 0;
+
     for (u32 row = 0; row < r.count; ++row) {
         char name[] = "dps_mainmenu_itemX";
         name[17] = char('0' + row);

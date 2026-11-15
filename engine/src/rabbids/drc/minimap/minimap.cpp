@@ -102,6 +102,7 @@ MiniMap::MiniMap(const reflx::View& values) : DRCApplication(values) {
     static const char* kExits[8] = {"dps_minimap_sortie1",      "dps_minimap_text_sortie1", "dps_minimap_sortie2",
                                     "dps_minimap_text_sortie2", "dps_minimap_sortie3",      "dps_minimap_text_sortie3",
                                     "dps_minimap_sortie4",      "dps_minimap_text_sortie4"};
+
     for (size_t i = 0; i < 8; i++) exits_[i] = std::make_unique<zd_HudElement>(kExits[i], 7);  // 0x101252B0
     touchRectsReset();  // 0x101EB830 (+0x444 cleared before it)
 }
@@ -358,6 +359,7 @@ void MiniMap::zd_Update(f32 dt) {
         const AppInventory* inv = drc->inventory();
         const bool naked = inv && inv->naked();
         const bool padHeld = (gf & 0x40) || drc->hasPrepperPad();
+
         pip = !naked && padHeld && (gf & 1) && !flow->lifeEnded() && !(gf & 0x10) && !(gf & 8) &&
               flow->firePlayers() != 0x240 && !(gf & 0x200);
     }

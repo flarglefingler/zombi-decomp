@@ -44,6 +44,7 @@ int particleFollowCheck() {
         const auto& b = moved.emitters[0].particles.at(0);
         const core::Vec3 delta = b.pos - a.pos;
         const core::Vec3 expected = flags ? core::Vec3{10, 20, 30} : core::Vec3{};
+
         if (core::length(delta - expected) > 1e-5f || core::length(b.vel - a.vel) > 1e-6f) {
             std::fprintf(stderr, "FAIL particle follow %X: displacement %.6f %.6f %.6f\n", flags, delta.x, delta.y,
                          delta.z);

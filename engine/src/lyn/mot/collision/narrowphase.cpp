@@ -18,6 +18,7 @@ int compareRecords(const void* x, const void* y) {
     const ContactRecord* a = *static_cast<ContactRecord* const*>(x);
     const ContactRecord* b = *static_cast<ContactRecord* const*>(y);
     const int d = int(a->bodyA->proxy.serial - b->bodyA->proxy.serial);
+
     if (d != 0) return d;
     return int(a->bodyB->proxy.serial - b->bodyB->proxy.serial);
 }
@@ -104,6 +105,7 @@ void NarrowPhase::collide(const PairEntry& pair) {
     Body& a = *pair.a;
     Body& b = *pair.b;
     ContactRecord* record = find(pair.serialA, pair.serialB);
+
     if (!record) {
         auto r = std::make_unique<ContactRecord>();
         r->bodyA = &a;
@@ -119,6 +121,7 @@ void NarrowPhase::collide(const PairEntry& pair) {
     const bool localOnly = a.proxy.flags & Proxy::LocalOnly;
     const bool edgeAxes = (a.flags6E & Body::Flag40) || (b.flags6E & Body::Flag40);
     const Frame bodyA = Frame::from(a.transform()), bodyB = Frame::from(b.transform());
+
     auto detects = [](const ShapeEntry& e) {
         return e.shape && (e.flags & ShapeEntry::Collidable) && (e.flags & ShapeEntry::Detects);
     };

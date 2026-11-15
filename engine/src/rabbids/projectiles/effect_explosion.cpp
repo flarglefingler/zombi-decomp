@@ -270,6 +270,7 @@ void Effect_Explosion::state8Enter() {
     const core::Vec3 zp = object->zd_PosGet();
     const core::Vec3 pp = player && player->object ? player->object->zd_PosGet() : core::Vec3{};
     const core::Vec3 d{zp.x - pp.x, zp.y - pp.y, zp.z - pp.z};
+
     if (zoneType_ == 2) {
         // The loop (item 5), the timers, the persistent effects
         sounds_.play(loop_, 5, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
@@ -297,6 +298,7 @@ void Effect_Explosion::state8Enter() {
                 const f32 zx = k * z.x, zz = z.z * k, zy = z.y * k;
                 const core::Vec3 cp = copy->zd_PosGet();
                 const core::Vec3 np{zx + cp.x, cp.y + zy, cp.z + zz};
+
                 copy->zd_PosSet(&np);
             }
             ai.OBJ_ControlApplySet(copy, 1);
@@ -346,6 +348,7 @@ void Effect_Explosion::physicsImpulse() {
     auto* params = phys.zd_QueryParamsNew();
     auto* sphere = phys.zd_SphereNew();
     const core::Vec3 centre = object->zd_PosGet();
+
     sphere->zd_Set(&centre, radiusImpulse_);
     params->zd_QueryMaskSet(0x110800, 0);
     sphere->zd_Commit();
@@ -363,12 +366,14 @@ void Effect_Explosion::physicsImpulse() {
         const f32 inverse = 1.0f / distance;  // The DLL has no zero-distance guard.
         const f32 ratio = distance / radiusImpulse_;
         f32 clamped = ratio;
+
         if (ratio < 0.0f) clamped = 0.0f;
         if (1.0f - ratio < 0.0f) clamped = 1.0f;
         const f32 y = inverse * d.y * forceImpulsionMaximum_;
         const f32 scale = 1.0f - clamped * 0.3f;
         const core::Vec3 impulse{scale * inverse * d.x * forceImpulsionMaximum_, scale * y,
                                  scale * inverse * d.z * forceImpulsionMaximum_};
+
         body->zd_ImpulseApply(&impulse, true, true);
     }
     if (result) phys.zd_ResultRelease(result);
@@ -452,6 +457,7 @@ void Effect_Explosion::groundSnap() {
         const core::Vec3 p = o->zd_PosGet();
         const core::Vec3 from{p.x + kUp.x * 0.1f, p.y + kUp.y * 0.1f, p.z + kUp.z * 0.1f};
         const core::Vec3 delta{kUp.x * -5.0f, kUp.y * -5.0f, kUp.z * -5.0f};
+
         x.ray->zd_Set(&from, &delta);
         x.params->zd_QueryMaskSet(0x52801u & 0xFFFF9FFFu, 0);  // the default without 0x6000
         x.ray->zd_Commit();
@@ -490,11 +496,13 @@ void Effect_Explosion::pafPass() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     physics::Interface& phys = *g_physics_Interface;
     u32 type = 0x1002;  // (kept from one object to the next)
+
     ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
     ai.SCR_AddFilter(0x90001, 0xD, 0, 0, 0);
     zd_OBJ* objs[16] = {};
     const i64 n = zone_ ? ai.ZDE_OverlapSnPBvBvGetAllObj(zone_, objs, 16) : 0;
     const GMatManager* gm = GMatManager::instance();
+
     for (i64 i = 0; i < n; i++) {
         for (const Cooling& c : cooling_)
             if (objs[i] && c.object == objs[i]) objs[i] = nullptr;
@@ -504,6 +512,7 @@ void Effect_Explosion::pafPass() {
         const core::Vec3 p = objs[i]->zd_PosGet();
         core::Vec3 from = object->zd_PosGet();
         core::Vec3 c{};
+
         ai.OBJ_BVCenterGet(objs[i], &c);
         core::Vec3 to = p;
         if (c.x == 0.0f && c.y == 0.0f && c.z == 0.0f)  // (every bit but the signs clear)
@@ -514,6 +523,7 @@ void Effect_Explosion::pafPass() {
         physics::zd_QueryParams* q = phys.zd_QueryParamsNew();
         physics::zd_Ray* r = phys.zd_RayNew();
         const core::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
+
         r->zd_Set(&from, &delta);
         q->zd_QueryMaskSet(0x801, 0);
         q->zd_IgnoreObject(objs[i]);
@@ -574,6 +584,7 @@ void Effect_Explosion::pafPass() {
             const core::Vec3 d = actor->object->zd_PosGet() - object->zd_PosGet();
             const f32 dist2 = d.y * d.y + d.x * d.x + d.z * d.z;
             const ShakeCam* pick = nullptr;
+
             for (const ShakeCam& entry : shakeCams_)
                 if (dist2 <= entry.radius * entry.radius && (!pick || entry.radius < pick->radius)) pick = &entry;
             if (pick) actor->shakeAdd(pick->action, 0x16, -2.0f, true);

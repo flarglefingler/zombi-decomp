@@ -130,6 +130,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
         const snd::Config s = snd::parseConfig(
             "SND_Rolloff = 150\nSND_Doppler = 25\nSND_VirtualizationTime = 250\nSND_MicAccMax = 2000\n"
             "SND_FilterResonanceFactor = 5\nSND_UrgentFadeOutFrames = 0\nSND_OcclusionInitFreq = 10\n");
+
         c.expect(
             s.rolloff == 1.5f && s.doppler == 0.25f && s.virtualizationTime == 2.5f && s.micAccMax == 20.0f &&
                 s.filterResonanceFactor == 0.7f && s.urgentFadeOutFrames == 0 && s.occlusionInitFreq == 50,
@@ -152,6 +153,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
             const int step = std::min(std::max((-10000 - int(vol)) / 4, -10000), -1);
             std::vector<snd::Millibel> levels;
             std::vector<bool> alive;
+
             for (int i = 0; i < 5; i++) {
                 frame(system);
                 levels.push_back(levelOf(system, a));
@@ -164,6 +166,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
             const bool steps = levels[0] == snd::clampMb(i64(before) + step) &&
                                levels[1] == snd::clampMb(i64(before) + 2 * step) &&
                                levels[2] == snd::clampMb(i64(before) + 4 * step);
+
             c.expect(steps, "its level takes one, two and four times the step: " + std::to_string(before) + " mB, " +
                                 std::to_string(levels[0]) + ", " + std::to_string(levels[1]) + ", " +
                                 std::to_string(levels[2]) + " (step " + std::to_string(step) + ")");

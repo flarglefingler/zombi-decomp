@@ -39,6 +39,7 @@ bool boxHolds(const BindTreeNode& n, f32 x, f32 y, f32 z) {
     const bool outside = (x <= n.min.x && n.min.x != x) || (n.max.x <= x && x != n.max.x) ||
                          (y <= n.min.y && n.min.y != y) || (n.max.y <= y && y != n.max.y) ||
                          (z <= n.min.z && n.min.z != z) || (n.max.z <= z && z != n.max.z);
+
     return !outside;
 }
 
@@ -91,6 +92,7 @@ V3 footPoint(const V3& a, const V3& e, f32 along, f32 reachDepth, bool plus) {
     const V3 foot = offset(a, e, along);
     const V3 n = normalized(upCross(e));
     const V3 d{n.x * reachDepth, n.y * reachDepth, n.z * reachDepth};
+
     return plus ? V3{foot.x + d.x, foot.y + d.y, foot.z + d.z} : V3{foot.x - d.x, foot.y - d.y, foot.z - d.z};
 }
 
@@ -179,10 +181,12 @@ void perimeterProgression(const SoundField::Bind& s, core::Vec3 local, core::Vec
         u32 best = kNone;
         f32 bestD2 = 0.0f, bestT = 0.0f, side = 0.0f;
         const f32 r2 = r * r;
+
         for (size_t i = rec->index; i < node.vertices.size(); i++) {
             const u32 v = node.vertices[i];
             const EdgeView e = viewEdge(s, v, count, x, y);
             const f32 d2 = lengthSq(e.across);
+
             if (d2 <= r2) {
                 const f32 f = alongFraction(p, e.a, e.b);
                 if (0.0f <= f && f <= 1.0f && (best == kNone || d2 < bestD2)) {
@@ -197,6 +201,7 @@ void perimeterProgression(const SoundField::Bind& s, core::Vec3 local, core::Vec
         const u32 next = (best + 1) % count;
         const f32 dist = std::sqrt(bestD2);
         f32 c, far;
+
         if (side <= 0.0f) {
             c = at(s.depths, 0);
             far = at(s.depths, 1);
@@ -208,6 +213,7 @@ void perimeterProgression(const SoundField::Bind& s, core::Vec3 local, core::Vec
         const V3 rel{p.x - a.x, p.y - a.y, p.z - a.z};
         const V3 e{b.x - a.x, b.y - a.y, b.z - a.z};
         const bool first = rel.x * e.y - rel.y * e.x <= 0.0f;
+
         if (first) {
             if (dist <= far) {
                 if (c <= dist) {
@@ -242,6 +248,7 @@ void perimeterProgression(const SoundField::Bind& s, core::Vec3 local, core::Vec
             u32 v = node.vertices[i];
             core::Vec3 a = point(s, v);
             f32 d = length2D(x - a.x, y - a.y);
+
             if (d <= r && (best == kNone || d < bestD)) {
                 best = v;
                 bestD = d;
@@ -264,6 +271,7 @@ void perimeterProgression(const SoundField::Bind& s, core::Vec3 local, core::Vec
         const V3 along = normalized(V3{pn.x - pp.x, pn.y - pp.y, 0.0f});
         const bool first = dir.x * along.y - dir.y * along.x <= 0.0f;
         f32 c, far;
+
         if (first) {
             c = at(s.depths, 0);
             far = at(s.depths, 1);
@@ -312,6 +320,7 @@ int perimeterSidePoints(const SoundField::Bind& s, core::Vec3 (&points)[4]) {
     const V3 bisector = normalizedUnchecked(V3{n0.x + n1.x, n0.y + n1.y, n0.z + n1.z});
     const f32 k = at(s.depths, 1);
     const V3 d{bisector.x * k, bisector.y * k, bisector.z * k};
+
     points[0] = {v0.x - d.x, v0.y - d.y, v0.z - d.z};
     points[1] = {v0.x + d.x, v0.y + d.y, v0.z + d.z};
     return 2;

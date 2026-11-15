@@ -162,6 +162,7 @@ void Door::openingEnter() {
             const core::Vec3 swing{y.x * k, y.y * k, y.z * k};
             const core::Vec3 e = enemy->object->zd_PosGet(), d = object->zd_PosGet();
             const core::Vec3 off{e.x - d.x, e.y - d.y, e.z - d.z};
+
             if (!(0.0f < off.x * swing.x + off.y * swing.y + off.z * swing.z)) continue;
             zd_MDF* target = ai.OBJ_MdfByRankGet(found[i], 0);
             const core::Vec3 at{e.x, e.y, e.z + 1.2f};
@@ -192,6 +193,7 @@ void Door::openingUpdate(f32 dt) {
         const i32 type = smashing ? smashRotationType_ : rotationType_;
         zd_MTH_tt_Curve* curve = smashing ? smashCurve_ : curveSpeed_;
         const f32 time = smashing ? smashRotationTime_ : rotationTime_;
+
         if (type == 0) {
             const f32 a = vecAngle(y, initSight_, axis_);  // 0x10300540
             turned_ = std::fabs(a * kRadToDeg);
@@ -216,6 +218,7 @@ void Door::openingUpdate(f32 dt) {
                 zd_MDF* target = ai.OBJ_MdfByRankGet(found[i], 0);
                 const core::Vec3 h = human->object->zd_PosGet(), d = object->zd_PosGet();
                 const core::Vec3 off{h.x - d.x, h.y - d.y, h.z - d.z};
+
                 zd_PafSend(target, 0x8020, off, damageToPlayer_, 0.0f, this, d, -1, 0, 0, zd_PafBodyPart{}, nullptr);
                 hitEnemies_ = false;
             }
@@ -247,10 +250,12 @@ void Door::openingUpdate(f32 dt) {
     const f32 moved = std::sqrt((p.y - init.y) * (p.y - init.y) + (p.x - init.x) * (p.x - init.x) + dz2);
     const f32 full = std::sqrt(d.y * m * d.y * m + d.x * m * d.x * m + d.z * m * d.z * m);
     const f32 r = moved / full;
+
     if (r <= 1.0f) {
         const f32 speed = ai.MTH_FloatCurve(translateCurve_, r) * dt;
         const core::Vec3 q = object->zd_PosGet();
         const core::Vec3 to{d.x * speed + q.x, q.y + d.y * speed, q.z + d.z * speed};
+
         object->zd_PosSet(&to);  // vt+0x1C
         return;
     }
@@ -328,6 +333,7 @@ void Door::closingUpdate(f32 dt) {
     const core::Vec3 back{d.x * m * -1.0f, d.y * m * -1.0f, d.z * m * -1.0f};
     const f32 full = std::sqrt(back.y * back.y + back.x * back.x + back.z * back.z);
     const f32 r = moved / full;
+
     if (r <= 1.0f) {
         f32 speed = ai.MTH_FloatCurve(translateCurve_, r) * dt;
         if (fastClose_) speed = speed * 4.0f;

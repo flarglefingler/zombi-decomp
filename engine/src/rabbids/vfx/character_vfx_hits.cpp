@@ -78,6 +78,7 @@ void CharacterVFX::hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 typ
     const i32 channel = level == 3 ? 0xF : 0xE;
     i32 region;
     f32 s;
+
     if (bone == kHead) {
         region = 1;
         s = lcg() * k33 + 0.1f;
@@ -138,6 +139,7 @@ void CharacterVFX::splash(core::Vec3 pos, core::Vec3 dir, bool tilted) {
     physics::zd_QueryParams* params = phys.zd_QueryParamsNew();  // vt+0xF4
     physics::zd_Ray* ray = phys.zd_RayNew();                      // vt+0xBC
     core::Vec3 v{-dir.x, -dir.y, -dir.z};
+
     if (tilted) v = vecSlerp(v, {0, 0, 1}, 0.25f, true);  // 0x103006B0 toward DAT_1035C0E8
     const core::Vec3 delta{v.x * -5.0f, v.y * -5.0f, v.z * -5.0f};
     ray->zd_Set(&pos, &delta);
@@ -175,6 +177,7 @@ void CharacterVFX::puddle() {
     physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
     physics::zd_Ray* ray = phys.zd_RayNew();
     core::Vec3 pos{0, 0, 0};  // DAT_1039A3B0, then m_BoneId_Default's on the skeleton (+0x1A8)
+
     ai.SKL_GlobalTranslationGet(skeleton_, i64(u64(boneDefault_)), &pos);
     const core::Vec3 up{0, 0, 1};  // DAT_1035C0E8
     const core::Vec3 delta{up.x * -0.5f, up.y * -0.5f, up.z * -0.5f};

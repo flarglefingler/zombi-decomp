@@ -68,6 +68,7 @@ GjkResult runGjk(const Support& support, i32 maxIterations) {
     f32 previous = dot3(s.v[0].w, s.v[0].w);
     i32 cacheCount = 0;  // the features of the points added last
     u32 cacheA[4] = {}, cacheB[4] = {};
+
     for (i32 iteration = 0; iteration < maxIterations;) {
         // the direction towards the origin from the simplex, its first point the reference
         const V4 r = s.v[0].w;

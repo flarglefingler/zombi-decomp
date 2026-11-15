@@ -16,6 +16,7 @@ u32 collideMeshCapsule(const CollisionPair& pair, Contact* out, u32 max) {
     const Frame local = compose(pair.frameB, inverse(pair.frameA));
     const f32 l = capsule.halfLength;
     CapsuleSegment seg;
+
     seg.p0 = local.apply({0, -l, 0, 0});
     seg.d = mulRows(local.rotation(), {0, l + l, 0, 0});
     seg.p1 = seg.d + seg.p0;
@@ -24,6 +25,7 @@ u32 collideMeshCapsule(const CollisionPair& pair, Contact* out, u32 max) {
     const Aabb query{{box.min.x * inv.x, box.min.y * inv.y, box.min.z * inv.z},
                      {box.max.x * inv.x, box.max.y * inv.y, box.max.z * inv.z}};
     std::vector<u16> triangles;
+
     data.query(query, triangles);
 
     // [I] The per-triangle material filter always passes (as in 0x91B920)

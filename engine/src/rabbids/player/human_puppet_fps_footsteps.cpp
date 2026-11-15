@@ -94,6 +94,7 @@ void Puppet::footstepPlay(i32 type) {
     const i32 actorType = actor_ ? actor_->type() : -1;
     core::Vec3 pos{};
     i32 item = -1;
+
     if (actorType == 0x15) {
         pos = object->zd_PosGet();  // vt+0x18
         switch (type) {
@@ -179,6 +180,7 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
         const core::Vec3 start{pos.x + kUp.x * 0.3f, pos.y + kUp.y * 0.3f, pos.z + kUp.z * 0.3f};
         zd_OBJ* hitObject = nullptr;
         const GMatManager* gmat = GMatManager::instance();
+
         m = gmat ? i32(gmat->groundRay(start, dir, object, &hitObject, &pos)) : 0;
         if (m < 1) m = lastMaterial_;
     } else if (u32(waterMaterial() - 0x12) < 2) {

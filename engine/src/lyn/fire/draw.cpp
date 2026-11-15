@@ -87,6 +87,7 @@ Affine floatInverse(const Matrix& m) {
     const f32 tx = f32(m.tx), ty = f32(m.ty);
     const f32 det = a * d - b * c;
     Affine r;
+
     if (det == 0) {
         r.a = r.d = 0;
         r.tx = -tx;
@@ -182,6 +183,7 @@ void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matri
                 const Affine inverse = floatInverse(f.matrix);
                 const f32 scaleX = bm->width ? 1.0f / bm->width : 0.0f;
                 const f32 scaleY = bm->height ? 1.0f / bm->height : 0.0f;
+
                 uv.a = scaleX * inverse.a;
                 uv.b = scaleY * inverse.b;
                 uv.c = scaleX * inverse.c;
@@ -243,6 +245,7 @@ void drawText(Context& ctx, const TextField& field, const Matrix& m, const Color
             const VertexXYUV tl{q.x0, q.y0, q.u0, q.v0}, br{q.x1, q.y1, q.u1, q.v1};
             const VertexXYUV tr = q.rotated ? VertexXYUV{q.x1, q.y0, q.u0, q.v1} : VertexXYUV{q.x1, q.y0, q.u1, q.v0};
             const VertexXYUV bl = q.rotated ? VertexXYUV{q.x0, q.y1, q.u1, q.v0} : VertexXYUV{q.x0, q.y1, q.u0, q.v1};
+
             for (const VertexXYUV& v : {tl, tr, bl, tr, br, bl}) verts.push_back(v);
         }
         if (first.page >= first.font->pages().size()) {

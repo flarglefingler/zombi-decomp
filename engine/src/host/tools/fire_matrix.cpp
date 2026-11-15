@@ -103,6 +103,7 @@ int fireMatrixCheck(const char* file) {
             const fire::Matrix m = matrix(rq);
             const i32 x = word(rq), y = word(rq);
             i32 ox = 0, oy = 0;
+
             if (kind == "pt") {
                 m.apply(x, y, ox, oy);
                 counts[2]++;

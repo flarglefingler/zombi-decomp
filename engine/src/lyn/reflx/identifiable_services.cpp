@@ -178,6 +178,7 @@ void IdentifiableServices::readClass(const Node& source, Node& target, u8 mask) 
         const auto& definition = *found;
         auto output = std::find_if(target.children.begin(), target.children.end(),
                                    [&](const Node& n) { return n.hash == input.hash; });
+
         if (output == target.children.end()) throw core::LoadError("reflection: unconstructed record");
         const u32 kind = (descriptor >> 10) & 0x3FF;
         if (kind != ((definition.type >> 10) & 0x3FF)) continue;

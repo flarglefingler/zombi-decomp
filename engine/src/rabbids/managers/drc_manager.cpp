@@ -354,6 +354,7 @@ void DRCManager::update(f32 dt) {
                         (inv && inv->looting() ? 1u : 0u) << 14 | (inv && inv->on() ? 1u : 0u) << 15 |
                         (inv && inv->lootRefSet() ? 1u : 0u) << 16;
         static u32 last = ~0u;
+
         if (key != last) {
             last = key;
             zd_LootTrace("state change");

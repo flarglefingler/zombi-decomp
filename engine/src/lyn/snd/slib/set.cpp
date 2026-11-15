@@ -280,6 +280,7 @@ SoundSet parseSet(const res::Resource& resource) {
                 const u32 slot = r.readU32() & 0xFFFF;
                 const u32 version = r.readU32();
                 u32 flags = r.readU32();
+
                 if (version == 0) flags = u32(flags & 2 ? 1 : 0) | u32(flags & 0x20 ? 2 : 0);
                 const Millibel level = Millibel(r.readU32());
                 if (version < 2) r.skip(4);

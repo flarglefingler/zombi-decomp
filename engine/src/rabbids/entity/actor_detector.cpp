@@ -100,6 +100,7 @@ void ActorDetector::playersDetect(bool detect) {
     zd_Player* players[4];
     const i32 n = validPlayers(players);
     const core::Vec3 p0 = object->zd_PosGet();
+
     for (i32 i = 0; i < n; i++) {
         Slot& s = slots_[i];
         if (!detect) {

@@ -22,6 +22,7 @@ zd_GameFlow::zd_GameFlow() {
     zd_StateMachine& m = machine_;
     auto logEnter = [this](i32 s) { zd_FlowLogAdd({zd_FlowEvent::kEnter, s, machine_.event()}); };
     auto logExit = [this](i32 s) { zd_FlowLogAdd({zd_FlowEvent::kExit, s, machine_.event()}); };
+
     auto state = [&](i32 id, i32 parent, zd_StateMachine::Delegate enter, zd_StateMachine::Delegate exit,
                      zd_StateMachine::Delegate update) {
         m.stateAdd(
@@ -84,6 +85,7 @@ zd_GameFlow::zd_GameFlow() {
             const bool ready = !g_bootEnvironment_Interface || g_bootEnvironment_Interface->zd_SequenceReady();
             Universe* u = Universe::instance();
             const bool busy = u && u->saves().busy();
+
             if (ready && !busy) post(0x19);
         });
 

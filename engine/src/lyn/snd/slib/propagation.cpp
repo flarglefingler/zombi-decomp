@@ -70,6 +70,7 @@ bool Propagation::rayBlocked(core::Vec3 from, core::Vec3 to) const {
     auto* ray = physics_->zd_RayNew();
     auto* params = physics_->zd_QueryParamsNew();
     const core::Vec3 delta = to - from;
+
     ray->zd_Set(&from, &delta);
 
     // 0x5CF860: reset, any-mask 0x10/0, both faces, world 0, context 2, maxHits 1.
@@ -182,6 +183,7 @@ u32 Propagation::turnCutoff(const Probe::Path& path) const {
         const core::Vec3 b = path.samples[i] - path.samples[i - 1];
         const f32 product = (a.y * a.y + a.x * a.x) * (b.y * b.y + b.x * b.x);
         f32 angle = 0;
+
         if (product > 0) {
             const f32 cosine = (a.y * b.y + a.x * b.x) / std::sqrt(product);
             angle = cosine < 1.0f ? (-1.0f < cosine ? std::acos(cosine) : 3.1415927f) : 0.0f;
@@ -222,6 +224,7 @@ core::Vec3 Propagation::pathDirection(const Probe::Path& path) const {
     const f32 w2 = e2.x * e2.x + e2.y * e2.y;
     core::Vec3 v{e1.x * w1 + e2.x * w2, e1.y * w1 + e2.y * w2, 0.0f};
     const f32 length = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+
     if (length > 0.0001f) {
         const f32 inverse = 1.0f / length;
         return {inverse * v.x, inverse * v.y, inverse * v.z};
@@ -282,6 +285,7 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
             const core::Vec3 d = p.source - p.listener;
             core::Vec3 side{-d.y, d.x, 0.0f};
             const f32 length = std::sqrt(side.x * side.x + side.y * side.y + side.z * side.z);
+
             if (length > 0.0001f) {
                 const f32 inverse = 1.0f / length;
                 side = {side.x * inverse, side.y * inverse, side.z * inverse};
@@ -305,6 +309,7 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
             u32 cutoffs[2] = {20000, 20000};
             int valid = 0, last = 0;
             bool degenerate = false;
+
             for (int i = 0; i < 2; i++) {
                 const Probe::Path& path = p.paths[i];
                 lengths[i] = p.distance;
@@ -355,6 +360,7 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
                     core::Vec3 direction{directions[0].x * weights[0] + directions[1].x * weights[1],
                                          directions[0].y * weights[0] + directions[1].y * weights[1], 0.0f};
                     const f32 length = std::sqrt(direction.x * direction.x + direction.y * direction.y);
+
                     if (length > 0.0001f) {
                         const f32 inverse = 1.0f / length;
                         direction = {inverse * direction.x, inverse * direction.y, 0.0f};
@@ -386,6 +392,7 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
             const core::Vec3 point = {(p.target.x - p.source.x) * near + p.source.x,
                                       (p.target.y - p.source.y) * near + p.source.y,
                                       (p.target.z - p.source.z) * near + p.source.z};
+
             perceive(p.perceived, point, p.source, p.listener);
             if (std::getenv("ZD_PROP_TRACE"))
                 LOG_INFO(
@@ -415,6 +422,7 @@ void Propagation::perceive(core::Vec3& perceived, core::Vec3 target, core::Vec3 
     const f32 aa = a.x * a.x + a.y * a.y + a.z * a.z, bb = b.x * b.x + b.y * b.y + b.z * b.z;
     const f32 product = bb * aa;
     f32 cosine = product > 0.0f ? (b.x * a.x + b.y * a.y + b.z * a.z) / std::sqrt(product) : 0.0f;
+
     if (cosine - -1.0f < 0.0f) cosine = -1.0f;
     if (1.0f - cosine < 0.0f) cosine = 1.0f;
     f32 angle = std::acos(cosine);
@@ -450,6 +458,7 @@ void Propagation::follow(Probe& p, const Probe& leader, f32 dt) const {
     const f32 ownLength = std::sqrt(own.x * own.x + own.y * own.y + own.z * own.z);
     core::Vec3 theirs = leader.perceived - leader.listener;
     const f32 theirLength = std::sqrt(theirs.x * theirs.x + theirs.y * theirs.y + theirs.z * theirs.z);
+
     if (theirLength > 0.0001f) {
         const f32 inverse = 1.0f / theirLength;
         theirs = {inverse * theirs.x, inverse * theirs.y, inverse * theirs.z};
@@ -484,6 +493,7 @@ void Propagation::join(Probe& p, std::vector<Probe*>& leaders) {
         const core::Vec3 u = leader->listener - leader->perceived, w = leader->listener - p.perceived;
         const f32 product = (u.y * u.y + u.x * u.x + u.z * u.z) * (w.x * w.x + w.y * w.y + w.z * w.z);
         f32 angle;
+
         if (product > 0.0f) {
             const f32 cosine = (w.x * u.x + w.y * u.y + w.z * u.z) / std::sqrt(product);
             angle = cosine < 1.0f ? (-1.0f < cosine ? std::acos(cosine) : 3.1415927f) : 0.0f;

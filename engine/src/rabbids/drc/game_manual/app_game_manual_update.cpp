@@ -59,6 +59,7 @@ void APPGameManual::zd_Update(f32 dt) {
                 const f32 y0 = (e.element->y() + 120.0f) / 720.0f;   // 0x101CF2E0(…, 2)
                 const f32 x1 = (e.element->width() + e.element->x() + 213.0f) / 1280.0f;
                 const f32 y1 = (e.element->height() + e.element->y() + 120.0f) / 720.0f;
+
                 e.zone = c->zoneAdd(x0, y0, x1, y1);  // 0x10196AF0
             }
             summarySend();  // 0x10234D90

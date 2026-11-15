@@ -114,6 +114,7 @@ void Weapon_Puppet::casingEject(u32 ejectBone, i32 weaponType) {
     core::Vec3 sight = object->zd_SightGet();
     const core::Vec3 banking = object->zd_BankingGet();
     const f32 angle = weaponType == 0x10 ? -1.04719758f : weaponType == 2 ? -0.52359879f : 0.0f;
+
     if (angle != 0.0f) {
         const f32 c = std::cos(angle), s = std::sin(angle), d = core::dot(banking, sight);
         const core::Vec3 cross = core::cross(banking, sight);
@@ -132,6 +133,7 @@ void Weapon_Puppet::casingStop() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* fx = ejectedCasing_ ? ai.SCR_ObjRefResolve(ejectedCasing_) : nullptr;
     zd_MDF* par = fx ? ai.OBJ_MDFGet(fx, 10, 0) : nullptr;
+
     if (!par) return;
     const i64 n = ai.MDF_Geti(par, 0x32, 0);
     for (i64 i = 0; i < n; i++) ai.MDF_Seti(par, 0x3D, ai.MDF_Geti(par, 0x33, i), 0);

@@ -37,6 +37,7 @@ std::string unescape(const std::string& s) {
     std::string out;
     int remain = 0;
     std::string hex;
+
     for (char c : s) {
         if (c == '%') {
             remain = 2;  // (the digits so far kept: "%4%41" makes 0x441, not a byte, dropped)
@@ -68,6 +69,7 @@ Value addTimer(Runtime& rt, Args args, bool once) {
     Value fn, target;
     std::string method;
     size_t at;
+
     if (o->isFunction()) {
         fn = args[0];
         at = 1;

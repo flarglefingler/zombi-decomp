@@ -71,6 +71,7 @@ inline V4 perpendicular(V4 n) {
     const f32 ax = std::fabs(n.x), ay = std::fabs(n.y), az = std::fabs(n.z);
     const f32 m = ax < ay ? ax : ay;  // MINPS
     const V4 xy = ay - ax < 0.0f ? V4{n.z, 0, -n.x, 0} : V4{0, n.z, -n.y, 0};
+
     return m - az < 0.0f ? xy : V4{n.y, -n.x, 0, 0};
 }
 

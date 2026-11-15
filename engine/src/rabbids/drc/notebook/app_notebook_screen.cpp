@@ -45,6 +45,7 @@ size_t wideUnits(const std::string& text, size_t from, size_t* to, size_t units)
         const u8 c = u8(text[at]);
         const size_t len = c < 0x80 ? 1 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4;
         const size_t w = len == 4 ? 2 : 1;
+
         if (n + w > units) break;
         n += w;
         at += len;
@@ -91,6 +92,7 @@ void APPNotebook::scrollbarZone() {
     const f32 y0 = (((scrollbar_->y() + 99.0f) - 44.5f) + 120.0f) / 720.0f;   // 0x101CF2E0(…, 2)
     const f32 x1 = (scrollbar_->x() + 85.0f + 16.0f + 213.0f) / 1280.0f;
     const f32 y1 = (scrollbar_->y() + 99.0f + 44.5f + 120.0f) / 720.0f;
+
     scrollbarZone_ = c->zoneAdd(x0, y0, x1, y1);  // 0x10196AF0
 }
 
@@ -134,6 +136,7 @@ void APPNotebook::summarySend() const {
     static constexpr i32 kTitles[6] = {0x12, 0x15, 0x16, 0x13, 0x14, 0x17};
     std::string titles[6];
     const PlayerManager* pm = PlayerManager::instance();
+
     for (size_t i = 0; i < 6; i++) {
         if (entries_[i].firstPage == -1) continue;
         StringStruct s;  // 0x1021CAD0: the menu bank's file 7
@@ -213,6 +216,7 @@ void APPNotebook::activeSet(bool on) {
                 PlayerManager* pm = PlayerManager::instance();
                 const zd_Player* gp = pm ? pm->player(0) : nullptr;  // 0x102DBCF0(0)
                 const i32 level = gp ? gp->drcLevel : 0;  // 0x1019A070
+
                 std::snprintf(name, sizeof name, level < 4 ? "dee_%zu" : "dee_%zub", i);
                 pageAdd(name, &p);
                 std::snprintf(name, sizeof name, "dee_%zuillu", i);

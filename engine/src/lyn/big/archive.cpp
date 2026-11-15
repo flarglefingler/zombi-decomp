@@ -24,6 +24,7 @@ Archive::Archive(std::filesystem::path path) : id_(nextArchiveId++), path_(std::
     const std::shared_ptr<const OpenFile> file = OpenFiles::shared().get(path_);
     const OpenFile& f = *file;
     std::vector<u8> header = f.read(0, 0x70);
+
     if (std::memcmp(header.data(), "ABE\0", 4) != 0) throw core::LoadError(path_.string() + ": bad magic");
 
     u64 filesOff = core::readU64(&header[0x28]);
@@ -36,6 +37,7 @@ Archive::Archive(std::filesystem::path path) : id_(nextArchiveId++), path_(std::
         const u8* row = &table[size_t(i) * 24];
         const u8* name = &table[size_t(fileCount) * 24 + size_t(i) * 0x60];
         Entry& e = entries_[i];
+
         e.offset = core::readU64(row);
         e.size = core::readU64(row + 8);
         e.key = core::readU32(row + 16);
@@ -51,11 +53,13 @@ Archive::Archive(std::filesystem::path path) : id_(nextArchiveId++), path_(std::
     const u32 chunkCount = core::readU32(&header[0x54]);
     u64 blockOff = chunksOff;
     u32 taken = 0;
+
     for (u32 b = 0; b < blocks; b++) {
         std::vector<u8> blockHeader = f.read(blockOff, 16);
         const u32 rows = core::readU32(blockHeader.data());
         std::vector<u8> chunkTable = f.read(blockOff + 16, size_t(rows) * 32);
         const u32 use = std::min(rows, chunkCount - std::min(chunkCount, taken));
+
         for (u32 i = 0; i < use; i++) {
             const u8* row = &chunkTable[size_t(i) * 32];
             Chunk c;
@@ -82,6 +86,7 @@ std::function<std::shared_ptr<const std::vector<u8>>()> Archive::chunkDecoder(co
         std::vector<u8> packed = OpenFiles::shared().get(path)->read(chunk.fileOffset, chunk.packedSize);
         auto data = std::make_shared<std::vector<u8>>(chunk.size);
         long n = lzo1xDecompress(packed.data(), packed.size(), data->data(), data->size());
+
         if (n != long(chunk.size)) {
             throw core::LoadError(core::format("%s: bad LZO chunk at 0x%llx", path.filename().c_str(),
                                                (unsigned long long)chunk.fileOffset));
@@ -132,6 +137,7 @@ std::vector<u8> Archive::read(const Entry& entry, u64 offset, u64 size) const {
         const ChunkCache::Data data = pending.empty() ? chunkData(c) : pending[i].get();
         u64 take = std::min(end, c.unpackedOffset + c.size) - pos;
         const u8* src = data->data() + (pos - c.unpackedOffset);
+
         out.insert(out.end(), src, src + take);
         pos += take;
     }

@@ -68,6 +68,7 @@ i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
     const core::Vec3 eye = a.eye();  // vt+0x5C
     core::Vec3 v{look.x - eye.x, look.y - eye.y, look.z - eye.z};
     core::Mat4 am;
+
     a.object->zd_MatrixGetM44(&am);
     core::Vec3 cur = p ? p->look() : core::Vec3{am.m[4], am.m[5], am.m[6]};
     if (1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z)) {

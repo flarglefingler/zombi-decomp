@@ -39,6 +39,7 @@ Vec3 rotate(const Vec3& v, f32 angle, const Vec3& a) {
     const Vec3 n = {k * a.x, k * a.y, k * a.z};
     const Vec3 w = {n.z * perp.y - n.y * perp.z, n.x * perp.z - n.z * perp.x, n.y * perp.x - n.x * perp.y};
     const f32 s = crt::libm_sse2_sinf(angle);
+
     out.x = (s * w.x + out.x) + pa.x;
     out.y = (out.y + s * w.y) + pa.y;
     out.z = (out.z + s * w.z) + pa.z;
@@ -80,6 +81,7 @@ void PhysicsBody::updateRepulsiveZone() {
         Vec3 dir = {0.0f, 0.0f, 0.0f};
         Vec3 vz = linearVelocity();
         f32 speed = std::sqrt(len2(vz));
+
         if (0.001f < speed) {
             const f32 k = 1.0f / speed;
             dir = {vz.x * k, vz.y * k, vz.z * k};
@@ -91,6 +93,7 @@ void PhysicsBody::updateRepulsiveZone() {
         Vec3 d = {c.x - zc.x, c.y - zc.y, 0.0f};
         Vec3 nrm = {0.0f, 0.0f, 0.0f};
         const f32 dist = std::sqrt(len2(d));
+
         if (0.001f < dist) {
             const f32 k = 1.0f / dist;
             nrm = {d.x * k, d.y * k, d.z * k};
@@ -158,6 +161,7 @@ void PhysicsBody::updateRepulsiveZone() {
     const f32 k = 1.0f / (half * 2.0f);
     const Vec3 axis = {(mid2.x - mid1.x) * k, (mid2.y - mid1.y) * k, (mid2.z - mid1.z) * k};
     core::Mat4 frame = mth::fromYAxis(axis);  // 0xB631A0
+
     frame.m[12] = mid.x, frame.m[13] = mid.y, frame.m[14] = mid.z;
     shapes_[0]->setTransform(frame);         // vt+0x1C
     shapes_[0]->setCapsuleHalfLength(half);  // vt+0xA0

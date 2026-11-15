@@ -25,6 +25,7 @@ i32 isItemInInventory(ai::Model* instance, const reflx::zd_MethodParams* p) {
     const bool inverse = v->boolField("inverse").value_or(false);
     const i32 n = a->countOf(item);
     bool r = above == -1 ? 0 < n : above < n;
+
     if (inverse) r = !r;
     return r ? 1 : 0;
 }

@@ -78,6 +78,7 @@ void GFX_LightAnim::zd_Start() {
             const core::Vec3 base = object->zd_PosGet();
             const core::Vec3 pos = base - direction_ * offsetLength;  // 0x1013CCE0
             zd_OBJ* copy = ai.OBJ_Duplicate(tpl);
+
             if (!copy) continue;
             copies_.push_back(ai.OBJ_ObjRefGet(copy));
             ai.OBJ_ControlRenderSet(copy, 1);
@@ -112,6 +113,7 @@ void GFX_LightAnim::zd_Update(f32 dt) {
             const f32 max = ai.MTH_FloatCurveMaxXGet(curve);
             f32 value = 0;
             const bool sample = time_[i] <= max;
+
             if (sample || loop_) curvesFinished_ = false;
             if (sample) {
                 time_[i] += dt / f32(lights_.size());

@@ -11,6 +11,7 @@ core::Mat4 magicBoxSample(const edge::Animation& animation, const edge::Skeleton
     const edge::Quat& q = p.rotation;
     const f32 len = (q.x * q.x + q.z * q.z) + (q.y * q.y + q.w * q.w);
     const f32 r = edge::rsqrtEstimate(len);
+
     auto unit = [&](f32 c) {
         const f32 u = r * c;
         return u + (0.5f - (r * r) * (0.5f * len)) * u;
@@ -35,6 +36,7 @@ core::Mat4 magicBoxSample(const edge::Animation& animation, const edge::Skeleton
                        p.translation[1],
                        p.translation[2],
                        1.0f};
+
     for (int i = 0; i < 16; i++) m.m[i] = v[i];
     return m;
 }
@@ -46,6 +48,7 @@ core::Mat4 magicBoxDelta(const core::Mat4& P, const core::Mat4& J) {
               I2[4] = {P.m[2], P.m[6], P.m[10], 0.0f};
     const f32 nx = -P.m[12], ny = -P.m[13], nz = -P.m[14];
     const f32 one[4] = {0, 0, 0, 1};
+
     for (int c = 0; c < 4; c++) {
         I.m[c] = I0[c];
         I.m[4 + c] = I1[c];

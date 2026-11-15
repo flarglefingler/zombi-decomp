@@ -22,6 +22,7 @@ struct Clip {
             const Vec3 n = planes[i].normal, p = planes[i].point;
             const f32 den = (n.y * D.y + n.x * D.x) + n.z * D.z;
             const f32 num = ((p.y * n.y + p.x * n.x) + p.z * n.z) - ((o.x * n.x + o.y * n.y) + o.z * n.z);
+
             if (den == 0.0f) {
                 if (0.0f > num) return false;
                 continue;

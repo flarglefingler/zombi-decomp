@@ -20,6 +20,7 @@ std::u16string toUtf16(const std::string& s) {
         const u8 c = u8(s[i]);
         u32 cp = 0xFFFD;
         size_t n = 1;
+
         if (c < 0x80) {
             cp = c;
         } else if ((c & 0xE0) == 0xC0 && i + 1 < s.size()) {

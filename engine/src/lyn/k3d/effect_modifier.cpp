@@ -14,6 +14,7 @@ LineEffect parseLineEffect(const res::Resource& resource) {
     const size_t materialOffset = r.pos();
     const u32 storedMaterial = r.readU32();
     LineEffect effect;
+
     effect.materialKey = resource.keyAt(materialOffset, storedMaterial); // 0x80869B
     effect.type = r.readU16(); // 0x8086C3 → 0x4DB330
     if (effect.type != 2) throw core::LoadError("EFF: unsupported effect type");

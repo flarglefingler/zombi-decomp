@@ -54,6 +54,7 @@ int edgeGoldenCheck(const char* path) {
         std::istringstream ss(line);
         std::string name;
         size_t nIn = 0, nOut = 0;
+
         ss >> name >> nIn;
         std::vector<u32> w(nIn), want;
         for (u32& x : w) {
@@ -80,6 +81,7 @@ int edgeGoldenCheck(const char* path) {
             Vec4 p;
             f32 t = 0;
             const f32 d2 = pilot::closestOnSegment(vec(w, 0), vec(w, 4), vec(w, 8), &p, &t);
+
             got.push_back(toBits(d2));
             put(&got, p);
             got.push_back(toBits(t));
@@ -87,6 +89,7 @@ int edgeGoldenCheck(const char* path) {
             u8 count = u8(w[12]);
             Vec4 last = vec(w, 13);
             const bool r = pilot::segmentCovers(vec(w, 0), vec(w, 4), vec(w, 8), &count, &last, fromBits(w[17]));
+
             got.push_back(r);
             got.push_back(count);
             put(&got, last);
@@ -98,6 +101,7 @@ int edgeGoldenCheck(const char* path) {
             u8 count = u8(w[25]);
             Vec4 pts[2] = {vec(w, 26), vec(w, 30)};
             const bool r = pilot::clipEdges(vec(w, 0), vec(w, 4), vec(w, 8), fromBits(w[12]), v, &count, pts);
+
             got.push_back(r);
             got.push_back(count);
             put(&got, pts[0]);

@@ -39,6 +39,7 @@ void PlayerManager::zd_TouchMouse(f32 x, f32 y, i32 event) {
     zd_Touch& t = touch_;
     const bool owned = player_.controller == this;  // 0x102DB210: the game player of this controller
     const core::Vec3 at{x, y, 0};
+
     if (event == 0) {
         // Pressed: unless a press is pending (0x200), pressed and held (0x600), the press's and the
         // last move's positions here, the time and the depths 0, touching
@@ -268,6 +269,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
     const core::Vec3 pos = t.position;
     const core::Vec3 last0 = t.last;
     bool released = false, pressed = false, held = false;
+
     if (t.down) {
         t.flags |= 0x10000;
         released = (t.flags & 0x20) != 0;

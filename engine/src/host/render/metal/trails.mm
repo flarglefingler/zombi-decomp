@@ -12,6 +12,7 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
         const k3d::TrailDef& def = item.trail->def();
         const auto& points = item.trail->points();
         const auto& alpha = item.trail->alpha();
+
         if (points.size() < 2) continue;
         const core::Vec3 center = points.back();
         if (!viewSees(kItemViewports)) continue;  // the item's default viewport bits (0x47D820)
@@ -61,6 +62,7 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
                 const f32 a0 = alpha[j / 4], a1 = alpha[(j + 1) / 4];
                 const auto& e0 = edges[j];
                 const auto& e1 = edges[j + 1];
+
                 makeVertex(e0.first, u0, 0, a0);
                 makeVertex(e0.second, u0, 1, a0);
                 makeVertex(e1.first, u1, 0, a1);
@@ -89,6 +91,7 @@ id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<vfx::P
         const core::Vec3 a = line.vectors[0], b = line.vectors[1];
         const core::Vec3 axis = b - a;
         const f32 length2 = core::dot(axis, axis);
+
         if (length2 <= 0 || line.width <= 0) continue;
         const core::Vec3 center = (a + b) * 0.5f;
         if (!viewSees(kItemViewports)) continue;  // the item's default viewport bits (0x47D820)

@@ -163,6 +163,7 @@ id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<k3d
     const core::Vec3 forward = cam.forward(), right = cam.right();
     const core::Vec3 up = core::cross(right, forward);
     const f64 clock = spritePacks->clock();
+
     for (const auto& group : spritePacks->groups()) {
         auto mta = assets->material(group->materialKey);
         if (!mta || mta->layers.empty() || !mta->layers[0].isClass("GPUSprite")) continue;

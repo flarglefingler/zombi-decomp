@@ -51,6 +51,7 @@ zd_OBJ* PlayableActor::puppetFixedPart(i32 kind) {
     const u32 key = kind == 2 ? characters->playerPuppetFixedPartThird()   // +0x88
                               : characters->playerPuppetFixedPartFirst();  // +0x90
     zd_OBJ* fixedPart = key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr;
+
     if (!fixedPart) return nullptr;
 
     // [I, T292] The DLL hands out the loaded object, whose action kit component has run its
@@ -95,6 +96,7 @@ HumanPuppet* PlayableActor::puppetOfContext(i32 kind, bool* made) {
         CharactersCyclingManager* cycling = CharactersCyclingManager::instance();
         zd_OBJ* tpl = pm ? pm->puppetTemplate(kind, survivorFamily_, survivorOutfit_) : nullptr;
         zd_OBJ* made_ = tpl && cycling ? cycling->puppetMake(tpl, kind) : nullptr;
+
         if (!made_) return nullptr;
         o = made_;
         if (made) *made = true;
@@ -163,6 +165,7 @@ void PlayableActor::setupPuppets() {
     HumanPuppet* other = main->other();  // vt+0x98
     const u32 needOther = ~u32(want) & kinds;
     bool setUp = changed;
+
     if (needOther == 0) {
         if (other) {
             other->controlSet(false, false);
@@ -262,6 +265,7 @@ void PlayableActor::backpackShow() {
     const DRCManager* drc = DRCManager::instance();
     const APPQuestItems* q = drc ? drc->questItems() : nullptr;
     const i32 size = q ? q->backpack() : -1;
+
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object)) {
         shapes->zd_PartsShow(8, size >= 0);
         if (size >= 0) shapes->zd_PartMaterialLevelSet(8, 0, size);
@@ -271,6 +275,7 @@ void PlayableActor::backpackShow() {
     zd_OBJ* bag = p->backpackObject();
     zd_MDF* visual = bag ? ai.OBJ_MDFGet(bag, 3, 0) : nullptr;
     const i64 anim = visual ? ai.MATANIM_CreateInstanceAnim(visual, 0) : 0;
+
     if (anim) {
         ai.MATANIM_SetInt(anim, -1, 0x10000001, 0);
         ai.MATANIM_SetInt(anim, size, 0x10000001, 1);

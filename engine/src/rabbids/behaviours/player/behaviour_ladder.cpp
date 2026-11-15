@@ -159,10 +159,12 @@ i32 zd_BehaviourLadder::approach(f32 dt) {
             const core::Vec3 tgt{pt.x + d.x * 0.5f, pt.y + d.y * 0.5f, (pt.z - callback_->pointHeight()) + d.z * 0.5f};
             const core::Vec3 o = a.object->zd_PosGet();
             const core::Vec3 e{o.x - tgt.x, o.y - tgt.y, o.z - tgt.z};
+
             if (e.x * e.x + e.y * e.y + e.z * e.z < 0.1f) {
                 const i32 enterAction = callback_ == &ladder_->down() ? kUpEnter
                                         : callback_ == &ladder_->up() ? kDownEnter
                                                                       : -1;
+
                 enterFrames_ = 0;
                 p.playAction(enterAction, false, true, 0);  // 0x1025BF60(e, 0, 1)
                 a.followModeSet(2);                          // +0x1A4
@@ -188,6 +190,7 @@ i32 zd_BehaviourLadder::approach(f32 dt) {
     const core::Vec3 T{pt.x + d.x * 0.5f, pt.y + d.y * 0.5f, (pt.z - 1.0f) + d.z * 0.5f};
     const core::Vec3 Y{d.x * -1.0f, d.y * -1.0f, d.z * -1.0f};
     core::Vec3 X{1, 0, 0};  // DAT_1035C0D0
+
     if (1e-07f < std::fabs(std::fabs(Y.z) - 1.0f)) {
         const core::Vec3 c{Y.y, -Y.x, 0.0f};  // Y × (0, 0, 1)
         const f32 n = 1.0f / std::sqrt(c.x * c.x + c.y * c.y);
@@ -234,6 +237,7 @@ void zd_BehaviourLadder::enterAlign(i32 act) {
         const f32 tc = r < 0.0f ? 0.0f : r;
         const core::Vec3 pos{a0.x + (a1.x - a0.x) * tc, a0.y + (a1.y - a0.y) * tc, a0.z + (a1.z - a0.z) * tc};
         core::Mat4 mi = matrixSlerp(snapStart_, ml, r);
+
         mi.at(0, 3) = pos.x;
         mi.at(1, 3) = pos.y;
         mi.at(2, 3) = pos.z;
@@ -257,6 +261,7 @@ i32 zd_BehaviourLadder::climb() {
     HumanPuppet& p = *a.puppet();
     core::Vec3 look = a.ladderLook();  // +0xC80
     const i32 act = p.actions().action();
+
     if (p.actions().zd_NotPlaying(act) && isStep(act)) {
         // Snapped to the nearest rung: SnapBox1's distance from the ladder's origin (3D) in rungs,
         // rounded half away from zero
@@ -266,6 +271,7 @@ i32 zd_BehaviourLadder::climb() {
         const f32 dx = ml.at(0, 3) - s.at(0, 3), dy = ml.at(1, 3) - s.at(1, 3), dz = ml.at(2, 3) - s.at(2, 3);
         const f32 dist = std::sqrt((dy * dy + dx * dx) + dz * dz);
         f32 x = (dist - ladder_->barOffset()) * (1.0f / ladder_->barDistance());
+
         x = 0.0f < x ? x + 0.5f : x - 0.5f;
         const i32 k = i32(x);  // cvttss2si
         const f32 h = f32(k) * ladder_->barDistance() + ladder_->barOffset();
@@ -312,6 +318,7 @@ i32 zd_BehaviourLadder::climb() {
     const core::Vec3 Y1{Y.x * cx - X.x * sx, Y.y * cx - X.y * sx, Y.z * cx - X.z * sx};
     const core::Vec3 Y2{Y1.x * cy + Z.x * sy, Y1.y * cy + Z.y * sy, Y1.z * cy + Z.z * sy};
     SteeringTarget cmd;  // 0x100909D0: its position stays (0, 0, 0)
+
     cmd.dir = Y;
     cmd.look = Y2;
     p.targetSet(cmd);  // vt+0x110
@@ -325,6 +332,7 @@ i32 zd_BehaviourLadder::leave() {
     const bool done = p.actions().zd_NotPlaying(act);  // 0x1025BE80
     const core::Mat4 m = p.matrix();
     SteeringTarget cmd;
+
     cmd.dir = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
     cmd.look = cmd.dir;
     p.targetSet(cmd);

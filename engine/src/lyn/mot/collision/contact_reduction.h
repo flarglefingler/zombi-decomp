@@ -48,6 +48,7 @@ void pickFour(u32 n, Point point, Vec3 normalIn, u32 out[4]) {
     const V4 e = loPoint - hiPoint;
     const V4 f = cross4(normal, e);
     f32 minE = 3.4028235e38f, maxE = -3.4028235e38f, minF = 3.4028235e38f, maxF = -3.4028235e38f;
+
     out[0] = out[1] = out[2] = out[3] = 0;
     for (u32 i = 0; i < n; i++) {
         const V4 d = V4::from(point(i)) - centre;

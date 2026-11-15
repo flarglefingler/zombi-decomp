@@ -169,6 +169,7 @@ public:
         const SaveManager* saves = universe ? &universe->saves() : nullptr;
         const PlayerManager* pm = PlayerManager::instance();
         const PlayableActor* actor = pm ? pm->actor() : nullptr;
+
         if (saves) {
             s.index = saves->survivorIndex();
             s.family = saves->family();
@@ -478,11 +479,13 @@ public:
         zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(p.object, 0);
         core::Vec3 dir = p.sight();
         core::Vec3 pos = p.position();
+
         if (fromDegrees == fromDegrees) {
             // The sight turned clockwise by the angle (the flat sight; 0x10301500's convention)
             const core::Vec3 s = p.sight();
             const f32 a = fromDegrees * 0.017453292f;
             const core::Vec3 from{s.x * std::cos(a) + s.y * std::sin(a), s.y * std::cos(a) - s.x * std::sin(a), 0.0f};
+
             pos = {pos.x + from.x * 3.0f, pos.y + from.y * 3.0f, pos.z};
             dir = {-from.x, -from.y, 0.0f};
         }
@@ -502,6 +505,7 @@ public:
         const core::Vec3 at = m->puppet()->position();
         const BunnyActor* best = nullptr;
         f32 bestD = 0.0f;
+
         auto consider = [&](const BunnyActor* a) {
             if (!a || !a->puppet() || !a->alive()) return;
             const core::Vec3 p = a->puppet()->position();
@@ -570,6 +574,7 @@ public:
         const Puppet& p = *body;
         zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(p.object, 0);
         core::Vec3 pos = p.position();
+
         if (const auto* e = dynamic_cast<const BaseEnemy_Puppet*>(&p)) pos = e->headPosition();
         zd_PafBodyPart record;
         if (part >= 0) {
@@ -811,6 +816,7 @@ public:
         zd_OBJ* object = g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(objectKey) : nullptr;
         InteractiveBed* bed = object ? instanceOf<InteractiveBed>(object) : nullptr;
         PlayerManager* pm = PlayerManager::instance();
+
         return bed && pm && bed->zd_UseForCheck(pm->slot(0));
     }
     i32 zd_PlayerZombieLootTake() override {
@@ -880,6 +886,7 @@ public:
         PlayerManager* m = PlayerManager::instance();
         PlayableActor* a = m ? m->actor() : nullptr;
         Inventory* inv = a ? a->inventory() : nullptr;
+
         if (!inv || !inv->fits(type, count)) return false;  // 0x1024A290
         inv->add(type, count, countMax, true);                // 0x1024A1C0
         return true;
@@ -895,6 +902,7 @@ public:
         zd_PlayerScore out;
         const PlayerManager* pm = PlayerManager::instance();
         const zd_Player* gp = pm ? pm->player(0) : nullptr;
+
         if (!gp) return out;
         out.present = true;
         out.score = gp->score;
@@ -1003,6 +1011,7 @@ public:
         zd_MacroMapInfo out;
         DRCManager* d = DRCManager::instance();
         const APPMacroMap* m = d ? d->macroMap() : nullptr;
+
         if (!m) return out;
         out.present = true;
         out.travel = m->travel();
@@ -1027,6 +1036,7 @@ public:
         zd_CctvInfo out;
         const DRCManager* d = DRCManager::instance();
         const auto* app = d ? dynamic_cast<const APP_CCTV*>(d->applicationAt(27)) : nullptr;
+
         if (!app) return out;
         out.present = true;
         out.on = app->on();
@@ -1091,6 +1101,7 @@ public:
         const PlayableActor* a = m ? m->actor() : nullptr;
         const Inventory* inv = a ? a->inventory() : nullptr;
         const AppInventory* app = inv ? inv->application() : nullptr;
+
         if (!app) return out;
         out.present = true;
         out.nbSlot = app->slotCount();
@@ -1378,6 +1389,7 @@ public:
         const DRCManager* drc = DRCManager::instance();
         const AppInventory* app = drc ? drc->inventory() : nullptr;
         const AI_InteractiveObjectCallback* looted = app && app->looting() ? app->lootContainer() : nullptr;
+
         if (looting) *looting = app && app->looting();
         if (lootCount) *lootCount = app ? app->lootCount() : 0;
         if (entries)

@@ -46,6 +46,7 @@ bool insideLine(const SoundField::Bind& s, core::Vec3 local) {
     const V3 p = v3(local), a = v3(point(s, 0)), b = v3(point(s, 1));
     V3 dir{b.x - a.x, b.y - a.y, b.z - a.z};
     const f32 len = std::sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);  // 0x498C00
+
     if (len != 0.0f) {
         const f32 inv = 1.0f / len;
         dir = {inv * dir.x, inv * dir.y, inv * dir.z};

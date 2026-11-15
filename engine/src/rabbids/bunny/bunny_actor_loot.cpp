@@ -54,6 +54,7 @@ bool BunnyActor::lootRefresh(const core::Vec3& finishPoint, bool& finishOn) {
                         (p && p->ragdollFull() ? 16u : 0u) | (loot_->enterCallback().inUse() ? 32u : 0u);
         static std::unordered_map<const BunnyActor*, u32> last;
         auto [it, fresh] = last.try_emplace(this, ~0u);
+
         if (it->second != key) {
             it->second = key;
             const core::Vec3 at = object->zd_PosGet();

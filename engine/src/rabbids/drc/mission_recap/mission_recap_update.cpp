@@ -76,6 +76,7 @@ void MissionRecap::zd_Update(f32 dt) {
         const f32 y0 = (((scrollbar_->y() + 46.0f) - 45.5f) + 120.0f) / 720.0f;
         const f32 x1 = (scrollbar_->x() + 2.0f + 18.0f + 213.0f) / 1280.0f;
         const f32 y1 = (scrollbar_->y() + 46.0f + 45.5f + 120.0f) / 720.0f;
+
         if (c) c->zoneMove(scrollbarZone_, x0, y0, x1, y1);  // 0x10197DE0
         scroll_ = 0;
         scrollbar_->framePlaySet(1, false);  // (inline 0x10096440)
@@ -120,6 +121,7 @@ void MissionRecap::zd_Update(f32 dt) {
             const f32 v = clampScroll(dy * 720.0f + scroll_);
             const f32 f = v * 0.57558143f;
             f32 whole = f32(i32(f));
+
             if (whole != f && 0.0f <= f) whole = whole + 1.0f;
             const i32 frame = i32(std::lrint(whole)) + 1;  // (FISTP, rounded)
             if (frame == scrollFrame_) {
@@ -131,6 +133,7 @@ void MissionRecap::zd_Update(f32 dt) {
                     (f32(f64(u32(i32(std::lrint(whole)))) * 1.7373737) + ((scrollbar_->y() + 46.0f) - 45.5f) + 120.0f) /
                     720.0f;
                 const f32 zx1 = (scrollbar_->x() + 2.0f + 18.0f + 213.0f) / 1280.0f;
+
                 if (c) c->zoneMove(scrollbarZone_, zx0, zy0, zx1, 91.0f / 720.0f + zy0);
                 scrollbar_->framePlaySet(frame, false);
                 scrollFrame_ = frame;

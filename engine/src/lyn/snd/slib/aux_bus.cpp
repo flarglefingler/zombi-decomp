@@ -108,6 +108,7 @@ void AuxBus::contribute(const SceneMix& mix, f32 weight) {
         const auto& incoming = group.auxSends[slot_];
         auto [it, added] = sends_.try_emplace(group.id);
         Send& send = it->second;
+
         if (added) {
             send.value = incoming;
             send.value.level = roundAway(f32(incoming.level) * weight);

@@ -120,6 +120,7 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
     f32 sizeY = ai.MTH_FloatCurve(distanceScaleY_, distance) * shapeSize_.y;
     const f32 snapSizeX = ai.MTH_FloatCurve(snapDistanceScaleX_, distance) * shapeSize_.x;
     const f32 snapSizeY = ai.MTH_FloatCurve(snapDistanceScaleY_, distance) * shapeSize_.y;
+
     if (aiming) {
         sizeX = shapeAimingScale_.x * sizeX;
         sizeY = shapeAimingScale_.y * sizeY;
@@ -134,6 +135,7 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
         const f32 radius = std::sqrt((corner.y - centre.y) * (corner.y - centre.y) + cx);
         const f32 offset =
             std::sqrt((point.y - centre.y) * (point.y - centre.y) + (point.x - centre.x) * (point.x - centre.x));
+
         if (offset < radius && 0.0001f < radius) {
             ratio_ = offset / radius;
             score_ = ai.MTH_FloatCurve(shapeFactor_, ratio_);
@@ -149,6 +151,7 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
         const f32 halfY = std::fabs(corner.y - centre.y);
         f32 snapHalfX = halfX;
         f32 snapHalfY = halfY;
+
         if (0.0f < sizeX && sizeY != 0.0f) {
             snapHalfX = (snapSizeX / sizeX) * halfX;
             snapHalfY = (snapSizeY / sizeY) * halfY;

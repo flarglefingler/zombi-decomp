@@ -168,6 +168,7 @@ void BunnyPuppet::movementStep(f32 dt) {
         const core::Vec3 pos = object->zd_PosGet();
         const f32 dx = target_.pos.x - pos.x, dy = target_.pos.y - pos.y, dz = target_.pos.z - pos.z;
         const f32 distance = std::sqrt(dy * dy + dx * dx + dz * dz);
+
         avoid = (1.0f - target_.blend) * avoidance_.compute(distance, target_.f48);  // 0x1026FAE0
     } else {
         avoidance_.reset();  // 0x1026FEA0
@@ -275,10 +276,12 @@ void BunnyPuppet::ropeFollow() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     constexpr i64 kNeck = i64(i32(0x8023796Du)), kRopeEnd = i64(i32(0xB09596B9u));
     core::Vec3 neck{};
+
     ai.SKL_GlobalTranslationGet(skeleton(), kNeck, &neck);
     const core::Vec3 r = rope_->zd_PosGet();  // vt+0x18
     const core::Vec3 up{r.x - neck.x, r.y - neck.y, r.z - neck.z};
     core::Vec3 sight{};
+
     ai.OBJ_SightGet(rope_, &sight);
     ai.OBJ_BankingSet(rope_, &up, &sight);
     ai.SKL_GlobalTranslationSet(ropeSkeleton_, kRopeEnd, &neck);

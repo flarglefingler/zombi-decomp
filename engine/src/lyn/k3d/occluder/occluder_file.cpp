@@ -60,6 +60,7 @@ std::vector<core::Vec3> OccluderFile::worldPolygon(const core::Mat4& world) cons
         const f32 x = p.y * world.m[4] + p.x * world.m[0] + p.z * world.m[8];
         const f32 y = world.m[1] * p.x + world.m[5] * p.y + world.m[9] * p.z;
         const f32 z = world.m[2] * p.x + world.m[6] * p.y + world.m[10] * p.z;
+
         out.push_back({x + world.m[12], y + world.m[13], z + world.m[14]});
     }
     return out;

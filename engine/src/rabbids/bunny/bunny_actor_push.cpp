@@ -52,6 +52,7 @@ void BunnyActor::pushNeighbours(i32 id) {
         const f32 inv = 1.0f / std::sqrt((dy * dy + dx * dx) + dz * dz);
         const core::Vec3 dir{inv * dx, inv * dy, inv * dz};
         const bool front = 0.9f < (v.y * dir.y + v.x * dir.x) + v.z * dir.z;
+
         pushed_.push_back(ai.OBJ_ObjRefGet(other));  // (0x10006150)
 
         // 0x10010780: to its rank-0 modifier, 0x8002 in the id-1 part going at it, else 0x8004;

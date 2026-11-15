@@ -42,6 +42,7 @@ void StatusOverlay::draw(void* commandBuffer, void* texture, u32 width, u32 heig
     const f32 boxWidth = std::min(f32(width) - 2 * pad, f32(std::min(columns, size_t(80))) * cw + 2 * pad);
     const size_t rows = std::min(lines.size(), size_t((f32(height) - 4 * pad) / lh));
     const size_t maxColumns = size_t(std::max(1.0f, (boxWidth - 2 * pad) / cw));
+
     text_.rect(pad, pad, boxWidth, 2 * pad + f32(rows) * lh, kBox);
     for (size_t i = 0; i < rows; ++i) text_.text(2 * pad, 2 * pad + f32(i) * lh, lines[i], kText, maxColumns);
     text_.draw(commandBuffer, texture);

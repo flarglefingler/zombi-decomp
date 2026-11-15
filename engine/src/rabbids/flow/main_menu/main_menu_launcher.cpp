@@ -30,6 +30,7 @@ void MainMenu::mapLauncherShow() {
     const u32 count = u32(list.size());
     const u32 selection = u32(selection_);
     u32 start = launcherStart_;
+
     if (start == 0 || start < selection) {
         if (count > 7 && count - 7 > start && start + 6 <= selection) {
             start = selection < count - 1 ? selection - 5 : count - 7;

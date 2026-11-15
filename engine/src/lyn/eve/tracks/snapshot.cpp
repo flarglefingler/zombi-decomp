@@ -152,6 +152,7 @@ std::optional<mth::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues
         const u32 f = k.flags;
         bool sampled = false;
         const f32 time = f32(k.frame) * delay;
+
         if (posFrom == none && (f & 4)) {
             posFrom = time;
             if (!sampled) {
@@ -186,6 +187,7 @@ std::optional<mth::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues
         const u32 f = k.flags;
         bool sampled = false;
         const f32 time = f32(k.frame) * delay;
+
         if (posTo == none && (f & 4)) {
             posTo = time;
             if (!sampled && posTo != posFrom) {
@@ -252,6 +254,7 @@ void SnapshotTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fr
     const EventComponent& file = event.component();
     const EventTrackRef& ref = file.timeline.tracks[track];
     obj::GameObject* target = event.targetObject(track);
+
     if (core::debugTraces().eve && fraction < 0.03f)
         LOG_INFO("EVE snapshot %08X target %08X", event.fileKey(), target ? target->key() : 0);
     if (!target || cue >= ref.cues.size() || (ref.cues[cue].flags & 2)) return;

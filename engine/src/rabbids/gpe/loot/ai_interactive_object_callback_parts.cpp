@@ -66,6 +66,7 @@ void AI_InteractiveObjectCallback::partSet(i32 i, f32 ratio) {
     const f32 v = p.value * ratio;
     const f32 angle = v * 3.1415927f * 0.0055555557f;
     const core::Vec3 banking = o->zd_BankingGet();  // vt+0x34
+
     switch (p.type) {
         case 0: {
             const core::Vec3 s = rotateCW(p.initSight, angle, p.initX);

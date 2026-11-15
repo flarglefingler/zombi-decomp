@@ -17,6 +17,7 @@ std::vector<FacePlane> distinctFacePlanes(const Vec3* p, const HullTriangle* tri
         const f32 inv = 1.0f / std::sqrt((ny * ny + nx * nx) + nz * nz);
         const Vec3 n{nx * inv, ny * inv, nz * inv};
         bool known = false;
+
         for (const FacePlane& q : planes)
             if (std::fabs(q.normal.x - n.x) <= 1e-5f && std::fabs(q.normal.y - n.y) <= 1e-5f &&
                 std::fabs(q.normal.z - n.z) <= 1e-5f) {

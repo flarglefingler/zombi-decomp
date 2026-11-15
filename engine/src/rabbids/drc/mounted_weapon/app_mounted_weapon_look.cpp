@@ -41,6 +41,7 @@ f32 anglePillow(f32 angle, f32 previous, f32 maximum, f32 fraction) {
     const f32 absolute = std::fabs(angle);
     const f32 inner = (maximum - fraction * maximum) * kRadians;
     const f32 limit = maximum * kRadians;
+
     if (absolute < limit && inner < absolute && std::fabs(previous) - absolute < 0)
         return 1.0f - std::fabs(absolute - std::fabs(inner)) / std::fabs(limit - inner);
     return 1.0f;
@@ -65,6 +66,7 @@ void AppMountedWeapon::lookUpdate(f32 dt) {
     core::Vec3 stick;
     const bool available = controller_->zd_LookStick(&stick);
     f32 tolerance = padTolerance_;
+
     if (tolerance < 0 && g_io_Interface) tolerance = g_io_Interface->zd_PadDeadZone();
     const bool noStick = !available || core::dot(stick, stick) <= tolerance;
     f32 yaw = 0, pitch = 0;
@@ -85,6 +87,7 @@ void AppMountedWeapon::lookUpdate(f32 dt) {
         const f32 angle = std::fabs(vecAngle(stick, {sign(stick.x), 0, 0}, {0, 0, 1})) * 57.295776f;
         const f32 horizontal = evalCurve(acceleration_, accelerationTime_, 0) *
                                evalCurve(horizontalAcceleration_, horizontalTime_, 0) * horizontalSpeed_;
+
         stick.x += evalCurve(diagonalCurve_, angle, 0) * stick.x;
         yaw = sign(stick.x) * std::fabs(stick.x) * horizontal * evalCurve(horizontalCurve_, std::fabs(stick.x), 0) *
               0.5f * padCoefficient_;

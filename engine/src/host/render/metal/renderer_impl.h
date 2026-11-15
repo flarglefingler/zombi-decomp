@@ -756,6 +756,7 @@ inline void volumeWorldBox(const core::Mat4& m, const k3d::RenderMesh::Volume& v
     const core::Vec3 h{std::fabs(m.m[0]) * v.half.x + std::fabs(m.m[4]) * v.half.y + std::fabs(m.m[8]) * v.half.z,
                        std::fabs(m.m[1]) * v.half.x + std::fabs(m.m[5]) * v.half.y + std::fabs(m.m[9]) * v.half.z,
                        std::fabs(m.m[2]) * v.half.x + std::fabs(m.m[6]) * v.half.y + std::fabs(m.m[10]) * v.half.z};
+
     lo = c - h;
     hi = c + h;
 }
@@ -1159,6 +1160,7 @@ struct Renderer::Impl {
         id<MTLComputeCommandEncoder> e = profiler
                                              ? [cb computeCommandEncoderWithDescriptor:profiler->computePass(label)]
                                              : [cb computeCommandEncoder];
+
         e.label = @(label);
         return e;
     }

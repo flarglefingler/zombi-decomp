@@ -128,6 +128,7 @@ void MiniMap::sonarUpdate(f32 dt) {
         const f32 dx = entry->position.x - player3D_.x, dy = entry->position.y - player3D_.y;
         const f32 distance = std::sqrt(dx * dx + dy * dy);
         bool shown = false;
+
         if (dotMatchCycle_) {
             shown = true;
         } else if (((state_ & 0x800) || entry->ownerFlag) && distance < radius) {
@@ -170,6 +171,7 @@ void MiniMap::sonarUpdate(f32 dt) {
         const core::Vec3 cam = object->zd_PosGet();  // vt+0x18
         const f32 cx = cam.x - d.position.x, cy = cam.y - d.position.y;
         const f32 dist2 = cy * cy + cx * cx;
+
         if (dist2 < closestDist2_) {
             closestDist2_ = dist2;
             closest_ = d.object;
@@ -220,6 +222,7 @@ void MiniMap::sonarUpdate(f32 dt) {
     const bool justReloaded = !(cycle < before) && !(sonarTime_ <= cycle);
     zd_HudElement* button = hud ? hud->buttonSonar() : nullptr;     // +0x20
     zd_HudElement* gauge = hud ? hud->buttonSonarGauge() : nullptr;  // +0x24
+
     if (!controller_ || !button || !gauge) return;
     if (!sonarAuto_) {
         // The manual sonar (below level 3): the button and its gauge shown; the gauge's frame the reload's

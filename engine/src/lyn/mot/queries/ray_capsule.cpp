@@ -24,6 +24,7 @@ void capHit(const ShapeCapsule& c, const RayDescriptor& r, ShapeHits& hits, bool
     const f32 oy = o.y - cy;
     const f32 b = (d.x * o.x + d.y * oy) + d.z * o.z;
     const f32 cc = ((oy * oy + o.x * o.x) + o.z * o.z) - c.radius * c.radius;
+
     if (cc > 0.0f && b > 0.0f) return;
     const f32 disc = b * b - cc;
     if (0.0f > disc) return;
@@ -56,6 +57,7 @@ bool ShapeCapsule::castRay(const QueryRecord& q, ShapeHits& hits) const {
     const f32 offset = bringRayNear(q.ray, (radius + halfLength) * 2.0f, r);
     const Vec3 o = r.origin, d = r.dir;
     const f32 h = halfLength;
+
     if (!inside) {
         // starting inside: no hit
         f32 ay = std::fabs(o.y) - h;
@@ -76,6 +78,7 @@ bool ShapeCapsule::castRay(const QueryRecord& q, ShapeHits& hits) const {
     const f32 nd = (sy * k + sx * 0.0f) + sz * 0.0f;
     const f32 dd = k * k;
     bool cylinder = true;
+
     if (0.0f > md && 0.0f > nd + md) cylinder = false;
     if (cylinder && md > dd && nd + md > dd) cylinder = false;
     if (cylinder) {
@@ -84,6 +87,7 @@ bool ShapeCapsule::castRay(const QueryRecord& q, ShapeHits& hits) const {
         const f32 mm = (my * my + o.x * o.x) + o.z * o.z;
         const f32 cc = (mm - radius * radius) * dd - md * md;
         const f32 eps = ((radius + halfLength) * 2.0f) * 1e-05f;  // vt+0x40 (0x8798E0) × 1e−5
+
         if (!(std::fabs(a) >= eps)) {
             // parallel to the axis: outside the cylinder, no hit (and no second cap: 0x8EEDEB)
             if (cc > 0.0f) return false;
@@ -91,10 +95,12 @@ bool ShapeCapsule::castRay(const QueryRecord& q, ShapeHits& hits) const {
             const f32 mn = (sy * my + sx * o.x) + sz * o.z;
             const f32 b = mn * dd - nd * md;
             const f32 disc = b * b - cc * a;
+
             if (0.0f > disc) return false;  // (0x8EEB82: no second cap either)
             const f32 s = std::sqrt(disc);
             const f32 ia = 1.0f / a;
             const f32 t = (-b - s) * ia;
+
             if (t >= 0.0f && 1.0f >= t) {
                 const f32 lt = L * t;
                 const Vec3 p{o.x + d.x * lt, o.y + d.y * lt, o.z + d.z * lt};
@@ -141,6 +147,7 @@ bool ShapeCapsule::anyRayHit(const QueryRecord& q) const {
     const f32 c = (wy * vy + wx * vx) + wz * vz;            // v·w
     const f32 D = a * e - b * b;
     f32 sN, sD, tN, tD;
+
     if (D == 0.0f) {
         sN = 0.0f, sD = a, tN = c, tD = a;
     } else {
@@ -179,6 +186,7 @@ bool ShapeCapsule::anyRayHit(const QueryRecord& q) const {
     const f32 dy = (wy + k * sc) - vy * tc;
     const f32 dz = (wz + sc * 0.0f) - vz * tc;
     const f32 dx = (wx + sc * 0.0f) - vx * tc;
+
     return radius * radius >= (dy * dy + dx * dx) + dz * dz;
 }
 

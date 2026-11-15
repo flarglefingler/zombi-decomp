@@ -27,6 +27,7 @@ bool overlapMeshSphere(const CollisionPair& pair, const MeshOverlapFilter& filte
     const Aabb query{{bounds.min.x * inverseScale.x, bounds.min.y * inverseScale.y, bounds.min.z * inverseScale.z},
                      {bounds.max.x * inverseScale.x, bounds.max.y * inverseScale.y, bounds.max.z * inverseScale.z}};
     std::vector<u16> triangles;
+
     data.query(query, triangles);  // 0x886F40
 
     // The radius squared (MULPS 0x91CFE2)

@@ -45,6 +45,7 @@ bool equalsImpl(Runtime& rt, const Value& a, const Value& b, int depth) {
         const Value& obj = a.isObject() ? a : b;
         const Value& other = a.isObject() ? b : a;
         const Value prim = rt.toPrimitive(obj);
+
         return prim.isPrimitive() && equalsImpl(rt, other, prim, depth + 1);
     }
     return false;

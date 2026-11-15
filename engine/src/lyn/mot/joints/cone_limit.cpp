@@ -22,6 +22,7 @@ void ellipseClosestPoint(f32 x, f32 y, f32 a, f32 b, f32& px, f32& py) {
     const f32 ax = std::fabs(x);
     const f32 a2 = a * a;
     const f32 b2 = b * b;
+
     if (!below(kSmall, ax)) {
         // On the y axis: the nearest point off the axis when the ellipse is taller and the point
         // inside its evolute, else the vertex (0, ±b)
@@ -66,6 +67,7 @@ void ellipseClosestPoint(f32 x, f32 y, f32 a, f32 b, f32& px, f32& py) {
     const f32 ia = invA * x, ib = invB * y;
     const f32 q = ib * ib + ia * ia;
     f32 t = 0.0f;
+
     if (!(1.0f > q)) {
         const f32 m = below(b - a, 0.0f) ? a : b;
         t = std::sqrt(y2 + x2) * m;
@@ -125,12 +127,14 @@ ConeLimit coneLimit(V4 swing, V4 phi, V4 cone1, V4 cone2, V4 c, V4 base) {
     const f32 x = crt::libm_sse2_cosf(phi.x) * s;
     const f32 y = crt::libm_sse2_sinf(phi.x) * s;
     f32 px = 0, py = 0, nx = 0, ny = 0;
+
     ellipseClosestPoint(x, y, cone1.x, cone2.x, px, py);
     ellipseNormal(cone1.x, cone2.x, px, py, nx, ny);
     const f32 err = (px - x) * nx + (py - y) * ny;
     const f32 inv = 1.0f / s;
     const f32 v = (inv * y) * nx - (inv * x) * ny;
     f32 sine = (-1.0f - v >= 0.0f) ? -1.0f : v;
+
     if (!(1.0f - sine >= 0.0f)) sine = 1.0f;
     const Matrix3 turn = axisAngle(base.xyz(), crt::libm_sse2_asinf(sine));
     const M34 rows{V4::from(turn.row[0]), V4::from(turn.row[1]), V4::from(turn.row[2])};

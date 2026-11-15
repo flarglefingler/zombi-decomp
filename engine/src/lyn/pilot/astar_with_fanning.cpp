@@ -227,6 +227,7 @@ int AStarWithFanning::turnAtVertex(AStarNode* existing, AStarNode* parent, const
     const u32 vertex = first ? edge[0] : edge[1];
     const f32 g = parent->g + (first ? c0 : c1);
     const f32 f = (first ? h0 : h1) + g;
+
     if (existing && !better(f, parent, existing)) return 0;
     AStarNode* n = nodeFor(existing, next);
     if (!n) return 3;
@@ -286,6 +287,7 @@ int AStarWithFanning::expandStart(AStarNode* node, const NavMesh& mesh, const Ve
                 const Vec4 point = (goalLocal_ - node->pos) * u + node->pos;
                 const f32 g = filter_->cost(node->pos, point) + node->g;
                 const f32 h = filter_->estimate(point, goalLocal_);
+
                 n->parent = node;
                 n->depth = u16(node->depth + 1);
                 n->g = g;
@@ -312,6 +314,7 @@ int AStarWithFanning::expandStart(AStarNode* node, const NavMesh& mesh, const Ve
         const Vec4 point = mesh.vertex(v);
         const f32 g = filter_->cost(node->pos, point) + node->g;
         const f32 h = filter_->estimate(point, goalLocal_);
+
         n->parent = node;
         n->depth = u16(node->depth + 1);
         n->g = g;
@@ -362,6 +365,7 @@ int AStarWithFanning::expandEdge(AStarNode* node, const NavMesh& mesh, const Tri
     const Vec4& p1 = mesh.vertex(verts[1]);
     const Triangle* to = meshes_.triangle(next);
     f32 t, u;
+
     if (segmentsCross(node->pos, goalLocal_, p0, p1, &t, &u)) {
         if (to->mask == tri.mask) return keepApex(existing, node, next, false);
         const Vec4 point = (goalLocal_ - node->pos) * t + node->pos;
@@ -414,6 +418,7 @@ int AStarWithFanning::expandLinks(AStarNode* node, const NavMesh& mesh, const Pa
         const NavLink::Side& nearSide = link->side[side];
         const NavLink::Side& farSide = link->side[1 - side];
         const NavMesh* farMesh = meshes_.meshOf(farSide.tri);
+
         if (!farMesh) continue;
         if ((req.start.surface & u32(farMesh->kind())) == 0) continue;
 
@@ -439,6 +444,7 @@ int AStarWithFanning::expandLinks(AStarNode* node, const NavMesh& mesh, const Pa
         const f32 h = filter_->estimate(Q, goalWorld_);
         const f32 f = (h + lc) + g;
         AStarNode* n = nodes_.find(true, kNoTriangle, link->id);  // by its Pilot id alone
+
         if (n) {
             if (!better(f, node, n)) continue;
         } else {
@@ -471,6 +477,7 @@ int AStarWithFanning::expandLinkNode(AStarNode* ln, const NavMesh& mesh) {
     const u32 side = u16(ln->vertex);
     const u32 far = 1 - side;
     const u32 farTri = link->side[far].tri;
+
     if (!meshes_.meshByIndex(u16(farTri >> 16))) return 0;
     AStarNode* t = nodes_.find(false, farTri, ~u64(0));
     if (t) {
@@ -484,6 +491,7 @@ int AStarWithFanning::expandLinkNode(AStarNode* ln, const NavMesh& mesh) {
     Vec4 A = link->side[far].p0;
     Vec4 B = farMesh->toWorld(link->side[far].p0);
     Vec4 C = nearMesh ? nearMesh->toWorld(link->side[side].p0) : link->side[side].p0;
+
     if (link->kind != 0) {
         // the far segment's point nearest the goal; the near end is the link node's own point
         closestOnSegment(goalWorld_, sidePoint(link->side[far], 0), sidePoint(link->side[far], 1), &B);
@@ -493,6 +501,7 @@ int AStarWithFanning::expandLinkNode(AStarNode* ln, const NavMesh& mesh) {
     const f32 lc = filter_->cost(C, B);
     const f32 g = ln->g + lc;
     const f32 h = filter_->estimate(B, goalWorld_);
+
     t->parent = ln;
     t->depth = u16(ln->depth + 1);
     t->g = g;
@@ -531,6 +540,7 @@ bool AStarWithFanning::buildPartial(PathResult* result) const {
     f32 best = 3.40282347e+38f;
     const AStarNode* bestNode = nullptr;
     Vec4 bestCentre;
+
     for (const AStarNode* head : nodes_.buckets()) {
         for (const AStarNode* n = head; n; n = n->next) {
             if (n->flags & kLinkNode) continue;
@@ -539,6 +549,7 @@ bool AStarWithFanning::buildPartial(PathResult* result) const {
             const Vec4 centre = t ? t->centre : Vec4{};
             const Vec4 d = goalWorld_ - centre;  // [I] a static mesh's frame
             const f32 dd = dot(d, d);
+
             if (best > dd) {
                 best = dd;
                 bestNode = n;

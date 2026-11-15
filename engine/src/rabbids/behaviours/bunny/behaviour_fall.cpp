@@ -17,6 +17,7 @@ i32 zd_BehaviourFall::update(f32, bool abort) {
     const core::Vec3 sight = owner_->object->zd_SightGet();
     const core::Vec3 up = owner_->object->zd_BankingGet();
     core::Vec3 horizontal{sight.x, sight.y, 0};
+
     if (sight.x * sight.x + sight.y * sight.y < up.x * up.x + up.y * up.y) {
         const f32 sign = sight.z < 0 ? 1.0f : -1.0f;
         horizontal = {sign * up.x, sign * up.y, 0};

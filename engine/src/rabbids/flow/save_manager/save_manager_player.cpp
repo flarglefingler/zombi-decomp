@@ -85,6 +85,7 @@ void SaveManager::snapshot() {
                 Node& progression = objectField(objectField(profile_, "player", "rabbids_save::Player"),
                                                 "weaponProgression", "rabbids_save::WeaponProgression");
                 Node& weapons = array(progression, "weapons");
+
                 for (const zd_Player::zd_WeaponState& w : slot->weaponProgressionCapture()) {
                     Node n = makeNode("rabbids_save::WeaponState", 0x20, 4);
                     setI32(n, "weaponType", w.type);
@@ -407,11 +408,13 @@ void SaveManager::rebirth(bool useRebirthState) {
     Node& player = objectField(profile_, "player", "rabbids_save::Player");
     Node& old = objectField(player, "state", "rabbids_save::PlayerState");
     const reflx::View before = viewOf(old);
+
     lastDeathScore_ = before.structField("score").u32Field("currentScore").value_or(0);
     const f32 playTime = before.f32Field("playTime").value_or(0);
     const i32 current = before.structField("character").u32Field("name").value_or(0);
     Node& stats = objectField(player, "stats", "rabbids_save::PlayerStats");
     const reflx::View previous = viewOf(stats);
+
     setU32(stats, "deaths", previous.u32Field("deaths").value_or(0) + 1);
     setU32(stats, "highScore", std::max(previous.u32Field("highScore").value_or(0), lastDeathScore_));
     setF32(stats, "combinedPlayTime", previous.f32Field("combinedPlayTime").value_or(0) + playTime);
@@ -430,6 +433,7 @@ void SaveManager::rebirth(bool useRebirthState) {
         static constexpr const char* fields[] = {"m_Family",     "m_Template",     "m_ShapeIdx",      "m_HeadId",
                                                  "m_SkinSet",    "m_SkinColor",    "m_UpBodyMat",     "m_UpBodyColor",
                                                  "m_LowBodyMat", "m_LowBodyColor", "m_BankSoundIndex"};
+
         for (size_t i = 0; i < std::size(fields); i++) {
             if (i == 2 || i == 10)
                 setI32(spawn, fields[i], selected.spawn[i]);
@@ -521,6 +525,7 @@ void SaveManager::newCharacterLookSet(const Shape_Manager::SpawnData& look) {
         objectField(objectField(profile_, "player", "rabbids_save::Player"), "state", "rabbids_save::PlayerState");
     Node& dna = objectField(state, "character", "rabbids_save::PlayerDna");
     Node& spawn = objectField(dna, "m_SpawnData", "rabbids::Entity_ChoosenSpawnData_Extended");
+
     setI32(spawn, "m_ShapeIdx", look.shape);
     for (const auto& [name, value] :
          std::initializer_list<std::pair<const char*, i32>>{{"m_HeadId", look.head},

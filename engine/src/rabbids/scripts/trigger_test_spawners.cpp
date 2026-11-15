@@ -38,6 +38,7 @@ i32 zombiSpawnedDead(ai::Model*, const reflx::zd_MethodParams* p) {
     std::vector<zd_OBJ*> objects;
     f32 ratio = 0.0f;
     bool invert = false;
+
     if (const auto stock = methodStock(p); !stock.empty()) {
         for (const size_t at : kStockObjects) objects.push_back(stockObject(stock, at));
         ratio = stockFloat(stock, kStockRatio);

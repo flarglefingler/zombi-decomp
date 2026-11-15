@@ -47,6 +47,7 @@ i32 sineBy(u32 angle) {
     const u32 base = index << 14;
     const u32 lo = sines().v[index], hi = sines().v[index + 1];
     i32 step;
+
     if (hi < lo)
         step = -fixMul(lo - hi, angle - base);
     else
@@ -60,6 +61,7 @@ i32 hypot16(i32 x, i32 y) {
     u32 a = (u32(x) ^ u32(x >> 31)) - u32(x >> 31);
     u32 b = (u32(y) ^ u32(y >> 31)) - u32(y >> 31);
     u32 least = a;
+
     if (i32(b) < i32(a)) {
         least = b;
         b = a;
@@ -76,6 +78,7 @@ i32 hypot16(i32 x, i32 y) {
     const i32 hi = i32(i16(u32(sum) >> 30));
     const u32 lo = (u32(sum) >> 14) & 0xFFFF;
     const i32 bh = i32(i16(b >> 16));
+
     return i32((((b & 0xFFFF) * lo + 0x8000u) >> 16) + lo * u32(bh) + (b & 0xFFFF) * u32(hi) +
                u32(bh) * u32(hi) * 0x10000u);
 }

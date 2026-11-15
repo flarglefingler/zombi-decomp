@@ -179,6 +179,7 @@ bool zd_BehaviourInteraction::walkIn(f32 dt) {
     bool exact = false;  // local_5: the sight is to be faced exactly (the orientation was slerped)
     core::Mat4 frame;    // local_7c..local_4c: the side, the sight, the up and the position
     zd_OBJ* waypoint = template_->reachWaypoint();  // vt+0xD8
+
     if (!waypoint || !template_->reachPosition()) {
         core::Vec3 pos = template_->point();       // vt+0x70
         pos.z = pos.z - template_->pointHeight();  // vt+0x60
@@ -221,6 +222,7 @@ bool zd_BehaviourInteraction::walkIn(f32 dt) {
             const f32 dy = startPos.y - pos.y, dx = startPos.x - pos.x, dz = startPos.z - pos.z;
             const f32 whole = std::sqrt((dy * dy + dx * dx) + dz * dz);
             f32 t = 1.0f;
+
             if (0.0001f < whole) {
                 const f32 ey = here.y - pos.y, ex = here.x - pos.x, ez = here.z - pos.z;
                 f32 share = std::sqrt((ey * ey + ex * ex) + ez * ez) / whole;
@@ -242,10 +244,12 @@ bool zd_BehaviourInteraction::walkIn(f32 dt) {
     const core::Vec3 eye = a.eye();                                            // vt+0x5C
     const core::Vec3 tp = template_->point();
     const core::Vec3 toward{tp.x - eye.x, tp.y - eye.y, tp.z - eye.z};
+
     if (nonNull(toward)) {
         const f32 n = 1.0f / std::sqrt(toward.y * toward.y + toward.x * toward.x + toward.z * toward.z);
         const f32 vz = n * toward.z;
         const f32 diff = std::asin(look.z) - std::asin(vz);
+
         if (1e-07f < std::fabs(diff)) {
             const core::Vec3 ax = a.object->zd_XAxisGet();                  // vt+0x24
             look = rotateCW(look, moveToward0(diff, dt * 3.1415927f), ax);  // 0x103016D0
@@ -308,6 +312,7 @@ void zd_BehaviourInteraction::teleport(core::Mat4& frame) {
     core::Vec3 pos{frame.m[12], frame.m[13], frame.m[14]};
     auto* params = physics.zd_QueryParamsNew();
     auto* sweep = physics.zd_SphereSweepNew();
+
     params->zd_QueryMaskSet(0x1002, 0);
     auto cast = [&](f32 radius, core::Vec3 origin, core::Vec3 delta, f32& distance) {
         sweep->zd_Set(radius, &origin, &delta);
@@ -328,6 +333,7 @@ void zd_BehaviourInteraction::teleport(core::Mat4& frame) {
     const core::Vec3 from = a.object->zd_PosGet();
     const core::Vec3 delta = pos - from;
     f32 distance;
+
     if (std::fabs(delta.x) > 1e-07f || std::fabs(delta.y) > 1e-07f || std::fabs(delta.z) > 1e-07f) {
         const f32 length = std::sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
         const core::Vec3 direction = delta * (1.0f / length);
@@ -352,6 +358,7 @@ i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
     PlayableActor& a = *actor_;
     const AIManager* am = AIManager::instance();
     const InteractiveObjectsManager* m = am ? am->interactiveObjects() : nullptr;
+
     template_ = interactionTemplate();
     if (!template_ || !template_->object || !m || !m->registered(template_) || template_->cancelled()) {
         loot_trace::line("interaction 0x34 ABORTS: template %d object %d manager %d registered %d cancelled %d",

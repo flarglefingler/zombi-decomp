@@ -80,6 +80,7 @@ void zd_BehaviourHit::apply() {
     BunnyActor* zombie = owner_->object ? instanceOf<BunnyActor>(owner_->object) : nullptr;
     auto* playable = dynamic_cast<PlayableActor*>(attackerPlayer);
     zd_Player* gp = playable ? playable->player() : nullptr;
+
     if (!gp || !zombie) return;
 
     // The score's event: 7 a former survivor's zombie (+0xE7A), else 2 a special one (0x10054120),
@@ -87,6 +88,7 @@ void zd_BehaviourHit::apply() {
     const i32 event = zombie->playerZombie() ? ScoreManager::kFormerSurvivor
                       : zombie->special()    ? ScoreManager::kSpecial
                                              : ScoreManager::kInfected;
+
     if (ScoreManager* s = ScoreManager::instance()) s->award(gp->index, event);
 
     // The weapon's handling category (0x10009250 -> 0x10059710 with the paf's weapon type, +0x48): a

@@ -199,6 +199,7 @@ void DYN_ZDMGlobalPosGet(zd_MDF* m, i64 zdm, core::Vec3* position) {
         z{w.at(0, 2), w.at(1, 2), w.at(2, 2)};
     const core::Vec3 r{(y.x * c.y + c.x * x.x) + z.x * c.z, (x.y * c.x + y.y * c.y) + z.y * c.z,
                        (x.z * c.x + y.z * c.y) + z.z * c.z};
+
     *position = {r.x + w.at(0, 3), r.y + w.at(1, 3), r.z + w.at(2, 3)};
 }
 
@@ -222,6 +223,7 @@ f32 DYN_ZDMSizeGet(zd_MDF* m, i64 zdm) {
             const f32 ex = z.max.x - z.min.x;
             f32 ey = z.max.y - z.min.y;
             f32 ez = z.max.z - z.min.z;
+
             if (0.0f <= ex - ey) ey = ex;
             if (0.0f <= ey - ez) ez = ey;
             return ez;

@@ -110,6 +110,7 @@ void installStringClass(Runtime& rt, Object* global) {
         const size_t a = wrapIndex(rt.toInt32(args[0]), s.size());
         const size_t b =
             args.size() > 1 && !args[1].isUndefined() ? wrapIndex(rt.toInt32(args[1]), s.size()) : s.size();
+
         return Value(a < b ? toUtf8(s.substr(a, b - a)) : std::string());
     });
     rt.defineMethod(proto, "substring", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
@@ -117,6 +118,7 @@ void installStringClass(Runtime& rt, Object* global) {
         const std::u16string s = self(rt, thisVal);
         size_t a = clampIndex(rt.toInt32(args[0]), s.size());
         size_t b = args.size() > 1 && !args[1].isUndefined() ? clampIndex(rt.toInt32(args[1]), s.size()) : s.size();
+
         if (b < a) std::swap(a, b);
         return Value(toUtf8(s.substr(a, b - a)));
     });
@@ -126,6 +128,7 @@ void installStringClass(Runtime& rt, Object* global) {
         const size_t a = wrapIndex(rt.toInt32(args[0]), s.size());
         const i32 len = args.size() > 1 && !args[1].isUndefined() ? rt.toInt32(args[1]) : i32(s.size());
         const size_t b = wrapIndex(i32(a) + len, s.size());
+
         return Value(a < b ? toUtf8(s.substr(a, b - a)) : std::string());
     });
     rt.defineMethod(proto, "split", [](Runtime& rt, const Value& thisVal, Args args) -> Value {

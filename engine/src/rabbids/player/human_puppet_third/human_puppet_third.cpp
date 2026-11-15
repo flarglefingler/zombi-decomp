@@ -38,6 +38,7 @@ HumanPuppetThird::HumanPuppetThird(const reflx::View& puppet) {
                                                    "m_HorizontalAiming_Spine2"};
     static constexpr const char* kSpeed[3] = {"m_Aiming_BlendSpeed_Spine0", "m_Aiming_BlendSpeed_Spine1",
                                               "m_Aiming_BlendSpeed_Spine2"};
+
     for (int i = 0; i < 3; i++) {
         verticalAimingSpine_[i] = curveGet(t.key(kVertical[i]));
         horizontalAimingSpine_[i] = curveGet(t.key(kHorizontal[i]));
@@ -170,6 +171,7 @@ void HumanPuppetThird::movementStep(f32 dt) {
     core::Vec3 to = target_.dir;
     const f32 angle = std::fabs(signedAngle(target_.dir, object->zd_SightGet(), object->zd_BankingGet()));
     f32 rate;
+
     if (turning_) {
         rate = 40.0f;
         if (angle < 0.3f) turning_ = false;

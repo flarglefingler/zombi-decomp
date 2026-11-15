@@ -286,6 +286,7 @@ void System::chainSlotPush(SetPlay& sp, u32 slot) {
     const u32 rate = chain.sampleRate();
     const FileDesc fd = slot < s.fileDescs.size() ? s.fileDescs[slot] : FileDesc{};
     const WaveFormat* format = slotHasWave(s, slot) ? waveFormat(s.files[slot]) : nullptr;
+
     if (!format) {
         chain.pushSilence(u64(std::max(0, roundAway(fd.blankDuration * f32(rate)))), slot);
         return;
@@ -351,6 +352,7 @@ void System::chainPlanRandom(SetPlay& sp) {
     const SoundSet& s = *sp.set;
     auto& queue = sp.plan.queue;
     std::vector<f32>& w = sp.seqWeights;
+
     w = chances(s);
     sp.seqWeightsHeld = w;
     u32 until = s.loopCount == 0 ? s.fileCount : (s.loopBegin == 0 ? s.loopEnd + 1 : s.loopBegin);
@@ -444,6 +446,7 @@ void System::chainStart(SetPlay& sp) {
     const u32 first = sp.plan.queue.empty() ? 0 : sp.plan.queue.front();
     const FileDesc fd = first < s.fileDescs.size() ? s.fileDescs[first] : FileDesc{};
     const f32 delay = startDelayDraw(fd, core::randomTable());
+
     chainFeed(sp);
     Track t;
     t.slot = first;

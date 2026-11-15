@@ -22,6 +22,7 @@ void HumanPuppetFPS::lowerBodyUpdate() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_MDF* kit = actions_.kit();  // +0xE4
     bool show = false, hide = false;
+
     if (!kit || ai.ACT_CurNumSignalsGet(kit, kLowerBodySignals) <= 0) {
         if (actions_.customFlags() & 0x10) {  // vt+0x118
             if (lowerBodyShown_) return;

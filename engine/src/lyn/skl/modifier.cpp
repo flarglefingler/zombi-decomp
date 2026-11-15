@@ -78,6 +78,7 @@ void Modifier::ownersUpdate() {
         const f32* l = locals_[i].m;
         const f32* P = owners[size_t(p)].m;
         f32* o = owners[i].m;
+
         for (int r = 0; r < 4; r++)
             for (int c = 0; c < 4; c++) {
                 f32 v = (l[4 * r] * P[c] + l[4 * r + 1] * P[4 + c]) + l[4 * r + 2] * P[8 + c];
@@ -213,6 +214,7 @@ void Modifier::globalRotationSet(u32 boneHash, const core::Mat4& m) {
     const core::Mat4 world = owner() ? owner()->matrix : core::Mat4::identity();
     const i32 parent = skeleton_.parents()[size_t(b)];
     core::Mat4 p = world;  // 0xB65140 of the object's transform block (+0x74)
+
     if (parent >= 0) {
         if (!ownersValid_) ownersUpdate();
         p = mth::mul(owners_[index_][size_t(parent)], world);  // 0x6379F0
@@ -231,6 +233,7 @@ void Modifier::globalSet(u32 boneHash, const core::Mat4& m) {
     const core::Mat4 world = owner() ? owner()->matrix : core::Mat4::identity();
     const i32 parent = skeleton_.parents()[size_t(b)];
     core::Mat4 p = world;
+
     if (parent >= 0) {
         if (!ownersValid_) ownersUpdate();
         p = mth::mul(owners_[index_][size_t(parent)], world);
@@ -246,6 +249,7 @@ void Modifier::globalTranslationSet(u32 boneHash, core::Vec3 t) {
     const core::Mat4 world = owner() ? owner()->matrix : core::Mat4::identity();
     const i32 parent = skeleton_.parents()[size_t(b)];
     core::Mat4 p = world;  // 0xB65140 of the object's transform block (+0x74)
+
     if (parent >= 0) {
         if (!ownersValid_) ownersUpdate();
         p = mth::mul(owners_[index_][size_t(parent)], world);  // 0x6379F0

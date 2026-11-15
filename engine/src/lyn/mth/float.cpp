@@ -29,6 +29,7 @@ i64 MTH_IntRand(i64 min, i64 max) {
     const i32 r = i32(core::rand17().step());
     const i32 lo = i32(min), n = i32(max) - lo;
     const i32 d = n < 0 ? -n : n;
+
     return i64(d == 0 ? lo : r % d + lo);
 }
 

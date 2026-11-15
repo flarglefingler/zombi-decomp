@@ -27,11 +27,13 @@ void screenRect(const k3d::TextureProjector& p, const core::Mat4& vp, f32 rect[4
     const core::Vec3 x{p.matrix.m[0], p.matrix.m[1], p.matrix.m[2]}, y{p.matrix.m[4], p.matrix.m[5], p.matrix.m[6]},
         z{p.matrix.m[8], p.matrix.m[9], p.matrix.m[10]}, t{p.matrix.m[12], p.matrix.m[13], p.matrix.m[14]};
     f32 minX = 1, maxX = -1, minY = 1, maxY = -1;
+
     for (u32 i = 0; i < 8; i++) {
         const f32 lx = (i & 4) ? p.halfWidth : -p.halfWidth, ly = (i & 2) ? p.halfHeight : -p.halfHeight,
                   lz = (i & 1) ? p.farPlane : p.nearPlane;
         const core::Vec3 w{x.x * lx + y.x * ly + z.x * lz + t.x, x.y * lx + y.y * ly + z.y * lz + t.y,
                            x.z * lx + y.z * ly + z.z * lz + t.z};
+
         const auto clip = [&](int r) {
             return vp.at(r, 0) * w.x + vp.at(r, 1) * w.y + vp.at(r, 2) * w.z + vp.at(r, 3);
         };
@@ -231,6 +233,7 @@ void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const Fram
         const f32 mid = (p->nearPlane + p->farPlane) * 0.5f;
         const f32 half[3] = {p->halfWidth * 1.05f, p->halfHeight * 1.05f, (p->farPlane - p->nearPlane) * 0.5f * 1.05f};
         f32 volume[16] = {};
+
         for (int a = 0; a < 3; a++)
             for (int i = 0; i < 3; i++) volume[4 * a + i] = p->matrix.m[4 * a + i] * half[a];
         for (int i = 0; i < 3; i++) volume[12 + i] = p->matrix.m[8 + i] * mid + p->matrix.m[12 + i];

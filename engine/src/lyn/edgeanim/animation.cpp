@@ -138,6 +138,7 @@ bool Animation::frameLocate(f32 time, Frame& f) const {
     const size_t keysU = (f.keys[2] + sz[6] + 3) & ~size_t(3);
     const size_t next = (keysU + sz[7] + 15) & ~size_t(15);
     u16 ns[3];
+
     for (int i = 0; i < 3; i++) ns[i] = core::readU16(b + next + 2 * i);
     f.last[0] = next + 16;
     f.last[1] = f.last[0] + ns[0];
@@ -168,6 +169,7 @@ void Animation::keyInterpolate(const Frame& f, int kind, u32 c, u32 channel, u32
     const u8* b = blob_.data();
     const size_t stride = kind == 0 ? 6 : 12;
     u32 total = 0, before = 0;
+
     for (u32 p = 0; p < f.n; p++) {
         const u32 k = keyBit(f, channel, p);
         total += k;
@@ -188,6 +190,7 @@ void Animation::keyInterpolate(const Frame& f, int kind, u32 c, u32 channel, u32
     const size_t k1 = before == total ? f.last[kind] + stride * c : f.keys[kind] + stride * (run + before);
     const f32 fromKey = f32(i32(f.idx - f0)), toKey = f32(i32(f1 - f.idx));
     const f32 u = (fromKey + f.frac) / (toKey + fromKey);
+
     if (kind == 0) {
         jp.rotation = slerp(decode48(b + k0), decode48(b + k1), u);
     } else {
@@ -247,6 +250,7 @@ JointPose Animation::evaluateJoint(f32 time, const Skeleton& skeleton, u32 index
     Frame f;
     const bool animated = numFrameSets_ >= 2 && frameLocate(time, f);
     u32 channelBase = 0;
+
     for (int kind = 0; kind < 3; kind++) {
         const i32 cc = find(kind);
         if (0 <= cc && u32(cc) < counts_[kind]) {

@@ -99,6 +99,7 @@ void writeWav(const std::string& path, const std::vector<i16>& pcm, u32 channels
     auto u32le = [&](u32 v) { f.write(reinterpret_cast<const char*>(&v), 4); };
     auto u16le = [&](u16 v) { f.write(reinterpret_cast<const char*>(&v), 2); };
     const u32 bytes = u32(pcm.size() * 2);
+
     f.write("RIFF", 4);
     u32le(36 + bytes);
     f.write("WAVEfmt ", 8);
@@ -148,6 +149,7 @@ bool parseSwitch(const snd::SwitchVariables& vars, const std::string& arg, u32& 
     char* end = nullptr;
     const snd::SwitchVariables::Variable* v = nullptr;
     const unsigned long n = std::strtoul(a.c_str(), &end, 0);
+
     if (end && *end == 0) {
         v = vars.find(u32(n));
     } else {
@@ -204,6 +206,7 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
     snd::SoundKit kit;
     const std::string name = lib.nameOf(key);
     const bool playsSet = name.size() > 4 && name.substr(name.size() - 4) == ".set";
+
     if (playsSet) {
         // A set by itself (SLib's play of a type-3 resource: the play modes' files, 0x5C7980)
         if (const auto set = system.set(key)) {
@@ -317,6 +320,7 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
     bool stopped = false;
     std::string last;
     f32 pauseAt = o.pauseAt, resumeAt = o.resumeAt, reinitAt = o.reinitAt;
+
     for (u32 b = 0; b < blocks; b++) {
         const f32 t = b / 60.0f;
         if (o.every > 0 && sinceStart >= o.every) {
@@ -496,6 +500,7 @@ int selfTestEcho() {
     int failures = 0;
     snd::Echo echo(48000);
     snd::EchoSettings settings;
+
     settings.enabled = true;
     settings.wetGain = 0.5f;
     settings.delayMs = 300.0f;
@@ -510,6 +515,7 @@ int selfTestEcho() {
     const bool first = std::fabs(at(delay, 0) - 0.5f) < 1e-6f && std::fabs(at(2 * delay, 0) - 0.25f) < 1e-6f &&
                        std::fabs(at(3 * delay, 0) - 0.125f) < 1e-6f && at(delay, 1) == 0.0f;
     bool quiet = true;
+
     for (size_t f = 0; f < frames; f++)
         if (f % delay != 0 && at(f, 0) != 0.0f) quiet = false;
     quiet = quiet && at(0, 0) == 0.0f;
@@ -564,11 +570,13 @@ int rngCheck(const std::string& path) {
             const u32 from = u32(dec()), to = u32(dec());
             const size_t n = size_t(dec());
             std::vector<f32> weights;
+
             for (size_t i = 0; i < n; i++) weights.push_back(floatOf(hex()));
             bar();
             const i64 expected = dec();
             const u32 cursor = u32(dec());
             const i32 got = snd::weightedDraw(weights, from, to, table);
+
             ok = got == expected && table.cursor == cursor;
         } else if (kind == "pick") {
             table.cursor = u32(dec());
@@ -579,6 +587,7 @@ int rngCheck(const std::string& path) {
             const i64 expected = dec();
             const u32 cursor = u32(dec());
             const i32 got = snd::multiPlayerPick(totals, table);
+
             ok = got == expected && table.cursor == cursor;
         } else if (kind == "delay") {
             table.cursor = u32(dec());
@@ -590,6 +599,7 @@ int rngCheck(const std::string& path) {
             const u32 expected = hex();
             const u32 cursor = u32(dec());
             const f32 got = snd::startDelayDraw(file, table);
+
             ok = bitsOf(got) == expected && table.cursor == cursor;
         } else if (kind == "pitch") {
             table.cursor = u32(dec());
@@ -602,6 +612,7 @@ int rngCheck(const std::string& path) {
             const u32 expected = hex();
             const u32 cursor = u32(dec());
             const f32 got = snd::pitchDraw(pitch, last, table);
+
             ok = bitsOf(got) == expected && table.cursor == cursor;
         } else if (kind == "mb") {
             const f32 gain = floatOf(hex());
@@ -914,6 +925,7 @@ int selfTestPropagationFollowers(snd::System& system) {
     std::vector<snd::Propagation::Probe*> leaders;
     snd::Propagation::Probe first = probe(0, 10, 0), near = probe(10, 14, 1), far = probe(40, 8, 0),
                             clear = probe(5, 6, 3), blocked = probe(2, 9, 2);
+
     propagation.join(first, leaders);
     expect(leaders.size() == 1 && first.leading && !first.leader, "a probe with no leader to follow leads");
     propagation.join(near, leaders);
@@ -963,6 +975,7 @@ int selfTestObjectEvents(const big::Library& lib, snd::System& system) {
     const int object = 0, other = 0;  // two addresses to stand for objects
     const void* thing = &object;
     const void* another = &other;
+
     auto start = [&](const char* name, const void* follows) {
         const u32 key = findByName(lib, name, ".set");
         snd::PlayParams params;
@@ -1034,6 +1047,7 @@ int selfTestMicAngle(const big::Library& lib, snd::System& system) {
     u32 withKey = 0, withoutKey = 0;
     u32 withCount = 0;
     std::vector<u32> candidates;
+
     for (const auto& a : lib.archives())
         for (const big::Entry& e : a->entries()) {
             if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".set") continue;
@@ -1117,6 +1131,7 @@ int selfTestMicAngle(const big::Library& lib, snd::System& system) {
         const f32 x = std::clamp(places[k].angle, volume->minX, volume->maxX);
         const i32 wantLevel = snd::roundAway(volume->evaluate(x) * 100.0f);
         const i32 gotLevel = level[0][k] - level[0][0];
+
         std::printf("  %s: level %+d mB against the front (the curve says %+d), cutoff %u Hz (front %u)\n",
                     places[k].name, gotLevel, wantLevel, cutoff[0][k], cutoff[0][0]);
         expect(std::abs(gotLevel - wantLevel) <= 2, "the level moves by the volume curve's value");
@@ -1185,6 +1200,7 @@ int selfTestChain() {
         std::vector<i16> all;
         std::vector<i16> block(piece);
         u32 earlyEnd = 0;
+
         for (int guard = 0; guard < 1000; guard++) {
             if (chain.ended()) earlyEnd++;
             const u32 n = chain.read(block.data(), piece);
@@ -1223,6 +1239,7 @@ int selfTestChain() {
         const u32 n = chain.read(rest.data(), 200);
         const bool flushed = n == 70 && rest[0] == 40 && rest[59] == 99 && rest[60] == 900 && rest[69] == 909;
         snd::ChainSource cut(1, 32000);
+
         cut.push(std::make_shared<RampSource>(0, 100), 4);
         cut.read(block.data(), 40);
         cut.cut();
@@ -1231,6 +1248,7 @@ int selfTestChain() {
         std::vector<i16> after(10);
         const u32 m = cut.read(after.data(), 10);
         const bool cutOk = m == 3 && after[0] == 700 && cut.ended();
+
         std::printf(
             "chain flush keeps the playing file and drops the queue %s (playhead in slot 4 with one queued %s), cut drops "
             "everything %s\n",
@@ -1250,6 +1268,7 @@ int scanCensus(const big::Library& lib, snd::System& system) {
         stopKinds;
     std::map<u32, std::set<std::string>> examples;
     std::set<u32> seen;
+
     auto ext = [](const std::string& name, const char* e) {
         const size_t n = std::strlen(e);
         return name.size() >= n && name.compare(name.size() - n, n, e) == 0;
@@ -1257,6 +1276,7 @@ int scanCensus(const big::Library& lib, snd::System& system) {
     u32 sets = 0, mixes = 0, multiPlayers = 0, kits = 0, groupOverrides = 0, mixFiles = 0, mixOverriding = 0,
         ducking = 0;
     u32 historyDepth = 0, kind2Play = 0, kind2Stop = 0, mode7Play = 0, mode7Stop = 0, kind2Negative = 0;
+
     for (const auto& archive : lib.archives())
         for (const big::Entry& entry : archive->entries()) {
             if (!seen.insert(entry.key).second) continue;
@@ -1360,6 +1380,7 @@ int scanAuxSends(const big::Library& lib, snd::System& system) {
     std::map<std::pair<u32, u32>, u32> presets;  // (slot, type + 1) -> mixes
     std::map<std::pair<u32, u32>, std::set<std::string>> examples;
     std::set<u32> seen;
+
     auto ext = [](const std::string& name, const char* e) {
         const size_t n = std::strlen(e);
         return name.size() >= n && name.compare(name.size() - n, n, e) == 0;
@@ -1415,6 +1436,7 @@ int scanPlayModes(const big::Library& lib, snd::System& system) {
     std::map<u32, std::vector<u32>> byMode;  // mode -> unique set keys
     std::map<u32, std::set<std::string>> users;  // set key -> the resources that play it
     std::set<u32> seen;
+
     auto ext = [](const std::string& name, const char* e) {
         const size_t n = std::strlen(e);
         return name.size() >= n && name.compare(name.size() - n, n, e) == 0;
@@ -1491,6 +1513,7 @@ int scanPlayLimits(const big::Library& lib, snd::System& system) {
     std::map<std::pair<u32, bool>, size_t> counts;  // (limitation, maximum is 0) -> sets
     std::vector<u32> never;
     std::set<u32> seen;
+
     for (const auto& archive : lib.archives())
         for (const big::Entry& entry : archive->entries()) {
             const std::string& n = entry.name;
@@ -1523,6 +1546,7 @@ int scanVoiceSlots(const big::Library& lib, snd::System& system) {
     size_t modeSeven = 0, withEnglish = 0;
     std::set<u32> seen;
     std::vector<u32> without;
+
     for (const auto& archive : lib.archives())
         for (const big::Entry& entry : archive->entries()) {
             const std::string& n = entry.name;
@@ -1577,6 +1601,7 @@ int main(int argc, char** argv) {
     f32 seconds = 10, stopSourceAt = -1;
     ItemOptions item;
     std::vector<u32> worlds;
+
     for (int i = 2; i < argc; i++) {
         std::string a = argv[i];
         auto value = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
@@ -1922,6 +1947,7 @@ int main(int argc, char** argv) {
         size_t filterModes[4] = {}, lowCurves = 0, highCurves = 0;
         size_t volumes3d = 0, spherical = 0, perAxis = 0, busLowpasses = 0, overriding = 0;
         f32 nearest = 1e30f, farthest = 0;
+
         for (const auto& archive : lib.archives()) {
             for (const big::Entry& e : archive->entries()) {
                 if (e.name.size() >= 4 && e.name.substr(e.name.size() - 4) == ".smx") {
@@ -2054,6 +2080,7 @@ int main(int argc, char** argv) {
         const u32 key = u32(std::strtoul(waveKey.c_str(), nullptr, 16));
         const snd::WaveFormat* f = system.waveFormat(key);
         auto bytes = lib.read(key);
+
         if (!f || !bytes) {
             std::fprintf(stderr, "no wave %08X\n", key);
             return 1;
@@ -2102,6 +2129,7 @@ int main(int argc, char** argv) {
         const std::string name = entry.substr(0, comma);
         const f32 weight = comma == std::string::npos ? 1.0f : std::strtof(entry.c_str() + comma + 1, nullptr);
         const u32 key = findByName(lib, name, ".smx");
+
         if (!key) {
             std::fprintf(stderr, "no snapshot %s\n", name.c_str());
             return 2;
@@ -2154,11 +2182,13 @@ int main(int argc, char** argv) {
     std::vector<std::string> lastSources;
     std::vector<f32> mix(size_t(block) * 2);
     std::vector<i16> out;
+
     out.reserve(size_t(blocks) * block * 2);
     f64 sum2 = 0, peak = 0;
     snd::System::InstanceId sourceId = 0;
     bool sourceCut = false;
     snd::PlayParams sourceParams;
+
     if (!sourceSet.empty()) {
         const u32 key = setKey(sourceSet);
         sourceParams.positioned = !source2d;
@@ -2181,6 +2211,7 @@ int main(int argc, char** argv) {
             const f32 t = f32(b) / f32(std::max(1u, blocks - 1)) * f32(path.size() - 1);
             const size_t i = std::min(size_t(t), path.size() - 2);
             const f32 u = t - f32(i);
+
             listener.position = path[i] + (path[i + 1] - path[i]) * u;
             const core::Vec3 d = path[i + 1] - path[i];
             if (core::length(d) > 1e-4f) yaw = std::atan2(d.y, d.x) * 180.0f / 3.14159265f;

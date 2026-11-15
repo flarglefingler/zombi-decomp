@@ -136,6 +136,7 @@ void MixerVoice::mix(const MixerBlock& block, u32 first, u32 n) {
     f32* const band = fixed ? bandLocal : band_.data();
     f32* const highLow = fixed ? highLowLocal : highLow_.data();
     f32* const highBand = fixed ? highBandLocal : highBand_.data();
+
     if (fixed) {
         for (u32 c = 0; c < ch; c++) {
             low[c] = low_[c];

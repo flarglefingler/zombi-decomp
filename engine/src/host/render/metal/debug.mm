@@ -98,6 +98,7 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
         std::vector<vfx::ParticleVertex> quads;
         std::vector<vfx::ParticleBatch> batches;
         const core::Vec3 forward = cam.forward(), right = cam.right();
+
         particleWorld->build(cam.position, right, core::cross(right, forward), forward, quads, batches);
         const core::Mat4 vp = proj * cam.view();
         const f32 px = (f32(x) + 0.5f) / f32(w) * 2 - 1, py = 1 - (f32(y) + 0.5f) / f32(h) * 2;
@@ -106,6 +107,7 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
             const f32 cx = vp.at(0, 0) * X + vp.at(0, 1) * Y + vp.at(0, 2) * Z + vp.at(0, 3);
             const f32 cy = vp.at(1, 0) * X + vp.at(1, 1) * Y + vp.at(1, 2) * Z + vp.at(1, 3);
             const f32 cw = vp.at(3, 0) * X + vp.at(3, 1) * Y + vp.at(3, 2) * Z + vp.at(3, 3);
+
             if (cw <= 1e-4f) return false;
             sx = cx / cw, sy = cy / cw;
             return true;
@@ -139,6 +141,7 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
         std::string what =
             m.sfx ? core::format("SplashRabbids blend %u", m.sfx->p.blendMode)
                   : core::format("alpha %d blend %u flags %03X", int(m.alpha), m.blendMode, m.forwardFlags);
+
         what += d.uniforms.lmScale[3] > 0
                     ? core::format(", %s x%.2f %.2f %.2f + %.2f %.2f %.2f",
                                    d.uniforms.lmScale[3] > 1.5f ? "RNM lightmaps" : "lightmap", d.uniforms.lmScale[0],
@@ -209,6 +212,7 @@ bool Renderer::Impl::ensureCollision() {
                 const core::Vec3 local = t < el.normals.size() ? el.normals[t] : core::cross(b - a, c - a);
                 const core::Vec3 n = core::normalize(mth::mulVector(inst.matrix, local));
                 u8 rgb[3] = {255, 150, 40};  // wall
+
                 if (!inst.active) {
                     rgb[0] = rgb[1] = rgb[2] = 128;
                 } else if (inst.cob.crossable) {
@@ -292,6 +296,7 @@ bool Renderer::Impl::ensureNavMesh() {
     const pilot::NavMeshManager* meshes = navMeshes;
     const std::vector<core::Vec3>& path = navPathPoints;
     const u32 layer = debug.navLayer;
+
     struct Vertex {
         f32 position[3];
         u8 color[4];
@@ -305,6 +310,7 @@ bool Renderer::Impl::ensureNavMesh() {
             const pilot::Triangle& t = *m->triangle(u16(i));
             const u8 shade = u8((i * 37u) % 50u);
             u8 rgb[3] = {u8(30 + shade), u8(190 + shade / 2), u8(200 + shade / 2)};
+
             if (t.flags & 8)
                 rgb[0] = rgb[1] = rgb[2] = 128;
             else if (t.areaType != 0)
@@ -335,6 +341,7 @@ bool Renderer::Impl::ensureNavMesh() {
             const core::Vec3 b = path[i + 1] + lift;
             core::Vec3 side{-(b.y - a.y), b.x - a.x, 0};
             const f32 l = core::length(side);
+
             side = l > 0 ? side * (0.05f / l) : core::Vec3{0.05f, 0, 0};
             quad(a - side, b - side, b + side, a + side);
         }
@@ -451,6 +458,7 @@ void Renderer::Impl::dumpEnvCaptures(const std::string& prefix) {
             id<MTLBuffer> buf = [device newBufferWithLength:size_t(n) * n * 4 * 6 options:MTLResourceStorageModeShared];
             id<MTLCommandBuffer> cb = [queue commandBuffer];
             id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
+
             for (u32 f = 0; f < 6; f++) {
                 [blit copyFromTexture:envPool[e.pool].texture
                                  sourceSlice:f
@@ -488,11 +496,13 @@ void Renderer::Impl::dumpShadowMaps(const std::string& spec) {
         const ShadowJob& s = shadowJobs[i];
         const std::string name =
             library && s.light < lightObjects.size() ? library->nameOf(lightObjects[s.light]) : "?";
+
         if (!s.resolution || (!filter.empty() && name.find(filter) == std::string::npos)) continue;
         const u32 n = s.resolution;
         id<MTLBuffer> buf = [device newBufferWithLength:size_t(n) * n * 4 options:MTLResourceStorageModeShared];
         id<MTLCommandBuffer> cb = [queue commandBuffer];
         id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
+
         [blit copyFromTexture:shadowMaps
                          sourceSlice:i
                          sourceLevel:0
@@ -557,12 +567,14 @@ void Renderer::Impl::hashShadowMaps(id<MTLCommandBuffer> cb, const char* path) {
       static std::mutex mutex;
       static FILE* out = nullptr;
       std::lock_guard<std::mutex> lock(mutex);
+
       if (!out) out = std::fopen(file.c_str(), "w");
       if (!out) return;
       for (const Copy& c : *copies) {
           const u64* words = static_cast<const u64*>(c.buffer.contents);
           const size_t count = size_t(c.resolution) * c.resolution / 2;
           u64 h = 0x9E3779B97F4A7C15ull;
+
           for (size_t k = 0; k < count; k++) {
               h = (h ^ words[k]) * 0xBF58476D1CE4E5B9ull;
               h ^= h >> 31;

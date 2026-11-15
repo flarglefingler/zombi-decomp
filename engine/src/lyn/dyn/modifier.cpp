@@ -70,6 +70,7 @@ void Modifier::apply(f32 dt) {
     obj::GameObject& o = *owner();
     core::Mat4 next = o.matrix;
     OwnerHierarchy hierarchy(o);
+
     dyn.apply(dt, next, o.world().collision(), &hierarchy);
 
     // 0x7BEC80 commits the contact transform through 0x62F880 or 0x62FA40.

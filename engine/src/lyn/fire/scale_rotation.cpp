@@ -35,6 +35,7 @@ i32 fixedOfPercent(f64 percent) {
     const as::x87::Precision p = as::x87::precision();
     const as::x87::Extended scale =
         as::x87::Extended::div(as::x87::Extended::fromDouble(percent), as::x87::Extended::fromDouble(100.0), p);
+
     return as::x87::ftol(as::x87::Extended::mul(scale, as::x87::Extended::fromDouble(65536.0), p));
 }
 
@@ -68,6 +69,7 @@ Matrix matrixFromScaleRotation(const Matrix& current, const ScaleRotation& s) {
     const i32 angle = fixedOf(s.rotation);
     const i32 skewed = i32(u32(s.skew16()) + u32(angle));
     Matrix m = current;
+
     m.a = fixedMultiply(xscale, tess::cos16(angle));
     m.b = fixedMultiply(tess::sin16(angle), xscale);
     m.c = negated(fixedMultiply(yscale, tess::sin16(skewed)));
@@ -79,6 +81,7 @@ Matrix unitScaleMatrix(const Matrix& current, const ScaleRotation& s) {
     const i32 angle = fixedOf(s.rotation);
     const i32 skewed = i32(u32(s.skew16()) + u32(angle));
     Matrix m = current;
+
     m.a = fixedMultiply(Matrix::kOne, tess::cos16(angle));
     m.b = fixedMultiply(Matrix::kOne, tess::sin16(angle));
     m.c = negated(fixedMultiply(Matrix::kOne, tess::sin16(skewed)));

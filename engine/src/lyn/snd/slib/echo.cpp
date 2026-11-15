@@ -19,6 +19,7 @@ void Echo::process(f32* output, const f32* sends, u32 frames) {
     const size_t delay = std::clamp<size_t>(size_t(delayMs * 0.001f * f32(sampleRate_) + 0.5f), 1, size - 1);
     const f32 feedback = std::clamp(settings_.feedback, 0.0f, 1.0f);
     const bool on = settings_.enabled;
+
     for (u32 f = 0; f < frames; f++) {
         // `delay` behind the cursor (the cursor is below size and the delay at most size - 1: one subtraction wraps)
         const size_t behind = cursor_ + size - delay;
@@ -27,6 +28,7 @@ void Echo::process(f32* output, const f32* sends, u32 frames) {
             const f32 in = sends[size_t(f) * 2 + size_t(c)];
             f32& slot = line_[c][cursor_];
             const f32 delayed = line_[c][readAt];
+
             slot = in + feedback * delayed;
             if (on) output[size_t(f) * 2 + size_t(c)] += delayed * settings_.wetGain;
         }

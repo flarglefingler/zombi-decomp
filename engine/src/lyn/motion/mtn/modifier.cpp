@@ -259,6 +259,7 @@ core::Vec3 Modifier::objectScale() const {
     const core::Mat4 m = objectMatrix();
     core::Vec3 s{1, 1, 1};
     f32* c[3] = {&s.x, &s.y, &s.z};
+
     for (int r = 0; r < 3; r++) {
         const f32 l = rowLength(m, r);
         if (std::fabs(l - 1.0f) > 1e-6f && l != 0.0f) *c[r] = l;

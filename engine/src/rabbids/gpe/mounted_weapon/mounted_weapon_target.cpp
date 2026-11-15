@@ -18,6 +18,7 @@ bool MountedWeapon::targetHit() const {
     auto& physics = *g_physics_Interface;
     auto* params = physics.zd_QueryParamsNew();
     auto* ray = physics.zd_RayNew();
+
     ray->zd_Set(&origin, &delta);
     params->zd_QueryMaskSet(0x10000, 0);
     ray->zd_Commit();

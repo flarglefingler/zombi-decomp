@@ -104,10 +104,12 @@ void zd_BehaviourJammerTeleport::reappear() {
             const core::Vec3 tp = t->object->zd_PosGet();
             const f32 minR = zombie->jammerPointsRadiusMin();
             std::vector<zd_OBJ*> kept;
+
             for (zd_OBJ* o : points) {
                 const core::Vec3 pp = o->zd_PosGet();
                 const f32 dx = pp.x - tp.x, dy = pp.y - tp.y, dz = pp.z - tp.z;
                 const f32 d = std::sqrt(dy * dy + dx * dx + dz * dz);
+
                 if (!(minR < d)) continue;
                 core::Vec3 v{};
                 g_AIFunctionTable->CAM_View3Dto2D(0, &pp, &v);

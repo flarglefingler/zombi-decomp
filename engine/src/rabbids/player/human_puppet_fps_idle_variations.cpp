@@ -88,6 +88,7 @@ void HumanPuppetFPS::idleVariationsArm(i32 previousAction, i32 action) {
     const i32 count = i32(draw.size());
     const i32 index = i32(g_zd_Random.step()) % count;
     const IdleVariation& chosen = *draw[size_t(index)];
+
     actions_.variationSet(-1, chosen.action);
     f32 delay = delays[size_t(index)];
     if (!(0.0f < delay)) {

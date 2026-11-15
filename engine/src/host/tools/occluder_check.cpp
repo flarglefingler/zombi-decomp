@@ -70,6 +70,7 @@ void checkHull(Reader& r, Tally& t, int line) {
     const f32 weld = r.flt();
     const size_t n = size_t(r.num());
     std::vector<core::Vec3> pts(n);
+
     for (auto& p : pts) {
         p.x = r.flt();
         p.y = r.flt();
@@ -116,6 +117,7 @@ void checkSector(Reader& r, Tally& t, int line) {
     const u32 stamp = u32(r.num());
     k3d::VolumePlanes vol;
     std::vector<std::array<f32, 4>> planes;
+
     vol.skip = u8(r.num());
     const size_t np = size_t(r.num());
     planes.resize(np);
@@ -201,6 +203,7 @@ void checkGroups(Reader& r, Tally& t, int line) {
     const core::Vec3 c{M[8] * centre.z + M[4] * centre.y + M[0] * centre.x + M[12],
                        M[9] * centre.z + M[5] * centre.y + M[1] * centre.x + M[13],
                        M[10] * centre.z + M[6] * centre.y + M[2] * centre.x + M[14]};
+
     t.note(!k3d::groupsHideSphere(groups, c, radius) == accepted, "sphere groups", line);
 }
 

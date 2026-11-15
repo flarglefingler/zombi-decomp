@@ -40,6 +40,7 @@ SegmentEdge closestSegmentEdge(V4 p0, V4 d, V4 q, V4 e) {
     const V4 denom = a * ee - b * b;
     V4 sNum, tNum, sDen, tDen;
     const V4 ad = abs4(denom);
+
     if (ad.x <= eps.x && ad.y <= eps.y && ad.z <= eps.z && ad.w <= eps.w) {
         sNum = V4::splat(0.0f);
         tNum = f;
@@ -99,11 +100,13 @@ bool segmentPiercesTriangle(V4 p0, V4 d, const Triangle& tri, f32 eps) {
     const V4 e2 = tri.p[2] - tri.p[0], e1 = tri.p[1] - tri.p[0];
     const V4 pvec = cross4(dir, e2);
     const V4 det = dot4(pvec, e1);
+
     if (det.x == 0.0f && det.y == 0.0f && det.z == 0.0f && det.w == 0.0f) return false;
     const V4 invDet = (V4::splat(1.0f) / det).masked();
     const V4 tvec = p0 - tri.p[0];
     const V4 u = dot4(tvec, pvec) * invDet;
     const V4 lo = V4::splat(-eps), hi = V4::splat(eps) + V4::splat(1.0f);
+
     if (allLess3(u, lo)) return false;
     if (allLess3(hi, u)) return false;
     const V4 qvec = cross4(tvec, e1);
@@ -147,6 +150,7 @@ u32 crossing(const CapsuleSegment& seg, f32 radius, const V4 dist[2], const Tria
     V4 p, q, n;
     f32 separation;
     const V4 r = V4::splat(radius);
+
     if (segmentPiercesTriangle(seg.p0, seg.d, tri, kInsideTolerance)) {
         // The end nearest the plane, projected on it, when nearer than the edges
         p = onSegment;
@@ -183,6 +187,7 @@ u32 sameSide(const CapsuleSegment& seg, f32 halfLength, f32 radius, const V4 dis
     const V4 negEps = -V4::splat(kInsideTolerance);
     bool inside[2];
     u32 insideCount = 0, outsideCount = 0;
+
     for (int i = 0; i < 2; i++) {
         bool in = true;
         for (int k = 0; k < 3 && in; k++) {
@@ -207,6 +212,7 @@ u32 sameSide(const CapsuleSegment& seg, f32 halfLength, f32 radius, const V4 dis
         const V4 cosLimit = L / sqrt4(L2 + r * r);
         const V4 sum = dist[1] + dist[0];
         const V4 side = selectLess(sum, V4::splat(0.0f), -tri.normal, tri.normal);
+
         for (int i = 0; i < 2; i++) {
             if (max <= count) return count;
             if (!inside[i]) continue;
@@ -218,6 +224,7 @@ u32 sameSide(const CapsuleSegment& seg, f32 halfLength, f32 radius, const V4 dis
             const V4 cosT = -dot4(u, side);
             const V4 Lc = L * cosT;
             V4 reach;
+
             if (allLessEqual4(cosT, V4::splat(0.0f)))
                 reach = r;
             else if (allLessEqual4(cosT, cosLimit))
@@ -257,6 +264,7 @@ u32 sameSide(const CapsuleSegment& seg, f32 halfLength, f32 radius, const V4 dis
         const V4 n = directionOr(p - q, tri.normal);
         const V4 gap = q - p;
         const V4 sep = sqrt4(dot4(gap, gap)) - r;
+
         if (!allLessEqual4(sep, V4::splat(0.0f))) continue;
         emit(out[count], n, sep.x, q, p - r * n, mesh, key);
         count++;

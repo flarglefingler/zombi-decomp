@@ -18,6 +18,7 @@ void halve(const Segment& s, Segment& first, Segment& second) {
     const i32 ay = (s.y0 + s.cy) >> 1;
     const i32 mx = (bx + ax) >> 1;
     const i32 my = (by + ay) >> 1;
+
     first = {s.x0, s.y0, ax, ay, mx, my, s.straight};
     second = {mx, my, bx, by, s.x1, s.y1, s.straight};
 }
@@ -28,6 +29,7 @@ void splitAt(const Segment& s, u32 t, Segment& first, Segment& second) {
     const i32 c[2] = {s.cx, s.cy};
     const i32 p1[2] = {s.x1, s.y1};
     i32 m01[2], m12[2], m[2];
+
     fixLerp(c, p0, t, m01);
     fixLerp(p1, c, t, m12);
     fixLerp(m12, m01, t, m);

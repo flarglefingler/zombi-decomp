@@ -31,10 +31,12 @@ TriangleFace triangleFace(const V4 tri[3], V4 ref) {
     const V4 raw2 = raw * raw;
     const V4 normal = (one / sqrt4(raw2.zzzz() + (raw2.xxxx() + raw2.yyyy()))) * raw;
     TriangleFace f;
+
     for (u32 i = 0; i < 3; i++) {
         const V4 s = cross4(e[i], normal);
         const V4 s2 = s * s;
         const V4 n = s * (one / sqrt4(s2.zzzz() + (s2.xxxx() + s2.yyyy())));
+
         f.sides[i] = {n.x, n.y, n.z, sumXYZ(n * tri[i])};
     }
     const V4 t = normal * rel0;
@@ -63,6 +65,7 @@ void contactsCapsuleTriangle(const V4 tri[3], V4 p0, V4 p1, f32 radius, const Ca
     const gjk::TriangleSide a{{tri[0], tri[1], tri[2]}};
     const gjk::SegmentSide b{p0, p1};
     Contact c;
+
     if (roundContact(gjk::distance(a, b, 16), 0.0f, radius, c)) out.push_back(c);
 }
 
@@ -75,6 +78,7 @@ void contactsBoxTriangle(const V4 tri[3], const BoxCast& box, const CastMotion& 
     const gjk::TriangleSide a{{tri[0], tri[1], tri[2]}};
     const gjk::BoxSide b{Frame{box.x, box.y, box.z, box.centre}, box.halfExtents};
     Contact c;
+
     if (roundContact(gjk::distance(a, b, 16), 0.0f, 0.0f, c)) out.push_back(c);
 }
 
@@ -86,6 +90,7 @@ void eachTriangle(const ShapeMesh& mesh, const CastMotion& motion, std::vector<C
     const MeshData& data = *mesh.data;
     const V4 scale{mesh.scale.x, mesh.scale.y, mesh.scale.z, 0.0f};
     bool done = false;
+
     sweptCandidates(mesh, motion.boxCentre, motion.dir.xyz(), motion.length, motion.halfExtent, [&](u32 k) {
         if (done) return;
 

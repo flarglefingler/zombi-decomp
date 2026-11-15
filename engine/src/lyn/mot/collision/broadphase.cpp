@@ -38,6 +38,7 @@ bool BroadPhase::test(const Body& body1, const Body& body2, u32 step) {
     const bool aActive = aStatic ? a.movedStep == step : !aAsleep;
     const bool bActive = bStatic ? b.movedStep == step : !bAsleep;
     const bool phantom = (a.flags & Proxy::Phantom) || (b.flags & Proxy::Phantom);
+
     if (!phantom) {
         const bool noDetection = (a.flags & Proxy::NoDetection) || (b.flags & Proxy::NoDetection);
         const bool bothFixed = ((b.flags & Proxy::Keyframed) || bStatic) && ((a.flags & Proxy::Keyframed) || aStatic);
@@ -53,6 +54,7 @@ PairEntry BroadPhase::entry(Body& p, Body& q) {
     const bool pMoves = p.proxy.movable(), qMoves = q.proxy.movable();
     Body* first = &p;
     Body* second = &q;
+
     if (pMoves != qMoves) {
         if (!pMoves) std::swap(first, second);
     } else if (q.proxy.serial < p.proxy.serial) {

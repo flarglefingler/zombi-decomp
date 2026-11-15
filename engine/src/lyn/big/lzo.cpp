@@ -170,6 +170,7 @@ private:
             u8* op = op_;
             u32 t = *ip++;
             u32 low;
+
             if (t < 16) {  // a literal run of t + 3 (t == 0: extended, left to the checked decoder)
                 if (t == 0) return;
                 const size_t len = size_t(t) + 3;

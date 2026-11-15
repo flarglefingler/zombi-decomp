@@ -68,6 +68,7 @@ void PlayableActor::runCollision() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const Puppet* first = puppet()->puppetOfKind(0);
     zd_MDF* dyn = first ? first->dyn() : nullptr;
+
     if (ai.DYN_HasWallReport(dyn) == 0) {
         wallBumped_ = false;
         return;
@@ -95,6 +96,7 @@ void PlayableActor::zd_EnemyAttackFeedback(const Entity& enemy) {
     const core::Vec3 e = enemy.object->zd_PosGet();  // its object's vt+0x18
     const core::Vec3 a = object->zd_PosGet();
     const f32 dx = a.x - e.x, dy = a.y - e.y, dz = a.z - e.z;
+
     if (dy * dy + dx * dx + dz * dz < enemyAttackFeedbackDistance_ * enemyAttackFeedbackDistance_) anxious_ = true;
 }
 

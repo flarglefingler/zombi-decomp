@@ -79,6 +79,7 @@ bool EnemyInWave::spawn(zd_OBJ* model, zd_OBJ* point, f32 radius, i32 count) {
     physics::Interface& phys = *g_physics_Interface;
     const core::Vec3 up{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
     core::Vec3 pos = point->zd_PosGet();    // vt+0x18
+
     for (; count != 0; count--) {
         if (0.0f < radius) {
             // Up to the radius along the point's sight (vt+0x2C), turned about its banking
@@ -90,6 +91,7 @@ bool EnemyInWave::spawn(zd_OBJ* model, zd_OBJ* point, f32 radius, i32 count) {
             core::Vec3 off{dist * sight.x, sight.y * dist, sight.z * dist};
             const u32 turn = g_zd_Random.step();
             const core::Vec3 banking = point->zd_BankingGet();
+
             off = turnAbout(off, f32(i32(turn)) * std::bit_cast<f32>(0x38491040u), banking);  // 0x10301500
             pos = {off.x + pos.x, off.y + pos.y, off.z + pos.z};
         }
@@ -99,6 +101,7 @@ bool EnemyInWave::spawn(zd_OBJ* model, zd_OBJ* point, f32 radius, i32 count) {
         physics::zd_Ray* ray = phys.zd_RayNew();                     // vt+0xBC
         const core::Vec3 down{-up.x, -up.y, -up.z};
         const core::Vec3 from{up.x * 0.5f + pos.x, up.y * 0.5f + pos.y, up.z * 0.5f + pos.z};
+
         ray->zd_Set(&from, &down);                                   // ray vt+8
         physics::zd_World* world = phys.zd_WorldGet(0);              // vt+0x1C
         ray->zd_Commit();                                            // ray vt+0x10

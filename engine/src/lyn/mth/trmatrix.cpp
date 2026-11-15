@@ -84,6 +84,7 @@ TrMatrix invert(const TrMatrix& in) {
         f32 c02 = m[9] * m[4] - m[5] * m[8];
         const f32 det = (m[0] * c00 + m[1] * c01) + m[2] * c02;
         f32 o0, o1, o2, o4, o5, o6, o8, o9, o10;
+
         if (det == 0) {
             o0 = 1, o1 = 0, o2 = 0, o4 = 0, o5 = 1, o6 = 0, o8 = 0, o9 = 0, o10 = 1;
         } else {

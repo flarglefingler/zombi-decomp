@@ -92,6 +92,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     zd_OBJ* scanningObj = scanning_.object();
     zd_OBJ* focusObj = focus_.object();
     zd_OBJ* obj = c.object();
+
     if (!obj) return false;
 
     // Rendered, or its custom bit 2
@@ -102,6 +103,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     ScannerPickable* p = c.pickable;
     const i32 type = p ? p->type() : 0;
     const MiniMap_Objective* objective = nullptr;
+
     if (type == ScannerPickable::kMiniMapObjective) {
         // An objective: its marker applied (its object's vt+0x68) and not left out by the lost items
         // (the save manager's +0xBF8 with the missions' +0x26: 0x101BCE00 / 0x102E6C50 / 0x102E6B40)
@@ -119,6 +121,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     std::vector<zd_OBJ*> lootParts;
     Puppet* zombiePuppet = instanceOf<Puppet>(obj);
     const bool zombie = zombiePuppet && p && type == ScannerPickable::kZombie;  // (+0xE)
+
     if (!zombie) {
         pos = p ? p->point(false, player) : obj->zd_PosGet();
         if (const auto* animal = instanceOf<GPE_Raven>(obj)) pos = animal->scanPoint();
@@ -142,6 +145,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     const bool behind = s.z < 0.0f;
     const f32 screen = std::sqrt(sy * sy + sx * sx);
     f32 radius = validation2D_;
+
     if (scanningObj && scanningObj == obj) radius = validation2DHysteresis_ + radius;
     bool circle = false;
     if (screen < radius) circle = !scanningObj || scanningObj == obj;
@@ -169,6 +173,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
         physics::zd_QueryParams* q = phys.zd_QueryParamsNew();  // 0x1003C1C0
         physics::zd_Ray* r = phys.zd_RayNew();
         const core::Vec3 delta{pos.x - camera.x, pos.y - camera.y, pos.z - camera.z};
+
         r->zd_Set(&camera, &delta);
         q->zd_IgnoreObject(obj);
 

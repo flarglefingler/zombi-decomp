@@ -69,11 +69,13 @@ void AppInventory::iconsUpdate() {
         const bool weapon = isWeapon(type);
         const bool heals = medicine(type);
         i32 first = 0;
+
         if (!looting_) {
             // E: a medicine below full health (6, "Use"), else a weapon (8, "Equip")
             const PlayableActor* a = player_ ? player_->actor : nullptr;
             const f32 health = a ? a->healthOf(false) : 0.0f;  // 0x10255200(0)
             const f32 max = a ? a->maxHealth() : 0.0f;         // 0x10255240(0)
+
             if (heals && health != max)
                 first = 6;
             else if (weapon)

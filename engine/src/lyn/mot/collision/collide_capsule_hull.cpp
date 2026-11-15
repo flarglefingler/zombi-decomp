@@ -42,10 +42,12 @@ std::vector<ClipPlane> hullFaceSidePlanes(const ShapeConvex& hull, u32 face, con
     const Polytope& poly = hull.polytope();
     const V4 m = V4::from(poly.faces[face].normal);
     std::vector<ClipPlane> planes;
+
     for (u32 i = 0; i < poly.edgeCount; i++) {
         const PolytopeEdge& e = poly.edges[i];
         const V4 p0 = V4::from(hull.points[e.v0]);
         V4 dir;
+
         if (e.f0 == face)
             dir = V4::from(hull.points[e.v1]) - p0;
         else if (e.f1 == face)
@@ -56,6 +58,7 @@ std::vector<ClipPlane> hullFaceSidePlanes(const ShapeConvex& hull, u32 face, con
         const V4 n = (kOne / sqrt4(dot4(c, c))) * c;
         const f32 local = dot3(n, p0);
         const V4 nw = mulRows(f.rotation(), n.masked());
+
         planes.push_back({nw.xyz(), dot3(f.t, nw) + local});
     }
     return planes;
@@ -89,6 +92,7 @@ u32 collideCapsuleHull(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const PolytopeFace& pf = poly.faces[face];
     const V4 m = mulRows(fh.rotation(), V4::from(pf.normal));
     const f32 offset = dot3(m, fh.t) + pf.offset;
+
     if (std::bit_cast<f32>(0x3F7F3B64u) < std::fabs(dot3(m, n))) {  // 0xCB37F0: 0.997
         // 0x92EB1F: the segment clipped by the face's side planes (0x8936C0); two points left, a
         // contact for each within the radius of the face's plane (tagged as the clip's), and none
@@ -96,6 +100,7 @@ u32 collideCapsuleHull(const CollisionPair& pair, Contact* out, u32 /*max*/) {
         const std::vector<ClipPlane> planes = hullFaceSidePlanes(hull, face, fh);
         SegmentPoint points[2] = {{seg[0].masked(), 0x80000000u | (face & 0xFFF)},
                                   {seg[1].masked(), 0x81000000u | (face & 0xFFF)}};  // 0x92E7D0
+
         if (clipSegmentByPlanes(points, planes.data(), u32(planes.size())) == 2) {  // 0x92EE26
             const V4 out_n = -m;
             u32 made = 0;

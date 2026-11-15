@@ -78,6 +78,7 @@ void CharacterVFX::ghostMake(core::Vec3 dir) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* model = templateObject(ghostTpl_);
     zd_OBJ* ghost = model ? ai.OBJ_Duplicate(model) : nullptr;
+
     if (!ghost) return;
     core::Vec3 pos = puppet_->object->zd_PosGet();
     const core::Vec3 up{0, 0, 1};  // DAT_1035C0E8
@@ -91,6 +92,7 @@ void CharacterVFX::ghostMake(core::Vec3 dir) {
     zd_OBJ* trail = ai.OBJ_Duplicate(trailModel);
     zd_OBJ* flashModel = templateObject(teleportSfxTpl_);
     zd_OBJ* flash = flashModel ? ai.OBJ_Duplicate(flashModel) : nullptr;
+
     if (!trail || !flash) return;  // [I] (the DLL goes on with them)
     if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(trail)) fx->canBeDestroyedSet(false, false);
     core::Mat4 m;

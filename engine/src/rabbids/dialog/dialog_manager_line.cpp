@@ -67,6 +67,7 @@ void DialogManager::linePlay(u32 line) {
     const char* text = sdk->zd_LineTextGet(line);           // vt+0x4C
     const f32 duration = g_slib_ai->zd_SoundDurationGet(voice);  // vt+0x34
     const Universe* u = Universe::instance();
+
     if (u && !u->subtitlesOff()) subtitleAdd(text, duration);  // 0x10298D60 unless +0x10D5
     voiceLeft_ = duration;  // +0x100
 }

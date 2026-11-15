@@ -35,6 +35,7 @@ f64 log(f64 x) {
     const f64 s = (m - 1.0) / (m + 1.0);
     const f64 s2 = s * s;
     f64 sum = 1.0 / 23.0;
+
     for (int k = 21; k >= 1; k -= 2) sum = sum * s2 + 1.0 / f64(k);
     const f64 lnm = 2.0 * s * sum;
     return f64(e) * kLn2Hi + (f64(e) * kLn2Lo + lnm);
@@ -47,6 +48,7 @@ f64 exp(f64 t) {
     const f64 k = std::nearbyint(t * kInvLn2);
     const f64 r = (t - k * kLn2Hi) - k * kLn2Lo;
     f64 p = 1.0;
+
     for (int n = 16; n >= 1; n--) p = 1.0 + p * r / f64(n);
     return std::ldexp(p, int(k));
 }

@@ -159,6 +159,7 @@ Vec4 NavMesh::normal(u16 tri) const {
     const Vec4& p1 = vertices_[t.v[1]].pos;
     const Vec4 a = vertices_[t.v[0]].pos - p1;
     const Vec4 b = vertices_[t.v[2]].pos - p1;
+
     return normalizeNewton(cross(b, a));
 }
 

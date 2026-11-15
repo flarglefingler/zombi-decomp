@@ -121,6 +121,7 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
     Puppet* zp = owner_->puppet();
     const bool crawling = zp && zp->category(4);
     const bool zombieDeep = zp && zp->zd_InDeepWater();  // 0x10273F60
+
     switch (phase_) {
         case 1: {
             if (!pa->loweredOrNone()) return 0;  // 0x100E6D30
@@ -346,6 +347,7 @@ void zd_BehaviourGrab::bite(Actor& player) {
             const i32 event = bunny && bunny->playerZombie() ? ScoreManager::kFormerSurvivor
                               : bunny && bunny->special()    ? ScoreManager::kSpecial
                                                              : ScoreManager::kInfected;
+
             if (ScoreManager* s = ScoreManager::instance()) s->award(gp->index, event);
             gp->kills++;
         }

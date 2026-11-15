@@ -93,6 +93,7 @@ public:
         const size_t r = read_.load(std::memory_order_relaxed);
         const size_t avail = written_.load(std::memory_order_acquire) - r;
         const size_t n = std::min<size_t>(avail / format_.channels, frames) * format_.channels;
+
         for (size_t i = 0; i < n; i++) dst[i] = ring_[(r + i) & (kRingSamples - 1)];
         read_.store(r + n, std::memory_order_release);
 
@@ -109,6 +110,7 @@ public:
         const size_t room = kRingSamples - (w - read_.load(std::memory_order_acquire));
         const size_t block = format_.blockAlign ? format_.blockAlign : 2;
         size_t want = std::min(kReadBytes, room * sizeof(i16));
+
         want -= want % block;
         if (want == 0) return false;
         const u64 left = u64(format_.dataSize) - offset_;
@@ -172,6 +174,7 @@ std::shared_ptr<Source> Streamer::open(u32 waveKey, const WaveFormat& format, bo
     const bool stream =
         loc->archive->path().filename().string().rfind("SndStream_", 0) == 0 || format.dataSize > kStreamAboveBytes;
     std::unique_lock<std::mutex> lock(mutex_);
+
     if (stream) {
         streams_.erase(std::remove_if(streams_.begin(), streams_.end(), [](const auto& w) { return w.expired(); }),
                        streams_.end());

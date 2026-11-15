@@ -55,6 +55,7 @@ void padToken(io::XInputPad& pad, const std::string& token, int lineNo) {
     const char* value = name.c_str() + eq + 1;
     char* end = nullptr;
     const long n = std::strtol(value, &end, 10);
+
     if (end == value || *end || n < -32768 || n > 32767)
         throw core::LoadError(core::format("input script line %d: bad pad axis '%s'", lineNo, token.c_str()));
     if ((axis == "lt" || axis == "rt") && n >= 0 && n <= 255) {

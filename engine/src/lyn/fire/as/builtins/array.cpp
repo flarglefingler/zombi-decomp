@@ -87,6 +87,7 @@ void installArrayClass(Runtime& rt, Object* global) {
         Object* o = self(rt, thisVal);
         const i32 n = arrayLength(rt, o);
         const i32 m = n + i32(args.size());
+
         for (i32 i = 0; i < n; i++) {
             const i32 from = n - i - 1, to = m - i - 1;
             const Value e = arrayElement(rt, o, from);
@@ -126,6 +127,7 @@ void installArrayClass(Runtime& rt, Object* global) {
         const i32 start = absoluteIndex(rt.toInt32(arg(args, 0)), n);
         const i32 end = args.size() > 1 && !args[1].isUndefined() ? absoluteIndex(rt.toInt32(args[1]), n) : n;
         std::vector<Value> out;
+
         for (i32 i = start; i < end; i++) out.push_back(arrayElement(rt, o, i));
         return Value(static_cast<Object*>(rt.makeArray(out)));
     });
@@ -135,6 +137,7 @@ void installArrayClass(Runtime& rt, Object* global) {
         const i32 n = arrayLength(rt, o);
         const i32 start = absoluteIndex(rt.toInt32(args[0]), n);
         i32 del = n - start;
+
         if (args.size() > 1) {
             if (args[1].isUndefined()) return Value();
             del = std::min(rt.toInt32(args[1]), n - start);
@@ -164,6 +167,7 @@ void installArrayClass(Runtime& rt, Object* global) {
         Object* o = self(rt, thisVal);
         std::vector<Value> out;
         const i32 n = arrayLength(rt, o);
+
         for (i32 i = 0; i < n; i++) out.push_back(arrayElement(rt, o, i));
         for (const Value& a : args) {
             if (Object* ao = a.object(); ao && isArray(ao)) {

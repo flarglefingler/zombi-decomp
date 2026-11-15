@@ -151,6 +151,7 @@ File::File(const zd_Resource& resource)
     const u32 size = core::readU32(&data[8]);
     const u32 count = core::readU32(&data[12]);
     const size_t end = 16 + (size & 0x7FFFFFFFu);
+
     if (end > data.size() || count == 0) throw core::LoadError("reflection: bad root");
     parseNode(data, 16, root_);  // the class node (further roots aren't used)
 }
@@ -317,6 +318,7 @@ View View::structField(std::string_view name) const {
     const u32 h = hashName(name);
     const Node* i = instanceNode_ ? unwrap(findField(*instanceNode_, h)) : nullptr;
     const Node* d = defaultsNode_ ? unwrap(findField(*defaultsNode_, h)) : nullptr;
+
     return keep(View(instance_, i, defaults_, d));
 }
 
@@ -332,6 +334,7 @@ View View::element(std::string_view name, size_t index) const {
     const Node* d = defaultsNode_ ? findField(*defaultsNode_, h) : nullptr;
     const Node* ie = i && index < i->children.size() ? &i->children[index] : nullptr;
     const Node* de = d && index < d->children.size() ? &d->children[index] : nullptr;
+
     return keep(View(instance_, ie, defaults_, de));
 }
 

@@ -22,6 +22,7 @@ i32 Path::zd_Compute(const zd_PathRequest* req) {
     pilot::PathRequest pr;
     const u64 types = (u64(i64(req->linkTypeHigh)) << 32) | req->linkTypeLow;
     const u32 state = (u32(req->linkState) << 16) | 1;
+
     for (pilot::PathEndpoint* e : {&pr.start, &pr.dest}) {
         e->navlinkType = types;
         e->navLinkState = state;

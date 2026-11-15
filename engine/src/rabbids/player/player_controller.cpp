@@ -182,12 +182,14 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
     const bool deepWater = main && main->zd_InDeepWater();
     const bool aiming = actor_.aimWanted();
     i32 ev;
+
     if (actor_.inCrouchArea() && !crouched) {
         ev = kEventCrouchIn;
     } else {
         const core::Vec3 v = actor_.moveVelocity();
         const bool moving = 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z) ||
                             1e-07f < std::fabs(actor_.yawInput()) || 1e-07f < std::fabs(actor_.pitchInput());
+
         if (moving)
             ev = (!noRun && run && !crouched && !deepWater && !aiming) ? kEventRun : kEventWalk;
         else
@@ -287,6 +289,7 @@ void zd_PlayerController::ladderUpdate(f32) {
     zd_MTH_tt_Curve* hor = actor_.ladderCurve(down, false);
     zd_MTH_tt_Curve* ver = actor_.ladderCurve(down, true);
     const core::Vec3 look{hor ? ai.MTH_FloatCurve(hor, lk.x) : 0.0f, ver ? ai.MTH_FloatCurve(ver, lk.y) : 0.0f, lk.z};
+
     actor_.ladderInputSet(mv, look);  // +0xC74, +0xC80
 }
 

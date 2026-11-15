@@ -40,6 +40,7 @@ void zd_BehaviourScanner::modelUnlink() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* o = linked_ ? ai.SCR_ObjRefResolve(linked_) : nullptr;
     Puppet* p = o ? instanceOf<Puppet>(o) : nullptr;
+
     if (!p) return;
 
     // 0x102722D0: the link undone when it exists (TBL_LinkExists, TBL_LinkDestroy), −1
@@ -130,6 +131,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
             Puppet* first = puppet ? puppet->puppetOfKind(0) : nullptr;  // (+0xBC vt+0x94(0))
             const core::Vec3 sight =
                 first && first->object ? first->object->zd_SightGet() : owner_->object->zd_SightGet();
+
             if ((!a.scannerRaised() || !keyHeld(a)) && camSettled) {
                 // Released: state 2
                 timer_ = 0.0f;

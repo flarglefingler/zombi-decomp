@@ -38,6 +38,7 @@ void qsort(void* base, size_t num, size_t width, int (*compare)(const void*, con
     int depth = 0;
     char* lo = static_cast<char*>(base);
     char* hi = lo + width * (num - 1);
+
     for (;;) {
         const size_t size = size_t(hi - lo) / width + 1;
         if (size <= kCutoff) {

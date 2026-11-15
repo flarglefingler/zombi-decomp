@@ -138,6 +138,7 @@ MorphShape parseMorphShape(u16 tagCode, std::span<const u8> payload) {
     const u32 offset = r.u32_();  // to the end edges, from after this field
     const size_t endEdges = r.pos() + offset;
     u32 n = r.u8_();
+
     if (n == 0xFF) n = r.u16_();
     for (u32 i = 0; i < n; i++) m.fills.push_back(readMorphFill(r));
     n = r.u8_();

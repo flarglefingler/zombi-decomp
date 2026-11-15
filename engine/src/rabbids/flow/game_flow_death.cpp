@@ -65,6 +65,7 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
     SaveManager* saves = universe ? &universe->saves() : nullptr;
     const PlayerManager* players = PlayerManager::instance();
     const PlayableActor* actor = players ? players->actor() : nullptr;
+
     if (!saves || !actor) return;
     for (const ai::Trigger& trigger : deathTriggers_)
         if (trigger.hasMethod()) trigger.run();  // 0x101A03E0, before the inventory snapshot
@@ -105,6 +106,7 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
         const LoadingManager& loading = universe->loading();
         const u32 state = rebirthMapId_ ? rebirthStates_.key() : loading.rebirthWogByMission().key();
         const i32 map = rebirthMapId_ ? rebirthMapId_ : loading.rebirthMapId();
+
         saves->resumeSet(state, map);  // 0x101BFC20
     } else {
         saves->gameOver();  // 0x101BFB60(1)
@@ -128,6 +130,7 @@ void zd_GameFlow::deathEnter() {
     const PlayerManager* players = PlayerManager::instance();
     const PlayableActor* actor = players ? players->actor() : nullptr;
     const u32 by = actor ? actor->killedBy() : 0;
+
     deathInfected_ = (by & 0x1210000) != 0;
     if (const Universe* u = Universe::instance()) deathBestBefore_ = u->saves().deathBestScore();
     if (rule_ & 0x40) {
@@ -152,6 +155,7 @@ void zd_GameFlow::deathScreen(bool continueShown) {
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* slot = pm ? pm->player(0) : nullptr;
     const SaveManager* saves = Universe::instance() ? &Universe::instance()->saves() : nullptr;
+
     if (!slot || !saves) return;
     const u32 score = slot->score;
     const bool survival = saves->survivorMode();
@@ -161,6 +165,7 @@ void zd_GameFlow::deathScreen(bool continueShown) {
     const u32 bank = pm->localizationMenuBank();
     zd_OBJ* texts = bank && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr;
     auto label = [texts](i32 rank) { return StringStruct::textOf(texts, 5, rank, 0); };
+
     auto colored = [color](const std::string& s) {
         return "<FONT COLOR=\"#" + std::string(color) + "\" >" + s + "</FONT>";
     };
@@ -170,6 +175,7 @@ void zd_GameFlow::deathScreen(bool continueShown) {
     const i32 kind = survival ? 0 : deathInfected_ ? 1 : 2;
     const std::string title = colored(label(kind == 0 ? 0x8C : kind == 1 ? 0x8A : 0x8B));
     std::string subtitle = label(kind == 0 ? 0x93 : kind == 1 ? 0x8D : 0x8E);
+
     if (kind != 2) {
         // 0x102FDC20 formats the localized string with 0x102DA810's name.
         const size_t format = subtitle.find("%ls");
@@ -188,6 +194,7 @@ void zd_GameFlow::deathScreen(bool continueShown) {
                                     record ? label(0x94) : std::string{},
                                     continueShown ? label(0x95) : std::string{}};
     std::array<const char*, 9> argv{};
+
     for (size_t i = 0; i < argv.size(); ++i) argv[i] = args[i].c_str();
     g_FIRe_FIRe_Interface->zd_EventCall(8, "displayDeadCampaignScreenEvent", u16(argv.size()), argv.data());
 }

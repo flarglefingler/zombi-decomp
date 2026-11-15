@@ -114,6 +114,7 @@ void Projectile_SentFromHand::flightEnter() {
     const f32 inv = 1.0f / std::sqrt(wy * wy + wx * wx + wz * wz);
     const f32 s = angularSpeed_;
     const core::Vec3 w{inv * wx * s, inv * wy * s, inv * wz * s};
+
     b->zd_AngularVelocitySet(&w, true);  // vt+0x28(.., 1)
 
     // No collision with the owner's ragdoll (its puppet's MOTION component 1, world vt+0x10)
@@ -232,6 +233,7 @@ void Projectile_SentFromHand::impactEnter() {
                 const core::Vec3 delta{-kUp.x * 3.0f, -kUp.y * 3.0f, -kUp.z * 3.0f};
                 const core::Vec3 p = object->zd_PosGet();
                 const core::Vec3 from{p.x - velocity_.x * 0.1f, p.y - velocity_.y * 0.1f, p.z - velocity_.z * 0.1f};
+
                 r->zd_Set(&from, &delta);
                 q->zd_IgnoreObject(object);
                 q->zd_QueryMaskSet(1, 0);

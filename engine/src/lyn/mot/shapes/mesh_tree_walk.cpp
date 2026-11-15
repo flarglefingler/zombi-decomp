@@ -35,6 +35,7 @@ void childBoxes(const MeshTreeNode& node, const Slot& s, Child& first, Child& se
         const f32 lower = (f32(node.low[k]) * kScale) * s.size[k] + s.origin[k];
         const f32 upper = max - (f32(node.high[k]) * kScale) * s.size[k];
         const bool firstHigher = (node.flags & (4 << k)) != 0, firstLower = (node.flags & (0x20 << k)) != 0;
+
         first.lo[k] = firstHigher ? lower : s.origin[k];
         second.lo[k] = firstHigher ? s.origin[k] : lower;
         first.hi[k] = firstLower ? upper : max;
@@ -59,6 +60,7 @@ u32 walk(const std::vector<MeshTreeNode>& nodes, const f32 size[3], const f32 or
     u32 fetched = 0;
     Slot held[2];
     int have = 1;  // EDI: the nodes in hand
+
     for (int k = 0; k < 3; k++) held[0].size[k] = size[k], held[0].origin[k] = origin[k];
     held[0].node = 0;
     u32 count = 0;
@@ -188,6 +190,7 @@ u32 MeshTree::querySegment(Vec3 origin, Vec3 dir, f32 length, Vec3 extents, Vec3
             const f32 end = o[k] + d[k];
             const f32 lo = (end - o[k] < 0.0f || std::isnan(end - o[k])) ? end : o[k];
             const f32 hi = (end - o[k] < 0.0f || std::isnan(end - o[k])) ? o[k] : end;
+
             test.lo[k] = lo - e[k];
             test.hi[k] = e[k] + hi;
         }

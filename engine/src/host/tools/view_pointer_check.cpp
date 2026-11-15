@@ -20,6 +20,7 @@ int viewPointerCheck() {
                           {1000, 1000}, {1366, 768}, {800, 600},   {2880, 1800}, {1728, 1117}};
     const f32 fractions[] = {0.05f, 0.1f, 0.25f, 0.4f, 0.5f, 0.6f, 0.75f, 0.9f, 0.95f};
     int bad = 0;
+
     for (const Size& s : sizes) {
         const k3d::Viewport vp = k3d::displayViewport(3, u32(s.w), u32(s.h));
         f32 worst = 0;

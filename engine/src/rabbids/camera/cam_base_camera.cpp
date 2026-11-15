@@ -62,6 +62,7 @@ void CAM_BaseCamera::update(f32 dt) {
     const f32 z2 = a[0] * y1 - y0 * a[1];
     const f32 z0 = a[1] * y2 - a[2] * y1;
     f32 inv = 1.0f / std::sqrt((a[1] * a[1] + a[0] * a[0]) + a[2] * a[2]);
+
     a[0] = inv * a[0];
     a[2] = inv * a[2];
     a[1] = inv * a[1];

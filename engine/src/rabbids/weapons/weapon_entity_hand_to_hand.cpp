@@ -171,6 +171,7 @@ bool Weapon_Entity_HandToHand::pafSend(const zd_WeaponPafRecord& record) {
     Puppet* p0 = target->puppet() ? target->puppet()->puppetOfKind(0) : nullptr;
     zd_MDF* mdf = ai.OBJ_MdfByRankGet(p0 ? p0->object : target->object, 0);
     f32 damage = attack_->damageNormal;
+
     if (attack_->damageCoefByDistance) {
         const f32 dx = record.position.x - shotPos_.x, dy = record.position.y - shotPos_.y,
                   dz = record.position.z - shotPos_.z;
@@ -179,6 +180,7 @@ bool Weapon_Entity_HandToHand::pafSend(const zd_WeaponPafRecord& record) {
     zd_PafBodyPart part = record.part;  // FUN_10010600
     Entity* actor = target->zd_ActorGet();  // vt+0xAC
     const bool zombie = actor && actor->enemyPuppet();  // vt+0xA4
+
     if (attackIndex_ == 0) {
         if (zombie) {
             // The head, always (body part 6)

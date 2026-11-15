@@ -58,6 +58,7 @@ bool setElementProperty(MovieClip& root, const std::string& path, const std::str
                                           : value == "center"                ? TextField::kCenter
                                           : value == "right"                 ? TextField::kRight
                                                                              : TextField::kNone;
+
             field->setAutoSize(a);
             return true;
         }

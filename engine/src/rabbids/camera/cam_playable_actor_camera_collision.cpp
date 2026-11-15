@@ -51,6 +51,7 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
         const core::Vec3 t{m.m[12], m.m[13], m.m[14]};
         core::Vec3 n{m.m[8], m.m[9], m.m[10]};
         const core::Vec3 lt{lastView_.m[12], lastView_.m[13], lastView_.m[14]};
+
         if (near3(t, lt, 1e-07f)) n = {lastView_.m[8], lastView_.m[9], lastView_.m[10]};  // 0x100AA3B0
         const core::Vec3 e{-n.x, -n.y, -n.z};
         core::Vec3 hit;
@@ -76,6 +77,7 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
             const core::Vec3 a = objectPoint(pm, l0);
             const f32 r = ai.DYN_ZDMSizeGet(dyn, 0);
             core::Vec3 b;
+
             if (Entity* actor = p->entity()) {  // +0xBC
                 if (ai.DYN_ZDMTypeGet(dyn, 2) == -1) {
                     b = {pm.m[8] + a.x, pm.m[9] + a.y, pm.m[10] + a.z};
@@ -94,6 +96,7 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
                 const f32 k = r * 0.95f;
                 const f32 sx = start.x - q.x, sy = start.y - q.y, sz = start.z - q.z;
                 const f32 inv = 1.0f / std::sqrt((sy * sy + sx * sx) + sz * sz);
+
                 start = {sx * inv * k + q.x, sy * inv * k + q.y, sz * inv * k + q.z};
             }
         }
@@ -108,6 +111,7 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
     physics::Interface& physics = *g_physics_Interface;
     physics::zd_QueryParams* params = physics.zd_QueryParamsNew();
     physics::zd_SphereSweep* sweep = physics.zd_SphereSweepNew();
+
     sweep->zd_Set(0.1f, &start, &d);
     params->zd_IgnoreObject(p->object);
     params->zd_QueryMaskSet(0x1047, 0);     // +0x10 / +0x14
@@ -125,6 +129,7 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
             const f32 inv = 1.0f / len;
             const core::Vec3 u{d.x * inv, d.y * inv, d.z * inv};
             const f32 dist = hit->distance;
+
             m.m[12] = u.x * dist + start.x;
             m.m[13] = u.y * dist + start.y;
             m.m[14] = u.z * dist + start.z;

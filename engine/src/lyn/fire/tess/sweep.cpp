@@ -75,6 +75,7 @@ void Sweeper::sortPass(bool sameStartOnly) {
         const bool misplaced = sameStartOnly
                                    ? (before->xInt == e->xInt && before->xPrev == e->xPrev && e->x < before->x)
                                    : e->x < before->x;
+
         if (misplaced) {
             coverage().resorts++;
 
@@ -193,6 +194,7 @@ void Sweeper::addPair(i32 y0, i32 y1, EdgeNode* left, EdgeNode* right) {
         Band* latest = r->bands;
         bool sameLeft = latest->left == left;
         bool nearLeft = false;
+
         if (!sameLeft && latest->left->x1 == left->x0 && latest->left->y1 == left->y0) nearLeft = true;
         bool sameRight = latest->right == right;
         bool nearRight = false;
@@ -277,6 +279,7 @@ bool sweep(Arena& arena, EdgeNode* edges, i32 tolerance, RegionList& out) {
     Sweeper sw(arena, out);
     i32 ymin = 0x7FFFFFFF;
     i32 ymax = 0;
+
     for (EdgeNode* n = edges; n; n = n->order) {
         if (!n->rec) {
             arena.recs.emplace_back();
@@ -297,6 +300,7 @@ bool sweep(Arena& arena, EdgeNode* edges, i32 tolerance, RegionList& out) {
     i32 lastFlush = ymin;
     i32 row = ymin;
     i32 nextRowRaw = (ymin + 1) << 16;
+
     for (; row < ymax; row++, nextRowRaw += 0x10000) {
         bool doFlush = sw.rowAt(row) != nullptr;
         if (doFlush) coverage().startFlushes++;

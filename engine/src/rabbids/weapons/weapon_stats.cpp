@@ -37,6 +37,7 @@ zd_WeaponStats zd_WeaponStats::read(const reflx::View& weapon) {
     Tuning t(weapon, "rabbids::Weapon_Entity");
     const reflx::View attack = weapon.structField("m_Attack_Primary");
     Tuning a(attack, "rabbids::AttackType");
+
     s.shootAnimTimerBeforeSkip = a.f("m_ShootAnimTimer_BeforeSkip");
     s.shootAnimTimerBeforeSkipWithPerk = a.f("m_ShootAnimTimer_BeforeSkip_WithPerk");
     s.firingAnimationSpeed = a.f("m_Firing_AnimationSpeed");

@@ -300,6 +300,7 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
                     const f32 x = f32(i) * 0.06666667f;
                     const f32 y = lerp(f.remapCurves.eval(c, x), t.remapCurves.eval(c, x), b);
                     f32 m = std::fabs(lerp(f.remapCurves.eval(3, y), t.remapCurves.eval(3, y), b));
+
                     m = std::clamp(m, 0.0f, 1.0f);
                     out.remapLut[i][c] = f32(int(m * 255.0f + 0.5f)) / 255.0f;
                 }
@@ -528,6 +529,7 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols
                                               {Group::kVignette, 0x4000},   {Group::kFullscreenColor, 0x8000},
                                               {Group::kChromatic, 0x10000}, {Group::kRefraction, 0x8}};
             const ViewSettings n = neutralSettings();
+
             blendGroup(group, n, n, 1.0f, c, n);
             for (const auto& e : effectOf)
                 if (e[0] == group) c.effects &= ~e[1];
@@ -589,6 +591,7 @@ void Renderer::Impl::settingsFromFades(ViewSettings& s, f32* coverage, int* winn
     const ViewSettings base;  // the engine's defaults (mgr+0x4A70), priority 0, every group
     const ViewSettings neutral = neutralSettings();
     const k3d::RenderParamsManager::Composite& composite = renderParams.composite;
+
     for (u32 group : kResolvedGroups) {
         const int g = std::countr_zero(group);
         const k3d::RenderParamsManager::Fade& f = renderParams.fades[g];
@@ -597,6 +600,7 @@ void Renderer::Impl::settingsFromFades(ViewSettings& s, f32* coverage, int* winn
         const ViewSettings from = originSettings(f.origin.get(), group, base, neutral);
         const ViewSettings to = blockSettings(f.to, composite.shares, group, base, neutral);
         const f32 b = k3d::RenderParamsManager::blendFactor(renderParams.now, f, toStrength);
+
         blendGroup(group, from, to, b, s, neutral);
         if (group == Group::kBloom) s.bloomBlend = b;  // 0x487A60: this+0xB0 = t x lerp(from strength, to strength, t)
         winnerPriority[g] = renderParams.priority[g];
@@ -649,6 +653,7 @@ void Renderer::Impl::settingsFromSources(core::Vec3 p, ViewSettings& s, f32* cov
         const int g = std::countr_zero(group);
         int priority = 0;
         const ViewSettings* winner = &base;
+
         for (const SettingsSource& src : sources) {
             if (!src.volume && src.applied && (src.groups & group) && src.priority >= priority) {
                 winner = &src.settings;
@@ -681,6 +686,7 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) {
     ViewSettings s;  // the engine's defaults (mgr+0x4A70), priority 0, every group
     f32 coverage[32] = {};
     int winnerPriority[32] = {};
+
     if (renderParams.updated)
         settingsFromFades(s, coverage, winnerPriority);
     else

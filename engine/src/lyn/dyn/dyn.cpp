@@ -55,6 +55,7 @@ void speedAfterDt(f32 dt, Vec3 v0, f32 mass, Vec3 k, Vec3 gravity, Vec3 traction
     const Vec3 f = sumOfForces(mass, gravity, traction);
     const Vec3 fk = divPerAxis(f, k);
     const Vec3 diff = sub(fk, v0);
+
     auto axis = [&](f32 kk, f32 ff, f32 fkk, f32 d, f32 v) {
         if (kk == 0) return (ff / mass) * dt + v;
         const f32 e = expF((-kk * dt) / mass);
@@ -63,6 +64,7 @@ void speedAfterDt(f32 dt, Vec3 v0, f32 mass, Vec3 k, Vec3 gravity, Vec3 traction
     const f32 x = axis(k.x, f.x, fk.x, diff.x, v0.x);
     const f32 y = axis(k.y, f.y, fk.y, diff.y, v0.y);
     const f32 z = axis(k.z, f.z, fk.z, diff.z, v0.z);
+
     if (flags & flag::ZOnly) {
         out.z = z;
     } else {
@@ -99,6 +101,7 @@ bool boxTouches(Vec3 c, f32 h, Vec3 mn, Vec3 mx) {
     const f32 d[6] = {c.x - (mn.x - h), c.y - (mn.y - h), c.z - (mn.z - h),
                       (mx.x + h) - c.x, (mx.y + h) - c.y, (mx.z + h) - c.z};
     u32 bits = 0;
+
     for (f32 v : d) {
         u32 u;
         std::memcpy(&u, &v, 4);
@@ -243,6 +246,7 @@ void Dyn::apply(f32 dt, core::Mat4& ownerMatrix, const cob::World* world, Object
     u32 colFlags = 0;
     const Report* rep = collide(o, true, 0, stop, colFlags);
     const bool prePassReport = rep != nullptr;
+
     speedAfterDt(frameDt_, v0, mass_, friction_, gravity_, traction_, speed_, flags_);
     const Vec3 speedAfter = speed_;              // local_1E8
     flags_ &= ~flag::ZOnly;
@@ -256,6 +260,7 @@ void Dyn::apply(f32 dt, core::Mat4& ownerMatrix, const cob::World* world, Object
     i32 repIndex = -1;                           // local_C's index
     Vec3 disp;                                   // local_28
     u32 i = 0;
+
     lastIterations_ = 0;
     auto restoreRotation = [&] {                 // 0x62FA40 with the start rotation
         std::memcpy(o.cur.r, startCur.r, sizeof(o.cur.r));
@@ -392,6 +397,7 @@ const Dyn::Report* Dyn::collide(Owner& o, bool prePass, u32 iteration, bool& sto
     i32 best = -1;
     f32 bestDist = kFar;  // local_1C: distance of the report's position from the old one
     auto dist = [&](const Report& r) { return std::sqrt(mth::lengthSq(sub(r.matrix.t, saved))); };
+
     if (!(colFlags & 1)) {
         f32 bestT = kFar;  // local_24
         for (u32 c = passFirst_; c < reportCount_; c++) {
@@ -400,6 +406,7 @@ const Dyn::Report* Dyn::collide(Owner& o, bool prePass, u32 iteration, bool& sto
             const f32 d = dist(r);
             const f32 t = r.distance;
             const bool bestEdge = best != -1 && (reports_[size_t(best)].flags & contact::Edge);
+
             if (!bestEdge) {
                 if (best == -1 || !(r.flags & contact::Edge)) {
                     if (t < bestT) best = i32(c), bestT = t, bestDist = d;
@@ -529,6 +536,7 @@ void Dyn::collideCob(Owner& o, const cob::Instance& inst, bool prePass, u32& col
     const Vec3 d = sub(o.cur.t, inst.oldMatrix.t);
     const Vec3 local = mth::mulVector(mth::invert(inst.oldMatrix), d);  // 0xB65330
     const Vec3 carried = add(mth::mulVector(inst.matrix, local), inst.matrix.t);
+
     if (!mth::isNear(carried, o.cur.t, kSkin)) {
         o.old.t = carried;
         collideCob(o, inst, false, colFlags);
@@ -548,6 +556,7 @@ void Dyn::computeShapeGlobalVars(Owner& o, u32 j, const cob::Instance& inst) {
     const Zdm& z = zdms_[j];
     Vec3 c = z.center;
     f32 r = 0;
+
     if (z.type == Zdm::Sphere) {
         r = z.radius;
     } else if (z.type == Zdm::Ellipsoid) {
@@ -588,6 +597,7 @@ void Dyn::collideShapeWithCob(u32 j, u32& colFlags) {
     const Vec3 lo = {sweep_.mid.x - sweep_.half, sweep_.mid.y - sweep_.half, sweep_.mid.z - sweep_.half};
     const cob::Geometry& g = *inst.geometry;
     static const bool brute = std::getenv("ZD_DYN_BRUTE") != nullptr;  // debugging: skip the octree
+
     if (g.octree.nodes.empty() || brute) {
         for (u32 e = 0; e < g.elements.size(); e++) {
             const cob::Geometry::Element& el = g.elements[e];
@@ -614,12 +624,14 @@ void Dyn::collideOctreeNode(u32 j, u16 node, u32& colFlags) {
     const k3d::Octree::Node& n = o.nodes[node];
     const Vec3 mn = nodeCorner(o, n.qmin);
     const Vec3 mx = nodeCorner(o, n.qmax);
+
     if (mn.x == 4294967296.0f) return;  // 0xCA9538
     if (!boxTouches(sweep_.mid, sweep_.half, mn, mx)) return;
     collideOctreeLeaf(j, node, colFlags);
     const u32 kind = n.info & 3;
     const u16 count = kind == 1 ? 2 : kind == 2 ? 4 : kind == 3 ? 8 : 0;  // 0x512290
     const u16 firstChild = kind ? u16(n.info >> 2) : 0;
+
     for (u16 k = 0; k < count; k++) collideOctreeNode(j, u16(firstChild + k), colFlags);
 }
 
@@ -630,6 +642,7 @@ void Dyn::collideOctreeLeaf(u32 j, u16 node, u32& colFlags) {
     const Vec3 hi = {sweep_.mid.x + sweep_.half, sweep_.mid.y + sweep_.half, sweep_.mid.z + sweep_.half};
     const Vec3 lo = {sweep_.mid.x - sweep_.half, sweep_.mid.y - sweep_.half, sweep_.mid.z - sweep_.half};
     const cob::Geometry& g = *inst.geometry;
+
     for (const k3d::Octree::List& list : g.octree.nodes[node].lists) {
         const u32 e = list.element;
         if (e >= g.elements.size()) continue;
@@ -699,6 +712,7 @@ void Dyn::collideSphereTriangle(u32 j, u32 e, u32 t, Vec3 faceNormal, u32& colFl
     f32 time = 0;
     int quantity = 0;
     Vec3 points[6];
+
     if (!mth::wml::findIntersection(wt, {0, 0, 0}, sphere, velocity, time, kTMax, quantity, points)) return;
     if (!(time <= 1.0f)) return;
     if (0 < time && 0.001f > time) time = 0;
@@ -733,6 +747,7 @@ void Dyn::collideSphereTriangle(u32 j, u32 e, u32 t, Vec3 faceNormal, u32& colFl
         const f32 nd = (d.x * n.x + d.y * n.y) + d.z * n.z;
         const f32 s = std::sqrt((nd * nd + rr) - lenSq) + nd;
         const Vec3 push = scale(n, s + kSkin);
+
         if (0 > s || !std::isfinite(f64(s))) return;
         Vec3 newCenter = add(dist == -1.0f ? sweep_.sphereCenter : sweep_.newCenter, push);
         if (buildReport(rep, j, p, newCenter, faceNormal, t, e, dist, local)) {
@@ -766,6 +781,7 @@ bool Dyn::buildReport(Report& rep, u32 j, Vec3 contactPoint, Vec3& newCenter, Ve
     const Vec3 up{-g.x, -g.y, -g.z};
     const f32 u = (up.x * rep.triangleNormal.x + up.y * rep.triangleNormal.y) + up.z * rep.triangleNormal.z;
     const Zdm& z = zdms_[j];
+
     if (!(z.flags & 4)) {
         rep.flags |= wallCos_ <= std::fabs(u) ? kGround : kWall;  // a ceiling counts as ground
     } else {
@@ -790,6 +806,7 @@ bool Dyn::buildReport(Report& rep, u32 j, Vec3 contactPoint, Vec3& newCenter, Ve
         const Vec3 lift{up.x * down, up.y * down, up.z * down};
         const Vec3 foot = add(mth::mulPoint(s.cobMatrix, s.oldCenter), lift);
         const Vec3 d = sub(result.point, foot);
+
         if ((d.x * up.x + d.y * up.y) + d.z * up.z < maxStep_) return false;
     }
     rep.triangle = t;
@@ -852,6 +869,7 @@ void Dyn::updateLinearSpeedAfterCollision(const Report& rep) {
     const f32 bounce = rep.gmat0 ? rep.gmat0->bounce : 0.0f;
     const Vec3 n = (rep.flags & contact::Edge) ? rep.triangleNormal : rep.responseNormal;
     const f32 speedLen = std::sqrt(mth::lengthSq(speed_));
+
     if (!(rep.flags & kWall)) {
         const f32 tractionLen = std::sqrt(mth::lengthSq(traction_));
         if (minSpeed_ < speedLen || minTraction_ < tractionLen) {
@@ -868,6 +886,7 @@ void Dyn::updateLinearSpeedAfterCollision(const Report& rep) {
     const Vec3 tangential{speed_.x + nv.x, speed_.y + nv.y, speed_.z + nv.z};
     const Vec3 normalPart{nv.x * b, nv.y * b, nv.z * b};
     const Vec3 slid{tangential.x * slide, tangential.y * slide, tangential.z * slide};
+
     speed_ = {normalPart.x + slid.x, normalPart.y + slid.y, normalPart.z + slid.z};
 }
 

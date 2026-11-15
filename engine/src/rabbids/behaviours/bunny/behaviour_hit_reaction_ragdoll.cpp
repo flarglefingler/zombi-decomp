@@ -42,6 +42,7 @@ void zd_BehaviourHitReactionRagdoll::enter(bool resumed) {
     const f32 k = 1.0f / std::sqrt(y * y + x * x + z * z);
     const f32 j = paf_.impulse;
     const core::Vec3 impulse{j * (k * x), j * (k * y), j * (k * z)};
+
     body->zd_ImpulseApply(&impulse, true, true);
 }
 

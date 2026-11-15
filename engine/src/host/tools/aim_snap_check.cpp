@@ -115,6 +115,7 @@ int aimSnapCheck(PlayerSession& session, const std::string& goldenFile) {
                 c.kind == "V2"
                     ? 1.0 + std::max({std::fabs(f(c.in[10])), std::fabs(f(c.in[11])), std::fabs(f(c.in[12]))})
                     : 1.0;
+
             for (int i = 0; i < 3; i++) worst = std::max(worst, error(got[i], f(c.out[i]), floor));
 
             // The 2^31 an off-screen point gets is the same number in both

@@ -50,6 +50,7 @@ void Puppet::waterRay() {
     const core::Vec3 delta{0.0f, 0.0f, -2.0f};
     const core::Vec3 pos = object->zd_PosGet();
     const core::Vec3 start{pos.x - delta.x, pos.y - delta.y, pos.z - delta.z};
+
     ray->zd_Set(&start, &delta);                // vt+8
     params->zd_QueryMaskSet(0x40000, 0);        // +0x10 / +0x14
     physics::zd_World* world = phys.zd_WorldGet(0);  // vt+0x1C

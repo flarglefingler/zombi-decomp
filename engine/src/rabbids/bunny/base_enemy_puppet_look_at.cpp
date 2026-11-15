@@ -62,6 +62,7 @@ void BaseEnemy_Puppet::lookAtUpdate(f32 dt) {
     const core::Vec3 point{lookAtDir_.x + hp.x, lookAtDir_.y + hp.y, lookAtDir_.z + hp.z};
     const f32 eyeWeight = lookAtWeight_ * 0.9f;   // 0x1031DC54
     const f32 cone = 0.7853982f * 1.1111112f;     // DAT_10357648 × 0x10328AA0 (50°)
+
     lookAtHeadNeck(kHead, kNeck, kSpine2, lookAtDir_, lookAtWeight_);
     lookAtEye(kLeftEye, kHead, point, eyeWeight, cone, true);
     lookAtEye(kRightEye, kHead, point, eyeWeight, cone, true);
@@ -177,6 +178,7 @@ void BaseEnemy_Puppet::lookAtEye(u32 eye, u32 head, core::Vec3 point, f32 w, f32
     const core::Vec3 n{kk * ax.x, kk * ax.y, kk * ax.z};
     const f32 angle = signedAngle(e, c, n) * w;  // 0x10300540
     core::Mat4 rot;
+
     ai.MTH_M44FromRotation(&n, angle, &rot);
     core::Mat4 g;
     ai.SKL_GlobalRotationGet(skeleton_, eye, &g);

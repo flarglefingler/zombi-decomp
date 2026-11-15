@@ -85,6 +85,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
     bool attacking = false;  // local_7
     bool fire = false;       // local_14: a press waiting
     const bool aimHeld = in->held(action::Aim);
+
     if (aimHeld || drcFire) {
         attacking = drcFire || in->held(action::Fire);
         if (attacking) attackTime_ = attackTime_ + dt;  // +0x58
@@ -340,6 +341,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
         const HumanPuppet* pp = a.puppet();
         DRCManager* drc = DRCManager::instance();
         const AppInventory* inv = drc ? drc->inventory() : nullptr;
+
         if (!(pp && pp->zd_InDeepWater()) && !(inv && inv->naked()) && zd_BehaviourScanner::keyHeld(a) && drc &&
             drc->jammed()) {
             // 0x100F344C..0x100F3470: the key held with the pad jammed, a running 0x47 is killed
@@ -439,6 +441,7 @@ void zd_PlayerController::reloadControl(bool drcReload) {
     const bool rHeld = in->held(action::Reload);
     Inventory* inventory = a.inventory();  // +0xDB0
     const bool request = drcReload || (inventory && inventory->reloadPick());  // local_17, 0x100F1D8B
+
     if (!request && !rHeld && !a.reloadRequested()) return;
     bool force = !a.isRunning(0x20) && !a.isRunning(0x22);
     if (in->held(action::Run)) force = force && rHeld && in->pressed(action::Reload);

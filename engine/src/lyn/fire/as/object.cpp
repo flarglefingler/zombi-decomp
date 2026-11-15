@@ -122,6 +122,7 @@ void Object::set(Runtime& rt, const std::string& name, const Value& value) {
     const Value thisVal(this);
     const bool displayProperty =
         cls() == Class::Stage && static_cast<StageObject*>(this)->display() && isDisplayProperty(name);
+
     if (!hasOwn(name) && !displayProperty) {
         for (Object* o = this; o; o = o->proto().object()) {
             const Property* p = o->props_.find(name);
@@ -179,6 +180,7 @@ Value Object::callMethod(Runtime& rt, const std::string& name, std::span<const V
     Value fn;
     u8 depth = 0;
     const Value thisVal(this);
+
     if (!find(rt, name, thisVal, fn, depth, true)) return Value();
     Function* f = fn.object() ? fn.object()->asFunction() : nullptr;
     if (!f) return Value();

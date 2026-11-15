@@ -72,6 +72,7 @@ void paletteBuild(const std::vector<u8>& map, const std::vector<core::Mat4>& inv
         const f32* a = invBind[k].m;  // rows X, Y, Z, T
         const f32* b = owners[k].m;
         f32 m[4][3];
+
         for (int r = 0; r < 4; r++)
             for (int c = 0; c < 3; c++) {
                 f32 v = (a[4 * r + 1] * b[4 + c] + a[4 * r] * b[c]) + a[4 * r + 2] * b[8 + c];

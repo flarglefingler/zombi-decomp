@@ -207,6 +207,7 @@ PhysicsBody::Drive PhysicsBody::driveVelocities(const core::Mat4& c, const core:
     const mth::Quat4 qc = mth::matrixToQuat(c);
     mth::Quat4 a = mth::matrixToQuat(t);
     const f32 dot = (a.x * qc.x + a.z * qc.z) + (a.y * qc.y + a.w * qc.w);
+
     if (dot <= 0.0f) a = {-a.x, -a.y, -a.z, -a.w};
     const f32 bx = -qc.x, by = -qc.y, bz = -qc.z, bw = qc.w;
     const f32 q[3] = {(a.x * bw - a.z * by) + (a.w * bx + a.y * bz), (a.y * bw - a.x * bz) + (a.w * by + a.z * bx),
@@ -220,6 +221,7 @@ PhysicsBody::Drive PhysicsBody::driveVelocities(const core::Mat4& c, const core:
         const f32 asin = std::bit_cast<f32>(0x3FC90FDBu) - mth::sqrtOneMinus(x) * mth::acosPoly(x);
         const f32 s = std::bit_cast<f32>(std::bit_cast<u32>(asin) | (std::bit_cast<u32>(q[i]) & 0x80000000u));
         const f32 k = s * inv;
+
         w[i] = k + k;
     }
     d.w = {w[0], w[1], w[2]};
@@ -273,6 +275,7 @@ void PhysicsBody::driveParentMotor(const core::Mat4& m) {
         const mot::V4 secAttached = h.swapped ? h.desc.secondaryA : h.desc.secondaryB;
         const mot::V4 axisBase = h.swapped ? h.desc.axisB : h.desc.axisA;
         core::Vec3 b;
+
         for (int i = 0; i < 3; i++)
             (&b.x)[i] = (m.m[4 + i] * secAttached.y + m.m[i] * secAttached.x) + m.m[8 + i] * secAttached.z;
         const f32 angle = mth::vecAngle({secBase.x, secBase.y, secBase.z}, b, {axisBase.x, axisBase.y, axisBase.z});
@@ -336,6 +339,7 @@ core::Vec3 PhysicsBody::shotImpulse(core::Vec3 j) const {
     const f32 m = mass();  // vt+0x44
     const f32 d = std::sqrt((1.0f * 1.0f - m) * 0.4f + m);
     const f32 k = m / d;
+
     j = {j.x * k, j.y * k, j.z * k};
     const f32 s = shootSensibility;  // +0x88
     j = {j.x * s, j.y * s, j.z * s};
@@ -366,6 +370,7 @@ core::Vec3 PhysicsBody::shotPoint(core::Vec3 p) const {
     const core::Vec3 c{m.m[4] * l.y + l.x * m.m[0] + m.m[8] * l.z + m.m[12],
                        m.m[1] * l.x + m.m[5] * l.y + m.m[9] * l.z + m.m[13],
                        m.m[2] * l.x + m.m[6] * l.y + m.m[10] * l.z + m.m[14]};
+
     return {p.x * 0.39999998f + c.x * 0.6f, p.y * 0.39999998f + c.y * 0.6f, p.z * 0.39999998f + c.z * 0.6f};
 }
 
@@ -470,6 +475,7 @@ void PhysicsBody::updateLists(bool removing) {
     const bool in = entity_.inWorld() && library_->enabled() && !removing;
     PhysicsWorld& world = entity_.managerWorld();  // 0x645820(entity +0x10)
     const bool reports = (flags & 4) || (flags & 8) || (flags & 0x10);
+
     if (in && reports && !keyframed())
         PhysicsWorld::listAdd(world.contactReports, this);  // 0x724330
     else

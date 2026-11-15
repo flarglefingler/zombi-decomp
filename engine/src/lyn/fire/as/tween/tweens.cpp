@@ -112,6 +112,7 @@ void Tweens::advance(Runtime& rt, float dt) {
         Tween& tween = active_[i];
         Object* target = tween.target.object();
         const bool gone = !target || !static_cast<StageObject*>(target)->display();
+
         if (gone || (tween.cancelled && *tween.cancelled)) {
             active_.erase(active_.begin() + i);
             continue;

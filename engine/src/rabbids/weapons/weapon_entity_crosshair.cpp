@@ -181,6 +181,7 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
         const bool read = stickRead(owner_, stick);
         const bool still =
             -0.01f > d && read && 0.1f > std::sqrt(stick.x * stick.x + stick.y * stick.y + stick.z * stick.z);
+
         if (!(1e-07f < std::fabs(k)) || !(1e-07f < std::fabs(ratio)) || still)
             crosshairFrame_ = (f32(crosshairFrameMin_) - crosshairFrame_) * crosshairBlendDown_ + crosshairFrame_;
         else

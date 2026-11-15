@@ -159,6 +159,7 @@ bool readGpu(res::Reader& r, GeometricMesh& m) {
             u32 bm = r.readU32();
             u32 count = r.readU32();
             u32 elemSize = r.readU32();
+
             if (bm > 0xC0DE0000) r.readU32();     // restart value
             u32 vertexCount = r.readU32();
             const u8* data = r.take(size_t(count) * elemSize);
@@ -278,6 +279,7 @@ void readGeometric(res::Reader& r, GeometricMesh& m) {
     u32 nUv2 = r.readU32();
     u32 nElements = r.readU32();
     u32 nStreams = r.readU32();
+
     m.flags = r.readU32();
 
     m.points = readVec3s(r, nPoints);
@@ -360,6 +362,7 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out, bool skinned = false)
         const u8* v = g.vertices.data() + size_t(i) * l.stride;
         Vertex& o = out.vertices[i];
         const u8* p = v + l.position;
+
         if (l.compressedPosition) {
             f32 w = f32(beS16(p + 6)) * scale;
             o.position[0] = center.x + f32(beS16(p)) * w;
@@ -433,6 +436,7 @@ Visual parseVisual(const res::Resource& resource) {
     res::Reader r(resource.data());
     Visual v;
     u32 type = r.readU32();
+
     if (type == u32(VisualType::Lod)) {
         v.type = VisualType::Lod;
         r.readU16();  // mu16_VISFlags
@@ -517,6 +521,7 @@ RenderMesh buildRenderMesh(const GeometricMesh& m) {
                 u16 p = t.point[c];
                 u16 uv = m.uv1.empty() ? 0 : t.uv[c];
                 u16 n = m.normals.empty() ? 0 : t.normal[c];
+
                 if (p >= m.points.size() || (!m.uv1.empty() && uv >= m.uv1.size()) ||
                     (!m.normals.empty() && n >= m.normals.size())) {
                     throw core::LoadError("triangle index out of range");
@@ -525,6 +530,7 @@ RenderMesh buildRenderMesh(const GeometricMesh& m) {
                 u16 bn = m.binormals.empty() ? 0 : t.binormal[c];
                 u64 key = u64(p) | (u64(uv) << 16) | (u64(n) << 32) | (u64(tg) << 48);
                 auto [it, inserted] = remap.try_emplace(key, u32(out.vertices.size()));
+
                 if (inserted) {
                     Vertex v{};
                     core::Vec3 pos = m.points[p];

@@ -642,6 +642,7 @@ bool registeredClass(const std::string& name) {
                                          "BasicRabbids",
                                          "SplashRabbids",
                                          "BasicTransparent"};
+
     return std::any_of(std::begin(kNames), std::end(kNames), [&](const char* n) { return name == n; });
 }
 
@@ -657,6 +658,7 @@ void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
         const f32 a2 = a * na + b * nc, b2 = a * nb + b * nd;
         const f32 c2 = c * na + d * nc, d2 = c * nb + d * nd;
         const f32 e2 = e * na + f * nc + ne, f2 = e * nb + f * nd + nf;
+
         a = a2, b = b2, c = c2, d = d2, e = e2, f = f2;
     };
 
@@ -686,6 +688,7 @@ void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
                 const f32 k = f32(int(m.rate * t)) * (1.0f / n);
                 const f32 x = (n * (k - f32(int(k))) + (m.rate < 0 ? n : 0.0f)) * (1.0f / cols);
                 const f32 row = f32(int(x));
+
                 apply(1.0f / cols, 0, 0, 1.0f / rows, x - row, 1.0f - (1.0f / rows) * row);
                 break;
             }
@@ -772,6 +775,7 @@ std::vector<u32> parseMaterialList(const res::Resource& resource) {
     u16 marker = r.readU16();
     u16 version = r.readU16();
     u16 count = r.readU16();
+
     if (marker != 0xFFFF || version < 4) {
         throw core::LoadError(core::format("material list version %u not supported", version));
     }

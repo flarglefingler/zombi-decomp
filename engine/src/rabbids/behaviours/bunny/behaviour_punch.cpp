@@ -69,6 +69,7 @@ void zd_BehaviourPunch::hitWindow() {
     auto* pa = dynamic_cast<PlayableActor*>(t);
     auto* bunny = dynamic_cast<BunnyActor*>(owner_);
     bool connects = connected_;
+
     if (bunny && bunny->jammer() && pa) {
         // A jammer tests the dodge again at the hit with the punch's settings, its line of sight, and
         // turns a lethal punch into the grab's kill (+0xD2D) instead of sending it
@@ -134,6 +135,7 @@ void zd_BehaviourPunch::hitWindow() {
     const Puppet* first = tp ? tp->puppetOfKind(0) : nullptr;
     zd_MDF* target = first ? g_AIFunctionTable->OBJ_MdfByRankGet(first->object, 0) : nullptr;
     const core::Vec3 pos = owner_->object->zd_PosGet();
+
     zd_PafSend(target, 0x1008001, owner_->object->zd_SightGet(), damage_, 0.0f, owner_, pos, -1, 0, 0, zd_PafBodyPart{},
                nullptr);
     hit_ = true;

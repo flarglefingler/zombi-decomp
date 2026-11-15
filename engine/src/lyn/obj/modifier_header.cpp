@@ -7,6 +7,7 @@ ModifierHeader readModifierHeader(const res::Resource& resource) {
     res::Reader r(resource.data());
     ModifierHeader h;
     const u32 first = r.readU32();
+
     if (first == 0xC0DEC0DEu) {
         h.version = r.readU16();
         if (h.version == 3) r.skip(2);

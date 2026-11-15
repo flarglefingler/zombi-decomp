@@ -145,6 +145,7 @@ bool zd_BehaviourDeath::jammerUpdate(BunnyActor& jammer) {
     Puppet* puppet = owner_->puppet();
     const bool done = puppet && puppet->actions().genericDone(0x10001F);
     zd_Player* player = scarePlayer();
+
     if (!done) {
         if (f0C_ <= 1 || !player) return false;
 
@@ -174,6 +175,7 @@ bool zd_BehaviourDeath::jammerUpdate(BunnyActor& jammer) {
             const core::Vec3 offset = jammer.jammerTorchOffset();
             const core::Vec3 rotations = jammer.jammerTorchRotations();
             const core::Vec3 position = torch.transformPoint(offset);
+
             torch.m[12] = position.x;
             torch.m[13] = position.y;
             torch.m[14] = position.z;

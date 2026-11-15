@@ -345,10 +345,12 @@ bool Queries::zd_BallisticVelocityGet(f32 v, core::Vec3 from, core::Vec3 to, f32
     const f32 b = -(to.z - from.z) * g - v * v;
     const f32 c = d.x * d.x + d.y * d.y + d.z * d.z;  // 0x478EA0
     const f32 disc = b * b - 4.0f * a * c;
+
     if (!(0.0f < disc)) return false;
     const f32 t1 = (-b - std::sqrt(disc)) / (2.0f * a);
     const f32 t2 = (-b + std::sqrt(disc)) / (2.0f * a);
     const f32 tt = 0.0f < t1 ? t1 : t2;  // the shorter flight first
+
     if (!(0.0f < tt)) return false;
     const f32 t = std::sqrt(tt);
     *out = {(to.x - from.x) / (t * v) * v, (to.y - from.y) / (t * v) * v,
@@ -372,6 +374,7 @@ void Queries::zd_WorldCollisionsOff(zd_World* world, zd_Entity* a, zd_Entity* b,
     motion::Physics* p = motion::Physics::instance();
     auto* ea = dynamic_cast<motion::PhysicsEntity*>(a);
     auto* eb = dynamic_cast<motion::PhysicsEntity*>(b);
+
     if (!p || !world || u32(world->index) >= p->worldCount() || !ea || !eb) return;
     p->world(u32(world->index)).disablePairs(*ea, *eb, flag);
 }
@@ -381,6 +384,7 @@ void Queries::zd_WorldBodyCollisionsOff(zd_World* world, zd_Body* a, zd_Entity* 
     motion::Physics* p = motion::Physics::instance();
     auto* ba = dynamic_cast<motion::PhysicsBody*>(a);
     auto* eb = dynamic_cast<motion::PhysicsEntity*>(b);
+
     if (!p || !world || u32(world->index) >= p->worldCount() || !ba || !eb) return;
     p->world(u32(world->index)).disablePairs(*ba, *eb, flag);
 }
@@ -404,6 +408,7 @@ zd_Result* Queries::zd_CastRayWorld(i32 context, zd_World* world, zd_Ray* ray, i
     auto* result = new Result;
     const Ray& r = *static_cast<Ray*>(ray);
     Cast c;
+
     c.kind = Cast::Ray;
     c.context = context;
     c.world = world;
@@ -423,6 +428,7 @@ zd_Result* Queries::zd_CastSphereSweepWorld(i32 context, zd_World* world, zd_Sph
     auto* result = new Result;
     const Sweep& s = *static_cast<Sweep*>(sweep);
     Cast c;
+
     c.kind = Cast::Sphere;
     c.context = context;
     c.world = world;
@@ -446,6 +452,7 @@ zd_Result* Queries::zd_OverlapSphereWorld(i32 context, zd_World* world, zd_Spher
     auto* result = new Result;
     const Sphere& s = *static_cast<Sphere*>(sphere);
     Cast c;
+
     c.kind = Cast::OverlapSphere;
     c.context = context;
     c.world = world;
@@ -463,6 +470,7 @@ zd_Result* Queries::zd_OverlapBoxWorld(i32 context, zd_World* world, zd_Box* box
     auto* result = new Result;
     const Box& b = *static_cast<Box*>(box);
     Cast c;
+
     c.kind = Cast::OverlapBox;
     c.context = context;
     c.world = world;
@@ -481,6 +489,7 @@ zd_Result* Queries::zd_OverlapBoxBodies(i32 context, zd_Body* const* bodies, u32
     auto* result = new Result;
     const Box& b = *static_cast<Box*>(box);
     Cast c;
+
     c.kind = Cast::OverlapBoxBodies;
     c.context = context;
     c.frame = b.frame;
@@ -503,6 +512,7 @@ zd_Result* Queries::zd_CastCapsuleSweepWorld(i32 context, zd_World* world, zd_Ca
     auto* result = new Result;
     const Capsule& s = *static_cast<Capsule*>(sweep);
     Cast c;
+
     c.kind = Cast::Capsule;
     c.context = context;
     c.world = world;

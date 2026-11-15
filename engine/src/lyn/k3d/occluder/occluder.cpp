@@ -80,6 +80,7 @@ Occluder Occluder::make(const std::vector<core::Vec3>& world) {
         const f32 cz = (maxz + (minz - 1000.0f)) * 0.5f;
         const f32 hx = maxx - cx;
         const f32 hy = maxy - cy;
+
         o.center[0] = cx;
         o.center[1] = cy;
         o.center[2] = cz;
@@ -126,6 +127,7 @@ bool Occluder::project(const OcclusionView& v) {
         const f32 inv = 1.0f / w;
         const f32 pz = inv * (A[2] * x + A[6] * y + A[10] * z + A[14]);
         const f32 px = inv * (y * A[4] + A[0] * x + z * A[8] + A[12]);
+
         if (0.0f <= pz && pz <= 1.0f) {
             const f32 py = (A[1] * x + A[5] * y + A[9] * z + A[13]) * inv;
             inFront++;
@@ -155,6 +157,7 @@ bool Occluder::project(const OcclusionView& v) {
             const f32 fVar9 = leftProj[2] - fVar10;
             f32 fVar11 = (fVar13 - -1.0f) / (fVar13 - fVar1);
             f32 local_c = fVar9 * fVar11 + fVar10;
+
             if (1.0f < local_c) {
                 fVar11 = (1.0f - fVar10) / fVar9;
                 local_c = fVar9 * fVar11 + fVar10;
@@ -167,6 +170,7 @@ bool Occluder::project(const OcclusionView& v) {
             const f32 nx = (fVar1 - fVar13) * fVar11 + fVar13;
             const f32 ny = (leftProj[1] - rightProj[1]) * fVar11 + rightProj[1];
             const f32 nw = 1.0f / ((1.0f / leftProj[3] - 1.0f / rightProj[3]) * fVar11 + 1.0f / rightProj[3]);
+
             leftProj[0] = nx;
             leftProj[1] = ny;
             leftProj[2] = local_c;
@@ -178,6 +182,7 @@ bool Occluder::project(const OcclusionView& v) {
             const f32 fVar10 = rightProj[2] - fVar1b;
             f32 fVar9 = (1.0f - leftProj[0]) / fVar13;
             f32 local_c = fVar9 * fVar10 + fVar1b;
+
             if (1.0f < local_c) {
                 fVar9 = (1.0f - fVar1b) / fVar10;
                 local_c = fVar9 * fVar10 + fVar1b;
@@ -189,6 +194,7 @@ bool Occluder::project(const OcclusionView& v) {
             const f32 nx = fVar13 * fVar9 + leftProj[0];
             const f32 ny = (rightProj[1] - leftProj[1]) * fVar9 + leftProj[1];
             const f32 nw = 1.0f / ((1.0f / rightProj[3] - 1.0f / leftProj[3]) * fVar9 + 1.0f / leftProj[3]);
+
             rightProj[0] = nx;
             rightProj[1] = ny;
             rightProj[2] = local_c;
@@ -206,6 +212,7 @@ bool Occluder::buildPlanes(const OcclusionView& v) {
     f32 fVar8 = leftProj[1] * s;
     f32 fVar10 = leftProj[2] * s;
     f32 fVar6 = s * leftProj[0];
+
     left[0] = B[4] * fVar8 + B[0] * fVar6 + fVar10 * B[8] + B[12] * s;
     left[1] = B[5] * fVar8 + B[1] * fVar6 + B[9] * fVar10 + B[13] * s;
     left[2] = B[6] * fVar8 + B[2] * fVar6 + B[10] * fVar10 + B[14] * s;
@@ -213,6 +220,7 @@ bool Occluder::buildPlanes(const OcclusionView& v) {
     const f32 fVar7 = s * rightProj[0];
     const f32 fVar9 = rightProj[1] * s;
     const f32 fVar11 = rightProj[2] * s;
+
     right[0] = B[0] * fVar7 + B[4] * fVar9 + B[8] * fVar11 + B[12] * s;
     right[1] = B[5] * fVar9 + B[1] * fVar7 + B[9] * fVar11 + B[13] * s;
     right[2] = B[6] * fVar9 + B[2] * fVar7 + B[10] * fVar11 + B[14] * s;
@@ -254,6 +262,7 @@ bool Occluder::buildPlanes(const OcclusionView& v) {
         const f32 d7 = fStack_10 - left[1];
         const f32 fVar11b = right[1] + v.direction[1];
         const f32 d9 = -(local_14 - left[0]);
+
         plane[1][0] = d7;
         plane[1][1] = d9;
         plane[1][2] = 0;
@@ -394,6 +403,7 @@ bool Occluder::computeArea(const OcclusionView& v) {
         const int ot = 1 - ax;              // the other axis
         const f32 edge = pass == 0 ? -1.0f : 1.0f;
         int limit = n;
+
         for (int idx = 0; idx < limit; idx++) {
             f32* t = tri[idx].data();
             for (int k = 0; k < 3; k++) {
@@ -401,6 +411,7 @@ bool Occluder::computeArea(const OcclusionView& v) {
                 f32* next = t + ((k + 1) % 3) * 2;
                 f32* prev = t + ((k + 2) % 3) * 2;
                 const bool curOut = pass == 0 ? (cur[ax] <= -1.0f && cur[ax] != -1.0f) : (1.0f < cur[ax]);
+
                 if (!curOut) continue;
                 auto outside = [&](f32 val) { return pass == 0 ? val < -1.0f : 1.0f < val; };
                 auto inside = [&](f32 val) { return pass == 0 ? -1.0f <= val : val <= 1.0f; };
@@ -425,6 +436,7 @@ bool Occluder::computeArea(const OcclusionView& v) {
                         const f32 curOt = ((cur[ot] - prev[ot]) * (edge - prev[ax])) / (cur[ax] - prev[ax]) + prev[ot];
                         const f32 nextOt =
                             ((next[ot] - prev[ot]) * (edge - prev[ax])) / (next[ax] - prev[ax]) + prev[ot];
+
                         cur[ax] = edge;
                         cur[ot] = curOt;
                         next[ax] = edge;
@@ -453,12 +465,14 @@ bool Occluder::computeArea(const OcclusionView& v) {
         const f32 d20 = p[0] - p[4];
         const f32 d13 = p[0] - p[2];
         f32 d15 = p[2] - p[4];
+
         d15 = d15 * d15;
         const f32 a = std::sqrt(d9 * d9 + d13 * d13);
         const f32 b = std::sqrt(d14 * d14 + d15);
         const f32 c = std::sqrt(d19 * d19 + d20 * d20);
         const f32 sp = (b + a + c) * 0.5f;
         const f32 sb = sp - b;
+
         sum = std::sqrt((sp - a) * sp * sb * (sp - c)) + sum;
     }
     area = sum;

@@ -70,6 +70,7 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
         std::shared_ptr<const LodSet> lod;
         auto resource = load(key);
         Visual visual = parseVisual(*resource);
+
         if (visual.type == VisualType::Lod) {
             lod = std::make_shared<LodSet>(visual.lod);
             key = visual.lod.levels[0];
@@ -341,6 +342,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             const wor::World kit = wor::parse(worldKey, res::Resource(std::move(*bytes)));
             size_t lists = 0;
             LightmapList unused;
+
             collectWorldModifiers(lib, kit, unused, lists, scene.worldModifiers);
 
             // MAP_kit loads this world before any area (0x45B830 -> 0x610FA0).
@@ -533,6 +535,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
         const obj::Object& o = l.object;
         const core::Mat4& world = l.world;
         const core::Vec3 position{world.m[12], world.m[13], world.m[14]};
+
         positions.push_back(position);
         scene.placements.push_back({objectKey, position, (o.controlFlags & obj::kControlApplyInit) != 0});
         try {
@@ -597,6 +600,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     const SectorPlacement byPosition =
                         placeObject(scene.sectors, objectVolume(assets, o, false), o.controlFlags, o.sectoMask,
                                     o.sectoExceptions, world);
+
                     boxAtLoad = byPosition.sectors.count == 0 || byPosition.sectors.sector[0] == 0;
                 }
             }
@@ -791,6 +795,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 auto vi = assets.visualInstance(visual->key);
                 u32 visualKey = vi ? vi->visualKey : 0;
                 auto mesh = visualKey ? assets.mesh(visualKey) : nullptr;
+
                 if (!mesh) {
                     if (!hiddenAtLoad) scene.objectsWithoutMesh++;
                     continue;
@@ -858,6 +863,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                         u32 mta = (list && !list->empty() && part.materialId != 0xFFFF)
                                       ? (*list)[std::min<size_t>(part.materialId, list->size() - 1)]
                                       : 0;
+
                         mtas.push_back(mta);
                         none.push_back(list && !mta ? 1 : 0);
                     }

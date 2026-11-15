@@ -70,6 +70,7 @@ int fireRampCheck(const char* file) {
             u32 w = 0, h = 0;
             i32 status = 0;
             std::string hash;
+
             ss >> w >> h >> status >> hash;
             cases++;
             fire::GradientRamp ramp = fire::makeGradientRamp(key);
@@ -77,6 +78,7 @@ int fireRampCheck(const char* file) {
             const bool sizeOk = ramp.width == w && ramp.height == h;
             const bool texelsOk =
                 status == -99 || (ramp.refused == (status != 0) && hashTexels(ramp.pixels) == expected);
+
             if (key.mode)
                 radial++;
             else

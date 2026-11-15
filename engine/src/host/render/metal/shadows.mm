@@ -51,6 +51,7 @@ void Renderer::Impl::updateSpinningLights(f32 time) {
         const M3 ry = {cy, 0, -sy, 0, 1, 0, sy, 0, cy};  // X' = X c - Z s, Z' = Z c + X s
         const M3 rz = {cz, sz, 0, -sz, cz, 0, 0, 0, 1};  // X' = X c + Y s, Y' = Y c - X s
         M3 step = mul(rz, mul(ry, rx)), total = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+
         for (i64 n = std::max<i64>(loops, 0); n; n >>= 1, step = mul(step, step))
             if (n & 1) total = mul(step, total);
         core::Vec3 axes[3];
@@ -70,6 +71,7 @@ void Renderer::Impl::updateSpinningLights(f32 time) {
                 ShaftJob& shaft = shaftJobs[size_t(job.shaft)];
                 const f32 length = sp.farRadius * 1.05f, width = std::tan(sp.bigAlpha * 1.05f) * length;
                 const core::Vec3 scaled[3] = {axes[0] * width, axes[1] * length, axes[2] * width};
+
                 for (int r = 0; r < 3; r++)
                     shaft.world[r * 4] = scaled[r].x, shaft.world[r * 4 + 1] = scaled[r].y,
                                     shaft.world[r * 4 + 2] = scaled[r].z;
@@ -99,6 +101,7 @@ void Renderer::Impl::updateShadowLevels(core::Vec3 camera) {
         const f32 f = s.lodDist > 0 ? (2.0f * s.lodDist - d) / s.lodDist : -1.0f;
         f32 fade = 1;
         int level = s.maxLevel;
+
         if (!(f >= 0)) {
             fade = 0, level = -1;
         } else if (f < 1) {
@@ -224,6 +227,7 @@ u64 Renderer::Impl::shadowSfxHash(const SfxCaster& c) const {
     const DrawItem& d = c.item;
     const SfxMaterial& m = *d.material->sfx;
     SfxUniforms u = sfxUniforms(m, d.uniforms, ForwardLights{}, false);
+
     std::fill(std::begin(u.modelViewProj), std::end(u.modelViewProj), 0.0f);
     std::fill(std::begin(u.sh), std::end(u.sh), 0.0f);
     std::fill(std::begin(u.lmScale), std::end(u.lmScale), 0.0f);

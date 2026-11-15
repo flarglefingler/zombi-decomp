@@ -108,6 +108,7 @@ i32 activeLayers(zd_OBJ* o) {
     zd_MDF* v = o ? g_AIFunctionTable->OBJ_MDFGet(o, 3, 0) : nullptr;
     zd_MAT* m = v ? g_AIFunctionTable->VIS_MaterialGet(v) : nullptr;
     i32 active = 0;
+
     for (i64 sub = 0, n = m ? g_AIFunctionTable->MAT_SubCountGet(m) : 0; sub < n; ++sub) {
         const i64 inst = g_AIFunctionTable->MATANIM_CreateInstanceAnim(v, sub);
         for (i64 layer = 0, count = inst ? g_AIFunctionTable->MATANIM_GetInt(inst, 0, 0x10000002) : 0; layer < count;
@@ -141,6 +142,7 @@ u32 WeatherManager::cameraRainGroups() const {
     zd_MDF* v = o ? g_AIFunctionTable->OBJ_MDFGet(o, 3, 0) : nullptr;
     zd_MAT* m = v ? g_AIFunctionTable->VIS_MaterialGet(v) : nullptr;
     u32 groups = 0;
+
     for (i64 sub = 0, n = m ? g_AIFunctionTable->MAT_SubCountGet(m) : 0; sub < n; ++sub) {
         const i64 inst = g_AIFunctionTable->MATANIM_CreateInstanceAnim(v, sub);
         for (i64 layer = 0, count = inst ? g_AIFunctionTable->MATANIM_GetInt(inst, 0, 0x10000002) : 0; layer < count;
@@ -387,6 +389,7 @@ void WeatherManager::broadcast() {
     const zd_Player* player = pm ? pm->player(0) : nullptr;
     PlayableActor* actor = player ? player->actor : nullptr;
     Shape_Manager* shapes = mainShapes(actor);
+
     if (!shapes) return;
     if (prev) shapes->channelSet(prev, false, 0x7F);
     if (!next) {
@@ -411,6 +414,7 @@ void WeatherManager::playersExposure(bool exposed, i32 channel) {
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* player = pm ? pm->player(0) : nullptr;
     PlayableActor* actor = player ? player->actor : nullptr;
+
     if (!mainPuppet(actor) || !channel) return;
     actor->weatherWeaponSet(exposed, exposed ? channel : 0);
     if (Shape_Manager* shapes = mainShapes(actor)) shapes->channelSet(channel, exposed, 0x7F);
@@ -448,6 +452,7 @@ void WeatherManager::coneUpdate(f32 dt) {
     const bool drcOn = drc && drcGate_;
     zd_OBJ* rain = live(cameraRain_);
     zd_MDF* visual = rain ? g_AIFunctionTable->OBJ_MDFGet(rain, 3, 0) : nullptr;
+
     if (!visual) return;
     const f32 rate = outside_ ? coneBlendOut_ : coneBlendIn_;
     coneValue_ = g_AIFunctionTable->MTH_FloatBlend(coneValue_, coneGoal_, rate * dt);
@@ -494,11 +499,13 @@ void WeatherManager::cameraPlace() {
     zd_OBJ* rain = live(cameraRain_);
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* player = pm ? pm->player(0) : nullptr;
+
     if (!rain || !player) return;
     CAM_BaseCamera* camera = player->cameras[0];
     zd_OBJ* view = camera ? camera->viewObject() : nullptr;
     zd_OBJ* drcView = player->cameras[1] ? player->cameras[1]->viewObject() : nullptr;
     PlayableActor* actor = player->actor;
+
     if (view) {
         const core::Vec3 pos = view->zd_PosGet();
         rain->zd_PosSet(&pos);
@@ -522,6 +529,7 @@ void WeatherManager::cameraPlace() {
     const core::Vec3 velocity = actor->velocity();  // actor vt+0x70
     const core::Vec3 bank = actor->object->zd_BankingGet();
     const core::Vec3 sight = rain->zd_SightGet();
+
     auto nonzero = [](core::Vec3 v) {
         return std::fabs(v.x) > 1e-7f || std::fabs(v.y) > 1e-7f || std::fabs(v.z) > 1e-7f;
     };
@@ -540,6 +548,7 @@ void WeatherManager::cameraPlace() {
     const f32 speed = puppet ? puppet->animationSpeed() : 0.0f;  // vt+0x6C -> puppet +0xAC
     const f32 angle = evalCurve(cameraAngle_, speed / max, 0.0f) * 0.017453292f;
     const core::Vec3 axis = core::cross(velocity, bank);
+
     if (!nonzero(axis)) return;
 
     // 0x10301500: the banking turned about the axis by the angle (right-handed)
@@ -547,6 +556,7 @@ void WeatherManager::cameraPlace() {
     const f32 c = std::cos(angle), s = std::sin(angle);
     const core::Vec3 along = n * core::dot(n, bank), across = bank - along;
     const core::Vec3 turned = along + across * c + core::cross(n, across) * s;
+
     rain->zd_BankingSightSet(&turned, &sight);
     drcTurn(turned);
 }
@@ -566,10 +576,12 @@ void WeatherManager::onLensUpdate() {
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* player = pm ? pm->player(0) : nullptr;
     PlayableActor* actor = player ? player->actor : nullptr;
+
     if (!lens || count <= 0 || !actor || !actor->object) return;
     HumanPuppet* puppet = actor->puppet();
     const core::Vec3 look = puppet ? puppet->look() : actor->object->zd_SightGet();
     core::Vec3 eye;
+
     if (puppet) {
         const core::Mat4& h = puppet->headFrameCached();
         eye = {h.at(0, 3), h.at(1, 3), h.at(2, 3)};
@@ -595,6 +607,7 @@ void WeatherManager::onLensUpdate() {
         const f32 len2 = core::dot(sight, sight) * core::dot(look, look);
         const f32 d = std::clamp(len2 > 0.0f ? core::dot(sight, look) / std::sqrt(len2) : 0.0f, -1.0f, 1.0f);
         f32 angle = std::acos(d);
+
         if (core::dot(right, core::cross(sight, look)) < 0.0f) angle = -angle;
         const bool running = actor->isRunning(0x2D);
         const bool ahead = angle <= onLensAngle_ * 0.017453292f;

@@ -102,6 +102,7 @@ i32 zd_BehaviourCommode::approach(f32 dt) {
             const core::Vec3 t{pt.x - s.x * k, pt.y - s.y * k, z - s.z * k};
             const core::Vec3 o = a.object->zd_PosGet();
             const f32 dx = o.x - t.x, dy = o.y - t.y, dz = o.z - t.z;
+
             if ((dy * dy + dx * dx) + dz * dz < 0.1f) {
                 beginFrames_ = 0;
                 p.playAction(right() ? kRightBegin : kLeftBegin, false, true, 0);  // 0x1025BF60(b, 0, 1)
@@ -120,6 +121,7 @@ i32 zd_BehaviourCommode::approach(f32 dt) {
     const f32 k = off + 0.4f;
     const core::Vec3 s = c->zd_SightGet();
     core::Vec3 pt = callback_->point();
+
     pt.z = pt.z - callback_->pointHeight();
     const core::Vec3 t{pt.x - k * s.x, pt.y - k * s.y, pt.z - k * s.z};
     core::Vec3 x{1, 0, 0};  // DAT_1035C0D0
@@ -136,6 +138,7 @@ i32 zd_BehaviourCommode::approach(f32 dt) {
     const core::Vec3 eye = a.eye();  // vt+0x5C
     core::Vec3 v{tp.x - eye.x, tp.y - eye.y, (tp.z + 0.2f) - eye.z};
     core::Vec3 cur = p.look();  // 0x10024220: the puppet's vt+0xFC
+
     if (nonNull(v)) {
         const f32 vz = v.z / std::sqrt((v.y * v.y + v.x * v.x) + v.z * v.z);
         const f32 diff = std::asin(cur.z) - std::asin(vz);
@@ -173,6 +176,7 @@ void zd_BehaviourCommode::begin() {
     zd_OBJ* c = commode();
     const core::Mat4 mp = p.matrix();  // vt+0x3C
     core::Mat4 ms;
+
     c->zd_MatrixGetM44(&ms);
     const core::Mat4 sw = mp * p.boneOrIdentity(kSnapBox1);  // 0x10273E90, then 0x10012790(B, Mp)
     if (beginFrames_ < 2) {
@@ -186,6 +190,7 @@ void zd_BehaviourCommode::begin() {
         const core::Vec3 pos{mn.at(0, 3) - s.x * off, mn.at(1, 3) - s.y * off, mn.at(2, 3) - s.z * off};
         const core::Vec3 y{mn.at(0, 1), mn.at(1, 1), mn.at(2, 1)}, z{mn.at(0, 2), mn.at(1, 2), mn.at(2, 2)};
         zd_EntityCommand cmd;
+
         cmd.goToValue(pos, 0.0001f, 0.0f);  // 0x1025A460
         cmd.sight.direction(y);
         cmd.sight.up = z;
@@ -237,6 +242,7 @@ void zd_BehaviourCommode::follow() {
     const f32 x = ((P[4] * y13 + P[0] * B[12]) + P[8] * z) + P[12];
     const f32 y = ((P[5] * y13 + P[1] * B[12]) + P[9] * z) + P[13];
     const core::Vec3 to{x, y, c->zd_PosGet().z};
+
     c->zd_PosSet(&to);  // vt+0x1C
 }
 
@@ -248,6 +254,7 @@ i32 zd_BehaviourCommode::pull() {
     PlayableActor& a = *actor_;
     HumanPuppet& p = *a.puppet();
     Door* door = doorOf(lock_);
+
     if (!door) {
         state_ = 2;
         return kRunning;
@@ -261,6 +268,7 @@ i32 zd_BehaviourCommode::pull() {
     const core::Vec3 o = a.object->zd_PosGet();
     const f32 d = ((v.y - o.y) * x.y + (v.x - o.x) * x.x) + (v.z - o.z) * x.z;
     const i32 act = p.actions().action();
+
     if ((d < 0.0f && act == kLeftLoop) || (0.0f < d && act == kRightLoop)) {
         p.playAction(right() ? kRightEnd : kLeftEnd, false, true, 0);
         if (loopSound_) {

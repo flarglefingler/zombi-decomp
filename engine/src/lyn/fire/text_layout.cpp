@@ -77,6 +77,7 @@ void addQuad(TextLayout& out, const TextChar& c, i32 penX, i32 penY, f32 scale, 
     const f32 y0 = f32(penY) + scale * f32(g.y);
     const f32 y1 = y0 + f32(g.h) * scale;
     f32 u0 = g.u0, v0 = g.v0, u1 = g.u1, v1 = g.v1;
+
     if (clip) {
         f32 cutLeft = 0, cutRight = 0;
         if (x0 < clipMin) {
@@ -126,6 +127,7 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
     TextLayout out;
     const EditTextDef& def = field.def();
     TextFormat base = defaultFormat(field);
+
     applyFormat(base, field.newFormat());  // the default for the text (setNewTextFormat, textColor)
     std::vector<TextParagraph> paragraphs = field.html()
                                                 ? parseHtmlText(field.text(), base,
@@ -256,10 +258,12 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
     const bool clip = !def.has(EditTextDef::kUseOutlines) || (!wordWrap && textWidth > box.width());
     const f32 clipMin = f32(quarterPixels(box.left) - 4), clipMax = f32(quarterPixels(box.right) + 4);
     i32 accumulated = 0;
+
     for (size_t li = 0; li < lines.size(); li++) {
         const TextLine& line = lines[li];
         const LineMetrics& m = metrics[li];
         const i32 top = box.top + accumulated, bottom = top + m.total();
+
         if (li > 0 && box.height() + box.top < bottom - m.leading) break;
         const PlacedLine placed = placeLine(line, li ? &lines[li - 1] : nullptr, box);
         const i32 baseline = top + m.ascent;
@@ -274,6 +278,7 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
                     const i32 penX = ((quarterPixels(box.left + run.x + advanced) + 2) >> 2) << 2;
                     const i32 penY = quarterPixels(baseline - formatAscent(c.font, c.sizeTw));
                     const f32 scale = f32(c.sizeTw) * 4.0f / f32(c.font->atlasEm20());
+
                     addQuad(out, c, penX, penY, scale, clip, clipMin, clipMax);
                 }
                 i32 advance = c.advance;

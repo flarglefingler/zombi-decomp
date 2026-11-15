@@ -19,6 +19,7 @@ Config configRead(const big::Library& library) {
             std::istringstream in(std::string(reinterpret_cast<const char*>(d.data()), d.size()));
             Config c;
             std::string line;
+
             auto trim = [](std::string s) {
                 s.erase(0, s.find_first_not_of(" \t\r"));
                 s.erase(s.find_last_not_of(" \t\r") + 1);

@@ -117,6 +117,7 @@ void DRCManager::carouselNeighbours() {
         const i32 p1 = groupOnePrevious(asked), p2 = groupOnePrevious(p1), p3 = groupOnePrevious(p2);
         const i32 n1 = groupOneNext(asked), n2 = groupOneNext(n1);
         const i32 p4 = groupOnePrevious(p3);
+
         neighbours_ = {p4, p3, p2, p1, asked, n1, n2};
         carouselIconsSend(neighbours_, title);
         slide_ = 0;
@@ -178,6 +179,7 @@ void DRCManager::callButtonsUpdate() {
     const bool usable = groupOneMayOpen();  // 0x102AA490
     const bool request = close_ || open_ || touchClose_ || touchOpen_;
     const bool minimapOn = entries_[kMiniMap].on();  // (+0x188's +0xA4)
+
     callShown_ = usable && (minimapOn || request);
 
     // (The game flags' bit 6, the versus modes': [I] 0)
@@ -194,6 +196,7 @@ void DRCManager::callButtonsUpdate() {
         const bool travelling = current_ == kMacroMap && macroMap() && macroMap()->travel();
         const bool off = !hasBackpack_ || !usable || travelling || quickViewAsked_ || current_ == 0x12 ||
                          current_ == 0x11 || current_ == 0x1F;
+
         if (off) {
             callAlpha_ = 0;
         } else {
@@ -281,6 +284,7 @@ void DRCManager::carouselSwitch() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     const i64 one = ai.MTH_IntAbs(switching_);
+
     if (switchSkip_) {
         switchSkip_ = false;
         return;

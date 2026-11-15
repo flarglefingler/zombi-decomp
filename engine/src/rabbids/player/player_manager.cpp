@@ -38,6 +38,7 @@ i32 execGetPlayerObject(ai::Model* model, const reflx::zd_MethodParams* params) 
     const u32 index = !stock.empty() ? stockWord(stock, 0) : 0;
     const zd_Player* player = manager->player(index);
     zd_OBJ* actor = player && player->actor ? player->actor->object : nullptr;
+
     if (!actor) return 0;
 
     // [I, T108] PC returns zd_OBJRef* into the 32-bit SCR stack. This 64-bit
@@ -230,6 +231,7 @@ void PlayerManager::zd_Start() {
         const reflx::View dna = saves.characterDna();
         const reflx::View ids = dna.structField("idInfos");
         Identity identity;
+
         identity.woman = ids.boolField("m_IsWoman").value_or(false);
         identity = survivorIdentityDraw(saves.survivorIndex(),
                                         zd_EnumValue(dna.structField("m_SpawnData"), "m_Template"), identity);
@@ -261,6 +263,7 @@ PlayerManager::Identity PlayerManager::survivorIdentityDraw(u32 index, i32 templ
     const i32 lo = old ? oldAgeMin_ : youngAgeMin_, hi = old ? oldAgeMax_ : youngAgeMax_;
     const u32 r = g_zd_Random.step();
     const i32 range = hi - lo < 0 ? lo - hi : hi - lo;
+
     identity.age = (range ? i32(r % u32(range)) : 0) + lo;
     return identity;
 }
@@ -398,6 +401,7 @@ std::string PlayerManager::survivorName(const reflx::View& dna) const {
     const u32 li = identity.u32Field("m_LastName").value_or(0);
     const std::string a = fi < first.size() ? first[fi] : "Unknown";
     const std::string b = li < lastNames_.size() ? lastNames_[li] : "Unknown";
+
     return a + " " + b;
 }
 
@@ -423,6 +427,7 @@ PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>
     const char* tables[] = {"m_FamilyTab",     "m_TemplateTab",    "m_ShapeIdxTab",  "m_HeadIdTab",
                             "m_SkinSetTab",    "m_SkinColorTab",   "m_UpBodyMatTab", "m_UpBodyColorTab",
                             "m_LowBodyMatTab", "m_LowBodyColorTab"};
+
     result.spawn[2] = -1;
     for (size_t fieldIndex = 0; fieldIndex < std::size(tables); fieldIndex++) {
         const size_t count = data.arraySize(tables[fieldIndex]);
@@ -513,6 +518,7 @@ zd_Player* PlayerManager::nearestPlayer(core::Vec3 pos, f32* distance) {
         const core::Vec3 at = p->actor->object->zd_PosGet();
         const f32 d2 =
             (pos.x - at.x) * (pos.x - at.x) + (pos.y - at.y) * (pos.y - at.y) + (pos.z - at.z) * (pos.z - at.z);
+
         if (d2 < bestD2) {
             bestD2 = d2;
             best = p;
@@ -702,6 +708,7 @@ void PlayerManager::spawn(const core::Mat4& start) {
     const core::Vec3 right = core::cross(sight, up);
     core::Mat4 m = core::Mat4::identity();
     const core::Vec3 axes[3] = {right, sight, up};
+
     for (int c = 0; c < 3; c++) {
         m.at(0, c) = axes[c].x;
         m.at(1, c) = axes[c].y;
@@ -793,6 +800,7 @@ void PlayerManager::readActions() {
                           : key < 0 ? ai.IO_MouseButtonPressed(-key) != 0
                                     : false;
         bool changed = false;
+
         if (key > 0)
             changed = (ai.IO_KeyboardKeyJustPressed(key) != 0 || ai.IO_KeyboardKeyJustReleased(key) != 0) &&
                       !(key == 9 && shift);
@@ -963,6 +971,7 @@ i32 zd_Player::weaponProgress(u32 category) const {
     i32 n = 0;
     i32 xp = weaponXp[category];
     const u32 level = g->weaponLevel(category, xp);  // 0x10289C40
+
     if (level != 4) {
         do {
             n++;

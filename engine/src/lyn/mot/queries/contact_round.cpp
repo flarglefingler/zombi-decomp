@@ -10,6 +10,7 @@ u32 roundContact(const GjkResult& g, f32 rA, f32 rB, Contact& out) {
     const V4 dir = (g.onA - g.onB) / g.distance;
     const V4 a = V4::splat(rB) * dir + g.onB;
     const V4 b = V4::splat(rA) * (-dir) + g.onA;
+
     out.separation = gap.x;
     out.normal = {dir.x, dir.y, dir.z};
     out.pointA = {a.x, a.y, a.z};

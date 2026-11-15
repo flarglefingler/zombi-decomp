@@ -81,6 +81,7 @@ bool AI_InteractiveObjectCallback::enterLastTest(zd_Player* player) {
     physics::Interface& phys = *g_physics_Interface;
     physics::zd_QueryParams* params = phys.zd_QueryParamsNew();  // vt+0xF4
     physics::zd_Ray* ray = phys.zd_RayNew();                     // vt+0xBC
+
     ray->zd_Set(&origin, &delta);
     params->zd_QueryMaskSet(0x800, 0);  // (+0x10 / +0x14)
     physics::zd_World* world = phys.zd_WorldGet(0);

@@ -86,6 +86,7 @@ zd_PickableValues pickableValues(zd_OBJ* model) {
                 auto& out = *static_cast<zd_PickableValues*>(context);
                 const reflx::Reflected r(*instance, defaults);
                 const auto v = r.view().base(PickableObject::kClassName);
+
                 out.count = v.i32Field("m_Pickable_CapacityCount").value_or(0);
                 out.max = v.i32Field("m_Pickable_CapacityMax").value_or(0);
                 out.templateItem = v.keyField("m_TemplateItem_Reference").value_or(0);
@@ -327,6 +328,7 @@ Weapon_Entity* Inventory::weaponOf(i32 index) const {
     zd_OBJ* o = itemObject(index);
     PickableObject* p = o ? instanceOf<PickableObject>(o) : nullptr;
     zd_OBJ* item = p ? p->itemInstance() : nullptr;
+
     return item ? instanceOf<Weapon_Entity>(item) : nullptr;
 }
 
@@ -380,6 +382,7 @@ bool Inventory::transfer(i32 n) {
     const i32 slot = app_->equipped();
     const i32 type = slot == -1 ? -1 : app_->slot(slot).type;
     const i32 ammo = Weapon_Entity::ammunitionOf(type);  // 0x10053510
+
     if (u32(ammo - 100) >= 0xC) return false;
     app_->transfer(ammo, n);
     if (app_->countOf(ammo) < 1) forget(ammo);

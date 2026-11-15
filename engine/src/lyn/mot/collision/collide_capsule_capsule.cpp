@@ -26,6 +26,7 @@ Frame relativeFrame(const Frame& b, const Frame& a) {
     const V4 ta{dot3(b.r0, a.t), dot3(b.r1, a.t), dot3(b.r2, a.t), 0};
     const V4 negB = -b.t;
     const V4 tb{dot3(b.r0, negB), dot3(b.r1, negB), dot3(b.r2, negB), 0};
+
     return {row(a.r0), row(a.r1), row(a.r2), ta + tb};
 }
 
@@ -81,6 +82,7 @@ u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) 
         const f32 distE = dot3(negU, E) - c1;
         Tagged first[2];
         u32 count = 0;
+
         if (distP <= 0.0f) first[count++] = {P, kStartTag};
         if (distE <= 0.0f) first[count++] = {E, kEndTag};
         if (distE * distP < 0.0f) {
@@ -95,6 +97,7 @@ u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) 
             const f32 d1 = dot3(u, p1) - c2;
             Tagged second[2];
             u32 kept = 0;
+
             if (d0 <= 0.0f) second[kept++] = first[0];
             if (d1 <= 0.0f) second[kept++] = first[1];
             if (d1 * d0 < 0.0f) {
@@ -149,6 +152,7 @@ u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) 
     const f32 f = dot3(r, d2);
     const f32 denominator = e * a - b * b;
     f32 sN, sD, tN, tD;
+
     if (std::fabs(denominator) <= tolerance) {
         // Parallel: s from 0, t from f / e
         sN = 0.0f;
@@ -188,6 +192,7 @@ u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) 
     const V4 Qnear = Q0 + d2 * V4::splat(tc);
     const V4 diff = (r + D * V4::splat(sc)) - d2 * V4::splat(tc);
     const V4 distance2 = dot4(diff, diff);
+
     if (!(distance2.x <= sum * sum)) return 0;
     const f32 length = std::sqrt(distance2.x);
     V4 n = Qnear - Pnear;

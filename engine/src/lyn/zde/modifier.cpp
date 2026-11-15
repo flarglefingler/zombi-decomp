@@ -167,6 +167,7 @@ void Modifier::groupApply() {
     motion::PhysicsShape& shape = *entity_->body(0).shapes().front();
     const u32 group = collisionGroup();
     u64 bit = 0x100;
+
     switch (zone_.layer) {
         case 2:
             bit = 0x200;

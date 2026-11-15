@@ -31,6 +31,7 @@ PanPair stereoLevels(f32 coordinate) {
     const f32 t = std::clamp(u - f32(i), 0.0f, 1.0f);
     const Millibel left = roundAway(tableDb(i) + (tableDb(i + 1) - tableDb(i)) * t);
     const Millibel right = roundAway(tableDb(254 - i) + (tableDb(255 - i) - tableDb(254 - i)) * (1.0f - t));
+
     return {mbToLinear(left), mbToLinear(right)};
 }
 
@@ -42,6 +43,7 @@ core::Vec3 volumePanOffset(const Volume3d* volume, const core::Vec3 axes[3], cor
     const u32 flags = volume->flags;
     const core::Vec3 toListener = listener - source;
     core::Vec3 offset{};
+
     if (!(flags & 1)) {
         if (!(flags & 2))
             offset.x =
@@ -76,6 +78,7 @@ std::array<PanPair, 8> positionedPan(const Insert::Pan& pan, u32 flags, core::Ve
     const core::Vec3 right = core::normalize(core::cross(forward, up));
     const std::array<core::Vec3, 2> axes{right, core::normalize(forward)};
     f32 dynamic[2]{};
+
     if (flags & 0x10000u) {
         for (int side = 0; side < 2; side++) {
             // 0x5F26E0 turns each side's min/max into a midpoint and a half-span.
@@ -88,6 +91,7 @@ std::array<PanPair, 8> positionedPan(const Insert::Pan& pan, u32 flags, core::Ve
                 directionCoordinate(core::dot(unit, axes[side]), thresholds.inner[side], thresholds.outer[side]);
             const auto& b = pan.bounds[side];
             f32 scale = b[0], low = b[1], high = b[2];
+
             if (over) {  // 0x5F26E0: (group - pan) x weight + pan, for each of the three
                 scale = (over->values[side] - scale) * over->weight + scale;
                 low = (over->values[2 + side] - low) * over->weight + low;

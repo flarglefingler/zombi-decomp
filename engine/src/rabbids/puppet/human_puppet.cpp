@@ -29,6 +29,7 @@ void HumanPuppet::zd_InteractionFrameAdjust(core::Mat4& frame, i32 action, i32 l
             std::sqrt(sample.m[12] * sample.m[12] + sample.m[13] * sample.m[13] + sample.m[14] * sample.m[14]);
         const core::Vec3 from = position();
         core::Vec3 direction{frame.m[12] - from.x, frame.m[13] - from.y, 0.0f};
+
         if (std::fabs(direction.x) > 1e-07f || std::fabs(direction.y) > 1e-07f) {
             direction = direction * (1.0f / std::sqrt(direction.x * direction.x + direction.y * direction.y));
             core::Vec3 axes[3];
@@ -212,6 +213,7 @@ void HumanPuppet::cameraSignals() {
     const i64 n = ai.ACT_CurNumSignalsGet(kit, 0xFA1);
     PlayableActor* pa = playableActor();
     CAM_PlayableActorCamera* cam = pa ? pa->camera() : nullptr;
+
     if (!cam) return;
     for (i64 i = 0; i < n; i++)
         if (ai.ACT_CurSignalFlagsGet(kit, 0xFA1, i) & 1) cam->deadSet(ai.ACT_CurSignalIdIdGet(kit, 0xFA1, i) != 0);
@@ -224,6 +226,7 @@ void HumanPuppet::syringeSignals() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     i32 action = -1;
     const i64 n = ai.ACT_CurNumSignalsGet(kit, 0x177B);
+
     for (i64 i = 0; i < n && action < 0; i++) action = i32(ai.ACT_CurSignalIdIdGet(kit, 0x177B, i));
     syringeSet(ai.ACT_CurNumSignalsGet(kit, 0x1774) > 0, action);
 }
@@ -279,6 +282,7 @@ void HumanPuppet::stateFrom(Puppet& oldPuppet) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 p = old->pitch();          // vt+0x104
     const core::Vec3 up = old->lookUp();  // vt+0x100
+
     lookSet(old->look(), up, p);          // vt+0xFC, vt+0x108
 
     // vt+0x1C8 with vt+0x1CC's value: the 0 vt+0x1CC's call left on the stack is the time

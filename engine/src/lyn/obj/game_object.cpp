@@ -154,6 +154,7 @@ void GameObject::zd_XAxisBankingSet(const core::Vec3* xAxis, const core::Vec3* b
     const core::Vec3 x = normalize(*xAxis);
     core::Vec3 z = normalize(*banking);
     core::Vec3 y = cross(z, x);
+
     if (std::fabs(y.x) <= 1e-7f && std::fabs(y.y) <= 1e-7f && std::fabs(y.z) <= 1e-7f) {  // 0x498CB0
         z.y = z.y + 1.0f;
         y = cross(z, x);
@@ -176,6 +177,7 @@ void GameObject::zd_SightBankingSet(const core::Vec3* sight, const core::Vec3* b
     const core::Vec3 y = normalize(*sight);
     core::Vec3 z = normalize(*banking);
     core::Vec3 x = cross(y, z);
+
     if (std::fabs(x.x) <= 1e-7f && std::fabs(x.y) <= 1e-7f && std::fabs(x.z) <= 1e-7f) {  // 0x498CB0
         z.y = z.y + 1.0f;
         x = cross(y, z);
@@ -198,6 +200,7 @@ void GameObject::zd_BankingSightSet(const core::Vec3* banking, const core::Vec3*
     core::Vec3 y = normalize(*sight);
     const core::Vec3 z = normalize(*banking);
     core::Vec3 x = cross(y, z);
+
     if (std::fabs(x.x) <= 1e-7f && std::fabs(x.y) <= 1e-7f && std::fabs(x.z) <= 1e-7f) {  // 0x498CB0
         y.x = y.x + 1.0f;
         x = cross(y, z);
@@ -373,6 +376,7 @@ void GameObject::volumeUpdate() {
     k3d::ObjectVolume v;
     const Modifier* first = nullptr;
     size_t givers = 0;
+
     for (const auto& m : modifiers_) {
         switch (m->type()) {
             case 3:   // visual (0x7DDE10)

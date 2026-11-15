@@ -51,6 +51,7 @@ APPGameManual::APPGameManual(const reflx::View& values) : DRCApplication(values)
             const reflx::View e = values.element(kListNames[l], i);
             const reflx::View id = e.structField("m_PageId");
             Page page;
+
             page.pageId = id.i32Field("m_value").value_or(0);
             page.pageKey = id.u32Field("m_enumKey").value_or(0);
             page.titleId = e.i32Field("m_TitleId").value_or(0);

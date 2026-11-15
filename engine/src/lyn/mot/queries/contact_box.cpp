@@ -29,6 +29,7 @@ u32 silhouetteEdges(const BoxCast& box, V4 n, BoxEdge out[12]) {
         const V4 t = kCorners[i] * box.halfExtents;
         const V4 rotated = box.z * t.zzzz() + (box.y * t.yyyy() + box.x * t.xxxx());
         const f32 along = (n * rotated).hsumYXZ();
+
         corner[i] = rotated + box.centre;
         const bool aboveBest = best < along;
         const bool aboveSecond = second < along;

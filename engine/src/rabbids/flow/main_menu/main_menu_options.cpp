@@ -50,6 +50,7 @@ const std::array<i32, 3>& language(i32 step, bool text) {
     const SaveManager* s = saves();
     const i32 id = s ? s->optionInt(text ? "languageText" : "languageAudio", 0) : 0;
     u32 n = 0;
+
     for (u32 i = 0; i < kLanguages.size(); ++i)
         if (kLanguages[i][0] == id) {
             n = i;
@@ -413,6 +414,7 @@ void MainMenu::controlsEnter() {
                                                         {0xC, 0x11, 0x3F},
                                                         {0xD, 0x12, 0x40},
                                                         {0xE, 0x13, 0x41}}};
+
     for (const auto& r : kRows) row(r[1], std::to_string(r[0]), pm->keyName(r[0]), r[2]);
     row(0x14, "5", pm->keyName(5), 0x4D, "8", "7", pm->keyName(7));
     row(0x15, "6", pm->keyName(6), 0x44, "8", "7", pm->keyName(7));
@@ -485,6 +487,7 @@ void MainMenu::keyboardMouseUpdate() {
     const i32 code = zd_MenuInputRead(&selection_, zd_MenuListCount(), &timer_, true, 0xFFFF);
     const i32 action = zd_MenuListAction(selection_);
     SaveManager* s = saves();
+
     switch (code) {
         case kMenuStart:
             if (inSession()) {
@@ -744,6 +747,7 @@ void MainMenu::displayUpdate() {
     const i32 code = zd_MenuInputRead(&selection_, zd_MenuListCount(), &timer_, true, 0xFFFF);
     const i32 action = zd_MenuListAction(selection_);
     SaveManager* s = saves();
+
     if (popup_) {
         // The display-change notice: a confirm, back or a click closes it and leaves the page
         if (code != kMenuConfirm && code != kMenuBack && code != kMenuClickValue && code != kMenuClickLabel) return;
@@ -922,6 +926,7 @@ void MainMenu::soundUpdate() {
     const i32 code = zd_MenuInputRead(&selection_, zd_MenuListCount(), &timer_, true, 0xFFFF);
     const i32 action = zd_MenuListAction(selection_);
     SaveManager* s = saves();
+
     switch (code) {
         case kMenuStart:
             if (inSession()) {
@@ -1061,6 +1066,7 @@ void MainMenu::creditsEnter() {
     const SaveManager* s = saves();
     const i32 language = s ? s->running().languageText : 0;
     const char* flag = language == 0x1A || language == 7 ? "1" : "0";
+
     creditsEnding_ = false;
     creditsTime_ = 0;
     creditsFinished_ = 0;

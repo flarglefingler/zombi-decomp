@@ -244,6 +244,7 @@ void SaveManager::jobSuccess() {
                     const bool present =
                         std::find(listedFiles_.begin(), listedFiles_.end(), info) != listedFiles_.end() &&
                         std::find(listedFiles_.begin(), listedFiles_.end(), data) != listedFiles_.end();
+
                     slotInfos_[slot].present = present;
                     if (present) queue(Job::Read, i32(slot), info.c_str(), &infoBuffer_);
                 }

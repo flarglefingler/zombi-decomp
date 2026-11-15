@@ -340,6 +340,7 @@ void PlayerManager::initializeEventSend() {
                                  g_io_Interface->zd_PadLastUsed(pad)
                              ? options.controllerIcons + 1  // 0x101990B0, global +0x10D8
                              : 0;
+
     if (zd_Player* p = slot(0)) {
         p->pad = pad;
         p->type = inputType_;  // (0x102DB210: the controller's player)

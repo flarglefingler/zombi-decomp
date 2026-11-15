@@ -22,11 +22,13 @@ u32 polytopeSidePlanes(ClipPlane* out, const Frame& fa, const Polytope& a, u32 r
     const Vec3 m = face.normal;
     u32 count = 0;
     Vec3 prev = a.points[a.indices[face.first + face.count - 1]];
+
     for (u32 k = 0; k < face.count; k++) {
         const Vec3 cur = a.points[a.indices[face.first + k]];
         const Vec3 e{cur.x - prev.x, cur.y - prev.y, cur.z - prev.z};
         Vec3 c{e.y * m.z - e.z * m.y, e.z * m.x - e.x * m.z, e.x * m.y - e.y * m.x};
         const f32 kk = 1.0f / std::sqrt((c.y * c.y + c.x * c.x) + c.z * c.z);
+
         c = {kk * c.x, kk * c.y, kk * c.z};
         const Vec3 cw = rotate3(fa, c);
         ClipPlane& pl = out[count++];
@@ -82,6 +84,7 @@ u32 edgeContact(Contact* out, u32 max, const Frame& fa, const Polytope& a, const
     const f32 ff = (d2.y * r.y + d2.x * r.x) + d2.z * r.z;
     const f32 denom = ee * aa - bb * bb;
     f32 sN, sD, tN, tD;
+
     if (std::fabs(denom) <= aa * 1e-5f) {
         sN = 0.0f;
         sD = ee;
@@ -119,6 +122,7 @@ u32 edgeContact(Contact* out, u32 max, const Frame& fa, const Polytope& a, const
     const Vec3 diff{(sa.x + r.x) - tb.x, (sa.y + r.y) - tb.y, (sa.z + r.z) - tb.z};
     Vec3 n{d2.z * d1.y - d2.y * d1.z, d2.x * d1.z - d2.z * d1.x, d2.y * d1.x - d2.x * d1.y};
     const f32 k = 1.0f / std::sqrt((n.y * n.y + n.x * n.x) + n.z * n.z);
+
     n = {k * n.x, k * n.y, k * n.z};
 
     // A's two faces' normals in the world, summed
@@ -172,12 +176,14 @@ u32 faceContacts(Contact* out, u32 max, const Frame& fa, const Polytope& a, cons
     f32 sep[kClipMax];
     const u32 kept = filterClipped(sep, poly, n, {nw, dw}, reduce);
     u32 count = 0;
+
     for (u32 i = 0; i < kept; i++) {
         if (max <= count) return count;
         const ClipPoint& p = poly[i];
         const f32 s = sep[i];
         const Vec3 onA{p.x - nw.x * s, p.y - nw.y * s, p.z - nw.z * s};
         Contact& c = out[count++];
+
         if (!swapped) {
             c.normal = nw;
             c.pointA = onA;

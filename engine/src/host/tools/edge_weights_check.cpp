@@ -61,6 +61,7 @@ Matrix matrixOf(const Pose& p) {
                           p.t[2],
                           1};
     Matrix out;
+
     for (int i = 0; i < 16; i++) out[i] = float(m[i]);
     return out;
 }
@@ -116,6 +117,7 @@ int edgeWeightsCheck(const big::Library& lib) {
     const anim::TrackList weighted = load(0xAF000D40);   // MC1_FGH_W01_STD_Select_In: weights 0, 51, 153, 204, 255
     const anim::TrackList plain = load(0x0A1043C9);      // MC1_FGH_W02_STD_Select_In_Remigton770: none
     const std::span<const u8> weights = weighted.animation().jointWeights();
+
     expect(weighted.animation().hasJointWeights() && !plain.animation().hasJointWeights(),
            "AF000D40 has per-joint weights, 0A1043C9 (the same family) none");
     const u32 joints = edgeSkeleton.numJoints();
@@ -160,6 +162,7 @@ int edgeWeightsCheck(const big::Library& lib) {
                                       {&weighted.animation(), weighted.animation().headerSize(), 0, time}};
         const edge::Branch branch{0, u16(edge::kLeaf | 0), u16(edge::kLeaf | 1), 0, alpha};
         std::vector<edge::Matrix> blended, owner, left;
+
         edge::evaluate(std::span<const edge::Branch>(&branch, 1), leaves, edgeSkeleton, skeleton.parents(), blended,
                        owner);
         edge::evaluate({}, std::span<const edge::Leaf>(leaves, 1), edgeSkeleton, skeleton.parents(), left, owner);
@@ -187,6 +190,7 @@ int edgeWeightsCheck(const big::Library& lib) {
                 edge::slerp({float(pa.q[0]), float(pa.q[1]), float(pa.q[2]), float(pa.q[3])},
                             {float(pb.q[0]), float(pb.q[1]), float(pb.q[2]), float(pb.q[3])}, float(ap));
             Pose p;
+
             p.q[0] = q.x, p.q[1] = q.y, p.q[2] = q.z, p.q[3] = q.w;
             for (int i = 0; i < 3; i++) {
                 p.t[i] = pa.t[i] * (1 - ap) + pb.t[i] * ap;

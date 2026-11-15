@@ -177,6 +177,7 @@ static int checkMaterials(const big::Library& lib) {
                         const bool test =
                             (l.classFlags & 0x40) || (l.isClass("SplashRabbids") && (l.splash.flags & 0x40));
                         std::string kind = l.className;
+
                         if (l.isClass("SplashRabbids")) {
                             const bool noise = l.splash.noiseIntensity[0] != 0 || l.splash.noiseIntensity[1] != 0 ||
                                                l.splash.noiseIntensity[2] != 0;
@@ -286,6 +287,7 @@ static int checkTexts(const big::Library& lib) {
     std::unordered_set<u32> seen;
     size_t files = 0, exact = 0, entries = 0, messages = 0, failed = 0;
     std::map<u32, size_t> user1;
+
     for (const auto& archive : lib.archives()) {
         for (const big::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".txd") != 0) continue;
@@ -330,6 +332,7 @@ static int checkTextMarkup(const big::Library& lib) {
     std::map<std::string, std::vector<std::string>> samples;
     std::map<std::string, size_t> imgSources, imgFiles;
     size_t files = 0, texts = 0, withMarkup = 0;
+
     for (const auto& archive : lib.archives()) {
         for (const big::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".txd") != 0) continue;
@@ -414,6 +417,7 @@ static int checkVfx(const big::Library& lib) {
     std::unordered_set<u32> seen;
     size_t par = 0, parExact = 0, pam = 0, pamExact = 0, failed = 0, elements = 0;
     std::map<unsigned, size_t> flags;
+
     for (const auto& archive : lib.archives()) {
         for (const big::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || !seen.insert(e.key).second) continue;
@@ -463,6 +467,7 @@ int printReflection(const big::Library& lib, int argc, char** argv) {
         std::string path = argv[i];
         reflx::View v = r.view();
         std::string field = path;
+
         for (size_t slash; (slash = field.find('/')) != std::string::npos;) {  // struct fields and array elements
             std::string part = field.substr(0, slash);
             field = field.substr(slash + 1);
@@ -522,6 +527,7 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
     const k3d::Skin& skin = *mesh.skin;
     const skl::Skeleton skeleton = skl::Skeleton::load(read(keyOf(sknName)));
     std::vector<u32> hashes;
+
     for (const skl::Bone& b : skeleton.bones()) hashes.push_back(b.hash);
     const std::vector<u8> map = k3d::boneMap(skin, hashes);
     size_t unbound = 0;
@@ -549,6 +555,7 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
     f64 maxPos = 0, maxNrm = 0, minSum = 1e9, maxSum = -1e9;
     size_t worst = 0, outOfRange = 0;
     u32 influences[5] = {};
+
     for (size_t i = 0; i < rm.vertices.size(); i++) {
         const k3d::Vertex& vx = rm.vertices[i];
         const k3d::BlendVertex& b = rm.blend[i];
@@ -557,6 +564,7 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
         f32 s[3][4] = {};
         f32 sum = 0;
         u32 n = 0;
+
         for (int j = 0; j < 4; j++) {
             if (size_t(b.indices[j]) >= skin.bones.size()) outOfRange++;
             const f32* m = &palette[size_t(b.indices[j]) * 12 % palette.size()];
@@ -572,6 +580,7 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
         const f32* nr = vx.normal;
         f64 dp = 0, dn = 0, len = 0;
         f64 q[3], t[3];
+
         for (int r = 0; r < 3; r++) {
             q[r] = p[0] * s[r][0] + p[1] * s[r][1] + p[2] * s[r][2] + s[r][3];
             t[r] = nr[0] * s[r][0] + nr[1] * s[r][1] + nr[2] * s[r][2];
@@ -603,6 +612,7 @@ static int findNames(const big::Library& lib, const char* text) {
     std::unordered_set<u32> seen;
     std::vector<std::pair<std::string, u32>> found;
     std::string needle = text;
+
     for (char& c : needle) c = char(std::tolower(u8(c)));
     for (const auto& archive : lib.archives()) {
         for (const big::Entry& e : archive->entries()) {

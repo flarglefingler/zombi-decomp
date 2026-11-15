@@ -254,6 +254,7 @@ void snapshotCheck() {
         describe(eve::snapshotTransform(cues, resolve, 0, target, 0.1f, 0.5f, true), halfScale, halfAngle, halfAt);
     const bool copy =
         describe(eve::snapshotTransform(cues, resolve, 1, target, 0.1f, 0.0f, true), copyScale, copyAngle, copyAt);
+
     cues[1].flags = 0x4 | 0x8;
     const bool kept =
         describe(eve::snapshotTransform(cues, resolve, 1, target, 0.1f, 0.0f, true), keptScale, keptAngle, keptAt);
@@ -313,6 +314,7 @@ void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& da
     ai::ClassRegistrator classes;
     wor::Objects world(lib, classes);
     snd::System sound(lib, dataDir, false);
+
     world.setEventSound(&sound);
     obj::GameObject* object = world.load(key);
     if (!object) throw std::runtime_error("event object failed to load");
@@ -449,6 +451,7 @@ void eventWalkCheck(const big::Library& lib, std::string_view name, int from, in
     ai::ClassRegistrator classes;
     wor::Objects world(lib, classes);
     obj::GameObject* object = world.load(key);
+
     if (!object) throw std::runtime_error("event object failed to load");
     auto* event = dynamic_cast<eve::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
     if (!event) throw std::runtime_error("event object has no EVE component");
@@ -457,6 +460,7 @@ void eventWalkCheck(const big::Library& lib, std::string_view name, int from, in
     const auto& file = event->component();
     const auto data = file.trackList.data();
     std::map<u16, std::string> walkers;  // the bound ids whose type-17 tracks have a root-motion cue
+
     for (const auto& track : file.timeline.tracks) {
         if (track.type != 17) continue;
         for (const auto& cue : track.cues)
@@ -531,6 +535,7 @@ void eventBindings(const big::Library& lib, std::string_view name) {
                 const size_t p = cue.payload;
                 const u32 stored = core::readU32(data.data() + p + 5);
                 const u32 animation = list.keyAt(p + 5, stored);
+
                 std::cout << "  animation cue " << j << " frame " << cue.frame << " flags " << std::hex << cue.flags
                           << std::dec << " specFlags " << core::readU16(data.data() + p) << " blend "
                           << core::readU16(data.data() + p + 3) << " track " << lib.nameOf(animation) << " delay "
@@ -635,6 +640,7 @@ void transportSoundCheck(const big::Library& lib, std::string_view name, float l
     std::vector<u32> applications(timeline->tracks.size());
     int frame = 0;
     const float dt = 1.0f / 60.0f;
+
     for (; frame < 150; ++frame) {
         transport.update(
             dt,
@@ -687,6 +693,7 @@ void eventListsCheck(const big::Library& lib) {
             const auto sounds = eve::parseEventSoundTracks(resource, lib);
             const auto scripts = eve::parseEventScriptTracks(resource);
             size_t cues = 0;
+
             for (const auto& track : timeline->tracks) cues += track.cues.size();
             std::cout << entry.name << " tracks " << timeline->tracks.size() << " cues " << cues << " video "
                       << videos.size() << " sound " << sounds.size() << " script " << scripts.size() << '\n';
@@ -734,6 +741,7 @@ void cinaListsCheck(const big::Library& lib) {
     std::map<unsigned, size_t> trackFlags;
     std::map<unsigned, size_t> listFlags;
     std::map<unsigned, size_t> cameraTypes;
+
     for (const auto& archive : lib.archives()) {
         for (const auto& entry : archive->entries()) {
             if (!seen.insert(entry.key).second || entry.name.size() < 5 ||
@@ -761,6 +769,7 @@ void cinaListsCheck(const big::Library& lib) {
                         const u16 cameraType = mark == 0xffff && cue.payloadSize >= 8
                                                    ? core::readU16(data.data() + cue.payload + 6)
                                                    : mark;
+
                         ++cameraTypes[cameraType];
                         if (cameraType == 1 && !eve::eventCameraValue(resource, cue))
                             throw std::runtime_error(entry.name + ": unsupported camera order");

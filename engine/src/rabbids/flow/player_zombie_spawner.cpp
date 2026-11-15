@@ -81,11 +81,13 @@ void PlayerZombieSpawner::zd_Update(f32) {
     EntityManager* entities = EntityManager::instance();
     CharactersCyclingManager* characters = CharactersCyclingManager::instance();
     zd_OBJ* actorTemplate = g_ai_EngineInterface->zd_ObjectGet(actorModel_ ? actorModel_ : bodyModel_);
+
     if (!entities || entities->locked() || !characters || !actorTemplate) return;
     const reflx::View dna({}, &record->dna, {}, nullptr);
     const reflx::View spawn = dna.structField("m_SpawnData");
     i32 family = spawn.structField("m_Family").i32Field("m_value").value_or(0);
     const i32 outfit = spawn.structField("m_Template").i32Field("m_value").value_or(0);
+
     if (!family && !familySet_.empty()) family = familySet_.front();
     zd_OBJ* made = characters->playerZombieMake(actorTemplate, family, outfit, Shape_Manager::spawnDataOf(spawn),
                                                 record->infected);
@@ -108,6 +110,7 @@ void PlayerZombieSpawner::ready(Entity* entity) {
     const zd_GameFlow* flow = zd_GameFlow::instance();
     const SaveManager::LastZombie* record =
         universe && flow ? universe->saves().lastZombieForMap(flow->mapId()) : nullptr;
+
     if (!entity || !record) return;
     const core::Vec3 sight = object ? object->zd_SightGet() : core::Vec3{1, 0, 0};
     entity->spawn(record->position, sight, true, true);
@@ -145,6 +148,7 @@ void PlayerZombieSpawner::ready(Entity* entity) {
         const ScoreManager* scores = ScoreManager::instance();
         const u32 evolvedFrom = scores ? scores->minScoreEvolved() : 500,
                   superFrom = scores ? scores->minScoreSuper() : 2000;
+
         if (record->score >= superFrom)
             zombie_->superZombieSet(true);
         else if (record->score >= evolvedFrom)
@@ -163,6 +167,7 @@ void PlayerZombieSpawner::ready(Entity* entity) {
     const PlayerManager* players = PlayerManager::instance();
     const std::string name =
         players ? players->survivorName(reflx::View({}, &record->dna, {}, nullptr)) : std::string();
+
     zombie_->playerZombieRecordSet(record->fake, loot, 0, i32(record->score), name);
     zd_FlowEvent log{zd_FlowEvent::kNote};
     std::snprintf(log.text, sizeof(log.text), "death: player zombie spawned at %.3f %.3f %.3f, fake %d, loot %zu",

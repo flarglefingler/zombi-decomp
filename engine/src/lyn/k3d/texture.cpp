@@ -102,6 +102,7 @@ TextureData parseTdt(const res::Resource& resource) {
     u8 kind = r.readU8();
     u32 w = r.readU16();
     u32 h = r.readU16();
+
     if (!knownFormat(format)) throw core::LoadError(core::format("texture format %u not supported", format));
     if (kind != 1 && kind != 6) throw core::LoadError(core::format("texture kind %u not supported", kind));
 

@@ -39,6 +39,7 @@ void affineInverse(const f32* m, f32* out) {
     f32 i20 = m[9] * m[4] - m[5] * m[8];
     const f32 det = m[0] * i00 + m[1] * i10 + m[2] * i20;
     f32 i01 = 0, i02 = 0, i11 = 1, i12 = 0, i21 = 0, i22 = 1;
+
     if (det == 0.0f) {
         i00 = 1, i10 = 0, i20 = 0;
     } else {
@@ -157,6 +158,7 @@ void MatAnimProjector::update(bool force, const VisualModifier* ri) {
         f32 bone[16], matrix[16], w[16];
         f32 boneWorld[16] = {};
         const bool onBone = followed(*ri, s.rank, bone, matrix);
+
         if (onBone) {
             f32 pb[16];
             affineMul(s.matrix, bone, pb);  // the slot's matrix times the bone's (+0x58 [rank])

@@ -28,6 +28,7 @@ inline void chainSolve(core::Mat4* chain, int n, const core::Mat4& target, int i
             const f32 dx = tx - J[12], dy = ty - J[13], dz = tz - J[14];
             const f32 le = std::sqrt((ey * ey + ex * ex) + ez * ez);
             f32 enx = 0.0f, eny = 0.0f, enz = 0.0f;
+
             if (le != 0.0f) {
                 const f32 k = 1.0f / le;
                 enx = ex * k;
@@ -46,6 +47,7 @@ inline void chainSolve(core::Mat4* chain, int n, const core::Mat4& target, int i
             const f32 ay = tnx * enz - tnz * enx;
             const f32 az = tny * enx - tnx * eny;
             const f32 s = std::sqrt((ay * ay + ax * ax) + az * az);
+
             if (!(1e-07f < std::fabs(s))) continue;
             const f32 k = 1.0f / s;
             const core::Mat4 rotation = axisRotation({ax * k, ay * k, az * k}, std::asin(s));
@@ -69,6 +71,7 @@ inline void chainSolve(core::Mat4* chain, int n, const core::Mat4& target, int i
                 const f32 qy = ((R[1] * px + R[5] * py) + R[9] * pz) + R[13];
                 const f32 qz = ((R[2] * px + R[6] * py) + R[10] * pz) + R[14];
                 const f32 qx = ((R[4] * py + R[0] * px) + R[8] * pz) + R[12];
+
                 for (int row = 0; row < 3; row++) {
                     f32* r = C + row * 4;
                     const f32 x = r[0], y = r[1], z = r[2];

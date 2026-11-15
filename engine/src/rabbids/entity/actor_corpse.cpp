@@ -57,6 +57,7 @@ bool Actor::cheapAllowed() const {
     const bool still = cheap_ || (p ? p->atRest() : true);
     const bool deathAlone = behaviours_.count() == 1 && isRunning(2);  // 0x1025DA00, 0x1025DA10
     const bool noPaf = pafs_.empty();                                    // +0x350
+
     if (p && !p->corpseQuiet()) return false;                            // vt+0x158
     return still && noPaf && deathAlone;
 }

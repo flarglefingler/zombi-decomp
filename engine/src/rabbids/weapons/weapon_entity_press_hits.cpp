@@ -97,6 +97,7 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
     physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
     physics::zd_Ray* ray = phys.zd_RayNew();
     const core::Vec3 aimDelta{f.x * distanceMax_, f.y * distanceMax_, f.z * distanceMax_};
+
     ray->zd_Set(&o, &aimDelta);
     params->zd_QueryMaskSet(kMask, 0);
     if (holderObject_) params->zd_IgnoreObject(holderObject_);
@@ -121,6 +122,7 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
     physics::zd_Result* result = nullptr;
     const GMatManager* gmat = GMatManager::instance();
     bool entityHit = false;  // the statistics' (local_5)
+
     for (u32 projectile = 0; projectile < projectileCountByShot_; projectile++) {
         core::Vec3 d = dir;
 
@@ -145,6 +147,7 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
             const f32 inv = 1.0f / std::sqrt(vy * vy + vx * vx + vz * vz);
             const core::Vec3 w{(vx * inv + o.x) - o.x, (vy * inv + o.y) - o.y, (vz * inv + o.z) - o.z};
             const f32 inv2 = 1.0f / std::sqrt(w.x * w.x + w.y * w.y + w.z * w.z);
+
             d = {w.x * inv2, w.y * inv2, w.z * inv2};
         }
 
@@ -188,6 +191,7 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
             const physics::zd_CastHit* hit = result->zd_HitGet(k);
             const core::Vec3 pos = hit->position;
             zd_OBJ* obj = hit->zd_ObjectGet();
+
             if (std::find(objects.begin(), objects.end(), obj) != objects.end()) continue;
             const i32 nth = i32(objects.size());
             objects.push_back(obj);
@@ -216,6 +220,7 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
             const u8 kind = hit->zd_BodyKindGet(), part = hit->zd_ShapePartGet();
             const u32 material = hit->zd_MaterialGet();
             core::Vec3 bp = pos;
+
             if (zd_MDF* motion = ai.OBJ_MDFGet(obj, 0x44, kind))
                 if (physics::zd_Entity* e = phys.zd_EntityGet(motion))
                     if (physics::zd_Body* b = e->zd_BodyGet(part)) b->zd_PositionGet(&bp);

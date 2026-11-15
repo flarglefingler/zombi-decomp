@@ -182,6 +182,7 @@ Builder::Split Builder::sah(u32 start, u32 end) {
     f32 best = f32(mid) + 0.0f;
     f32 reference = (pre_[mid] + suf_[mid]) * 0.95f;
     f32 step = 1.0f;
+
     auto accept = [&](u32 i, f32 sum) {
         return 0.0f <= sum - std::fabs(pre_[i] - suf_[i]) * 1.25f && sum - reference * 0.99f < 0.0f;
     };
@@ -227,6 +228,7 @@ void writeNode(MeshTreeNode& node, const Box6& a, const Box6& b, const Box6& par
             const bool firstHigher = b.lo[k] < a.lo[k];
             const f32 v = (firstHigher ? a.lo[k] : b.lo[k]) - kEpsilon;
             f32 t = 0.0f <= pmin - v ? pmin : v;
+
             if (pmax - t < 0.0f) t = pmax;
             if (firstHigher) flags = u8(flags + (4 << k));
             node.low[k] = pmax - pmin == 0.0f ? 0 : truncatedByte(((t - pmin) * 255.0f) / (pmax - pmin));
@@ -238,6 +240,7 @@ void writeNode(MeshTreeNode& node, const Box6& a, const Box6& b, const Box6& par
             const bool firstLower = a.hi[k] < b.hi[k];
             const f32 v = (firstLower ? a.hi[k] : b.hi[k]) + kEpsilon;
             f32 t = pmin - v < 0.0f ? v : pmin;
+
             if (pmax - t < 0.0f) t = pmax;
             if (firstLower) flags = u8(flags + (0x20 << k));
             node.high[k] = pmax - pmin == 0.0f ? 0 : truncatedByte(((pmax - t) * 255.0f) / (pmax - pmin));
@@ -269,6 +272,7 @@ void Builder::build(const f32 sizeIn[3], const f32 originIn[3], std::vector<Mesh
     bool loaded = false;    // bVar3: this iteration takes its range from the queue
     bool leftNext = true;   // bVar4
     std::vector<u16> saved;
+
     for (;;) {
         if (loaded) {
             const Pending& e = queue[size_t(pos)];
@@ -306,6 +310,7 @@ void Builder::build(const f32 sizeIn[3], const f32 originIn[3], std::vector<Mesh
         const u32 leftCount = split - start, rightCount = end - split;
         u8 leafFlags = 0;
         u16 leftIndex, rightIndex;
+
         if (leftCount == 1) {
             leafFlags |= 1;
             leftIndex = tri_[perm_[start]].index;  // 0x902A70
@@ -328,6 +333,7 @@ void Builder::build(const f32 sizeIn[3], const f32 originIn[3], std::vector<Mesh
             const f32 lower = forward(node.low[k]) * size[k] + origin[k];
             const f32 upper = backward(node.high[k]) * size[k] + origin[k];
             const bool firstHigher = (node.flags & (4 << k)) != 0, firstLower = (node.flags & (0x20 << k)) != 0;
+
             first.lo[k] = firstHigher ? lower : parent.lo[k];
             second.lo[k] = firstHigher ? parent.lo[k] : lower;
             first.hi[k] = firstLower ? upper : parent.hi[k];

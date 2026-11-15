@@ -31,6 +31,7 @@ void BunnyActor::virucideRoll() {
     PlayerManager* pm = PlayerManager::instance();
     const PlayableActor* first = nullptr;
     i32 found = 0;
+
     for (u32 i = 0; pm && i < 4; i++) {
         const zd_Player* p = pm->player(i);
         if (!p || p->state != 0 || !p->actor) continue;
@@ -48,6 +49,7 @@ void BunnyActor::virucideRoll() {
     DRCManager* drc = DRCManager::instance();
     AppInventory* inventory = drc ? drc->inventory() : nullptr;
     const APPQuestItems* quest = drc ? drc->questItems() : nullptr;
+
     if (!quest || !quest->has(kAutoInjector)) return;
 
     // The chance: m_StartProbaIfAutoInjectorFull (+0xC8C) while the auto-injector holds a dose (its
@@ -79,6 +81,7 @@ void BunnyActor::virucideCallbackReset() {
         const DRCManager* drc = DRCManager::instance();
         const AppInventory* inventory = drc ? drc->inventory() : nullptr;
         const APPQuestItems* quest = drc ? drc->questItems() : nullptr;
+
         if (doctor_ || !quest || !quest->has(kAutoInjector) || !inventory || inventory->countOf(kAutoInjector) <= 0)
             return true;
         ai::Model* scanner = drc->application(0x12);

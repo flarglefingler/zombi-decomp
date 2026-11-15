@@ -12,14 +12,17 @@ MixerKernel::MixerKernel(f32 fc) : cutoff(fc), rows(size_t(kPhases + 1) * kTaps)
         const f64 frac = f64(p) / kPhases;
         f64 sum = 0;
         f32* row = &rows[size_t(p) * kTaps];
+
         for (int k = 0; k < kTaps; k++) {
             const f64 x = f64(k - (kHalfTaps - 1)) - frac;  // distance from the output point
             const f64 t = x / kHalfTaps;
             f64 h = 0;
+
             if (std::fabs(t) < 1) {
                 const f64 a = M_PI * x * fc;
                 const f64 sinc = std::fabs(a) < 1e-9 ? 1.0 : std::sin(a) / a;
                 const f64 w = 0.42 + 0.5 * std::cos(M_PI * t) + 0.08 * std::cos(2 * M_PI * t);
+
                 h = fc * sinc * w;
             }
             row[k] = f32(h);

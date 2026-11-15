@@ -70,6 +70,7 @@ int geoRayCheck(const char* file) {
             Mesh& m = meshes[current];
             k3d::Element e;
             const size_t n = std::stoul(t[1]);
+
             for (size_t i = 0; i < n; i++) {
                 k3d::Triangle tri{};
                 for (int k = 0; k < 3; k++) tri.point[k] = u16(std::stoul(t[2 + 3 * i + size_t(k)]));
@@ -105,6 +106,7 @@ int geoRayCheck(const char* file) {
             const u32 flags = u32(std::stoul(t[i++]));
             const u32 cachedElement = u32(std::stoul(t[i++]));
             const u32 cachedTriangle = u32(std::stoul(t[i++]));
+
             i++;  // |
             const core::Vec3 vector{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2])};
             i += 4;

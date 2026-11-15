@@ -377,6 +377,7 @@ int headlessMain(int argc, char** argv) {
     std::vector<ZPlace> zplaces;
     std::vector<std::string> zapplies;  // --zapply NAME (any number): spawners started as a script would
     std::vector<std::string> zevolved;  // --zevolved NAME: make a matching spawner's next zombie evolved
+
     struct ZRoam {
         std::string name;
         f32 radius = 0;
@@ -461,6 +462,7 @@ int headlessMain(int argc, char** argv) {
     bool mouseZones = false;  // --mouse-zones: --mouse with the controller's touch zones in use
     bool displaysLog = false;  // --displays
     bool firePlayersLog = false;  // --fire-players
+
     struct ItemGive {
         i32 type = -1, count = 1, countMax = -1;
         u32 frame = 0;
@@ -512,6 +514,7 @@ int headlessMain(int argc, char** argv) {
     std::string particleFilter;  // --particles: PAR objects matching this name
     bool splashLog = false;  // --splashes: the shape sprite generators' subsystems and the GPU sprite packs
     bool waterLog = false;  // --water: the player's (and with --zombies each zombie's) water
+
     struct WeatherSet {
         i32 target = 0;
         f32 start = 0;
@@ -676,6 +679,7 @@ int headlessMain(int argc, char** argv) {
             static const char* const kActions[] = {"activate", "validate", "silence", "osilence", "reset"};
             char action[16] = {};
             MissionAct m;
+
             m.action = -1;
             if (std::sscanf(value().c_str(), "%15[a-z],%d,%d,%f", action, &m.mission, &m.objective, &m.start) == 4)
                 for (i32 k = 0; k < 5; k++)
@@ -691,6 +695,7 @@ int headlessMain(int argc, char** argv) {
             const std::string v = value();
             const size_t comma = v.find(',');
             CustomBitsSet c;
+
             if (comma == std::string::npos ||
                 std::sscanf(v.c_str() + comma + 1, "%i,%i,%f", reinterpret_cast<i32*>(&c.set),
                             reinterpret_cast<i32*>(&c.clear), &c.start) != 3) {
@@ -703,6 +708,7 @@ int headlessMain(int argc, char** argv) {
             const std::string v = value();
             const size_t comma = v.find(',');
             MdfActive m;
+
             if (comma == std::string::npos ||
                 std::sscanf(v.c_str() + comma + 1, "%i,%i,%i,%f", &m.type, &m.rank, &m.on, &m.start) != 4) {
                 std::fprintf(stderr, "--mdf-active needs OBJECT,CLASS,RANK,ON,T (e.g. 0xADD19835,0x45,1,1,2)\n");
@@ -721,6 +727,7 @@ int headlessMain(int argc, char** argv) {
             const std::string v = value();
             const size_t comma = v.find(',');
             EvalTriggers item;
+
             if (comma == std::string::npos ||
                 std::sscanf(v.c_str() + comma + 1, "%f,%f,%d,%d", &item.start, &item.period, &item.execution,
                             &item.sequence) < 2 ||
@@ -734,6 +741,7 @@ int headlessMain(int argc, char** argv) {
             const std::string v = value();
             const size_t comma = v.find(',');
             ObjectApply item;
+
             if (comma == std::string::npos || std::sscanf(v.c_str() + comma + 1, "%d,%f", &item.on, &item.start) != 2) {
                 std::fprintf(stderr, "--obj-apply needs OBJECT,ON,T\n");
                 return 2;
@@ -744,6 +752,7 @@ int headlessMain(int argc, char** argv) {
             const std::string spec = value();
             const size_t comma = spec.find(',');
             AreaChange change;
+
             if (comma == std::string::npos ||
                 std::sscanf(spec.c_str() + comma + 1, "%i,%f", &change.map, &change.time) != 2) {
                 std::fprintf(stderr, "--area-change needs WOG,MAP_ID,T\n");
@@ -796,6 +805,7 @@ int headlessMain(int argc, char** argv) {
             const std::string v = value();
             ScriptCall item;
             std::vector<std::string> parts;
+
             for (size_t from = 0, to; from <= v.size(); from = to + 1) {
                 to = v.find(',', from);
                 if (to == std::string::npos) to = v.size();
@@ -933,6 +943,7 @@ int headlessMain(int argc, char** argv) {
             int n = pr.eye ? std::sscanf(v.c_str(), "%u,%f,%i,%i", &pr.frame, &pr.length, &pr.mask, &pr.max)
                            : std::sscanf(v.c_str(), "%u,%f,%f,%f,%f,%f,%f,%i,%i", &pr.frame, &pr.origin.x, &pr.origin.y,
                                          &pr.origin.z, &pr.delta.x, &pr.delta.y, &pr.delta.z, &pr.mask, &pr.max);
+
             if (n < (pr.eye ? 2 : 7)) {
                 std::fprintf(stderr, "--ray needs F,ox,oy,oz,dx,dy,dz[,mask,max]; --ray-eye F,length[,mask,max]\n");
                 return 2;
@@ -956,6 +967,7 @@ int headlessMain(int argc, char** argv) {
             const std::string v = value();
             const size_t comma = v.find(',');
             OPaf o;
+
             if (comma == std::string::npos ||
                 std::sscanf(v.c_str() + comma + 1, "%i,%f,%i,%f,%i", reinterpret_cast<int*>(&o.type), &o.damage,
                             &o.weapon, &o.start, &o.part) < 4) {
@@ -970,6 +982,7 @@ int headlessMain(int argc, char** argv) {
             const std::string v = value();
             const size_t comma = v.find(',');
             ZPlace zp;
+
             if (comma == std::string::npos ||
                 std::sscanf(v.c_str() + comma + 1, "%f,%f,%f,%f", &zp.pos.x, &zp.pos.y, &zp.pos.z, &zp.yaw) != 4) {
                 std::fprintf(stderr, "--zplace needs name,x,y,z,yawDeg (e.g. Roaming_01,3.99,1.2,55.5,90)\n");
@@ -988,6 +1001,7 @@ int headlessMain(int argc, char** argv) {
             const std::string v = value();
             const size_t comma = v.find(',');
             ZRoam zr;
+
             if (comma == std::string::npos || std::sscanf(v.c_str() + comma + 1, "%f", &zr.radius) != 1) {
                 std::fprintf(stderr, "--zroam needs name,radius (e.g. SPW_ZombieAScanner,0)\n");
                 return 2;
@@ -999,6 +1013,7 @@ int headlessMain(int argc, char** argv) {
             const std::string v = value();
             const size_t comma = v.find(',');
             ZItem zi;
+
             if (comma == std::string::npos || std::sscanf(v.c_str() + comma + 1, "%i,%i", &zi.type, &zi.count) != 2) {
                 std::fprintf(stderr, "--zitem needs name,type,count (e.g. AscShaft_A1_4,101,3)\n");
                 return 2;
@@ -1067,6 +1082,7 @@ int headlessMain(int argc, char** argv) {
             const std::string spec = value();
             const size_t comma = spec.find(',');
             BedUse b;
+
             if (comma == std::string::npos || std::sscanf(spec.c_str() + comma + 1, "%f", &b.start) != 1) {
                 std::fprintf(stderr, "--bed-use needs NAME,T\n");
                 return 2;
@@ -1250,6 +1266,7 @@ int headlessMain(int argc, char** argv) {
     std::unique_ptr<snd::System> sound;
     std::unique_ptr<snd::SoundWorld> soundWorld;
     tools::PlayerSession player(lib, noCollision ? nullptr : &collision, true);
+
     if (kitTriggers) return tools::kitTriggerCensus(lib, player);
     if (!aimSnapGolden.empty()) return tools::aimSnapCheck(player, aimSnapGolden);
     player.setDeterministicRun(true);
@@ -1335,6 +1352,7 @@ int headlessMain(int argc, char** argv) {
                                                name == "displayTitleEvent" || name == "displayCreditsEvent" ||
                                                name == "displayLoadingScreenEvent" ||
                                                name == "displayControlsLayoutEvent" || name == "resetSoloMultiEvent");
+
                 if (!extra && name != "displayStartScreenEvent" && name != "displaySoloMultiEvent" &&
                     name != "displaySoloMultiScrollbarEvent" && name != "displaySoloMultiGammaPicEvent" &&
                     name != "displaySaveScreenEvent" && name != "SetMainMenuPopupEvent")
@@ -1372,6 +1390,7 @@ int headlessMain(int argc, char** argv) {
         std::vector<std::pair<snd::System::InstanceId, std::string>> soundsLive;
         std::vector<snd::System::InstanceId> soundsUnnamed;  // the plays whose start (SA-035) has not come yet
         bool quitShown = false;
+
         for (u32 frame = 1; frame <= frontEndFrames; ++frame) {
             io::Input input;
             if (frontEndOpeningProbe && !openingDoorPlaced && player.flowState() == 0x14 &&
@@ -1477,6 +1496,7 @@ int headlessMain(int argc, char** argv) {
                 const size_t videos = player.eventVideoFrames().size();
                 const i32 flow = player.flowState();
                 const i32 behaviour = player.state().behaviour;
+
                 std::printf("front skip frame %u state %#x videos %zu behaviour %#x\n", frame, flow, videos, behaviour);
                 if (frame == 299) skipVideoBefore = videos == 1 && flow == 0xE;
                 if (frame == 300) skipVideoClosed = videos == 0;
@@ -1621,6 +1641,7 @@ int headlessMain(int argc, char** argv) {
                 const std::string key = std::to_string(fp) + " " + el + " " + prop;
                 const std::string v = value + (taken ? "" : " refused");
                 auto it = elementLast.find(key);
+
                 if (it != elementLast.end() && it->second == v) return;
                 elementLast[key] = v;
                 std::printf("%6u %7.3f hud %u %s.%s = %s\n", hudFrame, hudFrame * dt, fp, el.c_str(), prop.c_str(),
@@ -1940,6 +1961,7 @@ int headlessMain(int argc, char** argv) {
         const f32 c = std::cos(startYaw * 0.017453292f), sn = std::sin(startYaw * 0.017453292f);
         core::Mat4 m = core::Mat4::identity();
         const core::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
+
         for (int col = 0; col < 3; col++) {
             m.at(0, col) = axes[col].x;
             m.at(1, col) = axes[col].y;
@@ -2068,6 +2090,7 @@ int headlessMain(int argc, char** argv) {
                 : core::format("on %d letters %d | filter %d ward %d row %d popup %d | pictos %d %d %d %d %d",
                                int(c.on), int(c.lettersUnlocked), c.category, c.ward, c.row, c.popup, c.pictoFrames[0],
                                c.pictoFrames[1], c.pictoFrames[2], c.pictoFrames[3], c.pictoFrames[4]);
+
         if (line == cctvLast) return;
         cctvLast = line;
         std::printf("%6u %7.3f cctv %s\n", frame, frame * dt, line.c_str());
@@ -2085,6 +2108,7 @@ int headlessMain(int argc, char** argv) {
                                       int(m.travel), int(m.quickView), int(m.travelling), int(m.popup), m.popupChoice,
                                       m.currentPlace, m.selection, m.destination, m.visited, m.sewers, m.shelters,
                                       m.shelter, m.scrollX, m.scrollY);
+
         if (line == macroMapLast) return;
         macroMapLast = line;
         std::printf("%6u %7.3f macro map %s\n", frame, frame * dt, line.c_str());
@@ -2101,6 +2125,7 @@ int headlessMain(int argc, char** argv) {
                          "choice %d strip %d | weapons",
                          int(w.bench), int(w.benchOn), int(w.benchEnded), int(w.prompt), int(w.present), int(w.on),
                          int(w.closeAsked), w.current, w.kitSelected, int(w.popup), w.popupChoice, w.carousel);
+
         for (i32 i = 0; i < w.weapons; i++)
             line += core::format(" %d:%d%d%d%d", w.weapon[i].type, w.weapon[i].states[0], w.weapon[i].states[1],
                                  w.weapon[i].states[2], w.weapon[i].states[3]);
@@ -2173,6 +2198,7 @@ int headlessMain(int argc, char** argv) {
         const zd_InventoryInfo inv = player.inventory();
         std::string line;
         char buf[96];
+
         if (!inv.present) {
             line = "none";
         } else {
@@ -2248,12 +2274,14 @@ int headlessMain(int argc, char** argv) {
         const core::Vec3 s{pm.at(0, 1), pm.at(1, 1), pm.at(2, 1)};
         const f32 span = dt * f32(frame > lastFrame ? frame - lastFrame : 1);
         const f32 mx = (feet.x - lastFeet.x) / span, my = (feet.y - lastFeet.y) / span;
+
         lastFeet = feet;
         lastFrame = frame;
         const f32 lat = mx * cam.at(0, 0) + my * cam.at(1, 0);
         const f32 fx = cam.at(0, 1), fy = cam.at(1, 1), fl = std::sqrt(fx * fx + fy * fy);
         const f32 fwd = fl > 0 ? (mx * fx + my * fy) / fl : 0.0f;
         const f32 mv = std::sqrt(mx * mx + my * my);
+
         std::printf(
             "%6u %7.3f %3d %4d %7.4f %8.3f %8.3f %8.3f %8.4f %8.4f %8.4f %8.4f %7.2f %7.4f %6.3f %6.3f %7.4f %7.4f %7.4f "
             "%7.4f %7.2f %3d %6.3f %6.3f %6.3f\n",
@@ -2290,6 +2318,7 @@ int headlessMain(int argc, char** argv) {
             obj::GameObject* o = player.puppetObject();
             auto* kit = o ? static_cast<act::Modifier*>(o->modifier(act::kComponent, 0)) : nullptr;
             auto* skeleton = o ? static_cast<skl::Modifier*>(o->modifier(skl::kComponent, 0)) : nullptr;
+
             if (kit && skeleton) {
                 std::function<std::string(const act::Node*)> describe = [&](const act::Node* n) -> std::string {
                     if (!n) return "-";
@@ -2373,6 +2402,7 @@ int headlessMain(int argc, char** argv) {
             obj::GameObject* po = player.puppetObject();
             auto* pk = po ? static_cast<act::Modifier*>(po->modifier(act::kComponent, 0)) : nullptr;
             f32 ratio = -1.0f;
+
             if (pk && pk->tree().root && pk->tree().root->type == act::Node::kAction)
                 ratio = static_cast<const act::NodeAction*>(pk->tree().root)->ratio;
             auto nameOf = [&](zd_OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
@@ -2391,6 +2421,7 @@ int headlessMain(int argc, char** argv) {
                 auto* wk = static_cast<act::Modifier*>(wo->modifier(act::kComponent, 0));
                 auto* ws = static_cast<skl::Modifier*>(wo->modifier(skl::kComponent, 0));
                 std::string tree = "-";
+
                 if (wk && wk->tree().root && wk->tree().root->type == act::Node::kAction) {
                     const auto* a = static_cast<const act::NodeAction*>(wk->tree().root);
                     tree = core::format("A%d[%.4f]", a->number == 0xFFFF ? -1 : int(a->number), a->ratio);
@@ -2404,11 +2435,13 @@ int headlessMain(int argc, char** argv) {
                     const std::vector<core::Mat4>& owners = ws->owners();
                     const skl::Skeleton& sk = ws->skeleton();
                     f32 best = 0.0f;
+
                     for (size_t i = 0; i < owners.size() && i < sk.invBind().size(); i++) {
                         const core::Mat4 bind = mth::invertAffine(sk.invBind()[i]);
                         const f32 dx = owners[i].m[12] - bind.m[12], dy = owners[i].m[13] - bind.m[13],
                                   dz = owners[i].m[14] - bind.m[14];
                         const f32 d = std::sqrt(dx * dx + dy * dy + dz * dz) * 1000.0f;
+
                         if (d > best + 0.05f) {
                             best = d;
                             moved = core::format("%s %.1f", sk.bones()[i].name.c_str(), d);
@@ -2427,6 +2460,7 @@ int headlessMain(int argc, char** argv) {
                 static const char* const kShell[4] = {"L", "Lfx", "R", "Rfx"};
                 static const u32 kShellBone[4] = {0x78A9653F, 0x7A7BA4E8, 0x41C77FC1, 0x3EFBECB5};
                 std::string shells;
+
                 for (int i = 0; i < 4; i++) {
                     if (!p.weaponCartridges[i]) {
                         shells += core::format(" %s -", kShell[i]);
@@ -2438,6 +2472,7 @@ int headlessMain(int argc, char** argv) {
                         const core::Mat4 b = wo->matrix * ws->boneDrawn(kShellBone[i]);
                         const f32 dx = c->matrix.m[12] - b.m[12], dy = c->matrix.m[13] - b.m[13],
                                   dz = c->matrix.m[14] - b.m[14];
+
                         d = std::sqrt(dx * dx + dy * dy + dz * dz) * 1000.0f;
                     }
                     shells += core::format(" %s %d %.1f", kShell[i],
@@ -2501,6 +2536,7 @@ int headlessMain(int argc, char** argv) {
     std::vector<i16> soundPcm;
     std::vector<std::pair<snd::System::InstanceId, u32>> muteWatch;  // --sound-mute: the instance, its first frame
     u32 soundProbeKey = soundProbeSet.empty() ? 0 : lib.keyByName(soundProbeSet);
+
     if (!soundProbeSet.empty() && !soundProbeKey && soundProbeSet.find('.') == std::string::npos)
         soundProbeKey = lib.keyByName(soundProbeSet + ".set");
     if (!soundProbeSet.empty() && !soundProbeKey) {
@@ -2605,6 +2641,7 @@ int headlessMain(int argc, char** argv) {
                    before->sight.x != sight.x || before->sight.y != sight.y)
                     ? "moves"
                     : nullptr;
+
             if (what)
                 std::printf(
                     "%6u %7.3f commode %s %s of %s at %.4f,%.4f,%.4f sight %.4f,%.4f on %d active %d offered %d enabled %d "
@@ -2726,6 +2763,7 @@ int headlessMain(int argc, char** argv) {
         std::vector<std::string> now;
         bool dealt = false;
         i32 place = -1;
+
         if (player.ressources(entries, areas, dealt, place) && !dealt) {
             // (the update deals again each frame until it can: not printed)
             now.push_back("ressources not dealt");
@@ -2757,6 +2795,7 @@ int headlessMain(int argc, char** argv) {
     std::vector<zd_ZombieState> lastZombies;
     std::set<zd_OBJ*> omniscientDone;
     auto objName = [&](zd_OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
+
     auto visibleMaterial = [](zd_OBJ* o, u32 sub) {
         if (!o) return std::pair<u32, u32>{0, 0};
         auto* v = dynamic_cast<k3d::VisualModifier*>(obj::GameObject::from(o)->modifier(3, 0));
@@ -2826,6 +2865,7 @@ int headlessMain(int argc, char** argv) {
         const zd_PlayerState p = player.state();
         const obj::GameObject* puppet = player.puppetObject();
         const auto* kit = puppet ? static_cast<const act::Modifier*>(puppet->modifier(act::kComponent, 0)) : nullptr;
+
         if (!kit) return;
 
         // The weapon's kit the merge reads: its object's action kit of ID 5
@@ -2835,6 +2875,7 @@ int headlessMain(int argc, char** argv) {
         const auto* weaponKit =
             weapon ? static_cast<const act::Modifier*>(weapon->modifierById(act::kComponent, kWeaponKitId)) : nullptr;
         u32 own = 0, held = 0;
+
         for (u32 i = kFirstWeaponAction; i <= kLastWeaponAction; i++) {
             const act::Action* action = kit->table().actions[i];
             if (kit->kit() && action == kit->kit()->action(i)) own++;
@@ -2868,6 +2909,7 @@ int headlessMain(int argc, char** argv) {
                          !p.handIkRuns         ? "none"
                          : p.handIkGap < 1e-3f ? "runs on-target"
                                                : "runs off-target");
+
         if (line != lastArms) std::printf("%6u %7.3f arms %s\n", f, f * dt, line.c_str());
         lastArms = line;
     };
@@ -2879,6 +2921,7 @@ int headlessMain(int argc, char** argv) {
             const obj::GameObject* o = obj::GameObject::from(object);
             const core::Vec3 p = object->zd_PosGet();
             std::string sectors;
+
             for (u8 i = 0; i < o->sectors.count; ++i) sectors += (i ? "," : "") + std::to_string(o->sectors.sector[i]);
             const auto* v = dynamic_cast<const k3d::VisualModifier*>(o->modifier(3, 0));
             const k3d::VisualItem it = v ? v->item() : k3d::VisualItem{};
@@ -3009,6 +3052,7 @@ int headlessMain(int argc, char** argv) {
             const zd_ZombieState* before =
                 i < lastZombies.size() && lastZombies[i].spawner == z.spawner ? &lastZombies[i] : nullptr;
             const bool appliedChange = before && before->applied != z.applied;
+
             if (appliedChange)
                 std::printf("%6u %7.3f spawner %s applies %d\n", f, f * dt, objName(z.spawner).c_str(),
                             z.applied ? 1 : 0);
@@ -3029,6 +3073,7 @@ int headlessMain(int argc, char** argv) {
                 const auto head = visibleMaterial(z.headObject, 0), upper = visibleMaterial(z.upperObject, 0),
                            lower = visibleMaterial(z.lowerObject, 0), upperCloth = visibleMaterial(z.upperObject, 1),
                            lowerCloth = visibleMaterial(z.lowerObject, 1);
+
                 std::printf(
                     "%6u %7.3f spawner %s outfit %s family %d outfit %d shape %d variant %d head %d skin %d/%d up %d/%d "
                     "low %d/%d accessory %d hat %d skinDraw %08X/%08X %08X/%08X %08X/%08X clothDraw %08X %08X clothTint %06X %06X parts %s %s "
@@ -3213,6 +3258,7 @@ int headlessMain(int argc, char** argv) {
             physics::Interface& phys = player.physics();
             physics::zd_QueryParams* q = phys.zd_QueryParamsNew();
             physics::zd_Ray* r = phys.zd_RayNew();
+
             r->zd_Set(&o, &d);
             q->zd_QueryMaskSet(u32(pr.mask), 0);
 
@@ -3373,6 +3419,7 @@ int headlessMain(int argc, char** argv) {
             zd_DebugTextLine lines[256];
             const i32 n = player.debugTextGet(lines, 256);
             std::string text;
+
             for (i32 i = 0; i < n; ++i)
                 text += core::format("%6u debug text %.2f,%.2f %08X %s\n", frame, lines[i].x, lines[i].y, lines[i].argb,
                                      lines[i].text);
@@ -3641,6 +3688,7 @@ int headlessMain(int argc, char** argv) {
                 const zd_PlayerState p = player.state();
                 const auto id = snd::System::InstanceId(p.breathInstance);
                 const bool on = id && sound->playing(id);
+
                 if (id != snd::System::InstanceId(breathInstance)) breathSet = on ? sound->describe(id) : "-";
                 if (p.breathItem != breathItem || p.breathInstance != breathInstance || on != breathPlaying)
                     std::printf("%6u %7.3f breath item %d playing %d p5 %.4f %s\n", frame, frame * dt, p.breathItem,
@@ -3695,6 +3743,7 @@ int headlessMain(int argc, char** argv) {
                 const f32 b = k3d::RenderParamsManager::blendFactor(v.now, f, strength);
                 const f32 duration = f.duration <= 0.001f ? 0.001f : f.duration;
                 const f32 t = f.duration == 0.0f ? 1.0f : std::min(std::max((v.now - f.start) / duration, 0.0f), 1.0f);
+
                 std::printf("%6u %7.3f render params blend group %#x %s t %.4f strength %.4f b %.4f (priority %u)\n",
                             frame, frame * dt, 1u << g,
                             composite ? "composite"
@@ -3932,6 +3981,7 @@ int headlessMain(int argc, char** argv) {
                     const core::Vec3 position = object->zd_PosGet();
                     const auto* sounds = kit->signals().list(2000);
                     core::Vec3 body = position;  // the body bone's world position, 0xDED10611 (GPE_Raven::die)
+
                     if (auto* skeleton = dynamic_cast<skl::Modifier*>(object->modifier(skl::kComponent, 0));
                         skeleton && skeleton->skeleton().find(0xDED10611u) != -1) {
                         const core::Mat4 world = object->matrix * skeleton->boneDrawn(0xDED10611u);
@@ -4205,6 +4255,7 @@ int headlessMain(int argc, char** argv) {
                     const u32 key = u32(std::strtoul(op.name.c_str(), &end, 16));
                     const bool byKey = end && !*end && op.name.size() == 8;
                     zd_OBJ* target = nullptr;
+
                     for (const auto& object : player.objects().all())
                         if (!object->destroyed &&
                             (byKey ? object->key() == key : lib.nameOf(object->key()) == op.name)) {
@@ -4346,6 +4397,7 @@ int headlessMain(int argc, char** argv) {
                     const f32 c = std::cos(t.yaw * 0.017453292f), sn = std::sin(t.yaw * 0.017453292f);
                     core::Mat4 m = core::Mat4::identity();
                     const core::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
+
                     for (int col = 0; col < 3; col++) {
                         m.at(0, col) = axes[col].x;
                         m.at(1, col) = axes[col].y;
@@ -4384,6 +4436,7 @@ int headlessMain(int argc, char** argv) {
         auto u32le = [&](u32 v) { wav.write(reinterpret_cast<const char*>(&v), 4); };
         auto u16le = [&](u16 v) { wav.write(reinterpret_cast<const char*>(&v), 2); };
         const u32 bytes = u32(soundPcm.size() * sizeof(i16));
+
         wav.write("RIFF", 4);
         u32le(36 + bytes);
         wav.write("WAVEfmt ", 8);

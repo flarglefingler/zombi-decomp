@@ -184,6 +184,7 @@ i32 startCinematicCamera(ai::Model*, const reflx::zd_MethodParams* params) {
     zd_OBJ* object = rabbids::paramObject(*view, "m_CameraObject");
     auto* camera = object ? rabbids::instanceOf<rabbids::CAM_BaseCamera>(object) : nullptr;
     auto* views = rabbids::ViewportManager::instance();
+
     if (!object || !views) return 0;
     if (auto* flow = rabbids::zd_GameFlow::instance()) {
         flow->flagsSet(rabbids::zd_GameFlow::kFlagCinematicCamera, true);
@@ -205,6 +206,7 @@ i32 stopCinematicCamera(ai::Model*, const reflx::zd_MethodParams* params) {
     zd_OBJ* object = rabbids::paramObject(*view, "m_CameraObject");
     auto* camera = object ? rabbids::instanceOf<rabbids::CAM_BaseCamera>(object) : nullptr;
     auto* views = rabbids::ViewportManager::instance();
+
     if (!object || !views) return 0;
     if (auto* flow = rabbids::zd_GameFlow::instance()) {
         flow->flagsSet(rabbids::zd_GameFlow::kFlagCinematicCamera, false);

@@ -18,6 +18,7 @@ bool SuperObject::getLocal(Runtime& rt, const std::string& name, Value& out) {
     Object* base = baseProto();
     Object* start = base ? base->proto().object() : nullptr;
     u8 depth = 0;
+
     return start && start->find(rt, name, Value(this_), out, depth, true);
 }
 

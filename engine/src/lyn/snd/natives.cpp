@@ -83,6 +83,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const u32 item = e.popWord();
         const u32 kit = e.takeModifier();
         obj::Modifier* selected = env->modifier(kit);
+
         if (kit && !selected) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
         obj::GameObject* source = owner ? env->object(owner) : nullptr;
         if (owner && !source) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
@@ -100,6 +101,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const u32 item = e.popWord();
         const u32 kit = e.takeModifier();
         obj::Modifier* selected = env->modifier(kit);
+
         if (kit && !selected) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
         obj::GameObject* source = owner ? env->object(owner) : nullptr;
         if (owner && !source) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");

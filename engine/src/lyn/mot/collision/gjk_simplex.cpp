@@ -19,6 +19,7 @@ void solve2(Simplex& s) {
     const f32 abB = dot3(ab, b);
     const f32 abA = -dot3(ab, a);
     const f32 abab = dot3(ab, ab);
+
     if (abA <= 0.0f) {
         s.count = 1;
         s.v[0].lambda = kOne;
@@ -46,6 +47,7 @@ void solve3(Simplex& s) {
     const f32 bcC = dot3(bc, c), bcB = -dot3(bc, b), bcbc = dot3(bc, bc);
     const V4 ca = a - c;
     const f32 caA = dot3(ca, a), caC = -dot3(ca, c), caca = dot3(ca, ca);
+
     if (caC <= 0.0f && bcC <= 0.0f) {  // 0x89B95D
         s.v[0] = s.v[2];
         s.v[0].lambda = kOne;
@@ -57,6 +59,7 @@ void solve3(Simplex& s) {
     const f32 wb = dot3(n, cross4(c, a));
     const f32 wc = dot3(n, cross4(a, b));
     const f32 nn = dot3(n, n);
+
     if (wc <= 0.0f) {  // 0x89BAFC
         const V4 inv = reciprocal(abab);
         s.count = 2;
@@ -99,6 +102,7 @@ void solve4(Simplex& s) {
     const f32 cdD = dot3(cd, d), cdC = -dot3(cd, c), cdcd = dot3(cd, cd);
     const V4 db = b - d;
     const f32 dbB = dot3(db, b), dbD = -dot3(db, d), dbdb = dot3(db, db);
+
     if (adD <= 0.0f && cdD <= 0.0f && dbD <= 0.0f) {  // 0x89A628
         s.count = 1;
         s.v[0] = s.v[3];
@@ -119,6 +123,7 @@ void solve4(Simplex& s) {
     const V4 n3 = cross4(c - b, d - b);  // BCD
     const f32 bcdB = dot3(n3, cross4(c, d)), bcdC = dot3(n3, cross4(d, b)), bcdD = dot3(n3, cross4(b, c));
     const f32 n3n3 = dot3(n3, n3);
+
     if (acdC <= 0.0f && abdB <= 0.0f && 0.0f < adD && 0.0f < adA) {  // 0x89ABD4: AD
         s.v[1] = s.v[3];
         s.count = 2;
@@ -153,6 +158,7 @@ void solve4(Simplex& s) {
     const f32 volC = dot3(a, cross4(b, d)) * sign;
     const f32 volD = dot3(a, cross4(c, b)) * sign;
     const f32 vol = volume * sign;
+
     auto face = [&](f32 w0, f32 w1, f32 w2, f32 nn) {
         s.count = 3;
         const V4 inv = reciprocal(nn);

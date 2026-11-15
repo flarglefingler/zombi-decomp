@@ -95,6 +95,7 @@ void MusicPlayer::zd_Update(f32 dt) {
     i32 count = 0;
     bool empty = false;
     bool ok = passed(m_TestStop1, &empty);
+
     if (empty ? m_OperatorStop == 0 : ok) count = 1;
     ok = passed(m_TestStop2, &empty);
     if (empty) {

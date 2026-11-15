@@ -61,10 +61,12 @@ f32 RenderParamsManager::boxWeight(const core::Mat4& worldToLocal, const f32 nea
     const core::Vec3 q = worldToLocal.transformPoint(p);
     const f32 a[3] = {std::fabs(q.x), std::fabs(q.y), std::fabs(q.z)};
     f32 w = 1;
+
     for (int i = 0; i < 3; i++) {
         const f32 range = farBox[i] - nearBox[i];
         const f32 s =
             range > 0 ? std::clamp((farBox[i] - a[i]) / range, 0.0f, 1.0f) : (a[i] <= farBox[i] ? 1.0f : 0.0f);
+
         w = std::min(w, s);
     }
     return w;
@@ -135,6 +137,7 @@ void RenderParamsManager::buildComposite(u32 index, core::Vec3 camera) {
             const bool counts = bit == kColoursGroup || bit == kFogGroup ||
                                 (bit == kBloomGroup && (v.effects & kBloomEffect)) ||
                                 (bit == kGradeGroup && (v.effects & kGradeEffect));
+
             if (counts) c.priority = std::max(c.priority, v.priority);
         }
     }

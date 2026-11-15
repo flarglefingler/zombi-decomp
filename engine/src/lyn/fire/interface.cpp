@@ -165,6 +165,7 @@ bool Interface::movieElementSetScale(u32 player, i32 element, f32 x, f32 y) {
     const Target t = target(manager_, player, element);
     const bool ok =
         t.object && set(t, "_xscale", as::Value(f64(x) * 100.0)) && set(t, "_yscale", as::Value(f64(y) * 100.0));
+
     return logged(player, element, "scale", num(x) + "," + num(y), ok);
 }
 
@@ -194,6 +195,7 @@ bool Interface::movieElementSetAlpha(u32 player, i32 element, f32 alpha) {
     const Target t = target(manager_, player, element);
     const f64 a = f64(alpha);
     const bool ok = t.object && a <= 1.0 && a >= 0.0 && set(t, "_alpha", as::Value(a * 100.0));
+
     return logged(player, element, "alpha", num(alpha), ok);
 }
 

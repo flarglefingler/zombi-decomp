@@ -40,6 +40,7 @@ FaceQuery queryFacesS(const Frame& fa, const Polytope& a, const Frame& fb, const
                       (fb.r2.x * m.x + fb.r2.y * m.y) + fb.r2.z * m.z};
         f32 most = -3.4028235e38f;
         i32 support = -1;
+
         for (u32 j = 0; j < b.pointCount; j++) {
             const f32 s = dotS(b.points[j], dl);
             if (s > most) {  // COMISS, JBE
@@ -80,6 +81,7 @@ u32 faceContactsS(Contact* out, u32 max, const Frame& fa, const Polytope& a, con
     const Vec3 l{dotS(fb.r0.xyz(), nw), dotS(fb.r1.xyz(), nw), dotS(fb.r2.xyz(), nw)};
     u32 inc = 0;
     f32 least = dotS(b.faces[0].normal, l);
+
     for (u32 i = 1; i < b.faceCount; i++) {
         const f32 s = dotS(b.faces[i].normal, l);
         if (least > s) {
@@ -111,6 +113,7 @@ u32 faceContactsS(Contact* out, u32 max, const Frame& fa, const Polytope& a, con
             const Vec3 e{cur.x - prev.x, cur.y - prev.y, cur.z - prev.z};
             Vec3 c{e.y * m.z - e.z * m.y, e.z * m.x - e.x * m.z, e.x * m.y - e.y * m.x};
             const f32 kk = 1.0f / std::sqrt((c.y * c.y + c.x * c.x) + c.z * c.z);
+
             c = {c.x * kk, c.y * kk, c.z * kk};
             const Vec3 cw = rotateS(fa, c);
             planes[planeCount++] = {cw, ((fa.t.x * cw.x + fa.t.y * cw.y) + fa.t.z * cw.z) + dotS(c, prev)};
@@ -121,12 +124,14 @@ u32 faceContactsS(Contact* out, u32 max, const Frame& fa, const Polytope& a, con
     f32 sep[kClipMax];
     const u32 kept = filterClipped(sep, poly, n, {nw, dw}, reduce);
     u32 count = 0;
+
     for (u32 i = 0; i < kept; i++) {
         if (max <= count) return count;
         const ClipPoint& p = poly[i];
         const f32 s = sep[i];
         const Vec3 onA{p.x - nw.x * s, p.y - nw.y * s, p.z - nw.z * s};
         Contact& c = out[count++];
+
         if (!swapped) {
             c.normal = nw;
             c.pointA = onA;
@@ -151,6 +156,7 @@ u32 collideTriangleHull(const Polytope& hull, const Frame& frame, Vec3 a, Vec3 b
     Vec3 n{(c.z - a.z) * (b.y - a.y) - (c.y - a.y) * (b.z - a.z), (c.x - a.x) * (b.z - a.z) - (c.z - a.z) * (b.x - a.x),
            (c.y - a.y) * (b.x - a.x) - (c.x - a.x) * (b.y - a.y)};
     const f32 k = 1.0f / std::sqrt((n.y * n.y + n.x * n.x) + n.z * n.z);
+
     n = {n.x * k, n.y * k, n.z * k};
     const Vec3 m{-n.x, -n.y, -n.z};
     const Vec3 triPoints[3] = {a, b, c};

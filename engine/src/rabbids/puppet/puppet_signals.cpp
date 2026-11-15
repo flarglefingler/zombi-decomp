@@ -40,6 +40,7 @@ void Puppet::signalsPlay() {
             const i32 rank = i32(ai.ACT_CurSignalSoundModifierRankGet(kit, kSounds, i));
             const u32 bank = u32(ai.ACT_CurSignalSoundBankGet(kit, kSounds, i));
             zd_SoundInstanceList list{{0}, 0};
+
             sounds_.play(list, soundId, object, rank, false, i64(0xFFFFFFFFu), -1, -1, bank);  // 0x10039F00
             soundListParamSet(list, 0x78, soundParam10_ ? 1.0f : 0.0f);                       // 0x10039E00
             if (followMode_ != 0)  // 0x10039CE0
@@ -54,6 +55,7 @@ void Puppet::signalsPlay() {
         const bool inside = ours && !(flags & 6);
         const bool start = inside && (flags & 1);
         const bool stop = !inside;
+
         if (!start && !stop) continue;
         size_t found = signalSounds_.size();
         for (size_t k = 0; k < signalSounds_.size(); k++)
@@ -63,6 +65,7 @@ void Puppet::signalsPlay() {
             const i32 rank = i32(ai.ACT_CurSignalSoundModifierRankGet(kit, kSounds, i));
             const u32 bank = u32(ai.ACT_CurSignalSoundBankGet(kit, kSounds, i));
             zd_SoundInstanceList& list = signalSounds_.back();
+
             sounds_.play(list, soundId, object, rank, false, i64(0xFFFFFFFFu), -1, -1, bank);
             soundListParamSet(list, 0x78, soundParam10_ ? 1.0f : 0.0f);
             if (followMode_ != 0)
@@ -88,6 +91,7 @@ void Puppet::signalsPlay() {
             const i32 soundId = i32(ai.ACT_CurSignalSoundIdGet(kit, kFootsteps, i));
             const i32 rank = i32(ai.ACT_CurSignalSoundModifierRankGet(kit, kFootsteps, i));
             core::Vec3 pos = object->zd_PosGet();
+
             surfaceSoundPlay(soundId, pos, rank);
         }
     }

@@ -38,11 +38,13 @@ f32 doorAngle(const V3& a, const V3& b, const V3& c, const V3& d, f32 t, const V
     const V3 A{a.x, a.y, 0.0f}, B{b.x, b.y, 0.0f}, C{c.x, c.y, 0.0f}, D{d.x, d.y, 0.0f};
     const V3 face{forward.x, forward.y, 0.0f};
     V3 l0, l1;
+
     if (0.5f <= t) {
         if (t <= 0.5f) {
             const V3 m0{(A.x + B.x) * 0.5f, (A.y + B.y) * 0.5f, (A.z + B.z) * 0.5f};
             const V3 m1{(C.x + D.x) * 0.5f, (C.y + D.y) * 0.5f, (C.z + D.z) * 0.5f};
             const f32 s = clamp01(alongFraction(p, m0, m1));
+
             l0 = lerp(A, C, s);
             l1 = lerp(B, D, s);
         } else {
@@ -89,6 +91,7 @@ f32 lineFalloff(const SoundField::Bind& s, const V3& pos, const BindCurveFn& cur
         const V3 dir = normalized(V3{b.x - a.x, b.y - a.y, b.z - a.z});
         const V3 rel{pos.x - a.x, pos.y - a.y, pos.z - a.z};
         const f32 dist = std::sqrt(lengthSq(cross(dir, rel)));
+
         if (d1 < dist) {
             if (dist < d0)
                 v = (d0 - dist) / (d0 - d1);
@@ -122,6 +125,7 @@ void progressionDoorQuad(const SoundField::Bind& s, f32 open, const V3& posIn, c
     const V3 p = flat(vec(posIn));
     const V3 p0 = flat(point(s, 0)), p1 = flat(point(s, 1)), p2 = flat(point(s, 2)), p3 = flat(point(s, 3));
     f32 t;
+
     if (inQuad(p, p0, p1, p3, p2)) {
         t = 0.5f;
     } else {
@@ -133,6 +137,7 @@ void progressionDoorQuad(const SoundField::Bind& s, f32 open, const V3& posIn, c
         const V3 nA = upCross(eu);
         const f32 d0 = at(s.depths, 0), d1 = at(s.depths, 1), d2 = at(s.depths, 2), d3 = at(s.depths, 3);
         const V3 e0 = offset(p0, nA, d0), e1 = offset(p1, nA, d1);
+
         if (inQuad(p, p0, e0, e1, p1)) {
             // zone A, beside the p0p1 face: towards side 0
             const V3 rel{p.x - p0.x, p.y - p0.y, p.z - p0.z};
@@ -156,6 +161,7 @@ void progressionDoorQuad(const SoundField::Bind& s, f32 open, const V3& posIn, c
             const V3 eu2{e2d.x * inv2, e2d.y * inv2, e2d.z * inv2};
             const V3 nB = upCross(eu2);
             const V3 e2 = offset(p2, nB, d2), e3 = offset(p3, nB, d3);
+
             if (inQuad(p, e2, p2, p3, e3)) {
                 // zone B, beside the p2p3 face: towards side 1
                 const V3 rel{p.x - p3.x, p.y - p3.y, p.z - p3.z};
@@ -192,6 +198,7 @@ void progressionDoorQuad(const SoundField::Bind& s, f32 open, const V3& posIn, c
                 const V3 v{m13.x - m02.x, m13.y - m02.y, m13.z - m02.z};
                 const V3 n = upCross(normalized(v));
                 const f32 side = (p.x - m02.x) * n.x + (p.y - m02.y) * n.y + (p.z - m02.z) * 0.0f;
+
                 t = side <= 0.0f ? 1.0f : 0.0f;
             }
         }
@@ -210,6 +217,7 @@ void progressionMidQuad(const SoundField::Bind& s, f32 open, const V3& pos, core
     const f32 d0 = at(s.depths, 0), d1 = at(s.depths, 1), d2 = at(s.depths, 2), d3 = at(s.depths, 3);
     f32 t;
     f32 u = 0, v = 0;
+
     if (inQuad(pos, q0, q1, q5, q4)) {
         quadCoordinates(q1, q0, q4, q5, pos, u, v);
         const f32 side = (1.0f - u) * c0 + u * c1;
@@ -224,6 +232,7 @@ void progressionMidQuad(const SoundField::Bind& s, f32 open, const V3& pos, core
         const V3 nB = normalized(cross(edge, V3{0, 0, 1}));
         const V3 e2 = {q2.x + nB.x * d2, q2.y + nB.y * d2, q2.z + nB.z * d2};
         const V3 e3 = {q3.x + nB.x * d3, q3.y + nB.y * d3, q3.z + nB.z * d3};
+
         if (inQuad(pos, q2, q3, e3, e2)) {
             quadCoordinates(q3, q2, e2, e3, pos, u, v);
             const f32 side = (1.0f - u) * c3 + u * c2;
@@ -237,6 +246,7 @@ void progressionMidQuad(const SoundField::Bind& s, f32 open, const V3& pos, core
             const V3 nA = normalized(cross(edge2, V3{0, 0, 1}));
             const V3 e0 = {q0.x + nA.x * d0, q0.y + nA.y * d0, q0.z + nA.z * d0};
             const V3 e1 = {q1.x + nA.x * d1, q1.y + nA.y * d1, q1.z + nA.z * d1};
+
             if (inQuad(pos, q0, e0, e1, q1)) {
                 quadCoordinates(e1, e0, q0, q1, pos, u, v);
                 const f32 side = (1.0f - u) * c1 + u * c0;
@@ -272,6 +282,7 @@ void progressionMidQuad(const SoundField::Bind& s, f32 open, const V3& pos, core
                     const V3 w{m13.x - m02.x, m13.y - m02.y, m13.z - m02.z};
                     const V3 nn = upCross(w);  // only its sign is used
                     const f32 side = (probe.x - m02.x) * nn.x + (probe.y - m02.y) * nn.y + (probe.z - m02.z) * 0.0f;
+
                     t = side <= 0.0f ? 1.0f : 0.0f;
                 }
             }
@@ -287,12 +298,14 @@ void progressionEllipses(const SoundField::Bind& s, f32 open, const V3& posIn, c
     const V3 pos = posIn;
     const V3 q0 = v3(point(s, 0)), q1 = v3(point(s, 1)), q2 = v3(point(s, 2)), q3 = v3(point(s, 3));
     f32 t = 0.0f;
+
     if (!inQuad(pos, q0, q1, q2, q3)) {
         // ([I] a face the position isn't over writes no point: the exe stores whatever its stack held)
         V3 hit;
         const f32 dep0[3] = {at(s.depths, 0), at(s.depths, 1), at(s.depths, 2)};
         const f32 dep1[3] = {at(s.depths, 3), at(s.depths, 4), at(s.depths, 5)};
         const f32 h0 = halfEllipse(flat(vec(pos)), q0, q1, dep0, &hit);
+
         if (h0 <= 0.0f) {
             const f32 h1 = halfEllipse(flat(vec(pos)), q2, q3, dep1, &hit);
             t = 1.0f - h1 * 0.5f;
@@ -309,6 +322,7 @@ void progressionEllipses(const SoundField::Bind& s, f32 open, const V3& posIn, c
         const V3 m01{(q0.x + q1.x) * 0.5f, (q0.y + q1.y) * 0.5f, (q0.z + q1.z) * 0.5f};
         const V3 m23{(q2.x + q3.x) * 0.5f, (q2.y + q3.y) * 0.5f, (q2.z + q3.z) * 0.5f};
         f32 a = 0, b = 0;
+
         t = 0.5f;
         if (!inQuad(pos, q0, m01, m23, q3)) {
             quadCoordinates(q1, m01, m23, q2, pos, a, b);
@@ -329,6 +343,7 @@ void faceAnchors(const SoundField::Bind& s, size_t a, size_t b, size_t d, core::
     const V3 dir = normalized(V3{pb.x - pa.x, pb.y - pa.y, pb.z - pa.z});
     const V3 mid{(pb.x + pa.x) * 0.5f, (pb.y + pa.y) * 0.5f, (pb.z + pa.z) * 0.5f};
     const f32 d0 = at(s.depths, d), d1 = at(s.depths, d + 1), d2 = at(s.depths, d + 2);
+
     out[0] = {mid.x - dir.x * d0, mid.y - dir.y * d0, mid.z - dir.z * d0};
     out[2] = {mid.x + dir.x * d2, mid.y + dir.y * d2, mid.z + dir.z * d2};
     const V3 n = upCross(dir);
@@ -386,6 +401,7 @@ int bindShapeSidePoints(const SoundField::Bind& s, core::Vec3 (&points)[4]) {
             const f32 d0 = at(s.depths, 0), d1 = at(s.depths, 1), d2 = at(s.depths, 2), d3 = at(s.depths, 3);
             const V3 a0 = {p0.x + k.x * d0, p0.y + k.y * d0, p0.z + k.z * d0};
             const V3 a1 = {p1.x + k.x * d1, p1.y + k.y * d1, p1.z + k.z * d1};
+
             points[0] = {(a0.x + a1.x) * 0.5f, (a0.y + a1.y) * 0.5f, (a0.z + a1.z) * 0.5f};
             points[1] = {((p2.x - k.x * d2) + (p3.x - k.x * d3)) * 0.5f, ((p2.y - k.y * d2) + (p3.y - k.y * d3)) * 0.5f,
                          ((p2.z - k.z * d2) + (p3.z - k.z * d3)) * 0.5f};
@@ -408,6 +424,7 @@ void finishBindShape(SoundField::Bind& s) {
         const f32 t0 = s.midFraction[0], t1 = s.midFraction[1];
         const f32 g0 = 1.0f - t0, g1 = 1.0f - t1;
         const core::Vec3 p0 = s.vects[0], p1 = s.vects[1], p2 = s.vects[2], p3 = s.vects[3];
+
         s.vects[4] = {p0.x * t0 + p2.x * g0, p0.y * t0 + p2.y * g0, p0.z * t0 + p2.z * g0};
         s.vects[5] = {p1.x * t1 + p3.x * g1, p1.y * t1 + p3.y * g1, p1.z * t1 + p3.z * g1};
 
@@ -426,6 +443,7 @@ void finishBindShape(SoundField::Bind& s) {
         const f32 t0 = s.midFraction[0], t1 = s.midFraction[1];
         const f32 g0 = 1.0f - t0, g1 = 1.0f - t1;
         const core::Vec3 p0 = s.vects[0], p1 = s.vects[1], p2 = s.vects[2], p3 = s.vects[3];
+
         s.vects[5] = {p0.x * g0 + p3.x * t0, p0.y * g0 + p3.y * t0, p0.z * g0 + p3.z * t0};
         s.vects[4] = {p1.x * g1 + p2.x * t1, p1.y * g1 + p2.y * t1, p1.z * g1 + p2.z * t1};
     }

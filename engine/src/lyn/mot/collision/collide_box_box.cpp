@@ -33,12 +33,14 @@ bool faceAxes(const Frame& a, V4 ha, const Frame& b, V4 hb, FaceAxis& out) {
     const V4 sa = (abs4(ta) - ha) - extB;
     const V4 sb = (abs4(tb) - hb) - extA;
     const V4 m = max4(sa, sb);
+
     if (!(m.x <= 0.0f && m.y <= 0.0f && m.z <= 0.0f && m.w <= 0.0f)) return false;
 
     // The best face, biased toward the first: best × 0.98 + h × 0.01 (0xCB37E0, 0xCB37C0) < s
     f32 best = sa.x;
     u8 axis = 0, face;
     V4 n;
+
     if (0.0f < ta.x) {
         face = 0;
         n = a.r0;
@@ -103,6 +105,7 @@ void referencePlanes(ClipPlane planes[5], const FaceAxis& ax, const Frame& a, V4
     const u32 iu = k == 0 ? 1 : 0, iv = k == 2 ? 1 : 2;
     const V4 u = rows[iu], v = rows[iv];
     const f32 tu = dot3(f.t, u), tv = dot3(f.t, v);
+
     planes[0] = {(-u).xyz(), hs[iu] - tu};
     planes[1] = {u.xyz(), hs[iu] + tu};
     planes[2] = {(-v).xyz(), hs[iv] - tv};
@@ -121,6 +124,7 @@ u32 incidentQuad(ClipPoint* out, const FaceAxis& ax, const Frame& a, V4 ha, cons
     const V4 m = -rowDots(f.rotation(), ax.normal.masked());
     const V4 am = abs4(m);
     u32 k;
+
     if (am.x < am.y)
         k = (am.y < am.z) ? 2 : 1;
     else
@@ -141,6 +145,7 @@ u32 incidentQuad(ClipPoint* out, const FaceAxis& ax, const Frame& a, V4 ha, cons
     const f32 comp = k == 0 ? m.x : (k == 1 ? m.y : m.z);
     const u32 quad = 2 * k + (0.0f < comp ? 0 : 1);
     const u32 side = (u32(!onA) * 4 + 2) * 0x40000;
+
     for (u32 i = 0; i < 4; i++) {
         const Corner& c = kQuads[quad][i];
         const V4 p = f.apply({h.x * c.sx, h.y * c.sy, h.z * c.sz, 0});
@@ -157,6 +162,7 @@ u32 collideBoxBox(const CollisionPair& pair, Contact* out, u32 max) {
     const Frame a = masked(pair.frameA), b = masked(pair.frameB);
     const V4 ha = V4::from(boxA.halfExtents), hb = V4::from(boxB.halfExtents);
     FaceAxis ax;
+
     if (!faceAxes(a, ha, b, hb, ax)) return 0;
     ClipPlane planes[5];
     referencePlanes(planes, ax, a, ha, b, hb);
@@ -175,6 +181,7 @@ u32 collideBoxBox(const CollisionPair& pair, Contact* out, u32 max) {
         const V4 pw{p.x, p.y, p.z, 0};
         const V4 back = pw - nw * V4::splat(s);
         Contact& c = out[count++];
+
         if (ax.axis <= 2) {
             c.normal = nw.xyz();
             c.pointA = back.xyz();

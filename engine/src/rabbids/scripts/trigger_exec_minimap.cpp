@@ -23,6 +23,7 @@ i32 miniMapNavGeoGhostVisibleSet(ai::Model*, const reflx::zd_MethodParams* p) {
     zd_OBJ* o = paramObject(*v, "navGeoGhost");
     const bool visible = v->boolField("visible").value_or(false);
     NavGeometryGhost* ghost = o ? instanceOf<NavGeometryGhost>(o) : nullptr;
+
     if (!ghost) return 1;
     ghost->visibleSet(visible);
     const DRCManager* drc = DRCManager::instance();

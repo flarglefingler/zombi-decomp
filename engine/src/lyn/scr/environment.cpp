@@ -85,6 +85,7 @@ std::optional<u32> Environment::modifierRef(u32 reference, u32 selectedObject) {
     const u32 type = reference >> 17;
     const i32 ordinal = i32((reference & 0xffffu) >> 1);
     obj::Modifier* selected = nullptr;
+
     if (reference & 0x10000u) {
         // [I, T108] The host's combined world-modifier list represents the PC
         // main world at DAT_00D32724+0xC. The type/ordinal lookup itself is

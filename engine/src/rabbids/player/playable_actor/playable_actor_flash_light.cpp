@@ -143,6 +143,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
             const core::Vec3 off = offsetPos_[view], rot = offsetRotations_[view];
             const f32 blend = blendCoef_[view];
             core::Mat4 current;
+
             flashLight_->zd_MatrixGetM44(&current);  // vt+0x3C
             core::Mat4 r = flashLightFrame();
 
@@ -150,6 +151,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
             const f32 wx = r.m[4] * off.y + r.m[0] * off.x + r.m[8] * off.z;
             const f32 wy = r.m[5] * off.y + r.m[1] * off.x + r.m[9] * off.z;
             const f32 wz = r.m[6] * off.y + r.m[2] * off.x + r.m[10] * off.z;
+
             r.m[12] = r.m[12] + wx;
             r.m[13] = r.m[13] + wy;
             r.m[14] = r.m[14] + wz;
@@ -215,6 +217,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
                 zd_MTH_tt_Curve* curve = nullptr;  // a curve mode's curve, evaluated at curveTime_ + dt
                 bool ended = false;                // a jammer or fade-out curve past its end: dark
                 bool battery = false;              // the battery's own case
+
                 if (jammerMode_ >= 0 && jammerCurves_[jammerMode_]) {
                     if (curveTime_ < ai.MTH_FloatCurveMaxXGet(jammerCurves_[jammerMode_]))
                         curve = jammerCurves_[jammerMode_];

@@ -260,6 +260,7 @@ void ObjectsCheck::comparePlacements(const std::vector<k3d::ObjectPlacement>& go
         const k3d::ObjectPlacement& a = got[i];
         const k3d::ObjectPlacement& b = expected[i];
         bool lensFlares = a.lensFlares.size() == b.lensFlares.size();
+
         for (size_t k = 0; lensFlares && k < a.lensFlares.size(); k++)
             lensFlares = a.lensFlares[k].lnsKey == b.lensFlares[k].lnsKey &&
                          a.lensFlares[k].registered == b.lensFlares[k].registered &&
@@ -268,6 +269,7 @@ void ObjectsCheck::comparePlacements(const std::vector<k3d::ObjectPlacement>& go
                           sameSectors(a.sectors, b.sectors) && a.hiddenVisuals == b.hiddenVisuals &&
                           a.viewports == b.viewports && a.lightsVisible == b.lightsVisible &&
                           a.lightMultipliers == b.lightMultipliers && lensFlares && a.precompGroups == b.precompGroups;
+
         if (!same) fail("placements", core::format("placement %zu (object %08X) differs", i, a.objectKey));
     }
 }

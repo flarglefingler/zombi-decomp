@@ -168,6 +168,7 @@ void Sondra::idle(InterestPoint& point, zd_OBJ* target, zd_OBJ* laserHit, f32 dt
     auto* spawner = instanceOf<AI_Spawner_Template>(target);
     BunnyActor* zombie = spawner ? spawner->liveZombie() : directZombie(target);
     const bool directExplosive = point.explosive && !spawner && !zombie;
+
     if (spawner && spawner->status() < 0) return;
     if (spawner && (spawner->statusIs(1) || spawner->status() == 2)) {
         pointAdvance(true);
@@ -187,6 +188,7 @@ void Sondra::idle(InterestPoint& point, zd_OBJ* target, zd_OBJ* laserHit, f32 dt
     auto* puppet = zombie ? zombie->enemyPuppet() : nullptr;
     zd_OBJ* shootable = directExplosive ? target : (puppet ? puppet->object : nullptr);
     bool ready = shootable && shootable == laserHit;
+
     if (ready && point.explosive) {
         const auto* players = PlayerManager::instance();
         const auto* player = players ? players->player(0) : nullptr;
@@ -345,6 +347,7 @@ void Sondra::afterAnim(ai::Model* model) {
     auto& s = *static_cast<Sondra*>(model);
     const auto& ai = *g_AIFunctionTable;
     const f32 dt = ai.TIME_GetDT();
+
     if (dt <= 0) return;
 
     // 0x10187F90: turn and drive the DYN from the action item's magic box and flags.
@@ -394,6 +397,7 @@ void Sondra::afterAnim(ai::Model* model) {
     const bool horizontalDriven = s.action_ < 0 || (flags & 0x6000);
     const core::Vec3 traction{horizontalDriven ? friction.x * speed.x : 0, horizontalDriven ? friction.y * speed.y : 0,
                               friction.z * speed.z};
+
     ai.DYN_TractionSet(s.dyn_, &traction);
 }
 
@@ -452,6 +456,7 @@ void Sondra::laserUpdate(zd_OBJ& rifle, zd_OBJ& laser) {
     auto& physics = *g_physics_Interface;
     auto* params = physics.zd_QueryParamsNew();
     auto* ray = physics.zd_RayNew();
+
     params->zd_IgnoreObject(object);
     params->zd_IgnoreObject(&rifle);
     params->zd_QueryMaskSet(0x10801, 0);

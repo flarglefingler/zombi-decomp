@@ -65,6 +65,7 @@ bool AppInventory::use(i32 slot, bool forced) {
     Slot& s = slots_[size_t(slot)];
     const i32 type = s.type;
     PlayableActor* a = player_ ? player_->actor : nullptr;
+
     if (!a) return false;
     const Weapon_Entity* inHand = a->weaponInHand();  // vt+0x12C, vt+0x1D4
 
@@ -205,6 +206,7 @@ bool AppInventory::medicineUse(i32 type) {
     bool lower = false;
     f32 ratio = 0;
     zd_MTH_tt_Curve* proba = nullptr;
+
     if (inventory_ && inventory_->templateHeal(type, &ratio, &proba)) {
         if (type == 0xD3 || type == 0xD4 || type == 0xD5) {
             // 0x101695C0: m_Pickable_HealProba at the random table's next value (MTH_FloatCurve)

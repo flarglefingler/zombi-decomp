@@ -38,6 +38,7 @@ void MiniMap::doorsUpdate(f32 dt) {
     const std::vector<Door*> doors = pm->doors();
     const GameManager* gm = GameManager::instance();
     const core::Vec3 x{1.0f, 0.0f, 0.0f}, z{0.0f, 0.0f, 1.0f};
+
     for (Door* door : doors) {
         if (!door) continue;
         zd_HudElement* icon = markerIcon();

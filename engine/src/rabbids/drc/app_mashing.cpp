@@ -229,6 +229,7 @@ void APPMashing::giveUpInput(f32 dt) {
     PlayerManager* in = controller_;
     const bool q = in && in->menuPressed(0x119);
     const bool escape = g_AIFunctionTable->IO_KeyboardKeyJustPressed(0x1B) != 0;
+
     if (q || escape) {
         result_ = 2;
         closingStart(dt);  // vt+0xA0

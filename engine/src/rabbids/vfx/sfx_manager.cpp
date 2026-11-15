@@ -189,6 +189,7 @@ void SFXManager::impact(zd_OBJ* object, core::Vec3 position, core::Vec3 normal, 
     zd_OBJ* t = key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr;
     zd_OBJ* soundObject = nullptr;
     zd_GoreEvent e;  // (tools: the impact recorded for ZOMBI --headless --gore)
+
     e.kind = zd_GoreEvent::kImpact;
     e.position = position;
     e.axisZ = normal;
@@ -222,6 +223,7 @@ zd_OBJ* SFXManager::spawn(zd_OBJ* model, core::Vec3 position, core::Vec3 normal)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* o = ai.OBJ_DuplicatePosSet(model, &position);
     const core::Vec3 sight = model->zd_SightGet();  // the template's (vt+0x2C)
+
     ai.OBJ_BankingSet(o, &normal, &sight);
     ai.OBJ_ControlRenderSet(o, 1);
     ai.OBJ_ControlApplySet(o, 1);

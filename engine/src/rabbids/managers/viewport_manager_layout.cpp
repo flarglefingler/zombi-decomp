@@ -120,6 +120,7 @@ void ViewportManager::cameraPut(Taken& t, zd_Player& player, CAM_BaseCamera* cam
     zd_View* view = nullptr;
     zd_View* pip = nullptr;
     zd_View* second = nullptr;
+
     if (screen == 0) {
         view = &views_[0];
         t.tv = view;

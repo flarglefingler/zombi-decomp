@@ -63,6 +63,7 @@ Extended Extended::fromDouble(f64 d) {
     const bool neg = bits >> 63;
     const i32 e = i32((bits >> 52) & 0x7FF);
     u64 frac = bits & 0xFFFFFFFFFFFFFull;
+
     if (e == 0x7FF) return frac ? nan() : infinity(neg);
     if (e == 0 && frac == 0) return zero(neg);
     Extended r;
@@ -85,6 +86,7 @@ Extended Extended::fromInt(i64 v) {
     const u64 mag = neg ? 0 - u64(v) : u64(v);
     const int lead = 63 - __builtin_clzll(mag);
     Extended r;
+
     r.kind_ = Kind::Finite;
     r.neg_ = neg;
     r.mant_ = mag << (63 - lead);
@@ -115,6 +117,7 @@ f64 Extended::toDouble() const {
             i32 lsbExp = exp_ - 52 < -1074 ? -1074 : exp_ - 52;
             const int drop = lsbExp - exp_ + 63;
             u64 kept = 0;
+
             if (drop <= 64) {
                 const u128 m = mant_;
                 kept = u64(m >> drop);
@@ -197,12 +200,14 @@ Extended Extended::finite(bool neg, i32 e, u128 m, bool sticky, Precision p) {
     int top = leadingBit(m);
     const int drop = top + 1 - bits;
     u64 kept;
+
     if (drop <= 0) {
         kept = u64(m << -drop);
     } else {
         u128 k = m >> drop;
         const u128 rem = m & ((u128(1) << drop) - 1);
         const u128 half = u128(1) << (drop - 1);
+
         if (rem > half || (rem == half && (sticky || (k & 1)))) k++;
         if (k >> bits) {  // carried into a new top bit
             k >>= 1;
@@ -237,6 +242,7 @@ Extended Extended::add(const Extended& a, const Extended& b, Precision p) {
     const u128 bigM = u128(big->mant_) << 63;
     u128 smallM = u128(small->mant_) << 63;
     bool sticky = false;
+
     if (diff >= 127) {
         smallM = 0;
         sticky = true;
@@ -278,6 +284,7 @@ Extended Extended::div(const Extended& a, const Extended& b, Precision p) {
     u128 q = num / b.mant_;
     const u128 r1 = num % b.mant_;
     const u128 next = r1 << 32;
+
     q = (q << 32) + next / b.mant_;
     const bool sticky = next % b.mant_ != 0;
     return finite(neg, a.exp_ - b.exp_ - 96, q, sticky, p);

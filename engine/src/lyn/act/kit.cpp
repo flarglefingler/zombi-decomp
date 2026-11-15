@@ -26,6 +26,7 @@ std::shared_ptr<const Kit> Kit::load(const big::Library& library, u32 ackKey) {
     res::Reader r(ack.data());
     const u32 numActions = r.readU32();
     auto kit = std::make_shared<Kit>();
+
     auto trackList = [&](u32 key) -> const anim::TrackList* {
         if (!key) return nullptr;
         auto it = kit->trackLists_.find(key);

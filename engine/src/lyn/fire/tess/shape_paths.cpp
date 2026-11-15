@@ -275,11 +275,13 @@ ShapePaths buildShapePaths(const fire::Shape& shape) {
     ShapePaths result;
     const size_t nf = shape.fills.size(), nl = shape.lines.size();
     std::vector<i32> fillId(nf + 1, 0), lineId(nl + 1, 0);
+
     result.styles.assign(nf + nl, {});
     for (size_t t = 0; t < shape.layers.size(); t++) {
         const u32 fillBase = shape.layers[t].first, lineBase = shape.layers[t].second;
         const u32 fillEnd = t + 1 < shape.layers.size() ? shape.layers[t + 1].first : u32(nf);
         const u32 lineEnd = t + 1 < shape.layers.size() ? shape.layers[t + 1].second : u32(nl);
+
         for (u32 f = fillBase + 1; f <= fillEnd; f++) {
             fillId[f] = i32(lineBase + f);
             result.styles[size_t(fillId[f] - 1)] = {false, f - 1};
@@ -293,6 +295,7 @@ ShapePaths buildShapePaths(const fire::Shape& shape) {
     Builder builder;
     Point pen;
     i32 previous[3] = {0, 0, 0};
+
     for (const Edge& e : shape.edges) {
         const i32 now[3] = {e.fill0 ? fillId[e.fill0] : 0, e.fill1 ? fillId[e.fill1] : 0, e.line ? lineId[e.line] : 0};
         const Point start{i32(e.x0), i32(e.y0)};

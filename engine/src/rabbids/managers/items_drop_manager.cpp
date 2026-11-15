@@ -74,6 +74,7 @@ ItemsDropManager::NeedData ItemsDropManager::needRead(const reflx::View& v) {
     static constexpr const char* kLists[5] = {"m_Medipack_Food_TypeProba", "m_Ammo_TypeProba",
                                               "m_Shooting_Weapon_TypeProba", "m_Throwing_Weapon_TypeProba",
                                               "m_Trap_TypeProba"};
+
     for (size_t c = 0; c < 5; c++)
         for (size_t i = 0, n = v.arraySize(kLists[c]); i < n; i++) {
             const reflx::View e = v.element(kLists[c], i);
@@ -133,6 +134,7 @@ void ItemsDropManager::zombieRegister(zd_OBJ* object) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJRef* ref = ai.OBJ_ObjRefGet(object);
     const BunnyActor* b = instanceOf<BunnyActor>(object);  // 0x10049490
+
     if (!b || b->playerZombie() || !instanceOf<AI_InteractiveObjectCallback>(object)) return;  // 0x10093150
     (b->special() ? special_ : ordinary_).push_back(ref);  // 0x10054120
     dropLog(1, object, b->special(), 0);
@@ -239,6 +241,7 @@ void ItemsDropManager::countProbabilities(const NeedData& need, std::vector<f32>
     const i32 n = i32(nbMaxItemsByZombie_) * count + 1;
     const f32 step = 1.0f / f32(n);
     f32 x = 0, sum = 0;
+
     for (i32 i = 0; i < n; i++) {
         const f32 a = ai.MTH_FloatCurve(need.curve, x);  // 0x10011490
         x = x + step;
@@ -305,6 +308,7 @@ i32 ItemsDropManager::capacityMax(i32 type) const {
     zd_Player* gp = gamePlayer();
     const PlayableActor* actor = gp ? gp->actor : nullptr;
     const Inventory* inv = actor ? actor->inventory() : nullptr;
+
     if (!inv) return 0;
     i32 count = 0, max = 0;
     if (!inv->templatePickable(type, &count, &max, nullptr, nullptr)) return 0;
@@ -324,6 +328,7 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
     const i32 n = i32(nbMaxItemsByZombie_) * count + 1;
     i32 items = 0;
     f32 acc = 0;
+
     for (;;) {
         acc = acc + (size_t(items) < probas.size() ? probas[size_t(items)] : 0.0f);
         if (!(acc <= draw)) break;
@@ -388,6 +393,7 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
                         const f32 v = g_AIFunctionTable->MTH_FloatCurve(ammoQuantityCurve_,
                                                                         g_zd_RandomTable.values[second & 0x7FF]);
                         const i32 cap = capacityMax(type);  // 0x102CB3E0
+
                         quantity = i32(f32(u32(cap)) * v * 0.01f) & 0xFF;
                         if (quantity == 0) quantity = 1;
                     }
@@ -432,6 +438,7 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
         zd_OBJ* o = ai.SCR_ObjRefResolve((*list)[size_t(pick)]);
         AI_InteractiveObjectCallback* loot = zombieLoot(o);
         bool remove = true, dealt = false;
+
         if (loot) {
             loot->add(drops[size_t(given)].first, drops[size_t(given)].second);  // vt+0x54
             dropLog(3, o, drops[size_t(given)].first, drops[size_t(given)].second);

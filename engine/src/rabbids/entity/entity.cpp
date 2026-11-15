@@ -64,6 +64,7 @@ void Entity::puppetFromTemplate() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     Puppet* fromTemplate = nullptr;
     zd_OBJ* model = puppetKey_ ? g_ai_EngineInterface->zd_ObjectGet(puppetKey_) : nullptr;
+
     if (model) fromTemplate = instanceOf<Puppet>(model);
     const bool copy = !(ai.OBJ_IsDuplicated(object) == 0 && handle_.ref == nullptr && handle_.entity == nullptr);
 
@@ -248,6 +249,7 @@ void Entity::afterPhysics(f32 dt) {
                            (p.z - lastPuppetPos_.z) - c.z};
         const core::Vec3 a = object->zd_PosGet();
         const core::Vec3 to{a.x + d.x, a.y + d.y, a.z + d.z};
+
         object->zd_PosSet(&to);  // vt+0x1C
         core::Mat4 m;
         puppet_->object->zd_MatrixGetM44(&m);

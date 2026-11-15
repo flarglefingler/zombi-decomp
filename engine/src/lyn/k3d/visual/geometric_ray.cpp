@@ -36,6 +36,7 @@ bool segmentTouchesBox(Vec3 o, Vec3 d, Vec3 lo, Vec3 hi, f32 length) {
     f32 plane[3] = {0, 0, 0};
     int side[3];  // 2 within the slab, 1 below it, 0 above it
     bool inside = true;
+
     for (int i = 0; i < 3; i++) {
         if (low[i] <= origin[i]) {
             if (origin[i] <= high[i]) {
@@ -149,6 +150,7 @@ bool GeometricRay::testTriangle(Context& c) const {
     const f32 e1x = v1.x - v0.x, e1y = v1.y - v0.y, e1z = v1.z - v0.z;
     const f32 e2x = v2.x - v0.x, e2y = v2.y - v0.y, e2z = v2.z - v0.z;
     Vec3 n;
+
     n.x = e2z * e1y - e2y * e1z;
     n.y = e2x * e1z - e2z * e1x;
     n.z = e2y * e1x - e2x * e1y;
@@ -171,6 +173,7 @@ bool GeometricRay::testTriangle(Context& c) const {
     const f32 a[3] = {v0.x, v0.y, v0.z};
     const f32 b[3] = {v1.x, v1.y, v1.z};
     const f32 cc[3] = {v2.x, v2.y, v2.z};
+
     for (int i = 0; i < 3; i++) {
         const f32 lo = least(a[i], b[i], cc[i]);
         const f32 hi = greatest(a[i], b[i], cc[i]);
@@ -188,10 +191,12 @@ bool GeometricRay::testTriangle(Context& c) const {
     const Vec3 e2{e2x, e2y, e2z};
     const Vec3 p = mth::cross(d, e2);
     const f32 determinant = (e1.x * p.x + e1.y * p.y) + e1.z * p.z;
+
     if (!(kMinDeterminant <= determinant || determinant <= -kMinDeterminant)) return false;
     const f32 inverseDeterminant = 1.0f / determinant;
     const Vec3 toOrigin{o.x - v0.x, o.y - v0.y, o.z - v0.z};
     const f32 u = ((toOrigin.x * p.x + toOrigin.y * p.y) + toOrigin.z * p.z) * inverseDeterminant;
+
     if (u < 0.0f || 1.0f < u) return false;
     const Vec3 q = mth::cross(toOrigin, e1);
     const f32 v = ((d.x * q.x + d.y * q.y) + d.z * q.z) * inverseDeterminant;
@@ -219,6 +224,7 @@ bool GeometricRay::testTriangle(Context& c) const {
         const Vec3 along{d.x * distance, d.y * distance, d.z * distance};
         const Vec3 world = mth::mulVector(*c.matrix, along);
         const f32 worldDistance = std::sqrt((world.x * world.x + world.y * world.y) + world.z * world.z);
+
         ray.distance = worldDistance;
         const Vec3 back = mth::mulVector(*c.inverse, {d.x * worldDistance, d.y * worldDistance, d.z * worldDistance});
         c.length = std::sqrt((back.y * back.y + back.x * back.x) + back.z * back.z);
@@ -272,6 +278,7 @@ void GeometricRay::walkNode(u32 index, Context& c) const {
     const Vec3 box1{(hi.x - lo.x) * f32(n.qmax[0]) * kNodeQuantum + lo.x,
                     (hi.y - lo.y) * f32(n.qmax[1]) * kNodeQuantum + lo.y,
                     (hi.z - lo.z) * f32(n.qmax[2]) * kNodeQuantum + lo.z};
+
     if (!segmentTouchesBox(c.origin, c.direction, box0, box1, c.length)) return;
 
     if (walkLeaf(index, c)) return;

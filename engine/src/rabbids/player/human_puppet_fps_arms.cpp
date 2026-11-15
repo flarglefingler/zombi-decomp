@@ -56,6 +56,7 @@ void HumanPuppetFPS::strafeTilt(f32 dt, core::Mat4& spine) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const core::Vec3 v = steering_.measuredVelocity();
     core::Vec3 local;
+
     ai.OBJ_VecGlobalToLocal(object, &v, &local);
     f32 k = straffBlend_ * dt;
     if (k < 0.0f) k = 0.0f;

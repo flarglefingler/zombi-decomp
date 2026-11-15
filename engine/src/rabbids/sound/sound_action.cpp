@@ -50,6 +50,7 @@ void SoundAction::zd_Update(f32) {
     const auto& ai = *g_AIFunctionTable;
     constexpr i64 kSounds = 2000;
     const i64 count = ai.ACT_CurNumSignalsGet(kit_, kSounds);
+
     for (i64 i = 0; i < count; ++i) {
         if (ai.ACT_CurSignalTypeGet(kit_, kSounds, i) != 1) continue;
         const i32 item = i32(ai.ACT_CurSignalSoundIdGet(kit_, kSounds, i));
@@ -59,6 +60,7 @@ void SoundAction::zd_Update(f32) {
             const u32 bank = u32(ai.ACT_CurSignalSoundBankGet(kit_, kSounds, i));
             const i32 instance = sounds_.play(list, item, object, rank, false, 0xFFFFFFFFu, -1, -1, bank);
             const i32 channel = i32(ai.ACT_CurSignalSoundChannelGet(kit_, kSounds, i));
+
             if (instance > 0 && channel != 0xFF) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, channel);
         };
         if (!ai.ACT_CurSignalSoundIsStopOnOut(kit_, kSounds, i)) {

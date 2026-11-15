@@ -37,6 +37,7 @@ inline Quat decode48(const u8* p) {
     f32 q[4];
     const u32 at = w2 & 3;
     const f32 rest[3] = {a, b, c};
+
     for (u32 i = 0, r = 0; i < 4; i++) q[i] = i == at ? largest : rest[r++];
     return {q[0], q[1], q[2], q[3]};
 }
@@ -53,6 +54,7 @@ inline Quat slerp(const Quat& q0, const Quat& q1, f32 u) {
     const f32 s = dot < 0.0f ? -1.0f : 1.0f;
     const f32 d = s * dot;
     f32 w0, w1;
+
     if (0.999f < d) {
         w0 = 1.0f - u;
         w1 = u;
@@ -60,6 +62,7 @@ inline Quat slerp(const Quat& q0, const Quat& q1, f32 u) {
         const f32 poly = 1.5707963f - (0.2145988f - (0.08897899f - d * 0.050174303f * d) * d) * d;
         const f32 r = rsqrtEstimate(1.0f - d);
         const f32 theta = poly * (r - r * d);
+
         auto sine = [](f32 x) {
             const f32 x2 = x * x;
             return ((((x2 * 2.7526e-06f + -0.000198409f) * x2 + 0.008333332f) * x2 + -0.16666667f) * x2 + 1.0f) * x;
@@ -67,6 +70,7 @@ inline Quat slerp(const Quat& q0, const Quat& q1, f32 u) {
         const f32 sinTheta = sine(theta);
         const f32 k0 = rcpEstimate(sinTheta);
         const f32 k = (1.0f - k0 * sinTheta) * k0 + k0;  // one Newton step
+
         w0 = sine(theta * (1.0f - u)) * k;
         w1 = sine(theta * u) * k;
     }

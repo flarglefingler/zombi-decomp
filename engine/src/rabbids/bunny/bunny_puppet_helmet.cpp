@@ -52,6 +52,7 @@ void BunnyPuppet::hatEject(core::Vec3 dir, core::Vec3 pos, bool sound) {
             core::Mat4 bind = core::Mat4::identity();  // DAT_1035C090 (0x1000C8C0)
             zd_MDF* table = ai.OBJ_MDFGet(object, 7, 0);  // P+0x200
             zd_OBJ* hat = ai.TBL_DuplicateShapeObj(table, i64(i32(Shape_Manager::channelBoneGet(channel))), id, &bind);
+
             if (hat) {
                 ai.OBJ_ControlApplySet(hat, 1);   // vt+0x6C(1)
                 ai.OBJ_ControlRenderSet(hat, 1);  // vt+0x74(1)
@@ -67,6 +68,7 @@ void BunnyPuppet::hatEject(core::Vec3 dir, core::Vec3 pos, bool sound) {
                         const f32 l = 1.0f / std::sqrt(y * y + x * x + z * z);
                         const core::Vec3 impulse{f * l * x, f * l * y, l * z * f};
                         core::Mat4 m;
+
                         hat->zd_MatrixGetM44(&m);  // vt+0x3C
                         for (u32 i = 0; i < n; i++) {
                             physics::zd_Body* b = e->zd_BodyGet(i);

@@ -60,6 +60,7 @@ void record(uintptr_t size) {
     const size_t skip = 3;
     u64 h = 1469598103934665603ull;
     const size_t used = std::min(n - skip, kDepth);
+
     for (size_t i = 0; i < used; ++i) h = (h ^ frames[skip + i]) * 1099511628211ull;
     for (size_t probe = 0; probe < 64; ++probe) {
         Site& s = gSites[(h + probe) & (kTable - 1)];
@@ -194,6 +195,7 @@ std::string symbolName(uintptr_t address) {
     int status = 0;
     char* demangled = abi::__cxa_demangle(info.dli_sname, nullptr, nullptr, &status);
     std::string name = status == 0 && demangled ? demangled : info.dli_sname;
+
     std::free(demangled);
 
     // (the argument list only makes the line long)
@@ -245,6 +247,7 @@ std::vector<ThreadCpu> threadCpu() {
     std::vector<ThreadCpu> out;
     thread_act_array_t threads = nullptr;
     mach_msg_type_number_t n = 0;
+
     if (task_threads(mach_task_self(), &threads, &n) != KERN_SUCCESS) return out;
     for (mach_msg_type_number_t i = 0; i < n; ++i) {
         thread_basic_info_data_t basic{};

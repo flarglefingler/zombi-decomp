@@ -77,6 +77,7 @@ void Pathfinder::portals(const PathResult& result, u32 first, u32 last, const Ve
             const bool nearIs1 = sideOf(*l, c[i].tri) == 1;
             Portal p = nearIs1 ? make(c[i + 1].tri, c[i + 1].tri, l->side[0].p1, l->side[0].p0)
                                : make(c[i + 1].tri, c[i + 1].tri, l->side[1].p0, l->side[1].p1);
+
             p.linkFar = true;
             out->push_back(p);
         } else if (c[i + 1].isLink == 1) {
@@ -86,6 +87,7 @@ void Pathfinder::portals(const PathResult& result, u32 first, u32 last, const Ve
             const bool nearIs1 = sideOf(*l, c[i].tri) == 1;
             Portal p = nearIs1 ? make(c[i].tri, c[i].tri, l->side[1].p1, l->side[1].p0)
                                : make(c[i].tri, c[i].tri, l->side[0].p0, l->side[0].p1);
+
             p.link = c[i + 1].link;
             out->push_back(p);
         } else {
@@ -107,6 +109,7 @@ void Pathfinder::funnel(const Vec4& startWorld, const Vec4& startLocal, const Ve
     Vec4 A = p[0].a, AL = p[0].aLocal, B = p[0].b, BL = p[0].bLocal;
     Vec4 lastOut = startWorld;
     size_t apexIdx = 0, aIdx = 0, bIdx = 0;
+
     auto emit = [&](const Vec4& pos, Portal& at) {
         PathPoint pt;
         pt.pos = pos;
@@ -203,6 +206,7 @@ void Pathfinder::linkFrames(const std::vector<Portal>& portals) const {
         const Vec4 upB = b->isMoving() ? b->directionToWorld({0, 0, 1, 0}) : Vec4{0, 0, 1, 0};
         const Vec4 proj = upB - n * dot(upB, n);
         const f32 angle = f32(std::acos(double(dot(upA, proj))));
+
         if (!(0.08726646f > angle)) LOG_WARN("Pilot: a segment link's hinge frame (0x41B160) isn't transcribed");
     }
 }
@@ -216,6 +220,7 @@ void Pathfinder::linkPoints(std::vector<Portal>* portals, std::vector<PathPoint>
     const f32 kEpsLink = 9.99999997e-07f;
     i32 previous = -1;
     i32 inserted = 0;
+
     for (size_t k = 0; k < portals->size(); k++) {
         Portal& p = (*portals)[k];
         if (p.pointIndex != -1) previous = p.pointIndex + inserted;
@@ -270,6 +275,7 @@ void Pathfinder::linkExit(const PathResult& result, u32 i, std::vector<PathPoint
     const int s = l->side[0].tri == from ? 0 : (l->side[1].tri == from ? 1 : -1);
     const NavLink::Side& far = l->side[1 - (s < 0 ? 0 : s)];  // ([V] s is never −1 here)
     PathPoint p;
+
     p.pos = far.p0;
     p.tri = far.tri;
     points->push_back(p);
@@ -288,6 +294,7 @@ bool Pathfinder::corners(const PathResult& result, f32* length, std::vector<Path
             u32 last = n - 1;
             Vec4 end = result.endPos;
             u64 linkId = ~u64(0);
+
             for (u32 j = i + 1; j < n; j++) {
                 if (result.corridor[j].isLink != 1) continue;
                 const NavLink* l = meshes_.linkFind(result.corridor[j].link);  // vt+0x98

@@ -22,6 +22,7 @@ const std::vector<u32>* VisualModifier::materialList() const {
     Assets* a = assets();
     const u32 key = vi_->materialListKey ? vi_->materialListKey : visualMaterialKey_;
     auto list = a && key ? a->materialList(key) : nullptr;
+
     return list.get();  // (the cache keeps it)
 }
 
@@ -43,6 +44,7 @@ MatAnimInstance* VisualModifier::matAnimCreateSpec(u32 sub, u32 materialKey) {
     const u32 last = u32(mat->size() - 1);
     const bool used = std::any_of(elementMaterials_.begin(), elementMaterials_.end(),
                                   [&](u16 id) { return std::min<u32>(id, last) == sub; });
+
     if (!used) return nullptr;
 
     // The one registered already (0x4EB170, once the container +0xD4 exists)

@@ -48,6 +48,7 @@ void PlayableActor::landing(f32 dt) {
             zd_OBJ* hitObject = nullptr;
             const core::Vec3 pos = object->zd_PosGet();
             const GMatManager* gmat = GMatManager::instance();
+
             m = gmat ? i32(gmat->groundRay(pos, kDown, first->object, &hitObject, nullptr)) : 0;
             if (inAir_ && 0.25f < airTime_) {
                 if (landingReactions_) {

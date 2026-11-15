@@ -137,6 +137,7 @@ void AI_Spawner_Template::headShot() {
     const core::Vec3 sight = a->object->zd_SightGet();
     const core::Vec3 direction{-sight.x, -sight.y, -sight.z};
     auto hit = a->behaviourTable().create(7);
+
     if (!dynamic_cast<zd_BehaviourHitReaction*>(hit.get())) hit = std::make_unique<zd_BehaviourHitReaction>();
     static_cast<zd_BehaviourHitReaction&>(*hit).initSniperHit(a->eye(), direction);
     zd_BehaviourHandle handle;

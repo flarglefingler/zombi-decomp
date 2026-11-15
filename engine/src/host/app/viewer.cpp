@@ -187,6 +187,7 @@ std::unique_ptr<fire::Player> makeFirePlayer(const big::Library& library, const 
         const char* run = std::getenv("ZD_FIRE_RUN");
         const bool scripts = run || std::getenv("ZD_FIRE_SCRIPTS");
         auto player = std::make_unique<fire::Player>(movie, library, "English", scripts);
+
         if (run) player->useEngineClock(true);  // the steps run at once: getTimer follows the frames
         player->root().gotoFrame(frame - 1);
         if (const char* t = std::getenv("ZD_FIRE_ADVANCE"))  // at 60 engine frames a second
@@ -302,6 +303,7 @@ std::pair<u32, u32> pcPlayerViewMasks(u32 captureDisplay = 0) {
     const cam::View* view = cam::view(pcPlayerView(captureDisplay));
     const u32 required = view && view->displayFlags ? view->displayFlags : 1u << pcPlayerView(captureDisplay);
     const u32 excluded = view ? view->displayFlags2 : 0;
+
     return {required, excluded};
 }
 
@@ -318,6 +320,7 @@ f32 gameDt(f32 dt, bool first) {
     static const i32 forcedFrames = core::debugExeFlag("forcedtframes"), maxFrames = core::debugExeFlag("maxdtframes");
     const f32 forced = forcedFrames > 0 ? f32(forcedFrames) / 60.0f : 0.0f;
     const f32 maximum = maxFrames >= 0 ? f32(maxFrames) / 60.0f : 0.1666661f;
+
     if (first) return forced != 0.0f ? forced : 1.0f / 60.0f;
     const f32 d = forced != 0.0f ? forced : dt;
     return maximum - d < 0.0f ? maximum : d;
@@ -329,6 +332,7 @@ core::Mat4 cameraStart(const render::Camera& camera) {
     core::Mat4 m = core::Mat4::identity();
     const f32 c = std::cos(camera.yaw), s = std::sin(camera.yaw);
     const core::Vec3 axes[3] = {{s, -c, 0}, {c, s, 0}, {0, 0, 1}};  // right, sight, up
+
     for (int k = 0; k < 3; k++) {
         m.at(0, k) = axes[k].x;
         m.at(1, k) = axes[k].y;
@@ -352,6 +356,7 @@ void placePlayerAtCamera(tools::PlayerSession& player, const render::Camera& cam
     const core::Mat4& feet = player.puppetMatrix();
     const core::Mat4& eye = player.viewMatrix();
     const core::Vec3 delta{eye.at(0, 3) - feet.at(0, 3), eye.at(1, 3) - feet.at(1, 3), eye.at(2, 3) - feet.at(2, 3)};
+
     for (int row = 0; row < 3; ++row) {
         f32 rotated = 0;
         for (int axis = 0; axis < 3; ++axis) {
@@ -427,6 +432,7 @@ void applySpawners(tools::PlayerSession& player, const big::Library& library, co
         const size_t comma = v.find(',');
         core::Vec3 at;
         f32 yaw = 0;
+
         if (comma == std::string::npos ||
             std::sscanf(v.c_str() + comma + 1, "%f,%f,%f,%f", &at.x, &at.y, &at.z, &yaw) != 4 ||
             player.spawnerPlace(library, v.substr(0, comma), at, yaw) == 0)
@@ -1152,6 +1158,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             PlayLoad l{};
             const std::string v = value();
             const size_t comma = v.find(',');
+
             if (comma == std::string::npos) {
                 LOG_ERROR("--play-load needs T,level state");
                 return 2;
@@ -1163,6 +1170,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             PlayAreaChange c{};
             const std::string v = value();
             const size_t first = v.find(','), second = v.rfind(',');
+
             if (first == std::string::npos || second == first) {
                 LOG_ERROR("--front-end-play-area-change needs FRAME,STATE,MAP");
                 return 2;
@@ -1175,6 +1183,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             PlayBed b{};
             const std::string v = value();
             const size_t comma = v.find(',');
+
             if (comma == std::string::npos) {
                 LOG_ERROR("--front-end-play-bed needs FRAME,OBJECT");
                 return 2;
@@ -1200,6 +1209,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             static const char* const kActions[] = {"activate", "validate", "silence", "osilence", "reset"};
             char action[16] = {};
             std::array<i32, 3> m{-1, 0, 0};
+
             if (std::sscanf(value().c_str(), "%15[a-z],%d,%d", action, &m[1], &m[2]) == 3)
                 for (i32 k = 0; k < 5; k++)
                     if (std::string(action) == kActions[k]) m[0] = k;
@@ -1345,6 +1355,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         k3d::Scene bootScene;
         void* bootDevice = platform::createMetalDevice();
         render::Renderer bootRenderer(bootDevice, (app::resourcesDir() / "shaders").string());
+
         bootRenderer.setScene(bootScene, bootAssets);
         bootEnvironment::BootSequence startup(library);
         constexpr f32 tick = 1.0f / 60.0f;
@@ -1364,6 +1375,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         u32 key = 0;
         char* end = nullptr;
         u32 asKey = u32(std::strtoul(wogArg.c_str(), &end, 16));
+
         if (end && *end == 0 && library.find(asKey)) key = asKey;
         if (!key) key = findByName(library, wogArg, ".wog");
         if (!key) {
@@ -1423,6 +1435,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     navigation::Implementation navigation;
     navigation::EditorImplementation navEditor(navigation);
     std::vector<std::unique_ptr<nav::Modifier>> navModifiers;
+
     if (const char* layerText = std::getenv("ZD_SHOW_NAVMESH")) {
         for (u32 w : worlds)
             for (auto& m : nav::Modifier::loadWorld(library, w, navEditor)) navModifiers.push_back(std::move(m));
@@ -1436,6 +1449,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 navigation::zd_Path* path = navigation.zd_PathNew();
                 const i32 code = path->zd_Compute(&req);
                 navigation::zd_PathPoint pt;
+
                 for (bool ok = path->zd_PointFirst(&pt); ok; ok = path->zd_PointNext(&pt)) pathPoints.push_back(pt.pos);
                 LOG_INFO("ZD_NAV_PATH: code %d, %zu points, %.3f m", code, pathPoints.size(), path->zd_LengthGet());
                 path->zd_Release();
@@ -1592,6 +1606,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                              : frontEndScreen == "remap"   ? enterCategory + 75
                              : frontEndScreen == "credits" ? enterCategory + 600
                                                            : enterCategory + 35;
+
             for (u32 frame = 1; frame <= stop; ++frame) {
                 io::Input input;
                 input.pointerX = frontEndPointer.x;
@@ -1726,6 +1741,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                         const f32 c = std::cos(t.yaw * kDegToRad), sn = std::sin(t.yaw * kDegToRad);
                         core::Mat4 m = core::Mat4::identity();
                         const core::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
+
                         for (int col = 0; col < 3; col++) {
                             m.at(0, col) = axes[col].x;
                             m.at(1, col) = axes[col].y;
@@ -1786,6 +1802,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     const core::Mat4& pm = player.puppetMatrix();
                     const core::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
                     const render::Camera c = playerCamera(player);
+
                     LOG_INFO(
                         "play %4zu: speed %.4f feet %.4f,%.4f,%.4f eye %.4f,%.4f,%.4f yaw %.3f pitch %.4f fov %.3f",
                         played, std::sqrt(v.x * v.x + v.y * v.y), feet.x, feet.y, feet.z, c.position.x, c.position.y,
@@ -1830,6 +1847,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;
                 std::vector<render::Camera> shots;
                 std::vector<std::string> paths;
+
                 for (size_t i = 0; i <= inputs.size(); i += playShots) {
                     shots.push_back(pcPlayerCamera(player, captureDisplay == 2 ? 0 : captureDisplay));
                     char path[1024];
@@ -1887,6 +1905,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             const std::string stem = screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;
             std::vector<render::Camera> cams;
             std::vector<std::string> paths;
+
             for (size_t i = 0; i < replay.size(); i++) {
                 const ReplayFrame& f = replay[i];
                 camera.position = {f.pose[0], f.pose[1], f.pose[2]};
@@ -1922,6 +1941,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             const std::string stem = screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;
             std::vector<render::Camera> cams;
             std::vector<std::string> paths;
+
             for (u32 i = 0; i < frames; i++) {
                 const f32 t = frames > 1 ? f32(i) / f32(frames - 1) : 0.0f;
                 auto mix = [&](int k) { return p[0][k] + (p[1][k] - p[0][k]) * t; };
@@ -1963,6 +1983,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     std::unique_ptr<snd::System> soundSystem;
     std::unique_ptr<snd::SoundWorld> soundWorld;
     std::unique_ptr<platform::AudioOutput> audio;
+
     if (!std::getenv("ZD_NO_SOUND")) {
         // --front-end-play pulls the audio itself (below): its waves load on the frame's own thread
         // (render() flushes the streamer) as the headless mode's do, not on the streaming thread, whose
@@ -2068,6 +2089,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         u32 previousPuppet = 0;
         size_t previousVideos = 0;
         u32 previousLevel = playState.player->levelState();
+
         std::setvbuf(stdout, nullptr, _IOLBF, 0);  // (its lines in order with the logs')
         const std::filesystem::path shot(screenshot);
         u32 frame = 0;
@@ -2245,6 +2267,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                         static const char* const kWhat[] = {"?",     "activated", "validated", "validated in silence",
                                                             "reset", "completed"};
                         const char* what = kWhat[e.c >= 1 && e.c <= 5 ? e.c : 0];
+
                         if (e.b == 0)
                             say(core::format("front-end-play frame %u mission %d %s", frame, e.a, what));
                         else
@@ -2262,6 +2285,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 const std::string path = (shot.parent_path() / (shot.stem().string() + "_" + std::to_string(frame) +
                                                                 shot.extension().string()))
                                              .string();
+
                 if (!renderer.renderToPng(c, width, height, path)) return 1;
             }
             if (viewer.quitAsked()) {

@@ -31,6 +31,7 @@ Prop makeProp(const char* name, core::Vec3 half, core::Vec3 at, bool ignore, u64
     auto library = std::make_unique<mot::RigidBody>();
     const u32 entry = library->addShape(std::make_unique<mot::ShapeBox>(half), mot::Transform{});
     mot::Transform t;
+
     t.t = at;
     library->setTransform(t);
     p.body = &p.entity->addBody(std::move(library));

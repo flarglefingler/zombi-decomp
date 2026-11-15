@@ -85,6 +85,7 @@ void AppInventory::slotLoad(i32 i, const zd_InventoryLayout::Item& item, Playabl
         const i32 t = s.type;
         i32 max = 0, capacity = -1;
         bool hasWeapon = false;
+
         if (!inventory_ || !inventory_->templatePickable(t, nullptr, &max, &hasWeapon, &capacity)) {
             s.count = s.count < s.countMax ? s.count : s.countMax;
         } else if (!weapon(t)) {

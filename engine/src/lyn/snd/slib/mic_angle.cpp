@@ -64,6 +64,7 @@ MicAngleResult micAngle(core::Vec3 source, std::span<const MicAngleMicro> micros
         const f32 dot = (m.forward.y * y + m.forward.x * x) + m.forward.z * z;
         const f32 product = forwardSq * distanceSq;
         f32 radians;
+
         if (-product < 0.0f) {
             const f32 cosine = dot / std::sqrt(product);
             if (cosine < 1.0f)

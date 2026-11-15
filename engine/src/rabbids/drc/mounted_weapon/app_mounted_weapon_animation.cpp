@@ -41,6 +41,7 @@ void AppMountedWeapon::bodyBlend() {
     const f32 slope = vertical / horizontal;
     core::Vec3 a, b;
     i32 quadrant;
+
     if (-slope * yaw < pitch) {
         if (pitch <= slope * yaw) {
             quadrant = 2;

@@ -112,6 +112,7 @@ void CAM_View3Dto2D(i64 viewport, const core::Vec3* position, core::Vec3* out) {
     const f32 x = ((xy * py + px * xx) + xz * pz) + t0;
     const f32 y = ((bx * px + by * py) + bz * pz) + t1;
     const f32 depth = ((sx * px + sy * py) + sz * pz) + t2;
+
     if (!(0.0f < depth)) {
         *out = {2147483648.0f, 2147483648.0f, depth};
         return;
@@ -123,6 +124,7 @@ void CAM_View3Dto2D(i64 viewport, const core::Vec3* position, core::Vec3* out) {
     const f32 inverseDepth = 1.0f / depth;
     const f32 sxp = (screen.scale * x) * inverseDepth;
     const f32 syp = inverseDepth * (screen.scale * y);
+
     *out = {((screen.width * 0.5f + sxp) - 0.0f) / screen.width, ((screen.height * 0.5f + syp) - 0.0f) / screen.height,
             depth};
 }
@@ -170,6 +172,7 @@ bool View3Dto2DRect(i64 viewport, core::Vec3 lo, core::Vec3 hi, const core::Mat4
     const core::Vec3 corners[8] = {{x0, y0, z0}, {x0, y0, z1}, {x0, y1, z1}, {x0, y1, z0},
                                    {x1, y0, z0}, {x0, y0, z1}, {x1, y0, z1}, {x1, y1, z1}};
     const f32 big = std::bit_cast<f32>(0x7F7FFFF8u);
+
     *min = {big, big, big};
     *max = {-big, -big, -big};
     i32 shown = 0;
@@ -179,6 +182,7 @@ bool View3Dto2DRect(i64 viewport, core::Vec3 lo, core::Vec3 hi, const core::Mat4
                            (m.at(1, 0) * k.x + m.at(1, 1) * k.y) + m.at(1, 2) * k.z + m.at(1, 3),
                            (m.at(2, 0) * k.x + m.at(2, 1) * k.y) + m.at(2, 2) * k.z + m.at(2, 3)};
         core::Vec3 p;
+
         CAM_View3Dto2D(viewport, &w, &p);
         if (0.0f <= p.x && p.x <= 1.0f && 0.0f <= p.y && p.y <= 1.0f && 0.0f < p.z) shown++;
         if (p.x - min->x < 0.0f) min->x = p.x;

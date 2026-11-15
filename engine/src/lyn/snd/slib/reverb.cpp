@@ -39,6 +39,7 @@ void Reverb::process(f32* output, const f32* sends, u32 frames) {
     constexpr f32 delays[4] = {0.031f, 0.037f, 0.041f, 0.047f};
     size_t taps[4];
     f32 feedback[4];
+
     for (int c = 0; c < 4; c++) {
         taps[c] = std::clamp<size_t>(size_t(delays[c] * size * sampleRate_), 1, combs_[c].delay.size() - 1);
         feedback[c] = std::pow(0.001f, f32(taps[c]) / (sampleRate_ * decay)) * (0.75f + 0.25f * density);

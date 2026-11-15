@@ -36,6 +36,7 @@ u32 collideSphereBox(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const V4 v = q - c;
     const V4 d2 = dot4(v, v);
     const V4 r = V4::splat(sphere.radius);
+
     if (!(d2.x <= r.x * r.x)) return 0;
     Contact& k = out[0];
     if (1e-4f < d2.x) {
@@ -43,6 +44,7 @@ u32 collideSphereBox(const CollisionPair& pair, Contact* out, u32 /*max*/) {
         const V4 len = sqrt4(d2);
         const V4 n = v / len;
         const V4 s = len - r;
+
         k.normal = n.xyz();
         k.separation = s.x;
         k.pointA = (q - n * s).xyz();
@@ -53,6 +55,7 @@ u32 collideSphereBox(const CollisionPair& pair, Contact* out, u32 /*max*/) {
         const V4 l = rowDots(fb.rotation(), c - fb.t);
         const f32 dx = h.x - std::abs(l.x), dy = h.y - std::abs(l.y), dz = h.z - std::abs(l.z);
         u32 axis;
+
         if (dx < dy)
             axis = dx < dz ? 0 : 2;
         else
@@ -62,6 +65,7 @@ u32 collideSphereBox(const CollisionPair& pair, Contact* out, u32 /*max*/) {
         const f32 la = axis == 0 ? l.x : (axis == 1 ? l.y : l.z);
         const V4 e = la < 0.0f ? -kAxes[axis] : kAxes[axis];
         const V4 w = mulRows(fb.rotation(), e);
+
         k.normal = (-w).xyz();
         k.separation = -(r.x + depth);
         k.pointA = (c - r * w).xyz();

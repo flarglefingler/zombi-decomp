@@ -76,6 +76,7 @@ void zd_BehaviourPairedPlayer::place() {
     const core::Mat4 m = placement(before);
     const core::Vec3 from{before.m[12], before.m[13], before.m[14]};
     core::Vec3 pos{m.m[12], m.m[13], m.m[14]};
+
     if (1e-07f < std::fabs(pos.x - from.x) || 1e-07f < std::fabs(pos.y - from.y) ||
         1e-07f < std::fabs(pos.z - from.z)) {
         physics::Interface& physics = *g_physics_Interface;
@@ -94,6 +95,7 @@ void zd_BehaviourPairedPlayer::place() {
         const std::vector<zd_OBJ*> ignored = p->unColList();  // a copy of +0x254 (0x10041F60)
         const f32* M = before.m;
         const f32* N = m.m;
+
         for (int i = 0; i < 3; i++) {
             Cast& c = casts[i];
             c.size = -1.0f;
@@ -109,6 +111,7 @@ void zd_BehaviourPairedPlayer::place() {
             const core::Vec3 w1{(N[4] * l.y + N[0] * l.x) + N[8] * l.z, (N[5] * l.y + N[1] * l.x) + N[9] * l.z,
                                 (N[6] * l.y + N[2] * l.x) + N[10] * l.z};
             core::Vec3 d{(pos.x + w1.x) - a.x, (pos.y + w1.y) - a.y, (pos.z + w1.z) - a.z};
+
             if (!(1e-07f < std::fabs(d.x)) && !(1e-07f < std::fabs(d.y)) && !(1e-07f < std::fabs(d.z))) continue;
 
             // 0x10011710: normalised in place, its length returned

@@ -41,6 +41,7 @@ void Puppet::ragdollStateUpdate() {
     const u32 n = e->zd_BodyCountGet();                                  // vt+0x24
     u32 count = 0;
     bool idle = true;
+
     if (ai.OBJ_IsApply(object) != 0) {
         for (u32 i = 0; i < n; i++) {
             const physics::zd_Body* b = e->zd_BodyGet(i);  // vt+0x28

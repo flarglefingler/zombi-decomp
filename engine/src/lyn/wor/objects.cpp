@@ -700,6 +700,7 @@ void Objects::linkLevelHierarchy() {
         const k3d::SceneAiObject& placed = (*placed_)[index];
         const auto child = live.find(placed.objectKey);
         const auto father = live.find(placed.fatherKey);
+
         if (child == live.end() || father == live.end() || child->second->father == father->second) continue;
         child->second->hierarchyLocal = placed.hierarchyLocal;
         child->second->zd_FatherSet(father->second);  // 0x62ED80 -> 0x62F1D0
@@ -1033,6 +1034,7 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnl
                         const wor::RenderParams params = wor::parseRenderParams(r);
                         auto rdp = std::make_unique<rdp::Modifier>(m.key, worldKey, obj::readModifierHeader(r).flags,
                                                                    params.settings, renderParams_);
+
                         rdp->setId(modifierId(library_, m.key));
                         modifierTrack(rdp.get());
                         worldModifiers_.push_back(std::move(rdp));
@@ -1796,6 +1798,7 @@ const std::vector<k3d::LightItem>& Objects::lightItems() const {
         const obj::GameObject* o = e.object;
         const bool sceneLights = o->zd_level && (o->control & obj::kControlRenderInit);
         const k3d::LightModifier* l = e.modifier;
+
         if (!l->registered() || (sceneLights && l->fileRendered())) continue;
         if (check) visited.push_back(l);
         lightItems_.push_back(l->item());

@@ -27,6 +27,7 @@ i32 scaled(f32 f) {
     double whole = 0;
     const double frac = std::modf(double(scale * f), &whole);
     f32 r = f32(whole);
+
     if (1.0f - scale * 0.0001f < std::fabs(f32(frac))) r = f32((0.0 < f32(frac) ? 1 : 0) * 2 - 1) + r;
     return i32(r);
 }

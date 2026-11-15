@@ -35,6 +35,7 @@ void GameManager::zd_Init() {
     zd_OBJ* bank = ingameMenuSoundBank_ && g_ai_EngineInterface
                        ? g_ai_EngineInterface->zd_ObjectGet(ingameMenuSoundBank_)
                        : nullptr;
+
     ingameMenuSounds_.init(bank);
 }
 

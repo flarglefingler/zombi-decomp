@@ -140,12 +140,14 @@ void PhysicsBody::applyBuoyancy(f32 h) {
     const Vec3 eye = view ? Vec3{view->matrix.at(0, 3), view->matrix.at(1, 3), view->matrix.at(2, 3)} : Vec3{};
     const bool near = 20.0f > distance(eye, c);
     f32 wave = 0.0f;
+
     if (near) {
         const f32 t = physics ? physics->time() : 0.0f;
         const f32 length = zone->floating.waveSpeed * zone->floating.wavePeriod;
         const f32 d = distance(zc, c);
         const f32 x = d - zone->floating.waveSpeed * t;
         const f32 m = f32(std::fmod(double(x), double(length)));  // _CIfmod (0xAA20D2) on doubles
+
         wave = crt::libm_sse2_cosf((m / length) * 6.2831855f);  // 0xAA20CC
     }
     const f32 level = wave * zone->floating.waveHalfAmplitude + zoneBox[1].z;
@@ -245,6 +247,7 @@ void PhysicsBody::updateFloatingZone() {
             const f32 k1 = slow * 0.5f;
             const f32 s2 = std::sqrt(len2(vel));
             f32 b = s2;
+
             if (s2 - 0.25f < 0.0f) b = 0.25f;
             const f32 fast = (1.5f - s2 < 0.0f) ? 1.5f : b;
             const f32 k2 = fast * 4.0f;
@@ -311,6 +314,7 @@ void PhysicsBody::playFloatingSound(u32 i, PhysicsBody& body, f32 parameter) {
     Modifier& m = motionBody->owner();
     const i32 h = soundPlay(motionBody->floatingSound(i), surface, m.owner(), m);
     Physics* physics = Physics::instance();
+
     if (physics && physics->sound) physics->sound->zd_InstanceParamSet(h, 0x7D, parameter);
 }
 

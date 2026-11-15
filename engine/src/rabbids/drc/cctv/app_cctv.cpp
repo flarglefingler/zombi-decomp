@@ -219,11 +219,13 @@ void APP_CCTV::screenRefresh() {
                   object, 0, 1 + i32(std::find(std::begin(kWardIds), std::end(kWardIds), wards_[ward_]) - kWardIds),
                   -1);
     const auto scanned = std::count_if(areas_.begin(), areas_.end(), [](const Area& area) { return area.scanned; });
+
     event<2>("setCurrentWardEvent", {wardName, std::to_string(scanned) + "/" + std::to_string(areas_.size())});
 
     const auto* scanner = manager_ ? dynamic_cast<const APPAim*>(manager_->applicationAt(DRCManager::kAim)) : nullptr;
     const auto* notebook = manager_ ? dynamic_cast<const APPNotebook*>(manager_->applicationAt(25)) : nullptr;
     const RessourcesManager* resources = RessourcesManager::instance();
+
     for (size_t row = 0; row < 3; ++row) {
         const bool exists = row < areas_.size();
         const bool known = exists && areas_[row].scanned;
@@ -231,6 +233,7 @@ void APP_CCTV::screenRefresh() {
         const std::string rank = std::to_string(row + 1);
         const auto* picture = std::find(std::begin(kAreaLevels), std::end(kAreaLevels), level);
         const i32 pictureId = known && picture != std::end(kAreaLevels) ? kAreaPictures[picture - kAreaLevels] : 1;
+
         using Item = std::pair<i32, i32>; // type and quantity
         std::array<std::vector<Item>, 4> loot; // guns, ammunition, supplies, various
         i32 letters = 0;
@@ -241,6 +244,7 @@ void APP_CCTV::screenRefresh() {
                 const size_t kind = 101 <= item.type && item.type < 111   ? 1
                                     : 201 <= item.type && item.type < 215 ? 2
                                                                           : 3;
+
                 loot[kind].emplace_back(item.type, item.qty);
             }
             for (const auto& weapon : resources->weapons()) {
@@ -468,6 +472,7 @@ void APP_CCTV::zd_Update(f32 dt) {
     const size_t at = size_t(std::find_if(std::begin(kFilters), std::end(kFilters),
                                           [this](const auto& f) { return f.second == category_; }) -
                              std::begin(kFilters));
+
     if (controller_->menuPressed(0x11B)) {
         if (at > 0) filter = kFilters[at - 1].second;
     } else if (controller_->menuPressed(0x11C)) {

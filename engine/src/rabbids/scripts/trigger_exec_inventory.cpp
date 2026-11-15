@@ -29,6 +29,7 @@ i32 inventoryAddItem(ai::Model*, const reflx::zd_MethodParams* p) {
     PlayerManager* pm = PlayerManager::instance();
     zd_Player* gp = pm && 0 <= player && player < 4 ? pm->slot(player) : nullptr;
     Inventory* inv = gp && gp->actor ? gp->actor->inventory() : nullptr;
+
     if (inv && inv->fits(type, count)) inv->add(type, count, -1, true);
     return 1;
 }
@@ -44,6 +45,7 @@ i32 inventoryRemoveItem(ai::Model*, const reflx::zd_MethodParams* p) {
     const i32 type = !stock.empty() ? i32(stockWord(stock, 4)) : values->i32Field("m_ItemType").value_or(0);
     PlayerManager* players = PlayerManager::instance();
     zd_Player* gamePlayer = players && player >= 0 && player < 4 ? players->slot(player) : nullptr;
+
     if (!gamePlayer || !gamePlayer->actor) return 1;
 
     DRCManager* drc = DRCManager::instance();

@@ -31,6 +31,7 @@ FaceQuery queryFaces(const Frame& fa, const Polytope& a, const Frame& fb, const 
                       (m.y * fb.r2.y + m.x * fb.r2.x) + m.z * fb.r2.z};
         f32 most = -3.4028235e38f;
         i32 support = -1;
+
         for (u32 j = 0; j < b.pointCount; j++) {
             const Vec3 v = b.points[j];
             const f32 s = (v.y * dl.y + v.x * dl.x) + v.z * dl.z;
@@ -74,6 +75,7 @@ EdgeQuery queryEdges(const Frame& fa, const Polytope& a, const Frame& fb, const 
         const Vec3 na = rotate3(rel, a.faces[ea.f0].normal);
         const Vec3 nb = rotate3(rel, a.faces[ea.f1].normal);
         const Vec3 p0 = apply3(rel, a.points[ea.v0]);
+
         for (u32 j = 0; j < b.edgeCount; j++) {
             const PolytopeEdge& eb = b.edges[j];
             const Vec3 c = b.faces[eb.f0].normal;
@@ -91,6 +93,7 @@ EdgeQuery queryEdges(const Frame& fa, const Polytope& a, const Frame& fb, const 
             const f32 dba = (bxa.y * d.y + bxa.x * d.x) + bxa.z * d.z;
             const f32 adc = (ma.y * en.y + ma.x * en.x) + ma.z * en.z;
             const f32 bdc = (mb.y * en.y + mb.x * en.x) + mb.z * en.z;
+
             if (!(1e-6f < cba * bdc)) continue;
             if (!(dba * cba < -1e-6f)) continue;
             if (!(adc * bdc < -1e-6f)) continue;
@@ -101,6 +104,7 @@ EdgeQuery queryEdges(const Frame& fa, const Polytope& a, const Frame& fb, const 
             Vec3 n{e.z * ab.y - e.y * ab.z, e.x * ab.z - e.z * ab.x, e.y * ab.x - e.x * ab.y};
             const f32 len = std::sqrt((n.y * n.y + n.x * n.x) + n.z * n.z);
             f32 separation = -3.4028235e38f;
+
             if (!(len < 0.001f)) {
                 n = {n.x / len, n.y / len, n.z / len};
                 const f32 out = ((nb.y + na.y) * n.y + (nb.x + na.x) * n.x) + (nb.z + na.z) * n.z;

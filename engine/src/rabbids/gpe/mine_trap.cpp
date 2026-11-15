@@ -144,6 +144,7 @@ bool AI_MineTrap::blocked(zd_OBJ* o) const {
     auto* params = p.zd_QueryParamsNew();
     auto* ray = p.zd_RayNew();
     core::Vec3 from = object->zd_PosGet(), to = o->zd_PosGet();
+
     from.z += .6f;
     to.z += .6f;
     const core::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
@@ -241,6 +242,7 @@ void AI_MineTrap::beep(f32 dt) {
     const core::Vec3 d{(a.x - b.x) * .4f + (a.x - b.x), (a.y - b.y) * .4f + (a.y - b.y),
                        (a.z - b.z) * .4f + (a.z - b.z)};
     const f32 r2 = d.y * d.y + d.x * d.x + d.z * d.z;
+
     beepTimer_ += dt;
     if (const auto* drc = DRCManager::instance(); drc && drc->jamMask() != 0) return;
     const i32 item = r2 < near_ * near_ ? 13 : r2 < medium_ * medium_ ? 12 : r2 < far_ * far_ ? 11 : 0;
@@ -275,6 +277,7 @@ void AI_MineTrap::explode() {
     zd_OBJ* model = explosion_ ? g_ai_EngineInterface->zd_ObjectGet(explosion_) : nullptr;
     const auto pos = object->zd_PosGet();
     zd_OBJ* copy = model ? g_AIFunctionTable->OBJ_DuplicatePosSet(model, &pos) : nullptr;
+
     if (!copy) return;
     g_AIFunctionTable->OBJ_ControlApplySet(copy, 1);
     g_AIFunctionTable->OBJ_ControlRenderSet(copy, 1);

@@ -113,6 +113,7 @@ f32 AimingHelpManager::strafeFactor(f32 shape, f32 speed, f32 distance) const {
     const f32 a = ai.MTH_FloatCurve(strafeShapeFactor_, shape);
     const f32 b = ai.MTH_FloatCurve(strafeSpeedFactor_, speed);
     const f32 c = ai.MTH_FloatCurve(strafeDistanceFactor_, distance);
+
     return c * b * a;
 }
 

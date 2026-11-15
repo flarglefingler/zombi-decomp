@@ -23,6 +23,7 @@ WorldGroup parseWorldGroup(const res::Resource& resource) {
     WorldGroup g;
     res::Reader r(resource.data());
     const u32 count = r.readU32();
+
     g.placements.resize(count);
     for (WorldGroup::Placement& p : g.placements) {
         p.key = r.readU32();
@@ -103,6 +104,7 @@ const std::vector<KitGroup>& kitGroups(const big::Library& lib) {
     static std::mutex lock;
     static std::unordered_map<const big::Library*, std::vector<KitGroup>> cache;
     std::lock_guard<std::mutex> guard(lock);
+
     if (auto it = cache.find(&lib); it != cache.end()) return it->second;
     std::vector<KitGroup>& out = cache[&lib];
     for (u32 worldKey : kitWorlds(lib)) {
@@ -132,6 +134,7 @@ const std::vector<u32>& worldObjects(const big::Library& lib, u32 worldKey) {
     static std::unordered_map<const big::Library*, std::unordered_map<u32, std::vector<u32>>> cache;
     std::lock_guard<std::mutex> guard(lock);
     auto& worlds = cache[&lib];
+
     if (auto it = worlds.find(worldKey); it != worlds.end()) return it->second;
     std::vector<u32>& out = worlds[worldKey];
     auto read = [&](u32 key) -> std::optional<res::Resource> {

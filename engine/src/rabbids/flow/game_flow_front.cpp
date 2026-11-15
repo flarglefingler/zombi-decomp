@@ -33,6 +33,7 @@ void zd_GameFlow::startScreenEnter() {
         const std::string prompt =
             StringStruct::textOf(bank ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr, 5, 0x9D, 0);
         const char* args[3] = {"1", "0", prompt.c_str()};
+
         g_FIRe_FIRe_Interface->zd_EventCall(8, "displayStartScreenEvent", 3, args);
         g_FIRe_FIRe_Interface->zd_EventCall(7, "displayStartScreenEvent", 3, args);
     }
@@ -61,6 +62,7 @@ void zd_GameFlow::startScreenUpdate() {
     i32 selection = 0;
     f32 timer = 0.0f;
     const i32 code = zd_MenuInputRead(&selection, 0, &timer, false, 0xFFFF);
+
     if (code == kMenuConfirm || code == kMenuStart) post(0x19);
 }
 

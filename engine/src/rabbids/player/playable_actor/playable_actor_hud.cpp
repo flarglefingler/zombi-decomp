@@ -88,6 +88,7 @@ void PlayableActor::hudUpdate(f32 dt) {
                 const zd_Player* gp = player_;  // (+0x328)
                 const i32 level = gp ? i32(gp->weaponLevel(u32(category))) : 0;
                 i32 kind = u32(weaponState_) < u32(level) ? 2 : 0;
+
                 if (kind == 0 && gp && gp->weaponProgress(u32(category)) <= i32(levels->stepAlmost())) kind = 1;
                 levels->levelNotice(1, category, level, kind, kind == 2 ? 1.0f : 0.0f);
                 weaponState_ = gp ? i32(gp->weaponLevel(u32(category))) : 0;
@@ -110,6 +111,7 @@ void PlayableActor::hudUpdate(f32 dt) {
         const f32 max = maxHealth();           // 0x10255240(0)
         const f32 ratio = health / max;
         bool change = !(health == healthShown_);  // ucomiss: unordered is a change
+
         if (!change && !healthBarHeld_) {
             if (gamePad || healthBarLowPercentage_ >= ratio) {
                 change = true;
@@ -228,6 +230,7 @@ void PlayableActor::ammoUpdate() {
     const f32 ratio = f32(clip) / f32(capacity);
     const bool low = ammoLowPercentage_ >= ratio;
     const bool reloading = weaponInUse_->machine().active(0xE);
+
     if ((low && !ammoLow_) || reloading) {
         event("displayAmmoEvent", {zd_FormatW(8, 7, "1")});
         ammoTimer_ = kGaugeTime;
@@ -301,6 +304,7 @@ void PlayableActor::ammoDisplay() {
     const i32 clip = weaponInUse_->ammunition();
     const i32 capacity = weaponInUse_->clipCapacityNow();
     const f32 ratio = f32(clip) / f32(capacity);
+
     ammoLow_ = ammoLowPercentage_ >= ratio;
     ammoRatio_ = ratio;
     event("setAmmoEvent", {zd_FormatW(0x10, 0xF, "%f", f64(1.0f - ratio)), zd_FormatW(0x10, 0xF, "%d", clip),

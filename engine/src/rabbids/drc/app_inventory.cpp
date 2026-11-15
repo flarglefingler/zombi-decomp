@@ -129,6 +129,7 @@ void AppInventory::tutorialStates() {
     DRCManager& m = *manager_;
     const bool touching = controller_ && (controller_->touchFlags() & 0x10) != 0;  // +0xA0's +0x33A8
     bool skip = false;
+
     if (on_) {
         if (!m.requestPending()) {  // 0x102ABF40
             if (!looting_) {

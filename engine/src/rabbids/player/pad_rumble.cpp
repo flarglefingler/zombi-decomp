@@ -12,6 +12,7 @@ PadRumbleDescriptor PadRumbleDescriptor::read(const reflx::View& owner, const ch
     const reflx::View v = owner.structField(field);
     Tuning t(v, field);
     PadRumbleDescriptor d;
+
     d.priority = t.i("m_Priority");
     d.mode = t.i("m_Mode");
     d.curve = curveGet(t.key("m_Curve"));

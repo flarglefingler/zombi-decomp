@@ -77,6 +77,7 @@ void MainMenu::slotsShow(bool force) {
     const SaveManager::SlotInfo s0 = s->slotInfo(0), s1 = s->slotInfo(1);
     const SaveManager::SlotInfo& selected = selection_ == 1 ? s1 : s0;
     std::array<std::string, 20> a{};
+
     a[0] = "1";
     a[1] = "0";                                      // 0x102DC9D0(0): the online skin
     a[2] = std::to_string(selection_ + 1);

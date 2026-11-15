@@ -111,6 +111,7 @@ int reaperCheck(const char* file) {
                                                         quantity, points);
             const bool wantHit = t[18] == "1";
             bool ok = hit == wantHit;
+
             if (ok && hit) {
                 sweepHits++;
                 const int wantQuantity = int(bits(t[20]));
@@ -119,6 +120,7 @@ int reaperCheck(const char* file) {
                               : wantQuantity < 0                         ? 0
                               : wantQuantity > 6                         ? 6
                                                                          : wantQuantity;
+
                 for (int k = 0; ok && k < n; k++)
                     ok = bitsOf(points[k].x) == bits(t[21 + 3 * k]) && bitsOf(points[k].y) == bits(t[22 + 3 * k]) &&
                          bitsOf(points[k].z) == bits(t[23 + 3 * k]);
@@ -135,6 +137,7 @@ int reaperCheck(const char* file) {
             const core::Vec3 start = readVec(t, 3), dirA = readVec(t, 6), dirB = readVec(t, 9);
             size_t i = 12;
             cob::ReaperParams p;
+
             p.elementValue = bits(t[i++]);
             p.elementFlag = bits(t[i++]);
             p.wallValue = bits(t[i++]);
@@ -158,6 +161,7 @@ int reaperCheck(const char* file) {
             cob::ReaperResult r;
             const u32 ret =
                 cob::reaperStartOnDynCol(mesh.matrix, start, dirA, dirB, mesh.geometry, element, triangle, p, r);
+
             const auto same = [](core::Vec3 a, core::Vec3 b) {
                 return bitsOf(a.x) == bitsOf(b.x) && bitsOf(a.y) == bitsOf(b.y) && bitsOf(a.z) == bitsOf(b.z);
             };

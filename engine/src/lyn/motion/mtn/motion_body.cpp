@@ -144,6 +144,7 @@ void MotionBody::createShapes() {
         f32 density = 0.0f;
         const bool volumetric =
             s.type == Shape::Sphere || s.type == Shape::Box || s.type == Shape::Capsule || s.type == Shape::Hull;
+
         if (volumetric && !w.isStatic()) density = w.density();
         switch (s.type) {
             case Shape::Sphere:
@@ -401,6 +402,7 @@ void MotionBody::bindInBetween() {
     const int own = s.find(data_.boneChannel);
     const MotionBody* p = parentBody();
     const int stop = s.find(p ? p->data_.boneChannel : 0);
+
     if (own < 0) return;
     for (int k = s.parents()[size_t(own)]; k != stop && k >= 0; k = s.parents()[size_t(k)])
         skeleton->localSet(s.bones()[size_t(k)].hash, s.bones()[size_t(k)].local);
@@ -441,6 +443,7 @@ void MotionBody::writeBack() {
         const core::Mat4 p =
             father < 0 ? owner_.objectMatrix()
                        : mth::mulAffine(skeleton->bone(s.bones()[size_t(father)].hash), owner_.objectMatrix());
+
         skeleton->localSet(data_.boneChannel, mth::mulRigidInverse(w, p));  // 0x73C930
 
         // [I] A level object's skinned visual follows its skeleton once posed (wor::Objects::

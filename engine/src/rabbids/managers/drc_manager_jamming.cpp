@@ -23,6 +23,7 @@ void DRCManager::jam(zd_OBJ* source, i32 mask) {
     const core::Vec3 p = player_->actor->object->zd_PosGet();
     const bool kept = jamSource_ && g_AIFunctionTable->SCR_ObjRefResolve(jamSource_);
     const f32 d = std::sqrt((p.y - s.y) * (p.y - s.y) + (p.x - s.x) * (p.x - s.x) + (p.z - s.z) * (p.z - s.z));
+
     if (kept && jamDistance_ <= d) return;
     jamDistance_ = d;
     jamSource_ = g_AIFunctionTable->OBJ_ObjRefGet(source);  // 0x1000B810

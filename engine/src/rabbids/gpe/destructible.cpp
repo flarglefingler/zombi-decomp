@@ -58,6 +58,7 @@ Hit castDown(zd_OBJ* ignore, core::Vec3 from, core::Vec3 delta) {
     physics::Interface& phys = *g_physics_Interface;
     physics::zd_QueryParams* params = phys.zd_QueryParamsNew();  // vt+0xF4
     physics::zd_Ray* ray = phys.zd_RayNew();                     // vt+0xBC
+
     ray->zd_Set(&from, &delta);
     params->zd_IgnoreObject(ignore);
     physics::zd_World* world = phys.zd_WorldGet(0);
@@ -271,6 +272,7 @@ void GPE_Destructible_Gen::onPaf(ai::Model* m, const zd_Paf& p) {
             zd_OBJ* copy = ai.OBJ_DuplicatePosSet(model, &p.pos);
             const core::Vec3 sight{-p.dir.x, -p.dir.y, -p.dir.z};
             const core::Vec3 banking = d.object->zd_BankingGet();
+
             copy->zd_SightBankingSet(&sight, &banking);
             ai.OBJ_HieSetFather(copy, d.object);
             ai.OBJ_ControlApplySet(copy, 1);
@@ -460,6 +462,7 @@ void GPE_Destructible_Gen::transmitPaf() {
     const f32 k = 1.0f / std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
     const Hit hit = castDown(object, {p.x - d.x * 0.1f, p.y - d.y * 0.1f, p.z - d.z * 0.1f},
                              {d.x * k * len, d.y * k * len, d.z * k * len});
+
     if (!hit.object) return;
     if (GPE_Destructible_Gen* next = instanceOf<GPE_Destructible_Gen>(hit.object)) next->zd_Reset();
     zd_PafSend(g_AIFunctionTable->OBJ_MdfByRankGet(hit.object, 0), lastPaf_.type, d, lastPaf_.damage, 0.0f,
@@ -483,6 +486,7 @@ i32 GPE_Destructible_Gen::scriptDestroy(const reflx::View& v) {
         const core::Vec3 pos = object->zd_PosGet();
         const core::Vec3 sight = object->zd_SightGet();
         const core::Vec3 banking = object->zd_BankingGet();
+
         if (v.boolField("i_duplicate_obj").value_or(false)) {
             // A copy at o_SfxPosition (else the object) takes the dust's place, applied and rendered
             const core::Vec3 p = at ? at->zd_PosGet() : pos;

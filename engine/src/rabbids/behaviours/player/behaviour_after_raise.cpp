@@ -20,6 +20,7 @@ i32 zd_BehaviourAfterRaise::update(f32, bool) {
     const PuppetActions& acts = p->actions();
     const i32 cur = acts.action();
     bool done;
+
     if (cur == kTakeIn || cur == kTakeInFromAim)
         done = false;
     else if (cur != kTakeOut)

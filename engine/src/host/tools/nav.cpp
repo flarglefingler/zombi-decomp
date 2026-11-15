@@ -90,6 +90,7 @@ int check(const big::Library& lib) {
                 navigation::EditorImplementation editor(nav);
                 const nav::NavFile f = nav::parse(r);
                 std::vector<u64> ids;
+
                 if (f.available) {
                     res::Reader rd(r.data());
                     rd.skip(f.blobOffset);
@@ -141,6 +142,7 @@ int main(int argc, char** argv) {
     bool partial = true, listMeshes = false, doCheck = false, tris = false, listLinks = false;
     int sweep = 0;
     u32 linkTypes = 0xFFFFFFFFu;
+
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
         auto value = [&]() -> std::string {
@@ -156,6 +158,7 @@ int main(int argc, char** argv) {
             const std::string v = value();
             const size_t colon = v.find(':');
             core::Vec3 from, to;
+
             if (colon == std::string::npos || !parseVec3(v.substr(0, colon), &from) ||
                 !parseVec3(v.substr(colon + 1), &to)) {
                 std::fprintf(stderr, "--path x,y,z:x,y,z\n");
@@ -206,6 +209,7 @@ int main(int argc, char** argv) {
     navigation::Implementation navigation;
     navigation::EditorImplementation editor(navigation);
     std::vector<std::unique_ptr<nav::Modifier>> modifiers;
+
     for (u32 w : worlds) {
         auto mods = nav::Modifier::loadWorld(lib, w, editor);
         for (auto& m : mods) {
@@ -313,6 +317,7 @@ int main(int argc, char** argv) {
             const u32 a = u32(i) % mesh->triangleCount();
             const u32 b = u32((u64(i) * 7919) % mesh->triangleCount());
             navigation::zd_PathRequest req;
+
             req.start = mesh->triangle(u16(a))->centre.xyz();
             req.dest = mesh->triangle(u16(b))->centre.xyz();
             req.radius = radius;

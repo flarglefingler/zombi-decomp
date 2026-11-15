@@ -276,6 +276,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const f32 z = std::bit_cast<f32>(load(pop()));
                     const f32 y = std::bit_cast<f32>(load(pop()));
                     const f32 x = std::bit_cast<f32>(load(pop()));
+
                     pushVector({x, y, z});
                     ++ip;
                     break;
@@ -360,6 +361,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     auto parentAliases = std::move(localAliases_);
                     const size_t parentBase = frameBase_;
                     size_t childWord = 0;
+
                     if (resuming) {
                         // 0x6F46C0 forwards a nested wait's status; its caller's PC
                         // remains at this call while the child resumes at its saved PC.
@@ -600,6 +602,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                                         : op == 0x0AAC0000 ? a >= b
                                         : op == 0x0AAD0000 ? a > b
                                                            : a < b;
+
                     pushWord(result);
                     ++ip;
                     break;
@@ -626,6 +629,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const f32 scalar = std::bit_cast<f32>(load(pop()));
                     const Address destination = pop();
                     auto value = vector(destination);
+
                     for (f32& component : value) component *= scalar;
                     storeVector(destination, value);
                     ++ip;
@@ -645,6 +649,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const Address rhs = pop(), lhs = pop();
                     const f32 scalar = std::bit_cast<f32>(load(op == 0x0AF40000 ? rhs : lhs));
                     auto value = vector(op == 0x0AF40000 ? lhs : rhs);
+
                     for (f32& component : value) component *= scalar;
                     pushVector(value);
                     ++ip;
@@ -674,6 +679,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const size_t table = ip + 2;
                     size_t target = table + count * 2;
                     bool matched = false;
+
                     for (u32 entry = count; entry > 1; --entry) {
                         const size_t pair = table + (entry - 1) * 2;
                         if (code[pair] != value) continue;

@@ -428,6 +428,7 @@ void MainMenu::attractUpdate() {
     const PlayerManager* pm = PlayerManager::instance();
     const bool input = zd_PadsJustPressed(0x200) || zd_PadsJustPressed(1) || zd_PadsJustPressed(2) ||
                        zd_PadsJustPressed(4) || zd_PadsJustPressed(8) || (pm && pm->keySlotJustPressed() != -1);
+
     if (input) {
         if (object && instanceOf<ActivatorEvent>(object))
             if (zd_MDF* bars = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5))
@@ -487,6 +488,7 @@ void MainMenu::profileWaitUpdate() {
         const u32 bank = pm ? pm->localizationMenuBank() : 0;
         const std::string text = StringStruct::textOf(
             bank && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr, 7, 0x33, 0);
+
         loadingScreenShow(false, text);  // 0x101A4420(0, text)
     }
 }
@@ -512,6 +514,7 @@ void MainMenu::topExit() {
     const u32 bank = pm ? pm->localizationMenuBank() : 0;
     zd_OBJ* owner = bank && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr;
     std::string box;
+
     for (i32 rank : {0x44, 0x45, 0x46}) box += "\n\n" + StringStruct::textOf(owner, 8, rank, 0);
     zd_MenuEvent(7, "displayMultiInfoTextBoxDRCEvent", {"1", box.c_str()});
 }

@@ -210,10 +210,12 @@ void zd_BehaviourPathMove::turnStart() {
     const core::Vec3 pos = a.object->zd_PosGet();
     const f32 dx = w_.x - pos.x, dy = w_.y - pos.y;
     core::Vec3 dir{dx, dy, 0.0f};
+
     if (0.0001f < std::fabs(dx) || 0.0001f < std::fabs(dy)) {
         const f32 len = std::sqrt(dx * dx + dy * dy);
         const f32 inv = 1.0f / len;
         f32 k = len * 0.33333334f;
+
         dir = {inv * dx, inv * dy, inv * 0.0f};
         if (1.0f - k < 0.0f) k = 1.0f;
         turnScale_ = k;
@@ -260,6 +262,7 @@ void zd_BehaviourPathMove::turnUpdate(f32 dt) {
         zd_MDF* kit = p->actions().kit();
         const i64 ka = p->actions().kitAction();
         i64 item = -1;
+
         if (kit && ai.ACT_ActionExists(kit, ka) && 0 < ai.ACT_ActionItemsNbGet(kit, ka)) item = ai.ACT_ItemCurGet(kit);
         done = item != 0;
     }
@@ -334,6 +337,7 @@ void zd_BehaviourPathMove::command() {
                     const f32 projected = std::fmax(0.0f, fromNode.x * dir.x + fromNode.y * dir.y + fromNode.z * dir.z);
                     const f32 limit = linkType_ == 0x20 ? final.z : final.y;
                     const f32 distance = std::fmin(std::fmin(limit, projected), length);  // 0x100A68A0
+
                     w_ = {w_.x + dir.x * distance, w_.y + dir.y * distance, w_.z + dir.z * distance};
                 }
             }
@@ -400,6 +404,7 @@ void zd_BehaviourPathMove::command() {
     const core::Vec3 c = projectOnLine(pos, p0_, w_);  // 0x10300F50
     const core::Vec3 d{pos.x - c.x, pos.y - c.y, pos.z - c.z};
     f32 k = std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z) * 0.5f;
+
     if (1.0f - k < 0.0f) k = 1.0f;
     const core::Vec3 x = a.object->zd_XAxisGet();  // vt+0x24
     work_.fC4 = x.y * d.y + d.x * x.x + x.z * d.z < 0.0f ? k * -1.0f : k * 1.0f;
@@ -454,6 +459,7 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
             const core::Vec3 pos = a.object->zd_PosGet();
             const f32 dx = t.x - pos.x;
             const f32 x2 = dx * dx;
+
             if (std::sqrt((t.y - pos.y) * (t.y - pos.y) + x2 + (t.z - pos.z) * (t.z - pos.z)) < 1.5f) {
                 next_ = freshPoint(t);  // 0x100A6C30
                 more_ = true;
@@ -499,6 +505,7 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
     const f32 my = t.y - request_.dest.y, mxd = t.x - request_.dest.x;
     const f32 moved = std::sqrt(my * my + mxd * mxd);
     EnemyManager* em = EnemyManager::instance();  // 0x1002FC90
+
     if (!prevLink_) {
         const f32 r = command_.radius();
         f32 thr = 0.0001f;
@@ -540,6 +547,7 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
             const f32 wy = w_.y - pp.y, wx = w_.x - pp.x;
             const f32 x2 = wx * wx;
             const f32 d2 = std::sqrt(wy * wy + x2);
+
             if (d2 < 3.0f) {
                 if (cur_.isLink == 1) {
                     // A link's start: claimed on the way, else failed (0x100A8720)
@@ -572,6 +580,7 @@ i32 zd_BehaviourPathMove::update(f32 dt, bool abort) {
     const bool ended = !p || p->actions().zd_NotPlaying(action_);  // 0x1025BE80
     const bool playing = !ended;
     const bool timed = p && 0.0f < p->actions().timer();  // 0x1025BCD0: +0xF8
+
     if (abort && (ended || crossing_ == 2 || timed) && crossing_ != 4) {
         state_ = 3;
         return state_;

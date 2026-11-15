@@ -502,6 +502,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
                                 "_kit_PC_Puppet_Cook.wor",      "_kit_PC_Puppet_Cop.wor",
                                 "_kit_PC_Puppet_Military.wor",  "_kit_PC_Puppet_Rotten.wor",
                                 "_kit_PC_Puppet_ScotGuard.wor", "_kit_PC_Puppet_Trader.wor"};
+
     for (const char* kit : playerKits) loadKitObjects(kit, {"rabbids::EnumObjectManager"});
 
     // The effects' template worlds (docs/gameplay/gore.md 2): their objects the models the
@@ -608,6 +609,7 @@ void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
     const obj::GameObject* puppet = gameObject(p.puppet);
     const obj::Modifier* dyn = puppet->modifier(dyn::kComponent, 0);
     const auto* skeleton = static_cast<const skl::Modifier*>(puppet->modifier(skl::kComponent, 0));
+
     LOG_INFO("player: %s, %s, %s (DYN %s), skeleton %s", library.nameOf(actor->key()).c_str(),
              library.nameOf(camera->key()).c_str(), library.nameOf(dyn ? dyn->objectKey() : 0).c_str(),
              library.nameOf(dyn ? dyn->fileKey() : 0).c_str(),
@@ -725,6 +727,7 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
             const auto motionStart =
                 profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
             std::unique_ptr<motion::Modifier> probe = motion::Modifier::load(library, o.mtnKey, o.objectKey);
+
             if (profile) {
                 const double ms =
                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - motionStart).count();
@@ -897,6 +900,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
         const auto& entities = motion_.world(0).library().entities();
         size_t bodies = 0;
         std::unordered_map<std::string, size_t> names;
+
         for (const mot::Entity* e : entities) {
             bodies += e->bodies().size();
             names[e->name()]++;
@@ -982,6 +986,7 @@ int PlayerSession::spawnerPlace(const big::Library& library, const std::string& 
     int moved = 0;
     const f32 yaw = yawDeg * 0.017453292f;
     const core::Vec3 sight{std::cos(yaw), std::sin(yaw), 0.0f}, banking{0.0f, 0.0f, 1.0f};
+
     for (const zd_ZombieState& z : zombies()) {
         if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
             continue;
@@ -1026,6 +1031,7 @@ bool PlayerSession::mdfActive(const big::Library& library, const std::string& ob
                                                : library.keyByName(object + ".obj");
     obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
     obj::Modifier* m = o && rank >= 0 ? o->modifier(u32(type), size_t(rank)) : nullptr;
+
     if (!m) return false;
     obj::MDF_ControlApplySet(m->handle(), on ? 1 : 0);  // 0x752A30, including vt+0x9C
     return true;
@@ -1036,6 +1042,7 @@ std::string PlayerSession::zonePairs(const big::Library& library, const std::str
                                                : library.keyByName(object + ".obj");
     obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
     std::string text;
+
     for (size_t rank = 0; o; rank++) {
         auto* zone = dynamic_cast<zde::Modifier*>(o->modifier(zde::kComponent, rank));
         if (!zone) break;
@@ -1043,6 +1050,7 @@ std::string PlayerSession::zonePairs(const big::Library& library, const std::str
         const size_t n = zde::World::overlapObjects(*zone, found, 32);
         char line[480];
         core::Vec3 at{};
+
         if (zone->entity() && zone->entity()->inWorld()) at = zone->entity()->body(0).position();
         const zde::Zone& z = zone->zone();
         const core::Mat4& m = o->matrix;
@@ -1071,6 +1079,7 @@ bool PlayerSession::lightMultiplierSet(const big::Library& library, const std::s
     const u32 key = hex ? u32(std::strtoul(object.c_str(), nullptr, 16)) : library.keyByName(object + ".obj");
     obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
     obj::Modifier* m = o ? o->modifier(9, 0) : nullptr;  // the light's component class, rank 0
+
     if (!m) return false;
     m->zd_Setf(1, multiplier);
     return true;
@@ -1080,6 +1089,7 @@ bool PlayerSession::objectApply(const big::Library& library, const std::string& 
     const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16))
                                                : library.keyByName(object + ".obj");
     obj::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
+
     if (!found) return false;
 
     // --play-obj-apply is a startup fixture. Timed --obj-apply remains a runtime call.
@@ -1094,6 +1104,7 @@ i32 PlayerSession::scriptMethodCall(const big::Library& library, const std::stri
     const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16))
                                                : library.keyByName(object + ".obj");
     obj::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
+
     if (!found) return -4;
     obj::GameObject* named = nullptr;
     if (!stockObject.empty()) {
@@ -1110,6 +1121,7 @@ i32 PlayerSession::sequencerTriggersRun(const big::Library& library, const std::
     const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16))
                                                : library.keyByName(object + ".obj");
     obj::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
+
     return found ? tools_->zd_SequencerTriggersRun(found, sequence, execution) : -2;
 }
 
@@ -1147,6 +1159,7 @@ bool PlayerSession::weaponGive(const big::Library& library, const std::string& s
     const size_t comma = spec.find(',');
     const std::string name = spec.substr(0, comma);
     int clip = -1, reserve = 0;
+
     if (comma != std::string::npos) std::sscanf(spec.c_str() + comma + 1, "%d,%d", &clip, &reserve);
     const u32 key = library.keyByName(name + ".obj");
     return key && tools_->zd_PlayerWeaponGive(key, clip, reserve);
@@ -1163,6 +1176,7 @@ void PlayerSession::openingDone() {
     constexpr i32 kSafeHouseMap = 1;       // the M01/M02 Safe House states' map id
     constexpr u32 kCineRebirthSequence = 16;
     const big::Library& library = objects_.library();
+
     tools_->zd_TestSequenceDone(kSafeHouseMap, requireKey(library, "LD_MissionObj_SEQ_M01.obj"), kCineRebirthSequence);
     tools_->zd_TestActivatorDone(kSafeHouseMap, requireKey(library, "CineEVT_RTC_SafeHouse_M01_BOB.obj"));
     if (generatorDone_) tools_->zd_TestActivatorDone(kSafeHouseMap, requireKey(library, "CineEVT_M01_GenOn.obj"));

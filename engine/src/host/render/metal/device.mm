@@ -10,6 +10,7 @@ id<MTLLibrary> Renderer::Impl::shaderLibrary(const char* file) {
         NSError* error = nil;
         NSURL* url = [NSURL fileURLWithPath:@((shaderDir + "/" + file + ".metallib").c_str())];
         id<MTLLibrary> lib = [device newLibraryWithURL:url error:&error];
+
         if (!lib)
             throw core::LoadError(core::format("shader library %s: %s", file, error.localizedDescription.UTF8String));
         it = shaderLibraries.emplace(file, lib).first;
@@ -118,6 +119,7 @@ id<MTLRenderPipelineState> Renderer::Impl::makeSfxPipeline(id<MTLFunction> vs, i
                                               MTLBlendFactorSourceAlpha, MTLBlendFactorOne};
         static const MTLBlendFactor dst[5] = {MTLBlendFactorZero, MTLBlendFactorOneMinusSourceAlpha,
                                               MTLBlendFactorOneMinusSourceAlpha, MTLBlendFactorOne, MTLBlendFactorOne};
+
         c.blendingEnabled = YES;
         c.sourceRGBBlendFactor = src[blendMode];
         c.destinationRGBBlendFactor = dst[blendMode];
@@ -184,6 +186,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
                                    offsetof(k3d::Vertex, tangent),  offsetof(k3d::Vertex, color)};
     const MTLVertexFormat formats[6] = {MTLVertexFormatFloat3, MTLVertexFormatFloat3, MTLVertexFormatFloat2,
                                         MTLVertexFormatFloat2, MTLVertexFormatFloat4, MTLVertexFormatFloat4};
+
     for (int i = 0; i < 6; i++) {
         vd.attributes[i].format = formats[i];
         vd.attributes[i].offset = offsets[i];
@@ -196,6 +199,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     const MTLPixelFormat noDepth = MTLPixelFormatInvalid;
     id<MTLFunction> quad = fn("core/utils", "vs_Copy");  // the full-screen passes' vertex stage
     id<MTLFunction> basicGM = fn("rabbids/basic", "GM_vs_Main");
+
     gbufferOpaque =
         makePipeline(basicGM, fn("rabbids/basic", "GM_ps_Main"), gbuf, kDepthFormatMtl(), vd, false, kStencilFormat);
     gbufferMask = makePipeline(basicGM, fn("rabbids/basic", "GM_ps_Main_AlphaTest"), gbuf, kDepthFormatMtl(), vd, false,
@@ -358,6 +362,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     id<MTLFunction> sfxCopyPs = fn("rabbids/SfxMat", "BackBufferCopy_ps_Main");
     id<MTLFunction> sfxGBufferPs = fn("rabbids/SfxMat", "GM_ps_Main");
     id<MTLFunction> sfxVs = fn("rabbids/SfxMat", "FW_vs_Main");
+
     for (u32 b = 0; b < 5; b++) sfxForward[b] = makeSfxPipeline(sfxVs, sfxForwardPs, kHdrFormat, b, vd);
     sfxOnlyRefract = makeSfxPipeline(sfxVs, sfxOnlyRefractPs, kHdrFormat, 0, vd);
     sfxCopy = makeSfxPipeline(sfxVs, sfxCopyPs, kHdrFormat, 0, vd);
@@ -370,6 +375,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
                                     offsetof(vfx::ParticleVertex, color)};
         const MTLVertexFormat pfmt[5] = {MTLVertexFormatFloat3, MTLVertexFormatFloat2, MTLVertexFormatFloat3,
                                          MTLVertexFormatFloat, MTLVertexFormatUChar4Normalized};
+
         for (int i = 0; i < 5; i++) {
             pvd.attributes[i].format = pfmt[i];
             pvd.attributes[i].offset = poff[i];
@@ -478,6 +484,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         id<MTLFunction> projPs = fn("material/ProjectorMaterial", "FW_ps_Main");
         id<MTLFunction> projVs = fn("material/ProjectorMaterial", "FW_vs_Main");
         id<MTLFunction> projSkinnedVs = fn("material/ProjectorMaterial", "FW_vs_Main_Skinning");
+
         for (u32 b = 0; b < 5; b++) {
             projForward[b] = makeSfxPipeline(projVs, projPs, kHdrFormat, b, vd);
             projForwardSkinned[b] = makeSfxPipeline(projSkinnedVs, projPs, kHdrFormat, b, svd);
@@ -616,6 +623,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
                                                                                   width:1
                                                                                  height:1
                                                                               mipmapped:NO];
+
     white = [device newTextureWithDescriptor:wd];
     const u32 px = 0xFFFFFFFF;
     [white replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:&px bytesPerRow:4];
@@ -624,6 +632,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     MTLTextureDescriptor* cd = [MTLTextureDescriptor textureCubeDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
                                                                                      size:1
                                                                                 mipmapped:NO];
+
     blackCube = [device newTextureWithDescriptor:cd];
     const u32 black = 0xFF000000;
     for (int f = 0; f < 6; f++) {
@@ -646,6 +655,7 @@ id<MTLTexture> Renderer::Impl::makeTarget(MTLPixelFormat format, u32 w, u32 h) {
                                                                                  width:w
                                                                                 height:h
                                                                              mipmapped:NO];
+
     d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     d.storageMode = MTLStorageModePrivate;
     return [device newTextureWithDescriptor:d];

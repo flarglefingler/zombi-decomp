@@ -20,6 +20,7 @@ u32 collideMeshBox(const CollisionPair& pair, Contact* out, u32 max) {
     const Aabb query{{bounds.min.x * inv.x, bounds.min.y * inv.y, bounds.min.z * inv.z},
                      {bounds.max.x * inv.x, bounds.max.y * inv.y, bounds.max.z * inv.z}};
     std::vector<u16> triangles;
+
     data.query(query, triangles);
 
     // [I] The per-triangle material filter always passes (as in 0x91B920)

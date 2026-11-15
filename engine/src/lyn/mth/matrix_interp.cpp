@@ -40,6 +40,7 @@ Quat4 matrixToQuat(const core::Mat4& M) {
     const f32 e[4] = {m(2, 1) * S[0], m(0, 2) * S[1], m(1, 0) * S[2], m(1, 3) * S[3]};
     const f32 k[4] = {m(1, 2) - e[0], m(2, 0) - e[1], m(0, 1) - e[2], rad - e[3]};
     f32 sel[4];
+
     if (pos) {
         sel[0] = k[0], sel[1] = k[1], sel[2] = k[2], sel[3] = k[3];
     } else if (A) {
@@ -83,6 +84,7 @@ Quat4 slerp(Quat4 a, const Quat4& b, f32 t) {
         const f32 m = abs < other ? abs : other;  // MINPS
         const f32 m2 = m * m;
         const f32 poly = ((((m2 * e0 + e1) * m2 + e2) * m2 + e3) * m2 + f0) * m2 + 1.0f;
+
         return poly * std::copysign(m, alpha);  // ORPS with α's sign
     };
     const f32 w0 = sine((1.0f - t) * theta) * k, w1 = sine(t * theta) * k;
@@ -100,6 +102,7 @@ core::Mat4 matrixInterp(const core::Mat4& A, const core::Mat4& B, f32 t) {
     const f32 rows[12] = {(1.0f - z * z2) - y * y2, x * y2 + z2 * w,          z * x2 - y2 * w,          0.0f,
                           x * y2 - z2 * w,          (1.0f - x * x2) - z * z2, y * z2 + x2 * w,          0.0f,
                           z * x2 + y2 * w,          y * z2 - x2 * w,          (1.0f - y * y2) - x * x2, 0.0f};
+
     for (int i = 0; i < 12; i++) o.m[i] = rows[i];
     for (int i = 0; i < 4; i++) o.m[12 + i] = T[i];
     return o;

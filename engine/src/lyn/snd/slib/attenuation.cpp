@@ -15,6 +15,7 @@ Millibel attenuationAxis(const Volume3d& v, u32 axis, f32 d, f32 rolloff, const 
     f32 midD = v.range[axis][1];
     f32 farD = v.range[axis][2];
     f32 multiplier = 1.0f;
+
     if (scale) {
         // 0x5FB4D0 scales the three distances (a far below 0, never fading out, stays), 0x5F3830 moves each
         // toward the scaled one by the weight, and keeps the originals when that leaves them out of order
@@ -26,6 +27,7 @@ Millibel attenuationAxis(const Volume3d& v, u32 axis, f32 d, f32 rolloff, const 
         const f32 newNear = (scaledNear - nearD) * w + nearD;
         const f32 newMid = (scaledMid - midD) * w + midD;
         const f32 upper = 0.0f <= newFar ? newFar : newMid;
+
         if (!(newMid < newNear) && !(upper < newMid)) {
             nearD = newNear;
             midD = newMid;

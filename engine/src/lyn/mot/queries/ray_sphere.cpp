@@ -16,6 +16,7 @@ bool ShapeSphere::castRay(const QueryRecord& q, ShapeHits& hits) const {
     const Vec3 o = r.origin, d = r.dir;
     const f32 oo = (o.y * o.y + o.x * o.x) + o.z * o.z;
     const f32 rr = radius * radius;
+
     if (!(q.flags & 2) && rr > oo) return false;  // starting inside
     const f32 b = (o.x * d.x + o.y * d.y) + o.z * d.z;
     if (oo > rr && b > 0.0f) return false;  // outside and moving away
@@ -48,6 +49,7 @@ bool ShapeSphere::anyRayHit(const QueryRecord& q) const {
     const Vec3 o = r.origin, d = r.dir;
     const f32 oo = (o.y * o.y + o.x * o.x) + o.z * o.z;
     const f32 rr = radius * radius;
+
     if (!(q.flags & 2) && rr > oo) return false;
     const f32 b = (o.y * d.y + o.x * d.x) + o.z * d.z;
     if (oo > rr && b > 0.0f) return false;

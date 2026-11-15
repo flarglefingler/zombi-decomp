@@ -49,6 +49,7 @@ i32 measure(const std::vector<TextLine>& lines, size_t index, const TextBox& box
     const TextLine& line = lines[index];
     const TextLine* previous = index ? &lines[index - 1] : nullptr;
     size_t n = line.chars.size();
+
     if (n && isNewline(line.chars.back().code)) n--;
     const i32 indent = indentOf(line, previous), leftMargin = twips(line.paragraph->leftMargin);
     i32 start = box.left + std::max(0, indent + leftMargin);
@@ -125,6 +126,7 @@ bool wrapLine(std::vector<TextLine>& lines, size_t index, const TextBox& box, i3
     auto relative = [&](i32 a, i32 b) { return i64(measure(lines, index, box, size_t(a), size_t(b), true)); };
     i64 width = measure(lines, index, box, 0, size_t(std::min(j + 1, n)), false);
     i32 lineEnd = 0;  // local_28: the last character on the line
+
     if (width > limit) {
         if (found) {
             // back through the breaks until the text up to one fits
@@ -320,6 +322,7 @@ PlacedLine placeLine(const TextLine& line, const TextLine* previous, const TextB
     const i32 width = box.width();
     const i32 start = std::min(indent + leftMargin, width);
     i32 room = (width - start) - rightMargin;
+
     if (room < 0) room = 0;
     const i32 end = start + total;
     i32 offset = 0;

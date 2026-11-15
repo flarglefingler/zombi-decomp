@@ -12,6 +12,7 @@ std::unique_ptr<ShapeConvex> ShapeConvex::build(const Vec3* source, u32 count, f
     std::vector<Vec3> vertices;
     std::vector<HullTriangle> hull;
     const i32 result = quickHull(source, count, tolerance, vertices, hull);
+
     if (error) *error = result;
     if (result != 0) return nullptr;
     std::unique_ptr<ShapeConvex> s(new ShapeConvex());
@@ -22,6 +23,7 @@ std::unique_ptr<ShapeConvex> ShapeConvex::build(const Vec3* source, u32 count, f
     const u16 vertexCount = u16(vertices.size());
     const u16 indexCount = u16(hull.size() * 3);
     const u16 triangleCount = u16(indexCount / 3);
+
     s->points.assign(vertices.begin(), vertices.begin() + vertexCount);
     s->triangles.assign(hull.begin(), hull.begin() + triangleCount);
     pointBox(s->points.data(), vertexCount, s->box.min, s->box.max);
@@ -50,6 +52,7 @@ Aabb ShapeConvex::aabb(const Transform& w) const {
                  (std::fabs(w.x.y) * h.x + std::fabs(w.y.y) * h.y) + std::fabs(w.z.y) * h.z,
                  (std::fabs(w.x.z) * h.x + std::fabs(w.y.z) * h.y) + std::fabs(w.z.z) * h.z};
     const Vec3 p = w.apply(c);
+
     return {p - e, p + e};
 }
 

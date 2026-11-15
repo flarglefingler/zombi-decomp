@@ -25,6 +25,7 @@ u32 boxFaceAlong(const Frame& f, V4 n) {
     const V4 l = rowDots(f.rotation(), n);
     const f32 ax = std::fabs(l.x), ay = std::fabs(l.y), az = std::fabs(l.z);
     u32 axis;
+
     if (ax < ay)
         axis = ay < az ? 2 : 1;
     else
@@ -49,6 +50,7 @@ void boxFaceSidePlanes(V4 planes[4], const Frame& f, V4 he, u32 face) {
     const u32 axis = face / 2;
     V4 ra = f.r0, rb = f.r1;
     f32 ha = he.x, hb = he.y;
+
     if (axis == 0) {
         ra = f.r1, ha = he.y, rb = f.r2, hb = he.z;
     } else if (axis == 1) {
@@ -75,6 +77,7 @@ u32 collideBoxCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const V4 seg[2] = {fc.apply(V4{0.0f, -capsule.halfLength, 0.0f, 0.0f}),
                        fc.apply(V4{0.0f, capsule.halfLength, 0.0f, 0.0f})};
     const GjkResult g = gjkBoxSegment(fb, he, seg, 0x10);
+
     if (!(kApart < g.distance.x)) {
         // 0x92B24F: touching or crossing: the box as a polytope against the segment
         const BoxPolytope poly(box.halfExtents);
@@ -89,6 +92,7 @@ u32 collideBoxCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const V4 n = (kOne / sqrt4(dot4(diff, diff))) * diff;
     const u32 face = boxFaceAlong(fb, n);
     const V4 plane = boxFacePlane(fb, he, face);
+
     if (kParallel < std::fabs(dot3(plane.masked(), n))) {
         // 0x92A75E: the normal within 0.997 of the face's: the segment clipped by the face's four
         // side planes; two points left, a contact for each within the radius of the face's plane,
@@ -99,6 +103,7 @@ u32 collideBoxCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
                              {seg[1].masked(), 0x81000000u | (face & 0xFFF)}};
         SegmentPoint b[2];
         u32 count = clipSegment(b, a, planes[0].masked(), planes[0].w);
+
         if (count == 2) count = clipSegment(a, b, planes[1].masked(), planes[1].w);
         if (count == 2) count = clipSegment(b, a, planes[2].masked(), planes[2].w);
         if (count == 2) count = clipSegment(a, b, planes[3].masked(), planes[3].w);

@@ -17,6 +17,7 @@ void QueryHits::insert(const ShapeHit& h, Body& body, u32 entry, const Transform
     const f32 d = h.distance;
     u32 slot;
     const bool wasFull = full();
+
     if (wasFull) {
         slot = order_.back();
         if (!(slots_[slot].distance > d)) return;  // only a strictly nearer hit replaces the farthest
@@ -68,6 +69,7 @@ bool beyondFarthest(QueryRecord& q, const Body& b, const QueryHits& hits, bool h
     f32 dx = std::fabs(o.x - cx) - (cx - box.min.x);
     f32 dy = std::fabs(o.y - cy) - (cy - box.min.y);
     f32 dz = std::fabs(o.z - cz) - (cz - box.min.z);
+
     if (-dx >= 0.0f) dx = 0.0f;
     if (-dy >= 0.0f) dy = 0.0f;
     if (-dz >= 0.0f) dz = 0.0f;
@@ -86,6 +88,7 @@ void testRayBody(QueryRecord& q, Body& b, const QueryFilter& filter, QueryHits& 
     const RayDescriptor saved = q.ray;  // 0x8CF1C0
     bool any = false;
     const std::vector<ShapeEntry>& entries = b.entries();
+
     for (u32 i = 0; i < entries.size(); i++) {
         if (!go) break;
         if (i != 0 && hits.count() != 0 && hits.count() == q.maxHits) q.ray.length = hits.farthest();
@@ -141,6 +144,7 @@ QueryResult castRayWorld(const World& world, Vec3 origin, Vec3 dir, f32 length, 
     const Aabb box{{std::min(origin.x, end.x), std::min(origin.y, end.y), std::min(origin.z, end.z)},
                    {std::max(origin.x, end.x), std::max(origin.y, end.y), std::max(origin.z, end.z)}};
     std::vector<Body*> candidates;
+
     for (Body* b : world.broadPhase().proxies())
         if (proxyAnswers(q, *b, box, Vec3{})) candidates.push_back(b);
     return castRayBodies(candidates, origin, dir, length, maxHits, filter);
@@ -152,6 +156,7 @@ QueryResult castRayBodies(const std::vector<Body*>& candidates, Vec3 origin, Vec
     QueryRecord q = rayRecord(origin, dir, length, maxHits, filter);
     QueryHits hits(maxHits);
     bool hit = false, go = true;
+
     for (Body* b : candidates) {
         if (!go) break;
         testRayBody(q, *b, filter, hits, hit, go);

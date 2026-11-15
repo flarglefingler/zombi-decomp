@@ -32,6 +32,7 @@ void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, f32 
             const core::Vec3 up = core::cross(rt, fw);  // the view's up (lookAt's)
             const f32 e[3] = {cam.position.x, cam.position.y, cam.position.z}, r[3] = {rt.x, rt.y, rt.z},
                       u[3] = {up.x, up.y, up.z}, f[3] = {fw.x, fw.y, fw.z};
+
             occlusion = k3d::occlusionViewForCamera(e, r, u, f, cam.fovY, aspect, clipNear, clipFar,
                                                     sc.frustum.planes[0].data(), sc.farDistance);
             sc.occlusion = &occlusion;
@@ -165,6 +166,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
         const LightmapSet lms =
             lightmapSet({inst.lightmapKey, {inst.lightmapRnmKeys[0], inst.lightmapRnmKeys[1]}}, assets, du);
         const id<MTLTexture> lightmap = lms.lightmap;
+
         if (inst.hasSh) {
             std::copy(inst.sh, inst.sh + 16, du.sh);
             du.params[0] = 1;
@@ -180,10 +182,12 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
         core::Vec3 localCenter = (mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f;
         core::Vec3 center = inst.transform.transformPoint(localCenter);
         f32 radius = 0;  // the bounds' corners in the world, around the centre
+
         for (int c = 0; c < 8; c++) {
             const core::Vec3 corner{(c & 1) ? mesh->render.boundsMax.x : mesh->render.boundsMin.x,
                                     (c & 2) ? mesh->render.boundsMax.y : mesh->render.boundsMin.y,
                                     (c & 4) ? mesh->render.boundsMax.z : mesh->render.boundsMin.z};
+
             radius = std::max(radius, core::length(inst.transform.transformPoint(corner) - center));
         }
 
@@ -209,11 +213,13 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
             const u32 mtaKey = p < partMaterials.size() ? partMaterials[p] : 0;
             auto mta = mtaKey ? assets.material(mtaKey) : nullptr;
             bool batchQueued = false;
+
             for (int layer : drawnLayers(mtaKey, assets)) {
                 const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);
                 DrawItem item{&gm,    &gm.parts[p], mat,    lightmap ? lightmap : white,
                               du,     center,       radius, inst.objectKey,
                               mtaKey, layer};
+
                 std::copy(lms.rnm, lms.rnm + 2, item.lightmapRnm);
                 item.precompGroup = inst.precompGroup;
                 item.viiKey = inst.viiKey;
@@ -264,6 +270,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                         const k3d::SplashParams* sp = mat->sfx ? &mat->sfx->p : nullptr;
                         const bool noise = sp && (sp->noiseIntensity[0] != 0 || sp->noiseIntensity[1] != 0 ||
                                                   sp->noiseIntensity[2] != 0);
+
                         if (sp && sp->blendMode == 0 && ((sp->flags & k3d::SplashFlags::kAlphaTest) || noise)) {
                             shadowSfx.push_back({item, 0});
                         } else if (sp && mat->shadowMask) {
@@ -368,6 +375,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                     DrawItem item{&gm,    &gm.parts[p], mat,    lightmap ? lightmap : white,
                                   du,     center,       radius, inst.objectKey,
                                   mtaKey, layer};
+
                     std::copy(lms.rnm, lms.rnm + 2, item.lightmapRnm);
                     item.viiKey = inst.viiKey;
                     item.mirrorAxes = u8(inst.instanceFlags & 7u);

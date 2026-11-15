@@ -51,6 +51,7 @@ void zd_ScrRegister(scr::Registry& r) {
             const u32 option = e.popWord();
             const auto position = e.popVector();
             const std::u16string value = e.popWideString();
+
             e.pushWord(u32(system().display(value, position, viewport, option)));
             return scr::NativeResult{};
         });
@@ -85,6 +86,7 @@ void zd_ScrRegister(scr::Registry& r) {
                     const i32 precision = number;
                     const f32 scalar = e.popFloat();
                     int written = -1;
+
                     if (precision == -1)
                         written = std::snprintf(buffer, sizeof(buffer), "%f", double(scalar));
                     else if (precision >= 0)
@@ -113,6 +115,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const u32 object = e.popWord();
         const i32 index = i32(e.popWord());
         obj::GameObject* target = object ? env->object(object) : nullptr;
+
         system().set3D(index, target ? target->zd_DebugSerialGet() : 0, option);
         return scr::NativeResult{};
     });
@@ -130,6 +133,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const auto visual = env->materialVisual(e.popWord());
         obj::Modifier* selected = visual ? env->modifier(*visual) : nullptr;
         zd_MAT* mat = selected ? k3d::VIS_MaterialGet(selected->handle()) : nullptr;
+
         if (!mat) return scr::NativeResult::stop("SCR STR material is unresolved");
         const auto& submaterials = *reinterpret_cast<const std::vector<u32>*>(mat);
         e.pushWord(u32(system().selectMaterial(mat, materialSources(env->world().library(), submaterials))));

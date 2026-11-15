@@ -86,6 +86,7 @@ Diagnosis diagnose(motion::Modifier& m, bool print) {
         const mot::Constraint& c = j->library();
         const mot::Body& a = *c.bodyA;
         const mot::Body& b = *c.bodyB;
+
         if (c.type() == mot::Constraint::Hinge) {
             const auto& h = static_cast<const mot::Hinge&>(c);
             const mot::V4 g = world(a, h.desc.anchorA) - world(b, h.desc.anchorB);
@@ -94,6 +95,7 @@ Diagnosis diagnose(motion::Modifier& m, bool print) {
                                               direction(b, h.desc.secondaryB))
                                   .x;
             const f32 over = std::max(angle - h.desc.maxLimit, h.desc.minLimit - angle);
+
             d.overrun = std::max(d.overrun, over);
             if (print)
                 std::printf("  hinge %u -> %u: gap %.5f angle %.4f in [%.3f, %.3f]\n",
@@ -106,6 +108,7 @@ Diagnosis diagnose(motion::Modifier& m, bool print) {
             const mot::V4 axisA = direction(a, s.desc.axisA), axisB = direction(b, s.desc.axisB);
             const mot::V4 secA = direction(a, s.desc.secondaryA), secB = direction(b, s.desc.secondaryB);
             mot::V4 n = mot::cross4(axisA, axisB);
+
             if (std::sqrt(mot::dot3(n, n)) < 1e-4f) n = mot::cross4(axisB, mot::V4{1, 0, 0, 0});
             n = n * mot::V4::splat(1.0f / std::sqrt(mot::dot3(n, n)));
             const mot::V4 swing = mot::angleAbout(n, axisA, axisB);
@@ -115,6 +118,7 @@ Diagnosis diagnose(motion::Modifier& m, bool print) {
             const mot::Matrix3 undo = mot::axisAngle(n.xyz(), swing.x);
             const mot::M34 rows{mot::V4::from(undo.row[0]), mot::V4::from(undo.row[1]), mot::V4::from(undo.row[2])};
             const f32 twist = mot::angleAbout(axisA, secA, mot::mulRows(rows, secB)).x;
+
             d.overrun = std::max({d.overrun, -cone.error.x, std::fabs(twist) - s.desc.twistLimit});
             if (print)
                 std::printf(
@@ -150,6 +154,7 @@ void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObje
     const size_t n = entity.bodyCount();
     std::vector<R3> rot(n, R3{{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}});
     std::vector<core::Vec3> pos(n, core::Vec3{0, 0, 0});
+
     for (const motion::Constraint& c : file.constraints) {
         const u32 b = c.baseBodyIndex, a = c.attachedBodyIndex;
 
@@ -187,6 +192,7 @@ void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObje
                 const mot::M34 rel = mot::mulBA(mot::inverse3(rb), ra);
                 core::Mat4 t;
                 const mot::V4 rr[3] = {rel.r0, rel.r1, rel.r2};
+
                 for (int r = 0; r < 3; r++) t.m[4 * r] = rr[r].x, t.m[4 * r + 1] = rr[r].y, t.m[4 * r + 2] = rr[r].z;
                 j->setSphericalTarget(t);
             }

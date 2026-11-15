@@ -36,6 +36,7 @@ i32 multiplyShifted(i32 x, i32 y, i32 bits) {
     const u32 low = ((u32(1) << (u32(bits - 1) & 31)) + xl * yl) >> (u32(bits) & 31);
     const u32 cross = (yl * u32(xh) + xl * u32(yh)) << (u32(16 - bits) & 31);
     const u32 high = u32(xh) * u32(yh) << (u32(32 - bits) & 31);
+
     return i32(low + cross + high);
 }
 
@@ -251,6 +252,7 @@ Affine deviceMatrix(const Matrix& world) {
     const f32 element = 1.0f / f32(Matrix::kOne << kSubPixelShift);  // 16.16 sub-pixel units per twip
     const f32 unit = 1.0f / f32(1 << kSubPixelShift);
     Affine m;
+
     m.a = f32(world.a) * element;
     m.b = f32(world.b) * element;
     m.c = f32(world.c) * element;

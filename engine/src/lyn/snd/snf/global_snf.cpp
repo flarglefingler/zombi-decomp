@@ -23,6 +23,7 @@ void probeSides(GlobalSnf& g, u32 layer, Field& winner, int bindIdx, const std::
     core::Vec3 points[4];
     const int n = bindShapeSidePoints(*shape, points);
     const SoundField::Bind& bindRec = winner.field.layers[layer].binds[size_t(bindIdx)];
+
     for (int i = 0; i < n; i++) {
         const core::Vec3 world = fieldToWorld(winner, points[i]);
         Candidate& entry = g.sides[layer][i];

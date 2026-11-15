@@ -25,6 +25,7 @@ void Dialog::zd_Reset() {
     TeXTs::DialogSDK* sdk = g_TeXTs_DialogSDK_Interface;
     u32 file = 0;  // (local_c: the last TXT modifier's)
     i32 rank = 0;
+
     for (i64 i = 0, n = ai.OBJ_MdfCountGet(object); i < n; i++) {
         zd_MDF* m = ai.OBJ_MdfByRankGet(object, i);
         if (!m || ai.MDF_GetType(m) != 8) continue;

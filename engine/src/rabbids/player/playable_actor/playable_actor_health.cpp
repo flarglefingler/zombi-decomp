@@ -191,6 +191,7 @@ void PlayableActor::deathStart() {
     const i32 a = p->actions().action();
     i32 death = 2;
     bool attached = true;
+
     switch (a) {
         case 0xF2:
         case 0x13B:

@@ -44,6 +44,7 @@ i32 zd_BehaviourPlayerHitExplosion::update(f32 dt, bool abort) {
                     const core::Vec3 from = s->object->zd_PosGet();
                     const Puppet* first = owner_->puppet() ? owner_->puppet()->puppetOfKind(0) : nullptr;
                     const core::Vec3 to = first ? first->object->zd_PosGet() : core::Vec3{};
+
                     x = to.x - from.x;
                     y = to.y - from.y;
                 }

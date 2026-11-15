@@ -99,6 +99,7 @@ Line parseLine(const res::Resource& resource) {
     const u8* d = data.data();
     Line out;
     size_t p = 13;
+
     auto string = [&](std::string& to) {
         if (p + 4 > data.size()) return false;
         const u32 n = core::readU32(d + p);

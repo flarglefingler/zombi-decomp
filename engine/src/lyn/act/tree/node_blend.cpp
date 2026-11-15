@@ -44,6 +44,7 @@ void NodeBlend::magicBoxCombine() {
     const core::Mat4& a = children[0]->mb;
     const core::Mat4& b = children[1]->mb;
     const f32 u = 1.0f - r;
+
     mb = mth::matrixInterp(a, b, u);
     for (int k = 0; k < 4; k++) mb.m[12 + k] = u * (b.m[12 + k] - a.m[12 + k]) + a.m[12 + k];
 }
@@ -88,6 +89,7 @@ f32 NodeBlend::goForwardInStep(f32 dt, u32 goFlags) {
     const f32 t1 = children[1]->totalPlayTime();
     const f32 d1 = t1 < 0.0f ? -1.0f : dt / t1;
     f32 d;
+
     if (d0 == -1.0f)
         d = d1 < 0.0f ? -1.0f : d1;
     else

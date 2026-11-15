@@ -37,6 +37,7 @@ bool rayVertical(const NavMesh& mesh, const Triangle& tri, const PathEndpoint& e
     const Vec4& p0 = mesh.vertex(tri.v[0]);
     const Vec4& p1 = mesh.vertex(tri.v[1]);
     const Vec4& p2 = mesh.vertex(tri.v[2]);
+
     if (!(kEps < std::fabs(std::fabs(e.dir.z) - 1.0f))) {
         f32 minX = p0.x, maxX = p0.x, minY = p0.y, maxY = p0.y;
         for (const Vec4* v : {&p1, &p2}) {
@@ -76,6 +77,7 @@ void NavMesh::gatherCandidates(const PathEndpoint& e, std::vector<u16>* out) con
         const Vec4& c = vertices_[t.v[2]].pos;
         const f32 minX = std::fmin(a.x, std::fmin(b.x, c.x)), maxX = std::fmax(a.x, std::fmax(b.x, c.x));
         const f32 minY = std::fmin(a.y, std::fmin(b.y, c.y)), maxY = std::fmax(a.y, std::fmax(b.y, c.y));
+
         if (maxX < e.pos.x - r || minX > e.pos.x + r || maxY < e.pos.y - r || minY > e.pos.y + r) continue;
         out->push_back(u16(i));
     }
@@ -104,6 +106,7 @@ bool NavMesh::hitTriangle(bool vertical, u16 index, const PathEndpoint& e, NavIn
         const Vec4& p1 = vertices_[tri->v[1]].pos;
         const Vec4& p2 = vertices_[tri->v[2]].pos;
         const Vec4 n = normalizeNewton(cross(p2 - p1, p0 - p1));
+
         hit = rayTriangle(e.pos, e.dir, p0, p1, p2, n, &t, e.flags & 1);
     }
 
@@ -141,6 +144,7 @@ bool NavMesh::locateHint(const PathEndpoint& e, NavIndex* out, u32 tried[3]) con
             const bool areaOk =
                 !(n->flags & 8) && (((tri->flags & 0x10) && u8((tri->areaType ^ e.patchType) & ~e.patchType)) ||
                                     !(n->flags & 0x10) || !u8((n->areaType ^ e.patchType) & ~e.patchType));
+
             if (!areaOk || ((tri->mask & e.areaType) && !(n->mask & e.areaType))) continue;
             tried[edge] = (u32(index_) << 16) | u16(nb);
             if (rayVertical(*this, *n, e, &t) && (e.minHeight <= 0 || std::fabs(e.pos.z - n->centre.z) <= e.minHeight))
@@ -219,6 +223,7 @@ bool NavMesh::locateNearest(const PathEndpoint& e, NavIndex* out, const std::vec
     const Triangle& t = triangles_[bestTri];
     Vec4 cp;
     f32 d = kFltMax;
+
     for (u32 i = 0; i < 3; i++) {
         Vec4 q;
         const f32 di = closestOnSegment(e.pos, vertices_[t.v[i]].pos, vertices_[t.v[(i + 1) % 3]].pos, &q);
@@ -232,6 +237,7 @@ bool NavMesh::locateNearest(const PathEndpoint& e, NavIndex* out, const std::vec
     const Vec4 dir{toCentre.x / len, toCentre.y / len, toCentre.z / len, toCentre.w / len};
     const f32 half = len * 0.5f;
     const f32 step = half > 0.0199999996f ? 0.0199999996f : half;
+
     out->posLocal = dir * step + cp;
 
     // within Radius of the endpoint's segment (Backlength behind, Length ahead)

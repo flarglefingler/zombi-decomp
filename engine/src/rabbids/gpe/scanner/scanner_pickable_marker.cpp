@@ -69,6 +69,7 @@ bool ScannerPickable::worldMarkerDraw() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     DRCManager* drc = DRCManager::instance();
     APPAim* scanner = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr;
+
     if (scanner) hasScanner_ = true;
     if (!hasScanner_ || !scanner) return false;
 
@@ -157,6 +158,7 @@ bool ScannerPickable::worldMarkerDraw() {
     const f32 dx = (p.x - at.x) * (p.x - at.x);
     const f32 dist = std::sqrt(((p.y - at.y) * (p.y - at.y) + dx) + (p.z - at.z) * (p.z - at.z));
     const f32 range = scanner->distanceDetection();
+
     if (range <= dist) return false;
     core::Vec3 screen{};
     ai.CAM_View3Dto2D(0, &at, &screen);

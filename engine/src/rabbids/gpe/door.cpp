@@ -95,6 +95,7 @@ f32 sideDot(const core::Vec3& door, const core::Vec3& doorSight, zd_OBJ* blocker
     const f32 inv = 1.0f / std::sqrt(to.y * to.y + to.x * to.x + to.z * to.z);
     const core::Vec3 s = blocker->zd_SightGet();
     const f32 xy = s.y * (to.y * inv) + (to.x * inv) * s.x;
+
     return xy + s.z * (to.z * inv);
 }
 
@@ -344,6 +345,7 @@ void Door::zd_Init() {
     const bool none3 = noneActive(3), none7 = noneActive(7), none8 = noneActive(8), none9 = noneActive(9),
                none10 = noneActive(10);
     const bool free = none3 && none7 && none8 && none9 && none10;
+
     if (1 < barricades || !free) {
         for (DoorBlocker& l : locks_) {
             if (l.type() != 4) continue;
@@ -410,6 +412,7 @@ void Door::zd_Init() {
             const core::Vec3 move{d.x * translateMove_, d.y * translateMove_, d.z * translateMove_};
             const core::Vec3 p = object->zd_PosGet();
             const core::Vec3 to{move.x + p.x, p.y + move.y, p.z + move.z};
+
             object->zd_PosSet(&to);  // vt+0x1C
         }
         event = kIsOpened;
@@ -456,6 +459,7 @@ void Door::zd_Update1(f32 dt) {
     const core::Vec3 p = object->zd_PosGet();
     const core::Vec3 q = playerPosition(player0());
     bool near = true;
+
     if (!forceFullUpdate_ && 5 < updates_) {
         const f32 dx = p.x - q.x, dy = p.y - q.y, dz = p.z - q.z;
         near = dy * dy + dx * dx + dz * dz < 100.0f;
@@ -512,6 +516,7 @@ void Door::zd_Update1(f32 dt) {
         zd_MDF* cob = ai.OBJ_MDFGet(object, 0x14, 0);
         zd_MDF* visual = ai.OBJ_MDFGet(object, 3, 0);
         const bool apply = displayVisual_ || locked();
+
         if (visual) ai.MDF_ControlRenderSet(visual, displayVisual_ ? 1 : 0);
         if (cob) ai.MDF_ControlApplySet(cob, apply ? 1 : 0);
     }
@@ -631,6 +636,7 @@ void Door::open(zd_Player* opener, bool force, bool sound, i32 direction) {
         const core::Vec3 o = playerPosition(opener);
         const core::Vec3 p = object->zd_PosGet();
         const f32 d = (p.x - o.x) * s.x + (p.y - o.y) * s.y + (p.z - o.z) * s.z;
+
         direction_ = 0.0f > d ? 1.0f : -1.0f;
     } else {
         // No opener: away from a stored position (a zombie's, +0x64C, 0x10050230), which is then
@@ -641,6 +647,7 @@ void Door::open(zd_Player* opener, bool force, bool sound, i32 direction) {
             const core::Vec3 s = object->zd_SightGet();
             const core::Vec3 p = object->zd_PosGet();
             const f32 d = (p.y - storedOpener_.y) * s.y + (p.x - storedOpener_.x) * s.x + (p.z - storedOpener_.z) * s.z;
+
             direction_ = 0.0f <= d ? -1.0f : 1.0f;
             storedOpener_ = zero;
             for (DoorBlocker& l : locks_) {
@@ -653,6 +660,7 @@ void Door::open(zd_Player* opener, bool force, bool sound, i32 direction) {
             const core::Vec3 o = playerPosition(p0);
             const core::Vec3 p = object->zd_PosGet();
             const f32 d = (p.y - o.y) * s.y + (p.x - o.x) * s.x + (p.z - o.z) * s.z;
+
             direction_ = 0.0f <= d ? -1.0f : 1.0f;
         }
         machine_.dispatch(kOpen);
@@ -704,6 +712,7 @@ void Door::streamingRequest(zd_Player* opener) {
         const core::Vec3 s = d->object->zd_SightGet();  // vt+0x2C
         const core::Vec3 o = playerPosition(opener);  // 0x1019A150
         const f32 dot = (o.y - p.y) * (s.y - p.y) + (o.x - p.x) * (s.x - p.x) + (o.z - p.z) * (s.z - p.z);
+
         if (0.0001f < dot) {
             if (!d->loaded()) d->execLoad();
             return;
@@ -916,6 +925,7 @@ void Door::navigationUpdate(f32 dt) {
         const bool open = (flags_ & kFlagOpen) != 0;
         i32 type = 1;
         u16 flags = open ? 1 : 2;
+
         if (!open) {
             f32 d = navDelay_ - dt;
             if (d < 0.0f) d = 0.0f;

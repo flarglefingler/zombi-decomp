@@ -289,6 +289,7 @@ bool RessourcesManager::lostWeaponsDeal() {
     zd_Player* gp = gamePlayer();
     std::vector<i32> seen;
     Inventory* inv = nullptr;
+
     if (gp) {
         // 0x1019A090: the weapons 1..0x16 seen
         for (i32 t = 1; t < 0x17; t++)
@@ -393,6 +394,7 @@ void RessourcesManager::categoryItems(i32 cat, i32 mapId) {
                 const f32 v = g_AIFunctionTable->MTH_FloatCurve(ammoQuantityCurve_, g_zd_RandomTable.next());
                 const f32 x = v * f32(f64(u32(cap))) * 0.01f;
                 const i32 truncated = i32(i64(x));  // FISTP qword, the low word
+
                 item.qty = cap;
                 if (truncated <= cap) item.qty = truncated < 1 ? 1 : truncated;
             } else {

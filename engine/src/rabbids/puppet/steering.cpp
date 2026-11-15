@@ -197,6 +197,7 @@ void Steering::ragdollFollow(f32 dt) {
     physics::zd_QueryParams* params = phys.zd_QueryParamsNew();         // vt+0xF4
     physics::zd_Ray* ray = phys.zd_RayNew();                            // vt+0xBC
     const core::Vec3 down{0.0f, 0.0f, -1.0f};
+
     ray->zd_Set(&point, &down);   // vt+8
     params->zd_QueryMaskSet(2, 0);  // +0x10 / +0x14
     physics::zd_World* world = phys.zd_WorldGet(0);
@@ -304,6 +305,7 @@ void Steering::bezier(SteeringTarget& t, core::Vec3 pos, f32 dt, f32 dist, core:
         const core::Vec3 ab{lerp(a.x, b.x), lerp(a.y, b.y), lerp(a.z, b.z)};
         const core::Vec3 c{lerp(p2.x, p3.x), lerp(p2.y, p3.y), lerp(p2.z, p3.z)};
         const core::Vec3 bc{lerp(b.x, c.x), lerp(b.y, c.y), lerp(b.z, c.z)};
+
         tangent = {bc.x - ab.x, bc.y - ab.y, bc.z - ab.z};
     }
     if (0.0001f < std::fabs(tangent.x) || 0.0001f < std::fabs(tangent.y) || 0.0001f < std::fabs(tangent.z)) {
@@ -342,6 +344,7 @@ void Steering::errorCorrection(f32 dt) {
     const SteeringTarget& t = puppet_->target();
     const f32 ex = t.delta.x, ey = t.delta.y, ez = onZ_ ? t.delta.z : 0.0f;
     const f32 len = std::sqrt(ex * ex + ey * ey + ez * ez);
+
     correction_ = {};
     core::Vec3 move{};
     if (0.0001f < std::fabs(len)) {
@@ -448,6 +451,7 @@ void Steering::measure(f32 dt) {
             !(0.0001f < std::fabs(push_.x) || 0.0001f < std::fabs(push_.y) || 0.0001f < std::fabs(push_.z)) &&
             std::fabs(horizontal - speed_) <= 0.05f;
         const bool wall = dynOn && g_AIFunctionTable->DYN_HasWallReport(dyn_) != 0;
+
         if (!calm || wall) {
             disturbance_ = 0.5f;
         } else {
@@ -472,6 +476,7 @@ void Steering::climbingGoTo(SteeringTarget& target, core::Vec3 pos, f32 dt) {
     core::Vec3 v{(target.pos.x - pos.x) * inv, (target.pos.y - pos.y) * inv, (target.pos.z - pos.z) * inv};
     f32 s = len(v);
     const f32 maximum = maxSpeed();
+
     if (maximum < s) {
         const f32 k = maximum / s;
         v = v * k;
@@ -497,6 +502,7 @@ void Steering::goTo(SteeringTarget& target, core::Vec3 pos, f32 dt) {
     const f32 dv = target.speed - s0;
     const f32 accel = accel_ * accelScale, decel = accelScale * decel_;
     f32 distAccel = 0, distBrake = 0;
+
     if (dv <= 0)
         distBrake = (dv * dv) / (decel * 2.0f);
     else
@@ -527,6 +533,7 @@ void Steering::goTo(SteeringTarget& target, core::Vec3 pos, f32 dt) {
         const core::Vec3 change = wanted - v0;
         const core::Vec3 need = change * invDt;
         f32 limit = accel;
+
         if (0.0f < s0 && core::dot(need, v0) < 0.0f) limit = decel;
         const f32 needLen = len(need);
         nv = limit <= needLen ? v0 + change * (limit / needLen) : wanted;
@@ -589,6 +596,7 @@ void Steering::snapToGroundApply(zd_OBJ* object) {
     const core::Vec3 delta{0, 0, -0.5f};
     physics::zd_QueryParams* params = physics.zd_QueryParamsNew();
     physics::zd_Ray* ray = physics.zd_RayNew();
+
     ray->zd_Set(&origin, &delta);
     params->zd_IgnoreObject(object);
     physics::zd_World* world = physics.zd_WorldGet(0);
@@ -639,10 +647,12 @@ void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bi
                  r[9] * d.y + r[8] * d.x + r[10] * d.z};
     const f32 front = d.y * sight0.y + d.x * sight0.x + d.z * sight0.z;
     const f32 n = 1.0f / std::sqrt(l.x * l.x + l.y * l.y + l.z * l.z);
+
     l = {l.x * n, l.y * n, l.z * n};
     const f32 pitch = wrapAngle(std::asin((front <= 0.0f ? -1.0f : 1.0f) * l.z));
     const f32 yaw = wrapAngle(f32(std::atan2(double(-l.x), double(l.y))));
     core::Vec3 out;  // the new sight in the body's frame
+
     if (!sightImmediate_ && !target.sightExact) {
         // Each angle at a rate that accelerates (SIGHT_ACCEL_MAX), brakes (SIGHT_DECEL_MAX) to
         // stop on the target, up to the maximum (FUN_1027E180)
@@ -654,11 +664,13 @@ void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bi
         const f32 accelStep = sightAccel_ * sightScale_ * dt;
         const f32 angle[2] = {yaw, pitch};
         f32 turned[2] = {0.0f, 0.0f};
+
         for (int i = 0; i < 2; i++) {
             const f32 wi = w[i];
             const f32 s = ((std::fabs(wi) <= 0.0001f ? angle[i] : wi) < 0.0f) ? -1.0f : 1.0f;
             f32 lo = wi - decelStep * s;
             const f32 hi = accelStep * s + wi;
+
             if (std::fabs(lo) <= 0.0001f || hi * lo < 0.0f) lo = 0.0f;
             f32 loC = minW;
             if (0.0f <= lo - minW) loC = lo;
@@ -669,6 +681,7 @@ void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bi
             const f32 mn = 0.0f <= hiC - loC ? loC : hiC;
             const f32 mx = 0.0f <= loC - hiC ? loC : hiC;
             const f32 want = angle[i] * invDt;
+
             if (want < mn || mx < want) {
                 w[i] = (std::fabs(angle[i]) < brake[i] || angle[i] * wi < 0.0f) ? loC : hiC;
                 turned[i] = dt * w[i] + turned[i];
@@ -704,6 +717,7 @@ void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bi
     const core::Vec3 ns{r[0] * out.x + out.y * r[4] + r[8] * out.z, r[5] * out.y + r[1] * out.x + r[9] * out.z,
                         r[6] * out.y + r[2] * out.x + r[10] * out.z};
     core::Vec3 rows[3];
+
     if (rebuild) {
         rowsFromSightUp(ns, up0, rows);
     } else {
@@ -712,6 +726,7 @@ void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bi
         const f32 lengths =
             (upT.y * upT.y + upT.x * upT.x + upT.z * upT.z) * (up0.y * up0.y + up0.x * up0.x + up0.z * up0.z);
         f32 a;
+
         if (-lengths < 0.0f) {
             const f32 c = (upT.y * up0.y + upT.x * up0.x + upT.z * up0.z) / std::sqrt(lengths);
             a = c < 1.0f ? (-1.0f < c ? std::acos(c) : 3.1415927f) : 0.0f;
@@ -805,6 +820,7 @@ void Steering::applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, 
         const f32 t = ai.TIME_GetDT();
         const core::Vec3 p = object->zd_PosGet();
         const core::Vec3 to{p.x + wanted.x * t, p.y + wanted.y * t, p.z + wanted.z * t};
+
         object->zd_PosSet(&to);
         return;
     }

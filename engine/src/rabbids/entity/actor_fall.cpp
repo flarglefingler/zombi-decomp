@@ -18,6 +18,7 @@ void Actor::fallUpdate(f32 dt) {
     core::Vec3 normal{0, 1, 0}, surfaceVelocity{};  // DAT_1035C0DC / zero
     const bool wall = p->wallContact(normal, surfaceVelocity);
     const bool ground = p->groundContact(normal, surfaceVelocity);
+
     auto enabled = [&](i32 id) {
         // 0x102527F0 / 0x10252830: factory present and all channels in the mask.
         const zd_BehaviourSlot* slot = table_->slot(id);

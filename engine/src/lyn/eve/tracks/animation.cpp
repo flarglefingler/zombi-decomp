@@ -57,6 +57,7 @@ void animationBlend(std::vector<core::Mat4>& locals, std::vector<core::Mat4>& ow
         const core::Mat4 rotation =
             mth::quatMatrix(mth::slerp(mth::matrixQuat(previous[j]), mth::matrixQuat(locals[j]), alpha));
         core::Mat4 blended = rotation;
+
         for (int i = 0; i < 3; ++i) blended.at(i, 3) = previous[j].at(i, 3) * (1 - alpha) + locals[j].at(i, 3) * alpha;
         locals[j] = blended;
         const i32 father = skeleton.parents()[j];
@@ -81,6 +82,7 @@ void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, obj::Ga
     const bool first = !(event.transport().state(track).flags & 4);
     const f32 duration = list.duration();
     core::Mat4 held;
+
     if (first || !haveMagicBox_) {
         playerTime_ = baseTime;
         held = act::magicBoxSample(list.animation(), skeleton, playerTime_);
@@ -148,6 +150,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     const size_t p = key.payload;
     const u16 blendFrames = core::readU16(data.data() + p + 3);
     const u32 resource = file.trackList.keyAt(p + 5, core::readU32(data.data() + p + 5));
+
     if (!resource) return;
     if (key_ != resource) {
         stopSounds(event);
@@ -164,6 +167,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     const f32 start = f32(core::readU16(data.data() + p + 11)) * list.frameDelay();
     const f32 cueTime = event.transport().state(track).cueTime;
     const f32 time = (start / frequency + cueTime) * frequency;
+
     if (time < time_) {
         // 0x841F30 sends the player back to zero before advancing a
         // negative elapsed time. Its in-flight signal records end here.
@@ -177,6 +181,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     f32 poseTime = time;
     f32 baseTime = start;
     const f32 duration = list.duration();
+
     if (duration > 1e-7f)
         while (duration + 0.0001f < poseTime) {
             poseTime -= duration;
@@ -191,6 +196,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     const bool rootMotion = (core::readU16(data.data() + p) & 4) != 0;
     const core::Mat4 magicBoxNow = l[0];  // before the blend: the exe puts the new list's back in local 0
     const f32 blendDuration = f32(blendFrames) * file.timeline.frameDelay;
+
     if (blendDuration > 0 && cueTime < blendDuration && cue > 0) {
         // 0x841F30 reads the prior cue's resource, start frame, duration
         // and frequency. Its advancing old pose continues across the
@@ -213,6 +219,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                     const f32 oldStart = f32(core::readU16(data.data() + q + 11)) * old.frameDelay();
                     const f32 oldElapsed = f32(core::readU16(data.data() + q + 9)) * file.timeline.frameDelay;
                     std::vector<core::Mat4> oldLocals, oldOwners;
+
                     animationPose(old, skel, (oldStart / oldFreq + oldElapsed + cueTime) * oldFreq, oldLocals,
                                   oldOwners);
                     animationBlend(l, o, oldLocals, skel, cueTime / blendDuration);
@@ -235,6 +242,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         const f32 oldTime = time_;
         const f32 period = list.duration();
         auto* kit = dynamic_cast<snd::KitModifier*>(target->modifier(snd::kComponentSoundKit, 0));
+
         for (const anim::SignalList& group : list.signalLists())
             for (const anim::Signal& signal : group.signals) {
                 if (signal.type != 1) continue;

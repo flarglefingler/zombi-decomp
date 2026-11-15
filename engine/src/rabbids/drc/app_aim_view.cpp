@@ -47,6 +47,7 @@ void APPAim::viewUpdate(f32 dt) {
     const PlayableActor* a = player_->actor;
     const core::Vec2 look = a ? a->controller().look() : core::Vec2{};
     f32 coef = 1.0f;  // (the binoculars', mode 2: the look unscaled)
+
     if (currentType_ == 1)
         coef = zoomAtMin_ ? padCoefZoom2_ : padCoefZoom4_;
     else if (currentType_ == 3)
@@ -94,6 +95,7 @@ void APPAim::viewUpdate(f32 dt) {
         const f32 min = std::ldexp(1.0f, -zoomMin_), max = std::ldexp(1.0f, -zoomMax_);
         const f32 fraction = min != max ? (min - zoom_) / (min - max) : 0.0f;
         const f32 offset = modelOffsetMin_ + (modelOffsetMax_ - modelOffsetMin_) * fraction;
+
         s.m[12] = offset * m.m[4] + m.m[12];
         s.m[13] = m.m[13] + m.m[5] * offset;
         s.m[14] = m.m[14] + m.m[6] * offset;
@@ -119,6 +121,7 @@ void APPAim::recoilKick(f32 dt, core::Mat4& m) {
     const core::Vec3 y{m.m[4], m.m[5], m.m[6]};
     const core::Vec3 x{m.m[0], m.m[1], m.m[2]};
     f32 v = ai.MTH_FloatCurve(recoilCurve_, t);  // 0x10011490
+
     if (!zoomAtMin_) v = v * 0.5f;               // (+0x55C bit 0 clear: the second zoom)
     const core::Vec3 lifted{0.0f * v + y.x, 0.0f * v + y.y, 1.0f * v + y.z};
     viewTurnPitch(m, signedAngle(y, lifted, x));  // 0x10300540 about X

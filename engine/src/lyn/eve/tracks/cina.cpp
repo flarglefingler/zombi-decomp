@@ -111,6 +111,7 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
     const auto data = file.trackList.data();
     const size_t p = ref.cues[cue].payload;
     const u32 key = file.trackList.keyAt(p, core::readU32(data.data() + p));
+
     if (core::debugTraces().eve && !(state.flags & 4))
         LOG_INFO("EVE %08X CINA track %zu cue %zu: %08X (%s)", event.fileKey(), track, cue, key,
                  world.library().nameOf(key).c_str());

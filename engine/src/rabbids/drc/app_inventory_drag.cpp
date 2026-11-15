@@ -394,6 +394,7 @@ bool AppInventory::dropElsewhere() {
             Slot& s = slots_[size_t(dragged_)];
             bool placed = false;
             const i32 rest = c->putIn(s.type, s.count, s.countMax, &placed);
+
             if (placed) {
                 s = Slot{};
                 draggedItem_ = Slot{};
@@ -665,6 +666,7 @@ void AppInventory::scrollDrag(bool ended) {
     const bool lootSide = looting_ && lootRight_;
     f32* ratio = nullptr;
     bool lootRatio = false;
+
     if (looting_ && ((!lootRight_ && 0xF <= nbSlot_) || (lootRight_ && 0xF <= lootCount_))) {
         lootRatio = true;
         ratio = &lootScrollRatio_;
@@ -695,6 +697,7 @@ void AppInventory::scrollDrag(bool ended) {
         const f32 left = *ratio * kScrollSpan + 273.0f;
         const core::Vec3 s = in->touchScreenStart();  // 0x10196D90
         const f32 sx = s.x * 854.0f, sy = s.y * 480.0f;
+
         if (in->zonePressed(screenZone_) && 331.0f < sy && sy < 368.0f && left < sx && sx < left + 95.0f) {
             scrollGrabTime_ = now();
             scrollGrab_[0] = lootSide;

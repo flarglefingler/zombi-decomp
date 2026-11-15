@@ -274,6 +274,7 @@ const zd_WeaponModifiers* PlayableActor::handlingModifiers(const Weapon_Entity* 
     const u32 category = u32(weapon->handlingCategory());
     const u32 level = player_ ? player_->weaponLevel(category) : 0;  // 0x1019ABE0
     const GameManager* g = GameManager::instance();
+
     return g ? g->weaponModifiers(category, i32(level)) : nullptr;  // 0x10289D90
 }
 
@@ -390,6 +391,7 @@ void PlayableActor::aimSet(bool on) {
     f32 frac = 0.0f;
     i32 sound = -1;
     auto melee = [](i32 type) { return type == 6 || type == 0x15 || type == 0x16; };
+
     if (!on) {
         if (!aimingCrosshairActivate_) crosshairHide();
         behaviourMaskSet(mask & ~u32(kAimChannel));
@@ -443,6 +445,7 @@ void PlayableActor::weaponAimUpdate(f32 dt) {
     const APPAim* sniper = drc && drc->current() == DRCManager::kSniper
                                ? dynamic_cast<const APPAim*>(drc->applicationAt(DRCManager::kSniper))
                                : nullptr;
+
     if (sniper)
         m = sniper->viewMatrix();
     else if (camera_)

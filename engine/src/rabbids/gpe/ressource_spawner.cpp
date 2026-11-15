@@ -38,6 +38,7 @@ bool RessourceSpawner::add(i32 type, i32 count) {
     zd_Player* gp = pm ? pm->player(0) : nullptr;
     PlayableActor* actor = gp ? gp->actor : nullptr;
     Inventory* inv = actor ? actor->inventory() : nullptr;
+
     if (!inv) return true;
     zd_OBJ* model = inv->itemTemplate(type);  // 0x1024A530
     if (!model) return false;
@@ -58,6 +59,7 @@ bool RessourceSpawner::add(i32 type, i32 count) {
     const core::Vec3 up{0.0f * 0.005f, 0.0f * 0.005f, 1.0f * 0.005f};
     const core::Vec3 at = spawned_->zd_PosGet();
     const core::Vec3 to{at.x + up.x, at.y + up.y, at.z + up.z};
+
     spawned_->zd_PosSet(&to);
     if (invisible_) ai.OBJ_CustomBitsSet(spawned_, 2, 0);
     count_++;  // +0x4C

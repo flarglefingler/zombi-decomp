@@ -72,6 +72,7 @@ bool mprOverlap(const CollisionPair& pair) {
     const V4 ca = fa.apply(V4::from(sa.centerOfMass()).masked());
     const V4 cb = fb.apply(V4::from(sb.centerOfMass()).masked());
     const V4 v0 = cb - ca;
+
     if (guarded() && !finite(v0)) return false;  // [I] deviation 15
     if (small(v0)) return true;
     V4 n = -v0;

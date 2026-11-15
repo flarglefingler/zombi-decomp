@@ -82,6 +82,7 @@ InterestPoint* InterestManager::pointNearest(const core::Vec3& at, core::Vec3* p
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     InterestPoint* best = nullptr;
     f32 bestDistance = 3.402822e+38f;
+
     for (const Stimulus& p : points_) {
         zd_OBJ* object = ai.SCR_ObjRefResolve(p.emitter);
         if (!object || p.emitter == exclude) continue;
@@ -240,6 +241,7 @@ void InterestManager::select(u32 capacity, zd_OBJRef* zombie, ActorDetector& det
     Stimulus* best = nullptr;
     f32 bestD = 3.402822e+38f;
     i32 priority = 0;
+
     for (auto& [key, s] : stimuli_) {
         if (!(capacity & s.type) || s.priority < priority) continue;
         if (!((!s.onlyFor && s.emitter != zombie) || s.onlyFor == zombie)) continue;
@@ -248,14 +250,17 @@ void InterestManager::select(u32 capacity, zd_OBJRef* zombie, ActorDetector& det
         core::Vec3 v{zpos.x - s.position.x, zpos.y - s.position.y, zpos.z - s.position.z};
         const f32 d = ai.MTH_VecNorm(&v);
         f32 w = smell;
+
         if (!(s.type & 1)) w = (s.type & 0x10) ? audition : 1.0f;
         const bool inSight = d <= s.radius;
         const bool inPath = d <= s.pathRadius;
         const bool always = (s.type & 0x2000) != 0;
+
         if (!(inSight || inPath || always) || !(d / w <= bestD)) continue;
         bool ok = false;
         auto c =
             std::find_if(s.cache.begin(), s.cache.end(), [&](const Stimulus::Cache& e) { return e.zombie == zombie; });
+
         if (c == s.cache.end()) {
             f32 k = 0.5f;
             if (always) {
@@ -269,6 +274,7 @@ void InterestManager::select(u32 capacity, zd_OBJRef* zombie, ActorDetector& det
                     physics::zd_Ray* r = phys.zd_RayNew();
                     const core::Vec3 delta{s.position.x - zpos.x, s.position.y - zpos.y,
                                            (s.position.z - zpos.z) + 0.1f};
+
                     r->zd_Set(&zpos, &delta);
                     q->zd_QueryMaskSet(0x801, 0);
                     if (zd_OBJ* e = ai.SCR_ObjRefResolve(s.emitter)) q->zd_IgnoreObject(e);

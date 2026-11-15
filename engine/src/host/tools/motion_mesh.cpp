@@ -127,6 +127,7 @@ int motionMeshCheck(const char* path) {
             const bool sphereLine = kind == "S";
             const size_t shapeWords = sphereLine ? 1 : 3;
             auto it = meshes.find(u32(std::stoul(g[0][1])));
+
             if (it == meshes.end() || g.size() != 4 || g[0].size() != 18 || g[1].size() != 16 ||
                 g[2].size() != shapeWords + 6 || g[3].size() != 2) {
                 std::fprintf(stderr, "motion mesh: bad %s line %d\n", sphereLine ? "sphere" : "box", lineNo);
@@ -150,6 +151,7 @@ int motionMeshCheck(const char* path) {
             const bool query = sphereLine ? mot::overlapMeshSphere(pair, filter) : mot::overlapMeshBox(pair, filter);
             const bool zone = mot::overlapShapes(pair);
             const bool expectedQuery = g[3][0] == "1", expectedZone = g[3][1] == "1";
+
             if (sphereLine) {
                 ++spheres;
                 sphereHits += expectedQuery;
@@ -176,6 +178,7 @@ int motionMeshCheck(const char* path) {
                 const f32 want[6] = {asFloat(g[0][2]), asFloat(g[0][3]), asFloat(g[0][4]),
                                      asFloat(g[0][5]), asFloat(g[0][6]), asFloat(g[0][7])};
                 const f32 have[6] = {size.x, size.y, size.z, origin.x, origin.y, origin.z};
+
                 for (int k = 0; k < 6; k++) ok = ok && std::bit_cast<u32>(want[k]) == std::bit_cast<u32>(have[k]);
                 for (size_t i = 0; ok && i < g[1].size(); i++) {
                     const mot::MeshTreeNode& n = tree->nodes()[i];
@@ -208,6 +211,7 @@ int motionMeshCheck(const char* path) {
                                 {asFloat(g[0][5]), asFloat(g[0][6]), asFloat(g[0][7])}};
             const u32 limit = u32(std::stoul(g[0][8]));
             std::vector<u16> got(limit + 1);
+
             got.resize(tree ? tree->query(box, limit, got.data()) : 0);
             bool ok = got.size() == std::stoul(g[1][0]) && g[1].size() == got.size() + 1;
             for (size_t i = 0; ok && i < got.size(); i++) ok = std::stoul(g[1][i + 1]) == got[i];

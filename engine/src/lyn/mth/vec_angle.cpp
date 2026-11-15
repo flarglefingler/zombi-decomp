@@ -24,6 +24,7 @@ f32 vecAngle(const core::Vec3& a, const core::Vec3& b, const core::Vec3& axis) {
     const f32 r = rsqrtps(n);
     const f32 u = r * dot;
     f32 c = u + (0.5f - (r * r) * (0.5f * n)) * u;
+
     c = c < 1.0f ? c : 1.0f;    // MINPS
     c = c > -1.0f ? c : -1.0f;  // MAXPS
     const f32 x = std::fabs(c);
@@ -51,6 +52,7 @@ f32 vecSignedAngle(const core::Vec3& a, const core::Vec3& b, const core::Vec3& a
     const core::Vec3 cr = {a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
     const f32 s = (cr.x * axis.x + cr.y * axis.y) + cr.z * axis.z;
     const f32 angle = crt::libm_sse2_acosf(c);
+
     return !(s >= 0.0f) ? -angle : angle;
 }
 

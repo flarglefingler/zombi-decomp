@@ -64,6 +64,7 @@ struct Zipper {
         const i32 ex12 = ex >> 12;
         const i32 c1 = mulw((pt[b].y - oy) >> 12, ex12) - mulw((pt[b].x - ox) >> 12, ey);
         const i32 c2 = mulw(seg[a].x >> 12, ey) - mulw(seg[a].y >> 12, ex12);
+
         return !((c2 < 0 || c1 < 0) && (c2 > 0 || c1 > 0));
     }
 
@@ -75,12 +76,14 @@ struct Zipper {
         const i32 dx1 = (n1.x >> 6) - (p1.x >> 6);
         const i32 dy0 = (n0.y >> 6) - ay;
         const i32 det = fixMul(u32(dy1), u32(dx0)) - fixMul(u32(dx1), u32(dy0));
+
         if (det == 0) return false;
         const i32 ry = ay - (p1.y >> 6);
         const i32 rx = ax - (p1.x >> 6);
         const i32 t0 = fixMul(u32(dx1), u32(ry)) - fixMul(u32(dy1), u32(rx));
         const i32 t1 = fixMul(u32(dx0), u32(ry)) - fixMul(u32(dy0), u32(rx));
         bool hit;
+
         if (det < 1)
             hit = t0 < 1 && det <= t0 && t1 < 1 && det <= t1;
         else
@@ -306,6 +309,7 @@ void triangulate(const RegionList& regions, const RowMask* mask, std::vector<f32
             const i32 bandEnd = band->yEnd;
             i32 pieceStart = y;
             i32 rowEnd = y + kRow;
+
             do {
                 y = rowEnd;
                 i32 end = bandEnd;

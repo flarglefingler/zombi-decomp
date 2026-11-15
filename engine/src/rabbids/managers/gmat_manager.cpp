@@ -40,6 +40,7 @@ GMatManager::GMatManager(const reflx::View& manager) {
         const Tuning record(manager.element("m_AudioStimulusData", i),
                             "rabbids::GMatManager::MainCharacterAudioStimulusData");
         AudioStimulus a;
+
         a.materialType = record.i("m_MatType");
         a.distanceBySpeed = curveGet(record.key("m_DistanceBySpeed"));
         audioStimuli_.push_back(a);
@@ -68,6 +69,7 @@ u32 GMatManager::groundRay(const core::Vec3& start, const core::Vec3& dir, zd_OB
     const f32 k = directionCoefAdd_;
     const core::Vec3 delta{dir.x * k, dir.y * k, dir.z * k};
     const core::Vec3 origin{start.x - dir.x * 0.5f, start.y - dir.y * 0.5f, start.z - dir.z * 0.5f};
+
     ray->zd_Set(&origin, &delta);                   // ray vt+8
     if (ignore) params->zd_IgnoreObject(ignore);    // params vt+0xC
     physics::zd_World* world = physics.zd_WorldGet(0);  // vt+0x1C
@@ -98,6 +100,7 @@ i32 GMatManager::materialRay(const core::Vec3& start, const core::Vec3& dir, zd_
     const f32 k = directionCoefAdd_;
     const core::Vec3 delta{dir.x * k, dir.y * k, dir.z * k};
     const core::Vec3 origin{start.x - dir.x * 0.5f, start.y - dir.y * 0.5f, start.z - dir.z * 0.5f};
+
     ray->zd_Set(&origin, &delta);                   // ray vt+8
     params->zd_QueryMaskSet(0x801, 0);              // params +0x10, +0x14
     if (ignore) params->zd_IgnoreObject(ignore);    // params vt+0xC

@@ -72,6 +72,7 @@ void ObstacleAvoidance::contrib(core::Vec3 p, f32 near, bool* flag) {
         const f32 w = g_AIFunctionTable->MTH_FloatCurve(curve_, dist);
         const f32 m1 = 1.0f - k_ * (a < 0.0f ? -1.0f : 1.0f);
         f32 c = 0.2f;
+
         if (0.0f <= m1 - 0.2f) c = m1;
         if (1.0f - m1 < 0.0f) c = 1.0f;
         angles_ = c * w * (1.5707964f - std::fabs(a)) * sign + angles_;

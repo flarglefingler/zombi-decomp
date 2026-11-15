@@ -65,6 +65,7 @@ void EnemyInWave::filterRebuild() {
         const f32 py = position.y - playerPosition.y;
         const f32 pz = position.z - playerPosition.z;
         const f32 distanceSquared = py * py + px * px + pz * pz;
+
         if (searchMax_ * searchMax_ < distanceSquared) continue;
         if (distanceSquared < searchMin_ * searchMin_) continue;
 
@@ -79,6 +80,7 @@ void EnemyInWave::filterRebuild() {
         const f32 cosine = ny * cameraSight.y + nx * cameraSight.x + nz * cameraSight.z;
         const f32 angle = std::acos(cosine);
         const bool outside = cosine <= 0.0f || opening < angle;
+
         if (outside) {
             // Past the opening: listed (a point at 90 degrees or more inside it isn't)
             if (opening < angle) filter_.push_back(u32(i));
@@ -93,6 +95,7 @@ void EnemyInWave::filterRebuild() {
         const f32 distance = std::sqrt(distanceSquared);
         const core::Vec3 along{cameraSight.x * distance, cameraSight.y * distance, cameraSight.z * distance};
         physics::zd_World* world = phys.zd_WorldGet(0);
+
         firstRay->zd_Commit();       // ray vt+0x10
         firstParams->zd_Commit();    // params vt+8
         if (firstResult) phys.zd_ResultRelease(firstResult);

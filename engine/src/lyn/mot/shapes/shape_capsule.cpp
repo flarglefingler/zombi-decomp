@@ -37,6 +37,7 @@ Matrix3 ShapeCapsule::unitInertia() const {
     const f32 ixx =
         (((r * 0.375f) * L + r2 * 0.4f) + L2 * 0.25f) * mSphere + (L2 * 0.083333336f + r2 * 0.25f) * mCylinder;
     const f32 iyy = (mSphere * 0.4f + mCylinder * 0.5f) * r2;
+
     return {{{ixx, 0, 0}, {0, iyy, 0}, {0, 0, ixx}}};
 }
 

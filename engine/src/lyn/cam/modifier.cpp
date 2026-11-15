@@ -19,6 +19,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 fileKe
     const u32 flags = r.readU32();
     const f32 focal = r.readF32();
     const f32 ratio = r.readF32();
+
     r.skip(4);                // tail padding
     return std::make_unique<Modifier>(fileKey, objectKey, flags, focal, ratio);
 }

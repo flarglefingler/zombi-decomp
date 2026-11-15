@@ -90,6 +90,7 @@ f32 pitchDraw(const Insert& pitch, f32 last, core::RandomTable& table) {
     const f32 half = span * kHalf;
     const f32 separation = half <= kPitchSeparation ? half : kPitchSeparation;
     f32 value = span * table.next() + pitch.pitchMin;
+
     if (std::fabs(last - value) <= separation) {
         value = span * table.next() + pitch.pitchMin;
         if (std::fabs(last - value) <= separation) {

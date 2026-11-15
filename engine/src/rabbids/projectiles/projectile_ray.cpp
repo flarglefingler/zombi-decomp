@@ -90,6 +90,7 @@ void Projectile_Ray::impact() {
     const core::Vec3 pos = record_.position;  // +0x1D0
     zd_OBJ* o = ai.OBJ_DuplicatePosSet(effect_, &pos);
     Effect_Base* fx = o ? instanceOf<Effect_Base>(o) : nullptr;  // 0x10043F50
+
     if (!fx) return;
 
     // (an effect of class 0xAFDED677, the ones with a radius: its vt+0x7C, then vt+0x84 with the

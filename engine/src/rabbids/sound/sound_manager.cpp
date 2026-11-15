@@ -51,6 +51,7 @@ i32 SoundManager::areaPairClass(i32 first, i32 second) {
     const u32 a = u32(first), b = u32(second);
     auto in = [](u32 uid, u32 from) { return uid - from < 10; };  // (unsigned: below the range wraps)
     i32 item = -1;
+
     if ((a < 10 || in(a, 10)) && (b < 10 || in(b, 10))) item = 10;
     if ((a < 10 || in(a, 20)) && (b < 10 || in(b, 20))) item = 11;
     if ((a < 10 || in(a, 30)) && (b < 10 || in(b, 30))) item = 12;
@@ -70,6 +71,7 @@ i32 SoundManager::weaponBindAreas(i32& first, i32& second) const {
     i32 sides[4] = {-1, -1, -1, -1};
     i32 count = -1;
     bool found = false;
+
     for (const Field& f : fields_) {
         if (g_snf_Interface->zd_BindCurrentGet(f.field, 1) == -1) continue;
         found = true;

@@ -20,6 +20,7 @@ u32 clipByPlane(ClipPoint* out, const ClipPoint* in, u32 n, const ClipPlane& pla
     u32 count = 0;
     u32 prevSign = signOf(dist[n - 1]);
     u32 prev = n - 1;
+
     for (u32 k = 0; k < n; k++) {
         const f32 dk = dist[k];
         const u32 sign = signOf(dk);
@@ -29,6 +30,7 @@ u32 clipByPlane(ClipPoint* out, const ClipPoint* in, u32 n, const ClipPlane& pla
             const ClipPoint& a = in[prev];
             const ClipPoint& c = in[k];
             ClipPoint& o = out[count++];
+
             o.x = ((c.x - a.x) * dp) * inv + a.x;
             o.y = ((c.y - a.y) * dp) * inv + a.y;
             o.z = ((c.z - a.z) * dp) * inv + a.z;
@@ -65,6 +67,7 @@ u32 filterClipped(f32* sep, ClipPoint* poly, u32 n, const ClipPlane& plane, bool
     const Vec3 nw = plane.n;
     const f32 dw = plane.d;
     u32 kept = 0;
+
     for (u32 i = 0; i < n; i++) {
         const ClipPoint p = poly[i];
         const f32 s = ((p.x * nw.x + -dw) + p.y * nw.y) + p.z * nw.z;

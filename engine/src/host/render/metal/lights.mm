@@ -22,6 +22,7 @@ LightBounds coneBounds(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle) 
     const core::Vec3 span{std::sqrt(std::max(0.0f, 1.0f - axis.x * axis.x)),
                           std::sqrt(std::max(0.0f, 1.0f - axis.y * axis.y)),
                           std::sqrt(std::max(0.0f, 1.0f - axis.z * axis.z))};
+
     b.min = b.max = apex;
     const std::pair<f32, f32> discs[2] = {{d1, r1}, {length, r2}};
     for (auto [d, r] : discs) {
@@ -143,10 +144,12 @@ f32 Renderer::Impl::boxReach(const GpuLight& g) {
         const core::Mat4 fromBox = toBox.inverse();
         const core::Vec3 origin = fromBox.transformPoint({0, 0, 0});
         f32 reach = 0;
+
         for (int c = 0; c < 8; c++) {
             const core::Vec3 corner{(c & 1) ? g.direction[0] : -g.direction[0],
                                     (c & 2) ? g.direction[1] : -g.direction[1],
                                     (c & 4) ? g.direction[2] : -g.direction[2]};
+
             reach = std::max(reach, core::length(fromBox.transformPoint(corner) - origin));
         }
         return reach;
@@ -160,6 +163,7 @@ void Renderer::Impl::cullLights(id<MTLCommandBuffer> cb, const std::vector<GpuLi
     const u32 words = (count + 31) / 32;
     const u32 tilesX = (w + kLightTileSize - 1) / kLightTileSize, tilesY = (h + kLightTileSize - 1) / kLightTileSize;
     const NSUInteger bytes = std::max<NSUInteger>(NSUInteger(tilesX) * tilesY * words * sizeof(u32), 4);
+
     if (tileMasks.length < bytes) tileMasks = [device newBufferWithLength:bytes options:MTLResourceStorageModePrivate];
     if (count == 0) return;
 
@@ -171,6 +175,7 @@ void Renderer::Impl::cullLights(id<MTLCommandBuffer> cb, const std::vector<GpuLi
         const GpuLight& g = frameLights[i];
         const core::Vec3 c = view.transformPoint({g.position[0], g.position[1], g.position[2]});
         f32 reach = lightReach(g);
+
         if (i < lightRenderMask.size() && !(lightRenderMask[i] & 0x4000)) reach = -1;  // forward list only
         if (i < lightHidden.size() && lightHidden[i]) reach = -1;  // in no sector the view reaches
         bounds[i] = {c.x, c.y, c.z, reach < 0 ? -1.0f : reach * 1.01f + 0.05f + std::fabs(c.z) * 0.002f};
@@ -211,6 +216,7 @@ GpuLight Renderer::Impl::makeLight(const k3d::Light& l, core::Vec3 position, cor
     GpuLight g{};
     f32 intensity = std::fabs(l.multiplier);  // flag 8 lights also take the view's light factor (shader)
     core::Vec3 rgb = l.rgb();
+
     g.position[0] = position.x;
     g.position[1] = position.y;
     g.position[2] = position.z;
@@ -297,11 +303,13 @@ ForwardLights Renderer::Impl::pickForwardLights(core::Vec3 center, f32 radius, u
     ForwardLights fl;
     u32 omni[3], spot[6], envCount = 0, envKept = 0;
     u32 omniCount = 0, spotCount = 0, overflowOmnis = 0, overflowSpots = 0;
+
     for (const ForwardCandidate& c : viewForward) {
         if (!(c.mask & mask)) continue;
         const u32 i = c.index;
         const GpuLight& g = (*viewForwardLights)[i];
         const core::Vec3 pos{g.position[0], g.position[1], g.position[2]};
+
         if (g.misc[0] == 6) {  // box environment light: the sphere against its outer box
             if (envCount == 2) continue;
             core::Mat4 toBox;
@@ -322,6 +330,7 @@ ForwardLights Renderer::Impl::pickForwardLights(core::Vec3 center, f32 radius, u
                 const core::Vec3 q = toBox.transformPoint(center) - toBox.transformPoint(pos);
                 const f32 a[3] = {std::fabs(q.x), std::fabs(q.y), std::fabs(q.z)};
                 f32 outside = 0;
+
                 for (int k = 0; k < 3; k++) outside += std::pow(std::max(a[k] - g.direction[k], 0.0f), 2.0f);
                 if (outside > radius * radius) continue;
             }
@@ -433,6 +442,7 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
         core::Mat4 view = core::Mat4::lookAt(sl.position, sl.position + sl.direction, axis(2));
         core::Mat4 proj = core::Mat4::perspective(std::min(2.0f * l.bigAlpha, 3.0f), 1.0f, far * 0.01f, far);
         core::Mat4 vp = proj * view;
+
         copyMatrix(vp, g.shadowViewProj);
         ShadowJob sj;
         sj.viewProj = vp;
@@ -467,6 +477,7 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
             const f32 length = l.farRadius * 1.05f, width = std::tan(l.bigAlpha * 1.05f) * length;
             const core::Vec3 axes[3] = {axis(0) * width, axis(1) * length, axis(2) * width};
             core::Mat4 world = core::Mat4::identity();
+
             for (int r = 0; r < 3; r++)
                 world.m[r * 4] = axes[r].x, world.m[r * 4 + 1] = axes[r].y, world.m[r * 4 + 2] = axes[r].z;
             world.m[12] = sl.position.x, world.m[13] = sl.position.y, world.m[14] = sl.position.z;
@@ -484,6 +495,7 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
             const f32 perMultiplier = (0.299f * c.x + 0.587f * c.y + 0.114f * c.z) * l.shaft[2] * 0.05f;
             const f32 k = perMultiplier * std::fabs(l.multiplier);
             ShadowJob& s = shadowJobs.back();
+
             s.shaftColor[0] = c.x * k, s.shaftColor[1] = c.y * k, s.shaftColor[2] = c.z * k;
             s.shaftColor[3] = f32(l.color >> 24) / 255.0f * k;
             s.shaftPerMultiplier[0] = c.x * perMultiplier, s.shaftPerMultiplier[1] = c.y * perMultiplier;
@@ -566,6 +578,7 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
         const bool inList = (l.editableRenderMask & 0xC000) != 0;
         const bool kind = l.type == k3d::LightType::Omni || l.type == k3d::LightType::Spot ||
                           (l.type >= k3d::LightType::BoxEnv && l.type <= k3d::LightType::InfiniteEnv);
+
         if (!inList || !kind) {
             if (!collected(l)) {
                 dark++;
@@ -713,6 +726,7 @@ void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam
     const Frustum frustum(core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar) *
                           cam.view());
     std::vector<EnvLight*> list, toCapture;
+
     for (EnvLight& e : envLights) {
         if (list.size() == kMaxEnvMaps) break;
         if (!(lightRenderMask[e.light] & 0x4000)) continue;
@@ -751,6 +765,7 @@ void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam
                 [MTLTextureDescriptor textureCubeDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
                                                                       size:kEnvCaptureSize
                                                                  mipmapped:YES];
+
             d.mipmapLevelCount = 5;
             d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
             d.storageMode = MTLStorageModePrivate;
@@ -795,6 +810,7 @@ void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e,
                 [MTLTextureDescriptor textureCubeDescriptorWithPixelFormat:MTLPixelFormatRGB10A2Unorm
                                                                       size:kEnvCaptureSize >> m
                                                                  mipmapped:NO];
+
             d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
             d.storageMode = MTLStorageModePrivate;
             envCaptureLevels[m] = [device newTextureWithDescriptor:d];
@@ -887,6 +903,7 @@ void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e,
     const core::Vec3 rgb = l.rgb();
     const f32 multiplier = e.light < lightSources.size() ? lightSources[e.light].multiplier : l.multiplier;
     const f32 scale = multiplier * kMaxRgb10a2Range;  // 0x4B1CC0: x 4 when the view packs (+0x268, not +0x3E0)
+
     cu.envColor[0] = rgb.x * scale, cu.envColor[1] = rgb.y * scale, cu.envColor[2] = rgb.z * scale, cu.envColor[3] = 1;
     cu.contSat[0] = l.env.contrast + 1.0f;
     cu.contSat[1] = -(l.env.contrastPivot * l.env.contrast);

@@ -98,6 +98,7 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
             Occluder* b = list[j];
             const f32 aLx = a->leftProj[0];
             const f32 bLx = b->leftProj[0];
+
             if (bLx < aLx - kEps) {
                 j++;
                 continue;
@@ -113,6 +114,7 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
             f32 z = (dz * t + a->leftProj[2]) - kEps;
             bool notInside = (b->leftProj[2] <= z && z != b->leftProj[2]);
             f32 dy = 0;
+
             if (!notInside) {
                 dy = a->rightProj[1] - a->leftProj[1];
                 notInside = dy * t + a->leftProj[1] + kEps < b->leftProj[1];
@@ -189,6 +191,7 @@ bool groupsHideOrientedBox(const std::vector<PlaneGroup>& groups, const core::Ma
                          ((m[2] * c.x + m[14]) + m[6] * c.y) + m[10] * c.z};
     const core::Vec3 a0{m[0] * e.x, m[1] * e.x, m[2] * e.x}, a1{m[4] * e.y, m[5] * e.y, m[6] * e.y},
         a2{m[8] * e.z, m[9] * e.z, m[10] * e.z};
+
     return groupsHideBox(groups, ctr, [&](const std::array<f32, 4>& p) {
         return std::fabs(p[0] * a0.x + p[1] * a0.y + p[2] * a0.z) + std::fabs(p[0] * a1.x + p[1] * a1.y + p[2] * a1.z) +
                std::fabs(p[0] * a2.x + p[1] * a2.y + p[2] * a2.z);

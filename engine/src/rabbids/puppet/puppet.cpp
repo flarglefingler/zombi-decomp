@@ -50,6 +50,7 @@ void Puppet::actionVariableSet(i32 action, i32 variable, f32 value) {
     const auto& ai = *g_AIFunctionTable;
     zd_MDF* kit = actions_.kit();
     const i64 node = actions_.node();
+
     if (ai.ACT_NodeActionGet(kit, 0, node) != resolved) return;
     const i64 tree = ai.ACT_TreeGet(kit, node, 0);
     if (ai.ACT_TreeVarExists(kit, tree, variable)) ai.ACT_TreeVarFloatSet(kit, tree, variable, value);
@@ -441,6 +442,7 @@ void Puppet::weaponSet(Weapon_Entity* w) {
     const i32 index = w->attachIndex();  // 0x10053460
     const u32 bone = 0 <= index && index < 3 ? attachBones_[index] : u32(-1);
     Puppet* wp = w->puppet() ? w->puppet()->puppetOfKind(kind_) : nullptr;  // vt+0x94(+0x288)
+
     if (wp && ai.SKL_BoneExists(skeleton_, bone) != 0) {
         weaponLink_ = ai.TBL_LinkCreate(table_, bone, wp->object);
 

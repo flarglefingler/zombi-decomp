@@ -77,6 +77,7 @@ void Actor::groundMaterialUpdate(f32 dt) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         zd_OBJ* hitObject = nullptr;
         i32 material = 0;
+
         if (puppet_->dyn()) {
             material = i32(ai.DYN_ReportGetI(puppet_->dyn(), 0, kWallReports, kReportMaterial));
             if (zd_MDF* cob = reinterpret_cast<zd_MDF*>(ai.DYN_ReportGetI(puppet_->dyn(), 0, kWallReports, kReportCob)))

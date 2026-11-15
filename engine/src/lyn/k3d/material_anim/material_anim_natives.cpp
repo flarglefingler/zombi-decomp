@@ -131,6 +131,7 @@ void zd_MatAnimScrRegister(scr::Registry& r) {
         const i32 sub = i32(e.popWord());
         const u32 handle = e.takeModifier();
         obj::Modifier* selected = env->modifier(handle);
+
         if (handle && !selected) return scr::NativeResult::stop("SCR material animation modifier is unresolved");
         const i64 value = MATANIM_CreateInstanceAnim(selected ? selected->handle() : nullptr, sub);
 
@@ -145,6 +146,7 @@ void zd_MatAnimScrRegister(scr::Registry& r) {
         const i32 param = i32(e.popWord());
         const i32 level = i32(e.popWord());
         const u32 handle = e.popWord();
+
         if (!handle) return scr::NativeResult{};  // 0x7D6E30 returns without an instance
         const auto instance = env->anim(handle);
         if (!instance) return scr::NativeResult::stop("SCR material animation handle is unresolved");
@@ -159,6 +161,7 @@ void zd_MatAnimScrRegister(scr::Registry& r) {
         const i32 param = i32(e.popWord());
         const i32 level = i32(e.popWord());
         const u32 handle = e.popWord();
+
         if (!handle) return scr::NativeResult{};  // 0x7D6C20 returns without an instance
         const auto instance = env->anim(handle);
         if (!instance) return scr::NativeResult::stop("SCR material animation handle is unresolved");

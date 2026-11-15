@@ -46,6 +46,7 @@ void APPDigicode::selectionUpdate(f32 dt) {
                               : selection_ == 10 ? digits_[0].element.get()
                               : selection_ == 11 ? valid_.element.get()
                                                  : cancel_.element.get();
+
     selected->framePlaySet(2, false);
     if (!controller_->menuPressed(0x103)) return;
     if (selection_ < 9)

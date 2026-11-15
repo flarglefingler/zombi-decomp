@@ -120,6 +120,7 @@ void InteractiveObjectsManager::update(f32) {
                 const core::Vec3 E = player->camera()->object->zd_PosGet();
                 const core::Vec3 A = actor->object->zd_PosGet();
                 const core::Vec3 Z = column(am, 2);
+
                 P = projectOnLine(E, A, A + Z);
             }
             for (size_t ti = 0; ti < templates_.size(); ti++) {
@@ -139,10 +140,12 @@ void InteractiveObjectsManager::update(f32) {
                 const bool force = t->forced();
                 const f32 d2 = ((T.y - P.y) * (T.y - P.y) + (T.x - P.x) * (T.x - P.x)) + (T.z - P.z) * (T.z - P.z);
                 const f32 r2 = r * r;
+
                 if (!(r2 >= d2) && !force) continue;
                 const core::Vec3 dir = t->direction();
                 const core::Vec3 a{dir.x, dir.y, 0}, b{P.x - T.x, P.y - T.y, 0};
                 const f32 ang = vecAngleUnsigned(a, b) * kRadToDeg;
+
                 if (!(t->angle() * 0.5f >= ang) && !force) continue;
                 core::Vec3 D{T.x - P.x, T.y - P.y, T.z - P.z};
                 if (!player->camera()) continue;
@@ -158,6 +161,7 @@ void InteractiveObjectsManager::update(f32) {
                     const core::Vec3 Y = normalized(a);
                     core::Vec3 Zf = normalized(kZ);
                     core::Vec3 X = core::cross(Y, Zf);
+
                     if (std::fabs(X.x) <= 1e-7f && std::fabs(X.y) <= 1e-7f && std::fabs(X.z) <= 1e-7f) {
                         Zf.y += 1.0f;
                         X = core::cross(Y, Zf);
@@ -210,6 +214,7 @@ void InteractiveObjectsManager::update(f32) {
                     physics::Interface& phys = *g_physics_Interface;
                     physics::zd_Ray* ray = phys.zd_RayNew();
                     physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
+
                     ray->zd_Set(&P, &D);
                     if (HumanPuppet* puppet = actor->puppet())
                         if (const Puppet* first = puppet->puppetOfKind(0)) params->zd_IgnoreObject(first->object);
@@ -271,6 +276,7 @@ void InteractiveObjectsManager::update(f32) {
                 const f32 c1 = cAA * cA;
                 const f32 cD = curveAt(coefDistance_, distR);
                 const f32 score = cD + c1;
+
                 if (score > bestScore) {
                     bestScore = score;
                     best = int(i);

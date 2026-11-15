@@ -63,6 +63,7 @@ void Effect_Explosion::state7Enter() {
         const physics::zd_CastHit* wall =
             q[0].result && q[0].result->zd_CountGet() ? q[0].result->zd_HitGet(0) : nullptr;
         const core::Vec3 sight = wall ? wall->normal : n * -1.0f;
+
         if (zd_OBJ* falling = ai.SCR_ObjRefResolve(falling_)) {
             core::Vec3 banking = falling->zd_BankingGet();
             falling->zd_SightBankingSet(&sight, &banking);

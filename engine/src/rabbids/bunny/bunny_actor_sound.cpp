@@ -18,6 +18,7 @@ void BunnyActor::smellSoundUpdate() {
     const u32 stimulus = health() > 0.0f ? perceived() : 0;
     PlayerManager* manager = PlayerManager::instance();
     const PlayableActor* first = nullptr;
+
     for (u32 i = 0; manager && i < 4; i++) {
         const zd_Player* slot = manager->player(i);
         if (slot && slot->state == 0 && slot->actor) {

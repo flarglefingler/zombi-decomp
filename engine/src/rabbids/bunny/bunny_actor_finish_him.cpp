@@ -57,6 +57,7 @@ void BunnyActor::finishHimRefresh() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const core::Vec3 sight = object->zd_SightGet();  // vt+0x2C
     core::Vec3 point = eye();                          // vt+0x5C
+
     point.z = point.z + 0.2f;
     cb.pointHeightSet(0.0f);
     cb.baseSet(point, sight);
@@ -80,6 +81,7 @@ void BunnyActor::finishHimRefresh() {
             physics::Interface& phys = *g_physics_Interface;
             physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
             physics::zd_Ray* ray = phys.zd_RayNew();
+
             ray->zd_Set(&head, &down);
             params->zd_IgnoreObject(p->object);
             physics::zd_World* world = phys.zd_WorldGet(0);
@@ -123,6 +125,7 @@ bool BunnyActor::finishHimLastTest(zd_Player* player) const {
     physics::zd_Ray* ray = phys.zd_RayNew();
     const core::Vec3 delta{P.x - Z.x, P.y - Z.y, P.z - Z.z};
     const core::Vec3 origin{Z.x, Z.y, Z.z + 0.5f};
+
     ray->zd_Set(&origin, &delta);
     params->zd_QueryMaskSet(0x800, 0);
     physics::zd_World* world = phys.zd_WorldGet(0);

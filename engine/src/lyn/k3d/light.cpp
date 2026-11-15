@@ -271,6 +271,7 @@ bool ProbeCloud::sample(core::Vec3 p, f32 out[16]) const {
                    d = probes[t[3]].position;
         core::Vec3 ab = b - a, ac = c - a, ad = d - a, ap = p - a;
         f32 det = core::dot(ab, core::cross(ac, ad));
+
         if (std::fabs(det) < 1e-12f) return false;
         w[1] = core::dot(ap, core::cross(ac, ad)) / det;
         w[2] = core::dot(ab, core::cross(ap, ad)) / det;

@@ -93,6 +93,7 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
     const auto inLeft = [&] { return puppetAction_ == kLeft || puppetAction_ == kLeftExpert; };
     Weapon_Puppet* p = cartridgePuppet();
     bool checkEnd = true;  // 0x1005683A, else straight to 0x1005685F
+
     if (inBegin() && !puppetActionPlayed(puppetAction_)) {
         if (0.0f <= reloadEjectTimer_ && kEjectTime <= reloadEjectTimer_) {
             if (p) p->cartridgesEject(reloadBothBarrels_ == 1);

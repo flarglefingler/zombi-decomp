@@ -27,6 +27,7 @@ bool blocked(const AimingHelper* helper, zd_OBJ* helperObject, zd_OBJ* ignored, 
     physics::Interface& physics = *g_physics_Interface;
     physics::zd_QueryParams* params = physics.zd_QueryParamsNew();  // vt+0xF4
     physics::zd_Ray* ray = physics.zd_RayNew();                     // vt+0xBC
+
     ray->zd_Set(&from, &delta);
     params->zd_IgnoreObject(ignored);  // vt+0xC on the player's puppet's object
     if (maskSet) params->zd_QueryMaskSet(kBoneRayMask, 0);
@@ -71,6 +72,7 @@ bool AimingHelper::lineOfSight(i32 viewIndex, const PlayableActor& actor) const 
     core::Vec3 high{};
     core::Vec3 sum{};
     bool any = false;
+
     for (const SnapBone& bone : bones_) {
         if (bone.id == 0) continue;
         if (bone.position.z < lowZ) lowZ = bone.position.z;
@@ -98,6 +100,7 @@ bool AimingHelper::lineOfSight(i32 viewIndex, const PlayableActor& actor) const 
                                (x * frame.m[1] + y * frame.m[5] + z * frame.m[9]) + frame.m[13],
                                (x * frame.m[2] + y * frame.m[6] + z * frame.m[10]) + frame.m[14]};
         const core::Vec3 delta{world.x - eye.x, world.y - eye.y, world.z - eye.z};
+
         if (blocked(this, object, ignored, eye, delta, true)) blockedCount++;
     }
     return blockedCount <= kBlockedMax;

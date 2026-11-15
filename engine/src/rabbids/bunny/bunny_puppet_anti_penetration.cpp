@@ -78,6 +78,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
     f32 best = 0.0f;
     f32 wantedX = 0.0f, wantedY = 0.0f, wantedZ = 0.0f;  // (the original's stack, unread unless a bone scored)
     core::Mat4 matrix;
+
     object->zd_MatrixGetM44(&matrix);  // vt+0x3C
     if (measure) {
         const std::vector<PenetrationBone>& bones = low ? penetrationBonesLow_ : penetrationBones_;
@@ -89,6 +90,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
             const f32 height = p.z - matrix.m[14];
             f32 length = std::sqrt(y * y + x * x);
             f32 scale = (b.radius + length) / length;
+
             x = x * scale;
             y = y * scale;
             const f32 z = scale * 0.0f;
@@ -137,6 +139,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
         const f32 dy = wantedY - reach.y;
         const f32 dz = wantedZ - reach.z;
         f32 inverse = dy * dy + dx * dx + dz * dz;
+
         if (inverse != 0.0f) inverse = 1.0f / std::sqrt(inverse);
         f32 t = dt * kReachRate * inverse;
         if (1.0f - t < 0.0f) t = 1.0f;
@@ -173,6 +176,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
         const f32 dy = target.y - shift.y;
         const f32 dz = target.z - shift.z;
         f32 inverse = dy * dy + dx * dx + dz * dz;
+
         if (inverse != 0.0f) inverse = 1.0f / std::sqrt(inverse);
         f32 t = rate * dt * inverse;
         if (1.0f - t < 0.0f) t = 1.0f;

@@ -32,6 +32,7 @@ core::Vec3 groundSnap(core::Vec3 p) {
     physics::Interface& physics = *g_physics_Interface;
     physics::zd_QueryParams* params = physics.zd_QueryParamsNew();  // vt+0xF4
     physics::zd_Ray* ray = physics.zd_RayNew();                     // vt+0xBC
+
     ray->zd_Set(&origin, &delta);                                   // vt+8
     params->zd_QueryMaskSet(2, 0);
     physics::zd_World* world = physics.zd_WorldGet(0);  // vt+0x1C
@@ -188,6 +189,7 @@ std::vector<zd_OBJ*> Crossable_Gen::nodePath(core::Vec3 start, core::Vec3 destin
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i64 n =
         ai.NET_ShortPathDijkstra(net_, ranks, 100, 0, netEndRanks_[sideStart].front(), netEndRanks_[sideEnd].front());
+
     if (n <= 0 || n > 100) return {};
     std::vector<zd_OBJ*> objects;
     objects.reserve(size_t(n));

@@ -60,6 +60,7 @@ void Weapon_Entity_Disposable::shootingEnter(f32 dt) {
     const f32 a0 = aim_.at(0, 1), a1 = aim_.at(1, 1), a2 = aim_.at(2, 1);
     const f32 c0 = aim_.at(0, 0), c1 = aim_.at(1, 0), c2 = aim_.at(2, 0);
     zd_OBJ* source = owner_ && owner_->puppet() ? owner_->puppet()->object : owner_ ? owner_->object : nullptr;
+
     if (source) {
         const core::Vec3 b = source->zd_SightGet();  // vt+0x2C
 
@@ -85,6 +86,7 @@ core::Vec3 Weapon_Entity_Disposable::projectileVelocity() const {
     const f32 x = d.x + directionOffset_.x, y = d.y + directionOffset_.y, z = d.z + directionOffset_.z;
     const f32 s = launchSpeed_;
     const f32 inv = 1.0f / std::sqrt(y * y + x * x + z * z);
+
     return {s * inv * x, s * inv * y, inv * z * s};
 }
 

@@ -119,6 +119,7 @@ void DRCApplication::managerUpdate(f32 dt) {
     const bool groupOneOff = manager_ && manager_->groupOneOff();          // 0x102AFCB0
     const bool currentGroupOne = manager_ && manager_->currentGroupOne();  // 0x102ABD30
     const bool vip = false;  // (the VIP manager's vt+0x18(0): [I])
+
     if ((currentGroupOne && onTime_ < 1.0f && !groupOneOff) || type_ == 0xB || type_ == 0x13 || type_ == 7 ||
         type_ == 0x12 || vip) {
         if (player_) player_->drcDisplaySet(false);

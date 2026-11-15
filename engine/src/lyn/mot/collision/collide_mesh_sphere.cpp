@@ -24,6 +24,7 @@ u32 collideMeshSphere(const CollisionPair& pair, Contact* out, u32 max) {
     const Aabb query{{inv.x * box.min.x, inv.y * box.min.y, inv.z * box.min.z},
                      {inv.x * box.max.x, inv.y * box.max.y, inv.z * box.max.z}};
     std::vector<u16> triangles;
+
     data.query(query, triangles);
 
     // [I] The per-triangle material filter (when the mesh has per-triangle materials) compares the

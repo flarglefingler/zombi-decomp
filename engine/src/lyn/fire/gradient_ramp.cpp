@@ -52,6 +52,7 @@ void gradientRampSize(const GradientKey& key, u32& width, u32& height) {
     f32 smallest = 256;   // fVar4: the smallest positive ratio step (DAT_00c69828)
     const u32 count = key.count;
     bool fine = false;
+
     if (count > 1) {
         for (u32 i = 1; i < count; i++) {
             const f32 step = f32(i32(key.ratio[i]) - i32(key.ratio[i - 1]));
@@ -135,6 +136,7 @@ GradientRamp makeGradientRamp(const GradientKey& key, u32 format) {
             const u8* p = key.rgba[i - 1];
             const u8* q = key.rgba[i];
             i32 acc[4], rate[4];
+
             for (int c = 0; c < 4; c++) {
                 rate[c] = i32(u32(q[c]) * 0x800000u - u32(p[c]) * 0x800000u) / steps;
                 acc[c] = i32(u32(p[c]) * 0x800000u + 0x400000u);
@@ -173,6 +175,7 @@ GradientRamp makeGradientRamp(const GradientKey& key, u32 format) {
     i32 upper = lower - i32(W);
     i32 lowerLeft = lower - 1 + i32(half);
     i32 upperLeft = i32(half) - 1 + upper;
+
     for (u32 row = 1; row <= rows; row++) {
         const i32 y = i32(std::nearbyint(f32(row) * scaleY));
         const i32 yFix = (y - 1) * 0x10000;
@@ -181,6 +184,7 @@ GradientRamp makeGradientRamp(const GradientKey& key, u32 format) {
                 const i32 x = i32(std::nearbyint(scaleX * f32(col + 1)));
                 const i32 distance = tess::hypot16(x * 0x10000 - 0x10000, yFix);
                 const u32 index = u32(distance >> 15);
+
                 if (N - 1 <= index) {
                     // past the end of the ramp: the rest of the row, outward from here, is its last colour
                     const u32 texel = pack(&table[(N - 1) * 4], format);

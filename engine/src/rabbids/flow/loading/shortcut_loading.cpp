@@ -65,6 +65,7 @@ void ShortcutLoading::startUse(zd_Player* player) {
     const core::Vec3 o = object->zd_PosGet();
     const f32 dist = std::sqrt((w.y - o.y) * (w.y - o.y) + (w.x - o.x) * (w.x - o.x) + (w.z - o.z) * (w.z - o.z));
     core::Vec3 d{o.x - p.x, o.y - p.y, 0.0f};
+
     if (!(1e-07f < std::fabs(d.x)) && !(1e-07f < std::fabs(d.y))) return;
     const f32 inv = 1.0f / std::sqrt(d.y * d.y + d.x * d.x);
     d = {inv * d.x, inv * d.y, inv * 0.0f};

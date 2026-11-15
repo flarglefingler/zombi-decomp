@@ -61,6 +61,7 @@ id<MTLTexture> Renderer::Impl::uploadTexture(const k3d::TextureData& t, bool srg
                                                                                                 width:base.width
                                                                                                height:base.height
                                                                                             mipmapped:NO];
+
     d.mipmapLevelCount = t.mips;
     d.usage = MTLTextureUsageShaderRead;
     if (t.format == k3d::PixelFormat::L8 || t.format == k3d::PixelFormat::BC4) {
@@ -76,6 +77,7 @@ id<MTLTexture> Renderer::Impl::uploadTexture(const k3d::TextureData& t, bool srg
         NSUInteger rowBytes = k3d::isBlockCompressed(t.format)
                                   ? NSUInteger(std::max(1u, (l.width + 3) / 4)) * k3d::blockBytes(t.format)
                                   : NSUInteger(l.width) * k3d::bytesPerPixel(t.format);
+
         [tex replaceRegion:MTLRegionMake2D(0, 0, l.width, l.height)
                mipmapLevel:i % t.mips
                      slice:i / t.mips
@@ -106,6 +108,7 @@ id<MTLTexture> Renderer::Impl::texture(u32 texKey, k3d::Assets& assets) {
                                                                            width:frame->width
                                                                           height:frame->height
                                                                        mipmapped:NO];
+
                     d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
                     video.rgb = [device newTextureWithDescriptor:d];
                     uploadVideoPlanes(video, frame);
@@ -413,6 +416,7 @@ void Renderer::Impl::setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d:
     auto sm = std::make_shared<SfxMaterial>();
     SfxMaterial& m = *sm;
     const k3d::SplashParams& p = m.p = l.splash;
+
     m.frozen = l.inactive;
     const u32 flags = p.flags, blend = p.blendMode;
     namespace F = k3d::SplashFlags;
@@ -570,6 +574,7 @@ void Renderer::Impl::setupRefraction(GpuMaterial& gm, const k3d::MaterialLayer& 
     const k3d::MaterialLayer::Refraction& f = l.refraction;
     auto bumpTex = l.slotKey(0) ? assets.texture(l.textureSlots[0]) : nullptr;
     id<MTLTexture> bump = bumpTex ? texture(l.textureSlots[0], assets) : nil;
+
     if (!bump) return;
     auto r = std::make_shared<RefractionMaterial>();
     r->bump = bump;
@@ -579,6 +584,7 @@ void Renderer::Impl::setupRefraction(GpuMaterial& gm, const k3d::MaterialLayer& 
     const k3d::PixelFormat fmt = bumpTex->data.format;
     const bool alphaMask =
         (f.alphaMask || sameMap) && (fmt == k3d::PixelFormat::A8R8G8B8 || fmt == k3d::PixelFormat::DXT5);
+
     if (alphaMask) {
         r->features |= Refr::kAlphaMask;
     } else if (u32 key = l.slotKey(1)) {

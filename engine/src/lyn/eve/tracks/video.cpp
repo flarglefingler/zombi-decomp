@@ -21,6 +21,7 @@ void VideoTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
     const EventComponent& file = event.component();
     const auto it = std::find_if(file.videos.begin(), file.videos.end(),
                                  [track](const EventVideoTrack& t) { return t.trackIndex == track; });
+
     if (it == file.videos.end() || cue >= it->cues.size()) return;
     const EventVideoCue& c = it->cues[cue];
     if (!c.clipKey) return;

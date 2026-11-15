@@ -31,6 +31,7 @@ std::vector<ContactQuery> CcdPass::casts(const RigidBody& rb, f32 h) {
     std::vector<ContactQuery> out;
     const Vec3 v = rb.linearVelocity;
     const f32 speed2 = (v.x * v.x + v.y * v.y) + v.z * v.z;
+
     if (kSlowest > speed2) return out;
     const f32 speed = std::sqrt(speed2);
     const f32 inv = 1.0f / speed;
@@ -38,6 +39,7 @@ std::vector<ContactQuery> CcdPass::casts(const RigidBody& rb, f32 h) {
     const f32 length = h * speed;  // the motion of this step
     const f32 margin = length * kMargin;
     const Transform& t = rb.transform();
+
     for (const ShapeEntry& e : rb.entries()) {
         if (!e.shape || !(e.flags & ShapeEntry::Flag10)) continue;
         const Transform local = e.local ? *e.local : Transform{};
@@ -56,6 +58,7 @@ std::vector<ContactQuery> CcdPass::casts(const RigidBody& rb, f32 h) {
             const auto& cap = static_cast<const ShapeCapsule&>(*e.shape);
             const Vec3 axis = t.rotate(local.y);
             const f32 along = dotYXZ(axis, dir);
+
             if (!(std::fabs(along * cap.halfLength) + cap.radius < margin)) continue;
             q.kind = ContactQuery::Kind::Capsule;
             q.capsule = capsuleDescriptor(t.apply(local.t), axis, cap.halfLength, cap.radius, dir, length);
@@ -70,6 +73,7 @@ std::vector<ContactQuery> CcdPass::casts(const RigidBody& rb, f32 h) {
             const Transform frame{t.rotate(local.x), t.rotate(local.y), t.rotate(local.z), t.apply(local.t)};
             const f32 a0 = std::fabs(dotYXZ(frame.x, dir)), a1 = std::fabs(dotYXZ(frame.y, dir)),
                       a2 = std::fabs(dotYXZ(frame.z, dir));
+
             if (!((he.y * a1 + he.x * a0) + he.z * a2 < margin)) continue;
             q.kind = ContactQuery::Kind::Box;
             q.box = boxDescriptor(frame, he, dir, length);

@@ -134,6 +134,7 @@ void zd_BunnyController::idleUpdate(f32 dt) {
         const core::Vec3 a = actor_.object->zd_PosGet(), p = t->object->zd_PosGet();
         const f32 x = p.x - a.x, y = p.y - a.y, z = p.z - a.z;
         const f32 x2 = x * x;
+
         if (!actor_.spitter() && actor_.prepareGrabDistance() <= std::sqrt(y * y + x2 + z * z)) {  // (+0xCD8 first)
             reachable = false;
             if (navigation::zd_Path* path = g_navigation_Interface ? g_navigation_Interface->zd_PathNew() : nullptr) {
@@ -177,6 +178,7 @@ void zd_BunnyController::hubUpdate() {
     const bool notUprightNow = body && !(body->category(0) || body->category(4));
     bool notUpright = notUprightNow;
     bool react = !noReact_ && body && !body->category(4) && !body->category(2) && actor_.detectorType() != 2;
+
     noReact_ = false;
     if (machine_.active(0x15)) return;  // 0x10013AC0
 
@@ -265,6 +267,7 @@ void zd_BunnyController::phaseStart() {
     const core::Vec3 pos = actor_.object->zd_PosGet();
     core::Vec3 dest = pos;
     core::Vec3 destSight{};
+
     if (zd_OBJ* o = ph.destination ? g_AIFunctionTable->SCR_ObjRefResolve(ph.destination) : nullptr) {
         dest = o->zd_PosGet();
         destSight = o->zd_SightGet();
@@ -304,6 +307,7 @@ void zd_BunnyController::phaseUpdate() {
     const auto& phases = actor_.phases();
     BaseEnemy_Puppet* body = actor_.body();
     bool next = handle_.null();
+
     if (!handle_.null()) {
         if (!handle_.ended()) {
             // 0x100B5954: the puppet's current item has custom bit 8 (customFlags, vt+0x118), its signal list
@@ -475,6 +479,7 @@ void zd_BunnyController::engageDecide() {
     Entity* tgt = target(true);
     Entity* best = bestTarget(true, true);
     BaseEnemy_Puppet* body = actor_.body();
+
     if (!tgt || tgt != best) {
         if (!body || !body->category(3)) {
             if (!handle_.null()) handleKill(false);
@@ -495,16 +500,19 @@ void zd_BunnyController::engageDecide() {
         const f32 inv = 1.0f / d;
         const f32 fx = inv * dx, fy = inv * dy;
         f32 facing = 0.0f;
+
         if ((1e-07f < std::fabs(s.x) || 1e-07f < std::fabs(s.y)) &&
             (1e-07f < std::fabs(fx) || 1e-07f < std::fabs(fy))) {
             const f32 s2 = s.x * s.x;
             const f32 si = 1.0f / std::sqrt(s.y * s.y + s2);
             const f32 fi = 1.0f / std::sqrt(fy * fy + fx * fx);
+
             facing = fy * fi * s.y * si + fx * fi * s.x * si + fi * 0.0f * si * 0.0f;
         }
         const bool crawling = body && body->category(4);
         PlayableActor* player = nullptr;
         bool hitOk = false, canGrab = false;
+
         if (tgt->type() == 0x15) {
             hitOk = static_cast<Actor*>(tgt)->alive();  // the target's +0x1B4 > 0
 
@@ -546,6 +554,7 @@ void zd_BunnyController::engageDecide() {
             physics::Interface& phys = *g_physics_Interface;
             physics::zd_QueryParams* q = phys.zd_QueryParamsNew();  // 0x10062230
             physics::zd_SphereSweep* sw = phys.zd_SphereSweepNew();
+
             sw->zd_Set(0.2f, &from, &delta);
             q->zd_IgnoreObject(actor_.object);
             if (body) q->zd_IgnoreObject(body->object);
@@ -582,6 +591,7 @@ void zd_BunnyController::engageDecide() {
                 const physics::zd_CastHit* h = res->zd_HitGet(0);
                 zd_OBJ* o = h ? h->zd_ObjectGet() : nullptr;
                 zd_MDF* m = o ? g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0) : nullptr;
+
                 clear = m && dynamic_cast<BunnyPuppet*>(g_ai_EngineInterface->zd_ModelGet(m));
             }
             if (res) phys.zd_ResultRelease(res);
@@ -612,6 +622,7 @@ void zd_BunnyController::engageDecide() {
                 actor_.punchCurve() ? g_AIFunctionTable->MTH_FloatCurve(actor_.punchCurve(), health) : 0.0f;
             const bool randPunch = roll <= chance;
             const bool punch = !actor_.jammerLethal(lethal) && (actor_.forcePunch(lethal) || behind || randPunch);
+
             if (actor_.avoidHeightMinGrab() <= std::fabs(dz) || punch)
                 machine_.dispatch(0x1A);
             else
@@ -647,6 +658,7 @@ void zd_BunnyController::backOffEnter() {
         const core::Vec3 a = actor_.object->zd_PosGet(), p = t->object->zd_PosGet();
         f32 x = p.x - a.x, y = p.y - a.y, z = p.z - a.z;
         const f32 d = std::sqrt(y * y + x * x + z * z);
+
         if (d < actor_.distanceToLaunch() - actor_.margeToLaunch()) {
             command_.reset();
             actor_.alwaysLookingAtTargetSet(true);  // +0x224
@@ -708,10 +720,12 @@ void zd_BunnyController::reactEnter() {
     const core::Vec3 pos = actor_.object->zd_PosGet();
     const core::Vec3 sight = actor_.object->zd_SightGet();
     const core::Vec3 look = actor_.puppet() ? actor_.puppet()->look() : sight;
+
     c.resolve(pos, sight, actor_.eye(), look, actor_.maxSpeed());
     f32 turn = 0.0f, angle = 0.0f;
     const i32 generic = actor_.turnGeneric(c.look.dir, true, &turn, &angle);
     f32 duration = randomBetween(actor_.soundDetection(0), actor_.soundDetection(1));
+
     if (visual && alive) {
         const core::Vec3 tp = alive->object->zd_PosGet();
         const f32 far = actor_.distanceFarSee();
@@ -774,11 +788,13 @@ void zd_BunnyController::sleeperUpdate() {
     const f32 x = a.x - tp.x, y = a.y - tp.y, z = a.z - tp.z;
     const f32 d = std::sqrt(y * y + x * x + z * z);
     f32 immediate = actor_.sleeperImmediate();
+
     if (immediate - 0.0001f < 0.0f) immediate = 0.0001f;
     if (immediate <= d) {
         const f32 inv = 1.0f / d;
         const core::Vec3 s = t->object->zd_SightGet();
         const f32 c = s.y * (inv * y) + s.x * (inv * x) + s.z * (inv * z);
+
         if (std::cos(actor_.sleeperAngleMax() * 0.017453292f) <= c) {
             if (!handle_.succeeded()) return;  // 0x100A1460
             machine_.dispatch(0x19);
@@ -860,6 +876,7 @@ void zd_BunnyController::preparePunchEnter() {
     Entity* t = target(true);
     const BunnyActor::zd_Avoid& av = actor_.avoidPunch();
     f32 distance = av.distance, angle = av.angle;
+
     switch (av.type) {
         case 2:
         case 5:
@@ -908,6 +925,7 @@ void zd_BunnyController::punchEnter() {
     Entity* t = target(true);
     const f32 damage = actor_.jammer() ? actor_.jammerPunchDamage() : actor_.punchDamage();
     auto b = std::make_unique<zd_BehaviourPunch>();  // (the table's 0x4E, else a fresh one)
+
     b->configure(t, 0x20001A, damage, connected);
     start(std::move(b));
 }
@@ -946,6 +964,7 @@ void zd_BunnyController::prepareGrabEnter() {
     const BunnyActor::zd_Avoid& av = actor_.avoidGrab();
     i32 type = av.type, variant = 0;
     f32 distance = av.distance, angle = av.angle;
+
     if (PlayableActor* pa = playableOf(t)) {
         if (pa->ladder()) {
             variant = 3;
@@ -1002,6 +1021,7 @@ bool zd_BunnyController::tryEnvironmentGrab(PlayableActor& player, bool crawling
     const core::Vec3 feet = player.object->zd_PosGet();
     const core::Vec3 delta = feet - zombie;
     const f32 distance = core::length(delta);
+
     if (player.inCrouchArea() && !crawling && distance < limits.crouch) {
         const CrouchArea* area = player.crouchAreaIn();
         if (area && !area->noZombieGrab() &&
@@ -1015,12 +1035,14 @@ bool zd_BunnyController::tryEnvironmentGrab(PlayableActor& player, bool crawling
     const core::Vec3 sight = ladder->object->zd_SightGet();
     core::Vec3 bottom = ladder->down().point();
     core::Vec3 top = ladder->up().point();
+
     bottom.z -= ladder->down().pointHeight();
     top.z -= ladder->up().pointHeight();
     const core::Vec3 atBottom = zombie - bottom, atTop = zombie - top;
     const f32 far = std::numeric_limits<f32>::max();
     const f32 playerTop = std::abs(atTop.z) < 1.0f ? core::length(feet - top) : far;
     const f32 playerBottom = std::abs(atBottom.z) < 1.0f ? core::length(feet - bottom) : far;
+
     if (playerTop < limits.topPlayer && core::dot(sight, atTop) >= -0.2f && core::length(atTop) < limits.topZombie) {
         machine_.dispatch(0x21);
         return true;
@@ -1043,6 +1065,7 @@ void zd_BunnyController::environmentGrabStart(i32 event) {
     Entity* targetEntity = target(false);
     Entity* entity = targetEntity ? targetEntity->zd_ActorGet() : nullptr;
     auto* player = entity ? dynamic_cast<PlayableActor*>(entity->zd_PlayableGet()) : nullptr;
+
     if (!player || !player->alive()) return;
     if (!handle_.null()) handleKill(false);
     if (event == 0x1E) {

@@ -236,6 +236,7 @@ core::Vec3 HumanPuppetFPS::look() {
         const core::Mat4 m = matrix();
         const core::Vec3 x = column(m, 0);
         const core::Vec3 u = rotateCW(column(m, 2), pitch_ * -1.0f, x);
+
         lookDirty_ = false;
         look_ = {u.y * x.z - u.z * x.y, u.z * x.x - u.x * x.z, u.x * x.y - u.y * x.x};
     }
@@ -280,6 +281,7 @@ void HumanPuppetFPS::updateLook(f32 dt) {
         const core::Vec3 v = target_.look;
         const f32 d = v.x * n.x + v.y * n.y + v.z * n.z;
         const core::Vec3 h{v.x - d * n.x, v.y - d * n.y, v.z - d * n.z};
+
         freeLookYaw_ = vecAngle(h, sight, up);  // 0x10300540
     }
     lookDirty_ = true;  // +0x6A4
@@ -484,6 +486,7 @@ void HumanPuppetFPS::ik(f32 dt) {
         const f32 c = std::cos(roll_), s = std::sin(roll_);
         const core::Vec3 sx = column(spine, 0), sz = column(spine, 2);
         core::Mat4 rolled = spine;
+
         setColumn(rolled, 0, sx * c - sz * s);
         setColumn(rolled, 2, sz * c + sx * s);
         cam = rolled * spine.inverse() * cam;  // CamProp1 rides on Spine2
@@ -536,6 +539,7 @@ void HumanPuppetFPS::ik(f32 dt) {
                 core::Mat4 m = matrixSlerp(f, l, 0.5f);
                 const f32 pc = std::cos(pitch), ps = std::sin(pitch);
                 const core::Vec3 my = column(m, 1), mz = column(m, 2);
+
                 setColumn(m, 1, my * pc + mz * ps);
                 setColumn(m, 2, mz * pc - my * ps);
                 m.at(0, 3) = t.x;
@@ -618,6 +622,7 @@ void HumanPuppetFPS::ik(f32 dt) {
             const core::Vec3 t{(a.m[12] - b.m[12]) * f + b.m[12], (a.m[13] - b.m[13]) * f + b.m[13],
                                (a.m[14] - b.m[14]) * f + b.m[14]};
             core::Mat4 m = matrixSlerp(b, a, tr);
+
             m.m[12] = t.x;
             m.m[13] = t.y;
             m.m[14] = t.z;

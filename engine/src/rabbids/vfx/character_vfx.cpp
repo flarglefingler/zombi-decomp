@@ -94,6 +94,7 @@ zd_OBJRef* CharacterVFX::rainFxSpawn(u32 key, u32 bone, i32& link, bool reverse)
     const auto& ai = *g_AIFunctionTable;
     zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(key);
     zd_OBJ* fx = model ? ai.OBJ_Duplicate(model) : nullptr;
+
     if (!fx) return nullptr;
     ai.OBJ_ControlApplySet(fx, 1);
     ai.OBJ_ControlRenderSet(fx, 1);
@@ -116,6 +117,7 @@ zd_OBJRef* CharacterVFX::curtainFxSpawn(u32 key, u32 bone, i32& link, bool rever
     const auto& ai = *g_AIFunctionTable;
     zd_OBJ* model = key && table_ ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr;
     zd_OBJ* fx = model ? ai.OBJ_Duplicate(model) : nullptr;
+
     if (!fx) return nullptr;
     zd_OBJRef* ref = ai.OBJ_ObjRefGet(fx);
     ai.OBJ_ControlApplySet(fx, 1);
@@ -161,6 +163,7 @@ void CharacterVFX::rainFxPhase(zd_OBJRef* ref, bool light, bool heavy) {
     const auto& ai = *g_AIFunctionTable;
     zd_OBJ* object = ref ? ai.SCR_ObjRefResolve(ref) : nullptr;
     zd_MDF* particle = object ? ai.OBJ_MDFGet(object, 10, 0) : nullptr;
+
     if (!particle) return;
     const i64 n = ai.MDF_Geti(particle, 0x32, 0);
     for (i64 i = 0; i < n; ++i) {
@@ -175,6 +178,7 @@ void CharacterVFX::rainFxClear() {
     const auto& ai = *g_AIFunctionTable;
     zd_OBJRef** refs[] = {&rainShoulder_[1], &rainShoulder_[0], &rainHead_};
     const int links[] = {1, 0, 2};
+
     for (int i = 0; i < 3; ++i) {
         const int slot = links[i];
         if (table_ && rainLinks_[slot] != -1 && ai.TBL_LinkExists(table_, rainLinks_[slot]))

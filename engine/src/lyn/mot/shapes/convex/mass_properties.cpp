@@ -64,6 +64,7 @@ HullMass hullMass(const Vec3* p, const HullTriangle* triangles, u32 count, Vec3 
         const Vec3 e1{b.x - a.x, b.y - a.y, b.z - a.z}, e2{c.x - a.x, c.y - a.y, c.z - a.z};
         Vec3 n = mot::cross(e1, e2);
         const f32 side = ((a.y - average.y) * n.y + (a.x - average.x) * n.x) + (a.z - average.z) * n.z;
+
         if (0.0f > side) n = {-n.x, -n.y, -n.z};
         const AxisTerms X = axisTerms(a.x, b.x, c.x), Y = axisTerms(a.y, b.y, c.y), Z = axisTerms(a.z, b.z, c.z);
         v = n.x * X.s + v;
@@ -84,11 +85,13 @@ HullMass hullMass(const Vec3* p, const HullTriangle* triangles, u32 count, Vec3 
     const f32 pxy = xy * 0.008333334f, pyz = yz * 0.008333334f, pzx = zx * 0.008333334f;
     const f32 inv = 1.0f / volume;
     const Vec3 g{inv * mx, my * inv, mz * inv};
+
     m.volume = volume;
     m.centre = g;
     const f32 i01 = -(pxy - (g.x * volume) * g.y);
     const f32 i12 = -(pyz - (g.y * volume) * g.z);
     const f32 i20 = -(pzx - (g.z * volume) * g.x);
+
     m.inertia.row[0] = {(szz + syy) - (g.z * g.z + g.y * g.y) * volume, i01, i20};
     m.inertia.row[1] = {i01, (szz + sxx) - (g.x * g.x + g.z * g.z) * volume, i12};
     m.inertia.row[2] = {i20, i12, (syy + sxx) - (g.y * g.y + g.x * g.x) * volume};

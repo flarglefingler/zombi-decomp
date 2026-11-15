@@ -23,6 +23,7 @@ void Renderer::Impl::buildShaftMesh() {
     const f32 dirs[3][2] = {{2, 0}, {-1, 2}, {-1, -2}};
     f32 walkU = 0, walkV = 0;
     u32 dir = 0;
+
     auto add = [&](f32 x, f32 y, f32 z, f32 u, f32 uvV) {
         v.insert(v.end(), {x, y, z, 0, 0, 0, walkU + u, walkV + uvV, dirs[dir][0], dirs[dir][1]});
     };
@@ -84,6 +85,7 @@ id<MTLTexture> Renderer::Impl::restoredDirt(u32 texKey, k3d::Assets& assets) {
                                                                                      width:raw.width
                                                                                     height:raw.height
                                                                                  mipmapped:NO];
+
         d.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
         d.storageMode = MTLStorageModePrivate;
         restored = [device newTextureWithDescriptor:d];
@@ -126,6 +128,7 @@ void Renderer::Impl::placeLensFlare(GpuLensFlare& flare, const core::Mat4& matri
                                    (i & 2) ? flare.flare->boxMax[1] : flare.flare->boxMin[1],
                                    (i & 4) ? flare.flare->boxMax[2] : flare.flare->boxMin[2]};
         const core::Vec3 boxWorld = matrix.transformPoint(boxCorner);
+
         if (i == 0) {
             flare.boundsMin = boxWorld;
             flare.boundsMax = boxWorld;
@@ -251,6 +254,7 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
         const k3d::LensFlare& f = *flares[fi].flare;
         const f32 camDist = core::length(cam.position - flares[fi].position);
         f32 fade = 1;
+
         if (f.flags & 2) fade = std::clamp((camDist - f.fadeIn[0]) / (f.fadeIn[1] - f.fadeIn[0]), 0.0f, 1.0f);
         if (f.flags & 4) fade *= 1 - std::clamp((camDist - f.fadeOut[0]) / (f.fadeOut[1] - f.fadeOut[0]), 0.0f, 1.0f);
         FlareVisibilityUniforms v{};
@@ -287,11 +291,13 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
         const f32 clip[4] = {vp.at(0, 0) * p.x + vp.at(0, 1) * p.y + vp.at(0, 2) * p.z + vp.at(0, 3),
                              vp.at(1, 0) * p.x + vp.at(1, 1) * p.y + vp.at(1, 2) * p.z + vp.at(1, 3), 0,
                              vp.at(3, 0) * p.x + vp.at(3, 1) * p.y + vp.at(3, 2) * p.z + vp.at(3, 3)};
+
         if (clip[3] <= 1e-4f) continue;
         const f32 lx = clip[0] / clip[3] * 0.5f + 0.5f, ly = clip[1] / clip[3] * 0.5f + 0.5f;
         const f32 cx = 0.5f - lx, cy = 0.5f - ly;
         const f32 dist = std::sqrt(cx * cx + cy * cy);  // from the screen centre
         const bool inFront = core::dot(p - cam.position, forward) > 0;
+
         for (size_t i = 0; i < f.elements.size(); i++) {
             const k3d::LensFlare::Element& el = f.elements[i];
             if (!g.sprites[i]) continue;
@@ -302,6 +308,7 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
             const f32 alpha = lerpBy(el.alpha, 8);
             const f32 aspect = lerpBy(el.aspect, 4);
             const f32 ex = el.position * cx + 0.5f, ey = el.position * cy + 0.5f;
+
             if (el.flags & 0x20) size /= clip[3] * tanHalfFov;
             f32 angle = el.rotation * 0.017453292f;
             bool flip = false;
@@ -309,6 +316,7 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
                 const f32 dx = 0.5f - ex, dy = 0.5f - ey;
                 const f32 r = std::sqrt(dx * dx + dy * dy);
                 f32 a = r > 0 ? std::acos(std::clamp(std::fabs(dx) / r, 0.0f, 1.0f)) : 0.0f;
+
                 if (ex < 0.5f) a = -a, flip = true;
                 if (ey < 0.5f) a = -a;
                 angle += a;

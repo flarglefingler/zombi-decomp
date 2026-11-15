@@ -66,6 +66,7 @@ void MissionRecap::listUpdate(f32 dt) {
     MissionManager* mm = MissionManager::instance();  // DAT_1039602C
     const u32 count = mm ? mm->activeCount() : 0;     // 0x102E6A50 (+0xC0)
     PlayerManager* c = controller_;
+
     auto heightRead = [&] {
         description_->placeRead();  // 0x101258C0
         description_->placeKnow();  // 0x101253C0

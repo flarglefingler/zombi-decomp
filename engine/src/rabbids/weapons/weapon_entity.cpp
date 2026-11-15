@@ -103,6 +103,7 @@ core::Vec3 bodyPartPosition(const Entity& entity, const zd_PafBodyPart& part) {
     zd_MDF* motion = o ? ai.OBJ_MDFGet(o, 0x44, part.kind()) : nullptr;
     physics::zd_Entity* e = motion ? g_physics_Interface->zd_EntityGet(motion) : nullptr;
     physics::zd_Body* body = e ? e->zd_BodyGet(u32(part.part())) : nullptr;
+
     if (!body) return p;
     body->zd_PositionGet(&p);
     return {p.x + part.position.x, p.y + part.position.y, p.z + part.position.z};
@@ -750,6 +751,7 @@ bool Weapon_Entity::pafSend(const zd_WeaponPafRecord& record) {
         (to.y - from.y) * (to.y - from.y) + (to.x - from.x) * (to.x - from.x) + (to.z - from.z) * (to.z - from.z) <=
         1.0f;
     core::Vec3 s;
+
     if (close) {
         s = {aim_.m[12], aim_.m[13], aim_.m[14]};
     } else {
@@ -802,10 +804,12 @@ bool Weapon_Entity::bindSoundPlay(i32 item, zd_SoundInstanceList& list, zd_OBJ* 
     const SoundManager* sounds = m ? m->sound() : nullptr;
     auto* wp = dynamic_cast<Weapon_Puppet*>(puppet_);
     i32 first = 0, second = 0;  // (the DLL's locals start 0)
+
     if (!sounds || !wp || sounds->weaponBindAreas(first, second) == -1) return false;
     const f32 progression = sounds->progression();  // the manager's +0x84
     const i32 secondItem = SoundManager::areaClass(second) + 11;
     const i32 firstItem = SoundManager::areaClass(first) + 11;
+
     auto play = [&](i32 bindItem) {
         // 0x1005EDB0 / 0x1005EDE0: the kit's play straight into the list, no switch value
         return at ? wp->playSoundDirectAt(bindItem, list, at, -1, -1, 0)
@@ -830,6 +834,7 @@ void Weapon_Entity::soundPlay(i32 item, zd_SoundInstanceList& list, i32 kitRank)
     const AIManager* m = AIManager::instance();
     const SoundManager* sounds = m ? m->sound() : nullptr;
     const i32 value = sounds ? sounds->weaponSwitchValue(object->zd_PosGet()) : 0;
+
     if (!attackPrimary_.shootIsContinue) {
         puppet_->playSound(item, list, 3, value, kitRank);
         return;
@@ -856,6 +861,7 @@ void Weapon_Entity::soundPlayAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at
     const AIManager* m = AIManager::instance();
     const SoundManager* sounds = m ? m->sound() : nullptr;
     const i32 value = sounds ? sounds->weaponSwitchValue(object->zd_PosGet()) : 0;
+
     if (attackPrimary_.shootIsContinue) {
         const bool automatic = weaponType_ == 0x13 || weaponType_ == 0xC || weaponType_ == 0x14 || weaponType_ == 0xB;
         if (!automatic || 1 < ammunition()) {
@@ -910,6 +916,7 @@ void Weapon_Entity::critical(core::Vec3 pos, f32* bonus) const {
     const f32 dx = pos.x - o.x, dy = pos.y - o.y, dz = pos.z - o.z;
     const f32 d = std::sqrt(dx * dx + dy * dy + dz * dz);
     const f32 percent = ai.MTH_FloatCurve(headShotProba_, d);
+
     if (!(d <= ai.MTH_FloatCurveMaxXGet(headShotProba_))) return;
     const f32 r = g_zd_RandomTable.next() * 100.0f;
     if ((0.0f < r && r <= percent) || weaponType_ == 4 || zd_criticalRollForced) *bonus = 99999.9f;  // 0x47C34FF3

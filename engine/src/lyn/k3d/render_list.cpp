@@ -15,6 +15,7 @@ f32 zd_RenderListDepth(core::Vec3 centre, core::Vec3 forward, f32 translation, b
     volatile f32 byY = forward.y * centre.y;
     volatile f32 sum = byY + byX;
     volatile f32 byZ = forward.z * centre.z;
+
     sum = sum + byZ;
     f32 depth = sum + translation;
     if (backToFront) depth = farTwice - depth;

@@ -38,11 +38,13 @@ u32 collideSphereHull(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const Polytope& poly = hull.polytope();
     f32 best = std::bit_cast<f32>(0x7F7FFFFFu);  // 0xCB2290: FLT_MAX
     V4 bestN{};
+
     for (u32 i = 0; i < poly.faceCount; i++) {
         const PolytopeFace& pf = poly.faces[i];
         const V4 n = mulRows(fh.rotation(), V4::from(pf.normal));
         const f32 d = dot3(n, fh.t) + pf.offset;
         const f32 depth = -(dot3(c, n) - d);
+
         if (depth < best) {
             best = depth;
             bestN = n;

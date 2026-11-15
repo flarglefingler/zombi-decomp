@@ -41,6 +41,7 @@ BoxDescriptor boxDescriptorIn(const BoxDescriptor& d, const Transform& f) {
     const Vec3 back = {-ft.x, -ft.y, -ft.z};
     BoxDescriptor r;
     const Vec3 c = f.rotateInverse(d.centre);
+
     r.centre = {c.x + back.x, c.y + back.y, c.z + back.z};
     r.dir = f.rotateInverse(d.dir);
     r.length = d.length;

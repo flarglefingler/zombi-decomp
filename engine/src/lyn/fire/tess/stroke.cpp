@@ -43,6 +43,7 @@ void halve(const Segment& s, Segment& first, Segment& second) {
     const i32 ay = (s.y0 + s.cy) >> 1;
     const i32 mx = (bx + ax) >> 1;
     const i32 my = (by + ay) >> 1;
+
     first = {s.x0, s.y0, ax, ay, mx, my, s.straight};
     second = {mx, my, bx, by, s.x1, s.y1, s.straight};
 }
@@ -64,6 +65,7 @@ Segment offsetCurve(const Segment& s, const Point2& a, const Point2& b) {
     const Point2 startTangent{s.cx - s.x0, s.cy - s.y0};
     const Point2 endTangent{s.cx - s.x1, s.cy - s.y1};
     Point2 control;
+
     if (octagonLength(startTangent.x, startTangent.y) > octagonLength(endTangent.x, endTangent.y)) {
         const Point2 t = scaleBy(startTangent, ratio);
         control = {a.x + t.x, a.y + t.y};
@@ -233,6 +235,7 @@ private:
         const i32 radius = fixDiv(width_ >> 1, cos16(halfStep));
         i32 angle = angleA + halfStep;
         Point2 corners[16];
+
         for (i32 k = 0; k < steps; k++) {
             corners[k] = onCircle(radius, angle, centre);
             angle += step;
@@ -242,6 +245,7 @@ private:
             Point2 to = k == steps - 1
                             ? b
                             : Point2{(corners[k + 1].x + corners[k].x) >> 1, (corners[k + 1].y + corners[k].y) >> 1};
+
             sink_.add({from.x, from.y, corners[k].x, corners[k].y, to.x, to.y, false});
             from = to;
         }
@@ -261,6 +265,7 @@ i32 strokeWidth(const i32 m[4], u16 widthTwips) {
     const Point2 across = transform(m, widthTwips, widthTwips);
     const i32 h = hypot16(across.x, across.y);
     const i32 w = fixMul(u32(h), 0xB505u);
+
     if (widthTwips < 1 || w > 0) return w;
     return 1;
 }
@@ -270,6 +275,7 @@ EdgeNode* strokeEdges(Arena& arena, const i32 m[4], const FillPaths& record, u16
     SegmentSink sink(arena, 2);
     Stroker stroker(sink);
     const i32 width = strokeWidth(m, widthTwips);
+
     for (const Path& path : record.paths) {
         Point2 previous = transform(m, path.x0, path.y0);
         stroker.begin(width);

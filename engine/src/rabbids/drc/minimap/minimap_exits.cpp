@@ -19,6 +19,7 @@ void MiniMap::exitsUpdate() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     PlayerManager* pm = PlayerManager::instance();
     u32 n = 0;
+
     if (pm) {
         const auto list = pm->minimapAreaTexts();
         for (size_t i = 0; i < list.size() && n != 4; i++) {
@@ -63,6 +64,7 @@ void MiniMap::exitsUpdate() {
             const f32 a = signedAngle(x, object->zd_BankingGet(), z);  // the camera's banking (vt+0x34)
             const f32 b = signedAngle(obj->zd_SightGet(), x, z);       // its object's sight (vt+0x2C)
             f32 r = b + a;
+
             if (r < 0.0f) r = r + 6.2831855f;
             label->rotationSet(r);  // vt+0xC
             zd_MinimapLog(12, obj, i32(n));  // (tools)

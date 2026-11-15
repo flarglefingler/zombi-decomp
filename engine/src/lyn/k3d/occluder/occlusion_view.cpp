@@ -24,6 +24,7 @@ void matrixProduct(f32 r[16], const f32 a[16], const f32 b[16]) {
     const f32 r11 = a[8] * b[3] + a[9] * b[7] + a[10] * b[11] + a[11] * b[15];
     const f32 r14 = a[12] * b[2] + a[13] * b[6] + a[14] * b[10] + a[15] * b[14];
     const f32 r15 = a[12] * b[3] + a[13] * b[7] + a[14] * b[11] + a[15] * b[15];
+
     r[0] = r0;
     r[1] = r1;
     r[2] = r2;
@@ -50,6 +51,7 @@ void matrixRigidInverse(f32 d[16], const f32 s[16]) {
     const f32 fVar1 = s[1];
     const f32 fVar2 = s[2];
     const f32 fVar3 = s[6];
+
     d[1] = s[4];
     d[2] = s[8];
     d[4] = fVar1;
@@ -59,6 +61,7 @@ void matrixRigidInverse(f32 d[16], const f32 s[16]) {
     const f32 fVar6 = -s[12];
     const f32 fVar4 = -s[13];
     const f32 fVar5 = -s[14];
+
     d[11] = 0.0f;
     d[7] = 0.0f;
     d[3] = 0.0f;
@@ -90,6 +93,7 @@ void matrixInverse(f32 r[16], const f32 m[16]) {
     const f32 fVar16 = fVar2b * fVar1 - m[13] * fVar10;
     const f32 fVar17 = fVar2b * fVar5 - m[9] * fVar10;
     f32 fVar3b = m[1];
+
     fVar4 = m[13];
     const f32 fVar20 = fVar3b * fVar1 - fVar4 * fVar9;
     const f32 fVar21 = fVar3b * fVar5 - m[9] * fVar9;
@@ -109,6 +113,7 @@ void matrixInverse(f32 r[16], const f32 m[16]) {
     f32 det = ((fVar10c * m[0] - ((fVar3b * fVar11 - fVar1c * fVar13) + fVar4 * fVar14) * m[4]) +
                ((fVar3b * fVar18 - fVar2b * fVar13) + fVar4 * fVar15) * m[8]) -
               ((fVar3b * fVar19 - fVar2b * fVar14) + fVar1c * fVar15) * m[12];
+
     if (det == 0.0f) {
         const f32 identity[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
         std::memcpy(r, identity, sizeof identity);

@@ -55,6 +55,7 @@ void zd_VisScrRegister(scr::Registry& r) {
         const u32 rgba = e.popWord();
         const u32 handle = e.takeModifier();
         obj::Modifier* selected = env->modifier(handle);
+
         if (handle && !selected) return scr::NativeResult::stop("SCR visual modifier is unresolved");
 
         // a null modifier passes; 0x7DB1E0 forwards to the instance colour's setter

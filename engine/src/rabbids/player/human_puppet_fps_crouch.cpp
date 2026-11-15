@@ -34,6 +34,7 @@ bool HumanPuppetFPS::headroomBlocked() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 c = head_.radius + 0.05f;
     core::Vec3 a{0.0f, 0.0f, c};
+
     ai.OBJ_VecLocalToGlobal(object, &a, &a);
     const core::Vec3 p = position();
     a = {a.x + p.x, p.y + a.y, p.z + a.z};
@@ -46,6 +47,7 @@ bool HumanPuppetFPS::headroomBlocked() {
     physics::zd_QueryParams* params = physics.zd_QueryParamsNew();
     physics::zd_SphereSweep* sweep = physics.zd_SphereSweepNew();
     const core::Vec3 delta{b.x - a.x, b.y - a.y, b.z - a.z};
+
     sweep->zd_Set(head_.radius, &a, &delta);
     params->zd_IgnoreObject(object);
     params->zd_QueryMaskSet(2, 0);  // +0x10 = 2, +0x14 = 0

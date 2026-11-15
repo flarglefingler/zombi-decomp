@@ -36,6 +36,7 @@ f32 curveInverse(zd_MTH_tt_Curve* curve, f32 y, i32 n, f32 a, f32 b) {
     f32 x = a;
     const f32 yb = ai.MTH_FloatCurve(curve, b);
     f32 d = yb - ya;
+
     if (d != 0.0f) {
         d = (y - ya) / d;
         if (d < 0.0f) d = 0.0f;
@@ -94,6 +95,7 @@ void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
         const zd_Player* gp = pa ? pa->player() : nullptr;
         const u32 level = gp ? gp->weaponLevel(u32(weapon_->handlingCategory())) : 0;
         const zd_WeaponHandlingUpgrade& h = weapon_->handlingUpgrade(level);
+
         if (shotFeedback_) {
             // A shot (vt+0x184's +0x75C): the kick's length (+0x76C) action 40's (0x102731E0), or
             // the primary attack's skip timer when positive (0x100539B0); the gauge's rate (+0x770)

@@ -86,6 +86,7 @@ struct Mat4 {
         Vec3 s = normalize(cross(f, up));
         Vec3 u = cross(s, f);
         Mat4 r;
+
         r.at(0, 0) = s.x;
         r.at(0, 1) = s.y;
         r.at(0, 2) = s.z;

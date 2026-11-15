@@ -33,6 +33,7 @@ void PlayableActor::spitScreenUpdate() {
         const core::Vec3 sight = view->zd_SightGet();
         const core::Vec3 p = view->zd_PosGet();
         const core::Vec3 at{p.x + sight.x * 0.15f, p.y + sight.y * 0.15f, p.z + sight.z * 0.15f};
+
         fx->zd_PosSet(&at);  // vt+0x1C
         const core::Vec3 banking = view->zd_BankingGet();
         fx->zd_SightBankingSet(&sight, &banking);  // vt+0x30

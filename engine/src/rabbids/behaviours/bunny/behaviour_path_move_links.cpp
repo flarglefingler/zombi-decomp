@@ -94,6 +94,7 @@ void zd_BehaviourPathMove::linkUpdate(f32) {
     BaseEnemy_Puppet* p = puppet();
     auto* bunny = dynamic_cast<BunnyActor*>(&actor());
     const bool ended = !p || p->actions().zd_NotPlaying(action_);  // 0x1025BE80
+
     if (!ended && !(bunny && bunny->linkActionDone())) return;
     if (p) p->stopAction(action_);  // 0x1025BFC0
     linkStep_++;
@@ -145,6 +146,7 @@ void zd_BehaviourPathMove::doorBash(f32 dt) {
         const bool hit = p && p->hitSignal();            // the puppet's +0x144
         auto* bunny = dynamic_cast<BunnyActor*>(&actor());
         const f32 rate = bunny ? bunny->doorBreakRate() : 1.0f;  // vt+0xE4 ([I] the other actors')
+
         d.zombieHit(rate * dt, hit);  // 0x101524B0
         if (linkStep_ == 0 && d.damageExtra() + d.breaking1() < d.damage()) {
             linkStep_ = 1;
@@ -238,6 +240,7 @@ void zd_BehaviourPathMove::linkSkipOpen() {
     const f32 cx2 = (dz * (cur_.pos.y - p0_.y) - dy * vz) * (dz * (cur_.pos.y - p0_.y) - dy * vz);
     const f32 cy = dx * vz - dz * (cur_.pos.x - p0_.x);
     const f32 cz = dy * (cur_.pos.x - p0_.x) - dx * (cur_.pos.y - p0_.y);
+
     if (std::sqrt((cy * cy + cx2) + cz * cz) < 0.5f) {
         cur_ = next_;
         fetch();

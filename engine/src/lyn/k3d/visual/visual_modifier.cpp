@@ -47,6 +47,7 @@ std::unique_ptr<VisualModifier> VisualModifier::load(const big::Library& library
     RenderMesh::Volume volume;
     std::vector<u16> elementMaterials;
     u32 materialKey = 0;
+
     if (vi->visualKey) {
         res::Resource resource = read(vi->visualKey);
         Visual v = parseVisual(resource);
@@ -164,12 +165,14 @@ void VisualModifier::boneVolume() {
     const core::Vec3 h = volume_.sphere ? core::Vec3{volume_.radius, volume_.radius, volume_.radius} : volume_.half;
     const f32* m = skeleton->skeleton().invBind()[size_t(index)].m;  // rows X, Y, Z, T (as the exe's)
     core::Vec3 lo, hi;
+
     for (int k = 0; k < 8; k++) {
         // the corners (+-x, +-y, +-z) + the centre (0x498AD0), through the matrix (0x48D030)
         const core::Vec3 p{((k & 1) ? -h.x : h.x) + c.x, ((k & 2) ? -h.y : h.y) + c.y, ((k & 4) ? -h.z : h.z) + c.z};
         const core::Vec3 q{((m[4] * p.y + m[0] * p.x) + m[8] * p.z) + m[12],
                            ((m[1] * p.x + m[5] * p.y) + m[9] * p.z) + m[13],
                            ((m[2] * p.x + m[6] * p.y) + m[10] * p.z) + m[14]};
+
         if (k == 0) {
             lo = hi = q;
         } else {

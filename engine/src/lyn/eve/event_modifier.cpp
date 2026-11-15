@@ -65,6 +65,7 @@ obj::Modifier* EventModifier::linkedModifier(size_t track) const {
     const u32 type = u16(ref.modifier >> 17);
     const i32 v = i32((ref.modifier & 0xFFFF) >> 1);
     wor::Objects& world = owner()->world();
+
     switch (ref.flags & 0x60) {
         case 0x00:
             return target->modifier(type, size_t(v));  // 0x6339A0: its rank of the class
@@ -144,6 +145,7 @@ std::unique_ptr<EventModifier> EventModifier::load(const big::Library& library, 
     const u32 stored = core::readU32(event.data().data() + 0x12);
     const u32 trackListKey = event.keyAt(0x12, stored);
     auto trackBytes = library.read(trackListKey);
+
     if (!trackBytes) throw core::LoadError(core::format("EVE: TRE_ %08X is absent", trackListKey));
     res::Resource trackList(std::move(*trackBytes));
     trackList.expectTag("TRE_");
@@ -154,6 +156,7 @@ std::unique_ptr<EventModifier> EventModifier::load(const big::Library& library, 
     auto scripts = parseEventScriptTracks(trackList);
     std::vector<EventComponent::Binding> bindings;
     const auto data = event.data();
+
     if (data.size() < 0x1e) throw core::LoadError("EVE: short binding header");
     const u32 flags = core::readU32(data.data() + 0x16);
     if (flags & ~7u) throw core::LoadError("EVE: unknown binding header flags");
@@ -175,6 +178,7 @@ std::unique_ptr<EventModifier> EventModifier::load(const big::Library& library, 
     auto file = std::make_shared<EventComponent>(
         EventComponent{trackListKey, std::move(*timeline), std::move(trackList), std::move(sounds), std::move(videos),
                        std::move(scripts), std::move(bindings), obj::readModifierHeader(event).flags});
+
     return std::make_unique<EventModifier>(key, objectKey, std::move(file));
 }
 

@@ -14,6 +14,7 @@ core::Mat4 invertAffine(const core::Mat4& a) {
     f32 c20 = m[9] * m[4] - m[5] * m[8];
     const f32 det = (m[0] * c00 + m[1] * c10) + m[2] * c20;
     f32 r[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+
     if (det != 0.0f) {
         const f32 inv = 1.0f / det;
         r[0] = c00 * inv;
@@ -100,6 +101,7 @@ core::Mat4 rotationFromAxisAngle(const core::Vec3& axis, f32 angle) {
     const f32 x = axis.x * s, y = axis.y * s, z = axis.z * s;
     const f32 y2 = y * 2.0f, z2 = z * 2.0f, cx2 = c * x * 2.0f, xx2 = x * x * 2.0f, zz2 = z * z2;
     core::Mat4 o;
+
     o.m[0] = 1.0f - (y * y2 + zz2);
     o.m[1] = x * y2 + c * z2;
     o.m[2] = x * z2 - c * y2;
@@ -137,6 +139,7 @@ core::Mat4 fromYAxis(const core::Vec3& axis) {
     const f32 yz = 0.0f <= y.z - y.y ? y.y : y.z;
     const f32 m = yz - y.x < 0.0f ? yz : y.x;
     core::Vec3 p;
+
     if (m == y.x)
         p = {0.0f, -y.z, y.y};
     else if (m == y.y)
@@ -146,6 +149,7 @@ core::Mat4 fromYAxis(const core::Vec3& axis) {
     const core::Vec3 z = normalize498(p);
     const core::Vec3 x = cross498(y, z);
     core::Mat4 r = core::Mat4::identity();
+
     r.m[0] = x.x, r.m[1] = x.y, r.m[2] = x.z, r.m[3] = 0.0f;
     r.m[4] = y.x, r.m[5] = y.y, r.m[6] = y.z, r.m[7] = 0.0f;
     r.m[8] = z.x, r.m[9] = z.y, r.m[10] = z.z, r.m[11] = 0.0f;
@@ -187,6 +191,7 @@ void orthonormalize(core::Mat4& m) {
     const f32 nX = (A[0] * A[0] + A[1] * A[1]) + A[2] * A[2];
     const f32 nY = (Y[0] * Y[0] + Y[1] * Y[1]) + Y[2] * Y[2];
     const f32 nZ = Z[0] * Z[0] + (Z[1] * Z[1] + Z[2] * Z[2]);
+
     auto refine = [](f32 n) {
         const f32 r = rsqrtps(n);
         return (0.5f - (r * r) * (0.5f * n)) * r + r;

@@ -27,6 +27,7 @@ std::unique_ptr<Joint> Joint::pointToPoint(PhysicsBody& base, PhysicsBody& attac
         base, attached,
         std::make_unique<mot::PointToPoint>(base.library(), &attached.library(), anchorBase, anchorAttached));
     auto joint = std::make_unique<Joint>(lib, base, attached);
+
     if (&base.entity() == &attached.entity()) attached.parentJoint = joint.get();
     return joint;
 }

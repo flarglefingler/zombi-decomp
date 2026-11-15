@@ -116,6 +116,7 @@ void HumanPuppetThird::aimingIk(f32 dt) {
     physics::zd_QueryParams* params = physics.zd_QueryParamsNew();  // vt+0xF4
     physics::zd_SphereSweep* sweep = physics.zd_SphereSweepNew();   // vt+0xC4
     const core::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
+
     sweep->zd_Set(0.1f, &from, &delta);
     params->zd_IgnoreObject(object);
     params->zd_QueryMaskSet(0x1002, 0);
@@ -153,6 +154,7 @@ void HumanPuppetThird::aimingIk(f32 dt) {
         f32 room = aimRoom_;
         const f32 rz = rightPropInPivot.m[14];
         f32 lz = leftPropInPivot.m[14];
+
         if (room < rz) {
             const f32 least = rz * 0.3f;
             f32 m = room;
@@ -270,6 +272,7 @@ void HumanPuppetThird::aimingIk(f32 dt) {
             const f32 k = blendStep(aimingBlendSpeedHead_, dt);
             core::Vec3 d{target.x - head.m[12], target.y - head.m[13], target.z - head.m[14]};
             const f32 dl = std::sqrt((d.y * d.y + d.x * d.x) + d.z * d.z);
+
             if (dl == 0.0f) {
                 d = {};
             } else {
@@ -279,6 +282,7 @@ void HumanPuppetThird::aimingIk(f32 dt) {
             const core::Vec3 h{head.m[4], head.m[5], head.m[6]};
             core::Vec3 axis{h.z * d.y - h.y * d.z, h.x * d.z - h.z * d.x, h.y * d.x - h.x * d.y};
             const f32 al = std::sqrt((axis.y * axis.y + axis.x * axis.x) + axis.z * axis.z);
+
             if (al == 0.0f) {
                 axis = {};
             } else {
@@ -292,6 +296,7 @@ void HumanPuppetThird::aimingIk(f32 dt) {
             const core::Mat4 neckTurn = matrixSlerp(identity, turn, 0.2f);
             const core::Mat4 headTurn = matrixSlerp(identity, turn, 0.6f);
             const core::Vec3 neckPos{neck.m[12], neck.m[13], neck.m[14]};
+
             neck.m[12] = neck.m[13] = neck.m[14] = 0.0f;
             neck = mulRows(neck, neckTurn);
             neck.m[12] = neckPos.x, neck.m[13] = neckPos.y, neck.m[14] = neckPos.z;
@@ -323,6 +328,7 @@ void HumanPuppetThird::aimingPoseBlend(AimingLocals& anim) {
         const f32 x = (pose.m[12] - m.m[12]) * c + m.m[12];
         const f32 y = (pose.m[13] - m.m[13]) * c + m.m[13];
         const f32 z = (pose.m[14] - m.m[14]) * c + m.m[14];
+
         m = matrixSlerp(m, pose, f);
         m.m[12] = x, m.m[13] = y, m.m[14] = z;
         ai.SKL_LocalSet(skeleton_, bone, &m);

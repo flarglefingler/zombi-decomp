@@ -36,6 +36,7 @@ inline core::Vec3 projectOnLine(core::Vec3 e, core::Vec3 a, core::Vec3 b) {
     const f32 len = std::sqrt(core::dot(v, v));
     const core::Vec3 u = len == 0.0f ? core::Vec3{} : v * (1.0f / len);
     const f32 t = ((e.y - a.y) * u.y + (e.x - a.x) * u.x) + (e.z - a.z) * u.z;
+
     return a + u * t;
 }
 
@@ -47,6 +48,7 @@ inline core::Vec3 rotateCW(core::Vec3 v, f32 angle, core::Vec3 axis) {
     const core::Vec3 para = axis * (core::dot(axis, v) / axisLen2);
     const core::Vec3 perp = v - para;
     const core::Vec3 unit = axisLen2 == 0.0f ? core::Vec3{} : axis * (1.0f / std::sqrt(axisLen2));
+
     return perp * std::cos(angle) + core::cross(perp, unit) * std::sin(angle) + para;
 }
 
@@ -67,6 +69,7 @@ inline core::Vec3 vecSlerp(core::Vec3 from, core::Vec3 to, f32 t, bool clamp) {
         const core::Vec3 c{to.z * from.y - to.y * from.z, from.z * to.x - from.x * to.z, from.x * to.y - from.y * to.x};
         core::Vec3 axis = c;
         bool parallel = false;
+
         if (!isNull(c, 1e-05f)) {
         } else if (0.0f < to.y * from.y + from.x * to.x + from.z * to.z) {
             r = from;  // the same direction
@@ -82,6 +85,7 @@ inline core::Vec3 vecSlerp(core::Vec3 from, core::Vec3 to, f32 t, bool clamp) {
             const f32 lengths =
                 (to.y * to.y + to.x * to.x + to.z * to.z) * (from.x * from.x + from.y * from.y + from.z * from.z);
             f32 d = -lengths < 0.0f ? (to.y * from.y + from.x * to.x + from.z * to.z) / std::sqrt(lengths) : 0.0f;
+
             d = d < -1.0f ? -1.0f : (1.0f < d ? 1.0f : d);
             f32 angle = std::acos(d);
             if (c.y * n.y + c.x * n.x + c.z * n.z < 0.0f) angle = -angle;
@@ -94,6 +98,7 @@ inline core::Vec3 vecSlerp(core::Vec3 from, core::Vec3 to, f32 t, bool clamp) {
             const f32 m0 = 1.0f - (zz + y2 * y), m1 = y2 * x + z2 * w, m2 = z2 * x - y2 * w;
             const f32 m4 = y2 * x - z2 * w, m5 = 1.0f - (zz + xx), m6 = z2 * y + xw;
             const f32 m8 = z2 * x + y2 * w, m9 = z2 * y - xw, m10 = 1.0f - (y2 * y + xx);
+
             r = {from.x * m0 + from.y * m4 + from.z * m8, from.x * m1 + from.y * m5 + from.z * m9,
                  from.x * m2 + from.y * m6 + from.z * m10};
         }
@@ -106,6 +111,7 @@ inline core::Vec3 vecSlerp(core::Vec3 from, core::Vec3 to, f32 t, bool clamp) {
     const f32 tc = t < 0.0f ? 0.0f : (1.0f < t ? 1.0f : t);
     const f32 len = (lt - lf) * tc + lf;
     const f32 rl = std::sqrt(r.y * r.y + r.x * r.x + r.z * r.z);
+
     if (rl == 0.0f) return {};
     const f32 inv = 1.0f / rl;
     return {inv * r.x * len, inv * r.y * len, inv * r.z * len};
@@ -120,6 +126,7 @@ inline core::Vec3 closestOnSegment(core::Vec3 p, core::Vec3 a, core::Vec3 b) {
     const f32 inv = 1.0f / len;
     core::Vec3 u{inv * dx, inv * dy, inv * dz};
     const f32 l2 = std::sqrt((u.x * u.x + u.y * u.y) + u.z * u.z);
+
     if (l2 == 0.0f) {
         u = {};
     } else {
@@ -168,6 +175,7 @@ inline bool segmentCross2D(core::Vec2* out, core::Vec2 p1, core::Vec2 p2, core::
     const f32 ex = p4.x - p3.x;
     const f32 ey = p4.y - p3.y;
     const f32 c = dx * ey - ex * dy;
+
     if (kParallel > std::fabs(c)) return false;
     const f32 t = ((p1.y - p3.y) * dx - (p1.x - p3.x) * dy) / c;
     if (0.0f > t) return false;

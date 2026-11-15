@@ -97,6 +97,7 @@ void NavMeshManager::query(const PathEndpoint& e, std::vector<const NavMesh*>* o
     const Vec4 a = e.pos - e.dir * e.backlength;
     const Vec4 b = e.dir * e.length + e.pos;
     const f32 r = e.radius;
+
     for (const auto& m : byIndex_) {
         if (!m || m->layer() != e.layer) continue;
         const auto [lo, hi] = m->worldBounds();
@@ -124,6 +125,7 @@ bool NavMeshManager::locate(const PathEndpoint& e, NavIndex* out, bool allowNear
     NavIndex cand;  // one candidate for every mesh, as the exe's (its +0x34 isn't reset)
     NavIndex in, outside;
     f32 bestIn = kFltMax, bestOut = kFltMax;
+
     for (size_t i = 0; i < list.size(); i++) {
         const NavMesh* m = list[i];
         if (m == hintMesh) {

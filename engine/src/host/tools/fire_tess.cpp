@@ -156,6 +156,7 @@ int fireTessCheck(const char* file) {
             long long width = 0, nodes = 0, cc;
             i32 m[4];
             std::string h;
+
             ss >> width >> a >> b >> cc >> d >> nodes >> h;
             m[0] = i32(a);
             m[1] = i32(b);
@@ -175,6 +176,7 @@ int fireTessCheck(const char* file) {
             Arena arena;
             EdgeNode* oldest = strokeEdges(arena, m, record, u16(width));
             std::vector<EdgeNode*> chain;
+
             for (EdgeNode* n = oldest; n; n = n->order) chain.push_back(n);
             std::reverse(chain.begin(), chain.end());  // the exe's list, newest first
             std::vector<u32> words;

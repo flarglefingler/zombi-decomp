@@ -76,11 +76,13 @@ int fireNumberCheck(const char* file) {
         std::istringstream rq(request);
         std::string kind;
         int pc = 0;
+
         rq >> kind >> pc;
         fire::as::x87::PrecisionScope scope(precisionOf(pc));
         bool ok = false;
         std::string got;
         const std::string want = line.substr(4);
+
         if (kind == "fmt") {
             std::string bits;
             rq >> bits;
@@ -95,6 +97,7 @@ int fireNumberCheck(const char* file) {
             const std::string t = unhex(text);
             const bool parsed = fire::as::parseDecimal(t.c_str(), strict != 0, value);
             char b[64];
+
             std::snprintf(b, sizeof b, "%d %016llx", parsed ? 1 : 0, (unsigned long long)(parsed ? bitsOf(value) : 0));
             got = b;
             ok = got == want;
@@ -105,6 +108,7 @@ int fireNumberCheck(const char* file) {
             const Extended x = Extended::fromDouble(doubleOf(a)), y = Extended::fromDouble(doubleOf(b));
             const Precision p = precisionOf(pc);
             Extended r;
+
             if (name == "add")
                 r = Extended::add(x, y, p);
             else if (name == "sub")

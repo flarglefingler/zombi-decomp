@@ -111,10 +111,12 @@ void localSides(const SoundWorld::Field& f, u32 layer, int bind, bool second, Si
         const core::Vec3 local = points[i];
         const auto hit = castFromField(f, local);
         int found = -1;
+
         if (!second && (shape->transitionFlag & 4)) {
             f32 top = 0;
             const i32 uid = i32(f.field.layers[layer].binds[size_t(bind)].uid);
             const SoundField::Layer& L = f.field.layers[layer];
+
             for (u32 idx : L.sortedBinds) {
                 if (i32(L.binds[idx].uid) == uid) continue;
                 const SoundField::Bind* s = f.field.shapeOf(layer, L.binds[idx]);
@@ -206,6 +208,7 @@ void fieldUpdateAlone(System& system, SoundWorld::Field& f) {
         i32 uid = -1;
         int state = 0;
         const i32 bindUid = bind >= 0 ? i32(f.field.layers[l].binds[size_t(bind)].uid) : -1;
+
         if (bindUid == -1 || area == -1) {
             if (bindUid == -1) {
                 if (area != -1) {
@@ -318,6 +321,7 @@ void layerUpdate(System& system, SoundWorld::Field& f, u32 l, GlobalSnf* global)
     Layer& st = f.layers[l];
     const SoundField::Bind* shape = nullptr;
     const SoundField::Bind* shape2 = nullptr;
+
     const BindCurveFn curveFn = [&](u32 key, f32 x) {
         auto c = system.curve(key);
         return c ? c->evaluate(x) : x;

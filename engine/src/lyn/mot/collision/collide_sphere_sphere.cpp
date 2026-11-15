@@ -19,6 +19,7 @@ u32 collideSphereSphere(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const f32 threshold = sum * 0.5f * 1e-05f;
     V4 n{0, 0, 1, 0};  // 0xD25170 when the centres coincide
     V4 onA = pa, onB = pb;
+
     if (threshold < length.x) {
         n = d / length;
         onA = pa + n * V4::splat(a.radius);

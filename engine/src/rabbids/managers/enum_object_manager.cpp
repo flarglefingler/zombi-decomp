@@ -54,6 +54,7 @@ zd_OBJ* EnumObjectManager::pick(i32* id) const {
     const size_t n = objects_.size();
     f32 sum = 0;
     size_t i = 0;
+
     if (n > 3) {
         f32 s0 = 0, s1 = 0, s2 = 0, s3 = 0;
         const size_t whole = n - (n & 3);

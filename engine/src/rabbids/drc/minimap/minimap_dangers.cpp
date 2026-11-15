@@ -38,6 +38,7 @@ void MiniMap::dangersUpdate(f32 dt) {
         zd_HudElement* icon = dangerIcons_[i].get();
         zd_OBJ* obj = list[i].object ? ai.SCR_ObjRefResolve(list[i].object) : nullptr;
         const GameManager* gm = GameManager::instance();
+
         if (!obj || !shownOnFloor(obj, 0) || !gm || !gm->zd_HudGaugesShown()) {
             icon->visibleSet(false);
             icon->update(dt);
@@ -52,6 +53,7 @@ void MiniMap::dangersUpdate(f32 dt) {
         zd_MDF* aiMdf = ai.OBJ_MDFGet(obj, 0x45, 0);
         bool shown = aiMdf && ai.MDF_IsApply(aiMdf) != 0;
         const MiniMap_Danger* danger = list[i].instance;
+
         if (!danger) {
             shown = false;
         } else {
@@ -59,6 +61,7 @@ void MiniMap::dangersUpdate(f32 dt) {
             const core::Vec3 player = playerPos();
             f32 vx = player.x - pos.x, vy = player.y - pos.y, vz = 0.0f;
             const f32 len = std::sqrt(vy * vy + vx * vx);
+
             if (0.01f < len) {
                 const f32 k = 1.0f / len;
                 vx = vx * k * radius;

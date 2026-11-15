@@ -271,6 +271,7 @@ void MissionManager::markerApply(const s_objective& o, bool apply) const {
     zd_OBJ* obj = o.marker             ? g_AIFunctionTable->SCR_ObjRefResolve(o.marker)
                   : o.miniMapObjective ? g_AIFunctionTable->OBJ_IsLoaded(o.miniMapObjective)
                                        : nullptr;
+
     if (!obj) return;
     for (i64 i = 0;; i++) {
         zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(obj, 0x45, i);
@@ -368,6 +369,7 @@ void MissionManager::objectiveStart(s_objective& o, f32 delay) {
         const PlayerManager* players = PlayerManager::instance();
         const u32 bank = players ? players->localizationMenuBank() : 0;
         zd_OBJ* owner = bank ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr;
+
         if (DialogManager* dialogs = DialogManager::instance())
             dialogs->ownerPlay(owner, kMissionTextFile, false, o.oasisRankVoice, 0, 0);
     }
@@ -513,6 +515,7 @@ void MissionManager::completionMask(const s_mission& m) {
     const u32 mode = sm.survivorMode() ? 2u : (sm.casual() ? 0u : 1u);
     const u32 mask = sm.progressionMask(mode);
     const u32 now = mask | (1u << (u32(m.index) & 0x1F));
+
     if (now != mask) {
         sm.progressionMaskSet(mode, now);
         sm.changed();

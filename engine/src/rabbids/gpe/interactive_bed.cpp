@@ -97,6 +97,7 @@ void InteractiveBed::activate() {
     PlayableActor& actor = *player->actor;
     std::unique_ptr<zd_Behaviour> made = actor.behaviourTable().create(0x4A);
     std::unique_ptr<zd_BehaviourSleep> sleep;
+
     if (auto* s = dynamic_cast<zd_BehaviourSleep*>(made.get())) {
         made.release();
         sleep.reset(s);
@@ -121,6 +122,7 @@ bool InteractiveBed::cineReady() const {
     zd_OBJ* cine = g_ai_EngineInterface->zd_LevelObjectGet(cineToActivate_);
     zd_MDF* m = cine ? g_AIFunctionTable->OBJ_MDFGet(cine, 0x45, 0) : nullptr;
     const auto* event = m ? dynamic_cast<const ActivatorEvent*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
+
     return !event || !event->running();
 }
 

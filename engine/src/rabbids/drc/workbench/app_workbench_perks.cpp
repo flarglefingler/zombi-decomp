@@ -192,6 +192,7 @@ void APPWorkbench::kitsMake() {
                                      {0x1C4, 0x3F14CCCD, 0x3F1EFFC1},
                                      {0x1C8, 0x3F21CAC1, 0x3F2C0831},
                                      {0x1C7, 0x3F2E978D, 0x3F38CE70}};
+
     for (i32 i = 0; i < 4; i++) {
         Kit k;
         k.index = i + 1;
@@ -212,6 +213,7 @@ void APPWorkbench::kitSend(const Kit& k) const {
     const i32 state = k.index == kitSelected_ + 1 ? 2 : k.available ? 1 : 0;
     const std::string a[5] = {number(k.index), number(k.icon), number(state), number(k.count), kitName(k.type)};
     const char* argv[5] = {a[0].c_str(), a[1].c_str(), a[2].c_str(), a[3].c_str(), a[4].c_str()};
+
     fire->zd_EventCall(kPlayer, "setAvailablePerkInInventoryEvent", 5, argv);  // vt+0xC
 }
 
@@ -234,6 +236,7 @@ void APPWorkbench::statsSend() const {
                                number(w.states[2]), cut(s.statText(3)),  cut(s.perkText(3)),  number(w.states[3]),
                                cut(s.statText(2)),  cut(s.perkText(2)),  cut(s.statText(4)),  cut(s.statText(5))};
     const char* argv[16];
+
     for (size_t i = 0; i < 16; i++) argv[i] = a[i].c_str();
     fire->zd_EventCall(kPlayer, "setWeaponStatsEvent", 16, argv);
 }

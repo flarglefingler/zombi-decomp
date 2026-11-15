@@ -515,6 +515,7 @@ public:
         i32 scanned = 0;
         const i32 n = tools_->zd_RessourcesGet(entries.data(), i32(entries.size()), areas.data(), i32(areas.size()),
                                                &scanned, &dealt, &place);
+
         entries.resize(size_t(n < 0 ? 0 : n));
         areas.resize(size_t(scanned));
         return n >= 0;

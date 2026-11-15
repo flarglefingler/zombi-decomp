@@ -93,6 +93,7 @@ i32 zd_BehaviourPrepareAttack::update(f32 dt, bool) {
         const bool beyond = distance_ * distance_ <= dy * dy + dx * dx + dz * dz;
         bool avoided = false;
         bool close = false;  // the dodge's window closed (0x100DF170) unless crawling
+
         switch (avoidType_) {
             case 1:
                 avoided = beyond;

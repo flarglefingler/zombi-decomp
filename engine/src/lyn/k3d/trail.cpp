@@ -126,6 +126,7 @@ void TrailModifier::zd_RenderUpdate(f32 dt) {
     const core::Vec3 midpoint = (prev.first + prev.second) * 0.5f;
     const core::Vec3 side = core::normalize(core::cross(viewBackward_, p - midpoint));
     const core::Vec3 offset = side * (def_->width * 0.5f);
+
     points_.back() = p;
     edges_.back() = {p - offset, p + offset};
     alpha_.back() = 1.0f;
@@ -151,6 +152,7 @@ std::vector<TrailEdge> TrailModifier::smoothedEdges() const {
             const TrailEdge& left = refined[(i + count - half) % count];
             const TrailEdge& right = refined[i + half];
             TrailEdge& edge = refined[i];
+
             edge.first = edge.first * 0.5f + (left.first + right.first) * 0.25f;
             edge.second = edge.second * 0.5f + (left.second + right.second) * 0.25f;
         }

@@ -31,6 +31,7 @@ inline bool separatesThree(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 axis, f32 r) {
     const f32 d0 = project(p0, axis), d1 = project(p1, axis), d2 = project(p2, axis);
     const f32 lo = minps(d0, minps(d1, d2));
     const f32 hi = maxps(maxps(d0, d1), d2);
+
     return separates(r, lo, hi);
 }
 

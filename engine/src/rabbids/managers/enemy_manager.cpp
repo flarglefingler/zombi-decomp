@@ -114,6 +114,7 @@ void EnemyManager::cadaversSort() {
             a.modifier ? dynamic_cast<const Actor*>(g_ai_EngineInterface->zd_ModelGet(a.modifier)) : nullptr;
         const auto* y =
             b.modifier ? dynamic_cast<const Actor*>(g_ai_EngineInterface->zd_ModelGet(b.modifier)) : nullptr;
+
         if (!x || !y) return true;
         f32 dx = 0.0f, dy = 0.0f;
         if (pm) {
@@ -214,6 +215,7 @@ void EnemyManager::update(f32 dt) {
     PlayerManager* pm = PlayerManager::instance();
     zd_Player* p0 = pm ? pm->slot(0) : nullptr;
     const bool players = p0 && p0->state == 0 && p0->actor;  // 0x102DB610
+
     if (players) {
         pp = p0->actor->object->zd_PosGet();
         p0->actor->underWaterCurtainSet(inZone(pp));  // +0x310 (0x10291840)

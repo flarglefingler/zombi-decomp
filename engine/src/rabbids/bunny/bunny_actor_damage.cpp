@@ -68,6 +68,7 @@ void BunnyActor::pafReceive(const zd_Paf& paf) {
         !(jammer_ && isRunning(0x50)) &&
         !(bp && 0 <= bp->pushedId() && ((paf.type & 0x8002) == 0x8002 || (paf.type & 0x8004) == 0x8004));
     zd_Paf p = paf;  // (the receiver changes the paf it's handed)
+
     explosiveTrigger(p);
     if (!dispatch) return;
     pafDispatch(p);
@@ -105,6 +106,7 @@ void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
     auto* body = dynamic_cast<BaseEnemy_Puppet*>(enemyPuppet());  // vt+0xA4
     const bool back = !r.front;
     const i32 wt = paf.weaponType;
+
     if (!stuck()) {
         if (body) {
             if (paf.type == 0x8020) {
@@ -177,6 +179,7 @@ void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
             Entity* attacker = paf.sender.get();  // 0x1025C1C0
             Entity* a = attacker ? attacker->zd_ActorGet() : nullptr;              // vt+0xAC
             auto* pa = a ? dynamic_cast<PlayableActor*>(a->zd_PlayableGet()) : nullptr;  // vt+0x12C
+
             if (pa && pa->weaponInUse()) {
                 switch (pa->weaponInUse()->weaponType()) {
                     case 1:

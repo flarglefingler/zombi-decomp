@@ -73,6 +73,7 @@ void APPAim::scanUpdate(f32 dt) {
     std::vector<Target> list;
     bool readyToScan = player_ && controller_;  // (+0x98 and its +0x34)
     u32 inCircle = 0;
+
     if (readyToScan) {
         // (+0x3C0 cleared.) The DRC manager's +0x6E0 0x1000000 as the look's (+0x3B9); with it, the blue
         // light placed (0x101D8520)
@@ -109,6 +110,7 @@ void APPAim::scanUpdate(f32 dt) {
             core::Vec3 pos{};  // (0x50's starts at zero)
             zd_OBJRef* ref = nullptr;
             const i32 type = p->type();
+
             if (type == ScannerPickable::kZombie) {
                 // A zombie's: m_detectZombies; its eye (the entity's vt+0x5C) and its first puppet's object
                 if (!detectZombies_) continue;
@@ -176,6 +178,7 @@ void APPAim::scanUpdate(f32 dt) {
         zd_OBJ* focusObj = focus_.object();
         ScannerPickable* focusP = focus_.pickable;
         zd_OBJ* decreasingObj = decreasing_.object();
+
         if (focusTested_ == 0) {
             // No focus this frame: the scan in progress drops (its progress decreasing), the focus cleared
             if (scanningObj) {
@@ -239,6 +242,7 @@ void APPAim::scanUpdate(f32 dt) {
             ScannerPickable* p = target.pickable;
             zd_OBJ* object = target.object();
             const i32 type = p->type();
+
             if (!scanningObj) {
                 if (!decreasingObj) {
                     // The focus alone: its detection (2), or, with nothing left to scan, its reveal (0x66 to
@@ -249,6 +253,7 @@ void APPAim::scanUpdate(f32 dt) {
                     i32 last = notOver ? 1 : 0;
                     const bool message = type == 0x4B || type == 0x4D || type == 0x4E;
                     const bool loot = type == ScannerPickable::kLoot;
+
                     if (scanOver(p)) {
                         if (!focusOver_) {
                             progress = reveal(&revealTime_, 0x66, 0xB4, dt, 2.5f);
@@ -310,6 +315,7 @@ void APPAim::scanUpdate(f32 dt) {
                     const i32 state = !p->persistant() ? ScannerPickable::kAnalysedOnce
                                       : analysing_     ? ScannerPickable::kAnalysed
                                                        : ScannerPickable::kDetected;
+
                     p->stateSet(state, true);
                     p->result(object);
                     if (p->persistant()) p->mark(object, contents, nullptr, 0, 0);

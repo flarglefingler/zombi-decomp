@@ -158,6 +158,7 @@ void zd_ScrRegister(Registry& r) {
         obj::GameObject* target = env->object(selected);
         const std::span<u8> bytes{stock.bytes, 0x8c};
         const i32 result = target ? SCR_CallAINativeOperation(*target, env->world().classes(), method, bytes) : -1;
+
         if (core::debugTraces().scr) {
             if (method == "Test_ActorPivotInBV") {
                 u32 zone = 0;

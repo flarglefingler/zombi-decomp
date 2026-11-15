@@ -25,6 +25,7 @@ bool overlapMeshBox(const CollisionPair& pair, const MeshOverlapFilter& filter) 
     const Aabb query{{bounds.min.x * inverseScale.x, bounds.min.y * inverseScale.y, bounds.min.z * inverseScale.z},
                      {bounds.max.x * inverseScale.x, bounds.max.y * inverseScale.y, bounds.max.z * inverseScale.z}};
     std::vector<u16> triangles;
+
     data.query(query, triangles);  // 0x886F40
 
     // The box's half extents (+0x18) with the w lane cleared
@@ -47,6 +48,7 @@ bool overlapMeshBox(const CollisionPair& pair, const MeshOverlapFilter& filter) 
             const Vec3 p = data.points()[data.index(u32(t) * 3u + k)];
             const V4 scaled = V4{mesh.scale.x * p.x, mesh.scale.y * p.y, mesh.scale.z * p.z, 0};
             const V4 relative = frameA.apply(scaled) - frameB.t;
+
             return rowDots(frameB.rotation(), relative).xyz();
         };
         if (overlapTriangleBox(point(0), point(1), point(2), half.xyz())) return true;  // 0x8CD280

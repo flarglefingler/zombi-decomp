@@ -11,6 +11,7 @@ Curve parseCurve(const res::Resource& resource) {
     res::Reader r(resource.data());
     Curve c;
     u32 version = r.readU32();
+
     c.minX = r.readF32();
     c.minY = r.readF32();
     c.maxX = r.readF32();
@@ -76,6 +77,7 @@ f32 Curve::sampleNormalized(f32 x) const {
                             ((u * (m0 + m1 + (a.y - b.y) * 2.0f) + ((b.y - a.y) * 3.0f - m0 * 2.0f - m1)) * u + m0) *
                                 u +
                             a.y;
+
                         return std::clamp(h, 0.0f, 1.0f);
                     }
                     default:

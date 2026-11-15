@@ -31,12 +31,14 @@ bool conservativeAdvance(const A& a, f32 rA, V4 vA, const B& b, f32 rB, V4 vB, b
     const V4 skin = V4::splat(std::bit_cast<f32>(0x3A83126Fu));      // 0xCB28B0: 0.001
     const V4 growth = V4::splat(std::bit_cast<f32>(0x3F800064u));    // 0xCB28D0: 1.0000119
     const V4 one = V4::splat(1.0f);                                   // 0xD25210
+
     out.t = std::bit_cast<f32>(0x7F7FFFFFu);
     const V4 vrel = vB - vA;
     const V4 R = V4::splat(rA) + V4::splat(rB);
     V4 t{}, n{};
     GjkResult g = gjk::distance(a, b, 16);
     const V4 Rs = skin + R;
+
     if (g.distance.x <= Rs.x) {  // (CMPLEPS, all four lanes: the splats agree)
         out.t = 0.0f;
         return false;
@@ -46,12 +48,14 @@ bool conservativeAdvance(const A& a, f32 rA, V4 vA, const B& b, f32 rB, V4 vB, b
         A pa = a;
         B pb = b;
         bool done = false;
+
         for (i32 left = maxIterations; left-- != 0;) {
             onA = g.onA;
             onB = g.onB;
             const V4 d = onA - onB;
             const V4 dd = d * d;
             const V4 l2 = (dd.yyyy() + dd.xxxx()) + dd.zzzz();
+
             n = (one / sqrt4(l2)) * d;
             const V4 p = n * vrel;
             const V4 s = (p.yyyy() + p.xxxx()) + p.zzzz();

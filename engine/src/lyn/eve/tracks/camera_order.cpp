@@ -20,6 +20,7 @@ core::Mat4 cameraEuler(core::Vec3 degrees, core::Vec3 position) {
     const f32 sy = std::sin(degrees.y * toRadians), cy = std::cos(degrees.y * toRadians);
     const f32 sz = std::sin(degrees.z * toRadians), cz = std::cos(degrees.z * toRadians);
     core::Mat4 m;
+
     m.at(0, 0) = cy * cz;
     m.at(1, 0) = cy * sz;
     m.at(2, 0) = -sy;

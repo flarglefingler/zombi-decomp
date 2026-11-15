@@ -111,6 +111,7 @@ Entity* EntityManager::make(Request& r) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         zd_OBJ* o = ai.OBJ_Duplicate(r.entity->object);
         zd_MDF* m = o ? ai.OBJ_MDFGet(o, 0x45, 0) : nullptr;
+
         e = m ? dynamic_cast<Entity*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
         if (!e) {
             r.count--;

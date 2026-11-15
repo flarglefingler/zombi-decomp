@@ -56,6 +56,7 @@ void SaveManager::optionsCapture() {
                          source.u32Field("languageAudio").value_or(0),
                          u32(optionBool("VSync", false))};
     std::vector<u8> bytes(sizeof(words));
+
     for (size_t i = 0; i < std::size(words); ++i)
         for (u32 byte = 0; byte < 4; ++byte) bytes[i * 4 + byte] = u8(words[i] >> (byte * 8));
     Node& commandLine = field(options, "commandLineSave", 2, 0x10);

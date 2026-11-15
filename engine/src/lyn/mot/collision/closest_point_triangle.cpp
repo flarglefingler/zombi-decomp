@@ -9,6 +9,7 @@ V4 closestPointOnTriangle(V4 p, V4 a, V4 b, V4 c) {
     const f32 e3 = dot3(bp, ab);                   // (b − p)·ab
     const f32 d2 = -dot3(ap, ac);                  // (p − a)·ac
     const f32 e6 = dot3(cp, ac);                   // (c − p)·ac
+
     if (d1 <= 0.0f && d2 <= 0.0f) return a;
     const f32 e1 = -dot3(bp, bc);  // (p − b)·bc
     const f32 e2 = dot3(cp, bc);   // (c − p)·bc
@@ -26,6 +27,7 @@ V4 closestPointOnTriangle(V4 p, V4 a, V4 b, V4 c) {
     const V4 inv = (V4::splat(1.0f) / V4::splat((va + vb) + vc)).masked();
     const V4 v = V4::splat(va) * inv, w = inv * V4::splat(vb);
     const V4 u = (V4::splat(1.0f) - v) - w;
+
     return (a * v + b * w) + c * u;
 }
 

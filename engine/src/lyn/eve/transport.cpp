@@ -87,6 +87,7 @@ f32 EventTransport::position(size_t trackIndex) const {
     const TrackState& state = states_[trackIndex];
     const u16 frame =
         state.cueIndex < track.cues.size() ? u16(track.cues[state.cueIndex].frame) : u16(track.durationFrames);
+
     return f32(frame) * timeline_.frameDelay + state.cueTime;
 }
 
@@ -99,6 +100,7 @@ f32 EventTransport::advanceTrack(size_t trackIndex, f32 dt, const ApplyCue& appl
     TrackState& state = states_[trackIndex];
     const bool forward = -0.0001f <= dt;
     const size_t count = track.cues.size();
+
     auto enter = [&](size_t cue) {  // vt+0x50 (0x83D0A0)
         state.cueIndex = u16(cue);
         state.cueTime = 0;

@@ -394,6 +394,7 @@ void OBJ_BankingSet(zd_OBJ* object, const core::Vec3* banking, const core::Vec3*
     core::Vec3 y = unit(*sight);
     const core::Vec3 z = unit(*banking);
     core::Vec3 x = cross(y, z);
+
     if (std::fabs(x.x) <= 1e-7f && std::fabs(x.y) <= 1e-7f && std::fabs(x.z) <= 1e-7f) {
         y.x = y.x + 1.0f;
         x = cross(y, z);
@@ -573,6 +574,7 @@ void zd_ScrRegister(scr::Registry& r) {
             const f32 y = e.popFloat();
             const f32 x = word == 0x1BBCFFFFu ? e.popFloat() : 0.0f;
             GameObject* target = selectedObject(e, *env);
+
             if (!target) return NativeResult::stop("SCR local rotation object is unresolved");
             OBJ_RotateLocal(target, x, y, z);
             return NativeResult{};
@@ -588,6 +590,7 @@ void zd_ScrRegister(scr::Registry& r) {
             const u32 target = e.popWord();
             GameObject* destination = selectedObject(e, *env);
             GameObject* source = env->object(target);
+
             if (!destination || !source) return NativeResult::stop("SCR object rejoin target is unresolved");
             if (word == 0x1BC1FFFFu)
                 destination->zd_MatrixSetM44(&source->matrix);
@@ -604,6 +607,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const u32 target = e.popWord();
         GameObject* a = selectedObject(e, *env);
         GameObject* b = env->object(target);
+
         if (!a || !b) return NativeResult::stop("SCR object distance target is unresolved");
 
         // the two translations subtracted, then 0x478EA0's squared length and its square root
@@ -731,6 +735,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const core::Vec3 banking = vec3(e.popVector());
         const core::Vec3 sight = vec3(e.popVector());
         GameObject* target = selectedObject(e, *env);
+
         if (!target) return NativeResult::stop("SCR sight object is unresolved");
         target->zd_SightBankingSet(&sight, &banking);
         return NativeResult{};
@@ -818,6 +823,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const i32 index = i32(e.popWord());
         const i32 param = i32(e.popWord());
         Modifier* selected = nullptr;
+
         if (!selectedModifier(e, *env, selected)) return NativeResult::stop("SCR MDF_Setf handle is unresolved");
         MDF_Setf(selected ? selected->handle() : nullptr, param, index, value);
         return NativeResult{};
@@ -829,6 +835,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const i32 param = i32(e.popWord());
         const u32 handle = e.takeModifier();
         Modifier* selected = env->modifier(handle);
+
         if (handle && !selected) return NativeResult::stop("SCR MDF_Geti handle is unresolved");
         const i64 value = MDF_Geti(selected ? selected->handle() : nullptr, param, index);
         if (selected && selected->type() == vfx::kComponent && (param == 0x33 || param == 0x34 || param == 0x35)) {
@@ -861,6 +868,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const i32 index = i32(e.popWord());
         const i32 param = i32(e.popWord());
         Modifier* selected = nullptr;
+
         if (!selectedModifier(e, *env, selected)) return NativeResult::stop("SCR MDF_Seti handle is unresolved");
         MDF_Seti(selected ? selected->handle() : nullptr, param, index, value);
         return NativeResult{};

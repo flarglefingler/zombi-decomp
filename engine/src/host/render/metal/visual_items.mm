@@ -82,6 +82,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         const auto meshStart =
             profileVisuals ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
         auto mesh = vi.visualKey ? assets->mesh(vi.visualKey) : nullptr;
+
         logSlow("mesh", vi.visualKey, meshStart);
         if (!mesh) continue;
 
@@ -95,6 +96,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         const auto uploadStart =
             profileVisuals ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
         const GpuMesh* gm = skinned ? uploadSkinnedMesh(vi.visualKey, rm) : &uploadMesh(vi.visualKey, *mesh);
+
         logSlow("upload", vi.visualKey, uploadStart);
 
         // The render instance's matrix: the binding's (the skeleton's object's) for a skinned draw
@@ -102,6 +104,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         const core::Mat4 visual = k3d::visualTransform(it.transform, vi.instanceFlags);
         const core::Mat4& model = skinned ? it.skinTransform : visual;
         DrawUniforms du{};
+
         copyMatrix(model, du.model);
         du.features2[0] = rm.hasColor ? 1 : 0;  // USE_RLI1
         for (int c = 0; c < 4; ++c) du.instanceColor[c] = f32((it.instanceColor >> (8 * c)) & 0xFF) / 255.0f;
@@ -190,6 +193,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
             const f32 f = vi.depthFactor != 0.0f ? vi.depthFactor : cameraDepthFactor;
             const f32 t = f * 0.05f;
             const f32 cut = t - 0.999f < 0.0f ? t : 0.999f;
+
             maxZ = 1.0f - cut;
             du.params[3] = cut;  // the G-buffer's normal w (rabbids/basic.metal)
         }
@@ -216,6 +220,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         const u32 listKey = vi.materialListKey ? vi.materialListKey : mesh->materialListKey;
         auto list = listKey ? assets->materialList(listKey) : nullptr;
         const bool log = !debug.logItems.empty() && logItem(it.objectKey);
+
         if (log) {
             // ZD_LOG_ITEMS: the item as collected: its LOD level, volume and culling sphere
             auto lod = assets->lodSet(vi.visualKey);
@@ -243,6 +248,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
             const u32 mtaKey = list && !list->empty() && part.materialId != 0xFFFF
                                    ? (*list)[std::min<size_t>(part.materialId, list->size() - 1)]
                                    : 0;
+
             if (list && !mtaKey) {  // an empty slot: not drawn
                 if (log) LOG_INFO("  part %zu: no material, not drawn", p);
                 continue;
@@ -301,6 +307,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 const auto materialStart =
                     profileVisuals ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
                 const GpuMaterial* mat = gpuMaterial(dl.mtaKey, layer, *assets);
+
                 logSlow("material", dl.mtaKey, materialStart);
                 DrawItem item{gm,           &part,     mat,  lightmap ? lightmap : white, du, center, radius,
                               it.objectKey, dl.mtaKey, layer};

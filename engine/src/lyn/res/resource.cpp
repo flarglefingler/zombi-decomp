@@ -14,6 +14,7 @@ Resource::Resource(std::vector<u8> file) : bytes_(std::move(file)) {
     u32 size1 = core::readU32(h);
     u32 size1b = core::readU32(h + 4);
     u32 size2 = core::readU32(h + 8);
+
     tag_.assign(reinterpret_cast<const char*>(h + 0x14), strnlen(reinterpret_cast<const char*>(h + 0x14), 4));
     version_ = core::readU32(h + 0x18);
 

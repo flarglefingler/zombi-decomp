@@ -98,6 +98,7 @@ std::string DebugMenu::label(Page page, i32 item) const {
                                                 "Force Game Over",
                                                 "Start AutoTest (unavailable)",
                                                 "Can spray paint offline"};
+
             return item >= 0 && item < 8 ? names[item] : "";
         }
         case kDifficulty: {
@@ -115,6 +116,7 @@ std::string DebugMenu::label(Page page, i32 item) const {
                                                 "Display DRC Touch",
                                                 "Display Score updates",
                                                 "Display Enemy Count"};
+
             return item >= 0 && item < 10 ? names[item] : "";
         }
         case kTracking: {
@@ -324,6 +326,7 @@ void DebugMenu::draw() const {
                             : page_ == kDisplay    ? "DISPLAY"
                             : page_ == kTracking   ? "TRACKING"
                                                    : "DIFFICULTY";
+
         DebugText::print(0.5f, 0.15f, kWhite, title);
     }
     DebugText::print(0.1f, 0.9f, kWhite, "Exit (Back & B)");

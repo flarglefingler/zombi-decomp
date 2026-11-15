@@ -62,6 +62,7 @@ bool bodyRayHit(PhysicsBody& b, core::Vec3 origin, core::Vec3 delta, core::Vec3&
         const mot::Transform f = e.transformIn(frame);
         core::Vec3 q0 = f.t, q1 = f.t;
         f32 reach = 0;
+
         if (e.shape->type() == mot::Shape::Sphere) {
             reach = static_cast<const mot::ShapeSphere&>(*e.shape).radius;
         } else if (e.shape->type() == mot::Shape::Capsule) {
@@ -112,12 +113,14 @@ void PhysicsEntity::extractFrom(u32 index, bool clear, core::Vec3 ref, f32 facto
     const Body* data = b.motionBody ? &b.motionBody->data() : nullptr;
     const u32 n = data ? u32(data->children.size()) : 0;  // vt+0x158 (0x7256F0)
     physics::Interface* q = Physics::instance() ? Physics::instance()->queries : nullptr;
+
     for (u32 i = 0; i < n; i++) {
         const u32 childIndex = data->children[i];  // vt+0x15C (0x725690)
         if (childIndex >= bodies_.size()) continue;
         PhysicsBody& ch = *bodies_[childIndex];
         const core::Vec3 cc = centreOf(ch.library().proxy.aabb);
         bool ok = clear;
+
         if (clear && !ch.isStatic() && !ch.keyframed() && q) {
             const core::Vec3 off{cc.x - c.x, cc.y - c.y, cc.z - c.z};
             const f32 dist = norm3(off);
@@ -131,6 +134,7 @@ void PhysicsEntity::extractFrom(u32 index, bool clear, core::Vec3 ref, f32 facto
                     const f32 k = half / dist;
                     const core::Vec3 dir{off.x * k, off.y * k, off.z * k};
                     core::Vec3 hit;
+
                     if (bodyRayHit(ch, cc, dir, hit))
                         push = {(hit.x - cc.x) * factor, (hit.y - cc.y) * factor, (hit.z - cc.z) * factor};
                 }

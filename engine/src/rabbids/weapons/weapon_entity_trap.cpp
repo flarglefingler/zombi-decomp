@@ -25,6 +25,7 @@ void Weapon_Entity::trapPlace() {
     auto& phys = *g_physics_Interface;
     auto* params = phys.zd_QueryParamsNew();
     auto* ray = phys.zd_RayNew();
+
     ray->zd_Set(&from, &delta);
     params->zd_QueryMaskSet(1, 0);
     if (holderObject_) params->zd_IgnoreObject(holderObject_);

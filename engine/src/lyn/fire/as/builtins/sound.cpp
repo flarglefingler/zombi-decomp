@@ -10,6 +10,7 @@ void installSoundClass(Runtime& rt, Object* global) {
     Object* proto = rt.makeObject();
     NativeFunction* ctor =
         rt.makeNative(nullptr, [](Runtime& rt, const Value& thisVal, Args) -> Value { return thisVal; }, proto);
+
     global->define("Sound", Value(static_cast<Object*>(ctor)), kDontEnum);
     for (const char* n : {"getVolume", "getPan"})
         rt.defineMethod(proto, n, [](Runtime& rt, const Value&, Args) -> Value { return Value(100); });

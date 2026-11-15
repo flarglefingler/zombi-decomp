@@ -24,6 +24,7 @@ void zd_BehaviourPairedBunny::place() {
     core::Mat4 before;
     const core::Mat4 m = placement(before);
     SteeringTarget t;  // 0x100909D0
+
     t.pos = {m.m[12], m.m[13], m.m[14]};
     t.dir = {m.m[4], m.m[5], m.m[6]};
     t.up = {m.m[8], m.m[9], m.m[10]};

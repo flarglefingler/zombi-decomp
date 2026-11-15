@@ -25,6 +25,7 @@ BoxFace boxFace(V4 p, V4 he) {
                   0.0f < a.w ? a.w : kFloatMax};
     const bool yBelowX = q.y < q.x, zBelowX = q.z < q.x, zBelowY = q.z < q.y;
     u32 axis;
+
     if (yBelowX)
         axis = zBelowY ? 2 : 1;
     else
@@ -80,10 +81,12 @@ bool segmentAgainstFace(const CastMotion& motion, V4 p0, V4 p1, const V4* sides,
     V4 bufA[2] = {p0, p1}, bufB[2];
     V4 *cur = bufA, *next = bufB;
     u32 n = 2;
+
     for (u32 i = 0; i < count; i++) {
         const V4 pl = sides[i];
         const V4 nn = pl.masked();
         const V4 d = V4::splat(pl.w);
+
         if (n == 1) {
             const V4 s = dot4(nn, cur[0].masked()) - d;
             if (0.0f < s.x) {
@@ -96,6 +99,7 @@ bool segmentAgainstFace(const CastMotion& motion, V4 p0, V4 p1, const V4* sides,
             const V4 m0 = cur[0].masked(), m1 = cur[1].masked();
             const f32 a = (dot4(nn, m0) - d).x, b = (dot4(nn, m1) - d).x;
             u32 kept = 0;
+
             if (a <= 0.0f) next[kept++] = cur[0];
             if (b <= 0.0f) next[kept++] = cur[1];
             if (b * a < 0.0f) {
@@ -117,6 +121,7 @@ bool segmentAgainstFace(const CastMotion& motion, V4 p0, V4 p1, const V4* sides,
     const V4 d = V4::splat(face.w);
     const V4 r = V4::splat(radius);
     bool added = false;
+
     for (u32 k = 0; k < 2; k++) {
         const V4 pk = cur[k].masked();
         const V4 s = dot4(pk, fn) - d;

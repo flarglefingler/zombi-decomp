@@ -42,6 +42,7 @@ void initBodies(const Island& island, f32 h, V4 gravity, SolverState& s) {
             const V4 g = b.gravityDisabled() ? V4{0, 0, 0, 0} : gravity;
             const V4 vg = g * V4::splat(h) + v;
             V4 f = V4::splat(1.0f);
+
             if (h != 0.0f) {
                 const f32 d[4] = {b.linearDamping[0], b.linearDamping[1], b.linearDamping[2], b.angularDamping};
                 f = {crt::libm_sse2_powf(1.0f - d[0], h), crt::libm_sse2_powf(1.0f - d[1], h),
@@ -62,6 +63,7 @@ void solveIsland(Island& island, f32 h, const WorldDesc& desc) {
     SolverState s;
     SolverRows rows;
     ContactConstants c;
+
     c.invH = 1.0f / h;
     c.baumgarte = desc.contactBaumgarte;
     c.allowedPenetration = desc.allowedPenetration;

@@ -80,6 +80,7 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
     const core::Vec3 pos = record_.position;  // +0xB0
     zd_MDF* mdf = nullptr;                    // the paf's target, the object's rank-0 modifier
     physics::zd_Body* body = nullptr;
+
     auto bodyOf = [&](zd_OBJ* o) -> physics::zd_Body* {
         // The record's body part's kind and part (0x10010600 of +0x8C): its MOTION component and
         // body (physics::Interface vt+0x2C, vt+0x28)
@@ -105,6 +106,7 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
         const core::Vec3 delta{inv * offset.x * 2.0f, inv * offset.y * 2.0f, inv * offset.z * 2.0f};
         physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
         physics::zd_Ray* ray = phys.zd_RayNew();
+
         ray->zd_Set(&from, &delta);
         params->zd_QueryMaskSet(0x50801, 0);
         if (owner_ && owner_->puppet())

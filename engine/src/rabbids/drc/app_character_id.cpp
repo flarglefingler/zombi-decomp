@@ -57,6 +57,7 @@ void APPCharacterID::cardSend(const std::string& name, const std::string& job, c
     const std::string bestText = zd_FormatW(0x20, 0x1F, "%d", i32(best));
     const char* argv[9] = {first.c_str(),     last.c_str(),      job.c_str(),      age.c_str(),     sex.c_str(),
                            scoreText.c_str(), killsText.c_str(), survivor.c_str(), bestText.c_str()};
+
     if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(kPlayer, "setCharacterIDEvent", 9, argv);
 }
 

@@ -159,6 +159,7 @@ i32 zd_BehaviourObstacle::vault(f32 dt) {
     const core::Vec3 ll{look.y * r[1] + look.x * r[0] + look.z * r[2], look.x * r[4] + look.y * r[5] + look.z * r[6],
                         look.x * r[8] + look.y * r[9] + look.z * r[10]};  // FUN_100247F0
     f32 yawScale = 0.0f;
+
     if (!p->actions().pending(act)) {
         if (p->actions().action() == act) {
             f32 k = p->actions().nodeRatio(-1) - 0.2f;
@@ -174,11 +175,13 @@ i32 zd_BehaviourObstacle::vault(f32 dt) {
     const core::Vec3 x{r[4] * sy + r[0] * cy, r[5] * sy + r[1] * cy, r[6] * sy + r[2] * cy};
     const core::Vec3 y{r[4] * cy - r[0] * sy, r[5] * cy - r[1] * sy, r[6] * cy - r[2] * sy};
     const core::Vec3 z{r[8], r[9], r[10]};
+
     c.sight.direction(y);
     c.sight.exact = true;
     const core::Vec3 w{y.x * ll.y + x.x * ll.x + z.x * ll.z, y.y * ll.y + x.y * ll.x + z.y * ll.z,
                        y.z * ll.y + x.z * ll.x + z.z * ll.z};
     const f32 n = 1.0f / std::sqrt((w.y * w.y + w.x * w.x) + w.z * w.z);
+
     c.look.direction({w.x * n, w.y * n, w.z * n});
     c.look.exact = true;
     a.commandSubmit(c);

@@ -68,6 +68,7 @@ void emit(const Context& ctx, Segment rec, const Vec4& e0, const Vec4& e1, f32 r
     const f32 along = dot(mid - rec.p0, dir);
     const Vec4 onLine = dir * along + rec.p0;
     const Vec4 off = onLine - mid;
+
     rec.dist = dot(off, off);
     if (rec.dist > radiusSq) return;
     out->push_back(rec);
@@ -95,6 +96,7 @@ void clipHits(const NavMeshManager& meshes, const Context& ctx, const std::vecto
         const Vec4 a = (d0 - up * dot(d0, up)) + v[0];
         const Vec4 d1 = e1 - v[0];
         const Vec4 b = (d1 - up * dot(d1, up)) + v[0];
+
         if (nearlyEqual(a, b, kEps)) continue;
         u8 count = 0;
         Vec4 pts[2];
@@ -104,6 +106,7 @@ void clipHits(const NavMeshManager& meshes, const Context& ctx, const std::vecto
             const Vec4 d = b - a;
             const f32 len = std::sqrt(dot(d, d));
             const Vec4 dir = d / Vec4{len, len, len, len};
+
             if (!clipEdges(a, b, dir, len, v, &count, pts)) {
                 if (!borderEdge(*mesh, tri, v, a, b, dir, len, &pts[0], &pts[1])) continue;
             }
@@ -131,6 +134,7 @@ void dropCovered(std::vector<Segment>* list) {
             const f32 lq = std::sqrt(dot(dq, dq)), lr = std::sqrt(dot(dr, dr));
             u8 count = 0;
             Vec4 last{};
+
             if (segmentCovers(q.p0, q.p1, r.p0, &count, &last, lq) ||
                 segmentCovers(q.p0, q.p1, r.p1, &count, &last, lq) ||
                 segmentCovers(r.p0, r.p1, q.p0, &count, &last, lr) ||
@@ -155,6 +159,7 @@ bool findSegments(const NavMeshManager& meshes, const Context& ctx, u8 layer, co
     const Vec4 delta = e1.pos - e0.pos;
     const f32 len = std::sqrt(dot(delta, delta));
     const Vec4 dir = delta / Vec4{len, len, len, len};
+
     segmentBox(e0.pos, dir, len, e0.radius, &q);  // 0x401B30
     std::vector<u32> hits;
     meshes.queryBox(q, &hits);  // vt+0xC4
@@ -211,6 +216,7 @@ void addPair(const NavMeshManager& meshes, const NavLinkDesc& desc, const Segmen
     const Vec4 midB = (b.p1 - b.p0) * t + b.p0;
     const Vec4 u1 = midA - b.p1, u0 = midA - b.p0;
     Record rec;
+
     rec.side[0] = makeSide(meshes, a);
     rec.side[1] = makeSide(meshes, b);
 

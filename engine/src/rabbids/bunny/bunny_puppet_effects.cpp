@@ -16,6 +16,7 @@ void BunnyPuppet::effectSpawnSignal(i32 id) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     constexpr u32 kHead = 0x07C159A2;
     const u32 chin = effects_.mouthBone();  // +0x6CC
+
     switch (id) {
         case 0x6A: {
             if (u32 tpl = sfx->templateGet(id)) {

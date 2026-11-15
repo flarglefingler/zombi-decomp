@@ -39,11 +39,13 @@ void GPE_TorchLight::zd_Update(f32) {
     PlayableActor* actor = player ? player->actor : nullptr;
     Puppet* puppet = actor && actor->puppet() ? actor->puppet()->puppetOfKind(0) : nullptr;
     const auto& ai = *g_AIFunctionTable;
+
     if (!puppet || ai.OBJ_OwnerGet(object) != puppet->object) return;
 
     const bool lit = actor->flashLightHighLit();
     zd_OBJ* halo = resolve(halo_);
     zd_OBJ* flare = resolve(flare_);
+
     if (lit != lit_ && halo && flare) {
         lit_ = lit;
         halo->zd_ControlRenderSet(lit_);
@@ -60,6 +62,7 @@ void GPE_TorchLight::zd_Update(f32) {
         const core::Vec3 position = matrix.transformPoint(offset_);
         const core::Vec3 sight = object->zd_SightGet() * -1.0f;
         const core::Vec3 bank{matrix.at(0, 2), matrix.at(1, 2), matrix.at(2, 2)};
+
         halo = ai.OBJ_DuplicatePosSet(haloModel, &position);
         halo_ = ai.OBJ_ObjRefGet(halo);
         halo->zd_SightBankingSet(&sight, &bank);
@@ -86,6 +89,7 @@ void GPE_TorchLight::applyOff(ai::Model* model) {
     auto& torch = *static_cast<GPE_TorchLight*>(model);
     zd_OBJ* halo = resolve(torch.halo_);
     zd_OBJ* flare = resolve(torch.flare_);
+
     if (halo && flare) {
         halo->zd_ControlRenderSet(false);
         flare->zd_ControlRenderSet(false);

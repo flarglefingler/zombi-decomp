@@ -45,6 +45,7 @@ i32 zd_BehaviourChase::update(f32 dt, bool abort) {
     const i32 r = zd_BehaviourPathMove::update(dt, abort);
     Entity* target = command_.targetEntity();
     auto* a = dynamic_cast<BunnyActor*>(owner_);
+
     if (a && target) a->chaseFlagSet(target, complete_);  // 0x10258C20
     BaseEnemy_Puppet* p = puppet();
     if (!p || command_.targetType != 3 || !target || !a) return kFailed;
@@ -52,6 +53,7 @@ i32 zd_BehaviourChase::update(f32 dt, bool abort) {
     const core::Vec3 tp = target->object->zd_PosGet();
     const f32 x = tp.x - ap.x, y = tp.y - ap.y, z = tp.z - ap.z;
     f32 d = 0.0f;
+
     if (0.001f < std::fabs(x) || 0.001f < std::fabs(y) || 0.001f < std::fabs(z)) d = std::sqrt(y * y + x * x + z * z);
     const i32 cat = p->speedCategory();  // +0x944
     speedCategory_ = cat;

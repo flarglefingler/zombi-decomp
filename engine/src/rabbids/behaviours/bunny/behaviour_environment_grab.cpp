@@ -41,6 +41,7 @@ f32 ladderFallScale(const Puppet& puppet, i32 generic, f32 baseZ) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_MDF* kit = puppet.actions().kit();
     core::Vec3 end{};
+
     if (kit && action >= 0 && ai.ACT_ActionExists(kit, action)) ai.ACT_MBFinalPosGet(kit, action, 0, &end);
     return distance < 0.0f && end.z < 0.0f ? std::clamp(distance / end.z, 0.3f, 3.0f) : 1.0f;
 }
@@ -231,12 +232,14 @@ i32 zd_BehaviourLadderGrab::begin(PlayableActor& player) {
     Ladder* ladder = player.ladder();
     Puppet* puppet = player.puppet();
     Puppet* zombie = owner_->puppet();
+
     if (!record || !ladder || !puppet || !zombie) return kFailed;
     if (player.lowering()) return kRunning;
 
     constexpr i32 first[] = {0x200032, 0x200036, 0x20004A, 0x200040};
     i32 generic = first[kind_];
     const i32 action = puppet->actions().action();
+
     if (kind_ == Top && action == 321) {
         const f32 ratio = puppet->actions().nodeRatio(-1);
         core::Vec3 top = ladder->up().point();
@@ -315,6 +318,7 @@ i32 zd_BehaviourLadderGrab::update(f32, bool abort) {
             constexpr i32 spared[] = {0x200034, 0x200038, 0x20004C, 0x200042};
             const i32 generic = spared[kind_] + (!top && !spared_ ? 1 : 0);
             f32 zombieScale = 1.0f, playerScale = 1.0f;
+
             if (kind_ == Middle && ladder_) {
                 if (zd_OBJ* ladder = g_AIFunctionTable->SCR_ObjRefResolve(ladder_)) {
                     const f32 baseZ = ladder->zd_PosGet().z;

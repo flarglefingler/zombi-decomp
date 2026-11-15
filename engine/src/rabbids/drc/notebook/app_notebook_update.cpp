@@ -63,6 +63,7 @@ void APPNotebook::zd_Update(f32 dt) {
                 const f32 y0 = (e.element->y() + 120.0f) / 720.0f;
                 const f32 x1 = (e.element->width() + e.element->x() + 213.0f) / 1280.0f;
                 const f32 y1 = (e.element->height() + e.element->y() + 120.0f) / 720.0f;
+
                 e.zone = c->zoneAdd(x0, y0, x1, y1);  // 0x10196AF0
             }
             summarySend();  // 0x1021B2F0
@@ -279,6 +280,7 @@ void APPNotebook::zd_Update(f32 dt) {
             const f32 v = clampScroll(dy * 720.0f + scroll_);
             const f32 f = v * 0.61490685f;
             f32 whole = f32(i32(f));
+
             if (whole != f && 0.0f <= f) whole = whole + 1.0f;
             const i32 frame = i32(whole) + 1;  // (FISTP, truncated)
             if (frame != scrollFrame_) {
@@ -288,6 +290,7 @@ void APPNotebook::zd_Update(f32 dt) {
                     (f32(f64(u32(i32(whole))) * 1.6262627) + ((scrollbar_->y() + 99.0f) - 44.5f) + 120.0f) / 720.0f;
                 const f32 x1 = (scrollbar_->x() + 85.0f + 16.0f + 213.0f) / 1280.0f;
                 const f32 y1 = 89.0f / 720.0f + y0;
+
                 if (c) c->zoneMove(scrollbarZone_, x0, y0, x1, y1);  // 0x10197DE0
                 scrollbar_->framePlaySet(frame, false);
                 scrollFrame_ = frame;

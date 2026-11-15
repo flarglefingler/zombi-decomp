@@ -41,11 +41,13 @@ bool sweepMesh(const ShapeMesh& m, Vec3 dir, f32 length, Vec3 c, Vec3 e, const B
     const f32 base = ((lead.x * dx + lead.y * dy) + lead.z * dz) + radius;
     auto project = [&](Vec3 v) { return ((s.x * v.x) * dx + (v.y * s.y) * dy) + (v.z * s.z) * dz; };
     std::vector<Keyed> keyed;
+
     sweptCandidates(m, c, dir, length, e, [&](u32 k) {
         const auto& t = data.triangles()[k];
         f32 least = project(data.points()[t[0]]);
         const f32 p1 = project(data.points()[t[1]]);
         const f32 p2 = project(data.points()[t[2]]);
+
         if (!(p1 - least >= 0.0f)) least = p1;
         if (!(p2 - least >= 0.0f)) least = p2;
         const f32 key = least - base;
@@ -80,6 +82,7 @@ bool sweepMesh(const ShapeMesh& m, Vec3 dir, f32 length, Vec3 c, Vec3 e, const B
     u32 bestTriangle = 0xFFFF;
     Vec3 bestPoint, bestNormal;
     bool any = false;
+
     for (const Keyed& kd : keyed) {
         if (kd.key > best) break;
         const u32 k = kd.triangle;
@@ -102,6 +105,7 @@ bool sweepMesh(const ShapeMesh& m, Vec3 dir, f32 length, Vec3 c, Vec3 e, const B
         const f32 nx = e1y * e2z - e1z * e2y;
         const f32 ny = e1z * e2x - e1x * e2z;
         const f32 nz = e1x * e2y - e1y * e2x;
+
         if ((nx * dx + ny * dy) + nz * dz > 0.0f) continue;
         const gjk::TriangleSide tri{{v0, v1, v2}};
         AdvanceOut out;
@@ -135,6 +139,7 @@ bool sweepSphereMesh(const QueryRecord& q, const ShapeMesh& m, V4 centre, f32 ra
     const Vec3 e{d.boxMax.x - (d.boxMax.x + d.boxMin.x) * 0.5f, d.boxMax.y - (d.boxMax.y + d.boxMin.y) * 0.5f,
                  d.boxMax.z - (d.boxMax.z + d.boxMin.z) * 0.5f};
     const gjk::PointSide b{centre};
+
     return sweepMesh(m, d.dir, d.length, d.centre, e, b, centre, radius, q, hits);
 }
 
@@ -149,6 +154,7 @@ bool sweepCapsuleMesh(const QueryRecord& q, const ShapeMesh& m, V4 p0, V4 p1, f3
     const V4 sum = (pr.yyyy() + pr.xxxx()) + pr.zzzz();
     const V4 lead = 0.0f < sum.x ? p1 : p0;
     const gjk::SegmentSide b{p0, p1};
+
     return sweepMesh(m, d.dir, d.length, d.centre, e, b, lead, radius, q, hits);
 }
 

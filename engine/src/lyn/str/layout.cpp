@@ -78,6 +78,7 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
     u32 backgroundColor = 0xffffffff, backgroundSymbol = 0, backgroundFont = 0;
     u32 line = 0;
     const f32 sourceScale = f32(viewportWidth) / 640.0f;  // 0x4AA9A0 +0x50/+0x54
+
     auto newLine = [&] {
         lineWidths[line] = std::max(lineWidths[line], penX);
         penY += lineHeight;
@@ -97,6 +98,7 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
         const auto& uv = font.uv[c];
         const f32 width = std::abs(uv[1] - uv[0]) * font.width * font.scaleX * nextScale * sourceScale;
         const f32 height = std::abs(uv[3] - uv[2]) * font.height * font.scaleY * nextScale * sourceScale;
+
         if (placed.size() < 4096) {  // 0x48DBE0's descriptor capacity
             GlyphQuad q;
             q.x = penX;
@@ -165,6 +167,7 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
                         const auto item =
                             arg.substr(at, stop == std::u16string_view::npos ? arg.size() - at : stop - at);
                         const size_t eq = item.find(u'=');
+
                         if (eq != std::u16string_view::npos) {
                             const auto key = item.substr(0, eq), value = item.substr(eq + 1);
                             if (key == u"X")
@@ -233,6 +236,7 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
     const f32 originX = entry.position[0] * viewportWidth;
     const f32 originY = entry.position[1] * viewportHeight;
     const f32 verticalShift = alignY == 1 ? -out.height * 0.5f : alignY == 2 ? -out.height : 0;
+
     if (backgroundSymbol && backgroundFont < sources.size() && sources[backgroundFont]) {
         // 0x516350 emits a type-2 descriptor with FOD UVs. 0x516AB0 turns
         // its unit rectangle into the text or /Fw/+/Fh/ box plus /Fd/ margins.
@@ -241,6 +245,7 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
         const f32 width = boxWidth > 0 ? boxWidth : out.width;
         const f32 height = boxHeight > 0 ? boxHeight : out.height;
         GlyphQuad bg;
+
         bg.x = originX - (alignX == 1 ? out.width * 0.5f : alignX == 2 ? out.width : 0) - backgroundMarginX;
         bg.y = originY + verticalShift - backgroundMarginY;
         bg.width = width + 2 * backgroundMarginX;

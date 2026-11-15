@@ -24,6 +24,7 @@ void TriggerTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fra
     const EventTrackRef& ref = file.timeline.tracks[track];
     const auto data = file.trackList.data();
     size_t pos = 0, size = 0;
+
     if (ref.type == 22 && cue < ref.cues.size()) {
         pos = ref.cues[cue].payload + 4;  // 0x83B2C0: version, then CHUK
         size = ref.cues[cue].payloadSize - 4;

@@ -36,6 +36,7 @@ i32 enterDoorPicking(ai::Model*, const reflx::zd_MethodParams* p) {
     const DRCManager* drc = DRCManager::instance();
     bool entered = drc && (drc->events() & DRCManager::kDoorPickingEntered);
     const auto stock = methodStock(p);
+
     if (stock.empty()) return entered ? 1 : 0;
     zd_OBJ* door = stockObject(stock, kStockDoor);
     const AppDoorPicking* app = doorPicking();
@@ -52,6 +53,7 @@ i32 lockPickUnlockLevel(ai::Model*, const reflx::zd_MethodParams* p) {
     i32 level = 0;
     bool doorNamed = false;
     zd_OBJ* door = nullptr;
+
     if (const auto stock = methodStock(p); !stock.empty()) {
         level = i32(stockWord(stock, kStockLevel));
         door = stockObject(stock, kStockDoor);

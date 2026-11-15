@@ -128,6 +128,7 @@ bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool mer
             const s_objective* o =
                 m && u32(e.objectiveIndex) < m->objectives.size() ? &m->objectives[size_t(e.objectiveIndex)] : nullptr;
             const std::string ot = o ? missionText(o->oasisRankText) : std::string();
+
             if (!ot.empty() && hud) {
                 hud->recapObjectiveDisplay(ot, state);
                 bannerLog(e, "displayRecapObjectiveEvent", state, ot);

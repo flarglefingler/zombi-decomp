@@ -21,6 +21,7 @@ std::vector<Vec3> outwardNormals(const Vec3* p, const HullTriangle* triangles, u
         const Vec3 a = p[t.v[0]], b = p[t.v[1]], c = p[t.v[2]];
         const Vec3 e1{b.x - a.x, b.y - a.y, b.z - a.z}, e2{c.x - a.x, c.y - a.y, c.z - a.z};
         Vec3 n = mot::cross(e1, e2);
+
         if (!(std::fabs(n.x) <= 1e-10f) || !(std::fabs(n.y) <= 1e-10f) || !(std::fabs(n.z) <= 1e-10f)) {
             const f32 inv = 1.0f / std::sqrt((n.y * n.y + n.x * n.x) + n.z * n.z);
             n = {n.x * inv, n.y * inv, n.z * inv};
@@ -40,6 +41,7 @@ u16 angleKey(Vec3 n, Vec3 t, Vec3 b) {
     const f32 y = (b.x * n.x + b.y * n.y) + b.z * n.z;
     const f32 x = (t.x * n.x + t.y * n.y) + t.z * n.z;
     const f32 angle = f32(crt::libm_sse2_atan2(f64(y), f64(x)));
+
     return u16(truncate((angle + 3.1415927f) * 10430.219f));
 }
 
@@ -84,6 +86,7 @@ bool cornerVertex(std::vector<Vec3> fan) {
     const f32 invCount = 1.0f / f32(f64(n));
     Vec3 a{invCount * sx, invCount * sy, invCount * sz};
     const f32 inv = 1.0f / std::sqrt((a.y * a.y + a.x * a.x) + a.z * a.z);
+
     a = {a.x * inv, a.y * inv, a.z * inv};
     const f32 ax = std::fabs(a.x), ay = std::fabs(a.y), az = std::fabs(a.z);
     Vec3 t;

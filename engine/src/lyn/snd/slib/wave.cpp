@@ -26,6 +26,7 @@ std::optional<WaveFormat> parseWaveHeader(std::span<const u8> file) {
         const u32 chunkSize = core::readU32(w + p + 4);
         const u8* body = w + p + 8;
         const size_t avail = size - (p + 8);
+
         if (std::memcmp(id, "data", 4) == 0) {
             f.dataOffset = u32(kResourceHeader + p + 8);
             f.dataSize = chunkSize;

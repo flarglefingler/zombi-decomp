@@ -54,6 +54,7 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor*
     const u32 left = edge(rect[0], w), top = edge(rect[1], h);
     const u32 right = std::max(edge(rect[0] + rect[2], w), left), bottom = std::max(edge(rect[1] + rect[3], h), top);
     const f32 sx = f32(right - left) / f32(w), sy = f32(bottom - top) / f32(h);
+
     [enc setScissorRect:(MTLScissorRect){left, top, right - left, bottom - top}];
     [enc setRenderPipelineState:strPipeline];
     [enc setFragmentSamplerState:clampSampler atIndex:0];

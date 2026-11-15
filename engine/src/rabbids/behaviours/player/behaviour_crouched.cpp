@@ -26,6 +26,7 @@ void zd_BehaviourCrouched::areaFind() {
     const AIManager* am = AIManager::instance();
     const InteractiveObjectsManager* m = am ? am->interactiveObjects() : nullptr;
     CrouchArea* best = nullptr;
+
     if (m) {
         const core::Vec3 p = a.object->zd_PosGet();
         f32 bestD = 3.402822e+38f;

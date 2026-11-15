@@ -169,6 +169,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
     res::Reader r(resource.data());
     SceneMix mix;
     const u16 count = r.readU16();
+
     mix.version = r.readU16();
     mix.groups.resize(count);
     if (mix.version >= 0x100C) throw core::LoadError(core::format("scene mix version %#x not supported", mix.version));

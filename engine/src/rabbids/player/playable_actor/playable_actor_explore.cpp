@@ -30,12 +30,14 @@ void turnCommand(zd_EntityCommand& c, const core::Mat4& m, core::Vec3 look, f32 
     const core::Vec3 x{r[4] * sy + r[0] * cy, r[5] * sy + r[1] * cy, r[6] * sy + r[2] * cy};
     const core::Vec3 y{r[4] * cy - r[0] * sy, r[5] * cy - r[1] * sy, r[6] * cy - r[2] * sy};
     const core::Vec3 z{r[8], r[9], r[10]};
+
     c.sight.direction(y);
     c.sight.exact = true;  // +0x80
     l = rotateCW(l, pitch * -1.0f, {1, 0, 0});
     const core::Vec3 w{y.x * l.y + x.x * l.x + z.x * l.z, y.y * l.y + x.y * l.x + z.y * l.z,
                        y.z * l.y + x.z * l.x + z.z * l.z};
     const f32 n = 1.0f / std::sqrt((w.y * w.y + w.x * w.x) + w.z * w.z);
+
     c.look.direction({w.x * n, w.y * n, w.z * n});
     c.look.exact = true;  // +0xB4
 }
@@ -128,6 +130,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     const f32 angle = vecAngle(ref, v, kZ) * 57.295776f;
     const f32 absAngle = std::fabs(angle);
     f32 a = absAngle;
+
     if (90.0f < absAngle) a = 180.0f - absAngle;
     a = evalCurve(tw.axeConvertionFromPadAngle, a, 0.0f);
     if (90.0f < absAngle) a = 180.0f - a;
@@ -177,6 +180,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     f32 k = evalCurve(tw.speedCoefFromPad, mag, mag) * maxSpeed;
     const core::Vec3 local = rotateCW(kY, (fromForward < 0.0f ? -1.0f : 1.0f) * strafe, kZ) * mag;
     f32 mods = 1.0f;
+
     for (f32 m : speedModifiers_) mods *= m;
     mods *= k;
 
@@ -186,6 +190,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     const f32 hSpeed = std::sqrt(vel.x * vel.x + vel.y * vel.y);
     const bool inAir = !puppet.onGround();
     core::Vec3 dir;
+
     if (1e-7f < std::fabs(local.x) || 1e-7f < std::fabs(local.y) || 1e-7f < std::fabs(local.z)) {
         const core::Vec3 x = puppet.right(), y = puppet.sight();
         const core::Vec3 w = x * local.x + y * local.y;
@@ -271,6 +276,7 @@ f32 PlayableActor::calibrationFactor(zd_MTH_tt_Curve* curve, const core::Vec3& s
         const core::Vec3 direction{inverse * stick.x, inverse * stick.y, inverse * 0.0f};
         const f32 angle = vecAngle(direction, {1, 0, 0}, kZ);
         f32 degrees = angle * 57.295776f;
+
         if (angle < 0.0f) degrees = degrees + 360.0f;
         if (curve) return g_AIFunctionTable->MTH_FloatCurve(curve, degrees);
     }

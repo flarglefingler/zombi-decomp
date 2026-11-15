@@ -53,6 +53,7 @@ u32 CharactersCyclingManager::soundBankWog(i32 kind, i32 voice) const {
     const std::vector<u32>* list = (kind == 3 || kind == 1)   ? &maleSoundBankWogs_
                                    : (kind == 4 || kind == 2) ? &femaleSoundBankWogs_
                                                               : nullptr;
+
     if (!list || voice < 0 || size_t(voice) >= list->size()) return 0;  // DAT_10397C98
     return (*list)[size_t(voice)];
 }

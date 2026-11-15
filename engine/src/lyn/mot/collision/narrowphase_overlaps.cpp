@@ -28,6 +28,7 @@ Frame overlapFrame(const ShapeEntry& e, const Frame& body) {
     const V4 t = {((body.r0.x * l.x + body.r1.x * l.y) + body.r2.x * l.z) + body.t.x,
                   ((body.r0.y * l.x + body.r1.y * l.y) + body.r2.y * l.z) + body.t.y,
                   ((body.r0.z * l.x + body.r1.z * l.y) + body.r2.z * l.z) + body.t.z, 0};
+
     return {r.r0, r.r1, r.r2, t};
 }
 
@@ -51,6 +52,7 @@ void NarrowPhase::createOverlap(const PairEntry& pair) {
     const bool localOnly = a.proxy.flags & Proxy::LocalOnly;
     const Frame bodyA = Frame::from(a.transform()), bodyB = Frame::from(b.transform());
     std::unique_ptr<OverlapRecord> record;
+
     for (size_t i = 0; i < a.entries().size(); i++) {
         const ShapeEntry& ea = a.entries()[i];
         if (!ea.shape || !detects(ea)) continue;
@@ -82,6 +84,7 @@ void NarrowPhase::updateOverlap(const PairEntry& pair, OverlapRecord& r) {
     Body& b = *pair.b;
     const bool sameEntity = a.entity() == b.entity();
     const bool localOnly = a.proxy.flags & Proxy::LocalOnly;
+
     r.touched = true;
     if (!active(a, step) && !active(b, step)) {
         // Neither moved: an entered record stays
@@ -106,6 +109,7 @@ void NarrowPhase::updateOverlap(const PairEntry& pair, OverlapRecord& r) {
             const u16 sj = u16(j);
             const i32 k = r.find(si, sj);
             const ShapeEntry& eb = b.entries()[j];
+
             if (!eb.shape) continue;
             if (detects(eb) && collisionFilter(masks(ea), masks(eb), sameEntity, localOnly)) {
                 const CollisionPair cp{frameA, overlapFrame(eb, bodyB), ea.shape.get(), eb.shape.get(), true, false};

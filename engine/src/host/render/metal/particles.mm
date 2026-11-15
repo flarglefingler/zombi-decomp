@@ -84,11 +84,13 @@ void Renderer::Impl::setupMeshParticles(EmitterGpu& g, const vfx::Emitter& e, k3
         auto list = mesh->materialListKey ? assets.materialList(mesh->materialListKey) : nullptr;
         const core::Vec3 center = (mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f;
         const f32 radius = core::length(mesh->render.boundsMax - mesh->render.boundsMin) * 0.5f;
+
         for (size_t p = 0; p < gm.parts.size(); p++) {
             // 0x4EAAA0: past the list's end its last entry (0xFFFF, the default material: [I] not drawn)
             const u32 id = gm.parts[p].materialId;
             const u32 mta =
                 (list && !list->empty() && id != 0xFFFF) ? (*list)[std::min<size_t>(id, list->size() - 1)] : 0;
+
             for (int layer : drawnLayers(mta, assets)) {
                 const GpuMaterial* mat = gpuMaterial(mta, layer, assets);
                 if (mat->decal || mat->sky) continue;

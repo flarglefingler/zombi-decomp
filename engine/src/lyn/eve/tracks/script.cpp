@@ -20,6 +20,7 @@ void ScriptTrack::apply(EventModifier& event, size_t track, size_t cue, f32 frac
     const auto it = std::find_if(file.scripts.begin(), file.scripts.end(),
                                  [track](const EventScriptTrack& t) { return t.trackIndex == track; });
     obj::GameObject* target = event.targetObject(track);
+
     if (core::debugTraces().eve && fraction < 0.02f) {  // (a cue's first frames)
         const EventTrackRef& ref = file.timeline.tracks[track];
         const obj::Modifier* linked = event.linkedModifier(track);
@@ -51,6 +52,7 @@ void ScriptTrack::apply(EventModifier& event, size_t track, size_t cue, f32 frac
     const bool linkedModifierHeader =
         boundObjectHeader && words.size() > 6 && words[3] == 0x001A0000 && words[4] == 0 && words[5] == 0x080D0000;
     const size_t header = linkedModifierHeader ? 6 : boundObjectHeader ? 3 : 0;
+
     if (linkedModifierHeader) eval.selectModifier(env.handle(event.linkedModifier(track)));
     const std::span<const u32> body(words.data() + header, words.size() - header);
 

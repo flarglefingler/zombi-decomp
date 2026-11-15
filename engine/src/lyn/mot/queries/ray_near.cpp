@@ -7,6 +7,7 @@ f32 bringRayNear(const RayDescriptor& r, f32 e, RayDescriptor& out) {
     const Vec3 o = r.origin, d = r.dir;
     const f32 oo = (o.x * o.x + o.y * o.y) + o.z * o.z;
     const f32 far = e * 10.0f;
+
     if (!(oo >= far * far)) {
         out = r;
         return 0.0f;

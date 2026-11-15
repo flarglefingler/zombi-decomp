@@ -124,6 +124,7 @@ void printMovie(const big::Library& lib, u32 key) {
     auto m = loadMovie(lib, key);
     const fire::Rect& s = m->stage();
     size_t sprites = 0, shapes = 0, texts = 0, bitmaps = 0, fonts = 0;
+
     for (u32 id = 0; id < 0x10000; id++) {
         auto t = m->typeOf(u16(id));
         if (!t) continue;
@@ -148,6 +149,7 @@ void printShapes(const big::Library& lib, u32 key) {
     auto m = loadMovie(lib, key);
     size_t shapes = 0, edges = 0, curves = 0, layers = 0, winding = 0;
     std::map<std::string, size_t> fills, lines;
+
     auto scan = [&](const fire::Shape& s) {
         shapes++;
         edges += s.edges.size();
@@ -181,6 +183,7 @@ void printMasks(const big::Library& lib, u32 key) {
     auto m = loadMovie(lib, key);
     std::map<std::string, size_t> kinds;
     std::map<u16, std::string> memo;
+
     std::function<std::string(u16)> kindOf = [&](u16 id) -> std::string {
         if (auto it = memo.find(id); it != memo.end()) return it->second;
         memo[id] = "cycle";
@@ -242,6 +245,7 @@ void printGradients(const big::Library& lib, u32 key) {
     auto m = loadMovie(lib, key);
     std::string out;
     size_t fills = 0, tag250 = 0;
+
     auto scan = [&](const fire::Shape& s, u32 id) {
         for (size_t i = 0; i < s.fills.size(); i++) {
             const fire::FillStyle& f = s.fills[i];
@@ -345,6 +349,7 @@ void meshAll(const big::Library& lib, u32 key) {
             const f64 c = std::cos(t.angle), sn = std::sin(t.angle);
             const i32 matrix[4] = {i32(std::lround(c * t.scale * 65536)), i32(std::lround(sn * t.scale * 65536)),
                                    i32(std::lround(-sn * t.scale * 65536)), i32(std::lround(c * t.scale * 65536))};
+
             meshes.at(matrix);
         }
     };
@@ -450,6 +455,7 @@ public:
                                                               : 5;
         const f32* v = static_cast<const f32*>(vertices);
         f32 x0 = 1e30f, y0 = 1e30f, x1 = -1e30f, y1 = -1e30f, u0 = 1e30f, v0 = 1e30f, u1 = -1e30f, v1 = -1e30f;
+
         for (u32 i = 0; i < count; i++) {
             f32 x, y;
             s.matrix.apply(v[i * stride], v[i * stride + 1], x, y);
@@ -591,6 +597,7 @@ int runMovie(const big::Library& lib, std::shared_ptr<const fire::Movie> movie, 
                                                 : kind == "release" ? fire::Player::PointerEvent::Release
                                                                     : fire::Player::PointerEvent::Move,
                                                 x, y);
+
             std::printf("frame %u: pointer %s %d,%d %s\n", player.framesRun(), kind.c_str(), x, y,
                         ok ? "sent" : "refused");
         } else if (a == "--set") {
@@ -623,6 +630,7 @@ int runMovie(const big::Library& lib, std::shared_ptr<const fire::Movie> movie, 
             fire::DisplayObject* d =
                 dot == std::string::npos ? &player.root() : player.root().find(path.substr(0, dot));
             const std::string name = dot == std::string::npos ? path : path.substr(dot + 1);
+
             if (!d) {
                 std::printf("get %s: no such instance\n", path.c_str());
                 continue;
@@ -735,6 +743,7 @@ int main(int argc, char** argv) {
     std::string movieArg, setArg;
     u32 frame = 1;
     f32 advance = 0;
+
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
         auto value = [&]() -> std::string {

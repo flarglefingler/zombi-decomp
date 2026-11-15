@@ -156,6 +156,7 @@ void InteractiveCallback::promptOff() {
     const i32 type = u->controller ? u->controller->inputType() : 0;
     const i32 icon = zd_Hud::icon(type, primaryAction(), pressMode());
     const bool hide = (timedUser_ && hud->activeTextEmpty()) || displayed_ || displayed2_;
+
     if (hide) hud->activeTextSet(false, "", icon);
     userSet(nullptr);  // +0xA8
     timedUser_ = nullptr;

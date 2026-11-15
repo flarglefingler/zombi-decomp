@@ -269,6 +269,7 @@ void Mixer::takeQueued(MixerStats::Clock::duration& lockWait) {
     bool reverbChanged = false, echoChanged = false;
     ReverbSettings reverb;
     EchoSettings echo;
+
     {
         const auto asked = stats_.enabled() ? MixerStats::Clock::now() : MixerStats::Clock::time_point{};
         std::lock_guard<std::mutex> lock(mutex_);
@@ -296,6 +297,7 @@ void Mixer::takeQueued(MixerStats::Clock::duration& lockWait) {
             command.kind == MixerCommand::Kind::Matrix
                 ? std::span<const f32>(batch_.matrices.data() + command.matrixAt, command.matrixCount)
                 : std::span<const f32>();
+
         apply(command, matrix);
     }
     batch_.clear();
@@ -325,6 +327,7 @@ void Mixer::render(f32* out, u32 frames) {
     const auto begun = timed ? MixerStats::Clock::now() : MixerStats::Clock::time_point{};
     MixerStats::Clock::duration lockWait{};
     const bool onAudio = onAudioThread();
+
     std::fill_n(out, size_t(frames) * 2, 0.0f);
     if (onAudio) takeQueued(lockWait);
 

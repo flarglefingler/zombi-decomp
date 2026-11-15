@@ -68,6 +68,7 @@ void PlayerSession::levelPrepBegin(u32 state) {
         const auto load = wor::worldsToLoad(*library, state);
         const auto named = wor::worldsToLoad(*library, state, true);
         const std::unordered_set<u32> keep(named.begin(), named.end());
+
         for (u32 w : currentWorlds)
             if (keep.count(w)) out.worlds.push_back(w);
         for (u32 w : load)
@@ -203,10 +204,12 @@ bool PlayerSession::levelSwap(u32 state) {
         prebuilt
             ? std::move(preparedLevel_->scene)
             : std::make_unique<k3d::Scene>(k3d::buildScene(objects_.assets(), worlds, k3d::BuildActivity::AsLoaded));
+
     if (!prebuilt) scene->kitVisuals = k3d::stateVisuals(library, state);
     const double sceneMs = mark();
     auto collision = prebuilt ? std::move(preparedLevel_->collision)
                               : std::make_unique<cob::World>(cob::buildWorld(library, scene->collisionObjects));
+
     preparedLevel_.reset();
     const double collisionMs = mark();
     objects_.levelSet(objects_.collision() ? collision.get() : nullptr, &scene->sectors, &scene->placedObjects);
@@ -282,6 +285,7 @@ bool PlayerSession::levelSwap(u32 state) {
     const std::vector<k3d::SceneAiObject> props(levelBodies_.begin() + std::ptrdiff_t(bodies), levelBodies_.end());
     const double objectMs = mark();
     size_t taken = 0, counts[4] = {};
+
     for (const LevelTake& t : levelTakes(scene->placedObjects, &scene->aiObjects, &scene->zoneObjects,
                                          &scene->autoEventObjects, props, &added))
         taken += levelTake(t, counts);
@@ -377,6 +381,7 @@ bool PlayerSession::levelSwapStep() {
     const auto begun = std::chrono::steady_clock::now();
     const big::Library& library = objects_.library();
     const bool profile = std::getenv("ZD_LOAD_PROFILE") != nullptr;
+
     auto withinBudget = [&] {
         return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count() < 5.0;
     };
@@ -385,6 +390,7 @@ bool PlayerSession::levelSwapStep() {
             profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
         const char* operation = nullptr;
         u32 key = 0;
+
         if (p.motionAt < p.motion.size()) {
             operation = "MOTION";
             key = p.motion[p.motionAt].objectKey;

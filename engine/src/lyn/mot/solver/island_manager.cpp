@@ -33,6 +33,7 @@ bool IslandManager::still(const Body& body) const {
     const auto& r = static_cast<const RigidBody&>(body);
     const Vec3 v = r.linearVelocity, w = r.angularVelocity;
     const f32 lin = desc_.keyframedStillLinearVelocity, ang = desc_.keyframedStillAngularVelocity;
+
     return !(lin * lin <= (v.x * v.x + v.y * v.y) + v.z * v.z) && !(ang * ang <= (w.x * w.x + w.y * w.y) + w.z * w.z);
 }
 
@@ -98,6 +99,7 @@ void IslandManager::removeBodies(const std::vector<Body*>& bodies) {
     Island* previous = nullptr;
     Island* current = nullptr;
     auto ordinary = [&](Island* i) { return i && i != &statics_ && i != &keyframed_; };
+
     for (Body* b : bodies) {
         if (!b->enabled()) continue;
         current = b->island;
@@ -191,6 +193,7 @@ void IslandManager::removeConstraints(const std::vector<Constraint*>& list) {
     Island* previous = nullptr;
     Island* current = nullptr;
     auto ordinary = [&](Island* i) { return i && i != &statics_ && i != &keyframed_; };
+
     for (Constraint* c : list) {
         current = c->island;
         if (current != previous && ordinary(previous)) splitIsland(previous);
@@ -263,6 +266,7 @@ void IslandManager::splitIsland(Island* island) {
     std::vector<Island*> labels;
     const u32 comps = components(*island, labels);
     bool reuse = comps == 0;
+
     for (size_t i = 0; i < n; i++) {
         if (labels[i]) continue;
         if (stillKeyframed(*island->bodies[i])) {

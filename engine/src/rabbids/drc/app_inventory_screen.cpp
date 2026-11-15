@@ -243,6 +243,7 @@ void AppInventory::screenUpdate(f32 dt) {
         const AI_InteractiveObjectCallback* c = lootContainer();
         i32 free = -1;
         bool count = true;
+
         if (lootRight_) {
             position = "1";
             emptyCount();  // 0x101F91E0
@@ -276,10 +277,12 @@ void AppInventory::screenUpdate(f32 dt) {
     const bool asked = drc && drc->askedIs(type_);  // 0x102ABF60(+0xC8)
     const bool showSlots = (on_ || asked) && !(looting_ && lootRight_);
     const f32 size = slotSize_ * 684.0f;
+
     for (i32 i = 0; i < nbSlot_; i++) {
         Slot& s = slots_[size_t(i)];
         zd_SlotScreen& ss = slotScreen_[size_t(i)];
         zd_HudBagItem* e = ss.element.get();
+
         if (!e) continue;
         if (!showSlots) {
             hide(*e);
@@ -528,6 +531,7 @@ void AppInventory::screenBackpackUpdate() {
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 dt = ai.TIME_GetDT();
+
     if (looting_) {
         // The application's backpack element at frame 1 on the loot side, 2 on the slots' (on a
         // change, +0x9D0)
@@ -628,6 +632,7 @@ void AppInventory::screenBackpackUpdate() {
             const i32 typed = c ? c->typedCount() : 0;  // vt+0x6C
             const bool mayPut = dragged_ != equipped_ && draggedItem_.type != 6 && draggedItem_.type != 0x1F7 &&
                                 draggedItem_.type != 0x1F6 && draggedItem_.type != 1;
+
             if (!c || c->lootType() != 6 || 0x1D < typed || !mayPut) {
                 full = typed == 0x1E;
                 dim = lootType_.get();

@@ -113,6 +113,7 @@ void RigidBody::integrate(f32 h) {
                   t.t.z + ((t.y.z * c.y + t.x.z * c.x) + t.z.z * c.z)};
     const Vec3 w = angularVelocity;
     const f32 speed = std::sqrt((w.x * w.x + w.y * w.y) + w.z * w.z);
+
     if (1.1920929e-07f < speed) {
         const f32 angle = speed * h;
         const f32 inv = 1.0f / std::sqrt((w.y * w.y + w.x * w.x) + w.z * w.z);
@@ -145,6 +146,7 @@ void RigidBody::updateSleepTimer(f32 h, f32 duration, f32 linear, f32 angular) {
     const f32 lin = sleepThresholds[0] == -1.0f ? linear : sleepThresholds[0];
     const f32 ang = sleepThresholds[1] == -1.0f ? angular : sleepThresholds[1];
     const Vec3 v = linearVelocity, w = angularVelocity;
+
     if (!(flags6E & NeverSleeps) && (v.x * v.x + v.y * v.y) + v.z * v.z < lin * lin &&
         (w.x * w.x + w.y * w.y) + w.z * w.z < ang * ang) {
         sleepTimer = sleepTimer + h;
@@ -201,17 +203,20 @@ void RigidBody::updateInertia() {
             Inertia I = e.shape->unitInertia();
             const f32 V = e.shape->volume();
             const f32 f = V != 0.0f ? e.mass / V : 0.0f;
+
             I = scaled(I, f);
             const Vec3 p = localPoint(e, e.shape->centerOfMass());
             const f32 dy = p.y - com_.y, dx = p.x - com_.x, dz = p.z - com_.z;
             const f32 m = e.mass;
             const f32 dy2 = dy * dy, dx2 = dx * dx, dz2 = dz * dz;
+
             I.row[0].x = (dz2 + dy2) * m + I.row[0].x;
             I.row[1].y = (dz2 + dx2) * m + I.row[1].y;
             I.row[2].z = (dy2 + dx2) * m + I.row[2].z;
             const f32 xy = (dx * m) * dy + I.row[0].y;
             const f32 yz = (dy * m) * dz + I.row[1].z;
             const f32 zx = (dz * m) * dx + I.row[2].x;
+
             I.row[0].y = I.row[1].x = xy;
             I.row[1].z = I.row[2].y = yz;
             I.row[0].z = I.row[2].x = zx;
@@ -220,6 +225,7 @@ void RigidBody::updateInertia() {
                               {L.row[0].y, L.row[1].y, L.row[2].y},
                               {L.row[0].z, L.row[1].z, L.row[2].z}}};
             const Inertia w = mul3(mul3(L, I), Lt);  // I × L, then Lᵀ × that
+
             for (int r = 0; r < 3; r++) {
                 inertia_.row[r].x = inertia_.row[r].x + w.row[r].x;
                 inertia_.row[r].y = inertia_.row[r].y + w.row[r].y;
@@ -262,6 +268,7 @@ void RigidBody::applyImpulse(Vec3 j, Vec3 p) {
     const Inertia& inv = inverseInertia_;
     auto at = [](const Vec3& v, int i) { return i == 0 ? v.x : i == 1 ? v.y : v.z; };
     Inertia tmp;
+
     for (int i = 0; i < 3; i++) {
         Vec3& out = tmp.row[i];
         out.x = (at(r[0], i) * inv.row[0].x + at(r[1], i) * inv.row[1].x) + at(r[2], i) * inv.row[2].x;
@@ -278,6 +285,7 @@ void RigidBody::applyImpulse(Vec3 j, Vec3 p) {
                      ((r[1].z * c.y + r[0].z * c.x) + r[2].z * c.z) + t.z};
     const Vec3 d = {p.x - wc.x, p.y - wc.y, p.z - wc.z};
     const Vec3 tau = {j.z * d.y - j.y * d.z, j.x * d.z - j.z * d.x, j.y * d.x - j.x * d.y};
+
     angularVelocity.x = ((m.row[1].x * tau.y + m.row[0].x * tau.x) + m.row[2].x * tau.z) + angularVelocity.x;
     angularVelocity.y = angularVelocity.y + ((m.row[1].y * tau.y + m.row[0].y * tau.x) + m.row[2].y * tau.z);
     angularVelocity.z = angularVelocity.z + ((m.row[0].z * tau.x + m.row[1].z * tau.y) + m.row[2].z * tau.z);

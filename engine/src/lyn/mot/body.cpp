@@ -27,6 +27,7 @@ bool Body::containsPoint(u32 entry, Vec3 p) const {
     const Transform& l = e.local ? *e.local : identity;
     const Vec3 d2{inBody.x - l.t.x, inBody.y - l.t.y, inBody.z - l.t.z};
     const Vec3 inShape{dot(d2, l.x), dot(d2, l.y), dot(d2, l.z)};
+
     return e.shape && e.shape->containsPoint(inShape);
 }
 
@@ -146,6 +147,7 @@ void Body::setShapeTransform(u32 entry, const Transform& t, bool update) {
     const bool identity =
         !(off(t.x.x, 1) || off(t.x.y, 0) || off(t.x.z, 0) || off(t.y.x, 0) || off(t.y.y, 1) || off(t.y.z, 0) ||
           off(t.z.x, 0) || off(t.z.y, 0) || off(t.z.z, 1) || off(t.t.x, 0) || off(t.t.y, 0) || off(t.t.z, 0));
+
     if (identity)
         e.local.reset();
     else

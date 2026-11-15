@@ -56,6 +56,7 @@ APPWorkbench::APPWorkbench(const reflx::View& values) : DRCApplication(values) {
     static const char* const kButtons[5] = {"dps_workbench_frame", "dps_workbench_remove_button_1",
                                             "dps_workbench_remove_button_2", "dps_workbench_remove_button_3",
                                             "dps_workbench_remove_button_4"};
+
     for (size_t i = 0; i < buttons_.size(); i++)
         buttons_[i].element = std::make_unique<zd_HudElement>(kButtons[i], kPlayer);
 }
@@ -175,6 +176,7 @@ void APPWorkbench::activeSet(bool on) {
     DRCManager* drc = manager_;
     PlayerManager* in = controller_;
     zd_HudElement* health = hudDrc_ ? hudDrc_->healthBar() : nullptr;  // (+0xF0's +0x14)
+
     if (!on) {
         kitZonesRemove();  // 0x1021E270
         for (Button& b : buttons_)

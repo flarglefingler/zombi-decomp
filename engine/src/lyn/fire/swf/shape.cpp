@@ -119,6 +119,7 @@ Shape parseShape(u16 tagCode, std::span<const u8> payload) {
             const u32 f0 = (flags & 0x02) ? bits.ub(fillBits) : 0;
             const u32 f1 = (flags & 0x04) ? bits.ub(fillBits) : 0;
             const u32 l = (flags & 0x08) ? bits.ub(lineBits) : 0;
+
             if (flags & 0x10) {  // StateNewStyles: the record's indices are into the new tables
                 bits.align();
                 r.seek(bits.bytePos());

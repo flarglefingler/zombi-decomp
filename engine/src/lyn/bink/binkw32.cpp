@@ -24,6 +24,7 @@ public:
             AudioChunk& chunk = chunks_.front();
             const u32 available = u32(chunk.samples.size() / channels_ - offset_);
             const u32 count = std::min(frames - copied, available);
+
             std::memcpy(dst + size_t(copied) * channels_, chunk.samples.data() + size_t(offset_) * channels_,
                         size_t(count) * channels_ * sizeof(i16));
             copied += count;

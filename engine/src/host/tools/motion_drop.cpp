@@ -65,6 +65,7 @@ void motionDrop(const big::Library& lib, const std::vector<k3d::SceneMotionObjec
     std::unique_ptr<motion::Modifier> second = motion::Modifier::level(lib, key, 0, core::Mat4{});
     motion::PhysicsEntity& entity = *ragdoll->entity();
     motion::PhysicsEntity& other = *second->entity();
+
     for (size_t i = 0; i < entity.bodyCount(); i++) {
         if (i != 0) entity.body(i).setEnabled(false);
         if (i != 1) other.body(i).setEnabled(false);
@@ -84,6 +85,7 @@ void motionDrop(const big::Library& lib, const std::vector<k3d::SceneMotionObjec
     mot::World& world = physics.world(0).library();
     const auto& h = static_cast<const mot::RigidBody&>(hips.library());
     const auto& t = static_cast<const mot::RigidBody&>(thigh.library());
+
     std::printf(
         "%zu MOTION components; dropped at (%.3f, %.3f, %.3f) + 1 m: hips (sphere) and thigh (capsule) at x + 1\n",
         modifiers.size(), drop.x, drop.y, drop.z);

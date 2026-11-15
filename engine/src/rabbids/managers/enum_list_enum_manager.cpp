@@ -43,6 +43,7 @@ i32 EnumListEnumManager::pick(i32 id) const {
     const size_t n = list->choices.size();
     f32 sum = 0;
     size_t i = 0;
+
     if (n > 3) {
         const size_t groups = (n - 4) / 4 + 1;
         for (size_t g = 0; g < groups; g++, i += 4)

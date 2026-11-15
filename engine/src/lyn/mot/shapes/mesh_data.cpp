@@ -40,6 +40,7 @@ void MeshData::dropDegenerates() {
     std::vector<std::array<u16, 3>> kept;
     std::vector<u16> original;
     bool dropped = false;
+
     for (size_t i = 0; i < triangles_.size(); i++) {
         const Vec3 p0 = points_[triangles_[i][0]], p1 = points_[triangles_[i][1]], p2 = points_[triangles_[i][2]];
         const f32 e01x = p1.x - p0.x, e01y = p1.y - p0.y, e01z = p1.z - p0.z;
@@ -55,6 +56,7 @@ void MeshData::dropDegenerates() {
                           (by * by + bx * bx) + bz * bz <= (l02 * eps) * l12 ||
                           (cy * cy + cx * cx) + cz * cz <= (l12 * eps) * l01;
         const bool shortEdge = l01 <= eps || l02 <= eps || l12 <= eps;
+
         if (thin || shortEdge) {
             dropped = true;
             continue;
@@ -76,6 +78,7 @@ void MeshData::buildPatches() {
     auto next = [](u32 e) { return e % 3 == 2 ? e - 2 : e + 1; };
     auto prev = [](u32 e) { return e % 3 == 0 ? e + 2 : e - 1; };
     std::vector<i32> twin(n3, -1);
+
     struct Filed {
         u32 edge;
         u16 from;
@@ -110,6 +113,7 @@ void MeshData::buildPatches() {
     u16 id = 1;
     u32 qEnd = 0, qPos = 0, seed = 0;
     auto at = [&](u32 e) { return points_[index(e)]; };
+
     auto visit = [&](u32 cur) {
         for (u32 k = 0; k < 3; k++) {
             const i32 nb = twin[cur + k];
@@ -123,6 +127,7 @@ void MeshData::buildPatches() {
                           (c.z - a.z) * (fy * ex - fx * ey);
             const bool coplanar = std::fabs(v) <= 1e-06f;
             const bool unassigned = patches_[nbBase / 3] == 0xFFFF;
+
             if (coplanar) {
                 if (patches_[nbBase / 3] == 0xFFFF)
                     patches_[nbBase / 3] = id;
@@ -162,6 +167,7 @@ void MeshData::query(const Aabb& box, std::vector<u16>& out) const {
         const Vec3 a = points_[triangles_[i][0]], b = points_[triangles_[i][1]], c = points_[triangles_[i][2]];
         const Vec3 lo{std::min({a.x, b.x, c.x}), std::min({a.y, b.y, c.y}), std::min({a.z, b.z, c.z})};
         const Vec3 hi{std::max({a.x, b.x, c.x}), std::max({a.y, b.y, c.y}), std::max({a.z, b.z, c.z})};
+
         if (lo.x <= box.max.x && box.min.x <= hi.x && lo.y <= box.max.y && box.min.y <= hi.y && lo.z <= box.max.z &&
             box.min.z <= hi.z)
             out.push_back(u16(i));

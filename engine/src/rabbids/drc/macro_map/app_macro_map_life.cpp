@@ -148,6 +148,7 @@ void APPMacroMap::zd_Update(f32 dt) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     DRCManager* drc = manager_;
     const bool asked = drc && drc->askedIs(type_);  // 0x102ABF60
+
     shown_ = on_ || asked;
 
     // (Its first frame shown outside the travel: the texts of +0x14F8 and +0x14FC formatted and unused,
@@ -160,6 +161,7 @@ void APPMacroMap::zd_Update(f32 dt) {
             const i32 map = 0 <= destination_ && destination_ < kLevels ? levelToMapId_[size_t(destination_)] : 0;
             const GameManager* gm = GameManager::instance();
             const GameManager::zd_ShortcutItem* item = gm ? gm->shortcutOfMap(map) : nullptr;
+
             if (item) {
                 // (The telemetry counters' notices, TrackingGlobalManager 0x102E10C0(0x18) and 0x102E1280(0x24, …): [I] not mirrored)
                 if (drc) drc->macroMapTravelClose();  // 0x102ACCF0
@@ -203,6 +205,7 @@ void APPMacroMap::iconsUpdate() {
     const GameManager* gm = GameManager::instance();
     const bool other = gm && 0 <= selection_ && selection_ < kLevels &&
                        gm->shortcutDiscovered(levelToMapId_[size_t(selection_)]) && currentPlace_ != selection_;
+
     iconSet(0, travel_ && other ? 2 : 0);  // 0x101CF4D0
     iconSet(3, 1);
     iconSet(5, travel_ ? 0 : 0xB);

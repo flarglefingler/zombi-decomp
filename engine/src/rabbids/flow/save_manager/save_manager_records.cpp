@@ -79,6 +79,7 @@ void SaveManager::treeUpdate() {
     static constexpr const char* kGameManualLists[5] = {"m_controlList", "m_survivalRulesList", "m_prepperPadList",
                                                         "m_backpackList", "m_safehouseList"};
     Node& gameManual = objectField(profile_, "gamemanual", "rabbids_save::GameManual");
+
     for (size_t l = 0; l < 5; l++) {
         Node& list = array(gameManual, kGameManualLists[l]);
         for (const auto& page : gameManual_[l]) {
@@ -97,6 +98,7 @@ void SaveManager::treeUpdate() {
                                                       "m_queenLettersList",  "m_prophecyNotesList",
                                                       "m_survivorNotesList", "m_variousItemsList"};
     Node& notebook = objectField(profile_, "notebook", "rabbids_save::Notebook");
+
     for (size_t l = 0; l < 6; l++) {
         Node& list = array(notebook, kNotebookLists[l]);
         for (const auto& page : notebook_[l]) {
@@ -300,6 +302,7 @@ void SaveManager::treeRead() {
     static constexpr const char* kGameManualLists[5] = {"m_controlList", "m_survivalRulesList", "m_prepperPadList",
                                                         "m_backpackList", "m_safehouseList"};
     const reflx::View gameManual = p.structField("gamemanual");
+
     for (size_t l = 0; l < 5; l++) {
         gameManual_[l].clear();
         for (size_t i = 0, n = gameManual.arraySize(kGameManualLists[l]); i < n; i++) {
@@ -311,6 +314,7 @@ void SaveManager::treeRead() {
                                                       "m_queenLettersList",  "m_prophecyNotesList",
                                                       "m_survivorNotesList", "m_variousItemsList"};
     const reflx::View notebook = p.structField("notebook");
+
     for (size_t l = 0; l < 6; l++) {
         notebook_[l].clear();
         for (size_t i = 0, n = notebook.arraySize(kNotebookLists[l]); i < n; i++) {

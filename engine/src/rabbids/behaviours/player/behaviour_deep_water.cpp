@@ -85,6 +85,7 @@ i32 zd_BehaviourDeepWater::update(f32, bool abort) {
             const bool onGround = a.puppet() && a.puppet()->onGround();  // vt+0xCC (0x100542A0)
             const i32 want = (0.05f < a.speed() && onGround) ? kLiftMove : kLiftWait;
             const i32 cur = a.puppet() ? a.puppet()->actions().action() : -1;  // +0xBC +0xE8
+
             if (cur != want || (notPlaying(a, cur) && !pending(a, cur) && notPlaying(a, want)))
                 play(a, want, true, false);
             break;

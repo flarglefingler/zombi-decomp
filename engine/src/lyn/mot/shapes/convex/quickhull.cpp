@@ -164,6 +164,7 @@ i32 QuickHull::simplex(i32& a, i32& b, i32& c, i32& d) const {
     const f32 inv = 1.0f / std::sqrt(best);
     const Vec3 pa = p[a];
     const Vec3 dir{(p[b].x - pa.x) * inv, (p[b].y - pa.y) * inv, (p[b].z - pa.z) * inv};
+
     c = -1;
     f32 farthest = -1.0f;
     for (i32 i = 0; i < n; i++) {
@@ -172,6 +173,7 @@ i32 QuickHull::simplex(i32& a, i32& b, i32& c, i32& d) const {
         const f32 t = ((q.x - pa.x) * dir.x + (q.y - pa.y) * dir.y) + (q.z - pa.z) * dir.z;
         const Vec3 r{q.x - (dir.x * t + pa.x), q.y - (dir.y * t + pa.y), q.z - (dir.z * t + pa.z)};
         const f32 d2 = (r.y * r.y + r.x * r.x) + r.z * r.z;
+
         if (d2 > farthest) {
             farthest = d2;
             c = i;
@@ -182,6 +184,7 @@ i32 QuickHull::simplex(i32& a, i32& b, i32& c, i32& d) const {
     const Vec3 e2{p[c].x - pa.x, p[c].y - pa.y, p[c].z - pa.z};
     const Vec3 nrm{e1.y * e2.z - e1.z * e2.y, e1.z * e2.x - e1.x * e2.z, e1.x * e2.y - e1.y * e2.x};
     const f32 d0 = (nrm.y * pa.y + nrm.x * pa.x) + nrm.z * pa.z;
+
     d = -1;
     f32 height = 0.0f;
     for (i32 i = 0; i < n; i++) {
@@ -212,6 +215,7 @@ u16 QuickHull::addFace(u16 a, u16 b, u16 c, u16 n0, u16 n1, u16 n2) {
     const f32 ny = e1.z * e2.x - e2.z * e1.x;
     const f32 nz = e1.x * e2.y - e1.y * e2.x;
     const f32 inv = 1.0f / std::sqrt((ny * ny + nx * nx) + nz * nz);
+
     f.normal = {nx * inv, ny * inv, nz * inv};
     const f32 third = 0.33333334f;
     const Vec3 centre{((pa.x + pb.x) + pc.x) * third, ((pa.y + pb.y) + pc.y) * third, ((pa.z + pb.z) + pc.z) * third};
@@ -229,6 +233,7 @@ void QuickHull::assign(u32 face, u16 point) {
     Face& f = faces_[face];
     const Vec3 q = points_[point];
     const f32 d = ((q.y * f.normal.y + q.x * f.normal.x) + q.z * f.normal.z) - f.offset;
+
     if (d <= 0.0f) return;
     f.outside.push_back(point);
     if (d > f.farDistance) {
@@ -293,6 +298,7 @@ void QuickHull::extendVisible(Vec3 p, u16 flag) {
             const Vec3 A = points_[nb.v[0]] - p, B = points_[nb.v[1]] - p, C = points_[nb.v[2]] - p;
             bool degenerate = true;
             const f32 la = (A.y * A.y + A.x * A.x) + A.z * A.z;
+
             if (!(1e-7f > la)) {
                 const f32 lb = (B.y * B.y + B.x * B.x) + B.z * B.z;
                 if (!(1e-7f > lb)) {
@@ -301,6 +307,7 @@ void QuickHull::extendVisible(Vec3 p, u16 flag) {
                         const f32 ia = 1.0f / std::sqrt(la), ib = 1.0f / std::sqrt(lb), ic = 1.0f / std::sqrt(lc);
                         const Vec3 a{A.x * ia, A.y * ia, A.z * ia}, b{B.x * ib, B.y * ib, B.z * ib},
                             c{C.x * ic, C.y * ic, C.z * ic};
+
                         auto parallel = [](Vec3 v) {
                             return std::fabs(v.x) <= 1e-7f && std::fabs(v.y) <= 1e-7f && std::fabs(v.z) <= 1e-7f;
                         };
@@ -315,6 +322,7 @@ void QuickHull::extendVisible(Vec3 p, u16 flag) {
             const Vec3 U = points_[f.v[k]] - p, W = points_[f.v[(k + 1) % 3]] - p;
             const Vec3 uw = mot::cross(U, W);
             const f32 side = (nb.normal.x * uw.x + nb.normal.y * uw.y) + nb.normal.z * uw.z;
+
             if (side <= 0.0f) {
                 nb.flags |= flag;
                 visible_.push_back(ni);

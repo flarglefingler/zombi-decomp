@@ -80,10 +80,12 @@ bool ScannerPickable::result(zd_OBJ* target) {
                 const ai::AIFunctionTable& ai = *g_AIFunctionTable;
                 zd_OBJ* hub = cctvCameraHub_ ? g_ai_EngineInterface->zd_LevelObjectGet(cctvCameraHub_) : nullptr;
                 const ScannerPickable* hubPickable = hub ? instanceOf<ScannerPickable>(hub) : nullptr;  // 0x1001B0F0
+
                 if (scanner->displayCctvArrow() && hubPickable && !hubPickable->analysed()) {
                     zd_OBJ* fake =
                         fakeCctvCameraHub_ ? g_ai_EngineInterface->zd_LevelObjectGet(fakeCctvCameraHub_) : nullptr;
                     GameManager::zd_Marker m;
+
                     m.object = target ? ai.OBJ_ObjRefGet(target) : nullptr;
                     m.kind = 9;
                     m.target = ai.OBJ_ObjRefGet(fake ? fake : hub);

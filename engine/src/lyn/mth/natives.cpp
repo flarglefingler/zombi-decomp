@@ -83,6 +83,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const Vector to = e.popVector(), from = e.popVector();
         const f32 t = ratio < 0.0f ? 0.0f : 1.0f - ratio < 0.0f ? 1.0f : ratio;
         Vector result{};
+
         for (size_t i = 0; i < 3; ++i) result[i] = (to[i] - from[i]) * t + from[i];
         e.pushVector(result);
         return NativeResult{};
@@ -91,6 +92,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const f32 ratio = e.popFloat();
         const Vector to = e.popVector(), from = e.popVector();
         const core::Vec3 result = vecBlendRotate({from[0], from[1], from[2]}, {to[0], to[1], to[2]}, ratio, true);
+
         e.pushVector({result.x, result.y, result.z});
         return NativeResult{};
     });
@@ -114,6 +116,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const f32 angle = e.popFloat();
         const Vector source = e.popVector();
         Vector result{};
+
         if (std::fabs(source[0]) > 1.0e-7f || std::fabs(source[1]) > 1.0e-7f || std::fabs(source[2]) > 1.0e-7f) {
             const f32 length = std::sqrt((axis[0] * axis[0] + axis[1] * axis[1]) + axis[2] * axis[2]);
             Vector unit{};
@@ -125,6 +128,7 @@ void zd_ScrRegister(scr::Registry& r) {
             const Vector cross = {source[1] * unit[2] - source[2] * unit[1], source[2] * unit[0] - source[0] * unit[2],
                                   source[0] * unit[1] - source[1] * unit[0]};
             const f32 cosine = std::cos(angle), sine = std::sin(angle);
+
             for (size_t i = 0; i < 3; ++i)
                 result[i] = unit[i] * dot + (source[i] - unit[i] * dot) * cosine + cross[i] * sine;
         }
@@ -141,6 +145,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const f32 t = e.popFloat();
         const f32 b = e.popFloat();
         const f32 a = e.popFloat();
+
         e.pushFloat(MTH_FloatBlend(a, b, t));
         return NativeResult{};
     });
@@ -164,6 +169,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const Vector values = e.popVector();
         core::Vec3 v{values[0], values[1], values[2]};
         const f32 length = MTH_VecNorm(&v);
+
         if (length != 0.0f) {
             const f32 scale = 1.0f / length;
             e.pushVector({v.x * scale, scale * v.y, v.z * scale});

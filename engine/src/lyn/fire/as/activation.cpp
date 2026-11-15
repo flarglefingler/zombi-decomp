@@ -133,6 +133,7 @@ Value Activation::runFunction(Runtime& rt, ScriptFunction& fn, const Value& this
     Activation a(rt, scope, localThis, base, fn.swfVersion(), fn.pool(),
                  code.v2 ? registers.data() : rt.globalRegisters, code.v2 ? code.registerCount : 4);
     u8 r = 1;
+
     auto preload = [&](const Value& v) {
         if (r < registers.size()) registers[r] = v;
         r++;
@@ -152,6 +153,7 @@ Value Activation::runFunction(Runtime& rt, ScriptFunction& fn, const Value& this
         Object* thisObj = thisVal.object();
         Object* zuper =
             thisObj && !(f & FunctionCode::kSuppressSuper) ? rt.heap().make<SuperObject>(rt, thisObj, depth) : nullptr;
+
         if (f & FunctionCode::kPreloadSuper)
             preload(zuper ? Value(zuper) : Value());
         else if (zuper)
@@ -405,6 +407,7 @@ Value Activation::callMethodOn(const Value& objectVal, const std::string& name, 
     Value fn;
     u8 depth = 0;
     const Value thisVal(object);
+
     if (!object->find(rt_, name, thisVal, fn, depth, true)) {
         if (rt_.traceLevel() >= 2)
             LOG_INFO("fire as: no method %s on %s", name.c_str(), describe(rt_, objectVal).c_str());
@@ -438,6 +441,7 @@ Value Activation::defineFunction(std::span<const u8> payload, std::span<const u8
     auto* fn =
         rt_.heap().make<ScriptFunction>(Value(rt_.classes().functionProto), code, scope_, pool_, base, swfVersion_);
     Object* prototype = rt_.makeObject();
+
     prototype->define("constructor", Value(static_cast<Object*>(fn)), kDontEnum);
     fn->define("prototype", Value(prototype), kDontEnum | kDontDelete);
     const Value v(static_cast<Object*>(fn));
@@ -513,6 +517,7 @@ Value Activation::run(std::span<const u8> code) {
                 const u8 flags = r.u8_();
                 const u16 bias = (flags & 2) ? r.u16_() : 0;
                 const Value frame = pop();
+
                 if (MovieClip* c = targetMovieClip()) gotoFrameValue(rt_, *c, frame, flags & 1, bias);
                 break;
             }
@@ -580,6 +585,7 @@ Value Activation::run(std::span<const u8> code) {
                             const u64 hi = r.u32_(), lo = r.u32_();
                             const u64 bits = hi << 32 | lo;
                             f64 d;
+
                             std::memcpy(&d, &bits, 8);
                             push(Value(d));
                             break;
@@ -637,6 +643,7 @@ Value Activation::run(std::span<const u8> code) {
                 Reader r{payload};
                 const u16 n = r.u16_();
                 auto pool = std::make_shared<ConstantPool>();
+
                 pool->reserve(n);
                 for (u16 i = 0; i < n && r.ok; i++) pool->push_back(r.cstr());
                 pool_ = pool;
@@ -718,6 +725,7 @@ Value Activation::run(std::span<const u8> code) {
                 const u32 a = u32(rt_.toInt32(pop())) & 31;
                 const u32 b = u32(rt_.toInt32(pop()));
                 const u32 r = b >> a;
+
                 push(swfVersion_ >= 8 && swfVersion_ <= 9 ? Value(i32(r)) : Value(r));
                 break;
             }
@@ -800,6 +808,7 @@ Value Activation::run(std::span<const u8> code) {
                 const std::u16string s = toUtf16(rt_.toString(pop()));
                 const size_t from = startIndex >= 1 ? size_t(startIndex - 1) : 0;
                 size_t end = s.size();
+
                 if (len >= 0 && from + size_t(len) <= s.size()) end = from + size_t(len);
                 push(Value(toUtf8(s.substr(std::min(from, end), end - std::min(from, end)))));
                 break;
@@ -869,6 +878,7 @@ Value Activation::run(std::span<const u8> code) {
                 const std::string name = rt_.toString(pop());
                 const Value object = pop();
                 Object* o = object.object();
+
                 push(Value(o ? o->remove(rt_, name) : false));
                 break;
             }
@@ -876,6 +886,7 @@ Value Activation::run(std::span<const u8> code) {
                 const std::string name = rt_.toString(pop());
                 bool done = false;
                 const size_t sep = name.find_last_of(":.");
+
                 if (sep != std::string::npos) {
                     if (Object* o = getVariable(name.substr(0, sep)).object())
                         done = o->remove(rt_, name.substr(sep + 1));
@@ -891,6 +902,7 @@ Value Activation::run(std::span<const u8> code) {
                 const std::string name = rt_.toString(pop());
                 const Value objectVal = pop();
                 Object* o = rt_.toObject(objectVal);
+
                 push(o ? o->get(rt_, name) : Value());
                 break;
             }
@@ -898,6 +910,7 @@ Value Activation::run(std::span<const u8> code) {
                 const Value value = pop();
                 const std::string name = rt_.toString(pop());
                 const Value objectVal = pop();
+
                 if (Object* o = objectVal.object()) o->set(rt_, name, value);
                 break;
             }
@@ -947,6 +960,7 @@ Value Activation::run(std::span<const u8> code) {
                 const Value countVal = pop();
                 const i32 count = countVal.isObject() ? 0 : rt_.toInt32(countVal);
                 const i32 n = std::min<i32>(std::max(count, 0), i32(stack_.size()));
+
                 if (n <= 0) break;
                 std::vector<Object*> interfaces;
                 for (i32 i = 0; i < n; i++)
@@ -959,6 +973,7 @@ Value Activation::run(std::span<const u8> code) {
                 const Value superclass = pop(), subclass = pop();
                 Object* sup = superclass.object();
                 Object* sub = subclass.object();
+
                 if (!sup || !sub) break;
                 Object* proto = rt_.heap().make<Object>(sup->get(rt_, "prototype"));
                 proto->define("constructor", superclass, kDontEnum);
@@ -982,6 +997,7 @@ Value Activation::run(std::span<const u8> code) {
                                                       "a clip or text field",
                                                       "a super object",
                                                       "a text format"};
+
                         noteEvent(o == rt_.global() ? std::string("enumerate: _global")
                                                     : std::string("enumerate: ") + kinds[size_t(o->cls())]);
                     }
@@ -1019,6 +1035,7 @@ Value Activation::run(std::span<const u8> code) {
                 const u32 n = u32(std::max(0, rt_.toInt32(pop())));
                 const std::vector<Value> args = popArgs(n);
                 const std::string name = nameVal.isUndefined() ? std::string() : rt_.toString(nameVal);
+
                 push(callMethodOn(objectVal, name, args));
                 if (baseClipGone()) return Value();
                 break;
@@ -1029,6 +1046,7 @@ Value Activation::run(std::span<const u8> code) {
                 const std::vector<Value> args = popArgs(n);
                 const Value ctor = resolve(name);
                 Function* f = ctor.object() ? ctor.object()->asFunction() : nullptr;
+
                 if (rt_.traceLevel() >= 2) LOG_INFO("fire as: new %s", name.c_str());
                 push(f ? f->construct(rt_, args) : Value());
                 if (!f) rt_.error("new %s: not a constructor", name.c_str());
@@ -1040,6 +1058,7 @@ Value Activation::run(std::span<const u8> code) {
                 const Value objectVal = pop();
                 const u32 n = u32(std::max(0, rt_.toInt32(pop())));
                 const std::vector<Value> args = popArgs(n);
+
                 if (objectVal.isNullish()) {
                     push(Value());
                     break;
@@ -1048,6 +1067,7 @@ Value Activation::run(std::span<const u8> code) {
                 const std::string name = nameVal.isUndefined() ? std::string() : rt_.toString(nameVal);
                 Value ctor = name.empty() ? Value(object) : object->get(rt_, name);
                 Function* f = ctor.object() ? ctor.object()->asFunction() : nullptr;
+
                 if (rt_.traceLevel() >= 2) LOG_INFO("fire as: new .%s", name.c_str());
                 push(f ? f->construct(rt_, args) : Value());
                 if (baseClipGone()) return Value();
@@ -1073,6 +1093,7 @@ Value Activation::run(std::span<const u8> code) {
                                                    : targetDisplayObject(baseDisplay(), path, false);
                 const char* prop = std::isfinite(index) && index > -1 ? displayPropertyName(u32(index)) : nullptr;
                 Value v;
+
                 if (d && prop) getDisplayProperty(rt_, *d, prop, v);
                 push(v);
                 break;
@@ -1084,6 +1105,7 @@ Value Activation::run(std::span<const u8> code) {
                 DisplayObject* d = targetDisplay() ? targetDisplayObject(targetDisplay(), path, true)
                                                    : targetDisplayObject(baseDisplay(), path, false);
                 const char* prop = std::isfinite(index) && index > -1 ? displayPropertyName(u32(index)) : nullptr;
+
                 if (d && prop) setDisplayProperty(rt_, *d, prop, value);
                 break;
             }
@@ -1091,6 +1113,7 @@ Value Activation::run(std::span<const u8> code) {
                 const i32 depth = rt_.toInt32(pop());
                 const std::string name = rt_.toString(pop());
                 const Value source = pop();
+
                 if (DisplayObject* d = targetDisplayObject(targetOrRoot(), source, true))
                     duplicateClip(rt_, *d, name, depth);
                 break;

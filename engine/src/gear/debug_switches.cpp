@@ -99,6 +99,7 @@ const Switches& switches() {
             const size_t colon = w.find(':');
             const std::string name = w.substr(0, colon);
             i32 value = -1;
+
             if (colon != std::string::npos) value = std::atoi(w.c_str() + colon + 1);
             r.exeFlags[name] = value;
         }

@@ -13,6 +13,7 @@ void prepare1D(Row& r, SolverState& s) {
     const V4 lin = r.jl * (invm * r.jl);
     const V4 ang = mulRows(m, r.ja) * r.ja;
     const V4 k = ang.sumYXZ() + lin.sumYXZ();
+
     r.meff = V4::splat((V4::splat(1.0f) / -k).x);
     const V4 l0 = s.lambda[r.slot];
     s.linear[r.body] = l0 * (r.jl * invm) + s.linear[r.body];
@@ -53,6 +54,7 @@ void apply2D(const Row& r, SolverState& s, V4 delta) {
     const V4 aa = mulRows(s.invInertia[r.body], r.jaA);
     const V4 lb = s.invMass[r.other] * -r.jl;
     const V4 ab = mulRows(s.invInertia[r.other], r.jaB);
+
     s.linear[r.body] = la * delta + s.linear[r.body];
     s.angular[r.body] = aa * delta + s.angular[r.body];
     s.linear[r.other] = lb * delta + s.linear[r.other];
@@ -89,6 +91,7 @@ void prepareRow(PatchRow& r, SolverState& s) {
     const M34 ang = mulBA(mulBA(r.t, s.invInertia[r.body]), transpose(r.t));
     M34 k{ang.r0 + lin.r0, ang.r1 + lin.r1, ang.r2 + lin.r2};
     const V4 keep{1, 1, 0, 0};
+
     k.r0 = keep * k.r0;
     k.r1 = keep * k.r1;
     k.r2 = V4{0, 0, 1, 0} * k.r2;
@@ -109,6 +112,7 @@ void prepareRow(NormalRow2& r, SolverState& s) {
     const V4 angA = mulRows(s.invInertia[r.body], r.jaA) * r.jaA;
     const V4 angB = mulRows(s.invInertia[r.other], r.jaB) * r.jaB;
     const V4 k = (angA.sumYXZ() + s.invMass[r.body] * l2) + (angB.sumYXZ() + s.invMass[r.other] * l2);
+
     r.meff = -V4::splat((V4::splat(1.0f) / k).x);
     const V4 l0 = s.lambda[r.slot];
     apply2D(r, s, l0);
@@ -122,6 +126,7 @@ void prepare2D(Row& r, SolverState& s) {
     const V4 angA = mulRows(s.invInertia[r.body], r.jaA) * r.jaA;
     const V4 angB = mulRows(s.invInertia[r.other], r.jaB) * r.jaB;
     const V4 k = ((angA.sumYXZ() + linA.sumYXZ()) + linB.sumYXZ()) + angB.sumYXZ();
+
     r.meff = V4::splat((V4::splat(1.0f) / -k).x);
     apply2D(r, s, s.lambda[r.slot]);
 }
@@ -156,6 +161,7 @@ void solveRow(NormalRow& r, SolverState& s) {
     const V4 old = s.lambda[r.slot];
     const V4 x = jv1D(r, s) + r.bias;
     const V4 l = max4(r.meff * x + old, V4::splat(0.0f));
+
     apply1D(r, s, l - old);
     if (r.patch) r.patch->sum = r.patch->sum + l;
     s.lambda[r.slot] = l;
@@ -165,6 +171,7 @@ void solveRow(FrictionRow& r, SolverState& s) {
     const V4 limit = r.mu * s.lambda[r.normalSlot];
     const V4 old = s.lambda[r.slot];
     const V4 l = max4(min4(-jv1D(r, s) * r.meff + old, limit), -limit);
+
     apply1D(r, s, old - l);
     s.lambda[r.slot] = l;
 }
@@ -178,6 +185,7 @@ void solveRow(NormalRow2& r, SolverState& s) {
     const V4 x = V4::splat(((linB.sumYXZ() + linA.sumYXZ()) + (angB.sumYXZ() + angA.sumYXZ())).x) + r.bias;
     const V4 old = s.lambda[r.slot];
     const V4 l = max4(r.meff * x + old, V4::splat(0.0f));
+
     apply2D(r, s, l - old);
     if (r.patch) r.patch->sum = l + r.patch->sum;
     s.lambda[r.slot] = l;
@@ -193,6 +201,7 @@ void solveRow(FrictionRow2& r, SolverState& s) {
     const V4 jv = V4::splat(((angA.sumYXZ() + linA.sumYXZ()) + (angB.sumYXZ() + linB.sumYXZ())).x);
     const V4 old = s.lambda[r.slot];
     const V4 l = max4(min4(-jv * r.meff + old, limit), -limit);
+
     apply2D(r, s, old - l);
     s.lambda[r.slot] = l;
 }
@@ -202,6 +211,7 @@ void solveRow(PatchRow2& r, SolverState& s) {
     V4 l = -mulRows(r.k, jvPatch2(r, s)) + old;
     const V4 len = sqrt4(dot4(l, l));
     const V4 limit = r.mu * r.sum;
+
     r.sum = V4::splat(0.0f);
     if (limit.x < len.x && limit.y < len.y && limit.z < len.z) l = l * (limit / len);
     const V4 delta = l - old;
@@ -253,6 +263,7 @@ void prepareRow(BlockRow& r, SolverState& s) {
     const V4 l0 = s.lambda[r.slot];
     const V4 invm = s.invMass[r.body];
     const M34& m = s.invInertia[r.body];
+
     r.k = inverse3(sum(diagonal(invm), sandwich(r.ja, m)));
     s.linear[r.body] = invm * l0 + s.linear[r.body];
     s.angular[r.body] = mulRows(m, rowDots(r.ja, l0)) + s.angular[r.body];
@@ -264,6 +275,7 @@ void prepareRow(BlockRow2& r, SolverState& s) {
     const M34& ma = s.invInertia[r.body];
     const M34& mb = s.invInertia[r.other];
     M34 k = sum(sandwich(r.jaA, ma), diagonal(invmA));
+
     k = sum(diagonal(invmB), k);
     r.k = inverse3(sum(sandwich(r.jaB, mb), k));
     s.linear[r.body] = s.linear[r.body] + invmA * l0;
@@ -280,12 +292,14 @@ void prepareRow(HingeRow& r, SolverState& s) {
     const V4 l0 = s.lambda[r.slot];
     const V4 invm = s.invMass[r.body];
     const M34& m = s.invInertia[r.body];
+
     r.k = inverse3(sum(diagonal(invm), sandwich(r.ja, m)));
 
     // The two angular rows' axes: TA's columns 1 and 2
     const M34 cols = transpose(r.ta);
     const f32 k1 = (cols.r1 * mulM(m, cols.r1)).hsumYXZ() + 0.0f;
     const f32 k2 = (cols.r2 * mulM(m, cols.r2)).hsumYXZ() + 0.0f;
+
     r.kAng = angularInverse(V4::splat(k1), V4::splat(k2));
     s.linear[r.body] = s.linear[r.body] + invm * l0;
     s.angular[r.body] = mulRows(m, rowDots(r.ja, l0)) + s.angular[r.body];
@@ -298,6 +312,7 @@ void prepareRow(HingeRow2& r, SolverState& s) {
     const M34& ma = s.invInertia[r.body];
     const M34& mb = s.invInertia[r.other];
     M34 k = sum(sandwich(r.jaA, ma), diagonal(invmA));
+
     k = sum(diagonal(invmB), k);
     r.k = inverse3(sum(sandwich(r.jaB, mb), k));
     const M34 colsA = transpose(r.ta), colsB = transpose(r.tb);
@@ -305,6 +320,7 @@ void prepareRow(HingeRow2& r, SolverState& s) {
     const f32 ta = (colsA.r2 * mulM(ma, colsA.r2)).hsumYXZ() + 0.0f;
     const f32 sb = (colsB.r1 * mulM(mb, colsB.r1)).hsumYXZ();
     const f32 tb = (colsB.r2 * mulM(mb, colsB.r2)).hsumYXZ();
+
     r.kAng = angularInverse(V4::splat(sa + sb), V4::splat(ta + tb));
     s.linear[r.body] = s.linear[r.body] + invmA * l0;
     s.angular[r.body] = mulRows(ma, rowDots(r.jaA, l0)) + s.angular[r.body];
@@ -320,6 +336,7 @@ void solveRow(BlockRow& r, SolverState& s) {
     const V4 bound = r.bias.wwww();
     const V4 x = bias3(r.bias) + (mulRows(r.ja, s.angular[r.body]) + s.linear[r.body]);
     const V4 d = max4(min4(bound, -mulRows(r.k, x)), -bound);
+
     s.linear[r.body] = s.invMass[r.body] * d + s.linear[r.body];
     s.angular[r.body] = mulRows(s.invInertia[r.body], rowDots(r.ja, d)) + s.angular[r.body];
     s.lambda[r.slot] = old + d;
@@ -332,6 +349,7 @@ void solveRow(BlockRow2& r, SolverState& s) {
                   mulRows(r.jaB, s.angular[r.other]);
     const V4 bound = r.bias.wwww();
     const V4 d = max4(min4(bound, -mulRows(r.k, bias3(r.bias) + jv)), -bound);
+
     s.linear[r.body] = s.invMass[r.body] * d + s.linear[r.body];
     s.angular[r.body] = mulRows(s.invInertia[r.body], rowDots(r.jaA, d)) + s.angular[r.body];
     s.linear[r.other] = s.linear[r.other] - s.invMass[r.other] * d;
@@ -347,6 +365,7 @@ void solveRow(BoundedRow& r, SolverState& s) {
     const V4 x = biasX(r.bias) + V4::splat((lin.sumYXZ() + ang.sumYXZ()).x);
     const V4 bound = r.bias.wwww();
     const V4 d = max4(min4(bound, (r.meff * x + old) - old), -bound);
+
     apply1D(r, s, d);
     s.lambda[r.slot] = old + d;
 }
@@ -361,6 +380,7 @@ void solveRow(BoundedRow2& r, SolverState& s) {
     const V4 x = biasX(r.bias) + V4::splat(((angA.sumYXZ() + linA.sumYXZ()) + (angB.sumYXZ() + linB.sumYXZ())).x);
     const V4 bound = r.bias.wwww();
     const V4 d = max4(min4(bound, r.meff * x), -bound);
+
     apply2D(r, s, d);
     s.lambda[r.slot] = old + d;
 }
@@ -390,6 +410,7 @@ void solveRow(HingeRow2& r, SolverState& s) {
     const V4 jv = ((mulRows(r.jaA, s.angular[r.body]) + s.linear[r.body]) - s.linear[r.other]) +
                   mulRows(r.jaB, s.angular[r.other]);
     const V4 d = -mulRows(r.k, r.bias + jv);
+
     s.linear[r.body] = s.invMass[r.body] * d + s.linear[r.body];
     s.angular[r.body] = mulRows(s.invInertia[r.body], rowDots(r.jaA, d)) + s.angular[r.body];
     s.linear[r.other] = s.linear[r.other] - s.invMass[r.other] * d;

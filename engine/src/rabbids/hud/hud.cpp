@@ -82,6 +82,7 @@ void zd_Hud::init() {
                                        "dps_speedUpIcon",
                                        "dps_battery_power_indicator",
                                        "dps_ammo_indicator"};
+
     for (size_t i = 0; i < 10; i++) elements_[i] = std::make_unique<zd_HudElement>(kElements[i], firePlayer_);
     initDone_ = true;
 }
@@ -107,6 +108,7 @@ void zd_Hud::start() {
         zd_HudElement& e = *elements_[i];
         const bool visible =
             g_FIRe_FIRe_Interface && g_FIRe_FIRe_Interface->isMovieElementVisible(e.player(), e.element());
+
         if (!visible || (e.flags() & 2) || !(e.flags() & 1)) e.flagsSet(e.flags() | 3);
     }
     for (auto& c : crosshairs_) c->elementCreate();
@@ -178,6 +180,7 @@ void zd_Hud::rebirthLogSend() {
     const i32 s = i32(player->playTime);  // cvttsd2si of +0x448
     const std::string time = zd_FormatW(0x10, 0xF, "%02d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
     StringStruct text;
+
     text.owner = pm->localizationMenuBank();  // +0x1000
     text.txtRank = 7;
     text.subRank = 0;

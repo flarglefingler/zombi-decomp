@@ -27,6 +27,7 @@ std::vector<BuildFace> triangleFaces(const Vec3* p, const HullTriangle* triangle
         const f32 nz = e1.x * e2.y - e1.y * e2.x;
         const f32 inv = 1.0f / std::sqrt((ny * ny + nx * nx) + nz * nz);
         BuildFace& f = faces[i];
+
         f.normal = {nx * inv, ny * inv, nz * inv};
         f.offset = (a.y * f.normal.y + a.x * f.normal.x) + a.z * f.normal.z;
         f.points = {t.v[0], t.v[1], t.v[2]};
@@ -41,6 +42,7 @@ i32 findReverse(const std::vector<BuildFace>& faces, u32 first, u16 from, u16 to
         const std::vector<u16>& pts = faces[i].points;
         const u32 n = u32(pts.size());
         u32 prev = n - 1;
+
         for (u32 j = 0; j < n; j++) {
             if (pts[prev] == to && pts[j] == from) return i32(i - first);
             prev = j;
@@ -57,6 +59,7 @@ std::vector<PolytopeEdge> faceEdges(const std::vector<BuildFace>& faces) {
         const std::vector<u16>& pts = faces[f].points;
         const u32 n = u32(pts.size());
         u32 prev = n - 1;
+
         for (u32 j = 0; j < n; j++) {
             const u16 from = pts[prev], to = pts[j];
             prev = j;
@@ -92,6 +95,7 @@ std::vector<u16> mergedPolygon(const std::vector<u16>& a, const std::vector<u16>
     const i32 ia = edgeIndex(a, v0, v1), ib = edgeIndex(b, v0, v1);
     std::vector<u16> out;
     const i32 na = i32(a.size()), nb = i32(b.size());
+
     for (i32 k = 0; k < na - 1; k++) out.push_back(a[(k + ia + 1) % na]);
     for (i32 k = 0; k < nb - 1; k++) out.push_back(b[(k + ib + 1) % nb]);
     return out;
@@ -107,6 +111,7 @@ Plane newellPlane(const std::vector<u16>& poly, const Vec3* p) {
     f32 sx = 0, sy = 0, sz = 0, nx = 0, ny = 0, nz = 0;
     const u32 n = u32(poly.size());
     u16 prev = poly[n - 1];
+
     for (u32 i = 0; i < n; i++) {
         const Vec3 P = p[prev], C = p[poly[i]];
         sx = C.x + sx;
@@ -120,6 +125,7 @@ Plane newellPlane(const std::vector<u16>& poly, const Vec3* p) {
     const f32 inv = 1.0f / std::sqrt((nx * nx + ny * ny) + nz * nz);
     const f32 invCount = 1.0f / f32(n);
     Plane r;
+
     r.normal = {nx * inv, inv * ny, inv * nz};
     r.offset = ((sx * invCount) * r.normal.x + (sy * invCount) * r.normal.y) + (sz * invCount) * r.normal.z;
     return r;
@@ -139,6 +145,7 @@ bool convexPolygon(const std::vector<u16>& poly, const Vec3* p, const Plane& pla
         f32 my = nn.x * e.z - nn.z * e.x;
         f32 mz = nn.y * e.x - nn.x * e.y;
         const f32 inv = 1.0f / std::sqrt((my * my + mx * mx) + mz * mz);
+
         mx = mx * inv, my = my * inv, mz = mz * inv;
         const f32 d = (P.y * my + P.x * mx) + P.z * mz;
         for (u16 v : poly) {
@@ -174,12 +181,14 @@ void mergeCoplanar(std::vector<BuildFace>& faces, std::vector<PolytopeEdge>& edg
         const f32 l1 = std::sqrt((n1.x * n1.x + n1.y * n1.y) + n1.z * n1.z);
         const f32 l0 = std::sqrt((n0.x * n0.x + n0.y * n0.y) + n0.z * n0.z);
         f32 c = dot / (l1 * l0);
+
         if (-1.0f - c >= 0.0f) c = -1.0f;
         if (!(1.0f - c >= 0.0f)) c = 1.0f;
         if (!(0.05f > crt::libm_sse2_acosf(c))) continue;
         std::vector<u16> merged = mergedPolygon(faces[f0].points, faces[f1].points, edge.v0, edge.v1);
         const Plane plane = newellPlane(merged, p);
         bool flat = true;
+
         for (u16 i : merged) {
             const Vec3 q = p[i];
             if (std::fabs(((q.y * plane.normal.y + q.x * plane.normal.x) + q.z * plane.normal.z) - plane.offset) >

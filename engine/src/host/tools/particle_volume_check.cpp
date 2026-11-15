@@ -83,6 +83,7 @@ int particleVolumeCheck(const char* path) {
         const f32 gotVolume[6] = {volume.center.x, volume.center.y, volume.center.z,
                                   volume.half.x,   volume.half.y,   volume.half.z};
         bool same = true;
+
         for (int i = 0; i < 6; i++)
             same = same && bitsOf(got[i]) == bitsOf(want[i]) && bitsOf(gotVolume[i]) == bitsOf(wantVolume[i]);
         cases++;

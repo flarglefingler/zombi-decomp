@@ -36,6 +36,7 @@ EmitterDef parseEmitter(const res::Resource& resource) {
     res::Reader r(resource.data());
     EmitterDef e;
     const u32 v = e.version = r.readU32();
+
     e.parFlags = r.readU32();
     readVec3(r, e.boundsMin);
     readVec3(r, e.boundsMax);

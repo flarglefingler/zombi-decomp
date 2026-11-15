@@ -46,6 +46,7 @@ void MiniMap::cameraUpdate(f32 dt) {
     const core::Vec3 turned{lastSight_.x - sight.x, lastSight_.y - sight.y, lastSight_.z - sight.z};
     const bool hasMoved = ai.MTH_VecNullEpsilon(&moved) == 0;
     const bool hasTurned = ai.MTH_VecNullEpsilon(&turned) == 0;
+
     if (hasMoved) popupClose();  // 0x101EB770
     const f32 distance = (state_ & 1) ? distanceClose_ : distanceFar_;
     if (!(state_ & 8)) {
@@ -66,6 +67,7 @@ void MiniMap::cameraUpdate(f32 dt) {
         core::Vec3 pos{player.x, player.y, distance + zoom + lastPlayer_.z};
         core::Vec3 up = playerSight();
         const core::Vec3 down{-0.0f, -0.0f, -1.0f};  // −DAT_1035C0E8
+
         if (state_ & 0x10000) {
             recalTime_ = dt / autoRecalDuration_ + recalTime_;
             if (1.0f <= recalTime_) {

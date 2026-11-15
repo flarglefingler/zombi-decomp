@@ -70,6 +70,7 @@ bool MiniMap::shownOnFloor(zd_OBJ* obj, i32 kind) const {
     ScannerPickable* pickable = nullptr;
     const MiniMap_AreaText* text = nullptr;
     const i64 count = ai.OBJ_MdfCountGet(obj);
+
     for (i64 rank = 0; rank < count; rank++) {
         zd_MDF* m = ai.OBJ_MdfByRankGet(obj, rank);
         if (!m || ai.MDF_GetType(m) != 0x45) continue;
@@ -132,6 +133,7 @@ bool MiniMap::ellipseClamp(const core::Vec3& point, core::Vec3* out, f32* angle,
     f32 dx = p.x - centre.x, dy = p.y - centre.y;
     bool inside = true;
     const f32 e = std::sqrt(dy * dy * 1.5f + dx * dx * 2.0f) * 2.5f;
+
     if (e > 1.0f) {
         dx = (1.0f / e) * dx;
         dy = (1.0f / e) * dy;
@@ -170,6 +172,7 @@ void MiniMap::playerUpdate() {
     core::Vec3 out;
     f32 angle = 0;
     const bool inside = ellipseClamp(player, &out, &angle, true, {0.5f, 0.5f, 0.0f}, false);
+
     if (!inside) {
         frameShow(icon, 1);
         icon->positionSetRatio(out.x, out.y, 1, true);
@@ -246,6 +249,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
         f32 angle = 0.0f;
         f32 scale = 1.0f;
         core::Vec3 at{};
+
         if (!onFloor || !objective || objective->icon() != 1) {
             // An icon: within the map's ellipse at the screen's edge, its arrow outside
             arrow = !ellipseClamp(pos, &at, &angle, false, {0.5f, 0.5f, 0.0f}, false);
@@ -258,6 +262,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
             const core::Vec3 player = playerPos();
             f32 vx = player.x - pos.x, vy = player.y - pos.y, vz = 0.0f;
             const f32 len = std::sqrt(vy * vy + vx * vx);
+
             if (0.01f < len) {
                 const f32 k = 1.0f / len;
                 const f32 r = objective->circleRadius();

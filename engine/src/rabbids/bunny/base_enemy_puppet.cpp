@@ -178,6 +178,7 @@ void BaseEnemy_Puppet::afterDyna(f32 dt) {
         const core::Vec3 s = object->zd_SightGet();  // vt+0x2C
         const core::Vec3 up = object->zd_BankingGet();  // vt+0x34
         const core::Vec3 turned = rotateCW(s, pendingTurn_, up);
+
         object->zd_SightBankingSet(&turned, &up);
         pendingTurn_ = 0.0f;
     }

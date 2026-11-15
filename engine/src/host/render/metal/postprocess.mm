@@ -14,6 +14,7 @@ void Renderer::Impl::makeNoiseTexture() {
     std::vector<u32> px(32 * 32);
     core::Rand17& rnd = core::rand17();
     auto next = [&rnd]() { return rnd.step() % 0xFF; };
+
     for (u32& p : px) {
         u32 a = next(), b = next(), c = next(), d = next();
 
@@ -24,6 +25,7 @@ void Renderer::Impl::makeNoiseTexture() {
                                                                                  width:32
                                                                                 height:32
                                                                              mipmapped:NO];
+
     noiseTexture = [device newTextureWithDescriptor:d];
     [noiseTexture replaceRegion:MTLRegionMake2D(0, 0, 32, 32) mipmapLevel:0 withBytes:px.data() bytesPerRow:32 * 4];
 }
@@ -53,6 +55,7 @@ void Renderer::Impl::encodeRemanence(id<MTLCommandBuffer> cb, FrameUniforms& fu,
     const u32 view = std::min(viewIndex, 3u);
     __strong id<MTLTexture>& accum = remanenceAccum[view];
     bool created = false;
+
     if (!accum || accum.width != halfRT.width || accum.height != halfRT.height) {
         accum = makeTarget(kLdrFormat, halfRT.width, halfRT.height);
         remanenceTime = 0;
@@ -118,6 +121,7 @@ void Renderer::Impl::encodeBloom(QuadPass& quadPass, const ViewSettings& vs, Aft
     const ViewSettings::BloomExtra& be = vs.bloomExtra;
     const f32 dx = 1.0f / f32(bloomWidth), dy = 1.0f / f32(bloomHeight);
     BloomPassUniforms p{};
+
     p.params[0] = dx;
     p.params[1] = dy;
 
@@ -141,6 +145,7 @@ void Renderer::Impl::encodeBloom(QuadPass& quadPass, const ViewSettings& vs, Aft
     const f32 weights[4] = {weight * 0.5f, weight * 2.0f * 0.33333334f, weight * 3.0f * 0.25f,
                             weight * 12.0f * 0.06666667f};
     int src = 1;
+
     for (int i = 0; i < 8; i++) {
         const int k = i % 4;
         const f32 s = i < 4 ? 1.0f : -0.33f;
@@ -253,6 +258,7 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
                              fu.post[0] != 1.0f || fu.post[1] != 0.0f || fu.vignette[3] > 0 || fu.fullscreen[3] > 0 ||
                              fu.refraction[0] > 0 || fu.postExtra[1] > 0;
     const bool chromaticPassOn = fu.chromatic[3] > 0 && mainEffects;
+
     if (chromaticPassOn) fu.chromatic[2] = 1.0f;
 
     // postprocess_main.fx

@@ -103,6 +103,7 @@ void MissionRecap::activeSet(bool on) {
     const f32 y0 = (((scrollbar_->y() + 46.0f) - 45.5f) + 120.0f) / 720.0f;  // 0x101CF2E0(…, 2)
     const f32 x1 = (scrollbar_->x() + 2.0f + 18.0f + 213.0f) / 1280.0f;
     const f32 y1 = (scrollbar_->y() + 46.0f + 45.5f + 120.0f) / 720.0f;
+
     if (c) {
         if (scrollbarZone_ != 0x80) c->zoneRemove(scrollbarZone_);
         scrollbarZone_ = c->zoneAdd(x0, y0, x1, y1);  // 0x10196AF0

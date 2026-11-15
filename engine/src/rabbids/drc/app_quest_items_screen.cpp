@@ -53,6 +53,7 @@ void APPQuestItems::itemEventSend(i32 first, i32 slot, i32 type, i32 count) cons
         const PlayerManager* pm = PlayerManager::instance();
         const zd_Player* gp = pm ? pm->player(0) : nullptr;
         u32 level = gp ? u32(gp->drcLevel) : 0;
+
         if (level < 5) {
             if (1 < level) level--;
         } else {
@@ -113,6 +114,7 @@ void APPQuestItems::activeSet(bool on) {
         const f32 x1 = ((el.width() + el.x() + 213.0f) - w * 0.5f) / 1280.0f;
         const f32 y1 = ((el.height() + el.y() + 120.0f) - h * 0.5f) / 720.0f;
         u32& zone = slots_[size_t(i)].zone;
+
         if (zone != 0x80) {
             c->zoneRemove(zone);
             zone = 0x80;

@@ -42,6 +42,7 @@ void GPE_Workbench::zd_Update(f32 dt) {
         const DRCManager* drc = DRCManager::instance();
         const auto* app =
             drc ? dynamic_cast<const APPWorkbench*>(drc->applicationAt(DRCManager::kWorkbenchApplication)) : nullptr;
+
         if (app && app->closeAsked()) callback_->genericActionSet(kExit);
     }
 

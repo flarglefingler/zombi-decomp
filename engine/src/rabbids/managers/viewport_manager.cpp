@@ -166,6 +166,7 @@ bool ViewportManager::cinematicCameraStop(CAM_BaseCamera* camera, f32 blendDurat
         PlayerManager* pm = PlayerManager::instance();
         zd_Player* player = pm && views_[0].player >= 0 ? pm->player(u32(views_[0].player)) : nullptr;
         CAM_BaseCamera* returning = player ? player->cameras[0] : nullptr;
+
         if (returning) returning->blendStart(currentViewFrame(), blendDuration, -1, nullptr);
     }
     return true;

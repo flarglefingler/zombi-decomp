@@ -60,6 +60,7 @@ void zd_HudSubtitle(bool show, const char* text, f32 duration) {
     const std::string ms = zd_FormatW(0x40, 0x3F, "%f", f64(duration * 1000.0f));  // (the float 0x1032BC00)
     const i32 language = g_TeXTs_DialogSDK_Interface ? g_TeXTs_DialogSDK_Interface->zd_TextLanguageGet() : 0;
     const std::string japanese = zd_FormatW(8, 7, "%d", language == 0x1A ? 1 : 0);
+
     videoEvent("displaySubtitleEvent", flag, ms, &japanese);
 }
 

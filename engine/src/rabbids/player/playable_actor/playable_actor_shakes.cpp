@@ -30,6 +30,7 @@ void PlayableActor::grabNearlyShake(core::Vec3 zombiePosition) {
     const core::Vec3 sight = object->zd_SightGet();
     const f32 front = sight.y * inverse * dy + sight.x * inverse * dx + sight.z * inverse * dz;
     i32 action;
+
     if (-0.7f < front) {
         if (front < 0.7f) {
             const core::Vec3 right = object->zd_XAxisGet();

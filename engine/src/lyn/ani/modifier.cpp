@@ -150,6 +150,7 @@ void Modifier::objectMove(const core::Mat4& move) const {
     const f32 dx = (m.m[4] * ty + tx * m.m[0]) + m.m[8] * tz;
     const f32 dy = (m.m[1] * tx + m.m[5] * ty) + m.m[9] * tz;
     const f32 dz = (m.m[2] * tx + m.m[6] * ty) + m.m[10] * tz;
+
     m.m[12] = dx + m.m[12];
     m.m[13] = m.m[13] + dy;
     m.m[14] = m.m[14] + dz;

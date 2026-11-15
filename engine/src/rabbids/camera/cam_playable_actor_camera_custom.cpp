@@ -87,6 +87,7 @@ i32 CAM_PlayableActorCamera::customPick() {
                         (P[6] * l.y + P[2] * l.x) + P[10] * l.z};
     core::Vec3 a{P[12] + r0.x, P[13] + r0.y, P[14] + r0.z};
     const f32 size = ai.DYN_ZDMSizeGet(dyn, 0);
+
     a = {P[8] * size + a.x, P[9] * size + a.y, P[10] * size + a.z};
     core::Vec3 b;
     if (Entity* actor = p->entity()) {  // +0xBC
@@ -119,6 +120,7 @@ i32 CAM_PlayableActorCamera::customPick() {
         const i64 act = customActions_[i];
         const f32 d = ai.ACT_ActionDurationGet(customKit_, act, 0);
         core::Mat4 cam, tgt;
+
         ai.ACT_ActionItemBonePosGet(customKit_, act, 0, d, kCameraBone, &cam);
         ai.ACT_ActionItemBonePosGet(customKit_, act, 0, d, kTargetBone, &tgt);
         cam = mulRows(cam, c);
@@ -127,10 +129,12 @@ i32 CAM_PlayableActorCamera::customPick() {
         core::Vec3 t{tgt.m[12], tgt.m[13], tgt.m[14]};
         const core::Vec3 q = projectOnLine(t, a, b);  // 0x10300F50
         const f32 dx = q.x - t.x, dy = q.y - t.y, dz = q.z - t.z;
+
         if (size < std::sqrt((dy * dy + dx * dx) + dz * dz)) {
             const f32 sx = t.x - q.x, sy = t.y - q.y, sz = t.z - q.z;
             const f32 inv = 1.0f / std::sqrt((sy * sy + sx * sx) + sz * sz);
             const f32 kk = size * 0.95f;
+
             t = {sx * inv * kk + q.x, sy * inv * kk + q.y, sz * inv * kk + q.z};
         }
         const core::Vec3 dir{camPos.x - t.x, camPos.y - t.y, camPos.z - t.z};

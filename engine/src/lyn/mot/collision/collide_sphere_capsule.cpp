@@ -24,15 +24,18 @@ u32 collideSphereCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const V4 numerator = along.sumYXZ();
     const V4 denominator = (d * d).sumYXZ();
     V4 t = numerator / denominator;
+
     t = max4(min4(t, one), zero);
     const V4 q = t * d + p0;
     const V4 toAxis = q - c;
     const V4 d2 = dot4(toAxis, toAxis);
     const f32 sum = rs + rc;
+
     if (!(d2.x < sum * sum)) return 0;
     const f32 threshold = sum * 1e-05f * 0.5f;
     V4 n;
     f32 separation = 0.0f;
+
     if (std::fabs(d2.x - 0.0f) <= threshold) {
         // The centre on the axis: a vector perpendicular to it (0x90A130), no separation
         const V4 p = perpendicular(d);

@@ -15,6 +15,7 @@ u32 collideBoxHull(const CollisionPair& pair, Contact* out, u32 max) {
     const BoxPolytope boxPoly(box.halfExtents);
     const Frame fa = masked(pair.frameA), fb = masked(pair.frameB);
     const SatResult axis = querySat(fa, boxPoly.polytope, fb, hull.polytope(), pair.edgeAxes);
+
     return polytopeContacts(out, max, fa, boxPoly.polytope, fb, hull.polytope(), axis, pair.patchFilter);
 }
 

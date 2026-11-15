@@ -130,6 +130,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const i32 index = i32(e.popWord());
         const i32 param = i32(e.popWord());
         const u32 token = e.popWord();
+
         if (!token) return scr::NativeResult{};  // 0x7EE810: a null sub-FX does nothing
 
         // MDF_Geti's token: its emitter, while its PAR modifier still has it

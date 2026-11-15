@@ -101,6 +101,7 @@ i32 snfActivatorInArea(ai::Model*, const reflx::zd_MethodParams* p) {
     std::vector<zd_OBJ*> fields;
     std::vector<i32> areas;
     u32 layer = 0;
+
     if (const auto stock = methodStock(p); !stock.empty()) {
         layer = stockWord(stock, 0);
         for (size_t i = 0; i < 4; ++i) {
@@ -146,6 +147,7 @@ i32 objCustomBits(ai::Model*, const reflx::zd_MethodParams* p) {
         const u32 sum = stockWord(stock, 0);
         const bool invert = stockWord(stock, 4) != 0;
         const u32 bits = u32(g_AIFunctionTable->OBJ_CustomBitsGet(o));
+
         return ((bits & sum) == sum) ? !invert : invert;
     }
     const reflx::View* v = methodParams(p);
@@ -155,6 +157,7 @@ i32 objCustomBits(ai::Model*, const reflx::zd_MethodParams* p) {
     const u32 sum = u32(v->i32Field("m_bitsSum").value_or(0));
     const bool invert = v->i32Field("m_invert").value_or(0) != 0;
     const u32 bits = u32(g_AIFunctionTable->OBJ_CustomBitsGet(o));
+
     return ((bits & sum) == sum) ? !invert : invert;
 }
 
@@ -167,6 +170,7 @@ i32 objMultipleCustomBits(ai::Model*, const reflx::zd_MethodParams* p) {
     const u32 sum = u32(v->i32Field("m_bitsSum").value_or(0));
     const i32 op = v->i32Field("m_operator").value_or(0);
     bool r = false;
+
     for (zd_OBJ* o : paramObjects(*v, "m_objects")) {
         if (!o) continue;
         const bool has = (u32(g_AIFunctionTable->OBJ_CustomBitsGet(o)) & sum) == sum;
@@ -244,6 +248,7 @@ bool instanceLifeOk(ai::Model* instance, i32 lifeType) {
     const auto* puppet = dynamic_cast<const Puppet*>(instance);
     const Entity* e = puppet ? puppet->entity() : nullptr;
     const Actor* a = e ? dynamic_cast<const Actor*>(const_cast<Entity*>(e)->zd_ActorGet()) : nullptr;
+
     if (!a) return true;
     return (0.0f < a->health()) == (lifeType == 2);
 }
@@ -273,6 +278,7 @@ bool zoneHasPivotClass(zd_OBJ* pivot, zd_OBJ* bv, i32 lifeType) {
     const char* c0 = classOf(aiAt(pivot, 0));
     const char* c1 = classOf(aiAt(pivot, 1));
     bool r = false;
+
     for (zd_OBJ* o : found) {
         if (r) return r;
         if (ai::Model* m = aiAt(o, 0)) r = (sameClass(m, c0) || sameClass(m, c1)) && instanceLifeOk(m, lifeType);
@@ -326,6 +332,7 @@ i32 actorPivotInBV(ai::Model*, const reflx::zd_MethodParams* p) {
     zd_OBJ* zone = stockObject(stock, 0x28);
     const bool invert = stockWord(stock, 0) != 0;
     bool inside = false;
+
     if (PlayerManager* players = PlayerManager::instance())
         for (u32 slot = 0; slot < 4 && !inside; ++slot)
             if (zd_Player* player = players->player(slot); player && player->state == 0 && player->actor)

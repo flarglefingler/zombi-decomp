@@ -35,6 +35,7 @@ PlaceObject parsePlaceObject(u16 tagCode, std::span<const u8> payload) {
     TagReader r(payload);
     const u8 flags = r.u8_();
     const u8 flags3 = tagCode == 70 ? r.u8_() : 0;
+
     p.move = flags & 0x01;
     p.depth = r.u16_();
     if (tagCode == 70 && ((flags3 & 0x08) || ((flags3 & 0x10) && (flags & 0x02)))) p.className = r.cstr();

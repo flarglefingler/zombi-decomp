@@ -75,6 +75,7 @@ void AI_Paffable::receive(const zd_Paf& paf) {
         const core::Vec3 direction = core::normalize(paf.dir);
         const core::Vec3 x = object->zd_XAxisGet();
         auto perturb = [] { return g_zd_RandomTable.next() * 0.2f - 0.1f; };
+
         banking_ = banking_ + direction * 0.1f;
         offset_ = offset_ + direction * perturb();
         sight_ = sight_ + x * perturb();

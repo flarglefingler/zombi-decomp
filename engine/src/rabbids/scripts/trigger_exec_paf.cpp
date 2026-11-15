@@ -99,6 +99,7 @@ void motionSphere(const Send& s, zd_OBJ* senderObject, f32 radius, i32 maxTarget
     physics::zd_QueryParams* params = physics.zd_QueryParamsNew();
     physics::zd_Sphere* sphere = physics.zd_SphereNew();
     const core::Vec3 centre = senderObject->zd_PosGet();
+
     sphere->zd_Set(&centre, radius);
     params->zd_IgnoreObject(senderObject);
     sphere->zd_Commit();

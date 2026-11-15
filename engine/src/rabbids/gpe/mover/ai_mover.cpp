@@ -164,6 +164,7 @@ void AI_Mover::prepareTranslation(MovingObject& item, zd_OBJ& target) {
     const f32 offsetX = distance_ * turned * wx;
     const f32 offsetY = distance_ * turned * wy;
     const f32 offsetZ = distance_ * turned * wz;
+
     item.end = {offsetX + item.start.x, item.start.y + offsetY, item.start.z + offsetZ};
     distanceSquared_ = distance_ * distance_;
     const f32 last = inverseLength(offsetX, offsetY, offsetZ);
@@ -247,6 +248,7 @@ void AI_Mover::updateTranslation(MovingObject& item, zd_OBJ& target, f32 dt) {
     const f32 length = (next.y - item.start.y) * (next.y - item.start.y) +
                        (next.x - item.start.x) * (next.x - item.start.x) +
                        (next.z - item.start.z) * (next.z - item.start.z);
+
     if (distanceSquared_ <= length && length != distanceSquared_) {
         item.reached = true;
         item.returning = !item.returning;

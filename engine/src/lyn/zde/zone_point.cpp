@@ -72,6 +72,7 @@ core::Vec3 Zone::randomPoint(const mth::TrMatrix& t, core::Vec3 draw) const {
             const f32 y = r * cosA * cosB2;
             const f32 sinB = std::sin(b);
             const f32 z = r * sinB;
+
             return {x + centre.x, y + centre.y, z + centre.z};
         }
         case 1:
@@ -85,6 +86,7 @@ core::Vec3 Zone::randomPoint(const mth::TrMatrix& t, core::Vec3 draw) const {
             static constexpr f32 kIdentity[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
             const f32* block = shape == 3 ? kIdentity : (flags & 1) ? t.r : t.m;
             const core::Vec3 v = mulBlock(block, p);
+
             return {v.x + t.t.x, v.y + t.t.y, v.z + t.t.z};
         }
         case 2: {

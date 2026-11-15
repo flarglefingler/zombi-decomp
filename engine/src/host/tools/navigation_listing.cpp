@@ -14,12 +14,14 @@ void navigationListing(navigation::Implementation& navigation, u32 frame, f32 dt
         const pilot::Vec4 centre =
             (mesh->vertex(triangle.v[0]) + mesh->vertex(triangle.v[1]) + mesh->vertex(triangle.v[2])) * (1.0f / 3.0f);
         pilot::PathEndpoint endpoint;
+
         endpoint.pos = mesh->toWorld(centre);
         endpoint.dir = mesh->directionToWorld({0, 0, -1, 0});
         endpoint.layer = mesh->layer();
         pilot::NavIndex projected;
         const bool hit = mesh->locate(endpoint, &projected, false);
         const core::Vec3 p = projected.pos.xyz();
+
         std::printf("%6u %7.3f nav actor %d mesh %016llX layer %u kind %d frame %.4f,%.4f,%.4f "
                     "project %d at %.4f,%.4f,%.4f\n",
                     frame, frame * dt, mesh->actorId(), (unsigned long long)mesh->id(), mesh->layer(), mesh->kind(),
@@ -30,6 +32,7 @@ void navigationListing(navigation::Implementation& navigation, u32 frame, f32 dt
         const core::Vec3 from = mesh->toWorld(centre).xyz();
         const core::Vec3 to = mesh->toWorld((centre + mesh->vertex(triangle.v[0])) * 0.5f).xyz();
         navigation::zd_PathRequest request;
+
         request.start = from;
         request.dest = to;
         request.layer = mesh->layer();
@@ -37,6 +40,7 @@ void navigationListing(navigation::Implementation& navigation, u32 frame, f32 dt
         const i32 result = path->zd_Compute(&request);
         navigation::zd_PathPoint point;
         u32 count = 0;
+
         if (path->zd_PointFirst(&point)) {
             do {
                 std::printf("%6u %7.3f nav actor path %d result %d point %u at %.4f,%.4f,%.4f "

@@ -74,6 +74,7 @@ ColorTransform readColorTransform(BitReader& bits, bool withAlpha) {
     const bool hasAdd = bits.ub(1), hasMult = bits.ub(1);
     const u32 n = bits.ub(4);
     const int k = withAlpha ? 4 : 3;
+
     if (hasMult)
         for (int i = 0; i < k; i++) cx.mult[i] = bits.sb(n);
     if (hasAdd)

@@ -38,6 +38,7 @@ i32 addLinearImpulse(ai::Model*, const reflx::zd_MethodParams* p) {
     bool useObjectPivot = false;
     core::Vec3 offset, impulsion;
     i32 shape = 0;
+
     if (const auto stock = methodStock(p); !stock.empty()) {
         object = stockObject(stock, kStockObject);
         useObjectPivot = stockWord(stock, kStockPivot) != 0;

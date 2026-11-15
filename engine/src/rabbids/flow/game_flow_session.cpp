@@ -156,6 +156,7 @@ void zd_GameFlow::loadingUpdate() {
             const i32 voiceIndex = sm ? sm->voice() : -1;
             const u32 male = ccm ? ccm->soundBankWog(1, voiceIndex) : 0;
             u32 voice = ccm && sm ? ccm->soundBankWog(sm->kind(), voiceIndex) : 0;
+
             if (voice == 0) {
                 if (sm) sm->familySet(0xC);
                 voice = male;
@@ -170,6 +171,7 @@ void zd_GameFlow::loadingUpdate() {
                 const i32 family =
                     dna.structField("m_SpawnData").structField("m_Family").i32Field("m_value").value_or(0);
                 u32 oldCharacter = pm ? pm->wogOf(family) : 0;
+
                 if (!oldCharacter) {
                     sm->lastZombieFamilySet(0xC, 0x38D018F8);  // 0x101BE8A0
                     oldCharacter = casual;
@@ -316,6 +318,7 @@ void zd_GameFlow::startEnter() {
         const LevelManager* lm = LevelManager::instance();
         zd_OBJ* spawn = lm ? lm->spawn(0) : nullptr;
         core::Mat4 m = core::Mat4::identity();
+
         if (spawn) spawn->zd_MatrixGetM44(&m);
 
         // (rank 0: no offset)
@@ -364,6 +367,7 @@ void zd_GameFlow::playUpdate(f32 dt) {
             const i32 event = g_io_Interface->zd_MouseJustPressed(1)    ? 0
                               : g_io_Interface->zd_MouseJustReleased(1) ? 1
                                                                         : 8;
+
             p->controller->zd_TouchMouse(at.x, at.y, event);
         }
     if (flags_ & kFlagMultiplayer) return;
@@ -372,6 +376,7 @@ void zd_GameFlow::playUpdate(f32 dt) {
     const bool gate = !drc || drc->pauseMayCome();
     const bool keyboard = zd_KeySlotJustPressed(0, false) && gate;
     bool pad = false;
+
     if (g_io_Interface)
         for (i32 i = 0; i < 7; ++i)  // io::Interface vt+0xC: 7 pads
             pad = pad || (g_io_Interface->zd_PadExists(i) && g_io_Interface->zd_PadInUse(i) &&

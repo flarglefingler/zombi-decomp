@@ -198,6 +198,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         const f32 translation = -core::dot(cam.position, forward);
         std::vector<std::vector<size_t>> items;
         std::unordered_map<u64, size_t> itemOf;
+
         for (size_t i = 0; i < entries.size(); i++) {
             if (!entries[i].group) {
                 items.push_back({i});
@@ -272,6 +273,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
     const bool viewFog = fu.worldFogRange[1] > 0;
     bool copyCleared = false;
     id<MTLRenderCommandEncoder> enc = nil;
+
     auto begin = [&](id<MTLTexture> target, MTLLoadAction load) {
         MTLRenderPassDescriptor* p = [MTLRenderPassDescriptor renderPassDescriptor];
         p.colorAttachments[0].texture = target;
@@ -334,6 +336,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             const SfxMaterial& m = *en.effect->material->sfx;
             const ForwardLights fl = m.lit ? pickForwardLights(en.effect->center, 1.0f, 0xFF) : ForwardLights{};
             const SfxUniforms u = sfxUniforms(m, en.effect->uniforms, fl, viewFog);
+
             st().depthStencil(depthDecal);
             st().pipeline(psfxForward[std::min(m.p.blendMode, 4u)]);
             bindSfx(enc, m, u, nil, nil);

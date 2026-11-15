@@ -74,6 +74,7 @@ void blend(Pose& left, const Pose& right, f32 alpha) {
         const u8 wB = right.weighted ? right.weights[j] : 0xFF;
         JointPose& l = left.joints[j];
         const JointPose& r = right.joints[j];
+
         if (wA > 0 && wB > 0) {
             const f32 fA = f32(wA) * kByteToUnit, fB = f32(wB) * kByteToUnit;
             const f32 m = fA < fB ? fB : fA;  // maxps
@@ -81,6 +82,7 @@ void blend(Pose& left, const Pose& right, f32 alpha) {
             const f32 kk = ((-m * k) * k + k) + k;
             const f32 a = (fA < fB ? ((fA * alpha + fB) - fA) : fB * alpha) * kk;
             const f32 b = 1.0f - a;
+
             l.rotation = slerp(l.rotation, r.rotation, a);
             for (int i = 0; i < 3; i++) {
                 l.translation[i] = l.translation[i] * b + r.translation[i] * a;
@@ -109,6 +111,7 @@ Matrix jointMatrix(const JointPose& p, bool weighedBetween = false) {
     const Quat& q = p.rotation;
     const f32 len = (q.w * q.w + q.y * q.y) + (q.z * q.z + q.x * q.x);
     const f32 r = rsqrtEstimate(len);
+
     auto unit = [&](f32 c) {
         const f32 k = 0.5f - r * r * len * 0.5f;
         return weighedBetween ? (k * c) * r + c * r : k * r * c + r * c;
@@ -116,6 +119,7 @@ Matrix jointMatrix(const JointPose& p, bool weighedBetween = false) {
     const f32 x = unit(q.x), y = unit(q.y), z = unit(q.z), w = unit(q.w);
     const f32 x2 = x + x, y2 = y + y, z2 = z + z;
     const f32 sx = p.scale[0], sy = p.scale[1], sz = p.scale[2];
+
     return {sx * ((1.0f - z2 * z) - y2 * y),
             sx * (x * y2 + z2 * w),
             sx * (z * x2 - y2 * w),
@@ -145,6 +149,7 @@ JointPose towardsBind(const JointPose& pose, const JointPose& bind, u8 weight) {
     const Quat& p = pose.rotation;
     Quat b = bind.rotation;
     f32 d = ((b.x * p.x + b.y * p.y) + b.z * p.z) + b.w * p.w;
+
     if (d < 0.0f) {
         d = -d;
         b = {-b.x, -b.y, -b.z, -b.w};
@@ -231,6 +236,7 @@ void evaluate(std::span<const Branch> branches, std::span<const Leaf> leaves, co
     const Pose& top = stack[depth - 1];
     const std::vector<JointPose>& pose = top.joints;
     const u32 numJoints = skeleton.numJoints();
+
     local.resize(numJoints);
     owner.resize(numJoints);
     for (u32 j = 0; j < numJoints; j++) {

@@ -194,6 +194,7 @@ bool DoorBlocker::beginCheck(zd_Player* player) {
         const AppInventory* inv = drc ? drc->inventory() : nullptr;
         const bool available = lockType_ == 9 || (inv && inv->countOf(0x1F8) > 0);
         const u32 action = available ? (lockType_ == 3 ? 0x1000001u : 0x100003Du) : 0;
+
         callback_->genericActionSet(action);
         callback_->savedActionSet(action);
         callback_->needToUseThirdPersonViewSet(available);
@@ -207,6 +208,7 @@ bool DoorBlocker::barricadeBegin(zd_Player* player) {
     InteractiveCallback& cb = *callback_;
     const DRCManager* drc = DRCManager::instance();
     AppInventory* inv = drc ? drc->inventory() : nullptr;  // 0x102AABF0(0xC)
+
     if (!on_) {
         // Nailing: no generic action (vt+0xF8, vt+0xFC), first person, not walked to (cb+0xE0);
         // the hammer, then a plank
@@ -309,6 +311,7 @@ void DoorBlocker::damageShow(i32 stage) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const core::Vec3 at = b->zd_PosGet();
     zd_OBJ* copy = ai.OBJ_DuplicatePosSet(tpl, &at);
+
     ai.OBJ_ControlApplySet(copy, 1);
     ai.OBJ_ControlRenderSet(copy, 1);
 }
@@ -388,6 +391,7 @@ void DoorBlocker::update(f32 dt) {
         DRCManager* drc = DRCManager::instance();
         const i32 appType = lockType_ == 3 ? 17 : lockType_ == 9 ? 29 : (lockType_ == 4 || lockType_ == 6) ? 30 : 16;
         const DRCApplication* app = drc ? drc->applicationAt(0xE) : nullptr;
+
         if (!app && drc) app = drc->applicationAt(appType);
 
         // Its step once it's done (+0xD0's 1), with a use (+0x3E1) through it (+0x3E3), once
@@ -661,6 +665,7 @@ void DoorBlocker::commodePlace() {
     const core::Vec3 pt = d->callback().point();
     const core::Vec3 rel{pt.x - doorPos.x, pt.y - doorPos.y, pt.z - doorPos.z};
     core::Vec3 local;
+
     ai.OBJ_VecGlobalToLocal(d->object, &rel, &local);
 
     // The door's initial frame (0x102FF6F0 from D+0x5AC, D+0x5B8): the places on its floor
@@ -678,6 +683,7 @@ void DoorBlocker::commodePlace() {
     const core::Vec3 s = d->initSight(), axis = d->axis();
     const core::Vec3 facing{-s.x, -s.y, -s.z};  // facing the door
     zd_OBJ* broken = restoredMoved_ ? destroyedBlocker() : nullptr;
+
     if (!broken) {
         ai.OBJ_ControlApplySet(b, 1);
         ai.OBJ_ControlRenderSet(b, 1);

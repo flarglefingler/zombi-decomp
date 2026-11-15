@@ -58,6 +58,7 @@ bool Weapon_Entity_HandToHand::lineOfSight(core::Vec3 from, core::Vec3 to, Entit
     physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
     physics::zd_Ray* ray = phys.zd_RayNew();
     const core::Vec3 delta = sub(to, from);
+
     ray->zd_Set(&from, &delta);
     if (Puppet* p = puppet_ ? puppet_->puppetOfKind(0) : nullptr) params->zd_IgnoreObject(p->object);
     if (owner_ && owner_->puppet())
@@ -89,6 +90,7 @@ void Weapon_Entity_HandToHand::animalHit(zd_OBJ* animal, const physics::zd_CastH
     const core::Vec3 reversed{-hit.normal.x, -hit.normal.y, -hit.normal.z};
     zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(animal, 0);
     const f32 kAnimalDamage = 100.0f;  // 0x42C80000
+
     zd_PafSend(target, 0, reversed, kAnimalDamage, attackPrimary_.physicsImpulse, this, hit.position, weaponType_, 0, 0,
                zd_PafBodyPart{}, nullptr);
 }
@@ -124,6 +126,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
             core::Vec3 d = sub(tip, tipPrev);
             const f32 dist = len(d);
             core::Vec3 f = sub(mul(add(t, tp), 0.5f), tipPrev);
+
             d = mul(d, 1.0f / dist);
             f = mul(f, 1.0f / len(f));
             core::Vec3 fx, fy, fz;
@@ -160,6 +163,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
                 const u32 material = h->zd_MaterialGet();
                 zd_OBJ* o = h->zd_ObjectGet();
                 Entity* e = zd_HitEntity(o);
+
                 if (!e || !hittableByMelee(*e)) {
                     if (destructible(o)) {
                         animalHit(o, *h);
@@ -181,6 +185,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
                         const f32 k = 1.0f / std::sqrt(w.y * w.y + w.x * w.x);
                         const core::Vec3 j{(k * w.x) * effectPafImpulse_, (k * w.y) * effectPafImpulse_,
                                            (k * 0.0f) * effectPafImpulse_};
+
                         body->zd_ImpulseApply(&j, true, true);
                     }
                     found = true;
@@ -201,6 +206,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
                 const core::Vec3 eeye = e->eye(), oeye = owner_->eye();
                 const f32 de = (oeye.y - eeye.y) * (oeye.y - eeye.y) + (oeye.x - eeye.x) * (oeye.x - eeye.x);
                 const f32 dp = (oeye.y - from.y) * (oeye.y - from.y) + (oeye.x - from.x) * (oeye.x - from.x);
+
                 if (de < dp) {
                     const f32 z0 = from.z;
                     from = eeye;
@@ -245,6 +251,7 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
               halfWidth = std::fabs(hi.x - mid.x);
     const core::Vec3 local{mid.x + lp.x, (mid.y - halfDepth) + lp.y, mid.z + lp.z};
     core::Mat4 m;
+
     object->zd_MatrixGetM44(&m);
     core::Vec3 x = row(m, 0), y = row(m, 1), z = row(m, 2);
     const core::Vec3 t = row(m, 3);
@@ -259,6 +266,7 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
     const core::Vec3 x1{x.x * c90 - z.x * s90, x.y * c90 - z.y * s90, x.z * c90 - z.z * s90};
     const core::Vec3 z1{z.x * c90 + x.x * s90, z.y * c90 + x.y * s90, z.z * c90 + x.z * s90};
     f32 pitch = 0.0f;
+
     if (holder_ && holder_->puppet())
         if (const auto* p = dynamic_cast<const HumanPuppet*>(holder_->puppet()->puppetOfKind(0))) pitch = p->pitch();
     if (pitch - -0.4f < 0.0f) pitch = -0.4f;
@@ -270,6 +278,7 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
     physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
     physics::zd_CapsuleSweep* capsule = phys.zd_CapsuleSweepNew();
     const f32 length = halfDepth * 2.0f;
+
     capsule->zd_Set(&z1, radius, halfWidth, &start, &y2, length);
     lastSweep_ = {true, z1, start, y2, radius, halfWidth, length, 0};
     params->zd_IgnoreObject(puppet_->object);
@@ -291,6 +300,7 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
         const u8 kind = h->zd_BodyKindGet(), part = h->zd_ShapePartGet();
         const u32 material = h->zd_MaterialGet();
         Entity* e = zd_HitEntity(h->zd_ObjectGet());
+
         if (!e || !e->zd_HittableBy(9)) {
             if (!wallAllowed_) continue;
 

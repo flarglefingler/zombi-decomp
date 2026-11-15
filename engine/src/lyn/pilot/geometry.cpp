@@ -14,6 +14,7 @@ bool segmentsCross(const Vec4& a, const Vec4& b, const Vec4& c, const Vec4& d, f
     const Vec4 s = d - c, r = b - a;
     const f32 denom = r.x * s.y - r.y * s.x;
     const f32 absDenom = std::fabs(denom);
+
     if (kEps > absDenom) return false;
     const Vec4 q = a - c;
     const f32 num1 = q.y * s.x - q.x * s.y;  // (C − A) × s
@@ -58,6 +59,7 @@ bool rayTriangle(const Vec4& origin, const Vec4& dir, const Vec4& v0, const Vec4
     const f32 u2 = lane(v2, i1) - lane(v0, i1);
     const f32 w2 = lane(v2, i2) - lane(v0, i2);
     f32 alpha, beta;
+
     if (kNegEps > u1 || u1 > kEps) {
         beta = (u1 * w0 - w1 * u0) / (w2 * u1 - u2 * w1);
         if (0.0f > beta || beta > 1.0f) return false;
@@ -119,10 +121,12 @@ bool segmentIntersectXY(const Vec4& a, const Vec4& b, const Vec4& c, const Vec4&
     const Vec4 r = b - a, s = d - c, q = c - a;
     const f32 denom = s.x * r.y - s.y * r.x;
     const f32 rr = r.x * r.x + r.y * r.y, ss = s.x * s.x + s.y * s.y;
+
     if (!((rr * kEps) * ss < denom * denom)) return false;
     const f32 inv = 1.0f / denom;
     const f32 t = (q.y * s.x - q.x * s.y) * inv;
     const f32 u = (q.y * r.x - q.x * r.y) * inv;
+
     if (1.0f < t || t < 0.0f || 1.0f < u || u < 0.0f) return false;
     *out = r * t + a;
     return true;
@@ -133,10 +137,12 @@ bool pointInTriangle(const Vec4& v0, const Vec4& v1, const Vec4& v2, const Vec4&
     const Vec4 ab = v1 - v0, ac = v2 - v0, ap = p - v0;
     const f32 d11 = dot(ac, ac), d01 = dot(ab, ac), d21 = dot(ap, ac), d00 = dot(ab, ab), d20 = dot(ap, ab);
     const f32 denom = d11 * d00 - d01 * d01;
+
     if (!(kEps < std::fabs(denom))) return false;
     const f32 inv = 1.0f / denom;
     const f32 b3 = (d21 * d00 - d20 * d01) * inv;
     const f32 b2 = (d20 * d11 - d21 * d01) * inv;
+
     if (!(eps > 0.0f - b3)) return false;
     if (!(eps > 0.0f - b2)) return false;
     return eps > (b2 + b3) - 1.0f;
@@ -162,10 +168,12 @@ f32 triangleDistanceSq(const Vec4& p, const Vec4& v0, const Vec4& v1, const Vec4
     const f32 a = dot(e0, e0), b = dot(e0, e1), c = dot(e1, e1);
     const f32 d = dot(e0, diff), e = dot(e1, diff), f = dot(diff, diff);
     const f32 det = std::fabs(a * c - b * b);
+
     if (std::fabs(a) <= kEps || std::fabs(c) <= kEps || det <= kEps) return -3.40282347e+38f;
     f32 s = b * e - c * d;
     f32 t = b * d - a * e;
     f32 sq;
+
     if (s + t <= det) {
         if (s < 0) {
             if (t < 0) {  // region 4

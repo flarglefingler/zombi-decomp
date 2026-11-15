@@ -97,6 +97,7 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::zd_MethodParams* params) {
     zd_OBJ* mover = nullptr;
     zd_OBJ* targeter = nullptr;
     bool onlyInFront = false;
+
     if (const auto stock = methodStock(params); !stock.empty()) {
         mover = stockObject(stock, 0x28);
         targeter = stockObject(stock, 0x2C);
@@ -122,6 +123,7 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::zd_MethodParams* params) {
         const core::Vec3 sight = actor->object->zd_SightGet();
         const bool nonzero =
             std::fabs(direction.x) > 1e-7f || std::fabs(direction.y) > 1e-7f || std::fabs(direction.z) > 1e-7f;
+
         if (!onlyInFront || (nonzero && core::dot(sight, direction) > 0.0f)) {
             command.look.direction(vecSlerp(actor->puppet()->look(), direction, 0.1f, true));  // 0x103006B0
         }
@@ -188,6 +190,7 @@ i32 shakeCamOfPlayer(ai::Model*, const reflx::zd_MethodParams* p) {
     u32 id = 0;
     i32 animation = 0;
     f32 duration = 0.0f;
+
     if (const auto stock = methodStock(p); !stock.empty()) {
         id = stockWord(stock, 0);
         animation = i32(stockWord(stock, 4));
@@ -224,6 +227,7 @@ i32 teleportObjectToPlayerBone(ai::Model*, const reflx::zd_MethodParams* p) {
     zd_OBJ* object = nullptr;
     u32 bone = 0;
     core::Vec3 offset;
+
     if (const auto stock = methodStock(p); !stock.empty()) {
         object = stockObject(stock, 0x28);
         bone = stockWord(stock, 4);
@@ -241,6 +245,7 @@ i32 teleportObjectToPlayerBone(ai::Model*, const reflx::zd_MethodParams* p) {
     PlayableActor* actor = playerActor(0);
     HumanPuppet* puppet = actor ? actor->puppet() : nullptr;
     Puppet* body = puppet ? puppet->puppetOfKind(0) : nullptr;
+
     if (!body) return 0;
 
     // The bone's world matrix, the puppet's object's without that bone (0x10273E30)

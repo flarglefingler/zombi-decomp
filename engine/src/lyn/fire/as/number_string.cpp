@@ -193,6 +193,7 @@ std::string formatNumber(f64 n) {
     char buf[300] = {};
     int ebx = 0;  // the write position
     f64 magnitude = n;
+
     if (n < 0) {
         buf[ebx++] = '-';
         magnitude = -n;
@@ -380,6 +381,7 @@ f64 parseIntString(const std::string& str, i32 radixArg, bool radixGiven) {
     const char* p = str.c_str();
     const bool hex = p[0] == '0' && (p[1] == 'x' || p[1] == 'X');
     i32 radix;
+
     if (radixGiven) {
         radix = radixArg;
         if (hex) p += 2;
@@ -396,6 +398,7 @@ f64 parseIntString(const std::string& str, i32 radixArg, bool radixGiven) {
     const Precision prec = x87::precision();
     bool any = false;
     f64 result = 0;
+
     for (; *p; p++) {
         const int d = digitValue(*p, u32(radix));
         if (d < 0) break;

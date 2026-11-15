@@ -31,10 +31,12 @@ bool nearestFaceAbove(const ShapeConvex& hull, V4 p, u32& face) {
     const Polytope& poly = hull.polytope();
     f32 best = std::bit_cast<f32>(0x7F7FFFFFu);
     bool found = false;
+
     for (u32 i = 0; i < poly.faceCount; i++) {
         const V4 n = V4::from(poly.faces[i].normal);
         const V4 prod = n * p;
         const f32 dist = ((prod.y + prod.x) + prod.z) - poly.faces[i].offset;
+
         if (!(0.0f < dist)) continue;
         if (dist < best) {
             best = dist;
@@ -81,6 +83,7 @@ void contactsSphere(const Shape& target, V4 centre, f32 radius, const CastMotion
             const Vec3 e = static_cast<const ShapeBox&>(target).halfExtents;
             const V4 he{e.x, e.y, e.z, 0.0f};
             const BoxFace face = boxFace(centre, he);
+
             sphereAgainstFace(motion, centre, face.sides, face.count, boxFacePlane(face.normal, he), radius, out);
             return;
         }
@@ -123,6 +126,7 @@ void contactsCapsule(const Shape& target, V4 p0, V4 p1, f32 radius, const CastMo
             const V4 he{e.x, e.y, e.z, 0.0f};
             const V4 mid = (p0 + p1) / V4::splat(2.0f);
             const BoxFace face = boxFace(mid, he);
+
             if (segmentAgainstFace(motion, p0, p1, face.sides, face.count, boxFacePlane(face.normal, he), radius, out))
                 return;
             const V4 seg[2] = {p0, p1};
@@ -134,6 +138,7 @@ void contactsCapsule(const Shape& target, V4 p0, V4 p1, f32 radius, const CastMo
             const auto& hull = static_cast<const ShapeConvex&>(target);
             const V4 mid = (p0 + p1) / V4::splat(2.0f);
             u32 face;
+
             if (!nearestFaceAbove(hull, mid, face)) return;
             const HullFace f = hullFaceOf(hull, face);
             if (segmentAgainstFace(motion, p0, p1, f.sides.data(), u32(f.sides.size()), f.plane, radius, out)) return;
@@ -171,6 +176,7 @@ void contactsBox(const Shape& target, const BoxCast& box, const CastMotion& moti
             const Vec3 e = static_cast<const ShapeBox&>(target).halfExtents;
             const V4 he{e.x, e.y, e.z, 0.0f};
             const BoxFace face = boxFace(box.centre, he);
+
             if (boxAgainstFace(motion, box, face.normal, face.sides, face.count, boxFacePlane(face.normal, he), 0.0f,
                                out) != 0)
                 return;

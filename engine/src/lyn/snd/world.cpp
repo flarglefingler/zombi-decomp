@@ -365,6 +365,7 @@ u32 SoundWorld::occlusionFrequency(core::Vec3 source) const {
     const Field* chosen = nullptr;
     int area = -1, layer = 0;
     f32 highest = -1e30f;
+
     for (const auto& fp : fields_) {
         const Field& f = *fp;
         if (!(f.field.flags & 12)) continue;
@@ -386,6 +387,7 @@ u32 SoundWorld::occlusionFrequency(core::Vec3 source) const {
     const f32 open = st.slots[0].area == area   ? 1.0f - st.frame[0].progression
                      : st.slots[1].area == area ? st.frame[0].progression
                                                 : 0.0f;
+
     return u32(roundAway(f32(closed) + open * f32(20000 - closed)));
 }
 
@@ -569,6 +571,7 @@ void SoundWorld::zoneOffsetApply(Emitter& e, System::InstanceId id) {
     const core::Vec3 draw{table.next() * 1.0f + 0.0f, table.next() * 1.0f + 0.0f, table.next() * 1.0f + 0.0f};
     core::Vec3 point{0, 0, 0};
     const u32 index = e.kit.localizerZone;
+
     if (index != 0xFFFFFFFFu && index < e.zones.size()) point = e.zones[index].randomPoint(e.transform, draw);
     system_.setPosition(id, point);
     e.offsets[id] = point - e.position;
@@ -1001,17 +1004,20 @@ void SoundWorld::scanBinds() const {
                 constexpr f32 step = 0.1f;
                 const int nx = int((s->boxMax.x - s->boxMin.x) / step) + 1,
                           ny = int((s->boxMax.y - s->boxMin.y) / step) + 1;
+
                 if (nx <= 0 || ny <= 0 || nx > 4000 || ny > 4000) continue;
                 std::vector<f32> grid(size_t(nx) * size_t(ny), -1.0f);
                 f32 lo = 2, hi = -1;
                 size_t held = 0;
                 std::map<int, size_t> over;  // a perimeter's samples by the area under them (-1: no floor)
                 size_t below = 0, equal = 0, above = 0;  // and by the floor's height against the box's top
+
                 for (int y = 0; y < ny; y++)
                     for (int x = 0; x < nx; x++) {
                         const core::Vec3 p{s->boxMin.x + f32(x) * step, s->boxMin.y + f32(y) * step,
                                            s->type == 5 ? std::max((s->vects[0].z + s->vects[1].z) * 0.5f, s->boxMin.z)
                                                         : s->boxMin.z + 0.5f};
+
                         if (!bindShapeHolds(*s, p)) continue;
                         BindFrame frame;
                         bindShapeProgression(*s, 1.0f, p, {0, 1, 0}, [](u32, f32 v) { return v; }, frame);
@@ -1033,6 +1039,7 @@ void SoundWorld::scanBinds() const {
                 size_t jumps = 0;
                 f32 worst = 0;
                 int jx = 0, jy = 0;
+
                 for (int y = 0; y < ny; y++)
                     for (int x = 0; x < nx; x++) {
                         const f32 a = grid[size_t(y) * size_t(nx) + size_t(x)];
@@ -1064,6 +1071,7 @@ void SoundWorld::scanBinds() const {
                             const f32 v = xx >= 0 && yy >= 0 && xx < nx && yy < ny
                                               ? grid[size_t(yy) * size_t(nx) + size_t(xx)]
                                               : -9;
+
                             std::printf(" %6.3f", v);
                         }
                         std::printf("\n");

@@ -105,6 +105,7 @@ void GPE_ZonePaf::pafPass() {
             const f32 distance = std::sqrt(dy * dy + dx * dx);  // horizontal, even for stacked floors
             zd_MTH_tt_Curve* curve = player ? playerDamageRadius_ : damageRadius_;
             f32 damage = player ? playerDamage_ : damage_;
+
             if (curve) {
                 if (distance > ai.MTH_FloatCurveMaxXGet(curve)) continue;
                 damage = ai.MTH_FloatCurve(curve, distance);

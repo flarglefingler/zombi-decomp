@@ -155,6 +155,7 @@ void zd_MenuTransitionShow(i32 selection) {
     const char* background = zd_MenuBackground();
     std::array<const char*, 21> a{"1", row.c_str(), "1", background, "0", "",   "", "",   "", "", "",
                                   "",  "",          "",  "10",       "",  "10", "", "10", "", ""};
+
     if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->zd_EventCall(8, "displaySoloMultiEvent", 21, a.data());
     zd_MenuEvent(7, "displaySoloMultiDRCEvent", {"1", background});
     zd_MenuEvent(8, "hideMultiplayerElementsEvent", {});

@@ -14,6 +14,7 @@ GameMaterialList parseGameMaterialList(const res::Resource& resource) {
     const u32 v = resource.version();
     res::Reader r(resource.data());
     GameMaterialList list;
+
     list.materials.resize(r.readU32());  // m_gameMaterialsCount
     if (v < 2) r.skip(4);
     for (GameMaterial& m : list.materials) {
@@ -52,6 +53,7 @@ const GameMaterial& findMaterial(const GameMaterialList* list, u32 id) {
     const std::vector<GameMaterial>& m = list->materials;
     ptrdiff_t lo = 0, hi = ptrdiff_t(m.size()) - 1;  // entry indices (the exe walks pointers)
     size_t n = m.size();
+
     for (int guard = 0; guard < 64; guard++) {
         for (;;) {
             if (hi < lo) return defaultMaterial();

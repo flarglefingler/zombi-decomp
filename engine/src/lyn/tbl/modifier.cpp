@@ -38,6 +38,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 tblKey
     const u32 defaultSkeleton = r.readU32();
     auto group = groupKey ? std::make_shared<const Group>(parseGroup(read(groupKey))) : nullptr;
     auto shapes = shapeKey ? std::make_shared<const ShapeTable>(parseShapeTable(read(shapeKey))) : nullptr;
+
     return std::make_unique<Modifier>(tblKey, objectKey, std::move(group), std::move(shapes), defaultShape,
                                       defaultSkeleton);
 }
@@ -91,6 +92,7 @@ void Modifier::shapeSet(i32 shape) {
             const int at = e.object != ~0u ? group_->find(e.object) : -1;
             obj::GameObject* model = at >= 0 ? world.model(group_->objects[size_t(at)].key) : nullptr;
             const int bone = skeleton_->skeleton().find(e.channel);
+
             if (!model || bone < 0) continue;
             obj::GameObject* copy = objectCopy(*model);  // 0x6A0760
             if (!copy) continue;
@@ -194,11 +196,13 @@ void Modifier::stateChange(u32 flags) {
     const core::Mat4 inverse = mth::invertAffine(owner()->matrix);  // 0x4B0A90
     core::Vec3 lo, hi;
     bool any = false;
+
     for (const Link& l : links_) {
         if ((l.type & 1) || !l.object->volume) continue;
         const core::Mat4 m = mth::mul(l.object->matrix, inverse);  // 0x4B0EE0
         const k3d::WorldBox b = k3d::worldBox(*l.object->volume, m);  // the volume's vt+0x38
         const core::Vec3 blo = b.center - b.half, bhi = b.center + b.half;
+
         if (!any) {
             lo = blo, hi = bhi, any = true;
         } else {

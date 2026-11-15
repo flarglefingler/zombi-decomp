@@ -152,6 +152,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     const double lightMs = profileLoad ? loadMs() : 0;
     size_t sfxForwardDraws = 0;
     size_t litBasic = 0;
+
     for (const DrawItem& d : blend) {
         if (d.material->sfx)
             sfxForwardDraws++;
@@ -416,6 +417,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     MTLRenderPassDescriptor* const windowOutput = output;
     const u32 windowWidth = w, windowHeight = h;
     const bool boxed = !viewport.covers(w, h) && viewport.width > 0 && viewport.height > 0;
+
     if (boxed) {
         if (!viewportTarget || viewportTarget.width != viewport.width || viewportTarget.height != viewport.height) {
             MTLTextureDescriptor* d =
@@ -423,6 +425,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
                                                                    width:viewport.width
                                                                   height:viewport.height
                                                                mipmapped:NO];
+
             d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
             d.storageMode = MTLStorageModePrivate;
             viewportTarget = [device newTextureWithDescriptor:d];
@@ -448,6 +451,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
                                                                    width:w
                                                                   height:h
                                                                mipmapped:NO];
+
             d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
             d.storageMode = MTLStorageModePrivate;
             gammaTarget = [device newTextureWithDescriptor:d];
@@ -489,6 +493,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
                                                                                           width:frame.width
                                                                                          height:frame.height
                                                                                       mipmapped:NO];
+
             td.usage = MTLTextureUsageShaderRead;
             td.storageMode = MTLStorageModePrivate;
             tvViewCopy = [device newTextureWithDescriptor:td];
@@ -534,6 +539,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
             const f32 y = stage.yMin * fit.d + fit.ty;
             const f32 width = (stage.xMax - stage.xMin) * fit.a;
             const f32 height = (stage.yMax - stage.yMin) * fit.d;
+
             content.rect[0] += d.rect[2] * x / dw;
             content.rect[1] += d.rect[3] * y / dh;
             content.rect[2] *= width / dw;
@@ -680,6 +686,7 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> cb, MTLRenderPassDes
                                                                                       width:w
                                                                                      height:h
                                                                                   mipmapped:NO];
+
         td.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
         td.storageMode = MTLStorageModePrivate;
         displayTarget = [device newTextureWithDescriptor:td];
@@ -700,6 +707,7 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> cb, MTLRenderPassDes
     const k3d::RenderParamsManager::View savedParams = renderParams;
     const u32 savedFrame = frameIndex;
     std::vector<u8> savedLods(lodGroups.size());
+
     for (size_t i = 0; i < lodGroups.size(); i++) savedLods[i] = lodGroups[i].current;
     const f32 savedNear = clipNear, savedFar = clipFar;
     const u32 savedView = viewIndex;
@@ -809,6 +817,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     id<MTLBuffer> frameLights = drawnLights.empty() ? lightBuffer
                                                     : frameBuffers.take(device, shFrameStamp, drawnLights.data(),
                                                                         drawnLights.size() * sizeof(GpuLight));
+
     if (frameLightList.size() > kMaxCulledLights) {
         LOG_ERROR("renderer: %zu lights, only the first %u are drawn", frameLightList.size(), kMaxCulledLights);
     }
@@ -935,6 +944,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     std::vector<ParticleDraw> particleDraws, particleOpaque, particleForward, particleRefraction;
     id<MTLBuffer> particleVertices =
         buildParticles(cam, particleQuads, particleBatches, particleDraws, particleRefraction);
+
     for (const ParticleDraw& p : particleDraws)
         (p.material->sfx->p.blendMode == 0 ? particleOpaque : particleForward).push_back(p);
     std::vector<TrailVertex> trailVerts;
@@ -1049,6 +1059,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         const f32 translation = -core::dot(cam.position, forward);
         std::vector<std::vector<size_t>> items;
         std::unordered_map<u64, size_t> itemOf;
+
         for (size_t i = 0; i < gEntries.size(); i++) {
             if (!gEntries[i].group) {
                 items.push_back({i});
@@ -1434,6 +1445,7 @@ bool Renderer::Impl::renderToPng(const Camera& cam, u32 w, u32 h, const std::str
                                                                                   width:w
                                                                                  height:h
                                                                               mipmapped:NO];
+
     cd.usage = MTLTextureUsageRenderTarget;
     cd.storageMode = MTLStorageModePrivate;
     id<MTLTexture> color = [device newTextureWithDescriptor:cd];
@@ -1475,6 +1487,7 @@ bool Renderer::Impl::renderToPng(const Camera& cam, u32 w, u32 h, const std::str
             const GpuLensFlare& g = flares[i];
             const core::Vec3 edge{g.cube[1][0] - g.cube[0][0], g.cube[1][1] - g.cube[0][1],
                                   g.cube[1][2] - g.cube[0][2]};
+
             LOG_INFO("flare %zu at %.1f %.1f %.1f: visibility %.3f, registered %d, seen %d, query cube %.2f m, "
                      "bounds %.1f %.1f %.1f .. %.1f %.1f %.1f",
                      i, g.position.x, g.position.y, g.position.z, v[i], int(g.registered),
@@ -1506,6 +1519,7 @@ bool Renderer::Impl::renderSequenceToPngs(const std::vector<Camera>& cams, u32 w
                                                                                   width:w
                                                                                  height:h
                                                                               mipmapped:NO];
+
     cd.usage = MTLTextureUsageRenderTarget;
     cd.storageMode = MTLStorageModePrivate;
     std::vector<id<MTLBuffer>> readbacks;
@@ -1548,6 +1562,7 @@ void Renderer::Impl::captureOutput(id<MTLCommandBuffer> cb, MTLRenderPassDescrip
     const u32 w = u32(color.width), h = u32(color.height);
     id<MTLBuffer> readback = [device newBufferWithLength:size_t(w) * h * 4 options:MTLResourceStorageModeShared];
     id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
+
     [blit copyFromTexture:color
                      sourceSlice:0
                      sourceLevel:0
@@ -1576,6 +1591,7 @@ bool Renderer::Impl::writePng(const std::string& path, void* pixels, u32 w, u32 
     CGImageDestinationRef dest =
         CGImageDestinationCreateWithURL((__bridge CFURLRef)url, CFSTR("public.png"), 1, nullptr);
     bool ok = dest != nullptr;
+
     if (dest) {
         CGImageDestinationAddImage(dest, img, nullptr);
         ok = CGImageDestinationFinalize(dest);

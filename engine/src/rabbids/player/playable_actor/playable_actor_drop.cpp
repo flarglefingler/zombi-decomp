@@ -21,6 +21,7 @@ zd_OBJ* PlayableActor::itemDrop(i32 type, i32 count, i32 countMax) {
     core::Vec3 along{0.0f, 0.0f, -1.0f};
     core::Vec3 from = object->zd_PosGet();  // vt+0x18
     Puppet* p = puppet();                    // +0xBC
+
     if (zd_MDF* dyn = p ? p->dyn() : nullptr) {  // its +0x1F8
         (void)ai.DYN_ZDMSizeGet(dyn, 0);  // (read, unused)
         ai.DYN_ZDMGlobalPosGet(dyn, 0, &from);
@@ -54,6 +55,7 @@ zd_OBJ* PlayableActor::itemThrow(const core::Vec3& from, const core::Vec3& along
     physics::Interface& physics = *g_physics_Interface;
     physics::zd_QueryParams* params = physics.zd_QueryParamsNew();
     physics::zd_Ray* ray = physics.zd_RayNew();
+
     ray->zd_Set(&from, &along);
     if (Puppet* p = puppet())
         if (Puppet* k = p->puppetOfKind(0)) params->zd_IgnoreObject(k->object);
@@ -123,6 +125,7 @@ void PlayableActor::itemLay(i32 type, core::Vec3 normal, zd_OBJ* copy) {
         const f32 r = g_zd_RandomTable.next();
         const f32 s = r - 0.5f < 0.0f ? -1.0f : 1.0f;
         const core::Vec3 x{s * normal.x, s * normal.y, normal.z * s};
+
         copy->zd_XAxisBankingSet(&x, &sight);
     }
 
@@ -130,6 +133,7 @@ void PlayableActor::itemLay(i32 type, core::Vec3 normal, zd_OBJ* copy) {
     const core::Vec3 lift{normal.x * 0.03f, normal.y * 0.03f, normal.z * 0.03f};
     const core::Vec3 pos = copy->zd_PosGet();
     const core::Vec3 to{lift.x + pos.x, pos.y + lift.y, pos.z + lift.z};
+
     copy->zd_PosSet(&to);
 }
 

@@ -21,6 +21,7 @@ bool sphereSphere(const CollisionPair& p) {
     const auto& b = static_cast<const ShapeSphere&>(*p.shapeB);
     const f32 r = b.radius + a.radius;
     const f32 dx = p.frameA.t.x - p.frameB.t.x, dy = p.frameA.t.y - p.frameB.t.y, dz = p.frameA.t.z - p.frameB.t.z;
+
     return (dy * dy + dx * dx) + dz * dz <= r * r;
 }
 
@@ -36,6 +37,7 @@ bool sphereCapsule(const ShapeSphere& s, const Frame& fs, const ShapeCapsule& c,
     const f32 h0 = std::fabs(y) - c.halfLength;
     const f32 h = h0 > 0.0f ? h0 : 0.0f;  // MAXPS(h0, 0): 0 for a NaN
     const f32 r = s.radius + c.radius;
+
     return (h * h + x * x) + z * z <= r * r;
 }
 
@@ -61,6 +63,7 @@ bool capsuleCapsule(const ShapeCapsule& ca, const Frame& fa, const ShapeCapsule&
     const f32 f = (ry * d2y + rx * d2x) + rz * d2z;
     f32 denom = a * e - b * b;
     f32 sN, sD, tN, tD;
+
     if (std::fabs(denom) <= a * 1e-05f) {
         // Parallel: s 0, t from f / e
         sN = 0.0f;
@@ -99,6 +102,7 @@ bool capsuleCapsule(const ShapeCapsule& ca, const Frame& fa, const ShapeCapsule&
     const f32 py = (sc * d1y + ry) - tc * d2y;
     const f32 pz = (sc * d1z + rz) - tc * d2z;
     const f32 r = ca.radius + cb.radius;
+
     return (py * py + px * px) + pz * pz <= r * r;
 }
 
@@ -109,6 +113,7 @@ bool sphereBox(const ShapeSphere& s, const Frame& fs, const ShapeBox& b, const F
     const Frame f = masked(fb);
     const V4 local = rowDots(f.rotation(), masked(fs).t - f.t);
     const V4 q = max4(abs4(local) - V4::from(b.halfExtents), V4{});
+
     return dot3(q, q) <= s.radius * s.radius;
 }
 
@@ -124,6 +129,7 @@ bool boxBox(const ShapeBox& ba, const Frame& fa0, const ShapeBox& bb, const Fram
     const V4 t = rowDots(a.rotation(), b.t - a.t);
     const V4 eps{1e-5f, 1e-5f, 1e-5f, 0};
     const V4 q0 = abs4(r0) + eps, q1 = abs4(r1) + eps, q2 = abs4(r2) + eps;
+
     auto within = [](V4 v, V4 r) {
         const V4 m = abs4(v);
         return m.x <= r.x && m.y <= r.y && m.z <= r.z && m.w <= r.w;
@@ -193,6 +199,7 @@ bool overlapShapesQuery(const CollisionPair& p, u32 materialAny, u32 materialAll
     const u32 ta = p.shapeA->type() & 0x7FFF, tb = p.shapeB->type() & 0x7FFF;
     constexpr u32 mesh = Shape::TriMesh, box = Shape::Box & 0x7FFF, sphere = Shape::Sphere & 0x7FFF;
     const MeshOverlapFilter filter = MeshOverlapFilter::query(materialAny, materialAll);
+
     if (ta == mesh && tb == box) return overlapMeshBox(p, filter);                  // 0x91EE90
     if (ta == box && tb == mesh) return overlapMeshBox(p.swapped(), filter);        // 0x908860
     if (ta == mesh && tb == sphere) return overlapMeshSphere(p, filter);            // 0x91CF20

@@ -80,6 +80,7 @@ void AppInventory::lootList() {
     DRCManager* drc = DRCManager::instance();
     AI_InteractiveObjectCallback* c = lootContainer();
     static bool announced = false;  // (ZD_LOOT_TRACE: once per looting)
+
     if (!c) {
         if (!announced)
             loot_trace::line("loot list: the container is GONE (reference unresolved or no loot callback): close");

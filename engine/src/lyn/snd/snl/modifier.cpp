@@ -32,6 +32,7 @@ std::unique_ptr<SnlModifier> SnlModifier::load(const big::Library& library, u32 
     const size_t at = r.pos();
     const u32 linkKey = snl.keyAt(at, r.readU32());
     std::shared_ptr<const SnlLink> link;
+
     if (linkKey) {
         auto sld = library.read(linkKey);
         if (!sld) throw core::LoadError(core::format("%08X: its .sld %08X isn't in the archives", snlKey, linkKey));
@@ -107,6 +108,7 @@ Millibel SnlModifier::volumeGet(f32 t, f32 scale, u32 curveKey, bool* done) cons
     const auto c = (curveKey && s) ? s->curve(curveKey) : nullptr;
     bool over = true;
     Millibel mb = 0;
+
     if (c) {
         if (scale != 0.0f) t = t / scale;
         over = false;
@@ -441,6 +443,7 @@ void SnlModifier::apply(f32) {
                 const bool over = t->fadeOutCurve
                                       ? fadeLength(t->fadeOutScale, t->fadeOutCurve) <= clock_ - t->fadeOutDelay
                                       : t->fadeOutDelay <= clock_;
+
                 if (over) {
                     s->destroy(curr_.sound);
                     curr_.sound = 0;

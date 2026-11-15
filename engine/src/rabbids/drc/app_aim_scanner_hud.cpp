@@ -279,6 +279,7 @@ std::string APPAim::messageCode(const ScannerPickable& p) {
             const u8 c = u8(full[at]);
             const size_t len = c < 0x80 ? 1 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4;
             const size_t w = len == 4 ? 2 : 1;
+
             if (units + w > 0x3F) break;
             units += w;
             at += len;
@@ -291,6 +292,7 @@ std::string APPAim::messageCode(const ScannerPickable& p) {
         const u32 digits[4] = {(code - lowThree) / 1000, (lowThree - lowTwo) / 100, (lowTwo - lowTwo % 10) / 10,
                                lowTwo % 10};
         std::string out;
+
         for (int i = 0; i < 4; i++) {
             if (i) out += "-";
             out += p.mask(i) ? std::to_string(digits[i]) : std::string("X");
@@ -320,6 +322,7 @@ void APPAim::targetInfo(const Target& t, std::string* name, std::string* details
         const MiniMap_Objective* mo = instanceOf<MiniMap_Objective>(obj);  // 0x1001AFB0
         MissionManager* mm = MissionManager::instance();
         const s_mission* m = mo && mm ? mm->mission(mo->missionEnumId()) : nullptr;
+
         if (!m && mo && mm && mm->genericObjective(mo->objectiveEnumId())) m = mm->activeWithGenericObjective();
         if (m) *name = MissionManager::text(m->oasisRankName);
         *count = 0;
@@ -504,6 +507,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
         const MiniMap_Objective* mo = obj ? instanceOf<MiniMap_Objective>(obj) : nullptr;
         MissionManager* mm = MissionManager::instance();
         const s_objective* o = mo && mm ? mm->objective(mo->missionEnumId(), mo->objectiveEnumId()) : nullptr;
+
         if (!o && mo && mm) o = mm->genericObjective(mo->objectiveEnumId());
         if (o) text = MissionManager::text(o->oasisRankText);
         lineIcon = 1;
@@ -671,6 +675,7 @@ i32 APPAim::iconOf(const Target& t, i32 count) {
     const ScannerPickable* p = t.pickable;
     const i32 type = p ? p->type() : 0;
     i32 variant = 0;
+
     switch (type) {
         case ScannerPickable::kZombie: {
             // 1 with contents and analysable or known; 2 a previous survivor's (+0xE7A)

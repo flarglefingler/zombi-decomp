@@ -28,6 +28,7 @@ void objectSwitch(zd_OBJ* object, bool on, u32 sectionKey, u32 key) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const int wasApply = int(ai.OBJ_IsApply(object));
     const int wasRender = int(ai.OBJ_IsRender(object));
+
     ai.OBJ_ControlApplySet(object, on ? 1 : 0);
     ai.OBJ_ControlRenderSet(object, on ? 1 : 0);
     if (trace())

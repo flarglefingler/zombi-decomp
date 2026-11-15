@@ -71,6 +71,7 @@ PlaneEq planeThrough3(const Vec3& a, const Vec3& b, const Vec3& c) {
     const Vec3 e1{b.x - a.x, b.y - a.y, b.z - a.z};
     const Vec3 e2{c.x - a.x, c.y - a.y, c.z - a.z};
     Vec3 n = cross3(e1, e2);
+
     normalize3(n);
     PlaneEq r;
     r.n[0] = n.x;
@@ -152,6 +153,7 @@ std::vector<Vec3> convexHull(const std::vector<Vec3>& input, f32 weld) {
         const Vec3& b = p[i];
         const f32 sa = u.x * a.x + u.y * a.y + u.z * a.z;
         const f32 sb = u.x * b.x + u.y * b.y + u.z * b.z;
+
         if (sa <= sb) {
             if (sb == sa) {
                 const f32 ta = v.x * a.x + v.y * a.y + v.z * a.z;
@@ -168,6 +170,7 @@ std::vector<Vec3> convexHull(const std::vector<Vec3>& input, f32 weld) {
         const u16 a = u16(i % c), b = u16((i + 1u) % c), e = u16((i + 2u) % c);
         const Vec3 edge{p[e].x - p[a].x, p[e].y - p[a].y, p[e].z - p[a].z};
         Vec3 side = cross3(edge, plane.n);
+
         normalize3(side);
         const Plane4 sp = planeAt(p[a], side);
         if (planeValue(sp, p[b]) <= 0.0f) {

@@ -143,12 +143,14 @@ void CharacterVFX::headSmash() {
     const f32 zl = 1.0f / std::sqrt(0.0f * 0.0f + 0.0f * 0.0f + 1.0f * 1.0f);
     const core::Vec3 z{zl * 0.0f, zl * 0.0f, zl * 1.0f};
     core::Vec3 h{0, 0, 1};  // (the global it starts from, DAT_1035C0E8)
+
     ai.SKL_GlobalHorizonGet(skeleton_, i64(u64(kNeck)), &h);
     const f32 hl = 1.0f / std::sqrt(h.x * h.x + h.y * h.y);
     const core::Vec3 x{hl * h.x, hl * h.y, hl * 0.0f};
     const f32 cz = x.y * z.x - x.x * z.y;
     core::Vec3 y{z.y * x.z - x.y * z.z, x.x * z.z - z.x * x.z, cz};
     const f32 yl = 1.0f / std::sqrt(y.x * y.x + y.y * y.y + cz * cz);
+
     y = {yl * y.x, yl * y.y, yl * cz};
     core::Mat4 m = core::Mat4::identity();  // (0x10048FB0)
     m.m[0] = y.x, m.m[1] = y.y, m.m[2] = y.z;

@@ -26,6 +26,7 @@ i32 isNearEnough(ai::Model*, const reflx::zd_MethodParams* p) {
     zd_OBJ* second = nullptr;
     f32 distance = 0.0f;
     bool invert = false;
+
     if (const auto stock = methodStock(p); !stock.empty()) {
         first = stockObject(stock, 0x28);
         second = stockObject(stock, 0x2C);
@@ -59,6 +60,7 @@ i32 playerIsInDeepWater(ai::Model*, const reflx::zd_MethodParams*) {
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* gp = pm ? pm->player(0) : nullptr;
     const HumanPuppet* puppet = gp && gp->actor ? gp->actor->puppet() : nullptr;
+
     return puppet && puppet->zd_InDeepWater() ? 1 : 0;
 }
 
@@ -73,6 +75,7 @@ i32 enemiesNumber(ai::Model*, const reflx::zd_MethodParams* p) {
     const i32 number = v->i32Field("m_Number").value_or(0);
     const i32 type = v->i32Field("m_EnemyType").value_or(0);
     const EnemyManager* em = EnemyManager::instance();
+
     if (!em) return 0;
     const i32 count = em->typeCount(type);
     switch (comparison) {
@@ -128,6 +131,7 @@ i32 isFlashLightDisplayed(ai::Model*, const reflx::zd_MethodParams* p) {
     const bool invert = v->i32Field("m_invertTest").value_or(v->boolField("m_invertTest").value_or(false) ? 1 : 0) != 0;
     bool displayed = false;
     PlayerManager* pm = PlayerManager::instance();
+
     for (u32 slot = 0; pm && slot < 4; ++slot) {
         const zd_Player* player = pm->player(slot);
         if (player && player->state == 0 && player->actor) {
@@ -218,6 +222,7 @@ i32 objectInBlueLightRange(ai::Model*, const reflx::zd_MethodParams* p) {
     const f32 radius = stockFloat(stock, 0x14);
     const f32 distance = stockFloat(stock, 0x18);
     const DRCManager* drc = DRCManager::instance();
+
     if (!drc || !(drc->events() & 0x1000000u)) return 0;
     core::Vec3 pos;
     g_AIFunctionTable->OBJ_PosGet(o, &pos);

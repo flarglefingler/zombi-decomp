@@ -95,6 +95,7 @@ bool ActorDetector::lineOfSight(const Actor& target, f32 halfAngle) const {
     const core::Vec3 p = object->zd_PosGet();
     const core::Vec3 from{p.x, p.y, p.z + 1.0f};
     const core::Vec3 delta{tp.x - from.x, tp.y - from.y, tz - from.z};
+
     if (halfAngle != 3.1415927f) {
         const core::Vec3 look = puppet_ ? puppet_->look() : object->zd_SightGet();
         if (halfAngle < vecAngleUnsigned(delta, look)) return false;  // 0x1006EA50
@@ -102,6 +103,7 @@ bool ActorDetector::lineOfSight(const Actor& target, f32 halfAngle) const {
     physics::Interface& phys = *g_physics_Interface;
     physics::zd_QueryParams* q = phys.zd_QueryParamsNew();  // vt+0xF4
     physics::zd_Ray* r = phys.zd_RayNew();                  // vt+0xBC
+
     r->zd_Set(&from, &delta);
     q->zd_QueryMaskSet(0x801, 0);
     if (const Puppet* tpup = target.puppet()) q->zd_IgnoreObject(tpup->object);  // (its vt+0x94(0))
@@ -143,6 +145,7 @@ bool ActorDetector::torchSees(f32 distance, const PlayableActor* player) const {
     physics::Interface& phys = *g_physics_Interface;
     physics::zd_QueryParams* q = phys.zd_QueryParamsNew();  // 0x1003C1C0 (mask 0x52801)
     physics::zd_Ray* r = phys.zd_RayNew();
+
     r->zd_Set(&tp, &d);
     if (puppet_) q->zd_IgnoreObject(puppet_->object);
 
@@ -221,6 +224,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
             const f32 dz = std::fabs(pp.z - p0.z);
             const f32 d = std::sqrt(dy * dy + dx * dx);
             bool seen = false;
+
             if (bits & 0x100) {
                 switch (detectorType_) {
                     case 0:
@@ -291,6 +295,7 @@ void ActorDetector::attackerLearn(const zd_Paf& paf) {
         const core::Vec3 pp = pa->object->zd_PosGet();  // 0x1019A150
         const core::Vec3 zp = object->zd_PosGet();
         Slot& s = slots_[0];
+
         s.flags = (s.flags & ~4u) | 8u;
         s.timer = 0.0f;
         const f32 z = -zp.z;

@@ -185,6 +185,7 @@ int vmCheck() {
     scr::Evaluator metaEvaluator(variables);
     const u32 metaStream[] = {0x00140000, 0, 0x08190000, u32(-2), 0};
     const scr::EvalResult metaResult = metaEvaluator.run(metaStream);
+
     if (metaResult.status != scr::EvalResult::Waiting || metaResult.nextWord != 0 ||
         metaEvaluator.metaResumeWord() != 0)
         throw std::runtime_error("SCR meta resume PC check failed");
@@ -242,6 +243,7 @@ int vmCheck() {
     scr::Evaluator stockEvaluator(structVars);
     const u32 stockStream[] = {0x0BBA0000, 1, 0x1BE80000, 0};
     const scr::EvalResult stockResult = stockEvaluator.run(stockStream);
+
     if (stockResult.status != scr::EvalResult::Returned ||
         !std::all_of(stockEvaluator.locals().begin() + 4, stockEvaluator.locals().end(),
                      [](u8 byte) { return byte == 0; })) {
@@ -261,6 +263,7 @@ int vmCheck() {
         const scr::Evaluator::Address stock = e.popAddress();
         const std::string_view name = e.popNarrowString();
         const u32 object = e.takeObject();
+
         nativeProbe.seen = object == 0x60006592 && name == "Test" && stock.size >= 140 &&
                            std::all_of(stock.bytes, stock.bytes + 140, [](u8 byte) { return byte == 0; });
         e.pushWord(nativeProbe.seen ? 23u : u32(-1));
@@ -311,6 +314,7 @@ int vmCheck() {
         const u32 cintStream[] = {0x0BBA0000, 0, 0x00150000, std::bit_cast<u32>(input), 0x081E0000, 0x09F60000, 0};
         const scr::EvalResult cintResult = cintEvaluator.run(cintStream);
         u32 cintValue = 0;
+
         std::memcpy(&cintValue, cintEvaluator.locals().data(), 4);
         if (cintResult.status != scr::EvalResult::Returned || cintValue != expected)
             throw std::runtime_error("SCR cint _ftol2 check failed: " + std::to_string(cintValue));
@@ -330,6 +334,7 @@ int vmCheck() {
         const f32 value = e.popFloat();
         const i32 index = i32(e.popWord());
         const i32 param = i32(e.popWord());
+
         modifierProbe.set = e.takeModifier() == 2 && param == 4 && index == 1 && value == 0.25f;
         return scr::NativeResult{};
     });
@@ -352,6 +357,7 @@ int vmCheck() {
         const std::array<f32, 3> value = e.popVector();
         const i32 index = i32(e.popWord());
         const i32 param = i32(e.popWord());
+
         vectorSetterProbe.set =
             e.takeModifier() == 0 && param == 100 && index == 0 && value == std::array<f32, 3>{1, 2, 3};
         return scr::NativeResult{};
@@ -378,6 +384,7 @@ int vmCheck() {
         const i32 value = i32(e.popWord());
         const i32 index = i32(e.popWord());
         const i32 param = i32(e.popWord());
+
         particleProbe.emitterSet = e.popWord() == 0x2468 && param == 0x3A && index == 0x3A && value == 1;
         return scr::NativeResult{};
     });
@@ -426,6 +433,7 @@ int vmCheck() {
     scr::Evaluator copyEvaluator(copyVars);
     const u32 copyStream[] = {0x0BBA0000, 0, 0x0BBA0000, 1, 0x09F70000, 140, 0};
     const scr::EvalResult copyResult = copyEvaluator.run(copyStream);
+
     if (copyResult.status != scr::EvalResult::Returned ||
         !std::equal(copyEvaluator.locals().begin(), copyEvaluator.locals().begin() + 140,
                     copyEvaluator.locals().begin() + 140)) {
@@ -670,6 +678,7 @@ int vmCheck() {
     scr::Runtime destroyRuntime(destroyProgram, nullptr, 0x12345678, &destroyNatives);
     const scr::TickResult destroyTick = destroyRuntime.tick(1.0f / 60.0f);
     u32 laterValue = 0, callerValue = 0;
+
     std::memcpy(&laterValue, destroyRuntime.globals().data(), 4);
     std::memcpy(&callerValue, destroyRuntime.globals().data() + 4, 4);
     const auto& destroyStates = destroyRuntime.rules().entries();
@@ -739,6 +748,7 @@ int main(int argc, char** argv) {
         const core::Vec3 centre = (firstSector.boxMin + firstSector.boxMax) * 0.5f;
         u32 previous[8]{};
         u32 previousCount = world.sectorUpdateApply(centre, 8, previous, 0);
+
         if (!previousCount || world.sectorInactive(firstSector.index))
             throw std::runtime_error("SCR sector did not raise from player position");
         previousCount = world.sectorUpdateApply({100000, 100000, 100000}, 8, previous, previousCount);
@@ -752,6 +762,7 @@ int main(int argc, char** argv) {
             obj::GameObject* turned = world.loadedObject(0x60006592u);
             const core::Mat4 before = turned->matrix;
             auto& scale = eve::zd_eventCueScale();
+
             scale = {true, 0.5f};
             obj::OBJ_RotateLocal(turned, 0, 0, 1.5707964f);
             const f32 eventCos = turned->matrix.at(0, 0) * before.at(0, 0) + turned->matrix.at(1, 0) * before.at(1, 0) +
@@ -773,6 +784,7 @@ int main(int argc, char** argv) {
         auto word = [](u32 value) { return std::vector<u32>{0x00140000, value}; };
         auto object = [](u32 value) { return std::vector<u32>{0x00190000, value, 0x080C0000}; };
         auto modifier = [](u32 value) { return std::vector<u32>{0x00140000, value, 0x080D0000}; };
+
         if (!world.load(0x95D00CCFu)) throw std::runtime_error("EFF sniper object did not load");
 
         // OBJ_MDFGet(type, index) on ultraobj's object, then MDF_Setv(param, index, vector) on
@@ -781,6 +793,7 @@ int main(int argc, char** argv) {
             runOnWorld(env, {word(k3d::kComponentEffect), word(0), object(0x95D00CCFu), {0x3AADFFFF}}).value;
         auto* effectObject = world.loadedObject(0x95D00CCFu);
         k3d::EffectModifier* effect = nullptr;
+
         if (effectObject)
             for (const auto& part : effectObject->modifiers())
                 if (part->type() == k3d::kComponentEffect) effect = dynamic_cast<k3d::EffectModifier*>(part.get());
@@ -838,6 +851,7 @@ int main(int argc, char** argv) {
         const auto duplicate = runOnWorld(env, {object(0x60006592u), vectorWords(1, 2, 3), {0x1C23FFFF}}).value;
         const WorldRun copyPosition =
             duplicate ? runOnWorld(env, {{0x0BBA0000, 0}, object(*duplicate), {0x189CFFFF, 0x0AF80000}}) : WorldRun{};
+
         if (!duplicate || !*duplicate || copyPosition.vector != std::array<f32, 3>{1, 2, 3} ||
             runOnWorld(env, {object(*duplicate), {0x19D2FFFF}}, *duplicate).result.status != scr::EvalResult::Aborted)
             throw std::runtime_error("SCR object duplication and destruction failed");
@@ -855,6 +869,7 @@ int main(int argc, char** argv) {
         const scr::Variables noLocals;
         scr::Evaluator globalsVm(noLocals, &own->program().globals, &own->program(), &ownEnv, 0, nullptr,
                                  own->globals());
+
         const std::vector<u32> globalsStream = {
             0x00140000, ownEnv.handle(other),
             0x080D0000,  // ultramdf(the other SCR)
@@ -901,6 +916,7 @@ int main(int argc, char** argv) {
         obj::GameObject* cloud = world.loadedObject(0x7DD06AA3u);
         auto* visual = cloud ? dynamic_cast<k3d::VisualModifier*>(cloud->modifiers()[0].get()) : nullptr;
         const auto drawn = visual ? visual->item() : k3d::VisualItem{};
+
         if (drawn.matAnims.empty() || drawn.matAnims[0].layers.empty() || !drawn.matAnims[0].layers[0].sky ||
             drawn.matAnims[0].layers[0].sky->layers[0].color[0] != 0.2f ||
             drawn.matAnims[0].layers[0].sky->layers[0].color[3] != 0.5f)
@@ -973,6 +989,7 @@ int main(int argc, char** argv) {
         unsigned graphs = 0;
         size_t linkedCalls = 0;
         size_t linkedRules = 0;
+
         for (const auto& archive : library.archives()) {
             for (const big::Entry& entry : archive->entries()) {
                 if (library.find(entry.key)->entry != &entry) continue;
@@ -1007,6 +1024,7 @@ int main(int argc, char** argv) {
                                 scr::Variables empty;
                                 scr::Evaluator vm(empty, &program.globals, &program);
                                 const std::string name = "SCR_Helico_SetInitSpeed";
+
                                 std::vector<u32> code = {
                                     0x08230000, 0x00150000, std::bit_cast<u32>(42.0f),
                                     0x08220000, 0xFFFFFFFF, u32((name.size() + 3) / 4),
@@ -1043,6 +1061,7 @@ int main(int argc, char** argv) {
                                     scr::Evaluator trace(script.variables, &program.globals, &program, &env, 0,
                                                          &traceRules, nullptr, &trackProbe);
                                     scr::EvalResult step = trace.run(script.nodes);
+
                                     if (step.status != scr::EvalResult::Waiting)
                                         throw std::runtime_error("Front Gates SCR init did not wait");
                                     step = trace.run(script.nodes, step.nextWord);
@@ -1083,6 +1102,7 @@ int main(int argc, char** argv) {
                                     const std::string_view name = e.popNarrowString();
                                     const u32 object = e.takeObject();
                                     u32 first = 0, pivot = 0;
+
                                     if (stock.size >= 140) {
                                         std::memcpy(&first, stock.bytes, 4);
                                         std::memcpy(&pivot, stock.bytes + 0x28, 4);
@@ -1124,6 +1144,7 @@ int main(int argc, char** argv) {
                                     const scr::Evaluator::Address stock = e.popAddress();
                                     const std::string_view name = e.popNarrowString();
                                     const u32 object = e.takeObject();
+
                                     e.pushWord(object == 0x5F10BCE3 && name == "Test_ActorPivotInBV" &&
                                                        stock.size >= 0x8c
                                                    ? 1u
@@ -1166,6 +1187,7 @@ int main(int argc, char** argv) {
                                 scr::Runtime runtime(subset, nullptr, 0, &zone);
                                 const scr::TickResult frame = runtime.tick(1.0f / 60.0f);
                                 const auto& states = runtime.rules().entries();
+
                                 if (!frame.ok() || states.size() != 2 || (states[0].flags & 3u) != 2 ||
                                     (states[1].flags & 3u) != 0)
                                     throw std::runtime_error("shipped SCR rule scheduler failed: " + frame.context +
@@ -1175,6 +1197,7 @@ int main(int argc, char** argv) {
                                 const auto globalsBeforeReinit = runtime.globals();
                                 const u32 startBeforeReinit = states[0].flags;
                                 const u32 sunBeforeReinit = states[1].flags;
+
                                 runtime.reinitWorld();
                                 if (runtime.globals() != globalsBeforeReinit || states[0].flags != startBeforeReinit ||
                                     states[1].flags != sunBeforeReinit)

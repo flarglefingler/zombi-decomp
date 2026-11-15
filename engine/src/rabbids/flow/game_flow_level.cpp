@@ -98,6 +98,7 @@ void zd_GameFlow::loadingCineAction() {
     const GameManager* gm = GameManager::instance();
     const std::vector<u32>& list = gm->ellipseList();
     const size_t index = list.size() > 1 ? size_t(i32(g_zd_Random.step()) % i32(list.size() - 1)) : 0;
+
     cine_ = {};
     cine_.object = list[index] ? g_ai_EngineInterface->zd_LevelObjectGet(list[index]) : nullptr;
     cine_.instance = cine_.object ? instanceOf<ActivatorEvent>(cine_.object) : nullptr;

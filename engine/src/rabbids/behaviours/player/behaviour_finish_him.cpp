@@ -55,6 +55,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const AIManager* am = AIManager::instance();
     const InteractiveObjectsManager* m = am ? am->interactiveObjects() : nullptr;
+
     if (!template_ || !objectRef_ || !ai.SCR_ObjRefResolve(objectRef_) || !m || !m->registered(template_))
         return kAborted;  // (0x102B5260 on the manager's +0x104 list)
     PlayableActor& a = *actor_;
@@ -64,6 +65,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
     const i32 generic = template_->genericAction();  // vt+0xB0
     Actor* zombie = instanceOf<Actor>(template_->object);  // 0x10090330
     BaseEnemy_Puppet* zp = zombie ? dynamic_cast<BaseEnemy_Puppet*>(zombie->puppet()) : nullptr;
+
     if (!pp || !zp) return abort ? kAborted : kRunning;  // [I] the DLL reads through them
 
     // The anchor: the zombie's head (its puppet's vt+0xF4, 0x1008D5A0: the Head bone's matrix after
@@ -79,6 +81,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
     const f32 wx = (Z.m[0] * lx + Z.m[4] * ly) + Z.m[8] * lz;
     const f32 wy = (Z.m[1] * lx + Z.m[5] * ly) + Z.m[9] * lz;
     const f32 wz = (Z.m[2] * lx + Z.m[6] * ly) + Z.m[10] * lz;
+
     anchor = {Z.m[12] + wx, Z.m[13] + wy, Z.m[14] + wz};
 
     // The finishing action (the generic 0x1000003 for the player's category, 0x100D14C0) and where
@@ -106,6 +109,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
     const core::Vec3 toBone{B.m[12] - P.m[12], B.m[13] - P.m[13], 0.0f};
     const core::Vec3 toAnchor{anchor.x - P.m[12], anchor.y - P.m[13], 0.0f};
     const f32 angle = signedAngle(toBone, toAnchor, kUp);
+
     B = mulRows(B, rotationAbout(translation(P), kUp, angle));
     B.m[12] = anchor.x;
     B.m[13] = anchor.y;
@@ -125,6 +129,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
     core::Vec3 pos{(T.m[12] - P.m[12]) * tPos + P.m[12], (T.m[13] - P.m[13]) * tPos + P.m[13],
                    (T.m[14] - P.m[14]) * tPos + P.m[14]};
     f32 turn = dt * 8.0f;
+
     if (turn - k < 0.0f) turn = k;
     T = matrixSlerp(P, T, turn);
     T.m[12] = pos.x;
@@ -151,6 +156,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
         zd_MDF* dyn = pp->dyn();  // +0x1F8
         const std::vector<zd_OBJ*> ignored = pp->unColList();  // (0x10043FF0: a copy)
         f32 sizes[3];
+
         for (i64 i = 0; i < 3; i++) {
             sizes[i] = -1.0f;
             if (ai.DYN_ZDMTypeGet(dyn, i) == -1 || (ai.DYN_ZDMFlagsGet(dyn, i) & 2) != 0) continue;
@@ -163,6 +169,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
             const f32 ey = (T.m[5] * l.y + T.m[1] * l.x) + T.m[9] * l.z;
             const f32 ez = (T.m[6] * l.y + T.m[2] * l.x) + T.m[10] * l.z;
             core::Vec3 d{(T.m[12] + ex) - from.x, (T.m[13] + ey) - from.y, (T.m[14] + ez) - from.z};
+
             if (!(1e-07f < std::fabs(d.x) || 1e-07f < std::fabs(d.y) || 1e-07f < std::fabs(d.z))) continue;
 
             // 0x10011710: the length, the direction made unit

@@ -73,6 +73,7 @@ bool Zone::contains(const core::Mat4& objectWorld, core::Vec3 point) const {
     const core::Vec3 d = point - t.t;
     core::Vec3 local{mth::dot(d, {t.r[0], t.r[1], t.r[2]}), mth::dot(d, {t.r[4], t.r[5], t.r[6]}),
                      mth::dot(d, {t.r[8], t.r[9], t.r[10]})};
+
     if (t.scaled() && !(flags & 1)) {
         const core::Vec3 s = mth::scaleOf(t);
         local = {local.x / s.x, local.y / s.y, local.z / s.z};

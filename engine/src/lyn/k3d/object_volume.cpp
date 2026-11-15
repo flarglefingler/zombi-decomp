@@ -56,6 +56,7 @@ WorldBox coneBox(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle) {
                           std::sqrt(std::max(0.0f, 1.0f - axis.z * axis.z))};
     core::Vec3 lo = apex, hi = apex;
     const std::pair<f32, f32> discs[2] = {{d1, r1}, {length, r2}};
+
     for (auto [d, r] : discs) {
         const core::Vec3 c = apex + axis * d;
         lo = {std::min(lo.x, c.x - span.x * r), std::min(lo.y, c.y - span.y * r), std::min(lo.z, c.z - span.z * r)};
@@ -80,6 +81,7 @@ WorldBox worldBox(const ObjectVolume& v, const core::Mat4& m) {
                {std::fabs(m.at(0, 0)) * h.x + std::fabs(m.at(0, 1)) * h.y + std::fabs(m.at(0, 2)) * h.z,
                 std::fabs(m.at(1, 0)) * h.x + std::fabs(m.at(1, 1)) * h.y + std::fabs(m.at(1, 2)) * h.z,
                 std::fabs(m.at(2, 0)) * h.x + std::fabs(m.at(2, 1)) * h.y + std::fabs(m.at(2, 2)) * h.z}};
+
     b.axes = {core::Vec3{m.m[0], m.m[1], m.m[2]} * h.x, core::Vec3{m.m[4], m.m[5], m.m[6]} * h.y,
               core::Vec3{m.m[8], m.m[9], m.m[10]} * h.z};
     b.oriented = true;
@@ -132,6 +134,7 @@ ObjectVolume lensFlareVolume(const LensFlare& flare) {
     const core::Vec3 lo{flare.boxMin[0], flare.boxMin[1], flare.boxMin[2]};
     const core::Vec3 hi{flare.boxMax[0], flare.boxMax[1], flare.boxMax[2]};
     ObjectVolume v;
+
     v.kind = ObjectVolume::Kind::Box;
     v.center = (lo + hi) * 0.5f;
     v.half = (hi - lo) * 0.5f;

@@ -79,6 +79,7 @@ i32 zd_BehaviourSlide::walkIn() {
     const core::Vec3 eye = a.eye();
     core::Vec3 v{(o.x - D.x * 6.0f) - eye.x, (o.y - D.y * 6.0f) - eye.y, (o.z - D.z * 6.0f) - eye.z};
     core::Vec3 look;
+
     if (p) {
         look = p->look();
     } else {
@@ -154,6 +155,7 @@ i32 zd_BehaviourSlide::slide(f32 dt) {
     const f32 sightZ = m.at(2, 1);  // vt+0x2C
     core::Vec3 look = p->look();
     const f32 diff = std::asin(look.z) - std::asin(sightZ);
+
     if (1e-07f < std::fabs(diff)) {
         const core::Vec3 X{m.at(0, 0), m.at(1, 0), m.at(2, 0)};  // vt+0x24
         look = rotateCW(look, moveToward0(diff, dt * 1.5707964f), X);  // FUN_103016D0

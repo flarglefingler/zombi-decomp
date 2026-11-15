@@ -22,6 +22,7 @@ void SoundTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
     const EventComponent& file = event.component();
     const auto it = std::find_if(file.sounds.begin(), file.sounds.end(),
                                  [track](const EventSoundTrack& t) { return t.trackIndex == track; });
+
     if (it == file.sounds.end() || cue >= it->cues.size()) return;
     snd::System* sound = event.owner()->world().eventSound();
     if (!sound) return;

@@ -78,6 +78,7 @@ void SlideArea::frame() {
     core::Vec3 Y{m.at(0, 1), m.at(1, 1), 0.0f};
     const core::Vec3 Z{0, 0, 1};
     const f32 n = 1.0f / std::sqrt(Y.x * Y.x + Y.y * Y.y + Y.z * Y.z);
+
     Y = {n * Y.x, n * Y.y, n * Y.z};
     core::Vec3 X{Z.z * Y.y - Z.y * Y.z, Z.x * Y.z - Z.z * Y.x, Z.y * Y.x - Z.x * Y.y};
 
@@ -98,6 +99,7 @@ void SlideArea::frame() {
         const core::Vec3 back{-am.at(0, 1), -am.at(1, 1), -am.at(2, 1)};
         const f32 k = 1.0f - d2;
         f32 f = 1.5707964f - std::fabs(vecAngle(Y, back, Z));  // 0x10300540
+
         if (f < 0.0f) f = 0.0f;
         f32 a = k * 100.0f * f + angleInit_;
         if (180.0f - a < 0.0f) a = 180.0f;
@@ -120,6 +122,7 @@ void SlideArea::frame() {
     const HumanPuppet* puppet = player_->actor->puppet();
     const f32 eyeZ = puppet ? puppet->headFrameCached().at(2, 3) : feetZ;
     const f32 z0 = X.z * lat + T.z;
+
     frameX_ = X;
     frameY_ = Y;
     frameZ_ = Z;

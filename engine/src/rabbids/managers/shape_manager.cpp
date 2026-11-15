@@ -59,6 +59,7 @@ Shape_Manager::Shape_Manager(const reflx::View& values) {
         const Tuning t(d, "rabbids::ObjectDefinition");
         const reflx::View id = d.structField("m_ObjectId");
         const Tuning ti(id, "rabbids::ObjectId");
+
         objects_.push_back(
             {t.i("m_BodyPartType"), ti.i("m_Puppet"), ti.i("m_Id"), ti.i("m_Channel"), ti.b("m_DisplayObject"), {}});
         for (size_t k = 0, m = d.arraySize("m_SubTab"); k < m; k++) {
@@ -304,6 +305,7 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
         zd_MDF* table = ai.OBJ_MDFGet(puppet, kTable, 0);
         const i64 n = ai.TBL_NumShapesGet(table);
         bool linked = false;
+
         if (spawn_.shape < n) ai.TBL_SetShape(table, spawn_.shape);
 
         // The rest only when m_ShapesTab has as many shapes as the table (+0x50 == n)
@@ -359,6 +361,7 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                 EnumObjectManager* heads = ccm ? ccm->heads() : nullptr;
                 const i32 headId = spawn_.head;
                 zd_OBJ* headTemplate = headId != 0 && heads ? heads->objectById(headId) : nullptr;  // 0x102C7850
+
                 if (kind == 1) {
                     // 0x10278FD0 -> 0x1027A0C0 colours the first-person skin: the lower part with
                     // the skin colour (+0x6C); the arms (4) with RGBA(0x89, 0x79, 0x75, 0xFF) when
@@ -502,6 +505,7 @@ void Shape_Manager::zd_PartMaterialLevelSet(u32 bodyParts, i32 sub, i32 level) {
         zd_OBJ* part = ai.TBL_ObjGetById(table, i64(i32(channelBone(d.channel))), d.id);
         zd_MDF* visual = part ? ai.OBJ_MDFGet(part, 3, 0) : nullptr;
         const i64 anim = visual ? ai.MATANIM_CreateInstanceAnim(visual, sub) : 0;
+
         if (anim) {
             if (level != -1) ai.MATANIM_SetInt(anim, -1, 0x10000001, 0);
             ai.MATANIM_SetInt(anim, level, 0x10000001, 1);

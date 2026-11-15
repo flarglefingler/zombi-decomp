@@ -248,6 +248,7 @@ void installMovieClipClass(Runtime& rt, Object* global) {
         const i32 depth = rt.toInt32(args[1]) + kScriptDepthOffset;
         auto obj = std::make_unique<MovieClip>(clip.movie(), 0, emptySprite(), clip.host());
         MovieClip* made = attach(rt, clip, std::move(obj), name, depth, nullptr);
+
         return made ? Value(static_cast<Object*>(rt.objectFor(*made))) : Value();
     });
     clipMethod(rt, proto, "duplicateMovieClip", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
@@ -257,6 +258,7 @@ void installMovieClipClass(Runtime& rt, Object* global) {
             Object* init = args[2].object();
             StageObject* o = rt.objectFor(*made);
             std::vector<std::string> keys = init->keys(rt);
+
             for (size_t i = keys.size(); i-- > 0;) o->set(rt, keys[i], init->get(rt, keys[i]));
         }
         return made ? Value(static_cast<Object*>(rt.objectFor(*made))) : Value();

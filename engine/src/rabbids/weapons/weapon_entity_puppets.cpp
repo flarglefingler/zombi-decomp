@@ -30,6 +30,7 @@ void Weapon_Entity::puppetsSetup() {
     Puppet* oldMain = puppet_;
     const int kind = hp->kind();
     bool created = false;
+
     if (!puppet_ || kind != puppet_->kind()) {
         if (puppet_) puppet_->controlSet(false, false);  // vt+0x84(0, 0)
         if (zd_OBJ* o = puppetOfContext(kind))
@@ -48,6 +49,7 @@ void Weapon_Entity::puppetsSetup() {
     const HumanPuppet* holderOther = hh ? hh->other() : nullptr;
     Weapon_Puppet* other = main->other();
     bool changed = created;
+
     if (!holderOther) {
         if (other) {
             other->controlSet(false, false);

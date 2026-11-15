@@ -251,6 +251,7 @@ void Weapon_Entity::reloadUpdate(f32 dt) {
     const AttackType& attack = *attack_;
     auto played = [&] { return !puppet_ || puppet_->actions().zd_NotPlaying(puppetAction_); };  // 0x1025BE80
     const bool transferNow = reloadTransferNow_ || played() || attack.reloadingDuration < reloadTimer_;
+
     if (transferNow && !reloadTransferred_ && reloadCount_ == 0) {
         transfer(true);
         if (PlayableActor* pa = playableOf(owner_)) pa->weaponFlagsClear(0x10);
@@ -322,6 +323,7 @@ void Weapon_Entity::reloadOneByOneUpdate(f32 dt) {
     const i32 end = reloadExpert() ? 0xD : 4;
     auto played = [&](i32 a) { return !puppet_ || puppet_->actions().zd_NotPlaying(a); };  // 0x1025BE80
     const bool hasEnd = puppet_ && puppet_->hasAction(end, false);  // 0x10272F90
+
     if (played(puppetAction_) && puppetAction_ != end && hasEnd) {
         puppet_->stopAction(puppetAction_);  // vt+0x12C
         puppet_->stopAction(0);

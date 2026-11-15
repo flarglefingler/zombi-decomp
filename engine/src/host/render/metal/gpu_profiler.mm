@@ -94,6 +94,7 @@ void GpuProfiler::endFrame(id<MTLCommandBuffer> cb, f64 cpuMs) {
       const auto* ts = data ? static_cast<const MTLCounterResultTimestamp*>(data.bytes) : nullptr;
       std::lock_guard<std::mutex> lock(mutex_);
       u64& previousEnd = lastEnd_;
+
       for (size_t i = 0; ts && i < labels.size(); i++) {
           const u64 a = ts[2 * i].timestamp, b = ts[2 * i + 1].timestamp;
           if (a == MTLCounterErrorValue || b == MTLCounterErrorValue || b < a || a == 0) continue;

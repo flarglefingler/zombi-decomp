@@ -254,6 +254,7 @@ i32 AppInventory::place(i32 type, i32 count, i32 countMax, bool holsterFirst, bo
     bool taken = false;  // param_5's high byte: a new slot or holster taken
     bool any;            // cVar4 at the end
     auto weapon = [](i32 t) { return u32(t - 1) < 0x55; };
+
     if (!holsterFirst) {
         // The holsters' stacks; dressed, the slots' stacks and a new slot (a weapon's even with
         // nothing left); then what's left (or a weapon's empty clip with no slot taken) a new holster

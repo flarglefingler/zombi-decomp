@@ -18,6 +18,7 @@ CobFile parseCob(const res::Resource& resource) {
     res::Reader r(resource.data());
     const k3d::ModifierHeader header = k3d::readModifierHeader(r);  // 0x6ECC80
     CobFile c;
+
     c.mdfFlags = header.flags | 2 | 8;
     if (v >= 1 && v <= 0x1A) r.skip(4);
     size_t at = r.pos();
@@ -169,6 +170,7 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionO
     World world;
     std::unordered_map<u32, std::shared_ptr<const Geometry>> geometries;
     std::unordered_map<u32, std::shared_ptr<const GameMaterialList>> lists;
+
     auto list = [&](u32 key) -> std::shared_ptr<const GameMaterialList> {
         if (!key) return nullptr;
         if (auto it = lists.find(key); it != lists.end()) return it->second;
