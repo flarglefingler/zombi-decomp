@@ -171,7 +171,7 @@ So in the game as shipped, **Fly with LB + RB is a horizontal noclip at the play
 | `ZD_CHEATS` | `flow/cheat_modes.cpp`, `flow/cheat_gate.cpp` (Fly: `zd_CheatFlyHeld`, with `player/playable_actor/playable_actor_explore.cpp`'s move input, `puppet/steering.h`'s `unboundSet`, `behaviours/player/behaviour_scanner.cpp`'s key) and the readers in `entity/actor.cpp`, `behaviours/bunny/behaviour_grab.cpp`, `behaviour_environment_grab.cpp`, `player/playable_actor/playable_actor_health.cpp`, `playable_actor.cpp`, `flow/game_flow_death.cpp`, `weapons/weapon_entity*.cpp` |
 | `ZD_DEBUG_DISPLAYS` | `managers/enemy_manager.cpp` (counts), `missions/mission_display.cpp` (the tree) |
 | `ZD_REGION` | `flow/universe.cpp` |
-| `ZD_EXE_FLAGS` | `host/app/viewer.cpp` (`gameDt`), `engine/physics/physics/queries.cpp` |
+| `ZD_EXE_FLAGS` | `host/app/viewer.cpp` (`gameDt`), `lyn/physics/queries.cpp` |
 
 ## 9. Not traced, not reachable, not built
 

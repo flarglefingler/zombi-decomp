@@ -34,7 +34,7 @@ target_include_directories(zd_reflx PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(zd_reflx PUBLIC zd_core)
 
 # The codec behind the original Bink call layer, built from a pinned, unmodified release.
-include(src/engine/video/bink/ffmpeg.cmake)
+include(src/lyn/bink/ffmpeg.cmake)
 # The demuxer and codecs live beside the dev tools in the build directory (ZOMBI.app carries its
 # own copies, src/host/app/zombi_app.cmake). Imported dylibs do not supply a build rpath to our
 # tool targets on macOS.
@@ -46,544 +46,540 @@ endif()
 # isn't in it: it reaches the engine through the AI function table and the interfaces in src/abi,
 # which the engine implements (the natives with their modules, registered in ai/function_table).
 add_library(zd_engine STATIC
-  src/engine/data/big/lzo.cpp
-  src/engine/data/big/archive.cpp
-  src/engine/data/big/chunk_cache.cpp
-  src/engine/data/big/open_files.cpp
-  src/engine/data/res/resource.cpp
-  src/engine/data/reflx/node_stream.cpp
-  src/engine/data/reflx/identifiable_services.cpp
-  src/engine/video/bink/stream.cpp
-  src/engine/video/bink/binkw32.cpp
-  src/engine/video/bink/player.cpp
-  src/engine/base/boot_environment/boot_sequence.cpp
-  src/engine/base/boot_environment/implementation.cpp
-  src/engine/ai/ai/instance.cpp
-  src/engine/ai/ai/reflection_files.cpp
-  src/engine/ai/ai/config.cpp
-  src/engine/ai/ai/modifier.cpp
-  src/engine/ai/ai/class_registrator.cpp
-  src/engine/ai/ai/curves.cpp
-  src/engine/ai/ai/engine.cpp
-  src/engine/ai/ai/function_table.cpp
-  src/engine/ai/ai/interface_registry.cpp
-  src/engine/ai/ai/library.cpp
-  src/engine/ai/ai/universe.cpp
-  src/engine/animation/anim/track_list.cpp
-  src/engine/animation/edge/skeleton.cpp
-  src/engine/animation/edge/animation.cpp
-  src/engine/animation/edge/blend.cpp
-  src/engine/animation/act/action.cpp
-  src/engine/animation/act/kit.cpp
-  src/engine/animation/act/tree/node.cpp
-  src/engine/animation/act/tree/node_action.cpp
-  src/engine/animation/act/tree/node_item.cpp
-  src/engine/animation/act/tree/node_anim.cpp
-  src/engine/animation/act/tree/node_mix.cpp
-  src/engine/animation/act/tree/node_blend.cpp
-  src/engine/animation/act/tree/tree.cpp
-  src/engine/animation/act/modifier.cpp
-  src/engine/animation/act/signal_sounds.cpp
-  src/engine/animation/act/natives.cpp
-  src/engine/animation/act/cur_signals.cpp
-  src/engine/animation/act/magic_box.cpp
-  src/engine/animation/ani/modifier.cpp
-  src/engine/animation/eve/track_list.cpp
-  src/engine/animation/eve/transport.cpp
-  src/engine/animation/eve/event_modifier.cpp
-  src/engine/animation/eve/natives.cpp
-  src/engine/animation/eve/tracks/track.cpp
-  src/engine/animation/eve/tracks/animation.cpp
-  src/engine/animation/eve/tracks/action.cpp
-  src/engine/animation/eve/tracks/camera_order.cpp
-  src/engine/animation/eve/tracks/cina.cpp
-  src/engine/animation/eve/tracks/script.cpp
-  src/engine/animation/eve/tracks/snapshot.cpp
-  src/engine/animation/eve/tracks/sound.cpp
-  src/engine/animation/eve/tracks/parameter.cpp
-  src/engine/animation/eve/tracks/transform.cpp
-  src/engine/animation/eve/tracks/trigger.cpp
-  src/engine/animation/eve/tracks/video.cpp
-  src/engine/graphics/cam/view.cpp
-  src/engine/graphics/cam/natives.cpp
-  src/engine/graphics/cam/modifier.cpp
-  src/engine/graphics/cam/display_interface.cpp
-  src/engine/base/io/input.cpp
-  src/engine/base/io/last_device.cpp
-  src/engine/base/io/pad.cpp
-  src/engine/base/time/time.cpp
-  src/engine/base/lyn/user_manager.cpp
-  src/engine/base/mth/trmatrix.cpp
-  src/engine/base/mth/matrix.cpp
-  src/engine/base/mth/matrix_interp.cpp
-  src/engine/base/mth/vec_angle.cpp
-  src/engine/base/mth/wml.cpp
-  src/engine/base/mth/float.cpp
-  src/engine/base/mth/float_curve.cpp
-  src/engine/base/mth/float_math.cpp
-  src/engine/base/mth/random_seed.cpp
-  src/engine/base/mth/vec_math.cpp
-  src/engine/base/mth/natives.cpp
-  src/engine/base/mth/quaternion.cpp
-  src/engine/physics/cob/gmat.cpp
-  src/engine/physics/cob/cob.cpp
-  src/engine/physics/cob/reaper.cpp
-  src/engine/physics/cob/modifier.cpp
-  src/engine/physics/dyn/dyn.cpp
-  src/engine/physics/dyn/modifier.cpp
-  src/engine/physics/dyn/natives.cpp
-  src/engine/navigation/net/modifier.cpp
-  src/engine/navigation/net/natives.cpp
-  src/engine/physics/physics/queries.cpp
-  src/engine/physics/physics/capsule_cast.cpp
-  src/engine/navigation/pilot/nav_mesh.cpp
-  src/engine/navigation/pilot/nav_mesh_locate.cpp
-  src/engine/navigation/pilot/geometry.cpp
-  src/engine/navigation/pilot/nav_mesh_manager.cpp
-  src/engine/navigation/pilot/astar_node_hash_map.cpp
-  src/engine/navigation/pilot/astar_open_list.cpp
-  src/engine/navigation/pilot/astar_with_fanning.cpp
-  src/engine/navigation/pilot/pathfinder.cpp
-  src/engine/navigation/pilot/pathfinder_corners.cpp
-  src/engine/navigation/pilot/global_nav_links_manager.cpp
-  src/engine/navigation/pilot/nav_link_builder.cpp
-  src/engine/navigation/pilot/nav_link_id.cpp
-  src/engine/navigation/pilot/edge_link_builder.cpp
-  src/engine/navigation/pilot/edge_link_geometry.cpp
-  src/engine/navigation/pilot/nav_mesh_query.cpp
-  src/engine/navigation/navigation/implementation.cpp
-  src/engine/navigation/navigation/path.cpp
-  src/engine/navigation/navigation/editor_implementation.cpp
-  src/engine/navigation/nav/nav_file.cpp
-  src/engine/navigation/nav/modifier.cpp
-  src/engine/navigation/nav/nmob.cpp
-  src/engine/navigation/nav/nmob/modifier.cpp
-  src/engine/navigation/nav/nmob/delayed_placement.cpp
-  src/engine/navigation/pilot/actor_manager.cpp
-  src/engine/navigation/pilot/nav_mesh_frame.cpp
-  src/engine/physics/motion/mtn/file.cpp
-  src/engine/physics/motion/collision_group.cpp
-  src/engine/physics/motion/mtn/modifier.cpp
-  src/engine/physics/motion/geometry.cpp
-  src/engine/physics/motion/hit_surface.cpp
-  src/engine/physics/motion/game_materials.cpp
-  src/engine/physics/motion/mtn/motion_body.cpp
-  src/engine/physics/motion/joint.cpp
-  src/engine/physics/motion/mtn/mtn_constraint.cpp
-  src/engine/physics/motion/physics.cpp
-  src/engine/physics/motion/physics_world.cpp
-  src/engine/physics/motion/physics_entity.cpp
-  src/engine/physics/motion/physics_body.cpp
-  src/engine/physics/motion/physics_body_ignore.cpp
-  src/engine/physics/motion/body_box_query.cpp
-  src/engine/physics/motion/zone_repulsive.cpp
-  src/engine/physics/motion/zone_door.cpp
-  src/engine/physics/motion/zone_floating.cpp
-  src/engine/physics/motion/sound_play.cpp
-  src/engine/physics/motion/physics_shape.cpp
-  src/engine/physics/motion/mtn/effector.cpp
-  src/engine/physics/motion/contact_report.cpp
-  src/engine/physics/motion/contact_analysis.cpp
-  src/engine/physics/motion/extraction.cpp
-  src/engine/physics/mot/world.cpp
-  src/engine/physics/mot/entity.cpp
-  src/engine/physics/mot/body.cpp
-  src/engine/physics/mot/rigid_body.cpp
-  src/engine/physics/mot/shapes/shape_sphere.cpp
-  src/engine/physics/mot/shapes/shape_box.cpp
-  src/engine/physics/mot/shapes/shape_capsule.cpp
-  src/engine/physics/mot/shapes/shape_convex.cpp
-  src/engine/physics/mot/shapes/convex/quickhull.cpp
-  src/engine/physics/mot/shapes/convex/convex_polytope.cpp
-  src/engine/physics/mot/shapes/convex/face_planes.cpp
-  src/engine/physics/mot/shapes/convex/mass_properties.cpp
-  src/engine/physics/mot/shapes/convex/support_map.cpp
-  src/engine/physics/mot/shapes/shape_mesh.cpp
-  src/engine/physics/mot/shapes/mesh_data.cpp
-  src/engine/physics/mot/shapes/mesh_tree.cpp
-  src/engine/physics/mot/shapes/mesh_tree_walk.cpp
-  src/engine/physics/mot/collision/closest_point_triangle.cpp
-  src/engine/physics/mot/collision/collide_triangle_sphere.cpp
-  src/engine/physics/mot/collision/collide_triangle_capsule.cpp
-  src/engine/physics/mot/collision/mesh_patch_filter.cpp
-  src/engine/physics/mot/collision/collide_mesh_sphere.cpp
-  src/engine/physics/mot/collision/collide_mesh_capsule.cpp
-  src/engine/physics/mot/collision/collide_mesh_box.cpp
-  src/engine/physics/mot/collision/mpr.cpp
-  src/engine/physics/mot/collision/polygon_clip.cpp
-  src/engine/physics/mot/collision/collide_box_box.cpp
-  src/engine/physics/mot/collision/collide_sphere_box.cpp
-  src/engine/physics/mot/collision/collide_sphere_sphere.cpp
-  src/engine/physics/mot/collision/collide_sphere_capsule.cpp
-  src/engine/physics/mot/collision/collide_capsule_capsule.cpp
-  src/engine/physics/mot/collision/collide_triangle_hull.cpp
-  src/engine/physics/mot/collision/collide_mesh_hull.cpp
-  src/engine/physics/mot/collision/collide_box_hull.cpp
-  src/engine/physics/mot/collision/collide_hull_hull.cpp
-  src/engine/physics/mot/collision/box_polytope.cpp
-  src/engine/physics/mot/collision/polytope_sat.cpp
-  src/engine/physics/mot/collision/polytope_contacts.cpp
-  src/engine/physics/mot/collision/collide_triangle_box.cpp
-  src/engine/physics/mot/collision/gjk_simplex.cpp
-  src/engine/physics/mot/collision/gjk_box_segment.cpp
-  src/engine/physics/mot/collision/gjk_hull.cpp
-  src/engine/physics/mot/collision/collide_box_capsule.cpp
-  src/engine/physics/mot/collision/polytope_segment.cpp
-  src/engine/physics/mot/collision/collide_sphere_hull.cpp
-  src/engine/physics/mot/collision/collide_capsule_hull.cpp
-  src/engine/physics/mot/collision/collision_dispatcher.cpp
-  src/engine/physics/mot/rotation.cpp
-  src/engine/physics/mot/collision/manifold.cpp
-  src/engine/physics/mot/collision/contact_record.cpp
-  src/engine/physics/mot/collision/broadphase.cpp
-  src/engine/physics/mot/collision/narrowphase.cpp
-  src/engine/physics/mot/collision/narrowphase_overlaps.cpp
-  src/engine/physics/mot/collision/overlap_record.cpp
-  src/engine/physics/mot/collision/overlap_tests.cpp
-  src/engine/physics/mot/collision/overlap_mesh_box.cpp
-  src/engine/physics/mot/collision/overlap_mesh_sphere.cpp
-  src/engine/physics/mot/collision/overlap_triangle_box.cpp
-  src/engine/physics/mot/solver/island.cpp
-  src/engine/physics/mot/solver/island_manager.cpp
-  src/engine/physics/mot/solver/solver_rows.cpp
-  src/engine/physics/mot/solver/solver_contacts.cpp
-  src/engine/physics/mot/solver/solver.cpp
-  src/engine/physics/mot/joints/constraint.cpp
-  src/engine/physics/mot/joints/joint_rows.cpp
-  src/engine/physics/mot/body_contacts.cpp
-  src/engine/physics/mot/body_overlaps.cpp
-  src/engine/physics/mot/joints/cone_limit.cpp
-  src/engine/physics/mot/joints/joint_point_to_point.cpp
-  src/engine/physics/mot/joints/joint_hinge.cpp
-  src/engine/physics/mot/joints/joint_spherical.cpp
-  src/engine/physics/mot/queries/ray_near.cpp
-  src/engine/physics/mot/queries/ray_sphere.cpp
-  src/engine/physics/mot/queries/ray_box.cpp
-  src/engine/physics/mot/queries/ray_capsule.cpp
-  src/engine/physics/mot/queries/ray_hull.cpp
-  src/engine/physics/mot/queries/ray_mesh.cpp
-  src/engine/physics/mot/queries/world_query.cpp
-  src/engine/physics/mot/queries/world_sweeps.cpp
-  src/engine/physics/mot/queries/contact_query.cpp
-  src/engine/physics/mot/queries/contact_shapes.cpp
-  src/engine/physics/mot/queries/contact_round.cpp
-  src/engine/physics/mot/queries/contact_polytope.cpp
-  src/engine/physics/mot/queries/contact_mesh.cpp
-  src/engine/physics/mot/queries/contact_box.cpp
-  src/engine/physics/mot/queries/box_descriptor.cpp
-  src/engine/physics/mot/joints/joint_ccd.cpp
-  src/engine/physics/mot/ccd/ccd_pass.cpp
-  src/engine/physics/mot/queries/world_overlaps.cpp
-  src/engine/physics/mot/queries/sweep_shapes.cpp
-  src/engine/physics/mot/queries/sweep_mesh.cpp
-  src/engine/base/crt/libm.cpp
-  src/engine/base/crt/qsort.cpp
-  src/engine/animation/skl/skeleton.cpp
-  src/engine/animation/skl/modifier.cpp
-  src/engine/animation/skl/natives.cpp
-  src/engine/world/tbl/group.cpp
-  src/engine/world/tbl/shape.cpp
-  src/engine/world/tbl/modifier.cpp
-  src/engine/world/tbl/natives.cpp
-  src/engine/world/obj/object.cpp
-  src/engine/world/obj/group.cpp
-  src/engine/world/obj/group/modifier.cpp
-  src/engine/data/txt/modifier.cpp
-  src/engine/data/txt/text_file.cpp
-  src/engine/data/txt/dialog_sdk.cpp
-  src/engine/physics/zde/zone.cpp
-  src/engine/physics/zde/zone_point.cpp
-  src/engine/physics/zde/modifier.cpp
-  src/engine/physics/zde/natives.cpp
-  src/engine/physics/zde/world.cpp
-  src/engine/world/scr/natives.cpp
-  src/engine/world/scr/format.cpp
-  src/engine/world/scr/program.cpp
-  src/engine/world/scr/evaluator.cpp
-  src/engine/world/scr/environment.cpp
-  src/engine/world/scr/registry.cpp
-  src/engine/world/scr/modifier.cpp
-  src/engine/world/scr/rule_states.cpp
-  src/engine/world/scr/runtime.cpp
-  src/engine/world/scr/world_reinit.cpp
-  src/engine/ui/str/font_data.cpp
-  src/engine/ui/str/natives.cpp
-  src/engine/ui/str/layout.cpp
-  src/engine/ui/str/system.cpp
-  src/engine/world/obj/modifier.cpp
-  src/engine/world/obj/modifier_header.cpp
-  src/engine/world/obj/game_object.cpp
-  src/engine/world/obj/natives.cpp
-  src/engine/world/wor/world.cpp
-  src/engine/world/wor/sector.cpp
-  src/engine/world/wor/group.cpp
-  src/engine/world/wor/objects.cpp
-  src/engine/world/wor/objects_check.cpp
-  src/engine/world/wor/object_lists.cpp
-  src/engine/world/wor/loading.cpp
-  src/engine/data/savegame/files.cpp
-  src/engine/data/savegame/jobs.cpp
-  src/engine/world/wor/natives.cpp
-  src/engine/world/wor/world_callbacks.cpp
-  src/engine/world/wor/query_filters.cpp
-  src/engine/graphics/k3d/texture.cpp
-  src/engine/graphics/k3d/material.cpp
-  src/engine/graphics/k3d/visual/visual.cpp
-  src/engine/graphics/k3d/visual/geometric_ray.cpp
-  src/engine/graphics/k3d/curve.cpp
-  src/engine/graphics/k3d/natives.cpp
-  src/engine/graphics/k3d/display_viewport.cpp
-  src/engine/graphics/k3d/lensflare.cpp
-  src/engine/graphics/k3d/lensflare_modifier.cpp
-  src/engine/graphics/k3d/light.cpp
-  src/engine/graphics/k3d/light_modifier.cpp
-  src/engine/graphics/k3d/effect_modifier.cpp
-  src/engine/graphics/k3d/trail.cpp
-  src/engine/graphics/k3d/visual/skin.cpp
-  src/engine/graphics/k3d/visual/visual_modifier.cpp
-  src/engine/graphics/k3d/visual/visual_modifier_mat_anim.cpp
-  src/engine/graphics/k3d/material_anim/material_anim.cpp
-  src/engine/graphics/k3d/material_anim/material_anim_layer.cpp
-  src/engine/graphics/k3d/material_anim/material_anim_projector.cpp
-  src/engine/graphics/k3d/material_anim/material_anim_commands.cpp
-  src/engine/graphics/k3d/material_anim/material_anim_natives.cpp
-  src/engine/graphics/k3d/visual/natives.cpp
-  src/engine/graphics/k3d/lightmap.cpp
-  src/engine/graphics/k3d/visibility.cpp
-  src/engine/graphics/k3d/occluder/hull.cpp
-  src/engine/graphics/k3d/occluder/occluder.cpp
-  src/engine/graphics/k3d/occluder/occluder_narrow.cpp
-  src/engine/graphics/k3d/occluder/occluder_select.cpp
-  src/engine/graphics/k3d/occluder/occluder_file.cpp
-  src/engine/graphics/k3d/occluder/occlusion_view.cpp
-  src/engine/graphics/k3d/render_list.cpp
-  src/engine/graphics/k3d/object_volume.cpp
-  src/engine/graphics/k3d/scene.cpp
-  src/engine/graphics/k3d/world_visuals.cpp
-  src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen_file.cpp
-  src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.cpp
-  src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen_modifier.cpp
-  src/engine/graphics/k3d/gpu_sprite/sprite_pack.cpp
-  src/engine/graphics/k3d/gpu_sprite/sprite_pack_manager.cpp
-  src/engine/sound/snd/slib/wave.cpp
-  src/engine/sound/snd/slib/set.cpp
-  src/engine/sound/snd/slib/smp.cpp
-  src/engine/sound/snd/slib/random_draws.cpp
-  src/engine/sound/snd/slib/micro_config.cpp
-  src/engine/sound/snd/slib/mic_angle.cpp
-  src/engine/sound/snd/slib/system_micro.cpp
-  src/engine/sound/snd/slib/system_objects.cpp
-  src/engine/sound/snd/slib/system_keyed_probes.cpp
-  src/engine/sound/snd/slib/system_propagation.cpp
-  src/engine/sound/snd/slib/gain_tables.cpp
-  src/engine/sound/snd/slib/smx.cpp
-  src/engine/sound/snd/slib/aux_bus.cpp
-  src/engine/sound/snd/slib/attenuation.cpp
-  src/engine/sound/snd/slib/mix_files.cpp
-  src/engine/sound/snd/slib/mix_param_volume.cpp
-  src/engine/sound/snd/slib/pan.cpp
-  src/engine/sound/snd/slib/category.cpp
-  src/engine/sound/snd/slib/mixer.cpp
-  src/engine/sound/snd/slib/mixer/kernel.cpp
-  src/engine/sound/snd/slib/mixer/voice.cpp
-  src/engine/sound/snd/slib/mixer/stats.cpp
-  src/engine/sound/snd/slib/reverb.cpp
-  src/engine/sound/snd/slib/echo.cpp
-  src/engine/sound/snd/slib/stream.cpp
-  src/engine/sound/snd/slib/propagation.cpp
-  src/engine/sound/snd/propagation_world.cpp
-  src/engine/sound/snd/slib/chain_source.cpp
-  src/engine/sound/snd/slib/play_modes.cpp
-  src/engine/sound/snd/slib/signal_tracks.cpp
-  src/engine/sound/snd/slib/system.cpp
-  src/engine/sound/snd/snk/kit.cpp
-  src/engine/sound/snd/snk/kit_localizer.cpp
-  src/engine/sound/snd/snf/field.cpp
-  src/engine/sound/snd/snf/bind_shape.cpp
-  src/engine/sound/snd/snf/bind_geometry.cpp
-  src/engine/sound/snd/snf/bind_progress.cpp
-  src/engine/sound/snd/snf/bind_perimeter.cpp
-  src/engine/sound/snd/snf/area_ray.cpp
-  src/engine/sound/snd/snf/layer_update.cpp
-  src/engine/sound/snd/snf/global_snf.cpp
-  src/engine/sound/snd/world.cpp
-  src/engine/sound/snd/snk/kit_modifier.cpp
-  src/engine/sound/snd/slib/slib_ai.cpp
-  src/engine/sound/snd/snk/snk_interface.cpp
-  src/engine/sound/snd/snf/snf_interface.cpp
-  src/engine/sound/snd/snl/link.cpp
-  src/engine/sound/snd/snl/modifier.cpp
-  src/engine/sound/snd/snl/snl_interface.cpp
-  src/engine/sound/snd/natives.cpp
-  src/engine/graphics/vfx/par.cpp
-  src/engine/graphics/vfx/pam.cpp
-  src/engine/graphics/vfx/particle_volume.cpp
-  src/engine/graphics/vfx/particles.cpp
-  src/engine/graphics/vfx/modifier.cpp
-  src/engine/graphics/vfx/natives.cpp
-  src/engine/graphics/k3d/texture_projector.cpp
-  src/engine/graphics/k3d/texture_projector_manager.cpp
-  src/engine/graphics/k3d/render_params_manager.cpp
-  src/engine/graphics/rdp/modifier.cpp
-  src/engine/ui/fire/matrix.cpp
-  src/engine/ui/fire/scale_rotation.cpp
-  src/engine/ui/fire/swf/records.cpp
-  src/engine/ui/fire/swf/shape.cpp
-  src/engine/ui/fire/swf/morph_shape.cpp
-  src/engine/ui/fire/swf/edit_text.cpp
-  src/engine/ui/fire/swf/place_object.cpp
-  src/engine/ui/fire/movie.cpp
-  src/engine/ui/fire/font.cpp
-  src/engine/ui/fire/manager_file.cpp
-  src/engine/ui/fire/manager.cpp
-  src/engine/ui/fire/localizer.cpp
-  src/engine/ui/fire/dps_registry.cpp
-  src/engine/ui/fire/interface.cpp
-  src/engine/ui/fire/display_list/display_object.cpp
-  src/engine/ui/fire/display_list/movie_clip.cpp
-  src/engine/ui/fire/display_list/text_field.cpp
-  src/engine/ui/fire/tessellator.cpp
-  src/engine/ui/fire/gradient_ramp.cpp
-  src/engine/ui/fire/fscommand2.cpp
-  src/engine/ui/fire/tess/fix16.cpp
-  src/engine/ui/fire/tess/scale.cpp
-  src/engine/ui/fire/tess/edge.cpp
-  src/engine/ui/fire/tess/segments.cpp
-  src/engine/ui/fire/tess/sweep.cpp
-  src/engine/ui/fire/tess/strip.cpp
-  src/engine/ui/fire/tess/mesh.cpp
-  src/engine/ui/fire/tess/trig.cpp
-  src/engine/ui/fire/tess/stroke.cpp
-  src/engine/ui/fire/tess/coverage.cpp
-  src/engine/ui/fire/tess/shape_paths.cpp
-  src/engine/ui/fire/html_text.cpp
-  src/engine/ui/fire/text_break.cpp
-  src/engine/ui/fire/text_lines.cpp
-  src/engine/ui/fire/text_layout.cpp
-  src/engine/ui/fire/draw.cpp
-  src/engine/ui/fire/player.cpp
-  src/engine/ui/fire/movie_element.cpp
-  src/engine/ui/fire/debug_run.cpp
-  src/engine/ui/fire/as/arithmetic.cpp
-  src/engine/ui/fire/as/conversions.cpp
-  src/engine/ui/fire/as/number_string.cpp
-  src/engine/ui/fire/as/x87.cpp
-  src/engine/ui/fire/as/coverage.cpp
-  src/engine/ui/fire/as/gc.cpp
-  src/engine/ui/fire/as/object.cpp
-  src/engine/ui/fire/as/array_object.cpp
-  src/engine/ui/fire/as/function.cpp
-  src/engine/ui/fire/as/scope.cpp
-  src/engine/ui/fire/as/super_object.cpp
-  src/engine/ui/fire/as/operators.cpp
-  src/engine/ui/fire/as/action_names.cpp
-  src/engine/ui/fire/as/activation.cpp
-  src/engine/ui/fire/as/action_queue.cpp
-  src/engine/ui/fire/as/runtime.cpp
-  src/engine/ui/fire/as/stage_object.cpp
-  src/engine/ui/fire/as/display_bounds.cpp
-  src/engine/ui/fire/as/extended_events.cpp
-  src/engine/ui/fire/as/intervals.cpp
-  src/engine/ui/fire/as/tween/tweens.cpp
-  src/engine/ui/fire/as/tween/ease.cpp
-  src/engine/ui/fire/as/timeline_scripts.cpp
-  src/engine/ui/fire/as/builtins/builtins.cpp
-  src/engine/ui/fire/as/builtins/object_class.cpp
-  src/engine/ui/fire/as/builtins/function_class.cpp
-  src/engine/ui/fire/as/builtins/array.cpp
-  src/engine/ui/fire/as/builtins/string_class.cpp
-  src/engine/ui/fire/as/builtins/number_class.cpp
-  src/engine/ui/fire/as/builtins/boolean_class.cpp
-  src/engine/ui/fire/as/builtins/math.cpp
-  src/engine/ui/fire/as/builtins/global_functions.cpp
-  src/engine/ui/fire/as/builtins/as_broadcaster.cpp
-  src/engine/ui/fire/as/builtins/movie_clip.cpp
-  src/engine/ui/fire/as/builtins/text_field.cpp
-  src/engine/ui/fire/as/builtins/text_format.cpp
-  src/engine/ui/fire/as/builtins/error.cpp
-  src/engine/ui/fire/as/builtins/color.cpp
-  src/engine/ui/fire/as/builtins/sound.cpp
-  src/engine/ui/fire/as/builtins/fire_globals.cpp
+  src/lyn/big/lzo.cpp
+  src/lyn/big/archive.cpp
+  src/lyn/big/chunk_cache.cpp
+  src/lyn/big/open_files.cpp
+  src/lyn/res/resource.cpp
+  src/lyn/reflx/node_stream.cpp
+  src/lyn/reflx/identifiable_services.cpp
+  src/lyn/bink/stream.cpp
+  src/lyn/bink/binkw32.cpp
+  src/lyn/bink/player.cpp
+  src/lyn/boot_environment/boot_sequence.cpp
+  src/lyn/boot_environment/implementation.cpp
+  src/lyn/ai/instance.cpp
+  src/lyn/ai/reflection_files.cpp
+  src/lyn/ai/config.cpp
+  src/lyn/ai/modifier.cpp
+  src/lyn/ai/class_registrator.cpp
+  src/lyn/ai/curves.cpp
+  src/lyn/ai/engine.cpp
+  src/lyn/ai/function_table.cpp
+  src/lyn/ai/interface_registry.cpp
+  src/lyn/ai/library.cpp
+  src/lyn/ai/universe.cpp
+  src/lyn/anim/track_list.cpp
+  src/lyn/edge/skeleton.cpp
+  src/lyn/edge/animation.cpp
+  src/lyn/edge/blend.cpp
+  src/lyn/act/action.cpp
+  src/lyn/act/kit.cpp
+  src/lyn/act/tree/node.cpp
+  src/lyn/act/tree/node_action.cpp
+  src/lyn/act/tree/node_item.cpp
+  src/lyn/act/tree/node_anim.cpp
+  src/lyn/act/tree/node_mix.cpp
+  src/lyn/act/tree/node_blend.cpp
+  src/lyn/act/tree/tree.cpp
+  src/lyn/act/modifier.cpp
+  src/lyn/act/signal_sounds.cpp
+  src/lyn/act/natives.cpp
+  src/lyn/act/cur_signals.cpp
+  src/lyn/act/magic_box.cpp
+  src/lyn/ani/modifier.cpp
+  src/lyn/eve/track_list.cpp
+  src/lyn/eve/transport.cpp
+  src/lyn/eve/event_modifier.cpp
+  src/lyn/eve/natives.cpp
+  src/lyn/eve/tracks/track.cpp
+  src/lyn/eve/tracks/animation.cpp
+  src/lyn/eve/tracks/action.cpp
+  src/lyn/eve/tracks/camera_order.cpp
+  src/lyn/eve/tracks/cina.cpp
+  src/lyn/eve/tracks/script.cpp
+  src/lyn/eve/tracks/snapshot.cpp
+  src/lyn/eve/tracks/sound.cpp
+  src/lyn/eve/tracks/parameter.cpp
+  src/lyn/eve/tracks/transform.cpp
+  src/lyn/eve/tracks/trigger.cpp
+  src/lyn/eve/tracks/video.cpp
+  src/lyn/cam/view.cpp
+  src/lyn/cam/natives.cpp
+  src/lyn/cam/modifier.cpp
+  src/lyn/cam/display_interface.cpp
+  src/lyn/io/input.cpp
+  src/lyn/io/last_device.cpp
+  src/lyn/io/pad.cpp
+  src/lyn/time/time.cpp
+  src/lyn/lyn/user_manager.cpp
+  src/lyn/mth/trmatrix.cpp
+  src/lyn/mth/matrix.cpp
+  src/lyn/mth/matrix_interp.cpp
+  src/lyn/mth/vec_angle.cpp
+  src/lyn/mth/wml.cpp
+  src/lyn/mth/float.cpp
+  src/lyn/mth/float_curve.cpp
+  src/lyn/mth/float_math.cpp
+  src/lyn/mth/random_seed.cpp
+  src/lyn/mth/vec_math.cpp
+  src/lyn/mth/natives.cpp
+  src/lyn/mth/quaternion.cpp
+  src/lyn/cob/gmat.cpp
+  src/lyn/cob/cob.cpp
+  src/lyn/cob/reaper.cpp
+  src/lyn/cob/modifier.cpp
+  src/lyn/dyn/dyn.cpp
+  src/lyn/dyn/modifier.cpp
+  src/lyn/dyn/natives.cpp
+  src/lyn/net/modifier.cpp
+  src/lyn/net/natives.cpp
+  src/lyn/physics/queries.cpp
+  src/lyn/physics/capsule_cast.cpp
+  src/lyn/pilot/nav_mesh.cpp
+  src/lyn/pilot/nav_mesh_locate.cpp
+  src/lyn/pilot/geometry.cpp
+  src/lyn/pilot/nav_mesh_manager.cpp
+  src/lyn/pilot/astar_node_hash_map.cpp
+  src/lyn/pilot/astar_open_list.cpp
+  src/lyn/pilot/astar_with_fanning.cpp
+  src/lyn/pilot/pathfinder.cpp
+  src/lyn/pilot/pathfinder_corners.cpp
+  src/lyn/pilot/global_nav_links_manager.cpp
+  src/lyn/pilot/nav_link_builder.cpp
+  src/lyn/pilot/nav_link_id.cpp
+  src/lyn/pilot/edge_link_builder.cpp
+  src/lyn/pilot/edge_link_geometry.cpp
+  src/lyn/pilot/nav_mesh_query.cpp
+  src/lyn/navigation/implementation.cpp
+  src/lyn/navigation/path.cpp
+  src/lyn/navigation/editor_implementation.cpp
+  src/lyn/nav/nav_file.cpp
+  src/lyn/nav/modifier.cpp
+  src/lyn/nav/nmob.cpp
+  src/lyn/nav/nmob/modifier.cpp
+  src/lyn/nav/nmob/delayed_placement.cpp
+  src/lyn/pilot/actor_manager.cpp
+  src/lyn/pilot/nav_mesh_frame.cpp
+  src/lyn/motion/mtn/file.cpp
+  src/lyn/motion/collision_group.cpp
+  src/lyn/motion/mtn/modifier.cpp
+  src/lyn/motion/geometry.cpp
+  src/lyn/motion/hit_surface.cpp
+  src/lyn/motion/game_materials.cpp
+  src/lyn/motion/mtn/motion_body.cpp
+  src/lyn/motion/joint.cpp
+  src/lyn/motion/mtn/mtn_constraint.cpp
+  src/lyn/motion/physics.cpp
+  src/lyn/motion/physics_world.cpp
+  src/lyn/motion/physics_entity.cpp
+  src/lyn/motion/physics_body.cpp
+  src/lyn/motion/physics_body_ignore.cpp
+  src/lyn/motion/body_box_query.cpp
+  src/lyn/motion/zone_repulsive.cpp
+  src/lyn/motion/zone_door.cpp
+  src/lyn/motion/zone_floating.cpp
+  src/lyn/motion/sound_play.cpp
+  src/lyn/motion/physics_shape.cpp
+  src/lyn/motion/mtn/effector.cpp
+  src/lyn/motion/contact_report.cpp
+  src/lyn/motion/contact_analysis.cpp
+  src/lyn/motion/extraction.cpp
+  src/lyn/mot/world.cpp
+  src/lyn/mot/entity.cpp
+  src/lyn/mot/body.cpp
+  src/lyn/mot/rigid_body.cpp
+  src/lyn/mot/shapes/shape_sphere.cpp
+  src/lyn/mot/shapes/shape_box.cpp
+  src/lyn/mot/shapes/shape_capsule.cpp
+  src/lyn/mot/shapes/shape_convex.cpp
+  src/lyn/mot/shapes/convex/quickhull.cpp
+  src/lyn/mot/shapes/convex/convex_polytope.cpp
+  src/lyn/mot/shapes/convex/face_planes.cpp
+  src/lyn/mot/shapes/convex/mass_properties.cpp
+  src/lyn/mot/shapes/convex/support_map.cpp
+  src/lyn/mot/shapes/shape_mesh.cpp
+  src/lyn/mot/shapes/mesh_data.cpp
+  src/lyn/mot/shapes/mesh_tree.cpp
+  src/lyn/mot/shapes/mesh_tree_walk.cpp
+  src/lyn/mot/collision/closest_point_triangle.cpp
+  src/lyn/mot/collision/collide_triangle_sphere.cpp
+  src/lyn/mot/collision/collide_triangle_capsule.cpp
+  src/lyn/mot/collision/mesh_patch_filter.cpp
+  src/lyn/mot/collision/collide_mesh_sphere.cpp
+  src/lyn/mot/collision/collide_mesh_capsule.cpp
+  src/lyn/mot/collision/collide_mesh_box.cpp
+  src/lyn/mot/collision/mpr.cpp
+  src/lyn/mot/collision/polygon_clip.cpp
+  src/lyn/mot/collision/collide_box_box.cpp
+  src/lyn/mot/collision/collide_sphere_box.cpp
+  src/lyn/mot/collision/collide_sphere_sphere.cpp
+  src/lyn/mot/collision/collide_sphere_capsule.cpp
+  src/lyn/mot/collision/collide_capsule_capsule.cpp
+  src/lyn/mot/collision/collide_triangle_hull.cpp
+  src/lyn/mot/collision/collide_mesh_hull.cpp
+  src/lyn/mot/collision/collide_box_hull.cpp
+  src/lyn/mot/collision/collide_hull_hull.cpp
+  src/lyn/mot/collision/box_polytope.cpp
+  src/lyn/mot/collision/polytope_sat.cpp
+  src/lyn/mot/collision/polytope_contacts.cpp
+  src/lyn/mot/collision/collide_triangle_box.cpp
+  src/lyn/mot/collision/gjk_simplex.cpp
+  src/lyn/mot/collision/gjk_box_segment.cpp
+  src/lyn/mot/collision/gjk_hull.cpp
+  src/lyn/mot/collision/collide_box_capsule.cpp
+  src/lyn/mot/collision/polytope_segment.cpp
+  src/lyn/mot/collision/collide_sphere_hull.cpp
+  src/lyn/mot/collision/collide_capsule_hull.cpp
+  src/lyn/mot/collision/collision_dispatcher.cpp
+  src/lyn/mot/rotation.cpp
+  src/lyn/mot/collision/manifold.cpp
+  src/lyn/mot/collision/contact_record.cpp
+  src/lyn/mot/collision/broadphase.cpp
+  src/lyn/mot/collision/narrowphase.cpp
+  src/lyn/mot/collision/narrowphase_overlaps.cpp
+  src/lyn/mot/collision/overlap_record.cpp
+  src/lyn/mot/collision/overlap_tests.cpp
+  src/lyn/mot/collision/overlap_mesh_box.cpp
+  src/lyn/mot/collision/overlap_mesh_sphere.cpp
+  src/lyn/mot/collision/overlap_triangle_box.cpp
+  src/lyn/mot/solver/island.cpp
+  src/lyn/mot/solver/island_manager.cpp
+  src/lyn/mot/solver/solver_rows.cpp
+  src/lyn/mot/solver/solver_contacts.cpp
+  src/lyn/mot/solver/solver.cpp
+  src/lyn/mot/joints/constraint.cpp
+  src/lyn/mot/joints/joint_rows.cpp
+  src/lyn/mot/body_contacts.cpp
+  src/lyn/mot/body_overlaps.cpp
+  src/lyn/mot/joints/cone_limit.cpp
+  src/lyn/mot/joints/joint_point_to_point.cpp
+  src/lyn/mot/joints/joint_hinge.cpp
+  src/lyn/mot/joints/joint_spherical.cpp
+  src/lyn/mot/queries/ray_near.cpp
+  src/lyn/mot/queries/ray_sphere.cpp
+  src/lyn/mot/queries/ray_box.cpp
+  src/lyn/mot/queries/ray_capsule.cpp
+  src/lyn/mot/queries/ray_hull.cpp
+  src/lyn/mot/queries/ray_mesh.cpp
+  src/lyn/mot/queries/world_query.cpp
+  src/lyn/mot/queries/world_sweeps.cpp
+  src/lyn/mot/queries/contact_query.cpp
+  src/lyn/mot/queries/contact_shapes.cpp
+  src/lyn/mot/queries/contact_round.cpp
+  src/lyn/mot/queries/contact_polytope.cpp
+  src/lyn/mot/queries/contact_mesh.cpp
+  src/lyn/mot/queries/contact_box.cpp
+  src/lyn/mot/queries/box_descriptor.cpp
+  src/lyn/mot/joints/joint_ccd.cpp
+  src/lyn/mot/ccd/ccd_pass.cpp
+  src/lyn/mot/queries/world_overlaps.cpp
+  src/lyn/mot/queries/sweep_shapes.cpp
+  src/lyn/mot/queries/sweep_mesh.cpp
+  src/lyn/crt/libm.cpp
+  src/lyn/crt/qsort.cpp
+  src/lyn/skl/skeleton.cpp
+  src/lyn/skl/modifier.cpp
+  src/lyn/skl/natives.cpp
+  src/lyn/tbl/group.cpp
+  src/lyn/tbl/shape.cpp
+  src/lyn/tbl/modifier.cpp
+  src/lyn/tbl/natives.cpp
+  src/lyn/obj/object.cpp
+  src/lyn/obj/group.cpp
+  src/lyn/obj/group/modifier.cpp
+  src/lyn/txt/modifier.cpp
+  src/lyn/txt/text_file.cpp
+  src/lyn/txt/dialog_sdk.cpp
+  src/lyn/zde/zone.cpp
+  src/lyn/zde/zone_point.cpp
+  src/lyn/zde/modifier.cpp
+  src/lyn/zde/natives.cpp
+  src/lyn/zde/world.cpp
+  src/lyn/scr/natives.cpp
+  src/lyn/scr/format.cpp
+  src/lyn/scr/program.cpp
+  src/lyn/scr/evaluator.cpp
+  src/lyn/scr/environment.cpp
+  src/lyn/scr/registry.cpp
+  src/lyn/scr/modifier.cpp
+  src/lyn/scr/rule_states.cpp
+  src/lyn/scr/runtime.cpp
+  src/lyn/scr/world_reinit.cpp
+  src/lyn/str/font_data.cpp
+  src/lyn/str/natives.cpp
+  src/lyn/str/layout.cpp
+  src/lyn/str/system.cpp
+  src/lyn/obj/modifier.cpp
+  src/lyn/obj/modifier_header.cpp
+  src/lyn/obj/game_object.cpp
+  src/lyn/obj/natives.cpp
+  src/lyn/wor/world.cpp
+  src/lyn/wor/sector.cpp
+  src/lyn/wor/group.cpp
+  src/lyn/wor/objects.cpp
+  src/lyn/wor/objects_check.cpp
+  src/lyn/wor/object_lists.cpp
+  src/lyn/wor/loading.cpp
+  src/lyn/savegame/files.cpp
+  src/lyn/savegame/jobs.cpp
+  src/lyn/wor/natives.cpp
+  src/lyn/wor/world_callbacks.cpp
+  src/lyn/wor/query_filters.cpp
+  src/lyn/k3d/texture.cpp
+  src/lyn/k3d/material.cpp
+  src/lyn/k3d/visual/visual.cpp
+  src/lyn/k3d/visual/geometric_ray.cpp
+  src/lyn/k3d/curve.cpp
+  src/lyn/k3d/natives.cpp
+  src/lyn/k3d/display_viewport.cpp
+  src/lyn/k3d/lensflare.cpp
+  src/lyn/k3d/lensflare_modifier.cpp
+  src/lyn/k3d/light.cpp
+  src/lyn/k3d/light_modifier.cpp
+  src/lyn/k3d/effect_modifier.cpp
+  src/lyn/k3d/trail.cpp
+  src/lyn/k3d/visual/skin.cpp
+  src/lyn/k3d/visual/visual_modifier.cpp
+  src/lyn/k3d/visual/visual_modifier_mat_anim.cpp
+  src/lyn/k3d/material_anim/material_anim.cpp
+  src/lyn/k3d/material_anim/material_anim_layer.cpp
+  src/lyn/k3d/material_anim/material_anim_projector.cpp
+  src/lyn/k3d/material_anim/material_anim_commands.cpp
+  src/lyn/k3d/material_anim/material_anim_natives.cpp
+  src/lyn/k3d/visual/natives.cpp
+  src/lyn/k3d/lightmap.cpp
+  src/lyn/k3d/visibility.cpp
+  src/lyn/k3d/occluder/hull.cpp
+  src/lyn/k3d/occluder/occluder.cpp
+  src/lyn/k3d/occluder/occluder_narrow.cpp
+  src/lyn/k3d/occluder/occluder_select.cpp
+  src/lyn/k3d/occluder/occluder_file.cpp
+  src/lyn/k3d/occluder/occlusion_view.cpp
+  src/lyn/k3d/render_list.cpp
+  src/lyn/k3d/object_volume.cpp
+  src/lyn/k3d/scene.cpp
+  src/lyn/k3d/world_visuals.cpp
+  src/lyn/k3d/gpu_sprite/shape_sprite_gen_file.cpp
+  src/lyn/k3d/gpu_sprite/shape_sprite_gen.cpp
+  src/lyn/k3d/gpu_sprite/shape_sprite_gen_modifier.cpp
+  src/lyn/k3d/gpu_sprite/sprite_pack.cpp
+  src/lyn/k3d/gpu_sprite/sprite_pack_manager.cpp
+  src/lyn/snd/slib/wave.cpp
+  src/lyn/snd/slib/set.cpp
+  src/lyn/snd/slib/smp.cpp
+  src/lyn/snd/slib/random_draws.cpp
+  src/lyn/snd/slib/micro_config.cpp
+  src/lyn/snd/slib/mic_angle.cpp
+  src/lyn/snd/slib/system_micro.cpp
+  src/lyn/snd/slib/system_objects.cpp
+  src/lyn/snd/slib/system_keyed_probes.cpp
+  src/lyn/snd/slib/system_propagation.cpp
+  src/lyn/snd/slib/gain_tables.cpp
+  src/lyn/snd/slib/smx.cpp
+  src/lyn/snd/slib/aux_bus.cpp
+  src/lyn/snd/slib/attenuation.cpp
+  src/lyn/snd/slib/mix_files.cpp
+  src/lyn/snd/slib/mix_param_volume.cpp
+  src/lyn/snd/slib/pan.cpp
+  src/lyn/snd/slib/category.cpp
+  src/lyn/snd/slib/mixer.cpp
+  src/lyn/snd/slib/mixer/kernel.cpp
+  src/lyn/snd/slib/mixer/voice.cpp
+  src/lyn/snd/slib/mixer/stats.cpp
+  src/lyn/snd/slib/reverb.cpp
+  src/lyn/snd/slib/echo.cpp
+  src/lyn/snd/slib/stream.cpp
+  src/lyn/snd/slib/propagation.cpp
+  src/lyn/snd/propagation_world.cpp
+  src/lyn/snd/slib/chain_source.cpp
+  src/lyn/snd/slib/play_modes.cpp
+  src/lyn/snd/slib/signal_tracks.cpp
+  src/lyn/snd/slib/system.cpp
+  src/lyn/snd/snk/kit.cpp
+  src/lyn/snd/snk/kit_localizer.cpp
+  src/lyn/snd/snf/field.cpp
+  src/lyn/snd/snf/bind_shape.cpp
+  src/lyn/snd/snf/bind_geometry.cpp
+  src/lyn/snd/snf/bind_progress.cpp
+  src/lyn/snd/snf/bind_perimeter.cpp
+  src/lyn/snd/snf/area_ray.cpp
+  src/lyn/snd/snf/layer_update.cpp
+  src/lyn/snd/snf/global_snf.cpp
+  src/lyn/snd/world.cpp
+  src/lyn/snd/snk/kit_modifier.cpp
+  src/lyn/snd/slib/slib_ai.cpp
+  src/lyn/snd/snk/snk_interface.cpp
+  src/lyn/snd/snf/snf_interface.cpp
+  src/lyn/snd/snl/link.cpp
+  src/lyn/snd/snl/modifier.cpp
+  src/lyn/snd/snl/snl_interface.cpp
+  src/lyn/snd/natives.cpp
+  src/lyn/vfx/par.cpp
+  src/lyn/vfx/pam.cpp
+  src/lyn/vfx/particle_volume.cpp
+  src/lyn/vfx/particles.cpp
+  src/lyn/vfx/modifier.cpp
+  src/lyn/vfx/natives.cpp
+  src/lyn/k3d/texture_projector.cpp
+  src/lyn/k3d/texture_projector_manager.cpp
+  src/lyn/k3d/render_params_manager.cpp
+  src/lyn/rdp/modifier.cpp
+  src/lyn/fire/matrix.cpp
+  src/lyn/fire/scale_rotation.cpp
+  src/lyn/fire/swf/records.cpp
+  src/lyn/fire/swf/shape.cpp
+  src/lyn/fire/swf/morph_shape.cpp
+  src/lyn/fire/swf/edit_text.cpp
+  src/lyn/fire/swf/place_object.cpp
+  src/lyn/fire/movie.cpp
+  src/lyn/fire/font.cpp
+  src/lyn/fire/manager_file.cpp
+  src/lyn/fire/manager.cpp
+  src/lyn/fire/localizer.cpp
+  src/lyn/fire/dps_registry.cpp
+  src/lyn/fire/interface.cpp
+  src/lyn/fire/display_list/display_object.cpp
+  src/lyn/fire/display_list/movie_clip.cpp
+  src/lyn/fire/display_list/text_field.cpp
+  src/lyn/fire/tessellator.cpp
+  src/lyn/fire/gradient_ramp.cpp
+  src/lyn/fire/fscommand2.cpp
+  src/lyn/fire/tess/fix16.cpp
+  src/lyn/fire/tess/scale.cpp
+  src/lyn/fire/tess/edge.cpp
+  src/lyn/fire/tess/segments.cpp
+  src/lyn/fire/tess/sweep.cpp
+  src/lyn/fire/tess/strip.cpp
+  src/lyn/fire/tess/mesh.cpp
+  src/lyn/fire/tess/trig.cpp
+  src/lyn/fire/tess/stroke.cpp
+  src/lyn/fire/tess/coverage.cpp
+  src/lyn/fire/tess/shape_paths.cpp
+  src/lyn/fire/html_text.cpp
+  src/lyn/fire/text_break.cpp
+  src/lyn/fire/text_lines.cpp
+  src/lyn/fire/text_layout.cpp
+  src/lyn/fire/draw.cpp
+  src/lyn/fire/player.cpp
+  src/lyn/fire/movie_element.cpp
+  src/lyn/fire/debug_run.cpp
+  src/lyn/fire/as/arithmetic.cpp
+  src/lyn/fire/as/conversions.cpp
+  src/lyn/fire/as/number_string.cpp
+  src/lyn/fire/as/x87.cpp
+  src/lyn/fire/as/coverage.cpp
+  src/lyn/fire/as/gc.cpp
+  src/lyn/fire/as/object.cpp
+  src/lyn/fire/as/array_object.cpp
+  src/lyn/fire/as/function.cpp
+  src/lyn/fire/as/scope.cpp
+  src/lyn/fire/as/super_object.cpp
+  src/lyn/fire/as/operators.cpp
+  src/lyn/fire/as/action_names.cpp
+  src/lyn/fire/as/activation.cpp
+  src/lyn/fire/as/action_queue.cpp
+  src/lyn/fire/as/runtime.cpp
+  src/lyn/fire/as/stage_object.cpp
+  src/lyn/fire/as/display_bounds.cpp
+  src/lyn/fire/as/extended_events.cpp
+  src/lyn/fire/as/intervals.cpp
+  src/lyn/fire/as/tween/tweens.cpp
+  src/lyn/fire/as/tween/ease.cpp
+  src/lyn/fire/as/timeline_scripts.cpp
+  src/lyn/fire/as/builtins/builtins.cpp
+  src/lyn/fire/as/builtins/object_class.cpp
+  src/lyn/fire/as/builtins/function_class.cpp
+  src/lyn/fire/as/builtins/array.cpp
+  src/lyn/fire/as/builtins/string_class.cpp
+  src/lyn/fire/as/builtins/number_class.cpp
+  src/lyn/fire/as/builtins/boolean_class.cpp
+  src/lyn/fire/as/builtins/math.cpp
+  src/lyn/fire/as/builtins/global_functions.cpp
+  src/lyn/fire/as/builtins/as_broadcaster.cpp
+  src/lyn/fire/as/builtins/movie_clip.cpp
+  src/lyn/fire/as/builtins/text_field.cpp
+  src/lyn/fire/as/builtins/text_format.cpp
+  src/lyn/fire/as/builtins/error.cpp
+  src/lyn/fire/as/builtins/color.cpp
+  src/lyn/fire/as/builtins/sound.cpp
+  src/lyn/fire/as/builtins/fire_globals.cpp
 )
-# Includes are module-relative ("mot/body.h"): src for abi/ and gear/, and one root per system
-# folder of src/engine (docs/engine.md, Layout). The host's root (src/host) isn't among them.
-set(ZD_ENGINE_SYSTEMS ai animation base data graphics navigation physics sound ui video world)
-target_include_directories(zd_engine PUBLIC src)
+# Includes are module-relative ("mot/body.h"): src for abi/ and gear/, and src/lyn for LyN's modules
+# (docs/engine.md, Layout). The host's root (src/host) isn't among them.
+target_include_directories(zd_engine PUBLIC src src/lyn)
 target_include_directories(zd_engine PRIVATE ${ZD_FFMPEG_PREFIX}/include)
 add_dependencies(zd_engine zd_ffmpeg)
-foreach(system ${ZD_ENGINE_SYSTEMS})
-  target_include_directories(zd_engine PUBLIC src/engine/${system})
-endforeach()
 target_link_libraries(zd_engine PUBLIC zd_core)
 target_link_libraries(zd_engine PUBLIC zd_ffmpeg_avformat zd_ffmpeg_avcodec zd_ffmpeg_avutil)
 # Physics (docs/formats/physics.md) mirrors the exe's SSE single-precision arithmetic operation by
 # operation: no fused multiply-adds, so every product and sum rounds on its own as it does there.
-set_source_files_properties(src/engine/base/mth/trmatrix.cpp src/engine/base/mth/wml.cpp src/engine/physics/cob/gmat.cpp src/engine/physics/cob/cob.cpp src/engine/physics/cob/reaper.cpp
-                            src/engine/physics/dyn/dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/lyn/mth/trmatrix.cpp src/lyn/mth/wml.cpp src/lyn/cob/gmat.cpp src/lyn/cob/cob.cpp src/lyn/cob/reaper.cpp
+                            src/lyn/dyn/dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # So do the animation job (Edge's SSE code), the action tree's timing and the skeleton's matrices
 # (docs/formats/animation.md).
-set_source_files_properties(src/engine/animation/edge/animation.cpp src/engine/animation/edge/blend.cpp src/engine/animation/act/tree/node_action.cpp src/engine/animation/act/tree/node_item.cpp
-                            src/engine/animation/act/tree/node_anim.cpp src/engine/animation/act/tree/node_mix.cpp src/engine/animation/act/tree/node_blend.cpp src/engine/animation/act/tree/node.cpp
-                            src/engine/animation/act/tree/tree.cpp src/engine/animation/act/modifier.cpp src/engine/animation/act/cur_signals.cpp src/engine/animation/act/magic_box.cpp src/engine/animation/ani/modifier.cpp src/engine/base/mth/matrix.cpp
-                            src/engine/base/mth/matrix_interp.cpp src/engine/base/mth/vec_angle.cpp src/engine/animation/skl/modifier.cpp
+set_source_files_properties(src/lyn/edge/animation.cpp src/lyn/edge/blend.cpp src/lyn/act/tree/node_action.cpp src/lyn/act/tree/node_item.cpp
+                            src/lyn/act/tree/node_anim.cpp src/lyn/act/tree/node_mix.cpp src/lyn/act/tree/node_blend.cpp src/lyn/act/tree/node.cpp
+                            src/lyn/act/tree/tree.cpp src/lyn/act/modifier.cpp src/lyn/act/cur_signals.cpp src/lyn/act/magic_box.cpp src/lyn/ani/modifier.cpp src/lyn/mth/matrix.cpp
+                            src/lyn/mth/matrix_interp.cpp src/lyn/mth/vec_angle.cpp src/lyn/skl/modifier.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And MOTION: the engine's layer, the library and the CRT's maths they use (docs/formats/motion.md 11.1).
-set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/engine/physics/motion/joint.cpp src/engine/physics/motion/mtn/mtn_constraint.cpp src/engine/physics/motion/physics.cpp src/engine/physics/motion/physics_world.cpp
-                            src/engine/physics/motion/physics_entity.cpp src/engine/physics/motion/physics_body.cpp src/engine/physics/motion/zone_repulsive.cpp src/engine/physics/motion/zone_door.cpp src/engine/physics/motion/zone_floating.cpp src/engine/physics/motion/physics_shape.cpp
-                            src/engine/physics/motion/mtn/effector.cpp src/engine/physics/motion/contact_report.cpp src/engine/physics/motion/contact_analysis.cpp
-                            src/engine/physics/motion/extraction.cpp src/engine/physics/mot/body_contacts.cpp src/engine/physics/mot/body_overlaps.cpp
-                            src/engine/physics/motion/body_box_query.cpp src/engine/physics/motion/physics_body_ignore.cpp
-                            src/engine/physics/mot/world.cpp src/engine/physics/mot/entity.cpp src/engine/physics/mot/body.cpp src/engine/physics/mot/rigid_body.cpp
-                            src/engine/physics/mot/shapes/shape_sphere.cpp src/engine/physics/mot/shapes/shape_box.cpp src/engine/physics/mot/shapes/shape_capsule.cpp
-                            src/engine/physics/mot/shapes/shape_convex.cpp src/engine/physics/mot/shapes/convex/quickhull.cpp src/engine/physics/mot/shapes/convex/convex_polytope.cpp src/engine/physics/mot/shapes/convex/face_planes.cpp src/engine/physics/mot/shapes/convex/mass_properties.cpp src/engine/physics/mot/shapes/convex/support_map.cpp
-                            src/engine/physics/mot/shapes/shape_mesh.cpp src/engine/physics/mot/shapes/mesh_data.cpp src/engine/physics/mot/shapes/mesh_tree.cpp src/engine/physics/mot/shapes/mesh_tree_walk.cpp src/engine/base/crt/libm.cpp
-                            src/engine/physics/mot/collision/closest_point_triangle.cpp src/engine/physics/mot/collision/collide_triangle_sphere.cpp
-                            src/engine/physics/mot/collision/collide_triangle_capsule.cpp src/engine/physics/mot/collision/mesh_patch_filter.cpp
-                            src/engine/physics/mot/collision/collide_mesh_sphere.cpp src/engine/physics/mot/collision/collide_mesh_capsule.cpp
-                            src/engine/physics/mot/collision/polytope_sat.cpp src/engine/physics/mot/collision/polytope_contacts.cpp src/engine/physics/mot/collision/collide_triangle_box.cpp src/engine/physics/mot/collision/collide_mesh_box.cpp src/engine/physics/mot/collision/mpr.cpp src/engine/physics/mot/collision/polygon_clip.cpp src/engine/physics/mot/collision/collide_box_box.cpp src/engine/physics/mot/collision/collide_sphere_box.cpp src/engine/physics/mot/collision/collide_triangle_hull.cpp src/engine/physics/mot/collision/box_polytope.cpp src/engine/physics/mot/collision/collide_mesh_hull.cpp src/engine/physics/mot/collision/collide_box_hull.cpp src/engine/physics/mot/collision/collide_hull_hull.cpp
-                            src/engine/physics/mot/collision/gjk_box_segment.cpp src/engine/physics/mot/collision/collide_box_capsule.cpp
-                            src/engine/physics/mot/collision/collide_sphere_sphere.cpp src/engine/physics/mot/collision/collide_sphere_capsule.cpp src/engine/physics/mot/collision/collide_capsule_capsule.cpp
-                            src/engine/physics/mot/collision/gjk_simplex.cpp src/engine/physics/mot/collision/gjk_hull.cpp
-                            src/engine/physics/mot/collision/polytope_segment.cpp src/engine/physics/mot/collision/collide_sphere_hull.cpp src/engine/physics/mot/collision/collide_capsule_hull.cpp
-                            src/engine/physics/mot/collision/collision_dispatcher.cpp src/engine/physics/mot/rotation.cpp src/engine/physics/mot/collision/manifold.cpp
-                            src/engine/physics/mot/collision/contact_record.cpp src/engine/physics/mot/collision/broadphase.cpp src/engine/physics/mot/collision/narrowphase.cpp
-                            src/engine/physics/mot/collision/narrowphase_overlaps.cpp src/engine/physics/mot/collision/overlap_record.cpp src/engine/physics/mot/collision/overlap_tests.cpp
-                            src/engine/physics/mot/collision/overlap_mesh_box.cpp src/engine/physics/mot/collision/overlap_mesh_sphere.cpp src/engine/physics/mot/collision/overlap_triangle_box.cpp
-                            src/engine/physics/mot/solver/island.cpp src/engine/physics/mot/solver/island_manager.cpp src/engine/physics/mot/solver/solver_rows.cpp
-                            src/engine/physics/mot/solver/solver_contacts.cpp src/engine/physics/mot/solver/solver.cpp src/engine/base/crt/qsort.cpp
-                            src/engine/physics/mot/joints/constraint.cpp src/engine/physics/mot/joints/joint_rows.cpp src/engine/physics/mot/joints/cone_limit.cpp
-                            src/engine/physics/mot/joints/joint_point_to_point.cpp src/engine/physics/mot/joints/joint_hinge.cpp src/engine/physics/mot/joints/joint_spherical.cpp
-                            src/engine/physics/mot/queries/ray_near.cpp src/engine/physics/mot/queries/ray_sphere.cpp src/engine/physics/mot/queries/ray_box.cpp
-                            src/engine/physics/mot/queries/ray_capsule.cpp src/engine/physics/mot/queries/ray_hull.cpp src/engine/physics/mot/queries/ray_mesh.cpp
-                            src/engine/physics/mot/queries/world_query.cpp src/engine/physics/mot/queries/world_sweeps.cpp
-                            src/engine/physics/mot/queries/contact_query.cpp src/engine/physics/mot/queries/contact_shapes.cpp src/engine/physics/mot/queries/contact_round.cpp src/engine/physics/mot/queries/contact_polytope.cpp src/engine/physics/mot/queries/contact_mesh.cpp
-                            src/engine/physics/mot/queries/contact_box.cpp src/engine/physics/mot/queries/box_descriptor.cpp
-                            src/engine/physics/mot/joints/joint_ccd.cpp src/engine/physics/mot/ccd/ccd_pass.cpp
-  src/engine/physics/mot/queries/world_overlaps.cpp
-                            src/engine/physics/mot/queries/sweep_shapes.cpp src/engine/physics/mot/queries/sweep_mesh.cpp
+set_source_files_properties(src/lyn/motion/mtn/motion_body.cpp src/lyn/motion/joint.cpp src/lyn/motion/mtn/mtn_constraint.cpp src/lyn/motion/physics.cpp src/lyn/motion/physics_world.cpp
+                            src/lyn/motion/physics_entity.cpp src/lyn/motion/physics_body.cpp src/lyn/motion/zone_repulsive.cpp src/lyn/motion/zone_door.cpp src/lyn/motion/zone_floating.cpp src/lyn/motion/physics_shape.cpp
+                            src/lyn/motion/mtn/effector.cpp src/lyn/motion/contact_report.cpp src/lyn/motion/contact_analysis.cpp
+                            src/lyn/motion/extraction.cpp src/lyn/mot/body_contacts.cpp src/lyn/mot/body_overlaps.cpp
+                            src/lyn/motion/body_box_query.cpp src/lyn/motion/physics_body_ignore.cpp
+                            src/lyn/mot/world.cpp src/lyn/mot/entity.cpp src/lyn/mot/body.cpp src/lyn/mot/rigid_body.cpp
+                            src/lyn/mot/shapes/shape_sphere.cpp src/lyn/mot/shapes/shape_box.cpp src/lyn/mot/shapes/shape_capsule.cpp
+                            src/lyn/mot/shapes/shape_convex.cpp src/lyn/mot/shapes/convex/quickhull.cpp src/lyn/mot/shapes/convex/convex_polytope.cpp src/lyn/mot/shapes/convex/face_planes.cpp src/lyn/mot/shapes/convex/mass_properties.cpp src/lyn/mot/shapes/convex/support_map.cpp
+                            src/lyn/mot/shapes/shape_mesh.cpp src/lyn/mot/shapes/mesh_data.cpp src/lyn/mot/shapes/mesh_tree.cpp src/lyn/mot/shapes/mesh_tree_walk.cpp src/lyn/crt/libm.cpp
+                            src/lyn/mot/collision/closest_point_triangle.cpp src/lyn/mot/collision/collide_triangle_sphere.cpp
+                            src/lyn/mot/collision/collide_triangle_capsule.cpp src/lyn/mot/collision/mesh_patch_filter.cpp
+                            src/lyn/mot/collision/collide_mesh_sphere.cpp src/lyn/mot/collision/collide_mesh_capsule.cpp
+                            src/lyn/mot/collision/polytope_sat.cpp src/lyn/mot/collision/polytope_contacts.cpp src/lyn/mot/collision/collide_triangle_box.cpp src/lyn/mot/collision/collide_mesh_box.cpp src/lyn/mot/collision/mpr.cpp src/lyn/mot/collision/polygon_clip.cpp src/lyn/mot/collision/collide_box_box.cpp src/lyn/mot/collision/collide_sphere_box.cpp src/lyn/mot/collision/collide_triangle_hull.cpp src/lyn/mot/collision/box_polytope.cpp src/lyn/mot/collision/collide_mesh_hull.cpp src/lyn/mot/collision/collide_box_hull.cpp src/lyn/mot/collision/collide_hull_hull.cpp
+                            src/lyn/mot/collision/gjk_box_segment.cpp src/lyn/mot/collision/collide_box_capsule.cpp
+                            src/lyn/mot/collision/collide_sphere_sphere.cpp src/lyn/mot/collision/collide_sphere_capsule.cpp src/lyn/mot/collision/collide_capsule_capsule.cpp
+                            src/lyn/mot/collision/gjk_simplex.cpp src/lyn/mot/collision/gjk_hull.cpp
+                            src/lyn/mot/collision/polytope_segment.cpp src/lyn/mot/collision/collide_sphere_hull.cpp src/lyn/mot/collision/collide_capsule_hull.cpp
+                            src/lyn/mot/collision/collision_dispatcher.cpp src/lyn/mot/rotation.cpp src/lyn/mot/collision/manifold.cpp
+                            src/lyn/mot/collision/contact_record.cpp src/lyn/mot/collision/broadphase.cpp src/lyn/mot/collision/narrowphase.cpp
+                            src/lyn/mot/collision/narrowphase_overlaps.cpp src/lyn/mot/collision/overlap_record.cpp src/lyn/mot/collision/overlap_tests.cpp
+                            src/lyn/mot/collision/overlap_mesh_box.cpp src/lyn/mot/collision/overlap_mesh_sphere.cpp src/lyn/mot/collision/overlap_triangle_box.cpp
+                            src/lyn/mot/solver/island.cpp src/lyn/mot/solver/island_manager.cpp src/lyn/mot/solver/solver_rows.cpp
+                            src/lyn/mot/solver/solver_contacts.cpp src/lyn/mot/solver/solver.cpp src/lyn/crt/qsort.cpp
+                            src/lyn/mot/joints/constraint.cpp src/lyn/mot/joints/joint_rows.cpp src/lyn/mot/joints/cone_limit.cpp
+                            src/lyn/mot/joints/joint_point_to_point.cpp src/lyn/mot/joints/joint_hinge.cpp src/lyn/mot/joints/joint_spherical.cpp
+                            src/lyn/mot/queries/ray_near.cpp src/lyn/mot/queries/ray_sphere.cpp src/lyn/mot/queries/ray_box.cpp
+                            src/lyn/mot/queries/ray_capsule.cpp src/lyn/mot/queries/ray_hull.cpp src/lyn/mot/queries/ray_mesh.cpp
+                            src/lyn/mot/queries/world_query.cpp src/lyn/mot/queries/world_sweeps.cpp
+                            src/lyn/mot/queries/contact_query.cpp src/lyn/mot/queries/contact_shapes.cpp src/lyn/mot/queries/contact_round.cpp src/lyn/mot/queries/contact_polytope.cpp src/lyn/mot/queries/contact_mesh.cpp
+                            src/lyn/mot/queries/contact_box.cpp src/lyn/mot/queries/box_descriptor.cpp
+                            src/lyn/mot/joints/joint_ccd.cpp src/lyn/mot/ccd/ccd_pass.cpp
+  src/lyn/mot/queries/world_overlaps.cpp
+                            src/lyn/mot/queries/sweep_shapes.cpp src/lyn/mot/queries/sweep_mesh.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the occluders (0x4A4820, 0x4A4C80, 0x4A3A40, 0x4A5D60, 0xB72F10, the matrix routines 0x478AA0 ...: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
-set_source_files_properties(src/engine/graphics/k3d/occluder/hull.cpp src/engine/graphics/k3d/occluder/occluder.cpp src/engine/graphics/k3d/occluder/occluder_narrow.cpp src/engine/graphics/k3d/occluder/occluder_select.cpp src/engine/graphics/k3d/occluder/occluder_file.cpp src/engine/graphics/k3d/occluder/occlusion_view.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/lyn/k3d/occluder/hull.cpp src/lyn/k3d/occluder/occluder.cpp src/lyn/k3d/occluder/occluder_narrow.cpp src/lyn/k3d/occluder/occluder_select.cpp src/lyn/k3d/occluder/occluder_file.cpp src/lyn/k3d/occluder/occlusion_view.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, k3d/visual/skin.h), the K3D mesh ray (0x512940, k3d/visual/geometric_ray.h) and the sound fields' bind shapes (snd/snf/bind_shape.h).
-set_source_files_properties(src/engine/graphics/k3d/visual/skin.cpp src/engine/graphics/k3d/visual/geometric_ray.cpp src/engine/sound/snd/snf/bind_shape.cpp src/engine/sound/snd/snf/bind_geometry.cpp src/engine/sound/snd/snf/bind_progress.cpp src/engine/sound/snd/snf/bind_perimeter.cpp src/engine/sound/snd/snf/area_ray.cpp src/engine/sound/snd/snk/kit_localizer.cpp src/engine/physics/zde/zone_point.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/lyn/k3d/visual/skin.cpp src/lyn/k3d/visual/geometric_ray.cpp src/lyn/snd/snf/bind_shape.cpp src/lyn/snd/snf/bind_geometry.cpp src/lyn/snd/snf/bind_progress.cpp src/lyn/snd/snf/bind_perimeter.cpp src/lyn/snd/snf/area_ray.cpp src/lyn/snd/snk/kit_localizer.cpp src/lyn/zde/zone_point.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And SLib's random draws (0x5CA5E0, 0x5EB6F0, 0x5C9510, 0x5F6C10: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
-set_source_files_properties(src/engine/sound/snd/slib/random_draws.cpp src/engine/sound/snd/slib/gain_tables.cpp src/engine/sound/snd/slib/mic_angle.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/lyn/snd/slib/random_draws.cpp src/lyn/snd/slib/gain_tables.cpp src/lyn/snd/slib/mic_angle.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the event tracks' positions and advance (0x6FF170, 0x791060: scalar SSE; the slaved tracks' step is a difference of two positions).
-set_source_files_properties(src/engine/animation/eve/transport.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/lyn/eve/transport.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the particle systems' volume (0x538730: the emitters' boxes carried by the elements' transforms; scalar SSE, no fused multiply-adds), which its golden compares to the bit.
-set_source_files_properties(src/engine/graphics/vfx/particle_volume.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/lyn/vfx/particle_volume.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the views' projections (CAM_View3Dto2D 0x48C7A0, CAM_View2Dto3D 0x48C510) and the aim assist's snap vector (0x102B2750 over
 # them: the exe's and the DLL's scalar SSE), which tools/aim_snap_golden.py compares to the bit (aim_snap).
-set_source_files_properties(src/engine/graphics/cam/view.cpp src/gamecode/rabbids/managers/aiming_help/aiming_helper_snap.cpp
+set_source_files_properties(src/lyn/cam/view.cpp src/gamecode/rabbids/managers/aiming_help/aiming_helper_snap.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the GPU sprites' generation and packs (0xC16A30, 0x4EB7E0: the exe's scalar SSE, no fused multiply-adds).
-set_source_files_properties(src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.cpp src/engine/graphics/k3d/gpu_sprite/sprite_pack.cpp
+set_source_files_properties(src/lyn/k3d/gpu_sprite/shape_sprite_gen.cpp src/lyn/k3d/gpu_sprite/sprite_pack.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And Pilot's navmesh locate, A* and string pull (pilot/vec4.h: the exe's SSE lanes), docs/formats/nav.md 3.
-set_source_files_properties(src/engine/navigation/pilot/nav_mesh.cpp src/engine/navigation/pilot/nav_mesh_locate.cpp src/engine/navigation/pilot/geometry.cpp
-                            src/engine/navigation/pilot/nav_mesh_manager.cpp src/engine/navigation/pilot/astar_with_fanning.cpp src/engine/navigation/pilot/pathfinder.cpp src/engine/navigation/pilot/nav_link_builder.cpp
-                            src/engine/navigation/pilot/nav_link_id.cpp src/engine/navigation/pilot/edge_link_builder.cpp src/engine/navigation/pilot/edge_link_geometry.cpp src/engine/navigation/pilot/nav_mesh_query.cpp
-                            src/engine/navigation/pilot/pathfinder_corners.cpp src/engine/navigation/navigation/path.cpp
+set_source_files_properties(src/lyn/pilot/nav_mesh.cpp src/lyn/pilot/nav_mesh_locate.cpp src/lyn/pilot/geometry.cpp
+                            src/lyn/pilot/nav_mesh_manager.cpp src/lyn/pilot/astar_with_fanning.cpp src/lyn/pilot/pathfinder.cpp src/lyn/pilot/nav_link_builder.cpp
+                            src/lyn/pilot/nav_link_id.cpp src/lyn/pilot/edge_link_builder.cpp src/lyn/pilot/edge_link_geometry.cpp src/lyn/pilot/nav_mesh_query.cpp
+                            src/lyn/pilot/pathfinder_corners.cpp src/lyn/navigation/path.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # The gamecode (rabbids::, Rabbids.win32.f.dll) as its own shared library, librabbids.dylib in

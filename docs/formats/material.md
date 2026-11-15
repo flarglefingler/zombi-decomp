@@ -124,7 +124,7 @@ Load `0x5028F0`, defaults `0x5014B0`, compile `0x5017C0` (instances, defines, co
 
 Defaults: clock period 1, flags `0xC`, blend 1, slot colours 1 and slot 4's alpha 0.5, threshold 0.5, opacity 1, specular 0 / power 1, cube intensity 1 and blur 0.5, self-illumination 0, depth factor 1, sheet speed 1, 16 columns, 1 line, fades 1, noise scale 1, refraction intensity 1.
 
-Every shipped material reads to its last layer and ends exactly, bar the one whose second layer the exe has no class for: 3,944 of 3,945 (`zd_dump --check-materials`; it was 3,854 until the five classes of [Material layer classes](#material-layer-classes-ot-0144) were decoded), with 1,001 SplashRabbids layers. Parsers: `readSplashRabbids` in `engine/src/engine/graphics/k3d/material.cpp` and `_slots_splash_rabbids` in [material.py](../../tools/zombi/material.py).
+Every shipped material reads to its last layer and ends exactly, bar the one whose second layer the exe has no class for: 3,944 of 3,945 (`zd_dump --check-materials`; it was 3,854 until the five classes of [Material layer classes](#material-layer-classes-ot-0144) were decoded), with 1,001 SplashRabbids layers. Parsers: `readSplashRabbids` in `engine/src/lyn/k3d/material.cpp` and `_slots_splash_rabbids` in [material.py](../../tools/zombi/material.py).
 
 **Flags (`+0x58`).**
 
@@ -197,7 +197,7 @@ PS `PS_MatConst` (c5): `f4_Params[0]` = (specular intensity × 4 when blend ≠ 
 | SinusRotation | `0x549E50` | f32 amplitude, frequency, centre u, v | angle `sin(freq · T) · amplitude` about the centre |
 | SinusScale | `0x549F60` | 6 × f32 (not shipped) | not decoded |
 
-Modifiers apply in list order, each to the result of the ones before (row vectors, `M = M · N`); the 2×3 result goes to `mat_UVn` as two rows. `USE_UV_TRANSFORM` is on when any of the draw's mappers has a modifier or is planar (`0x5A5190`). Shipped: Scale 326, Translation 265, Rotation 65, TileAnimation 15, Sinus 10, SinusRotation 2. `uvMatrix` in `engine/src/engine/graphics/k3d/material.cpp` builds the matrix.
+Modifiers apply in list order, each to the result of the ones before (row vectors, `M = M · N`); the 2×3 result goes to `mat_UVn` as two rows. `USE_UV_TRANSFORM` is on when any of the draw's mappers has a modifier or is planar (`0x5A5190`). Shipped: Scale 326, Translation 265, Rotation 65, TileAnimation 15, Sinus 10, SinusRotation 2. `uvMatrix` in `engine/src/lyn/k3d/material.cpp` builds the matrix.
 
 **Planar mappers** (type 1; 23 shipped mappers in 20 SplashRabbids .mta files: `VFX_DarkWater2_Water_Foam`, `VFX_SEW_Liquids_Foam`, `VFX_Rain_Environment_SplashMesh_Horiz`, the blood, brain and flesh shapes' refraction mappers, TV halos, the DRC screens) take their UVs from the vertex position instead of the mesh UVs:
 - `0x4ED360` turns the mapper's second byte into the draw's UV block `+0x1A`:
@@ -259,7 +259,7 @@ Blend states (`0x4EF9A0`): SrcAlpha/InvSrcAlpha, SrcAlpha/One (mode 5), Zero/Src
 | UV mapper (`+0xA8`), u32 mask (`+0x104`), u32 enable (`+0x10C`) | v > 1 | –, 0, 0 | the mask's UVs `mat_UV2`, sampler 1 `samp_Mask` |
 | u32 flags (`+0x124`), f32 columns (`+0x128`), f32 speed (`+0x12C`) | v > 2 | 0, 16, 1 | 1 `USE_ANIMATED_TEXTURE`, 2 (with 1) `USE_ANIMATED_BLEND` |
 
-Every shipped layer reads exactly to its end (all 34 are reached; `Glass.mta`'s BasicOpaque base layer is now decoded). Parser: `readRefraction` in `engine/src/engine/graphics/k3d/material.cpp`.
+Every shipped layer reads exactly to its end (all 34 are reached; `Glass.mta`'s BasicOpaque base layer is now decoded). Parser: `readRefraction` in `engine/src/lyn/k3d/material.cpp`.
 
 **Draw setup** (`0x4F48D0`):
 - Sampler 0: the distortion map when it's set and enabled, else the renderer's default texture `Internal/White` (`view+0x5C`, made by `0x4818C0`: 2×2, every byte `0xFF`); `+0x108` becomes "map set and enabled".

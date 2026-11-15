@@ -90,13 +90,13 @@ Comments per code line, share of functions with no comment in or just above them
 | engine: `ai` | 23 | 1,238 | 36 / 99 | 13 (56%) | 0.18 | 50% | 36% | 1 | 284 |
 | engine: `video` | 6 | 590 | 59 / 137 | 0 | 0.14 | 64% | 18% | 0 | 28 |
 
-Reading it: the gamecode is better commented than the engine, but its folders differ a lot. `behaviours/` is the only real over-fragmentation (43% of its files under 40 lines). `engine/physics` is also small-file heavy because MOTION's collision tests are one file each (88 files under 40 lines), which mirrors the original's own functions and is not a problem. The least explained areas are `sondra/`, `save/`, `reflx/`, `engine/ui` (44% of functions uncommented), `engine/ai`, `core/`, `host/`.
+Reading it: the gamecode is better commented than the engine, but its folders differ a lot. `behaviours/` is the only real over-fragmentation (43% of its files under 40 lines). `engine: physics` is also small-file heavy because MOTION's collision tests are one file each (88 files under 40 lines), which mirrors the original's own functions and is not a problem. The least explained areas are `sondra/`, `save/`, `reflx/`, `engine: ui` (44% of functions uncommented), `engine: ai`, `core/`, `host/`.
 
 ### 1.3 Functions, files and classes
 
 - 12,959 functions found. Median 5 lines, 90th percentile 31. 165 are over 100 lines and 18 over 300.
-- Longest 20 overall: `headlessMain` 3,772 (`host/tools/player.cpp:255`), `viewerMain` 1,221, `Activation::run` 680 (`engine/ui/fire/as/activation.cpp:442`, an ActionScript interpreter switch: 113 cases), `Renderer::Impl::encodeScene` 634, `scene.cpp main` 624, `vmCheck` 619, `zd_ProfileRecordsRegister` 603 (a field table written as code), `buildScene` 568, `zd_PlayerController::lookInput` 448, `Evaluator::run` 441, `APPAim::scanUpdate` 322, `zd_PlayerController::weaponControl` 308. In gamecode the next ones are `APPNotebook::zd_Update` 282, `AppInventory::screenUpdate` 276, `zd_BehaviourHitReaction::enter` 264, `APPMacroMap::input` 232, `SaveManager::treeUpdate` 228 and `treeRead` 225, `HumanPuppetThird::aimingIk` 226. The full top-20 per area is `tools/cleanup_measure.py`'s output.
-- 112 files define four or more types; the extremes are `host/render/metal/renderer_impl.h` (71 types, 1,740 lines), `abi/tools.h` (44), `engine/graphics/k3d/material.h` (25). In gamecode only `player_manager.h` (16) and `save_manager.h` (15) pass 10.
+- Longest 20 overall: `headlessMain` 3,772 (`host/tools/player.cpp:255`), `viewerMain` 1,221, `Activation::run` 680 (`lyn/fire/as/activation.cpp:442`, an ActionScript interpreter switch: 113 cases), `Renderer::Impl::encodeScene` 634, `scene.cpp main` 624, `vmCheck` 619, `zd_ProfileRecordsRegister` 603 (a field table written as code), `buildScene` 568, `zd_PlayerController::lookInput` 448, `Evaluator::run` 441, `APPAim::scanUpdate` 322, `zd_PlayerController::weaponControl` 308. In gamecode the next ones are `APPNotebook::zd_Update` 282, `AppInventory::screenUpdate` 276, `zd_BehaviourHitReaction::enter` 264, `APPMacroMap::input` 232, `SaveManager::treeUpdate` 228 and `treeRead` 225, `HumanPuppetThird::aimingIk` 226. The full top-20 per area is `tools/cleanup_measure.py`'s output.
+- 112 files define four or more types; the extremes are `host/render/metal/renderer_impl.h` (71 types, 1,740 lines), `abi/tools.h` (44), `lyn/k3d/material.h` (25). In gamecode only `player_manager.h` (16) and `save_manager.h` (15) pass 10.
 - Headers: 844, median 46 lines, 14 over 500. The widest in gamecode: `playable_actor.h` 1,051, `player_manager.h` 845, `bunny_actor.h` 706, `weapon_entity.h` 566, `puppet.h` 547, `drc_manager.h` 521, `app_inventory.h` 521.
 - Class splits: 28 gamecode classes live in four or more `.cpp` files (236 files). The biggest: `PlayableActor` 23 files / 4,117 lines, `BunnyActor` 19 / 2,472, `TriggerExec` 16, `AppInventory` 13, `TriggerTest` 11, `MiniMap` 10, `HumanPuppetFPS` 10, `GameFlow` 10. 56 files under 60 lines sit inside such splits: those are the merge candidates. Of 533 gamecode `.cpp` files only 67 are under 40 lines; of 294 gamecode headers, 94 are (forward-declaration-sized headers, fine).
 - Includes: no file-level include cycles (a good sign). `rabbids/interfaces.h` (the global engine interface pointers) is included by 379 files, `player_manager.h` by 201, `playable_actor.h` by 176, `gear/types.h` 201, `gear/math.h` 163: hubs. At folder level the gamecode folders form one 53-folder cycle (every family includes the player and the managers). The engine/gamecode/abi/core/host include rule has no breaks.
@@ -125,28 +125,28 @@ So the code is far less snake_case than the brief feared: identifiers are camelC
 
 ### 1.5 Comments and explanations
 
-- 61,295 comment lines over 205,036 code lines (0.30). Every file has a comment somewhere, but 445 files (23%) have no header comment in the first 14 lines (host 58, `engine/physics` 55, `engine/ui` 41, `behaviours/` 30, `gpe/` 28, `engine/world` 24, `engine/animation` 23, `flow/` 22).
+- 61,295 comment lines over 205,036 code lines (0.30). Every file has a comment somewhere, but 445 files (23%) have no header comment in the first 14 lines (host 58, `engine: physics` 55, `engine: ui` 41, `behaviours/` 30, `gpe/` 28, `engine: world` 24, `engine: animation` 23, `flow/` 22).
 - 22% of functions (about 2,850 of 12,959) have no comment inside them or on the four lines above; 47 of the 1,389 functions of 30 lines or more are uncommented (the plan's "no explanation" target is mostly about the others: addresses and the original's order are cited, what the code does in words is not).
-- 37,144 address citations in the source (`0x` plus 5 to 8 hex digits), 1,299 `[V]`/`[I]` markers, 23,652 `+0xNN` field offsets in comments, 1,807 doc references, 669 bug and deviation references. 211 files have no address at all (mostly `host/`: 70, `engine/ui`: 42, `engine/sound`: 17, `core`: 12, `engine/ai`: 12, `engine/data`: 10). These are the numbers `tools/check_comment_preservation.py` must see unchanged after the facelift.
+- 37,144 address citations in the source (`0x` plus 5 to 8 hex digits), 1,299 `[V]`/`[I]` markers, 23,652 `+0xNN` field offsets in comments, 1,807 doc references, 669 bug and deviation references. 211 files have no address at all (mostly `host/`: 70, `engine: ui`: 42, `engine: sound`: 17, `core`: 12, `engine: ai`: 12, `engine: data`: 10). These are the numbers `tools/check_comment_preservation.py` must see unchanged after the facelift.
 - Notes in comments: 112 mentions of TODO, FIXME, stand-in, placeholder, "not traced", "unknown"; 1,289 `[I]` marks (the largest: `drc` 101, `player` 105, `physics` 105).
 
 ### 1.6 Literal-decompile leftovers
 
 | leftover | count | where |
 |---|---|---|
-| hex literals in code | 12,602; 9,268 outside a named constant, enum or case label; 4,742 with 5 or more digits (addresses, hashes, ids) | `engine/sound` 1,289 (1,222 unnamed), `drc/` 1,407, `player/` 1,226, `bunny/` 1,284, `save/` 578 (a registration table), `behaviours/` 697, `engine/ui` 700, `host` 991 |
-| Ghidra local names in code (`fVar8`, `local_1c`, `param_2`) | 875 uses | all in one file: `engine/graphics/k3d/occluder/occluder_narrow.cpp` (63 uses of `fVar8` alone); elsewhere the Ghidra names are only in comments (874: `DAT_`, `FUN_`, `bVar3`...) |
-| `goto` | 16 | `engine/graphics` 10 |
+| hex literals in code | 12,602; 9,268 outside a named constant, enum or case label; 4,742 with 5 or more digits (addresses, hashes, ids) | `engine: sound` 1,289 (1,222 unnamed), `drc/` 1,407, `player/` 1,226, `bunny/` 1,284, `save/` 578 (a registration table), `behaviours/` 697, `engine: ui` 700, `host` 991 |
+| Ghidra local names in code (`fVar8`, `local_1c`, `param_2`) | 875 uses | all in one file: `lyn/k3d/occluder/occluder_narrow.cpp` (63 uses of `fVar8` alone); elsewhere the Ghidra names are only in comments (874: `DAT_`, `FUN_`, `bVar3`...) |
+| `goto` | 16 | `engine: graphics` 10 |
 | `switch` statements | 372 | 8 functions with 25 or more case labels; the largest: `Activation::run` 113, `actionName` 102, `headlessMain` 88, `HudBagItem::iconRank` 74, `Evaluator::run` 66 |
 | deep nesting (6 or more levels inside a function) | 549 functions (host 146, `drc` 44, `flow` 41, engine 137 or more) | worst: `Renderer::Impl::texture` 24 levels, `Activation::runFunction` 24, `prepareEnvLights` 23 |
-| runs of 4 or more near-identical lines (unrolled loops) | 121 runs, 714 lines | `save/` 16 runs (128 lines), `bunny/` 14, `drc/` 11, `engine/ui` 11 |
+| runs of 4 or more near-identical lines (unrolled loops) | 121 runs, 714 lines | `save/` 16 runs (128 lines), `bunny/` 14, `drc/` 11, `engine: ui` 11 |
 | floats with 6 or more decimals | 335 | `drc` 76 |
 | `+0xNN` offsets in comments | 23,652 | the layout notes next to fields: correct, keep them |
 
 ### 1.7 Duplication and dead code
 
 - Near-duplicate code (8 consecutive normalised lines occurring more than once): 7.7% of code lines (15,756). Mostly legitimate (parallel registrations, the `abi/` table, mirrored DLL functions); the clusters worth a look are `save/records_*.cpp` (34 + 27 + 26 repeated windows between the three files: the record registration), `drc/game_manual/*` against `drc/notebook/*` (24 + 16 + 12: the two GamePad apps are the same pages with different data), `mot/collision/collide_triangle_hull.cpp` against `polytope_contacts.cpp` (14), `gpe/crouch_area.h` against `slide_area.h` (11), `gpe/minimap/minimap_area_text.cpp` against `minimap_danger.cpp` (12).
-- Functions with no mention anywhere else (so no caller): 241 in `engine/` (4,754 lines), 240 in `gamecode/` (1,459 lines), 2 in `core/`, 135 in `host/` (by name; a virtual override or a table entry can be a false positive, so every one needs a look before it is deleted). The biggest: `readInsert` (`engine/sound/snd/slib/set.cpp:11`, 156 lines), `wrapLine` (`engine/ui/fire/text_lines.cpp:81`, 124), `findLineCapsule` (`engine/base/mth/wml.cpp:39`, 100).
+- Functions with no mention anywhere else (so no caller): 241 in `engine/` (4,754 lines), 240 in `gamecode/` (1,459 lines), 2 in `core/`, 135 in `host/` (by name; a virtual override or a table entry can be a false positive, so every one needs a look before it is deleted). The biggest: `readInsert` (`lyn/snd/slib/set.cpp:11`, 156 lines), `wrapLine` (`lyn/fire/text_lines.cpp:81`, 124), `findLineCapsule` (`lyn/mth/wml.cpp:39`, 100).
 - Production functions that only the tools mention: 175 in `engine/`, 76 in `gamecode/`, 5 in `core/` (see section 6).
 - Every `.cpp` is named in a CMake file (0 orphans): CMake lists all 1,103 sources by hand, so every move or rename edits `engine/CMakeLists.txt` (1,299 lines).
 
@@ -160,7 +160,7 @@ So the code is far less snake_case than the brief feared: identifiers are camelC
 | `g_` globals | 129 | gamecode root 68 (the interface pointers), flow 14, managers 12 |
 | function-local `static` state | 476 | hidden state: `gpe` 50, `ui` 34, `world` 30, `drc` 29 |
 | `throw` | 544 | engine and `host` (world 108, `host` 162, graphics 60); the gamecode throws in `save/` (2) and `reflx` (8) only (`fatal`/`abort`: 89, mostly the `exit` method of a state, a false positive) |
-| `printf`/`cout` | 1,162 | `host` 1,090; production code 72: `engine/sound` 15, `gpe` 15, `graphics` 11, `core` 10 |
+| `printf`/`cout` | 1,162 | `host` 1,090; production code 72: `engine: sound` 15, `gpe` 15, `graphics` 11, `core` 10 |
 | float spellings | `f32` 12,496, `float` 50, `double` 254 (host 129, `drc` 1, `player` 19) | consistent in the engine; the doubles are deliberate x87 mirrors in places |
 | int spellings | `i32` 8,664, `int` 1,815 (`host` 767, physics 102, `graphics` 197, `sound` 154) | `int` is still the default in the older engine code |
 | no-argument getters in headers | 2,996, of which not `const` 543 (18%) | a const-correctness backlog the compiler will not flag |
@@ -247,7 +247,7 @@ Also the opposite: 14 headers over 500 lines (`playable_actor.h` 1,051, `player_
 - Ghidra's own variable names in code, in one file:
 
 ```cpp
-// engine/graphics/k3d/occluder/occluder_narrow.cpp:61-76 (the function is 278 lines)
+// lyn/k3d/occluder/occluder_narrow.cpp:61-76 (the function is 278 lines)
         local_c = (L[1] - R[1]) * fVar13 + R[1];
         fVar8 = (L[0] - fVar10) * fVar13 + fVar10;
         fVar9 = 1.0f / R[3];
@@ -350,7 +350,7 @@ What LyN's own tree looks like, from those paths: a root `LyN/` with `contrib/<m
 
 ### 3.4 What to call the engine layer
 
-LyN is the engine's real name (the exe's source paths, the Wii U `D:\Perforce\LyN\Output\Cafe\exe\...`, the `LyN_cofig.xml` the exe refers to in a log message). So: `engine/src/engine` becomes `engine/src/lyn`, the C++ namespaces stay the module tags (`k3d::`, `act::`), docs say "LyN" where they now say "the engine", and `docs/architecture.md` (wave 7) maps each LyN module to what it does and to the exe/JD4 names. The base library is Gear: `core/` becomes `gear/` (decision D4). The gamecode keeps the DLL's own name for its project: `rabbids`.
+LyN is the engine's real name (the exe's source paths, the Wii U `D:\Perforce\LyN\Output\Cafe\exe\...`, the `LyN_cofig.xml` the exe refers to in a log message). So: the engine folder becomes `engine/src/lyn` (done in wave 1), the C++ namespaces stay the module tags (`k3d::`, `act::`), docs say "LyN" where they now say "the engine", and `docs/architecture.md` (wave 7) maps each LyN module to what it does and to the exe/JD4 names. The base library is Gear: `core/` became `gear/` (decision D4, wave 1). The gamecode keeps the DLL's own name for its project: `rabbids`.
 
 ## 4. The proposed conventions
 
@@ -474,7 +474,7 @@ The system grouping (physics, graphics...) moves to `docs/architecture.md`. Incl
 |---|---|---|
 | `core/` | `gear/` | Gear is LyN's real base library |
 | `engine/<system>/<module>/` | `lyn/<module>/` | flatten; the system lists go to `architecture.md` |
-| `engine/animation/anim` + `edge` | `lyn/edgeanim/` | `.trl` track lists: `AnimationTrackList` |
+| `lyn/anim` + `edge` | `lyn/edgeanim/` | `.trl` track lists: `AnimationTrackList` |
 | `gamecode/rabbids/` | `rabbids/` | |
 | `gamecode/reflx/` | `rabbids/reflx/` | gamecode-side reflection reader |
 | `rabbids/tools.cpp`, `abi/tools.h` | `host/inspect/`, `abi/inspect/` | section 6 |
@@ -523,7 +523,7 @@ The rule: name a system by its LyN/game name when it has one; when the only name
 | `anim` (`.trl`) | the Edge animation an action plays: its track list, speed, duration, signal lists | `AnimationTrackList` in `edgeanim/` | |
 | `eve` `track_list` (`.tre`) | the event track list: the timeline of a cinematic or an event | `EventTrackList` (module tag `eve` is LyN's: stays) | |
 | `pam` (`vfx/pam.cpp`) | a particle emitter's definition | `ParticleEmitterDefinition` | JD4 has `PAR_*` (12 files) |
-| `txd`, `oli` (`data/txt`) | dialogue text entries and their per-language lines | `DialogTexts`, `DialogLines` | |
+| `txd`, `oli` (`lyn/txt`) | dialogue text entries and their per-language lines | `DialogTexts`, `DialogLines` | |
 | `mtn` (`motion/mtn`) | a MOTION physics-setup file | `MotionSetup` | |
 | `cina` | a nested cinematic-camera track | `CinematicCameraTrack` | |
 | `res` | the resource container (header, data, reference table) | `ResourceContainer` | |
@@ -549,7 +549,7 @@ The shader port to HLSL for SDL3 GPU through SDL_shadercross comes after the fac
 2. **A tools export in the gamecode library**: `abi/tools.h` (the tool-side view of every class: 42 types) and `rabbids/tools.cpp` (1,451 lines; `zd_PlayerStateGet`, `zd_SurvivorLookGet`, `zd_DrcGet`, `zd_WorkbenchGet`...). It includes 67 game-class headers: the tools' reach is the whole gamecode.
 3. **Test fixtures on game classes**: `zd_TestChickenSet`, `zd_TestSurvivalSet`, `zd_TestSequenceDone`, `zd_TestActivatorDone` on the save manager and others (the fixtures the check scripts need).
 4. **Tool-only getters and hooks** (251 functions that only `host/` mentions): `worldFrameEnd`, `buildScene`'s tool paths, `scanBinds`, `voices`...
-5. **Trace and debug prints inside classes**: 72 `printf`/`cerr` in production code, `debugTraces` 22 uses, probe code in `engine/sound/snd/slib/system_keyed_probes.cpp` (22 mentions of tools in one file), `abi/tools.h` (59).
+5. **Trace and debug prints inside classes**: 72 `printf`/`cerr` in production code, `debugTraces` 22 uses, probe code in `lyn/snd/slib/system_keyed_probes.cpp` (22 mentions of tools in one file), `abi/tools.h` (59).
 6. **Output formats as interface**: 102 check scripts parse the app's printed lines by regular expression; renaming a printed word breaks a check silently.
 7. **`host/tools/`**: 87 files, 20,431 lines, five executables (`zd_dump`, `zd_sound`, `zd_physics`, `zd_fire`, `zd_nav`, `zd_scr`, `zd_bink`, `zd_scene`) and the `zd_play` library; plus the `ZOMBI --headless` mode.
 
@@ -678,7 +678,7 @@ Sizes are from section 1.2.
 1. Commit the measurement and census scripts (done here) and baseline their output.
 2. `tools/check_doc_paths.py`: the link and path checker over `docs/` (3,169 citations): it protects every later step. Half a session.
 3. Move the 58 production `ZD_*` reads behind one `core::debugSwitch` table (no rename, no behaviour change); the `ZD_` names stay.
-4. Replace the Ghidra names in `engine/graphics/k3d/occluder/occluder_narrow.cpp` (875 uses; one function, 278 lines): name each of the ~20 temporaries by what it holds (edge parameters of the occluder's near-plane clip). The only file in the tree where Ghidra's variable names are in code.
+4. Replace the Ghidra names in `lyn/k3d/occluder/occluder_narrow.cpp` (875 uses; one function, 278 lines): name each of the ~20 temporaries by what it holds (edge parameters of the occluder's near-plane clip). The only file in the tree where Ghidra's variable names are in code.
 5. The 8 `zd_` types whose bare name is a DLL name (`zd_Player`, `zd_Entry`, `zd_InventoryLayout`, `zd_Oasis`, `zd_ShortcutItem`, `zd_WeaponState`, `zd_ZombiTunning`, `zd_GrabBiteParams`): rename them to the DLL name now, since the original name is certain.
 6. Unify the enumerator style (`kName` or PascalCase) once decided (D5): 691 names, mechanical.
 7. Add a header comment to the 445 files that lack one (host and engine mostly): half a session by an agent reading each file and its doc.

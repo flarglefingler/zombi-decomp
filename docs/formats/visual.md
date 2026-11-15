@@ -17,7 +17,7 @@ Loader: `zd_VIS_LoadCallback` (`0x7DCEB0`), JD4's `VIS::p_Callback_LoadVIS`. Fie
 
 `fileDrawMask` → mesh ref (loaded with `zd_VISU_LoadCallback`) → material ref (loaded with `0x54B4B0`) → `u8_ZList` → `po_New->getVisualInstance().mu8_LightMask` → `po_New->mu8_PostRenderMask` → `lightmapGroup` → `po_New->mu32_ColorObject` → 2-3 × `f32_Value` → `viewportVisibilityFlags` → `u32_LightmapVersion` → `f32_Value` → `po_New->mf32_LMMul` → `po_New->mu32_SpecFlags` → `useSortingPlane` (+ `sortingPlane.t_RelativePos`, `t_Normal`, `u8_Priority`) → `sdw` (+ shadow block) → `instanceFlags` → `mu32_EditorDrawFlags` → `extra` (vec3) → `instanceColor` → 2 × `color` → lightmap/probe data...
 
-Parser: `parseVisualInstance` in `engine/src/engine/graphics/k3d/visual/visual.cpp`. All 27,446 `.vii` files in the game are version 40 and read exactly to their end. Layout for version 40 (section 1 offsets):
+Parser: `parseVisualInstance` in `engine/src/lyn/k3d/visual/visual.cpp`. All 27,446 `.vii` files in the game are version 40 and read exactly to their end. Layout for version 40 (section 1 offsets):
 
 | Offset | Field |
 |---|---|

@@ -684,7 +684,7 @@ TBL / SHP (not physics: the outfit tables, [visual.md](visual.md#the-first-perso
 
 ## 10. Engine implementation
 
-`engine/src/engine/physics/motion` implements the engine wrappers and `.mtn` resources; `engine/src/engine/physics/mot` implements the rigid-body library. Gamecode reaches them through `abi/physics.h`.
+`engine/src/lyn/motion` implements the engine wrappers and `.mtn` resources; `engine/src/lyn/mot` implements the rigid-body library. Gamecode reaches them through `abi/physics.h`.
 
 - `mtn/file`, `mtn/modifier`, `physics_entity` and `physics_body`: file loading, object/bone-linked bodies, activation and the pre/post-frame lists (`0x7C8150`, `0x7506C0`, `0x72F9A0`, `0x729E10`).
 - `physics`, `physics_world`: both worlds, gravity, step modes and dt clamp; `mot/` supplies the broadphase, narrowphase, islands, contact solver, integration and sleep (section 3; [motion_library.md](motion_library.md)).

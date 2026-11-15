@@ -47,10 +47,10 @@ IDs are `OT-0001` and up, numbered by category, group and source, and are stable
 
 | Agent | File | Items | Size S/M/L | Modules touched (items) |
 |---|---|---:|---|---|
-| Agent A1: physics, world, navigation, AI, data | [a-physics-world.md](open-traces/a-physics-world.md) | 34 | 13 / 10 / 11 | `engine/world/wor` 20, `engine/physics/mot` 9, `engine/world/obj` 8, `engine/physics/motion` 4, `engine/physics/dyn` 3, `engine/data/txt` 3 |
-| Agent A2: rendering and effects | [a-rendering.md](open-traces/a-rendering.md) | 93 | 45 / 39 / 9 | `host/render/metal` 23, `engine/graphics/k3d` 19, `engine/graphics/vfx` 14, `engine/graphics/render` 8, `gamecode/rabbids/vfx` 5, `engine/graphics/cam` 3 |
-| Agent A3: sound, animation, base, host, tools, abi, reflection | [a-sound-misc.md](open-traces/a-sound-misc.md) | 32 | 25 / 6 / 1 | `engine/sound/snd` 30, `engine/animation/act` 11, `engine/animation/eve` 6, `engine/animation/skl` 3, `host/tools` 2, `gamecode/reflx` 2 |
-| Agent A4: player, GamePad and UI | [a-player-ui.md](open-traces/a-player-ui.md) | 24 | 11 / 11 / 2 | `gamecode/rabbids/player` 30, `engine/ui/fire` 22, `gamecode/rabbids/drc` 20, `gamecode/rabbids/camera` 2, `gamecode/rabbids/player (player_manager_touch)` 2, `gamecode/rabbids/inventory` 2 |
+| Agent A1: physics, world, navigation, AI, data | [a-physics-world.md](open-traces/a-physics-world.md) | 34 | 13 / 10 / 11 | `lyn/wor` 20, `lyn/mot` 9, `lyn/obj` 8, `lyn/motion` 4, `lyn/dyn` 3, `lyn/txt` 3 |
+| Agent A2: rendering and effects | [a-rendering.md](open-traces/a-rendering.md) | 93 | 45 / 39 / 9 | `host/render/metal` 23, `lyn/k3d` 19, `lyn/vfx` 14, `engine/graphics/render` 8, `gamecode/rabbids/vfx` 5, `lyn/cam` 3 |
+| Agent A3: sound, animation, base, host, tools, abi, reflection | [a-sound-misc.md](open-traces/a-sound-misc.md) | 32 | 25 / 6 / 1 | `lyn/snd` 30, `lyn/act` 11, `lyn/eve` 6, `lyn/skl` 3, `host/tools` 2, `gamecode/reflx` 2 |
+| Agent A4: player, GamePad and UI | [a-player-ui.md](open-traces/a-player-ui.md) | 24 | 11 / 11 / 2 | `gamecode/rabbids/player` 30, `lyn/fire` 22, `gamecode/rabbids/drc` 20, `gamecode/rabbids/camera` 2, `gamecode/rabbids/player (player_manager_touch)` 2, `gamecode/rabbids/inventory` 2 |
 | Agent A5: enemies and combat | [a-enemies-combat.md](open-traces/a-enemies-combat.md) | 16 | 14 / 2 / 0 | `gamecode/rabbids/bunny` 12, `gamecode/rabbids/weapons` 7, `gamecode/rabbids/behaviours` 6, `gamecode/rabbids/entity` 5, `gamecode/rabbids/puppet` 4, `gamecode/rabbids/projectiles` 1 |
 | Agent A6: game flow, world gameplay and scripts | [a-flow-gpe.md](open-traces/a-flow-gpe.md) | 1 | 1 / 0 / 0 | `gamecode/rabbids/gpe` 15, `gamecode/rabbids/managers` 13, `gamecode/rabbids/flow` 13, `gamecode/rabbids/scripts` 6, `gamecode/rabbids/missions` 4, `gamecode/rabbids/gpe (door_blocker)` 2 |
 

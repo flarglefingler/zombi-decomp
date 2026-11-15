@@ -203,9 +203,12 @@ def demangle_all(names):
     return dict(zip(names, out))
 
 
-def snapshot(build_dir, jobs, deps, only, progress=True):
+def snapshot(build_dir, jobs, deps, only, progress=True, order=None):
+    """order: a function key -> sort position, to process the objects in the order of an earlier snapshot (see --like)."""
     objdump, otool, nm_tool = tool("llvm-objdump"), tool("otool"), tool("nm")
     objs = objects(build_dir, deps, only)
+    if order:
+        objs.sort(key=lambda kp: (order(kp[0]), kp[0]))
 
     def work(item):
         key, path = item
@@ -377,6 +380,10 @@ def main(argv=None):
     p.add_argument("--jobs", type=int, default=2)
     p.add_argument("--deps", action="store_true", help="also the third-party objects (SDL, ...)")
     p.add_argument("--only", default="", help="only objects whose key contains this text")
+    p.add_argument("--like", default="", help="an earlier snapshot whose object order to follow (needs --map when files moved): "
+                   "a function that several objects define (an inline or template function) takes the hash of the first "
+                   "definition seen, so a move that re-sorts the objects can change another function's hash, falsely")
+    p.add_argument("--map", default="", help="with --like: docs/names.csv or another map whose rows say where sources moved")
     p = sub.add_parser("compare")
     p.add_argument("before")
     p.add_argument("after")
@@ -384,7 +391,16 @@ def main(argv=None):
     p.add_argument("--ignore", action="append", default=None, help="object key substring to leave out (default: the build-stamp objects)")
     a = ap.parse_args(argv)
     if a.cmd == "snapshot":
-        tus = snapshot(a.build_dir, a.jobs, a.deps, a.only)
+        order = None
+        if a.like:
+            before = json.load(open(a.like))["tus"]
+            moves = expand_moves(moves_from_map(a.map), [key_source(k) for k in before])
+            position = {}
+            for i, k in enumerate(before):
+                target = k.partition(":")[0]
+                position[(target, moves.get(key_source(k), key_source(k)))] = i
+            order = lambda k: position.get((k.partition(":")[0], key_source(k)), len(position))
+        tus = snapshot(a.build_dir, a.jobs, a.deps, a.only, order=order)
         with open(a.out, "w") as f:
             json.dump({"version": 1, "tus": tus}, f)
         print("%d objects, %d functions -> %s" % (len(tus), sum(t["count"] for t in tus.values()), a.out))

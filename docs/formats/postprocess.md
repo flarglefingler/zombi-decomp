@@ -73,7 +73,7 @@ Two original bugs noticed here: a priority tie restarts the transition every fra
 
 ## The post-process object (`0x4D4180`)
 
-Version 35 in all shipped data. The live object (`DAT_00d95050`, `view+0xA5A0`, constructed by `0x4B8170` on the post-parameter base `0x487390`) gets the combined settings by a member copy every frame (`0x51BB00`). Fields in load order (`readPost()` in `engine/src/engine/world/wor/world.cpp`, `read_post` in [tools/zombi/rendersettings.py](../../tools/zombi/rendersettings.py)):
+Version 35 in all shipped data. The live object (`DAT_00d95050`, `view+0xA5A0`, constructed by `0x4B8170` on the post-parameter base `0x487390`) gets the combined settings by a member copy every frame (`0x51BB00`). Fields in load order (`readPost()` in `engine/src/lyn/wor/world.cpp`, `read_post` in [tools/zombi/rendersettings.py](../../tools/zombi/rendersettings.py)):
 
 | Offset | Read when | Meaning |
 |---|---|---|

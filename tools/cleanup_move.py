@@ -14,12 +14,12 @@ What it does, in this order:
      wins over a folder row above it). Refused: a destination that exists, a case-only rename (macOS and Windows file
      systems are case-insensitive: the plan never renames `mth` to `MTH`), two sources for one destination.
   2. `#include "x"` lines. An include is resolved the way the compiler does (the includer's folder, then the include
-     roots of CMakeLists.txt: `engine/src`, each `engine/src/engine/<system>`, `engine/src/host`, `engine/src/gamecode`
-     and the gamecode's aliases `abi/ core/ reflx/ rabbids/`); when its target or its includer moves, the line is
+     roots of CMakeLists.txt: `engine/src`, `engine/src/lyn`, `engine/src/host`, `engine/src/gamecode`
+     and the gamecode's aliases `abi/ gear/ reflx/ rabbids/`); when its target or its includer moves, the line is
      rewritten in the style it had (same root when that still holds, else the first root the new path is under, a
      relative include stays relative). A root that is itself a moved folder moves with it. `--roots-file` replaces the
      root table (JSON, [[prefix, dir], ...]).
-  3. Path mentions in the text files that name paths: CMake (`src/engine/data/big/lzo.cpp`), `tools/*.py`, `*.sh` (the
+  3. Path mentions in the text files that name paths: CMake (`src/lyn/big/lzo.cpp`), `tools/*.py`, `*.sh` (the
      regress boundary check), `*.md`, data tables. A path is found in its repo-relative form, without `engine/`,
      without `engine/src/`, and in every include-root form (`rabbids/music/music_player.h`), whole-path (a name that
      continues is not a match). Docs and source comments are only rewritten with `--docs rewrite` / `--comments
@@ -51,12 +51,9 @@ SKIP_PATH_PREFIXES = ("tools/cleanup_", "tools/test_cleanup", "tools/check_doc_p
 
 def default_roots():
     """The include roots as (prefix, directory) pairs (engine/CMakeLists.txt)."""
-    roots = [("", "engine/src")]
-    eng = os.path.join(cc.ROOT, "engine", "src", "engine")
-    if os.path.isdir(eng):
-        roots += [("", "engine/src/engine/" + d) for d in sorted(os.listdir(eng)) if os.path.isdir(os.path.join(eng, d))]
+    roots = [("", "engine/src"), ("", "engine/src/lyn")]
     roots += [("", "engine/src/host"), ("", "engine/src/gamecode")]
-    roots += [("abi/", "engine/src/abi"), ("core/", "engine/src/core"), ("reflx/", "engine/src/gamecode/reflx"),
+    roots += [("abi/", "engine/src/abi"), ("gear/", "engine/src/gear"), ("reflx/", "engine/src/gamecode/reflx"),
               ("rabbids/", "engine/src/gamecode/rabbids")]
     return roots
 

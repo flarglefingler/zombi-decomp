@@ -21,7 +21,7 @@ Safe House room (`_LA` + `_LGT` worlds):
 
 ## Light files (`.lig`)
 
-Parsers: [tools/zombi/light.py](../../tools/zombi/light.py), `engine/src/engine/graphics/k3d/light.cpp`. All 3,792 lights in the game parse exactly (every file is version 35). `zd_dump <Data> --check-lights` re-checks them.
+Parsers: [tools/zombi/light.py](../../tools/zombi/light.py), `engine/src/lyn/k3d/light.cpp`. All 3,792 lights in the game parse exactly (every file is version 35). `zd_dump <Data> --check-lights` re-checks them.
 
 A light is a component: an object references its `.lig` with role 9 (component class 9, constructor `0x7591D0`, vtable `0xCA43E0`). The load callback (`0x7E7530`) reads the modifier header and then the light (`0x507600`):
 
