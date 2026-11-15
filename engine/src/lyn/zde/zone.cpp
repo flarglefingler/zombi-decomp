@@ -51,6 +51,7 @@ Zone parse(const res::Resource& resource) {
         p.x = r.readF32();
         p.y = r.readF32();
         p.z = r.readF32();
+
         return p;
     };
 
@@ -107,6 +108,7 @@ core::Vec3 Zone::worldCenter(const core::Mat4& objectWorld) const {
     if (shape >= 4) return {};
     const mth::TrMatrix t = mth::TrMatrix::fromMat4(objectWorld);
     if (t.scaled() && !(flags & 1)) return mth::mulPoint(t, center);
+
     return core::Vec3{t.t.x + center.x * t.r[0] + center.y * t.r[4] + center.z * t.r[8],
                       t.t.y + center.x * t.r[1] + center.y * t.r[5] + center.z * t.r[9],
                       t.t.z + center.x * t.r[2] + center.y * t.r[6] + center.z * t.r[10]};
@@ -120,6 +122,7 @@ f32 Zone::size() const {
     const f32 c = max.z - min.z;
     if (0.0f <= a - b) b = a;
     if (0.0f <= b - c) return b;
+
     return c;
 }
 

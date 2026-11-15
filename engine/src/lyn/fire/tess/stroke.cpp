@@ -32,6 +32,7 @@ bool bendsEnough(const Segment& s) {
     const Point2 mid{(s.x0 + s.x1) >> 1, (s.y0 + s.y1) >> 1};
     const i32 d = octagonDistance({s.cx, s.cy}, mid);
     if (d < 7) return false;
+
     return octagonDistance({s.x0, s.y0}, {s.x1, s.y1}) < d * 2;
 }
 
@@ -171,6 +172,7 @@ private:
                 halve(top, first, second);
                 stack.back() = second;
                 stack.push_back(first);
+
                 continue;
             }
 

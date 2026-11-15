@@ -24,6 +24,7 @@ ContactReport ContactReport::from(const mot::BodyContact& c) {
     r.otherPoint = c.otherPoint;
     r.normal = c.normal;
     r.separation = c.separation;
+
     return r;
 }
 
@@ -50,6 +51,7 @@ u32 ContactReport::surface(f32 length, u32 mask) const {
     q->zd_ResultRelease(result);
     q->zd_QueryParamsRelease(params);
     q->zd_RayRelease(ray);
+
     return surface;
 }
 

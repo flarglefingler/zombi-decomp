@@ -33,6 +33,7 @@ core::Mat4 cameraEuler(core::Vec3 degrees, core::Vec3 position) {
     m.at(0, 3) = position.x;
     m.at(1, 3) = position.y;
     m.at(2, 3) = position.z;
+
     return m;
 }
 
@@ -44,6 +45,7 @@ std::optional<size_t> eventCameraNextKey(const EventTrackRef& track, size_t cue)
     if (cue >= track.cues.size()) return std::nullopt;
     const size_t next = cue + 2 < track.cues.size() ? cue + 1 : 0;
     if ((track.cues[cue].flags & 0x10) || (track.cues[next].flags & 2)) return std::nullopt;
+
     return next;
 }
 

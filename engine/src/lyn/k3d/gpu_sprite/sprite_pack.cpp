@@ -32,6 +32,7 @@ u32 SpritePack::zd_LiveCount(f64 clock) const {
     u32 n = 0;
     for (u32 i = 0, slot = head_; i < count_; i++, slot = (slot + 1) % kCapacity)
         if (a - births_[slot] <= lifetime_) n++;
+
     return n;
 }
 
@@ -40,6 +41,7 @@ bool SpritePack::full(f64 clock) {
     const f32 a = age(clock);
     if (256.0f < a) return true;
     if (count_ < kCapacity) return false;
+
     return kCapacity <= retire(a);
 }
 

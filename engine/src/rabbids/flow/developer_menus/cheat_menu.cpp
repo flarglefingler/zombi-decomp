@@ -61,6 +61,7 @@ void CheatMenu::update() {
         active_ = false;
         owner_.pause().show();
         owner_.pause().resume();
+
         return;
     }
 
@@ -79,6 +80,7 @@ std::string CheatMenu::label(i32 item) const {
         "God Mode",        "Buddha Mode",         "Invisible",        "Fly Mode (with LB + RB)", "Speed Mode",
         "Unlimited Ammo",  "Unlimited Adrenalin", "Switch Weapons",   "Fullfill Fever meter",    "Unlimited Stamina",
         "Weapon XP Level", "DRC Upgrade Level",   "Force Perk Weapon"};
+
     return item >= 0 && item < kItems ? names[item] : "";
 }
 

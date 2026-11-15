@@ -35,6 +35,7 @@ public:
         height = height_;
         fullscreen = fullscreen_;
         vsync = vsync_;
+
         return true;
     }
     bool quitRequested() const { return quitRequested_; }

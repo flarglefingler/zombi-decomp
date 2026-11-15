@@ -15,6 +15,7 @@ SpritePack* zd_SpritePackManager::take(u32 viewportMask) {
             if (i + 1 != g->packs.size()) g->packs[i] = std::move(g->packs.back());
             g->packs.pop_back();
             p->viewportMaskSet(viewportMask);  // +0x1C, +0x88
+
             return p;
         }
     }

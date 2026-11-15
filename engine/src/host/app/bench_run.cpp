@@ -35,6 +35,7 @@ Spread spread(std::vector<f32> v) {
     s.p95 = at(0.95);
     s.p99 = at(0.99);
     s.max = f64(v.back());
+
     return s;
 }
 

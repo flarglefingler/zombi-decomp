@@ -241,6 +241,7 @@ bool DoorBlocker::barricadeBegin(zd_Player* player) {
         cb.savedActionSet(0x1000035);
         cb.needToUseThirdPersonViewSet(true);
         cb.reachPositionSet(true);
+
         return true;
     }
 
@@ -249,6 +250,7 @@ bool DoorBlocker::barricadeBegin(zd_Player* player) {
     cb.needToUseThirdPersonViewSet(false);
     cb.reachPositionSet(false);
     refuse(player, 0x21);
+
     return false;
 }
 
@@ -593,6 +595,7 @@ void DoorBlocker::activation() {
             // ever shows m_Text_FailUnlock and the door's sound 10 (the update, 0x1016CC78)
             f3E3_ = false;
             if (on_) succeeded_ = false;
+
             break;
         case 10: {
             // A DRC hack, used with E: no application (+0x3E3 = 0), a use to finish (+0x3E1). It succeeds

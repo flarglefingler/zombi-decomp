@@ -86,6 +86,7 @@ GameObject* GameObject::duplicate(const core::Mat4* transform) {
     // objects, whose lights and visuals read their owner's, 0x63DB30)
     world_.changed(*o, kInitChanges);
     for (const auto& m : o->modifiers_) m->init();
+
     return o;
 }
 

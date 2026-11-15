@@ -80,6 +80,7 @@ i32 addLinearImpulse(ai::Model*, const reflx::zd_MethodParams* p) {
     object->zd_MatrixGetM44(&frame);
     const core::Vec3 impulse = vecInFrame(frame, impulsion);  // 0x100247F0
     body->zd_ImpulseApplyAt(&impulse, &point, true, true, true);
+
     return 1;
 }
 

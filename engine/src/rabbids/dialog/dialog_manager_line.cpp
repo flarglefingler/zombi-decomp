@@ -19,6 +19,7 @@ i32 speakerType(const char* output) {
         "PA System",        "PlaySchool", "Radio",  "TubeSpkr",     "Voice"};
     for (i32 i = 0; i < i32(std::size(kNames)); i++)
         if (std::strcmp(output, kNames[i]) == 0) return i;
+
     return 2;
 }
 }  // namespace
@@ -28,6 +29,7 @@ i32 DialogManager::speakerBank(const char* output) const {
     const i32 type = speakerType(output);
     for (const SpecificBank& b : specificBanks_)
         if (b.type == type) return b.id;
+
     return -1;
 }
 

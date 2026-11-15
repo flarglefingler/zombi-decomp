@@ -266,6 +266,7 @@ bool AI_InteractiveObjectCallback::remove(i32 i) {
         if (RessourcesManager* m = RessourcesManager::instance())
             m->taken(items_[size_t(i)].type, items_[size_t(i)].count);
     items_.erase(items_.begin() + i);
+
     return true;
 }
 
@@ -351,6 +352,7 @@ i32 addItem(ai::Model* instance, const reflx::zd_MethodParams* p) {
     auto* c = dynamic_cast<AI_InteractiveObjectCallback*>(instance);
     const reflx::View* v = methodParams(p);
     if (!c || !v) return 0;
+
     return c->execAddItem(v->i32Field("m_item").value_or(0), v->i32Field("m_quantity").value_or(0)) ? 1 : 0;
 }
 
@@ -359,6 +361,7 @@ i32 noDialogByMission(ai::Model* instance, const reflx::zd_MethodParams*) {
     auto* c = dynamic_cast<AI_InteractiveObjectCallback*>(instance);
     if (!c) return 0;
     c->execNoDialogByMission();
+
     return 1;
 }
 

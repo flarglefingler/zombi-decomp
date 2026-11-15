@@ -18,6 +18,7 @@ zd_CurSignal* CurSignals::add(u32 listId, const anim::Signal* signal) {
     s->signal = signal;
     zd_CurSignal* p = s.get();
     list->signals.push_back(std::move(s));
+
     return p;
 }
 

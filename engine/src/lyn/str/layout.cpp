@@ -201,6 +201,7 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
                     }
                 } else
                     nextFont = permanentFont = decimal(arg);
+
                 break;
             case u'f':
                 nextFont = decimal(arg);

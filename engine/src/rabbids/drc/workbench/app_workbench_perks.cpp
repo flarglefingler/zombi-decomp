@@ -34,6 +34,7 @@ std::string menuText(i32 file, i32 rank) {
     s.txtRank = file;
     s.txdRank = rank;
     s.subRank = 0;
+
     return s.text();
 }
 
@@ -164,6 +165,7 @@ bool APPWorkbench::kitAvailable(const Kit& k) const {
     if (size_t(current_) >= weapons_.size()) return false;
     const Weapon& w = weapons_[size_t(current_)];
     const i32 s = stateOf(w, perkOfKit(k.type));
+
     return (s == 1 || s == 4) && inventory_ && inventory_->holds(w.type);
 }
 
@@ -445,6 +447,7 @@ void APPWorkbench::popupInput() {
             popupYes();
         else
             popupNo();
+
         return;
     }
 

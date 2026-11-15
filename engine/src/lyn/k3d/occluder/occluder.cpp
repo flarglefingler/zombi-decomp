@@ -343,6 +343,7 @@ bool Occluder::buildPlanes(const OcclusionView& v) {
     plane[3][2] = pe.n[2];
     plane[3][3] = pe.d;
     planeCount = 4;
+
     return true;
 }
 
@@ -450,6 +451,7 @@ bool Occluder::computeArea(const OcclusionView& v) {
                     nt[4 + ax] = edge;
                     nt[4 + ot] = yPrev;
                     n++;
+
                     break;
                 }
 
@@ -463,6 +465,7 @@ bool Occluder::computeArea(const OcclusionView& v) {
                         cur[ot] = curOt;
                         next[ax] = edge;
                         next[ot] = nextOt;
+
                         break;
                     }
 
@@ -472,6 +475,7 @@ bool Occluder::computeArea(const OcclusionView& v) {
                         tri[idx] = tri[n];
                         if (n < limit) limit = n;
                         idx--;
+
                         break;
                     }
                 }

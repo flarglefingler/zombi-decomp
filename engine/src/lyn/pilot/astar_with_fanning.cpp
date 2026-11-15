@@ -37,6 +37,7 @@ int AStarWithFanning::run(const PathCostFilter& filter, const PathRequest& req, 
     while (open_.count() != 0 && r == 0) r = step(req, result);
     if (r != 0) return r;
     if (req.partial && !buildPartial(result)) return 4;
+
     return open_.count() != 0 ? 0 : 2;
 }
 
@@ -60,6 +61,7 @@ int AStarWithFanning::init(const PathRequest& req, const NavIndex& start, const 
     if (mesh && mesh->isMoving()) goalLocal_ = mesh->toLocal(goalWorld_);
     nodes_.reset();  // 0x41A550
     open_.reset();
+
     return pushStart(req, start, result);
 }
 
@@ -84,6 +86,7 @@ int AStarWithFanning::pushStart(const PathRequest& req, const NavIndex& start, P
     const NavMesh* mesh = meshes_.meshOf(node->tri);
     const int r = expandStart(node, *mesh, start.posLocal, req, result);
     if (r == 0) return open_.count() == 0 ? 2 : 0;
+
     return r;
 }
 
@@ -117,6 +120,7 @@ bool AStarWithFanning::areaAllows(const Triangle& from, const Triangle& to, cons
     if (!fromRefused && (to.flags & 0x10) && u8((to.areaType ^ patch) & ~patch)) return false;
     const u8 mask = req.start.areaType;
     if ((from.mask & mask) && !(to.mask & mask)) return false;
+
     return true;
 }
 
@@ -147,6 +151,7 @@ bool AStarWithFanning::pointIsEdgeVertex(const AStarNode* node, const NavMesh& m
     const NavMesh* other = meshes_.meshByIndex(u16(node->vertex >> 16));
     if (!other) return false;
     const Vec4& p = other->vertex(u16(node->vertex));
+
     return nearlyEqual(mesh.vertex(edge[0]), p, 9.99999997e-07f) ||
            nearlyEqual(mesh.vertex(edge[1]), p, 9.99999997e-07f);
 }
@@ -158,6 +163,7 @@ AStarNode* AStarWithFanning::nodeFor(AStarNode* existing, u32 tri) {
     nodes_.insert(n, tri);
     n->flags &= u8(~kLinkNode);
     n->tri = tri;
+
     return n;
 }
 
@@ -192,6 +198,7 @@ int AStarWithFanning::keepApex(AStarNode* existing, AStarNode* parent, u32 next,
     n->depth = u16(parent->depth + 1);
     copyApex(n, parent);
     open_.pushFrontIfAbsent(n);  // 0x436FA0
+
     return 0;
 }
 
@@ -217,6 +224,7 @@ int AStarWithFanning::turnAt(AStarNode* existing, AStarNode* parent, const NavMe
     n->pointTri = next;
     n->extra[0] = n->extra[1] = 0xFFFFFFFF;
     open_.insertSorted(n);  // 0x436F10
+
     return 0;
 }
 
@@ -248,6 +256,7 @@ int AStarWithFanning::turnAtVertex(AStarNode* existing, AStarNode* parent, const
     n->pointTri = next;
     n->extra[0] = n->extra[1] = 0xFFFFFFFF;
     open_.insertSorted(n);
+
     return 0;
 }
 
@@ -526,6 +535,7 @@ int AStarWithFanning::expandLinkNode(AStarNode* ln, const NavMesh& mesh) {
     t->f = h + g;
     setApex(t, A, B, true, (u32(mesh.index()) << 16) | far, farTri, link->id);
     open_.insertSorted(t);
+
     return 0;
 }
 

@@ -187,6 +187,7 @@ Entity* zd_BunnyController::target(bool alive) const {
     Entity* e = zd_EntityOfRef(target_);
     if (alive && e)
         if (Entity* p = e->zd_PlayableGet(); p && !static_cast<Actor*>(p)->alive()) return nullptr;
+
     return e;
 }
 

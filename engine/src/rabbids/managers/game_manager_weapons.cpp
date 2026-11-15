@@ -54,6 +54,7 @@ u32 GameManager::weaponLevel(u32 category, i32 xp) const {
     if (f < 0.0f) f = 0.0f;
     f = f32(i32(f));  // truncated
     const u32 level = 0.0f < f ? u32(f + 0.5f) : u32(i32(f - 0.5f));  // (the second only for 0: 0)
+
     return 4 < level ? 4 : level;
 }
 
@@ -62,6 +63,7 @@ i32 GameManager::weaponMaxXp(u32 category) const {
     if (5 < category) return 0;
     const f32 f = f32(i32(g_AIFunctionTable->MTH_FloatCurveMaxXGet(xpWeaponsPerLevel_[category])));
     if (0.0f < f) return 0 < i32(f + 0.5f) ? i32(f + 0.5f) : 0;
+
     return 0 < i32(f - 0.5f) ? i32(f - 0.5f) : 0;
 }
 

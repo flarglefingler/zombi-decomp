@@ -71,6 +71,7 @@ i32 zd_BehaviourDeepWater::update(f32, bool abort) {
             if (Puppet* p = mainPuppet(a);
                 p && !p->actions().pending(kLiftTakeOut) && p->actions().zd_NotPlaying(kLiftTakeOut))
                 state_ = 2;
+
             break;
         case 2: {
             // No deeper than 1.08 m (0x10273F90 on the puppet of kind 0): the bag put back (the

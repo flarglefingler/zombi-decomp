@@ -149,6 +149,7 @@ f32 APPAim::scanDuration(const ScannerPickable* p) const {
     if (doorHackingDevice_ && ((p && (p->type() == 0x12 || p->type() == 0x16)) || deviceScan_))
         return doorHackingDuration_;
     if (p && 0.0f <= p->scanDuration()) return 1.0f;
+
     return scanDurationDefault_;
 }
 
@@ -186,6 +187,7 @@ bool APPAim::scanOver(const ScannerPickable* p) {
     levelsUpdate();
     if (doorHackingDevice_ && (t == 0x12 || t == 0x16)) return false;
     if (p->analysed()) return true;
+
     return !analysable(t);
 }
 

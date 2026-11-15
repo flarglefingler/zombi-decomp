@@ -67,6 +67,7 @@ SatResult querySatS(const Frame& fa, const Polytope& a, const Frame& fb, const P
     const FaceQuery qb = queryFacesS(fb, b, fa, a);
     if (!(qb.separation <= 0.0f)) return {3, -1, qb.face, qb.separation};
     if (qb.separation * 0.98f + 0.01f < qa.separation) return {0, qa.face, -1, qa.separation};
+
     return {1, -1, qb.face, qb.separation};
 }
 

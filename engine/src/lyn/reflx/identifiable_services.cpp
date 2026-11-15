@@ -196,6 +196,7 @@ void IdentifiableServices::readClass(const Node& source, Node& target, u8 mask) 
             for (size_t b = 0; b < input.value.size(); ++b) number |= u32(input.value[b]) << (b * 8);
             if (type == 0) number = number != 0;
             for (size_t b = 0; b < output->value.size(); ++b) output->value[b] = u8(number >> (b * 8));
+
             continue;
         }
 

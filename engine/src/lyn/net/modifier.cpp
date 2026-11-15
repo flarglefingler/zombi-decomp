@@ -58,6 +58,7 @@ std::vector<i32> Modifier::shortestPath(size_t start, size_t end) const {
     if (nodes_.size() != 2 || !nodeObject(start) || !nodeObject(end)) return {};
     for (const Link& link : nodes_[start].links)
         if (link.rank == end) return {i32(start), i32(end)};
+
     return {};
 }
 

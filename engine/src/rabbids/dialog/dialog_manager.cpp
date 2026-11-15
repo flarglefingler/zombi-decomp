@@ -123,6 +123,7 @@ void DialogManager::zd_Update(f32 dt) {
             if (radioBank_ >= 0 && radio)
                 radioStatic_ =
                     soundKitItemPlay(ai.OBJ_MDFGet(radio, 0x16, 0), u32(radioBank_), 3, nullptr, true);  // 0x1003A4C0
+
             return;
         case 2:
             // The voice's time over (+0x100): the helper's tracked sound stopped (0x1003A4B0)
@@ -154,6 +155,7 @@ void DialogManager::play(zd_MDF* txt, TeXTs::zd_TextCursor* cursor, bool random,
         e.a = 6;  // skipped once: the rank was the one to skip (+0xEC)
         e.c = txdRank;
         zd_FlowLogAdd(e);
+
         return;
     }
 
@@ -164,6 +166,7 @@ void DialogManager::play(zd_MDF* txt, TeXTs::zd_TextCursor* cursor, bool random,
         e.b = priority;
         e.c = txdRank;
         zd_FlowLogAdd(e);
+
         return;
     }
 
@@ -242,6 +245,7 @@ i32 playDialog(ai::Model* instance, const reflx::zd_MethodParams* p) {
             m->scriptPlay(stockObject(stock, 0x28), stockObject(stock, 0x2c), i32(stockWord(stock, 0)),
                           stockWord(stock, 4) != 0, i32(stockWord(stock, 8)), i32(stockWord(stock, 0xc)),
                           i32(stockWord(stock, 0x10)));
+
         return 0;
     }
 
@@ -250,6 +254,7 @@ i32 playDialog(ai::Model* instance, const reflx::zd_MethodParams* p) {
     m->scriptPlay(paramObject(*v, "m_TextOwner"), paramObject(*v, "m_Speaker"), v->i32Field("m_Rank").value_or(0),
                   v->boolField("m_Random").value_or(false), v->i32Field("m_TxdRank").value_or(0),
                   v->i32Field("m_TxdSubRank").value_or(-1), v->i32Field("m_priority").value_or(0));
+
     return 0;
 }
 
@@ -259,6 +264,7 @@ i32 playCineDialog(ai::Model* instance, const reflx::zd_MethodParams* p) {
     const auto stock = methodStock(p);
     auto* manager = dynamic_cast<DialogManager*>(instance);
     if (manager && !stock.empty()) manager->cineLinePlay(stockWord(stock, 0), stockFloat(stock, 0x14));
+
     return 0;
 }
 

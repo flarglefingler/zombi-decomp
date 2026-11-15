@@ -91,6 +91,7 @@ zd_WaterState waterState(const Puppet& p) {
     w.material = p.waterMaterial();
     w.ripple = p.zd_RippleHeld();
     w.deadRipple = p.zd_DeadRippleHeld();
+
     return w;
 }
 
@@ -424,6 +425,7 @@ public:
                             e.life,
                             e.order,
                             e.velocity};
+
         return n;
     }
     i32 zd_ShotsGet(zd_ShotInfo* out, i32 max) override {
@@ -539,6 +541,7 @@ public:
         if (const EnemyManager* em = EnemyManager::instance())
             for (const EnemyManager::Enemy& e : em->alive())
                 if (e.ref && g_AIFunctionTable->SCR_ObjRefResolve(e.ref)) consider(instanceOf<BunnyActor>(e.object));
+
         return best;
     }
     bool zd_ZombieReset(char* text, i32 size) override {
@@ -557,6 +560,7 @@ public:
         a->zd_Reset();
         flags(after, sizeof(after));
         std::snprintf(text, size_t(size), "before: %s | after: %s", before, after);
+
         return true;
     }
     i32 zd_LootCallbacksGet(zd_LootCallbackState* out, i32 max) override {
@@ -583,6 +587,7 @@ public:
                           a->gamerTagId(), a->gamerTagName().c_str(), a->gamerTagScore(), e ? 1 : 0,
                           e && (e->flags() & 1) ? 1 : 0, e ? double(e->x()) : -1.0, e ? double(e->y()) : -1.0,
                           hud ? hud->gamerTagCount() : size_t(0));
+
             return true;
         }
 
@@ -673,6 +678,7 @@ public:
             BunnyActor* a = sp->zombieObject() ? const_cast<BunnyActor*>(sp->zombie()) : nullptr;
             if (!a || !a->alive()) return false;
             a->omniscientSet(1, -1.0f);  // vt+0x150
+
             return true;
         }
 
@@ -823,6 +829,7 @@ public:
         if (!u) return false;
         *easy = u->saves().casual();
         *survivor = u->saves().survivorMode();
+
         return true;
     }
     void zd_TestChickenSet(bool on) override {
@@ -845,6 +852,7 @@ public:
         if (!universe || universe->gameFlow().current() != 0x14) return false;
         if (!universe->gameFlow().lifeEnded()) universe->saves().snapshot();
         universe->gameFlow().levelChange(state, mapId, 6, true);
+
         return true;
     }
     bool zd_BedUse(u32 objectKey) override {
@@ -933,6 +941,7 @@ public:
         zd_Player* gp = m ? m->slot(0) : nullptr;
         if (!gp) return false;
         gp->drcLevelSet(level);  // 0x1019A820
+
         return true;
     }
     zd_PlayerScore zd_PlayerScoreGet() override {
@@ -946,6 +955,7 @@ public:
         out.kills = gp->kills;
         out.deaths = gp->deaths;
         for (size_t i = 0; i < 6; i++) out.xp[i] = gp->weaponXp[i];
+
         return out;
     }
     zd_DrcInfo zd_DrcGet() override {
@@ -1001,6 +1011,7 @@ public:
         out.searching = a && a->isRunning(0x43);
         if (const APPQuestItems* q = d->questItems())
             for (i32 i = 0; i < APPQuestItems::kEntries; i++) out.quest[i] = {q->entry(i).type, q->entry(i).count};
+
         return out;
     }
     zd_WorkbenchInfo zd_WorkbenchGet(u32 benchKey) override {
@@ -1093,6 +1104,7 @@ public:
         out.row = app->row();
         out.popup = app->popup();
         app->pictoFrames(out.pictoFrames);
+
         return out;
     }
     bool zd_ShortcutDiscover(i32 shortcutId) override {
@@ -1198,6 +1210,7 @@ public:
             body->channelSet(channel, on, regions);
             if (on) body->channelFloatSet(channel, 0x1C, 0.0f);
             matAnimPuppet_ = body;
+
             return sm->zd_ChannelEntries(channel, regions);
         }
 
@@ -1212,6 +1225,7 @@ public:
         std::vector<zd_MatAnimCall> calls{zd_MatAnimSetIntCall(0x10000001, on ? 1 : 0)};
         if (on) calls.push_back(zd_MatAnimSetFloatCall(0x1C, 0.0f));
         calls.push_back([this, o](i64 inst, i64 level) { matAnimLevels_.push_back({o, inst, level}); });
+
         return zd_MatAnimGroupApply(o, 0, channel, calls, false);
     }
     bool zd_MatAnimChannelGet(f32 out[3]) override {
@@ -1223,6 +1237,7 @@ public:
             out[0] = matAnimPuppet_->channelFloatGet(matAnimChannel_, 0x1C);
             out[1] = matAnimPuppet_->channelFloatGet(matAnimChannel_, 0x1D);
             out[2] = matAnimPuppet_->channelFloatGet(matAnimChannel_, 0x1E);
+
             return true;
         }
 
@@ -1233,6 +1248,7 @@ public:
             out[0] = ai.MATANIM_GetFloat(l.inst, l.level, 0x1C);
             out[1] = ai.MATANIM_GetFloat(l.inst, l.level, 0x1D);
             out[2] = ai.MATANIM_GetFloat(l.inst, l.level, 0x1E);
+
             return true;
         }
 
@@ -1507,6 +1523,7 @@ public:
             if (n < max) out[n++] = {false, i.qty, i.type, i.mapId, i.area};
         for (const i32 a : m->scannedCapture())
             if (*scanned < maxAreas) areas[(*scanned)++] = a;
+
         return n;
     }
 
@@ -1544,6 +1561,7 @@ public:
                 s.enabled = l.callback().enabled();
                 s.inUse = l.callback().inUse();
             }
+
         return n;
     }
 };

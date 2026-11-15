@@ -103,6 +103,7 @@ bool Path::zd_PointFirst(zd_PathPoint* out) {
     if (it_ >= points_.size()) return false;
     pointGet(it_, out);
     out->index = it_;
+
     return true;
 }
 
@@ -113,6 +114,7 @@ bool Path::zd_PointNext(zd_PathPoint* out) {
     if (it_ >= points_.size()) return false;
     pointGet(it_, out);
     out->index = it_;
+
     return true;
 }
 
@@ -121,6 +123,7 @@ bool Path::zd_PointGet(u32 i, zd_PathPoint* out) const {
     if (i >= points_.size()) return false;
     pointGet(i, out);
     out->index = i;
+
     return true;
 }
 
@@ -136,6 +139,7 @@ bool Path::zd_Project(const zd_ProjectionRequest* req, core::Vec3* out) {
     pilot::NavIndex idx;
     if (!owner_.meshes().locate(e, &idx, true)) return false;
     *out = idx.pos.xyz();
+
     return true;
 }
 

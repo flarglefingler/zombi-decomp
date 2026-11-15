@@ -60,6 +60,7 @@ core::Mat4 inverseAffine(const core::Mat4& w) {
     out.m[12] = ty * r[3] + tx * r[0] + r[6] * tz;
     out.m[13] = ty * r[4] + tx * r[1] + r[7] * tz;
     out.m[14] = ty * r[5] + tx * r[2] + r[8] * tz;
+
     return out;
 }
 
@@ -240,6 +241,7 @@ const MaterialLayer* ShapeSpriteGen::material(u32 index, u32* mtaKey) const {
     const MaterialLayer& layer = mta->layers[0];
     if (!layer.isClass("GPUSprite")) return nullptr;
     if (mtaKey) *mtaKey = key;
+
     return &layer;
 }
 

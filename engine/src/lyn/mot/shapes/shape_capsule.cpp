@@ -46,6 +46,7 @@ V4 ShapeCapsule::support(V4 dir) const {
     // then the half length added along Y, its sign the direction's Y's (−h when d.y < 0)
     const V4 n = dir * (V4::splat(radius) / sqrt4(dot4(dir, dir)));
     const f32 h = dir.y < 0.0f ? -halfLength : halfLength;
+
     return {n.x, h + n.y, n.z, n.w};
 }
 

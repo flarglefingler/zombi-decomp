@@ -58,6 +58,7 @@ bool zd_BehaviourScanner::keyHeld(const PlayableActor& a) {
     if (zd_CheatFlyHeld(in)) return false;
     const HumanPuppet* p = a.puppet();
     if (!p || !p->onGround()) return false;  // (vt+0xCC)
+
     return in && in->held(action::Scanner);
 }
 
@@ -207,6 +208,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
             c.sight.direction(sight);
             c.look.direction(aim_);
             a.commandSubmit(c);
+
             break;
         }
         case 2: {

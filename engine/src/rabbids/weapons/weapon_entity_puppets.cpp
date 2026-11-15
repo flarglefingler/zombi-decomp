@@ -19,6 +19,7 @@ zd_OBJ* Weapon_Entity::puppetOfContext(int kind) {
     if (!o) return nullptr;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.OBJ_IsDuplicated(o) == 0) o = ai.OBJ_Duplicate(o);
+
     return o;
 }
 

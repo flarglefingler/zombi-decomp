@@ -94,6 +94,7 @@ struct Zipper {
         out.x = mulw(fixMul(u32(dx0), t) + ax, 0x40);
         out.y = mulw(fixMul(u32(dy0), t) + ay, 0x40);
         coverage().crossings++;
+
         return true;
     }
 
@@ -167,6 +168,7 @@ struct Zipper {
             n += tri(nxt[a], nxt[b], x);
             s0 = 1 - s0;
             s1 = 1 - s1;
+
             return true;
         }
 
@@ -242,6 +244,7 @@ i32 xAtEnd(EdgeNode* edge, i32 y0, i32 y1) {
     edge->rec->at(y0, y1, x, y, frac);
     i32 sx = 0, sy = 0;
     while (edge->rec->next(y1, x, y, sx, sy)) {}
+
     return x;
 }
 

@@ -86,6 +86,7 @@ bool MiniMap_AreaText::shown() const {
     if (hubKey_)
         if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(hubKey_))
             if (const ScannerPickable* p = instanceOf<ScannerPickable>(o)) hubAnalysed = p->analysed();
+
     return linkOpen && hubAnalysed;
 }
 

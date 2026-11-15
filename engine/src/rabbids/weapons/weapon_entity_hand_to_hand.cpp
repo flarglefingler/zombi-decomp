@@ -133,6 +133,7 @@ f32 Weapon_Entity_HandToHand::actionSpeed(i32 action, f32 ratio, f32 strain) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 s = ai.MTH_FloatCurve(c, ratio);
     if (strainStamina_) return ai.MTH_FloatCurve(strainStamina_, strain) * (s - 1.0f) + 1.0f;
+
     return (s - 1.0f) * strain + 1.0f;
 }
 
@@ -209,6 +210,7 @@ bool Weapon_Entity_HandToHand::pafSend(const zd_WeaponPafRecord& record) {
     const core::Vec3 dir = owner_ ? owner_->object->zd_SightGet() : core::Vec3{};
     zd_PafSend(mdf, projectileType_, dir, damage, attackPrimary_.physicsImpulse, owner_, record.position, weaponType_,
                0, 0, part, nullptr);
+
     return true;
 }
 

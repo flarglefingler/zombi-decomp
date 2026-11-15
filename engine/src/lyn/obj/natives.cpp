@@ -333,6 +333,7 @@ zd_OBJ* OBJ_DuplicatePosSet(zd_OBJ* model, const core::Vec3* position) {
     m.at(0, 3) = position->x;
     m.at(1, 3) = position->y;
     m.at(2, 3) = position->z;
+
     return GameObject::from(model)->duplicate(&m);
 }
 
@@ -374,6 +375,7 @@ i64 OBJ_BVView3Dto2DRect(zd_OBJ* object, i64 viewport, core::Vec3* min, core::Ve
     const GameObject* o = GameObject::from(object);
     core::Vec3 lo{-0.2f, -0.2f, -0.2f}, hi{0.2f, 0.2f, 0.2f};
     if (o->volume) o->volume->box(lo, hi);
+
     return cam::View3Dto2DRect(viewport, lo, hi, o->matrix, min, max) ? 1 : 0;
 }
 
@@ -550,6 +552,7 @@ void zd_ScrRegister(scr::Registry& r) {
         GameObject* target = selectedObject(e, *env);
         if (!target) return NativeResult::stop("SCR rotated object is unresolved");
         OBJ_RotateGlobal(target, 0.0f, 0.0f, angle);
+
         return NativeResult{};
     });
 
@@ -565,6 +568,7 @@ void zd_ScrRegister(scr::Registry& r) {
                 OBJ_RotateLocal(target, angle, 0.0f, 0.0f);
             else
                 OBJ_RotateLocal(target, 0.0f, 0.0f, angle);
+
             return NativeResult{};
         });
     }
@@ -621,6 +625,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const core::Vec3 pa = a->zd_PosGet(), pb = b->zd_PosGet();
         const f32 x = pa.x - pb.x, y = pa.y - pb.y, z = pa.z - pb.z;
         e.pushFloat(std::sqrt((x * x + y * y) + z * z));
+
         return NativeResult{};
     });
 
@@ -721,6 +726,7 @@ void zd_ScrRegister(scr::Registry& r) {
                 target->zd_PosSet(&position);
             else
                 OBJ_PosSetCut(target, &position);
+
             return NativeResult{};
         });
     }
@@ -737,6 +743,7 @@ void zd_ScrRegister(scr::Registry& r) {
                 target->zd_XAxisBankingSet(&first, &second);
             else
                 OBJ_BankingSet(target, &first, &second);
+
             return NativeResult{};
         });
     }
@@ -774,6 +781,7 @@ void zd_ScrRegister(scr::Registry& r) {
             GameObject* target = selectedObject(e, *env);
             if (!target) return NativeResult::stop("SCR object getter is unresolved");
             e.pushWord(word == 0x1901FFFFu ? target->control : u32(OBJ_CustomBitsGet(target)));
+
             return NativeResult{};
         });
     }
@@ -790,6 +798,7 @@ void zd_ScrRegister(scr::Registry& r) {
                 OBJ_ControlApplySet(target, on);
             else
                 OBJ_ControlRenderSet(target, on);
+
             return NativeResult{};
         });
     }
@@ -801,6 +810,7 @@ void zd_ScrRegister(scr::Registry& r) {
         GameObject* target = selectedObject(e, *env);
         if (!target) return NativeResult::stop("SCR custom-bit setter is unresolved");
         OBJ_CustomBitsSet(target, set, clear);
+
         return NativeResult{};
     });
 
@@ -811,6 +821,7 @@ void zd_ScrRegister(scr::Registry& r) {
         GameObject* target = selectedObject(e, *env);
         if (!target) return NativeResult::stop("SCR custom-bit test is unresolved");
         e.pushWord((u32(OBJ_CustomBitsGet(target)) & mask) != 0);
+
         return NativeResult{};
     });
 
@@ -828,6 +839,7 @@ void zd_ScrRegister(scr::Registry& r) {
                 MDF_ControlApplySet(handle, on);
             else
                 MDF_ControlRenderSet(handle, on);
+
             return NativeResult{};
         });
     }
@@ -860,6 +872,7 @@ void zd_ScrRegister(scr::Registry& r) {
             // PAR modifier when PAR_SubFX_Seti takes it (T108)
             auto* emitter = reinterpret_cast<vfx::Emitter*>(static_cast<intptr_t>(value));
             e.pushWord(env->subFxToken(handle, emitter));
+
             return NativeResult{};
         }
 
@@ -878,6 +891,7 @@ void zd_ScrRegister(scr::Registry& r) {
         Modifier* selected = env->modifier(e.takeModifier());
         if (!selected || !selected->zd_Setv(u64(u32(param)) | (u64(u32(index)) << 16), value))
             return NativeResult::stop("SCR MDF_Setv modifier has no mirrored vector setter");
+
         return NativeResult{};
     });
 

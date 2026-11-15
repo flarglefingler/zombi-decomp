@@ -305,6 +305,7 @@ i32 MissionManager::itemCount(i32 type) const {
     // (0x101F6E30). [I] Through DRCManager::application, the listed object of type 12
     const DRCManager* drc = DRCManager::instance();
     const auto* app = drc ? dynamic_cast<const AppInventory*>(drc->application(DRCManager::kInventory)) : nullptr;
+
     return app ? app->countOf(type) : 0;
 }
 
@@ -315,6 +316,7 @@ bool MissionManager::bannerHeld() {
     if (!drc) return false;
     const zd_GameFlow* flow = zd_GameFlow::instance();
     const bool multiplayer = flow && (flow->flags() & 0x40u);
+
     return !(multiplayer || drc->hasBackpack());
 }
 
@@ -348,6 +350,7 @@ bool MissionManager::activate(i32 missionID, i32 objectiveID) {
     if (!m) return false;
     missionStart(*m, objectiveID);
     activeAdd(m);
+
     return true;
 }
 
@@ -482,6 +485,7 @@ bool MissionManager::reset(i32 missionID) {
     for (s_objective& o : m->objectives) objectiveReset(o);
     activeRemove(m);
     missionLog(m->enumID, 0, 4);
+
     return true;
 }
 
@@ -507,6 +511,7 @@ bool MissionManager::macroMapObjective(i32 level) const {
     for (const s_mission* m : active_)
         for (const s_objective& o : m->objectives)
             if (o.active && o.macroMapSector == level && (m->enumID != 0x12 || o.type == 0)) return true;
+
     return false;
 }
 
@@ -546,6 +551,7 @@ bool MissionManager::objectiveDone(const s_objective& o) const {
     if (!p) return false;
     if (o.type == 0) return o.validated;
     if (o.type == 1 && p->actor) return itemCount(o.itemType) != 0;
+
     return false;
 }
 

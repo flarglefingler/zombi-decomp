@@ -87,6 +87,7 @@ void zd_BunnyController::idleEnter() {
         commandStay();
         start(genericAction(0, 0x10001, command_, false, true, 0.0f));
         idle_[0] = idle_[1] = idle_[2] = -1.0f;
+
         return;
     }
 
@@ -345,6 +346,7 @@ void zd_BunnyController::phaseUpdate() {
                 if (body->category(6) || body->category(7)) return;
                 if (actor_.roamingRadius() < 1e-07f) return;
                 machine_.dispatch(0x19);
+
                 return;
             }
         }
@@ -417,6 +419,7 @@ std::unique_ptr<zd_Behaviour> zd_BunnyController::goToBehaviour() {
     if (run) noReact_ = true;
     auto b = std::make_unique<zd_BehaviourPathMove>(0x11);
     b->configure(command_, run ? 1 : 0, false);  // 0x100A7E00(cmd, run, 0)
+
     return b;
 }
 
@@ -661,6 +664,7 @@ void zd_BunnyController::engageDecide() {
                 machine_.dispatch(0x1A);
             else
                 machine_.dispatch(0x14);
+
             return;
         }
 
@@ -675,6 +679,7 @@ void zd_BunnyController::engageDecide() {
         else if (pointValid_)
             command_.sight.face(point_);
         start(genericAction(0, 0x2000003, command_, false, false, 0.0f));  // (0x100AFA10 first)
+
         return;
     }
 
@@ -714,6 +719,7 @@ void zd_BunnyController::backOffEnter() {
             auto b = std::make_unique<zd_BehaviourPathMove>(0x11);
             b->configure(command_, 1, true);
             start(std::move(b));
+
             return;
         }
     }
@@ -819,6 +825,7 @@ void zd_BunnyController::sleeperUpdate() {
         if (phase_ < actor_.phases().size())
             if (Puppet* body = actor_.puppet()) actor_.phasesMutable()[phase_].stance = body->categoryCurrent();
         machine_.dispatch(0x19);
+
         return;
     }
 
@@ -881,6 +888,7 @@ bool zd_BunnyController::slotHeld(bool grabber) const {
     if (!(grabber ? grabberHeld_ : puncherHeld_)) return false;
     PlayableActor* pa = playableOf(target(true));
     if (!pa) return false;
+
     return (grabber ? pa->grabber() : pa->puncher()) == actor_.object;
 }
 
@@ -901,6 +909,7 @@ void zd_BunnyController::slotSet(bool grabber, bool on) {
             pa->grabberSet(actor_.object);  // 0x1000B810
         else
             pa->puncherSet(actor_.object);
+
         return;
     }
 

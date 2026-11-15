@@ -33,6 +33,7 @@ i32 zd_BehaviourFinishHimFreeze::update(f32 dt, bool abort) {
     speedSet(owner_, action, (0.01f - speed_) * r + speed_);
     const i32 result = abort ? kAborted : kRunning;
     time_ = time_ + dt;
+
     return result;
 }
 

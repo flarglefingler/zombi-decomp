@@ -181,6 +181,7 @@ i32 Shape_Manager::zd_ChannelEntries(i32 channel, u32 regions) const {
     i32 n = 0;
     if (it != channels_.end())
         for (const ChannelEntry& e : it->second.entries) n += (u32(e.region) & regions) ? 1 : 0;
+
     return n;
 }
 

@@ -110,6 +110,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const i32 index = i32(e.popWord());
         if (!system().string(index)) return scr::NativeResult::stop("SCR STR string handle is invalid");
         e.pushWord(e.textPointer(index));  // a pointer into the slot's text
+
         return scr::NativeResult{};
     });
 

@@ -85,6 +85,7 @@ bool settles(const Settle& c) {
     world.removeEntity(lowerEntity);
     upperEntity.removeBody(upper);
     lowerEntity.removeBody(lower);
+
     return ok;
 }
 
@@ -101,6 +102,7 @@ mot::Transform alongX(f32 x, f32 y, f32 z) {
     t.y = {1, 0, 0};
     t.z = {0, 0, 1};
     t.t = {x, y, z};
+
     return t;
 }
 
@@ -124,6 +126,7 @@ int motionPairsSettle() {
     int failures = 0;
     for (const Settle& c : cases)
         if (!settles(c)) failures++;
+
     return failures ? 1 : 0;
 }
 

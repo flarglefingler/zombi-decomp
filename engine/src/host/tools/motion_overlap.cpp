@@ -193,6 +193,7 @@ int motionNonFiniteCheck() {
     query("finite box on the capsule again", {0, 0.4f, 0}, half, true);
     world.removeEntity(entity);
     entity.removeBody(body);
+
     return failures ? 1 : 0;
 }
 
@@ -223,6 +224,7 @@ mot::Transform randomFrame(Draw& d, f32 reach) {
     t.y = {2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)};
     t.z = {2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)};
     t.t = {d.next(-reach, reach), d.next(-reach, reach), d.next(-reach, reach)};
+
     return t;
 }
 

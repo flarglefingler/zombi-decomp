@@ -175,6 +175,7 @@ const Node* findField(const Node& node, u32 hash) {
     for (const Node& c : node.children)
         if (c.isBaseClass())
             if (const Node* f = findField(c, hash)) return f;
+
     return nullptr;
 }
 
@@ -247,6 +248,7 @@ View::Found View::find(std::string_view name) const {
         if (const Node* n = findField(*instanceNode_, h)) return {n, instance_.get()};
     if (defaultsNode_)
         if (const Node* n = findField(*defaultsNode_, h)) return {n, defaults_.get()};
+
     return {};
 }
 
@@ -267,6 +269,7 @@ std::optional<u32> View::u32Field(std::string_view name) const {
     if (!f.node || f.node->value.empty()) return std::nullopt;
     if (f.node->value.size() == 1) return f.node->value[0];
     if (f.node->value.size() == 2) return core::readU16(f.node->value.data());
+
     return core::readU32(f.node->value.data());
 }
 
@@ -300,6 +303,7 @@ std::optional<core::Mat4> View::mat4Field(std::string_view name) const {
     if (!f.node || f.node->value.size() < 64) return std::nullopt;
     core::Mat4 m;
     for (int i = 0; i < 16; i++) m.m[i] = core::readF32(f.node->value.data() + 4 * i);
+
     return m;
 }
 

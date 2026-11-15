@@ -37,6 +37,7 @@ V4 nearestOnSegment(V4 p, V4 q0, V4 q1, V4 d2) {
     if (along <= 0.0f) return q0;
     const f32 dd = dot3(d2, d2);
     if (dd <= along) return q1;
+
     return V4::splat(along / dd) * d2 + q0;
 }
 

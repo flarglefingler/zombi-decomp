@@ -261,6 +261,7 @@ int headlessMain(int argc, char** argv) {
             "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] "
             "[--anim] [--fields] [--sound-sources] [--interact] [--reports] [--player-zombie] [--doors] [--commodes] [--zombies] [--zombie NAME] [--zreset S] [--omniscient NAME] [--crit-roll] [--look] [--hud] [--melee] "
             "[--paf type,damage,period] [--give NAME[,clip,reserve]] [--gore]\n");
+
         return 2;
     }
 
@@ -1189,6 +1190,7 @@ int headlessMain(int argc, char** argv) {
             // engine (gear/crt_rand.h; tools/check_crt_rand.py), then exit
             const int count = std::atoi(value().c_str());
             for (int i = 0; i < count; i++) std::printf("crt-rand %d %d\n", i, core::crtRand().next());
+
             return 0;
         } else if (a == "--sound") {
             withSound = true;
@@ -1316,6 +1318,7 @@ int headlessMain(int argc, char** argv) {
                 lines.push_back(core::format("script method %08X %08X %s", classHash, methodHash, method->name));
         std::sort(lines.begin(), lines.end());
         for (const std::string& line : lines) std::printf("%s\n", line.c_str());
+
         return 0;
     }
 
@@ -1326,6 +1329,7 @@ int headlessMain(int argc, char** argv) {
             lines.push_back(core::format("script class %08X %s", classHash, name.c_str()));
         std::sort(lines.begin(), lines.end());
         for (const std::string& line : lines) std::printf("%s\n", line.c_str());
+
         return 0;
     }
 
@@ -1415,6 +1419,7 @@ int headlessMain(int argc, char** argv) {
             for (const k3d::ObjectPlacement& p : player.objects().placements())
                 for (size_t i = 0; i < openingLights.size(); ++i)
                     if (p.objectKey == openingLights[i]) on[i] = p.lightsVisible ? 1 : 0;
+
             return on;
         };
 
@@ -2335,6 +2340,7 @@ int headlessMain(int argc, char** argv) {
                             view->matrix.at(2, 3), view->matrix.at(0, 1), view->matrix.at(1, 1), view->matrix.at(2, 1));
             else
                 std::printf("%6u %7.3f no player\n", frame, frame * dt);
+
             return;
         }
 
@@ -2911,6 +2917,7 @@ int headlessMain(int argc, char** argv) {
                 key = anim.layers[0].mtaKey;
                 break;
             }
+
         return std::pair<u32, u32>{key, it.instanceColor};
     };
 
@@ -3430,6 +3437,7 @@ int headlessMain(int argc, char** argv) {
                                 f, f * dt, effectCount, lib.nameOf(e.templateKey).c_str(), objName(e.owner).c_str(),
                                 e.bone, e.position.x, e.position.y, e.position.z, e.axisX.x, e.axisX.y, e.axisX.z,
                                 e.axisY.x, e.axisY.y, e.axisY.z, e.axisZ.x, e.axisZ.y, e.axisZ.z);
+
                     break;
                 case zd_GoreEvent::kState:
                     std::printf("%6u %7.3f gore fx%u state %d -> %d\n", f, f * dt, id(), e.from, e.to);
@@ -3444,6 +3452,7 @@ int headlessMain(int argc, char** argv) {
                         "%.4f,%.4f,%.4f dir %.4f,%.4f,%.4f\n",
                         f, f * dt, id(), e.projector, lib.nameOf(e.templateKey).c_str(), e.size, e.roll, e.nearPlane,
                         e.farPlane, e.alpha, e.position.x, e.position.y, e.position.z, e.axisZ.x, e.axisZ.y, e.axisZ.z);
+
                     break;
                 case zd_GoreEvent::kProjectorAlpha:
                     std::printf("%6u %7.3f gore fx%u projector %d alpha %.4f\n", f, f * dt, id(), e.projector, e.alpha);
@@ -3466,6 +3475,7 @@ int headlessMain(int argc, char** argv) {
                         f, f * dt, e.templateKey ? lib.nameOf(e.templateKey).c_str() : "-", id(), e.material,
                         e.weaponType, e.position.x, e.position.y, e.position.z, e.axisZ.x, e.axisZ.y, e.axisZ.z,
                         e.count);
+
                     break;
                 case zd_GoreEvent::kRetire:
                     std::printf("%6u %7.3f gore fx%u retired (count %d)\n", f, f * dt, id(), e.count);
@@ -3497,6 +3507,7 @@ int headlessMain(int argc, char** argv) {
                                 e.from, e.to,
                                 e.count < 0 ? "" : core::format(", arms off (%d entries)", e.count).c_str(),
                                 e.material < 0 ? "" : core::format(", weapon off (%d levels)", e.material).c_str());
+
                     break;
                 case zd_GoreEvent::kWound:
                     std::printf(
@@ -3505,6 +3516,7 @@ int headlessMain(int argc, char** argv) {
                         f, f * dt, e.channel, e.region, objName(e.owner).c_str(), e.bone, e.rank, e.size, e.roll,
                         e.templateKey, lib.nameOf(e.templateKey).c_str(), e.position.x, e.position.y, e.position.z,
                         e.axisZ.x, e.axisZ.y, e.axisZ.z, e.count);
+
                     break;
                 default:
                     break;
@@ -4364,6 +4376,7 @@ int headlessMain(int argc, char** argv) {
                         std::string w = (g->flags & 0x10000u) ? "inactive [" : "active [";
                         for (u8 i = 0; i < g->sectors.count; i++)
                             w += core::format("%s%u", i ? " " : "", g->sectors.sector[i]);
+
                         return w + "]";
                     };
 

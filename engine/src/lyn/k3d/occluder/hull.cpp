@@ -17,6 +17,7 @@ Vec3 cross3(const Vec3& a, const Vec3& b) {
     o.y = b.x * a.z - a.x * b.z;
     o.z = b.y * a.x - a.y * b.x;
     o.x = a.y * b.z - b.y * a.z;
+
     return o;
 }
 
@@ -78,6 +79,7 @@ PlaneEq planeThrough3(const Vec3& a, const Vec3& b, const Vec3& c) {
     r.n[1] = n.y;
     r.n[2] = n.z;
     r.d = -(n.x * a.x + n.y * a.y + n.z * a.z);
+
     return r;
 }
 

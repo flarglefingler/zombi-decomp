@@ -92,6 +92,7 @@ bool AppInventory::use(i32 slot, bool forced) {
         a->startResumable(h, std::make_unique<zd_BehaviourWeaponSwitch>(2, type));
         currentSlot_ = slot;
         currentType_ = type;
+
         return true;
     };
 
@@ -131,6 +132,7 @@ bool AppInventory::use(i32 slot, bool forced) {
             if (drc && drc->current() == 10) return false;
             if (drc) drc->tenOpen();
             consume(s, 1);
+
             return false;
         }
         case 0x1F6:
@@ -154,6 +156,7 @@ bool AppInventory::use(i32 slot, bool forced) {
             if (inHand->weaponType() != weaponOfAmmunition(type)) return false;
             stack_ = slot;
             if (Inventory* inventory = a->inventory()) inventory->reloadPickSet(true);
+
             return true;
         case 0xC9:
         case 0xCA:
@@ -189,6 +192,7 @@ bool AppInventory::use(i32 slot, bool forced) {
             // 0x10108EF0 / 0x10108B30 / 0x10108C30, handled; else not. One taken either way. [I] The
             // power ups aren't mirrored: taken as no such player
             consume(s, 1);
+
             return false;
         default:
             return false;

@@ -42,6 +42,7 @@ int nmobCheck() {
     frame.at(2, 3) = 2;
     if (!expect(0.125f, false) || !expect(0.25f, true)) return 1;
     std::puts("ok  NMOB checks basis changes too; reinit resets both clocks");
+
     return 0;
 }
 

@@ -33,6 +33,7 @@ core::Mat4 rotation(core::Vec3 sight) {
     matrix.m[8] = z.x;
     matrix.m[9] = z.y;
     matrix.m[10] = z.z;
+
     return matrix;
 }
 

@@ -14,6 +14,7 @@ Entity* zd_EntityOfRef(zd_OBJRef* ref) {
     zd_OBJ* o = ai.SCR_ObjRefResolve(ref);
     if (!o) return nullptr;
     zd_MDF* m = ai.OBJ_MDFGet(o, 0x45, 0);
+
     return m ? dynamic_cast<Entity*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
 }
 
@@ -172,6 +173,7 @@ core::Vec3 zd_EntityCommand::targetPosition() const {
         if (const Entity* e = targetEntity()) return e->object->zd_PosGet();
     if (targetType == 4)
         if (zd_OBJ* object = g_AIFunctionTable->SCR_ObjRefResolve(objectRef)) return object->zd_PosGet();
+
     return {};
 }
 
@@ -196,6 +198,7 @@ void zd_EntityCommand::merge(const zd_EntityCommand& c) {
             targetRadius = c.targetRadius;
             targetSpeed = zd_CommandSpeed{};
             mergeSpeed(targetSpeed, c.targetSpeed);
+
             break;
         case 2:
             targetType = 2;
@@ -233,6 +236,7 @@ void zd_EntityCommand::resolveTarget(core::Vec3 pos, f32 maxSpeed) {
             targetPos = {move.x + pos.x, move.y + pos.y, move.z + pos.z};
             targetSpeed.value = speed.value;
             targetSpeed.type = 1;
+
             break;
         case -1:
         case 0:
@@ -242,6 +246,7 @@ void zd_EntityCommand::resolveTarget(core::Vec3 pos, f32 maxSpeed) {
             targetRadius = 0;
             targetSpeed.value = 0;
             targetSpeed.type = 1;
+
             break;
         case 3:
         case 4:
@@ -251,6 +256,7 @@ void zd_EntityCommand::resolveTarget(core::Vec3 pos, f32 maxSpeed) {
             targetType = 1;
             targetSpeed.value = 0;
             targetSpeed.type = 1;
+
             break;
         default:
             break;
@@ -289,6 +295,7 @@ SteeringTarget zd_EntityCommandResolve(const zd_EntityCommand& command, const zd
         t.delta = {ctx.position.x - ctx.puppetPos.x, ctx.position.y - ctx.puppetPos.y,
                    ctx.position.z - ctx.puppetPos.z};
     t.pos = {t.pos.x - t.delta.x, t.pos.y - t.delta.y, t.pos.z - t.delta.z};
+
     return t;
 }
 

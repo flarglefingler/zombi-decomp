@@ -25,6 +25,7 @@ navigation::zd_PathPoint freshPoint(core::Vec3 pos) {
     p.linkClientId = 0;
     p.index = 0;
     p.noActor = 1;
+
     return p;
 }
 
@@ -507,6 +508,7 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
         if (g_navigation_Interface && g_navigation_Interface->zd_LinkInfoGet(cur_.linkClientId, &info) &&
             (info.type == 0x10 || info.type == 0x20) && info.enabled == 0)
             state_ = 2;
+
         return;
     }
 
@@ -660,6 +662,7 @@ i32 zd_BehaviourPathMove::update(f32 dt, bool abort) {
         p->playAction(action_, false, false, 0);       // 0x1025BF60
         a.crossingSet(true, true);
         crossing_ = 1;
+
         return state_;
     }
 

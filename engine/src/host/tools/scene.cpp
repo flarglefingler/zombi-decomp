@@ -120,6 +120,7 @@ int main(int argc, char** argv) {
             "particle objects with a mask: %zu, prepared (applied, the .par applies): %zu, box differs from position: %zu, "
             "as made differs from position: %zu, outside every sector by position: %zu\n",
             total, applied, differ, positionDiffer, outside);
+
         return 0;
     }
 
@@ -220,6 +221,7 @@ int main(int argc, char** argv) {
             "other active layers %zu\n",
             instances, parts, basicLayers, withVariant, withoutVariant, otherLayers);
         for (const auto& [name, n] : classes) std::printf("  class %-24s %zu\n", name.c_str(), n);
+
         return 0;
     }
 

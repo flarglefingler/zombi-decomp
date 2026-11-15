@@ -93,8 +93,10 @@ const zd_BehaviourTable& zd_BunnyBehaviourTable() {
         table.add(0x55, &make<zd_BehaviourSpit>, 4, 0x00, 0xB7);  // the spitter's spit (0x100911D0)
         table.add(0x59, &make<zd_BehaviourFinishHimFreeze>, 5, 0x12, 0x12);  // the finishing blow's freeze (0x100910F0)
         table.add(0x5D, nullptr, 4, 0x00, 0xB7);
+
         return table;
     }();
+
     return t;
 }
 

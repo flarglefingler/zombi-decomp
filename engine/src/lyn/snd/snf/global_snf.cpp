@@ -40,6 +40,7 @@ void probeSides(GlobalSnf& g, u32 layer, Field& winner, int bindIdx, const std::
                     if (!s || !bindShapeHolds(*s, local)) continue;
                     const f32 top = fieldToWorld(*other, s->boxMax).z;
                     if (!probe || probe->world.z < top) entry = {other, top, 2, i32(L.binds[idx].uid)};
+
                     break;
                 }
             }

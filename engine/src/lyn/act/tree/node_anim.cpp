@@ -225,6 +225,7 @@ u16 NodeAnim::generateEdgeTree() {
     if (!trl || !trl->hasAnimation()) return 0;
     const edge::Animation& a = trl->animation();
     tree->leaves.push_back({&a, a.headerSize(), 0, playTime});
+
     return u16((tree->leaves.size() - 1) | edge::kLeaf);
 }
 

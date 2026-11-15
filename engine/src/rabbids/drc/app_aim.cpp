@@ -386,6 +386,7 @@ std::string APPAim::text(i32 bank, i32 rank) {
     s.txtRank = bank;
     s.txdRank = rank;
     s.subRank = 0;
+
     return s.text();
 }
 

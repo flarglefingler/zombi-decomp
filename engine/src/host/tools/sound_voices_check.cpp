@@ -33,6 +33,7 @@ std::vector<std::pair<std::string, u32>> shippedSets(const big::Library& lib) {
             if (e.name.size() > 4 && e.name.substr(e.name.size() - 4) == ".set") sets.push_back({e.name, e.key});
     std::sort(sets.begin(), sets.end());
     sets.erase(std::unique(sets.begin(), sets.end()), sets.end());
+
     return sets;
 }
 
@@ -51,6 +52,7 @@ float firstFileSeconds(snd::System& system, const snd::SoundSet& set, u32* chann
     const snd::WaveFormat* f = system.waveFormat(set.files[0]);
     if (!f || f->sampleRate == 0) return 0;
     if (channels) *channels = f->channels;
+
     return float(f->frames()) / float(f->sampleRate);
 }
 
@@ -70,6 +72,7 @@ std::pair<std::string, u32> pickPlain(const big::Library& lib, snd::System& syst
         u32 ch = 0;
         const float length = firstFileSeconds(system, *set, &ch);
         if (length < seconds || length > atMostSeconds || (channels && ch != channels)) continue;
+
         return {name, key};
     }
 
@@ -83,6 +86,7 @@ std::pair<std::string, u32> pickStealing(const big::Library& lib, snd::System& s
         if (!set || set->playingLimitation != 2 || set->playingMax != 1 || set->category != 0 || set->playMode > 1)
             continue;
         if (firstFileSeconds(system, *set) < 2.0f) continue;
+
         return {name, key};
     }
 
@@ -229,6 +233,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
             if (!loc || loc->archive->path().filename().string().rfind("SndStream_", 0) != 0) continue;
             if (firstFileSeconds(system, *set) < 3.0f) continue;
             streamed = {name, key};
+
             break;
         }
 
@@ -292,6 +297,7 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
                 continue;
             if (firstFileSeconds(system, *set) < 4.0f) continue;
             flagged = {name, key};
+
             break;
         }
 

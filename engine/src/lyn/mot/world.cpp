@@ -45,6 +45,7 @@ Constraint& World::addConstraint(std::unique_ptr<Constraint> c) {
     constraints_.push_back(std::move(c));
     linkConstraint(joint);
     if (joinsIslands(joint)) islands_.addConstraint(joint);
+
     return joint;
 }
 

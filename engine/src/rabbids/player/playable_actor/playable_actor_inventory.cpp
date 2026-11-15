@@ -147,6 +147,7 @@ bool PlayableActor::switchOver() const {
     const i32 a = p ? p->actions().action() : -1;
     if (a == kTakeIn || a == kTakeInFromAim) return false;
     if (a != kTakeOut) return true;
+
     return !p->actions().pending(kTakeOut) && p->actions().zd_NotPlaying(kTakeOut);
 }
 

@@ -27,6 +27,7 @@ i32 zd_BehaviourArmsAim::update(f32, bool abort) {
     if ((!acts.zd_NotPlaying(cur) || acts.pending(cur)) && kept(cur)) return kRunning;
     if (cur == a && !acts.zd_NotPlaying(a)) return kRunning;
     play(a, true, false);  // 0x1000EBC0
+
     return kRunning;
 }
 

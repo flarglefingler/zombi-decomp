@@ -51,6 +51,7 @@ Millibel attenuationAxis(const Volume3d& v, u32 axis, f32 d, f32 rolloff, const 
     // instance; the powf's arguments are reconstructed: 10^(mB/2000) of the log formula).
     const f32 gainAtMid = std::pow(nearD / midD, factor * v.rolloff[axis] * 0.5f);
     const f32 slope = gainAtMid / (farD - midD);
+
     return linearToMb((midD - d) * slope + gainAtMid);
 }
 

@@ -72,6 +72,7 @@ i64 ACT_CurGet(zd_MDF* kit) {
     const Node* n = k ? k->currentNode : nullptr;
     if (!n || n->type != Node::kAction) return -1;
     const u16 number = static_cast<const NodeAction*>(n)->number;
+
     return number == 0xFFFF ? -1 : i64(number);
 }
 
@@ -81,6 +82,7 @@ i64 ACT_CurIsBlending(zd_MDF* kit) {
     Modifier* k = kitOf(kit);
     if (!k || !k->currentNode) return 0;
     const Node* f = k->currentNode->father;
+
     return f && f->type == Node::kBlend ? 1 : 0;
 }
 
@@ -93,6 +95,7 @@ f32 ACT_ItemSpeedGet(zd_MDF* kit, i64 action, i64 item) {
     if (!a || u64(item) >= a->items.size()) return 0.0f;
     const Item& it = a->items[size_t(item)];
     const f32 speed = it.trl ? it.trl->speed() : 0.0f;
+
     return speed * it.freqMul;
 }
 
@@ -140,6 +143,7 @@ i64 ACT_ActionItemBonePosGet(zd_MDF* kit, i64 action, i64 item, f32 time, i64 bo
     const int b = s.find(u32(bone));
     if (b < 0 || !s.edge()) return 1;
     *out = magicBoxSample(it.trl->animation(), *s.edge(), start + time, u32(b));
+
     return 1;
 }
 
@@ -190,6 +194,7 @@ f32 ACT_NodeRatioGet(zd_MDF* kit, i64 tree, i64 node) {
     // exe dereferences it)
     Modifier* k = kitOf(kit);
     const Node* n = k ? nodeOf(treeOf(*k, tree), node) : nullptr;
+
     return n ? n->ratio : -1.0f;
 }
 
@@ -210,6 +215,7 @@ i64 ACT_TreeGet(zd_MDF* kit, i64 node, i64 item) {
     if (!k) return -1;
     Node* n = nodeOf(&k->tree(), node);
     if (!n || u64(item) >= n->children.size() || n->children[size_t(item)]->type != Node::kItem) return -1;
+
     return i64(reinterpret_cast<uintptr_t>(&static_cast<NodeItem*>(n->children[size_t(item)])->itemTree));
 }
 
@@ -218,6 +224,7 @@ i64 ACT_ActionCustomBitGet(zd_MDF* kit, i64 action, i64 item) {
     Modifier* k = kitOf(kit);
     const Action* a = k ? actionOf(*k, action) : nullptr;
     if (!a || u64(item) >= a->items.size()) return 0;
+
     return a->items[size_t(item)].customFlags;
 }
 
@@ -270,6 +277,7 @@ i64 ACT_ItemCurGet(zd_MDF* kit) {
     Node* n = k ? nodeOf(&k->tree(), i64(reinterpret_cast<uintptr_t>(k->currentNode))) : nullptr;
     if (!n || n->type != Node::kAction) return -1;
     const u8 item = static_cast<NodeAction*>(n)->curItem;
+
     return item == 0xFF ? -1 : i64(item);
 }
 

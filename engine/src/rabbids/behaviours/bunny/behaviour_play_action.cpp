@@ -54,6 +54,7 @@ i32 zd_BehaviourPlayAction::update(f32, bool abort) {
     if (abort) return kAborted;
     if (action_ == -1 && genericEnded(generic_)) return kDone;
     if (actionEnded(action_) && generic_ == -1) return kDone;
+
     return kRunning;
 }
 

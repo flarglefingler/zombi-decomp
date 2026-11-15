@@ -108,6 +108,7 @@ i32 BunnyActor::playerZombieLootTake() {
                 taken += inventory->add(item.type, item.count, kCountMaxFromTemplate, true);
             c->remove(0);
         }
+
     return taken;
 }
 

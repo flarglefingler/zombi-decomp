@@ -15,6 +15,7 @@ u32 roundContact(const GjkResult& g, f32 rA, f32 rB, Contact& out) {
     out.normal = {dir.x, dir.y, dir.z};
     out.pointA = {a.x, a.y, a.z};
     out.pointB = {b.x, b.y, b.z};
+
     return 1;
 }
 

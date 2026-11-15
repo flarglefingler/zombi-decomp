@@ -466,11 +466,13 @@ def rule_before_jump(sc):
         # count the lines of this block above, up to a blank line or the line that opens the block
         count = 0
         j = top - 1
+        depth = len(sc.stack_kinds[k])
         while j >= 0:
             if sc.blank[j] or sc.pp[j]:
                 break
-            if not sc.comment_only[j] and not sc.multi[j] and sc.indent[j] < sc.indent[k]:
-                break
+            if not sc.comment_only[j] and not sc.multi[j] and (sc.indent[j] < sc.indent[k]
+                                                                or len(sc.stack_kinds[j]) < depth):
+                break  # the line that opens the block (a condition that runs over several lines is outside it)
             count += 1
             j -= 1
         if count < 4 or not sc.legal(top) or sc.comment_only[top - 1]:

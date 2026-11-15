@@ -28,6 +28,7 @@ i32 APPQuestItems::backpackSize(i32 type) {
     if (type == 0x214) return 0;
     if (type == 0x215) return 1;
     if (type == 0x216) return 2;
+
     return -1;
 }
 
@@ -71,6 +72,7 @@ bool APPQuestItems::ready() {
     flag17C_ = false;
     slotsApply();         // 0x10211BA0
     for (Slot& s : slots_) s.element->elementCreate();  // vt+0x14
+
     return true;
 }
 
@@ -87,6 +89,7 @@ bool APPQuestItems::add(i32 type, i32 count) {
                 if (auto* map = dynamic_cast<APPMacroMap*>(drc->applicationAt(24)))
                     map->lostItemsMark(false);  // 0x10215910
             if (MissionManager* m = MissionManager::instance()) m->genericObjectiveDone(1);  // 0x102E68E0
+
             return true;
         }
         case 0x209:
@@ -148,6 +151,7 @@ bool APPQuestItems::entryAdd(i32 type, i32 count) {
     entries_[size_t(i)].count += count;
     entries_[size_t(i)].type = type;
     itemEventSend(1, i, type, entries_[size_t(i)].count);  // 0x10211890
+
     return true;
 }
 
@@ -263,6 +267,7 @@ bool APPQuestItems::countTake(i32 type, i32 n) {
         if (e.count < n) return false;
         e.count -= n;
         itemEventSend(1, i, e.type, e.count);  // 0x10211890
+
         return true;
     }
 

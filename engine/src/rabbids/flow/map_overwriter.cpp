@@ -47,6 +47,7 @@ bool MapOverwriter::priorityTake() {
     applies_ = flow && (flow->flags() & zd_GameFlow::kFlagSessionSetUp);
     if (applies_) applies_ = priority_ >= flow->priority();
     if (applies_) flow->prioritySet(priority_);
+
     return applies_;
 }
 

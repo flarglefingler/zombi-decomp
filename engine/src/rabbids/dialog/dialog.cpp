@@ -84,6 +84,7 @@ i32 dialogPlay(ai::Model* instance, const reflx::zd_MethodParams* p) {
     d->play(v->i32Field("m_Rank").value_or(0), v->boolField("m_UseRandom").value_or(false),
             v->i32Field("m_TxdRank").value_or(0), v->i32Field("m_TxdSubRank").value_or(-1),
             v->i32Field("m_priority").value_or(0));
+
     return 0;
 }
 

@@ -11,6 +11,7 @@ f32 BakedCurve::eval(f32 t) const {
     if (loop >= 0) x -= f32(int(x));
     const f32 k = 7.0f * x;
     const int i = std::clamp(int(k), 0, 7);  // the game doesn't clamp: x stays in 0..1 for the shipped curves
+
     return (samples[i + 1] - samples[i]) * (k - f32(i)) + samples[i];
 }
 
@@ -156,6 +157,7 @@ EmitterDef parseEmitter(const res::Resource& resource) {
             readVec3(r, e.boxMax);
             readVec3(r, e.shapeCenter);
             r.skip(4);
+
             break;
         case 2:
         case 3:
@@ -169,6 +171,7 @@ EmitterDef parseEmitter(const res::Resource& resource) {
             e.height = r.readF32();
             readVec3(r, e.shapeCenter);
             r.skip(4);
+
             break;
         default:
             break;

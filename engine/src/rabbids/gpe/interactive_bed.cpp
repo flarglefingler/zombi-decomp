@@ -22,6 +22,7 @@ StringStruct menuText(i32 id) {
     s.txtRank = 5;
     s.txdRank = id;
     s.subRank = 0;
+
     return s;
 }
 
@@ -84,6 +85,7 @@ bool InteractiveBed::beginCheck(zd_Player* player) {
     callback_->userSet(player);
     callback_->timedTextShow(menuText(0x89), 1.5f);
     callback_->userSet(nullptr);
+
     return false;
 }
 

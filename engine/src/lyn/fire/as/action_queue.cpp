@@ -56,6 +56,7 @@ void ActionQueue::runOne(Runtime& rt, QueuedAction& a) {
             if (rt.traceLevel() >= 2 && a.clip->display())
                 LOG_INFO("fire as: construct %s", displayPath(*a.clip->display()).c_str());
             ctor->constructOn(rt, a.clip, {}, 1);
+
             break;
         }
         case QueuedAction::Kind::Method: {
@@ -68,6 +69,7 @@ void ActionQueue::runOne(Runtime& rt, QueuedAction& a) {
             if (rt.traceLevel() >= 2 && a.clip->display())
                 LOG_INFO("fire as: %s on %s", a.name.c_str(), displayPath(*a.clip->display()).c_str());
             f->call(rt, Value(a.clip), {}, std::max<u8>(depth, 1));
+
             break;
         }
     }

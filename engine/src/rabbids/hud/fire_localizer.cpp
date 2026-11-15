@@ -24,6 +24,7 @@ const char* FireLocalizer::zd_Localize(const char* reference) {
     zd_OBJ* owner = g_ai_EngineInterface->zd_ObjectGet(pm->localizationMenuBank());
     if (!owner) return nullptr;
     text_ = StringStruct::textOf(owner, file, entry, sub);
+
     return text_.empty() ? nullptr : text_.c_str();
 }
 

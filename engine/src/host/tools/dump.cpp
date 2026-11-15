@@ -123,6 +123,7 @@ static int checkLights(const big::Library& lib) {
     for (auto [t, n] : types) std::printf(" %u:%zu", t, n);
     std::printf("\n");
     std::printf("lights with flag 0x10000: %zu, %zu not restored by the modifier's init\n", keeps, restoreFailed);
+
     return failed || restoreFailed ? 1 : 0;
 }
 
@@ -332,6 +333,7 @@ static int checkTexts(const big::Library& lib) {
                 failed, exact, entries, messages);
     for (auto& [v, n] : user1) std::printf(" %u x%zu", v, n);
     std::printf("\n");
+
     return failed || exact != files ? 1 : 0;
 }
 
@@ -424,6 +426,7 @@ static int checkTextMarkup(const big::Library& lib) {
     std::printf("\n");
     for (auto& [n, v] : samples)
         for (const std::string& t : v) std::printf("sample <%s>: %s\n", n.c_str(), t.c_str());
+
     return 0;
 }
 
@@ -464,6 +467,7 @@ static int checkVfx(const big::Library& lib) {
         parExact, elements, pam, pamExact, failed);
     for (auto [f, n] : flags) std::printf(" %X:%zu", f, n);
     std::printf("\n");
+
     return failed ? 1 : 0;
 }
 
@@ -500,6 +504,7 @@ int printReflection(const big::Library& lib, int argc, char** argv) {
                 std::printf(" %u (0x%X)\n", *e, *e);
             else
                 std::printf(" (absent)\n");
+
             continue;
         }
 
@@ -632,6 +637,7 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
     std::printf(
         "  bind pose: largest position difference %.3g (vertex %zu), largest normal component difference %.3g (both normalised)\n",
         maxPos, worst, maxNrm);
+
     return 0;
 }
 

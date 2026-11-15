@@ -52,6 +52,7 @@ u32 collideSphereCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     k.featureId = 0;
     k.pointB = (q - n * V4::splat(rc)).xyz();
     k.key = 0xFFFF0000u;
+
     return 1;
 }
 

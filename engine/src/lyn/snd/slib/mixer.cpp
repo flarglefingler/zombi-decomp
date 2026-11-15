@@ -41,6 +41,7 @@ void Mixer::setRenderOnAudioThread(bool on) {
         std::lock_guard<std::mutex> lock(mutex_);
         published_.swap(snapshot_);
         audioThread_.store(true, std::memory_order_relaxed);
+
         return;
     }
 
@@ -83,6 +84,7 @@ Mixer::VoiceId Mixer::play(std::shared_ptr<Source> source, f32 gainLeft, f32 gai
         if (nextId_ == 0) nextId_ = 1;
         const VoiceId id = v->id;
         voices_.push_back(std::move(v));
+
         return id;
     }
 
@@ -91,6 +93,7 @@ Mixer::VoiceId Mixer::play(std::shared_ptr<Source> source, f32 gainLeft, f32 gai
     if (nextId_ == 0) nextId_ = 1;
     const VoiceId id = v->id;
     newVoices_.push_back(std::move(v));
+
     return id;
 }
 
@@ -251,6 +254,7 @@ bool Mixer::playing(VoiceId id) const {
         if (t == id) return true;
     for (const auto& v : newVoices_)
         if (v->id == id) return true;
+
     return false;
 }
 

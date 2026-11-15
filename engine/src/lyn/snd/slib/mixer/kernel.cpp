@@ -46,6 +46,7 @@ const std::array<std::unique_ptr<MixerKernel>, kCutoffSteps>& kernels() {
             made[size_t(n - 1)] = std::make_unique<MixerKernel>(f32(n) / kCutoffSteps);
         return made;
     }();
+
     return table;
 }
 
@@ -56,6 +57,7 @@ const MixerKernel& mixerKernelForStep(f64 step) {
     f32 cutoff = 1.0f;
     if (step > 1) cutoff = std::max(1.0f / kCutoffSteps, std::floor(f32(64.0 / step)) / kCutoffSteps);
     const int n = std::clamp(int(cutoff * kCutoffSteps + 0.5f), 1, kCutoffSteps);
+
     return *kernels()[size_t(n - 1)];
 }
 

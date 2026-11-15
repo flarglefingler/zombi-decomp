@@ -36,6 +36,7 @@ bool NavMesh::meetsBox(const BoxQuery& q) const {
     Vec4 lo, hi;
     boxBounds(q, &lo, &hi);
     const auto [mlo, mhi] = worldBounds();
+
     return !(hi.x < mlo.x || lo.x > mhi.x || hi.y < mlo.y || lo.y > mhi.y || hi.z < mlo.z || lo.z > mhi.z);
 }
 

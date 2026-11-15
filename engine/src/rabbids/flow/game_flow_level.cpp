@@ -49,6 +49,7 @@ bool zd_PadsJustPressed(u32 mask) {
         if (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) &&
             g_io_Interface->zd_PadJustPressed(pad, mask))
             return true;
+
     return false;
 }
 
@@ -89,6 +90,7 @@ bool zd_GameFlow::loadingCineGuard() const {
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* p = pm ? pm->player(0) : nullptr;
     if (!p) return true;
+
     return p->actor && p->actor->alive();
 }
 
@@ -116,6 +118,7 @@ bool zd_GameFlow::frontEndCineGuard() const {
     if (mainMenu_.developerList()) return false;
     if (mainMenu_.newGame()) return true;
     const Universe* u = Universe::instance();
+
     return !(u && u->saves().newCharacter());
 }
 

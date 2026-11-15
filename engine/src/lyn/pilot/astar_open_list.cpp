@@ -40,6 +40,7 @@ void AStarOpenList::remove(AStarNode* node) {
         slots_[size_t(prev)].next = free_;
         count_--;
         free_ = prev;
+
         return;
     }
 
@@ -49,6 +50,7 @@ void AStarOpenList::remove(AStarNode* node) {
             slots_[size_t(cur)].next = free_;
             count_--;
             free_ = cur;
+
             return;
         }
 
@@ -64,6 +66,7 @@ AStarNode* AStarOpenList::pop() {
     count_--;
     free_ = i;
     n->flags &= u8(~kInOpen);
+
     return n;
 }
 

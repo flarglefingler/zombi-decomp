@@ -46,6 +46,7 @@ std::unique_ptr<DisplayObject> MovieClip::instantiate(u16 id) const {
     if (const EditTextDef* e = m.editText(id)) return std::make_unique<TextField>(m, id, *e);
     if (const MorphShape* s = m.morphShape(id)) return std::make_unique<MorphShapeObject>(m, id, *s);
     LOG_WARN("fire: character %u can't be placed", id);
+
     return nullptr;
 }
 
@@ -401,6 +402,7 @@ DisplayObject* MovieClip::addChild(std::unique_ptr<DisplayObject> child, i32 dep
     d->place(this, depth);
     d->setPlaceFrame(frame_);
     children_[depth] = std::move(child);
+
     return d;
 }
 

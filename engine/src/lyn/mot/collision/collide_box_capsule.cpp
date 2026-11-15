@@ -31,6 +31,7 @@ u32 boxFaceAlong(const Frame& f, V4 n) {
     else
         axis = ax < az ? 2 : 0;
     const f32 s = axis == 0 ? l.x : axis == 1 ? l.y : l.z;
+
     return axis * 2 + (s < 0.0f ? 1 : 0);
 }
 
@@ -41,6 +42,7 @@ V4 boxFacePlane(const Frame& f, V4 he, u32 face) {
     V4 n = axis == 0 ? f.r0 : axis == 1 ? f.r1 : f.r2;
     if (face & 1) n = -n;
     const f32 h = axis == 0 ? he.x : axis == 1 ? he.y : he.z;
+
     return {n.x, n.y, n.z, dot3(f.t, n) + h};
 }
 
@@ -85,6 +87,7 @@ u32 collideBoxCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
         const SegmentAxis axis = segmentAxis(fb, poly.polytope, seg[0], seg[1]);
         if (axis.type == 0) return segmentFaceContacts(out, fb, poly.polytope, seg, radius, u32(axis.a), false);
         if (axis.type == 2) return segmentEdgeContact(out, fb, poly.polytope, seg, radius, u32(axis.a), false);
+
         return 0;
     }
 
@@ -139,6 +142,7 @@ u32 collideBoxCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     c.featureId = 0;
     c.pointB = (g.onB - radius * n).xyz();
     c.key = kConvexKey;
+
     return 1;
 }
 

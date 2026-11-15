@@ -23,6 +23,7 @@ i32 test::soundSignal(ai::Model*, const reflx::zd_MethodParams* p) {
         if (values->byteElement("m_Track", track).value_or(0) != 0) mask |= 1u << track;
     if (mask == 0) mask = kAllTracks;
     const i32 id = values->i32Field("m_Id").value_or(0);
+
     return rabbids::g_slib_ai->zd_SoundSignalTest(mask, id) ? 1 : 0;
 }
 

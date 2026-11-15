@@ -52,6 +52,7 @@ ObjectVolume OccluderFile::volume() const {
     v.kind = ObjectVolume::Kind::Box;
     v.center = (lo + hi) * 0.5f;
     v.half = (hi - lo) * 0.5f;
+
     return v;
 }
 

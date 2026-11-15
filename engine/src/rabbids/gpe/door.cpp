@@ -593,6 +593,7 @@ bool Door::beginCheck(zd_Player* player) {
         callback_->timedTextShow(textLockedOtherSide_, 1.5f);
         callback_->userSet(nullptr);
         sounds_.playItem(10, false, nullptr, 0, false, i64(0xFFFFFFFFu));
+
         return false;
     }
 
@@ -831,6 +832,7 @@ bool Door::lockSideHere(const DoorBlocker& l) const {
     bool atDoor = false;
     const f32 d = sideDot(object->zd_PosGet(), object->zd_SightGet(), b, playerPosition(p0), atDoor);
     if (!atDoor) return !(d < 0.0f || d == 0.0f);
+
     return !(-0.1f < d || d == -0.1f);
 }
 
@@ -906,6 +908,7 @@ bool Door::triggersOk() const {
     // (0x102FE8D0) aren't implemented: none holds. No door has any.
     const size_t held = 0;
     if (logicalConnector_ == 0) return held == neededTriggers_;
+
     return logicalConnector_ == 1 && held != 0;
 }
 

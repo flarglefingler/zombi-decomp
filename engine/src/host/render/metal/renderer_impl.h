@@ -1312,6 +1312,7 @@ struct Renderer::Impl {
         // paintings are scaled up to 2.58). A hidden item (its visual taken out of the visibility
         // manager, 0x63F550) is in no view.
         if (d.hidden) return false;
+
         return view.accepts(sectorLists[d.sectors], d.center, d.radius);
     }
 

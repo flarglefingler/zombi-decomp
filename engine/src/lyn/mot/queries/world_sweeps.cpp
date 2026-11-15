@@ -39,6 +39,7 @@ bool sweepBeyondFarthest(const QueryRecord& q, Vec3 centre, Vec3 boxMin, Vec3 bo
     if (-dz >= 0.0f) dz = 0.0f;
     const f32 far = hits.farthest();
     length = far;
+
     return (dy * dy + dx * dx) + dz * dz >= far * far;
 }
 
@@ -146,6 +147,7 @@ QueryRecord sweepRecord(u32 maxHits, const QueryFilter& filter) {
     q.materialAny = filter.materialAny;
     q.materialAll = filter.materialAll;
     q.maxHits = maxHits;
+
     return q;
 }
 
@@ -188,6 +190,7 @@ SphereDescriptor sphereDescriptor(Vec3 centre, f32 radius, Vec3 dir, f32 length)
     d.centre = centre;
     d.boxMin = {centre.x - radius, centre.y - radius, centre.z - radius};
     d.boxMax = {centre.x + radius, centre.y + radius, centre.z + radius};
+
     return d;
 }
 

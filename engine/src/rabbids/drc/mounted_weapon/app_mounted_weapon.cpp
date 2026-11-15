@@ -66,6 +66,7 @@ bool AppMountedWeapon::ready() {
     lastPosition_ = {};
     shakeFirst_ = shakeSecond_ = false;
     reloadPrompt_ = reloading_ = false;
+
     return true;
 }
 

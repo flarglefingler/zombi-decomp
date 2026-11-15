@@ -219,6 +219,7 @@ f32 dot(Vec3 a, Vec3 b) {
     s = a.x * b.x + s;
     s = a.y * b.y + s;
     s = a.z * b.z + s;
+
     return s;
 }
 
@@ -256,6 +257,7 @@ bool findSphereVertexIntersection(Vec3 vertex, const Sphere& sphere, Vec3 sphVel
     if (!(tFirst <= tMax)) return false;
     quantity = 1;
     points[0] = add(vertex, mul(tFirst, triVelocity));
+
     return true;
 }
 
@@ -395,6 +397,7 @@ bool findIntersection(const Triangle& tri, Vec3 triVelocity, const Sphere& spher
         tFirst = time;
         quantity = 1;
         points[0] = add(at, mul(time, triVelocity));
+
         return true;
     }
 

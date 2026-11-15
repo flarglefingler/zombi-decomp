@@ -83,6 +83,7 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
         LOG_INFO("trails: %zu registered, %zu draws, %zu vertices", runtimeTrails.size(), draws.size(),
                  vertices.size());
     if (vertices.empty()) return nil;
+
     return frameBuffers.take(device, shFrameStamp, vertices.data(), vertices.size() * sizeof(TrailVertex));
 }
 

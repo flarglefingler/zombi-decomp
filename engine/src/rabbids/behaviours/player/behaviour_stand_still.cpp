@@ -24,6 +24,7 @@ i32 zd_BehaviourStandStill::update(f32, bool abort) {
     const core::Vec3 up{m.m[8], m.m[9], m.m[10]};
     const bool there = a.reached(r.targetPos, up, r.targetRadius);  // 0x10259B90, 0x10259BF0
     if (there) return kDone;
+
     return abort ? kAborted : kRunning;
 }
 

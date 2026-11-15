@@ -35,6 +35,7 @@ void ellipseClosestPoint(f32 x, f32 y, f32 a, f32 b, f32& px, f32& py) {
                 u = u * u;
                 const f32 s = std::sqrt(std::fabs(1.0f - u)) * a;
                 px = below(x, 0.0f) ? -s : s;
+
                 return;
             }
         }
@@ -55,6 +56,7 @@ void ellipseClosestPoint(f32 x, f32 y, f32 a, f32 b, f32& px, f32& py) {
                 u = u * u;
                 const f32 s = std::sqrt(std::fabs(1.0f - u)) * b;
                 py = below(y, 0.0f) ? -s : s;
+
                 return;
             }
         }
@@ -101,6 +103,7 @@ void ellipseClosestPoint(f32 x, f32 y, f32 a, f32 b, f32& px, f32& py) {
         if (!below(-w, 0.0f)) w = 0.0f;
         const f32 s = std::sqrt(w) * b;
         py = below(p * y, 0.0f) ? -s : s;
+
         return;
     }
 
@@ -148,6 +151,7 @@ ConeLimit coneLimit(V4 swing, V4 phi, V4 cone1, V4 cone2, V4 c, V4 base) {
     const M34 rows{V4::from(turn.row[0]), V4::from(turn.row[1]), V4::from(turn.row[2])};
     out.axis = mulRows(rows, c).masked();
     out.error = V4::splat(err);
+
     return out;
 }
 

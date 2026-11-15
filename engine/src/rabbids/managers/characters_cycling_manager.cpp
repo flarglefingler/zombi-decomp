@@ -289,6 +289,7 @@ zd_OBJ* CharactersCyclingManager::specialMake(zd_OBJ* actorTemplate, i32 special
     // armored banks' for 22 (0x102BD720(puppet, fixed part, 1, special == 0x16))
     if (AIManager::instance() && instanceOf<BunnyPuppet>(body) && !ai.OBJ_MDFGetByID(body, kSoundKit, 0))
         voiceMerge(body, fixedPart, true, special == 0x16);
+
     return actorObject;
 }
 
@@ -321,6 +322,7 @@ zd_OBJ* CharactersCyclingManager::bodyMake(const std::vector<i32>& familySet, i3
     // 2 (the female one) of a family other than 0x1B (the BeefEaters, whose 2 is "Blue")
     if (AIManager::instance() && instanceOf<BunnyPuppet>(body))
         voiceMerge(body, fixedPart, id != 2 || family == 0x1B, false);
+
     return body;
 }
 

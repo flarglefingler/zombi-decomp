@@ -69,6 +69,7 @@ void installNumberClass(Runtime& rt, Object* global) {
             s.insert(s.begin(), char(d < 10 ? '0' + d : 'a' + d - 10));
             u /= u64(radix);
         } while (u);
+
         return Value(neg ? "-" + s : s);
     });
 }

@@ -26,6 +26,7 @@ std::vector<std::string> tokens(const std::string& line) {
     std::vector<std::string> out;
     std::string t;
     while (in >> t) out.push_back(t);
+
     return out;
 }
 

@@ -75,6 +75,7 @@ void SynchronizedBlink::update(f32 dt) {
             time_ = 0;
         else
             ai.MDF_ControlApplySet(modifier, 0);
+
         return;
     }
 

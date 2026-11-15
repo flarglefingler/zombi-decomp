@@ -38,6 +38,7 @@ int side(const Vec4& n, const Vec4& apex, const Vec4& a, const Vec4& b, const Ve
     if (std::fmax(d1, 0.0f - d1) <= kEps || d1 < 0.0f) return 1;
     const f32 d2 = dot(cross(b - apex, ac), n);
     if (std::fmax(d2, 0.0f - d2) <= kEps || 0.0f < d2) return 2;
+
     return 0;
 }
 
@@ -60,6 +61,7 @@ void Pathfinder::portals(const PathResult& result, u32 first, u32 last, const Ve
         p.b = m ? m->toWorld(b) : b;
         p.normal = m ? m->directionToWorld(m->normal(u16(tri))) : Vec4{0, 0, 1, 0};
         p.tri = beyond;
+
         return p;
     };
 
@@ -143,6 +145,7 @@ void Pathfinder::funnel(const Vec4& startWorld, const Vec4& startLocal, const Ve
             BL = AL = apexL;
             bIdx = aIdx;
             i = aIdx;
+
             continue;
         }
 
@@ -166,6 +169,7 @@ void Pathfinder::funnel(const Vec4& startWorld, const Vec4& startLocal, const Ve
             AL = BL = apexL;
             aIdx = bIdx;
             i = bIdx;
+
             continue;
         }
     }
@@ -314,6 +318,7 @@ bool Pathfinder::corners(const PathResult& result, f32* length, std::vector<Path
                 end = l->side[s < 0 ? 0 : s].p0;  // ([V] s is never −1 here)
                 linkId = result.corridor[j].link;
                 last = j - 1;
+
                 break;
             }
 

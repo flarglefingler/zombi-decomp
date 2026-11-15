@@ -318,6 +318,7 @@ AIFunctionTable build() {
     t.WOR_MDFGetByIndex = wor::WOR_MDFGetByIndex;
     t.ViD_SectoUpdateApply = wor::ViD_SectoUpdateApply;
     t.OBJ_IsLoaded = wor::OBJ_IsLoaded;
+
     return t;
 }
 

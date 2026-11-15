@@ -24,6 +24,7 @@ mth::TrMatrix snapshotBlock(const core::Mat4& m) {
     if (!t.scaled())
         for (int i = 0; i < 3; ++i)
             for (int c = 0; c < 3; ++c) t.m[4 * i + c] = t.r[4 * i + c] = m.at(c, i);
+
     return t;
 }
 
@@ -36,6 +37,7 @@ Rows mul3(const Rows& a, const f32* b, size_t stride) {
         for (int j = 0; j < 3; ++j)
             out[size_t(3 * i + j)] = (a[size_t(3 * i)] * b[j] + a[size_t(3 * i + 1)] * b[stride + j]) +
                                      a[size_t(3 * i + 2)] * b[2 * stride + j];
+
     return out;
 }
 
@@ -48,6 +50,7 @@ Rows scaleMatrix(const mth::TrMatrix& t) {
         for (int j = 0; j < 3; ++j)
             s[size_t(3 * i + j)] =
                 (t.m[4 * i] * t.r[4 * j] + t.m[4 * i + 1] * t.r[4 * j + 1]) + t.m[4 * i + 2] * t.r[4 * j + 2];
+
     return s;
 }
 
@@ -126,6 +129,7 @@ std::optional<mth::TrMatrix> snapshotTransform(std::span<const SnapshotCue> cues
         if (flags & 4) out.t = src.t;                        // the position
         if (flags & 8) rotationSet(out, rotationRows(src));  // the rotation (0x4B5EF0)
         if (flags & 0x10) scaleSet(out, scaleMatrix(src));   // the scale (0x4B5C50, 0x62FD60)
+
         return out;
     }
 

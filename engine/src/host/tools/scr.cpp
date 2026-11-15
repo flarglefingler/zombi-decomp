@@ -81,6 +81,7 @@ WorldRun runOnWorld(scr::Environment& env, std::vector<std::vector<u32>> parts, 
     code.push_back(0);
     WorldRun run{vm.run(code), vm.stackScalar()};
     std::memcpy(run.vector.data(), vm.locals().data(), 12);
+
     return run;
 }
 
@@ -338,6 +339,7 @@ int vmCheck() {
         const u32 type = e.popWord();
         modifierProbe.found = e.takeObject() == 0x12345678 && type == 3 && index == 0;
         e.pushWord(modifierProbe.found ? 2 : 0);
+
         return scr::NativeResult{};
     });
 
@@ -712,6 +714,7 @@ int vmCheck() {
         throw std::runtime_error("SCR OBJ_DestroyRequest status 3 check failed: " + destroyTick.evaluation.reason);
     std::printf(
         "SCR VM scalar/wait/branch/vector/global/field/copy/switch/call/native check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6, call=42, return=17, byref=31, wait-return=77/83, native=23, string pointer copy=23, cint=3000000000/-2/0, own destroy=status 3\n");
+
     return 0;
 }
 
@@ -1189,6 +1192,7 @@ int main(int argc, char** argv) {
                                                        stock.size >= 0x8c
                                                    ? 1u
                                                    : u32(-1));
+
                                     return scr::NativeResult{};
                                 });
 

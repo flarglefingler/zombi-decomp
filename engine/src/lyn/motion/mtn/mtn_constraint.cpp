@@ -106,6 +106,7 @@ void MtnConstraint::createJoint() {
             joint->hingeMode_ = info.motorMode;
             if (&base->entity() == &attached->entity()) attached->parentJoint = joint.get();
             joint->applyHingeMotor();
+
             break;
         }
         case Constraint::Spherical: {
@@ -130,6 +131,7 @@ void MtnConstraint::createJoint() {
             joint->sphericalMotor_ = info.motorOn != 0;
             if (&base->entity() == &attached->entity()) attached->parentJoint = joint.get();
             joint->applySphericalMotor();
+
             break;
         }
         case Constraint::PointToPoint: {

@@ -72,6 +72,7 @@ u32 EnemyInWave::resetFiltered(const std::vector<u32>& points, zd_OBJ* hordePoin
     const u32 total = reset(points, hordePoint);
     filterType_ = 1;
     if (delay_ <= 0.06f) delay_ = kMinDelay;
+
     return total;
 }
 
@@ -90,6 +91,7 @@ u32 EnemyInWave::resetScripted(const std::vector<u32>& points, zd_OBJ* hordePoin
     for (i64 i = 0, n = ai.LST_ObjectNbGet(0, 0); i < n; i++)
         if (zd_OBJ* o = ai.LST_ObjectGet(0, 0, i, 0)) scriptedPoints_.push_back(ai.OBJ_ObjRefGet(o));
     if (delay_ <= 0.06f) delay_ = kMinDelay;
+
     return total;
 }
 
@@ -189,6 +191,7 @@ zd_OBJ* EnemyInWave::point(size_t i) const {
         return i < scriptedPoints_.size() && scriptedPoints_[i]
                    ? g_AIFunctionTable->SCR_ObjRefResolve(scriptedPoints_[i])
                    : nullptr;
+
     return i < points_.size() && points_[i] ? g_AIFunctionTable->OBJ_IsLoaded(points_[i]) : nullptr;
 }
 

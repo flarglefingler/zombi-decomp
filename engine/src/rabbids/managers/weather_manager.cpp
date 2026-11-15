@@ -135,6 +135,7 @@ f32 WeatherManager::drcRainScale() const {
     if (!o) return 0.0f;
     core::Mat4 m;
     o->zd_MatrixGetM44(&m);
+
     return std::sqrt(m.at(0, 0) * m.at(0, 0) + m.at(1, 0) * m.at(1, 0) + m.at(2, 0) * m.at(2, 0));
 }
 

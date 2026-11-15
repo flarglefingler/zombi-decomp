@@ -48,6 +48,7 @@ bool setElementProperty(MovieClip& root, const std::string& path, const std::str
         c.mult[3] = i32(std::lround(v * 256.0 / 100.0));
         obj->setColorTransform(c);
         obj->markAlphaScripted();
+
         return true;
     }
 

@@ -51,6 +51,7 @@ struct Player::Host : as::Host {
             std::vector<std::string> strings;
             for (const as::Value& a : args) strings.push_back(rt.toString(a));
             if (player.fscommand2_) player.fscommand2_(command, strings);
+
             return as::Value(1);
         }
 
@@ -70,6 +71,7 @@ struct Player::Host : as::Host {
         std::vector<std::string> strings;
         for (const as::Value& a : args) strings.push_back(rt.toString(a));
         const std::optional<std::string> text = player.localize_(strings);
+
         return text ? as::Value(*text) : as::Value();
     }
     bool pointerInto(const DisplayObject& d, i32& x, i32& y) override { return player.pointerInto(d, x, y); }
@@ -168,6 +170,7 @@ bool Player::pointerEvent(PointerEvent kind, i32 x, i32 y) {
     pointer_.y = y;
     const as::x87::PrecisionScope extended(as::x87::Precision::Extended);
     runtime_->queue().run(*runtime_);
+
     return true;
 }
 
@@ -182,6 +185,7 @@ bool Player::pointerInto(const DisplayObject& d, i32& x, i32& y) const {
         stageMatrix(movie_->stage(), displayWidth_, displayHeight_).scaled(0x10000 >> (1 << kSubPixelShift >> 1));
     chain = Matrix::concat(chain, stage);
     chain.inverse().apply(pointer_.x, pointer_.y, x, y);
+
     return true;
 }
 
@@ -196,6 +200,7 @@ bool Player::event(const std::string& name, const std::vector<std::string>& args
     const bool sent = runtime_->extendedEvents().dispatch(*runtime_, name, args);
     eventDepth_--;
     collectGarbage();
+
     return sent;
 }
 
@@ -216,6 +221,7 @@ bool Player::callMethod(const std::string& path, const std::vector<std::string>&
     const as::Value result = runtime_->call(self.object()->get(*runtime_, name), self, values);
     answer = runtime_->toString(result);
     collectGarbage();
+
     return true;
 }
 

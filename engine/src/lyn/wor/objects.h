@@ -97,6 +97,7 @@ public:
             return true;
         for (u8 i = 0; i < sectors.count; i++)
             if (!sectorInactive(sectors.sector[i])) return true;
+
         return false;
     }
 

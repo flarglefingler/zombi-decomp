@@ -185,6 +185,7 @@ ViewSettings Renderer::Impl::neutralSettings() {
     n.bloomAspect = 1;
     n.bloomExtra.radius = 8;
     n.remanenceWeight = n.remanenceCap = n.remanenceScale = 0;  // 0x6ABFF0
+
     return n;
 }
 
@@ -205,6 +206,7 @@ f32 Renderer::Impl::layerWeights(std::vector<Weighted>& vols) {
     std::vector<Weighted> ordered;
     for (const k3d::RenderParamsManager::Stacked& s : stacked) ordered.push_back({vols[s.tag].src, s.weight});
     vols = std::move(ordered);
+
     return coverage;
 }
 
@@ -254,6 +256,7 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
             out.fog.smog = b >= 1.0f ? to.fog.smog : (from.fog.smog || to.fog.smog);
             out.fog.smogDensity = lerp(from.fog.smogDensity, to.fog.smogDensity, b);
             out.fog.smogPower = lerp(from.fog.smogPower, to.fog.smogPower, b);
+
             break;
         }
         case Group::kBloom: {  // 0x487A60: switches OR'ed, values lerped
@@ -279,6 +282,7 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
             oe.fogStrength = lerp(fe.fogStrength, te.fogStrength, b);
             oe.fogFade = lerp(fe.fogFade, te.fogFade, b);
             effect(0x1);
+
             break;
         }
         case Group::kDof: {  // 0x6A8D70
@@ -382,6 +386,7 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
             out.remanenceCap = lerp(f.remanenceCap, t.remanenceCap, b);
             out.remanenceScale = lerp(f.remanenceScale, t.remanenceScale, b);
             effect(0x40);
+
             break;
         }
         case Group::kFullscreenColor: {  // 0x487FB0: a side without it has the other's colour, alpha 0
@@ -525,6 +530,7 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols
             c.bloomAspect = z.bloomAspect;
             c.bloomExtra = z.bloomExtra;
             c.effects = (c.effects & ~0x1u) | (z.effects & 0x1);
+
             break;
         }
         case Group::kGrade: {
@@ -545,6 +551,7 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols
             c.saturation = sat;
             c.remap = any;
             c.effects = any ? (c.effects | 0x10) : (c.effects & ~0x10u);
+
             break;
         }
         default: {  // claimed with the neutral values, effect off
@@ -558,6 +565,7 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols
             for (const auto& e : effectOf)
                 if (e[0] == group) c.effects &= ~e[1];
             if (group == Group::kAntiAliasing) c.aa.enabled = false, c.effects &= ~0x2u;
+
             break;
         }
     }
@@ -604,6 +612,7 @@ ViewSettings Renderer::Impl::originSettings(const k3d::RenderParamsManager::Orig
     if (!origin->from) return leaf;
     ViewSettings out = base;
     blendGroup(group, originSettings(origin->from.get(), group, base, neutral), leaf, origin->b, out, neutral);
+
     return out;
 }
 

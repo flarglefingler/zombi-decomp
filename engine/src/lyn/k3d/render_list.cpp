@@ -69,6 +69,7 @@ std::vector<u32> radixSort(const std::vector<u32>& keys) {
     radixPass(b, a, 24);
     std::vector<u32> order(n);
     for (size_t i = 0; i < n; i++) order[i] = a[i].second;
+
     return order;
 }
 

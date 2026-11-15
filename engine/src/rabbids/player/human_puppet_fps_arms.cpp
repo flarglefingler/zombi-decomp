@@ -42,6 +42,7 @@ f32 HumanPuppetFPS::weaponIkCoef(bool strafe, f32 value) const {
     if (!weapon_ || !actor_) return value;
     const PlayableActor* pa = dynamic_cast<const PlayableActor*>(actor_);
     const bool aiming = pa && pa->aiming();
+
     return (strafe ? weapon_->ikStrafeCoef(aiming) : weapon_->ikRotationCoef(aiming)) * value;
 }
 

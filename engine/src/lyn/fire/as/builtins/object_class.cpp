@@ -58,6 +58,7 @@ void installObjectClass(Runtime& rt, Object* global) {
         if (!o || !other) return Value(false);
         for (Object* p = other->proto().object(); p; p = p->proto().object())
             if (p == o) return Value(true);
+
         return Value(false);
     });
 
@@ -91,6 +92,7 @@ void installObjectClass(Runtime& rt, Object* global) {
         const Value& ctorVal = args[1];
         if (!ctorVal.isNullish() && !(ctorVal.object() && ctorVal.object()->isFunction())) return Value(false);
         rt.registerClass(rt.toString(args[0]), ctorVal);
+
         return Value(true);
     });
 }

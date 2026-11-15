@@ -192,6 +192,7 @@ bool PuppetActions::genericBegin(u32 generic, i32 category, const std::vector<i3
     kitAction_ = genericMap_->lookup(generic, category, parents, &genericPick_);
     variationPick_ = false;
     *action = kitAction_;
+
     return true;
 }
 
@@ -215,6 +216,7 @@ core::Vec3 PuppetActions::mbMove(zd_OBJ* object) {
         mbMove_ = {};
     core::Vec3 out;
     ai.OBJ_VecLocalToGlobal(object, &mbMove_, &out);
+
     return out;
 }
 
@@ -227,6 +229,7 @@ u32 PuppetActions::customFlags() const {
     if (!b2_ && ai.ACT_NodeActionIsFinished(kit_, 0, node_) != 0) return 0;
     i64 item = 0;
     if (ai.ACT_NodeActionGet(kit_, 0, node_) == kitAction_) item = ai.ACT_ItemCurGet(kit_);
+
     return u32(ai.ACT_ActionCustomBitGet(kit_, kitAction_, item));
 }
 
@@ -267,6 +270,7 @@ void PuppetActions::variablesSet(const PuppetAnimationInputs& in) {
             if (1.0f - c < 0.0f) c = 1.0f;
             values.push_back(c);
             values.push_back(1.0f - c);
+
             break;
         }
         case 39:          // Weapon_Wait_WithBreathless
@@ -277,6 +281,7 @@ void PuppetActions::variablesSet(const PuppetAnimationInputs& in) {
             if (1.0f - c < 0.0f) c = 1.0f;
             values.push_back(1.0f - c);
             values.push_back(c);
+
             break;
         }
         case 43: {  // IronSight_Move, then as 40..42
@@ -305,6 +310,7 @@ void PuppetActions::variablesSet(const PuppetAnimationInputs& in) {
             const f32 p = ratio(in.speed, 0.2f, in.maxSpeed * in.crouchSpeedFactor);
             values.push_back(1.0f - p);
             values.push_back(p);
+
             break;
         }
         default:

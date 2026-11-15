@@ -23,6 +23,7 @@ BlendMode blendModeOf(u8 swf) {
         BlendMode::Lighten, BlendMode::Darken, BlendMode::Difference, BlendMode::Add,      BlendMode::Subtract,
         BlendMode::Invert,  BlendMode::Alpha,  BlendMode::Erase,      BlendMode::Overlay,  BlendMode::Hardlight,
     };
+
     return swf < 15 ? kModes[swf] : BlendMode::Normal;
 }
 
@@ -103,6 +104,7 @@ Affine floatInverse(const Matrix& m) {
     r.d = a * inv;
     r.tx = -(r.a * tx + r.c * ty);
     r.ty = -(r.b * tx + r.d * ty);
+
     return r;
 }
 
@@ -375,6 +377,7 @@ Matrix worldOfParent(const Context& ctx, const DisplayObject& obj) {
     for (const DisplayObject* p = obj.parent(); p; p = p->parent()) chain.push_back(p);
     Matrix m = ctx.stage;
     for (size_t i = chain.size(); i-- > 0;) m = m * chain[i]->matrix();
+
     return m;
 }
 
@@ -444,6 +447,7 @@ Matrix stageMatrix(const Rect& stage, u32 width, u32 height) {
     // (the sub-pixel shift +0xC80, 2); the player's own matrix (+0x124) is the identity
     const StageRect twips{stage.xMin, stage.xMax, stage.yMin, stage.yMax};
     const StageRect display{0, i32(width), 0, i32(height)};
+
     return computeStageMatrix(twips, display, kSubPixelShift, 0, Matrix::identity());
 }
 

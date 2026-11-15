@@ -371,6 +371,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 item.viewDistance = viewDistance;
                 item.farCullFactor = inst.farCullFactor;
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
+
                 return item;
             };
 
@@ -511,6 +512,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                             const core::Vec3 c = lightSources[index].rgb;
                             bright =
                                 (0.299f * c.x + 0.587f * c.y + 0.114f * c.z) * std::fabs(multiplier) >= 1.0f / 255.0f;
+
                             break;
                         }
                 const u32 mask = p.lightsVisible && bright ? sceneLightMasks[index] : 0;
@@ -724,6 +726,7 @@ bool Renderer::Impl::visible(const Frustum& frustum, const DrawItem& d) const {
         return false;
     if (itemBeyondView(d)) return false;  // its own view distance (0x47D820)
     if (!debug.frustumCulling || d.material->sfx) return true;
+
     return frustum.overlaps(d.center, d.radius * 1.001f + 0.01f);
 }
 

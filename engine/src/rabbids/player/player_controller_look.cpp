@@ -59,6 +59,7 @@ f32 clamp01(f32 v) {
     f32 r = v;
     if (!(r >= 0.0f)) r = 0.0f;
     if (!(1.0f - r >= 0.0f)) r = 1.0f;
+
     return r;
 }
 
@@ -626,6 +627,7 @@ f32 zd_PlayerController::angleRemap(core::Vec3& stick, f32 length, bool aiming) 
     if (90.0f < absolute) mapped = 180.0f - value;
     const f32 sign = degrees < 0.0f ? -1.0f : 1.0f;
     stick = rotateCW(reference, sign * mapped * -kDegreesToRadians, kZ);
+
     return value;
 }
 

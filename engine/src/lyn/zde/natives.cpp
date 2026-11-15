@@ -45,6 +45,7 @@ i64 ZDE_OverlapSnPBvBvGetAllObj(zd_MDF* zde, zd_OBJ** out, i64 max) {
     const Modifier* m = zoneOf(zde);
     const size_t n = m && max > 0 ? World::overlapObjects(*m, out, size_t(max)) : 0;
     wor::queryFilters().clear();
+
     return i64(n);
 }
 
@@ -53,6 +54,7 @@ i64 ZDE_OverlapSnPBvPosGetAllObj(zd_MDF* zde, zd_OBJ** out, i64 max) {
     const Modifier* m = zoneOf(zde);
     const size_t n = m && max > 0 ? World::overlapObjectsAt(*m, out, size_t(max)) : 0;
     wor::queryFilters().clear();
+
     return i64(n);
 }
 
@@ -61,6 +63,7 @@ i64 ZDE_OverlapSnPBvBvGetAllMdf(zd_MDF* zde, zd_MDF** out, i64 max) {
     const Modifier* m = zoneOf(zde);
     const size_t n = m && max > 0 ? World::overlapModifiers(*m, out, size_t(max)) : 0;
     wor::queryFilters().clear();
+
     return i64(n);
 }
 

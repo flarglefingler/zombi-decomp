@@ -53,6 +53,7 @@ obj::GameObject* EventModifier::targetObject(size_t track) const {
     // resolved through OBJRef (0x606D50), which may have gone null.
     if (it->type == 1) return owner()->world().levelObject(it->key, false);
     if (it->type == 2) return owner()->world().loadedObject(it->key);
+
     return nullptr;
 }
 

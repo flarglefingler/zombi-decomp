@@ -228,6 +228,7 @@ u16 QuickHull::addFace(u16 a, u16 b, u16 c, u16 n0, u16 n1, u16 n2) {
     faceRefs_[a]++;
     faceRefs_[b]++;
     faceRefs_[c]++;
+
     return u16(index);
 }
 
@@ -274,6 +275,7 @@ u16 QuickHull::farthest() const {
             best = f.farDistance;
             eye = f.far;
         }
+
     return eye;
 }
 

@@ -191,6 +191,7 @@ std::shared_ptr<Source> Streamer::open(u32 waveKey, const WaveFormat& format, bo
         streams_.push_back(s);
         lock.unlock();
         wake_->release();
+
         return s;
     }
 

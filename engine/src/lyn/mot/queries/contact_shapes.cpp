@@ -59,6 +59,7 @@ HullFace hullFaceOf(const ShapeConvex& hull, u32 face) {
     HullFace f;
     f.plane = {pf.normal.x, pf.normal.y, pf.normal.z, pf.offset};
     for (const ClipPlane& c : hullFaceSidePlanes(hull, face, Frame{})) f.sides.push_back({c.n.x, c.n.y, c.n.z, c.d});
+
     return f;
 }
 
@@ -94,6 +95,7 @@ void contactsSphere(const Shape& target, V4 centre, f32 radius, const CastMotion
             if (!nearestFaceAbove(hull, centre, face)) return;
             const HullFace f = hullFaceOf(hull, face);
             sphereAgainstFace(motion, centre, f.sides.data(), u32(f.sides.size()), f.plane, radius, out);
+
             return;
         }
         case Shape::TriMesh:  // 0x8C1E70
@@ -132,6 +134,7 @@ void contactsCapsule(const Shape& target, V4 p0, V4 p1, f32 radius, const CastMo
                 return;
             const V4 seg[2] = {p0, p1};
             if (roundContact(gjkBoxSegment(Frame{}, he, seg, 16), 0.0f, radius, c)) out.push_back(c);
+
             return;
         }
         case Shape::Convex: {  // 0x8BB500: the nearest face above the axis' middle, the axis clipped to it;
@@ -145,6 +148,7 @@ void contactsCapsule(const Shape& target, V4 p0, V4 p1, f32 radius, const CastMo
             if (segmentAgainstFace(motion, p0, p1, f.sides.data(), u32(f.sides.size()), f.plane, radius, out)) return;
             const V4 seg[2] = {p0, p1};
             if (roundContact(gjkHullSegment(Frame{}, hull, seg, 16), 0.0f, radius, c)) out.push_back(c);
+
             return;
         }
         case Shape::TriMesh:  // 0x8C22E0
@@ -183,6 +187,7 @@ void contactsBox(const Shape& target, const BoxCast& box, const CastMotion& moti
                 return;
             const gjk::BoxSide a{Frame{}, he};
             if (roundContact(gjk::distance(a, b, 16), 0.0f, 0.0f, c)) out.push_back(c);
+
             return;
         }
         case Shape::Convex: {  // 0x8BB0F0: the nearest face above the box's centre and the silhouette
@@ -196,6 +201,7 @@ void contactsBox(const Shape& target, const BoxCast& box, const CastMotion& moti
                 return;
             const gjk::HullSide a{Frame{}, &hull};
             if (roundContact(gjk::distance(a, b, 16), 0.0f, 0.0f, c)) out.push_back(c);
+
             return;
         }
         case Shape::TriMesh:  // 0x8C1A00

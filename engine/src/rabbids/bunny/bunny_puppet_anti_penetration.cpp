@@ -121,6 +121,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
             const f32 beyond = hit->distance - std::sqrt(penetrationReach_.y * penetrationReach_.y +
                                                          penetrationReach_.x * penetrationReach_.x);
             target = {penetrationReach_.x * beyond, penetrationReach_.y * beyond, beyond * 0.0f};
+
             break;
         }
     }

@@ -10,6 +10,7 @@ bool CharacterVFX::quiet() const {
     // fading (+0x356), and the burning body's (+0x214) and arms' (+0x21C, +0x220) copies gone
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     auto gone = [&](zd_OBJRef* ref) { return !ref || !ai.SCR_ObjRefResolve(ref); };
+
     return !burning_ && !decaying_ && !burnFade_ && gone(burnBodyFx_) && gone(burnArmFx_[0]) && gone(burnArmFx_[1]);
 }
 

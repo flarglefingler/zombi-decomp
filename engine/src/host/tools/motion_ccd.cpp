@@ -190,6 +190,7 @@ size_t checkCtor(const Tokens& t, size_t line) {
     hit->setTransform(fb);
     mot::CcdConstraint c(*body, *hit, P, N, d);
     const std::vector<u32> got = words({c.pointA, c.pointB, c.normal});
+
     return compare("ctor", line, t, 45, got);
 }
 
@@ -328,6 +329,7 @@ size_t checkBoxCast(const Tokens& t, size_t line) {
     i += 20;
     std::vector<mot::Contact> out;
     mot::contactsBox(*target, box, mot::CastMotion{}, out);
+
     return compareContacts("rx", line, t, i, out);
 }
 
@@ -364,6 +366,7 @@ size_t checkHullCast(const Tokens& t, size_t line) {
     else
         mot::contactsCapsule(*hull, readV4(t, queryAt + 1), readV4(t, queryAt + 5), asFloat(t[queryAt + 9]), motion,
                              out);
+
     return compareContacts("rh", line, t, i, out);
 }
 
@@ -402,6 +405,7 @@ size_t checkBoxDescriptor(const Tokens& t, size_t line) {
         put(22, d.halfExtents);
         put(25, d.boxMin);
         put(28, d.boxMax);
+
         return w;
     };
 
@@ -642,6 +646,7 @@ ShotResult fire(const Shot& s, bool flagged) {
     world.removeEntity(wallEntity);
     shotEntity.removeBody(shot);
     wallEntity.removeBody(wall);
+
     return r;
 }
 

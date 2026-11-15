@@ -195,6 +195,7 @@ Value Activation::runFunction(Runtime& rt, ScriptFunction& fn, const Value& this
     rt.callDepth--;
     rt.currentCallee = callerCallee;
     rt.currentThis = callerThis;
+
     return result;
 }
 
@@ -210,6 +211,7 @@ std::vector<Value> Activation::popArgs(u32 count) {
     count = std::min<u32>(count, u32(stack_.size()));
     args.reserve(count);
     for (u32 i = 0; i < count; i++) args.push_back(pop());
+
     return args;
 }
 
@@ -318,6 +320,7 @@ DisplayObject* Activation::targetDisplayObject(DisplayObject* start, const Value
     if (!allowEmpty && path.empty()) return nullptr;
     Object* from = objectOf(rt_, start).object();
     Object* o = from ? resolveTargetPath(from, path, true, false) : nullptr;
+
     return o && o->cls() == Object::Class::Stage ? static_cast<StageObject*>(o)->display() : nullptr;
 }
 
@@ -342,6 +345,7 @@ Value Activation::getVariable(const std::string& path, Object** holder) {
                     if (holder) *holder = o;
                     return o->get(rt_, var);
                 }
+
         return Value();
     }
 
@@ -368,6 +372,7 @@ void Activation::setVariable(const std::string& path, const Value& value) {
                 o->set(rt_, var, value);
                 return;
             }
+
         return;
     }
 
@@ -599,6 +604,7 @@ Value Activation::run(std::span<const u8> code) {
                             f32 f;
                             std::memcpy(&f, &bits, 4);
                             push(Value(f64(f)));
+
                             break;
                         }
                         case 2:
@@ -632,6 +638,7 @@ Value Activation::run(std::span<const u8> code) {
                                 push(Value((*pool_)[i]));
                             else
                                 push(Value());
+
                             break;
                         }
                         default:
@@ -652,6 +659,7 @@ Value Activation::run(std::span<const u8> code) {
                     rt_.traceOutput(v.isUndefined() ? "undefined" : rt_.toString(v));  // (Flash: always "undefined")
                 else if (rt_.traceLevel() >= 1)
                     rt_.traceOutput(v.isString() ? v.string() : describe(rt_, v));
+
                 break;
             }
             case 0x4C: {  // PushDuplicate
@@ -681,6 +689,7 @@ Value Activation::run(std::span<const u8> code) {
                 for (u16 i = 0; i < n && r.ok; i++) pool->push_back(r.cstr());
                 pool_ = pool;
                 rt_.constantPool = pool;
+
                 break;
             }
             case 0x0A: {  // Add (SWF 4)
@@ -1005,6 +1014,7 @@ Value Activation::run(std::span<const u8> code) {
                     if (Object* proto = ownPrototype(rt_, pop().object())) interfaces.push_back(proto);
                 if (rt_.swfVersion() >= 7)
                     if (Object* proto = ownPrototype(rt_, ctor)) proto->interfaces() = std::move(interfaces);
+
                 break;
             }
             case 0x69: {  // Extends
@@ -1017,6 +1027,7 @@ Value Activation::run(std::span<const u8> code) {
                 proto->define("constructor", superclass, kDontEnum);
                 proto->define("__constructor__", superclass, kDontEnum);
                 sub->set(rt_, "prototype", Value(proto));
+
                 break;
             }
             case 0x46:    // Enumerate: a variable's name
@@ -1052,6 +1063,7 @@ Value Activation::run(std::span<const u8> code) {
                     push(Value(displayPath(*static_cast<StageObject*>(o)->display())));
                 else
                     push(Value());
+
                 break;
             }
 
@@ -1067,6 +1079,7 @@ Value Activation::run(std::span<const u8> code) {
                 const Value fn = getVariable(name, &holder);
                 push(callValue(fn, holder ? Value(holder) : objectOf(rt_, targetOrRoot()), args, 0, name));
                 if (baseClipGone()) return Value();
+
                 break;
             }
             case 0x52: {  // CallMethod
@@ -1091,6 +1104,7 @@ Value Activation::run(std::span<const u8> code) {
                 push(f ? f->construct(rt_, args) : Value());
                 if (!f) rt_.error("new %s: not a constructor", name.c_str());
                 if (baseClipGone()) return Value();
+
                 break;
             }
             case 0x53: {  // NewMethod
@@ -1123,6 +1137,7 @@ Value Activation::run(std::span<const u8> code) {
                 pc += body.size();
                 const Value fn = defineFunction(payload.first(payload.size() - 2), body, op == 0x8E);
                 if (!fn.isUndefined()) push(fn);
+
                 break;
             }
 
@@ -1198,6 +1213,7 @@ Value Activation::run(std::span<const u8> code) {
                 for (i32 i = 1; i < count; i++) args.push_back(pop());
                 if (rt_.traceLevel() >= 2) LOG_INFO("fire as: fscommand2 %s (%d args)", command.c_str(), count - 1);
                 push(rt_.host().fscommand2(rt_, command, args));
+
                 break;
             }
             case 0x2A: {  // Throw: no try in the movies

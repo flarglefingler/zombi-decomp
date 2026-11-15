@@ -66,6 +66,7 @@ i64 IO_MouseButtonJustPressed(i64 buttonMask) {
     if (buttonMask == 8) return 0 < g_input.wheel && wheelChange() < 0 ? 1 : 0;
     if (buttonMask == 0x10) return g_input.wheel < 0 && 0 < wheelChange() ? 1 : 0;
     const u32 m = u32(buttonMask);
+
     return (g_input.mouseButtons & m) != 0 && (g_previous.mouseButtons & m) == 0 ? 1 : 0;
 }
 
@@ -74,6 +75,7 @@ i64 IO_MouseButtonJustReleased(i64 buttonMask) {
     if (buttonMask == 8) return g_input.wheel == 0 && 0 < wheelChange() ? 1 : 0;
     if (buttonMask == 0x10) return g_input.wheel == 0 && wheelChange() < 0 ? 1 : 0;
     const u32 m = u32(buttonMask);
+
     return (g_input.mouseButtons & m) == 0 && (g_previous.mouseButtons & m) != 0 ? 1 : 0;
 }
 

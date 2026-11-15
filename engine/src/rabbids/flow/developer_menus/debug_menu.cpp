@@ -246,6 +246,7 @@ void DebugMenu::pick(Page page, i32 item) {
                     if (EnemyManager* enemies = EnemyManager::instance())
                         for (const EnemyManager::Enemy& enemy : enemies->alive())
                             if (enemy.object) g_AIFunctionTable->OBJ_DestroyRequest(enemy.object);
+
                     break;
                 case 2:
                     c->allowBonus = !c->allowBonus;
@@ -297,6 +298,7 @@ void DebugMenu::pick(Page page, i32 item) {
                     // case, which flips Display Enemy Count, +0x1080, too)
                     c->scoreUpdates = !c->scoreUpdates;
                     c->enemyCount = !c->enemyCount;
+
                     break;
                 case 9:
                     c->enemyCount = !c->enemyCount;
@@ -315,6 +317,7 @@ void DebugMenu::pick(Page page, i32 item) {
             // no case
             if (item == 0) displayNotes_ = !displayNotes_;
             if (item == 1) forceInitLevel_ = u8(forceInitLevel_ % 3 + 1);
+
             break;
         case kDifficulty:
             // No case in 0x10122740

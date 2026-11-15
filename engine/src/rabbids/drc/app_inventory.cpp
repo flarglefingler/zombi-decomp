@@ -174,6 +174,7 @@ bool AppInventory::ready() {
     hudDrc_ = hud->drcPart();
     if (!hudDrc_) return false;
     inventory_ = actor->inventory();
+
     return screenElementsMake();
 }
 
@@ -245,6 +246,7 @@ i32 AppInventory::ammunition(i32 type) const {
             if (slots_[size_t(i)].type == type) n += slots_[size_t(i)].count;
         for (i32 i = 0; i < nbHolster_; i++)
             if (holsters_[size_t(i)].type == type) n += holsters_[size_t(i)].count;
+
         return n;
     }
 
@@ -267,6 +269,7 @@ i32 AppInventory::ammunitionTotal(i32 type) const {
         if (slots_[size_t(i)].type == type) n += slots_[size_t(i)].count;
     for (i32 i = 0; i < nbHolster_; i++)
         if (holsters_[size_t(i)].type == type) n += holsters_[size_t(i)].count;
+
     return n;
 }
 
@@ -278,6 +281,7 @@ i32 AppInventory::weaponRounds(i32 type) const {
         if (slots_[size_t(i)].type == type) n += slots_[size_t(i)].count;
     for (i32 i = 0; i < nbHolster_; i++)
         if (holsters_[size_t(i)].type == type) n += holsters_[size_t(i)].count;
+
     return n;
 }
 
@@ -288,6 +292,7 @@ bool AppInventory::holds(i32 type) const {
         if (slots_[size_t(i)].type == type) return true;
     for (i32 i = 0; i < nbHolster_; i++)
         if (holsters_[size_t(i)].type == type) return true;
+
     return false;
 }
 
@@ -363,6 +368,7 @@ i32 AppInventory::countOf(i32 type) const {
         if (slots_[size_t(i)].type == type) n += slots_[size_t(i)].count;
     for (i32 i = 0; i < nbHolster_; i++)
         if (holsters_[size_t(i)].type == type) n += holsters_[size_t(i)].count;
+
     return n;
 }
 
@@ -401,6 +407,7 @@ bool AppInventory::shotTaken() {
     s.count--;
     const i32 t = s.type;
     if ((0x4F < t && t < 0x56) || t == 0x12E || t == 0x12F) hotkeyClear(equipped_);  // 0x101F9470
+
     return true;
 }
 
@@ -411,6 +418,7 @@ void AppInventory::hotkeyClear(i32 slot) {
         hotkeys_[i] = -1;
         hotkeyTypes_[i] = -1;
         hotkeyCounts_[i] = 0;
+
         return;
     }
 }
@@ -520,6 +528,7 @@ i32 AppInventory::findSlot(i32 type, bool forward) const {
             if (holsters_[size_t(i)].type == type) return i + kSlots;
         for (i32 i = 0; i < nbSlot_; i++)
             if (slots_[size_t(i)].type == type) return i;
+
         return -1;
     }
 
@@ -590,6 +599,7 @@ i32 AppInventory::firstWeaponSlot() const {
         if (weapon(holsters_[size_t(i)].type)) return i + kSlots;
     for (i32 i = 0; i < nbSlot_; i++)
         if (weapon(slots_[size_t(i)].type)) return i;
+
     return -1;
 }
 

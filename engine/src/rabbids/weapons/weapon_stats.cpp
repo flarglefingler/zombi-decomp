@@ -52,6 +52,7 @@ zd_WeaponStats zd_WeaponStats::read(const reflx::View& weapon) {
     s.openingAngleMove = t.f("m_Prescision_OpeningAngle_Move");
     s.openingAngleMovePerk = t.f("m_Prescision_OpeningAngle_Move_Perk");
     s.perks = WeaponPerkForUpdagrade::read(weapon.structField("m_MyWeaponPerk"));
+
     return s;
 }
 
@@ -76,6 +77,7 @@ std::string zd_WeaponStats::firePowerText() const {
     if (fake.isActivate) return on ? fake.withPerkName : fake.originalName;
     f32 v = on ? damageNormalPerk : damageNormal;
     if (weaponType == 0x10 || weaponType == 0xF || weaponType == 2) v = f32(projectileCountByShot) * v;
+
     return printedU(truncatedU(v));
 }
 
@@ -105,6 +107,7 @@ std::string zd_WeaponStats::precisionText() const {
     const P::FakeName& fake = perks.perks[P::kPrecision].fake;
     if (fake.isActivate) return on ? fake.withPerkName : fake.originalName;
     const f32 v = on ? openingAngleMovePerk + openingAngleIdlePerk : openingAngleMove + openingAngleIdle;  // (ADDSS)
+
     return printed("%.2f", double(v));
 }
 
@@ -114,6 +117,7 @@ std::string zd_WeaponStats::capacityText() const {
     const bool on = perks.statActive(P::kClipCapacity);
     const P::FakeName& fake = perks.perks[P::kClipCapacity].fake;
     if (fake.isActivate) return on ? fake.withPerkName : fake.originalName;
+
     return printedU(on ? clipCapacityPerk : clipCapacity);
 }
 
@@ -139,6 +143,7 @@ std::string zd_WeaponStats::statText(u32 perk) const {
             s.txtRank = 7;
             s.txdRank = perks.perks[perk].canHave == 0 && !perks.forceUpgrade ? 0x30 : 0x2F;
             s.subRank = 0;
+
             return s.text();
         }
         default:

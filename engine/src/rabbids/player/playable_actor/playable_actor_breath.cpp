@@ -51,6 +51,7 @@ void PlayableActor::breathe() {
         // puppet's 0x10274FF0 -> 0x1003A440: what plays stopped when it holds an item, the item
         // forgotten)
         if (puppet_) soundListStop(breath_);
+
         return;
     }
 

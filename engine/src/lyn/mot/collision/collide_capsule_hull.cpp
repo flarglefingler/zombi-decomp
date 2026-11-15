@@ -84,6 +84,7 @@ u32 collideCapsuleHull(const CollisionPair& pair, Contact* out, u32 /*max*/) {
         const SegmentAxis axis = segmentAxis(fh, poly, seg[0], seg[1]);
         if (axis.type == 0) return segmentFaceContacts(out, fh, poly, seg, r, u32(axis.a), true);
         if (axis.type == 2) return segmentEdgeContact(out, fh, poly, seg, r, u32(axis.a), true);
+
         return 0;
     }
 
@@ -130,6 +131,7 @@ u32 collideCapsuleHull(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     c.featureId = 0;
     c.pointB = g.onA.xyz();
     c.key = kConvexKey;
+
     return 1;
 }
 

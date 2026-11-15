@@ -29,6 +29,7 @@ bool InteractiveObjects::Panel::ready() const {
         if (t.hasMethod() && t.run() != 0) ++passed;
     if (connector == 0) return passed == i32(needed.size());
     if (connector == 1 && !needed.empty()) return passed != 0;
+
     return needed.empty();
 }
 

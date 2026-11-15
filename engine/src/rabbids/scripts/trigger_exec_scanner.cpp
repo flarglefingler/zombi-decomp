@@ -21,6 +21,7 @@ i32 miniMapObjectiveSetFloorId(ai::Model*, const reflx::zd_MethodParams* p) {
     MiniMap_Objective* m = o ? instanceOf<MiniMap_Objective>(o) : nullptr;
     if (!m) return 0;
     m->floorSet(v->i32Field("m_floor_ID").value_or(0));
+
     return 1;
 }
 
@@ -35,6 +36,7 @@ i32 resetScanState(ai::Model*, const reflx::zd_MethodParams* p) {
     if (!s) return 0;
     s->stateSet(ScannerPickable::kNone, true);
     s->retiredSet(false);
+
     return 1;
 }
 

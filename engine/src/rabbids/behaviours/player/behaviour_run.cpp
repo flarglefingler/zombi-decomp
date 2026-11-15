@@ -36,6 +36,7 @@ i32 zd_BehaviourRun::update(f32 dt, bool abort) {
     if (a.staminaLow()) return kDone;          // +0xC30
     a.runCommand();                            // 0x100F6020
     a.updateStamina(0, dt);                    // 0x100E0870
+
     return abort ? kAborted : kRunning;
 }
 

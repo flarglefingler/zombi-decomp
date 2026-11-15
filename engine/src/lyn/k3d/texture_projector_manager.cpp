@@ -31,6 +31,7 @@ i32 TextureProjectorManager::zd_Create(const zd_TextureProjectorDesc* desc) {
     p.fill(*desc);
     place(p);
     projectors_[id] = p;
+
     return desc->lifetime == 0.0f ? id : -1;
 }
 

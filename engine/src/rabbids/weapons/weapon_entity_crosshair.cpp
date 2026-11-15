@@ -43,6 +43,7 @@ bool stickRead(Entity* owner, core::Vec3& stick) {
     Entity* p = owner ? owner->zd_PlayableGet() : nullptr;
     if (!p) return false;
     stick = static_cast<PlayableActor*>(p)->input().stick;
+
     return true;
 }
 

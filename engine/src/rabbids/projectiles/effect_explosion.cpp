@@ -71,6 +71,7 @@ Effect_Explosion::Effect_Explosion(const reflx::View& values)
         r.duration = s.f("m_EffectZone_Duration");
         r.start = s.b("m_EffectZone_Start");
         r.current = s.f("m_EffectZone_CurrentTimer");
+
         return r;
     };
 

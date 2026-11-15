@@ -34,6 +34,7 @@ core::Mat4 invertAffine(const core::Mat4& a) {
     r[14] = (ty * r[6] + tx * r[2]) + r[10] * tz;
     core::Mat4 o;
     for (int i = 0; i < 16; i++) o.m[i] = r[i];
+
     return o;
 }
 
@@ -48,6 +49,7 @@ core::Mat4 mul(const core::Mat4& a, const core::Mat4& b) {
         }
     o.m[3] = o.m[7] = o.m[11] = 0;
     o.m[15] = 1;
+
     return o;
 }
 
@@ -60,6 +62,7 @@ core::Mat4 mulAffine(const core::Mat4& a, const core::Mat4& b) {
             if (i == 3) v = v + b.m[12 + j];
             o.m[4 * i + j] = v;
         }
+
     return o;
 }
 
@@ -94,6 +97,7 @@ core::Mat4 mulRigidInverse(const core::Mat4& a, const core::Mat4& b) {
             if (i == 3) v = v + inv.m[12 + j];
             o.m[4 * i + j] = v;
         }
+
     return o;
 }
 
@@ -116,6 +120,7 @@ core::Mat4 rotationFromAxisAngle(const core::Vec3& axis, f32 angle) {
     o.m[10] = 1.0f - (xx2 + y * y2);
     o.m[3] = o.m[7] = o.m[11] = o.m[12] = o.m[13] = o.m[14] = 0.0f;
     o.m[15] = 1.0f;
+
     return o;
 }
 
@@ -157,6 +162,7 @@ core::Mat4 fromYAxis(const core::Vec3& axis) {
     r.m[4] = y.x, r.m[5] = y.y, r.m[6] = y.z, r.m[7] = 0.0f;
     r.m[8] = z.x, r.m[9] = z.y, r.m[10] = z.z, r.m[11] = 0.0f;
     r.m[12] = 0.0f, r.m[13] = 0.0f, r.m[14] = 0.0f, r.m[15] = 1.0f;
+
     return r;
 }
 

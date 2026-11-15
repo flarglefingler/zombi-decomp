@@ -44,6 +44,7 @@ void EdgeRec::init(EdgeNode* n, i32 tolerance) {
         dy = shl(n->y1 - n->y0, 16);
         dx0 = dx;
         dy0 = dy;
+
         return;
     }
 
@@ -220,6 +221,7 @@ void ActiveEdge::start(const EdgeNode& n, i32 row) {
         y = shl(n.y0, 16);
         if (n.y0 < row) advanceTo(shl(row, 16));
         yEnd = n.y1;
+
         return;
     }
 
@@ -230,6 +232,7 @@ void ActiveEdge::start(const EdgeNode& n, i32 row) {
         x = shl(n.x0, 16);
         xPrev = x;
         yEnd = n.y1;
+
         return;
     }
 

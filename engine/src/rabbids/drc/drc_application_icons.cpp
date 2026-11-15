@@ -82,6 +82,7 @@ std::string DRCApplication::iconLabel(i32 action) {
     s.txtRank = 5;
     s.txdRank = kEntries[action - 1];
     s.subRank = 0;
+
     return s.text();
 }
 

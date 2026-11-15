@@ -93,6 +93,7 @@ Extended Extended::fromInt(i64 v) {
     r.neg_ = neg;
     r.mant_ = mag << (63 - lead);
     r.exp_ = lead;
+
     return r;
 }
 
@@ -191,6 +192,7 @@ Extended Extended::fromBytes(const u8 in[10]) {
     const int lead = __builtin_clzll(mant);  // a denormal or unnormal is normalised
     r.mant_ = mant << lead;
     r.exp_ = (e == 0 ? 1 : e) - 16383 - lead;
+
     return r;
 }
 
@@ -230,6 +232,7 @@ Extended Extended::finite(bool neg, i32 e, u128 m, bool sticky, Precision p) {
     r.mant_ = kept << (64 - bits);
     r.exp_ = e + top;
     if (r.exp_ > 16383) return infinity(neg);
+
     return r;
 }
 
@@ -266,6 +269,7 @@ Extended Extended::add(const Extended& a, const Extended& b, Precision p) {
     u128 r = bigM - smallM;
     if (sticky) r -= 1;
     if (r == 0 && !sticky) return zero(false);
+
     return finite(big->neg_, e, r, sticky, p);
 }
 

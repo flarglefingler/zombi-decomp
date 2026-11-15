@@ -333,6 +333,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             st().fragmentTexture(g.diffuse ? g.diffuse : white, 0);
             [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:g.count * 6];
             stats.drawCalls++;
+
             continue;
         }
 
@@ -345,6 +346,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             st().fragmentTexture(en.trail->diffuse ? en.trail->diffuse : white, 0);
             [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:en.trail->first vertexCount:en.trail->count];
             stats.drawCalls++;
+
             continue;
         }
 
@@ -360,6 +362,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             st().vertexBuffer(effectVertices, 0, 0);
             [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:en.effect->first vertexCount:en.effect->count];
             stats.drawCalls++;
+
             continue;
         }
 
@@ -370,6 +373,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             st().forgetPipeline();
             st().forgetFragmentBindings();
             st().forgetVertexBuffers(kSkinVertexSlots);
+
             continue;
         }
 

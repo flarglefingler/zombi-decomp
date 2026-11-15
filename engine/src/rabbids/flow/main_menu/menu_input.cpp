@@ -127,6 +127,7 @@ bool pads(Record& r) {
         r.pad = pad;
         r.cursor = false;
         r.device = 2;
+
         return true;
     }
 
@@ -173,6 +174,7 @@ bool rect(const char* name, f32& x, f32& y, f32& w, f32& h) {
     y = (y + 354.85f) * 0.0013888889f;
     w *= 0.00078125f;
     h *= 0.0013888889f;
+
     return true;
 }
 
@@ -275,6 +277,7 @@ i32 zd_MenuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask
     else
         *selection = std::min(std::max(r.selection, 0), i32(count) - 1);
     *timer = r.timer;
+
     return r.code;
 }
 

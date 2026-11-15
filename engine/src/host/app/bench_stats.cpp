@@ -337,6 +337,7 @@ AllocCounts allocCounts() {
     c.mainAllocs = gMainAllocs;
     c.mainFrees = gMainFrees;
     c.mainBytes = gMainBytes;
+
     return c;
 }
 

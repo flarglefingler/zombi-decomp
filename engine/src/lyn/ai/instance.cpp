@@ -30,6 +30,7 @@ Component readComponent(const big::Library& library, u32 aiKey) {
     for (const res::Ref& ref : resource.refs())
         if (ref.role == 0) c.reflxKey = ref.key;
     if (!c.reflxKey) throw core::LoadError(core::format(".ai %08X: no .reflx", aiKey));
+
     return c;
 }
 

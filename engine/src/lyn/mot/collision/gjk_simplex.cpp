@@ -68,6 +68,7 @@ void solve3(Simplex& s) {
         s.count = 2;
         s.v[0].lambda = V4::splat(abB) * inv;
         s.v[1].lambda = V4::splat(abA) * inv;
+
         return;
     }
 
@@ -78,6 +79,7 @@ void solve3(Simplex& s) {
         const V4 inv = reciprocal(bcbc);
         s.v[0].lambda = V4::splat(bcC) * inv;
         s.v[1].lambda = V4::splat(bcB) * inv;
+
         return;
     }
 
@@ -88,6 +90,7 @@ void solve3(Simplex& s) {
         const V4 inv = reciprocal(caca);
         s.v[0].lambda = V4::splat(caA) * inv;
         s.v[1].lambda = V4::splat(caC) * inv;
+
         return;
     }
 
@@ -136,6 +139,7 @@ void solve4(Simplex& s) {
         const V4 inv = reciprocal(adad);
         s.v[0].lambda = V4::splat(adD) * inv;
         s.v[1].lambda = V4::splat(adA) * inv;
+
         return;
     }
 
@@ -146,6 +150,7 @@ void solve4(Simplex& s) {
         const V4 inv = reciprocal(cdcd);
         s.v[0].lambda = V4::splat(cdD) * inv;
         s.v[1].lambda = V4::splat(cdC) * inv;
+
         return;
     }
 
@@ -155,6 +160,7 @@ void solve4(Simplex& s) {
         const V4 inv = reciprocal(dbdb);
         s.v[0].lambda = V4::splat(dbB) * inv;
         s.v[1].lambda = inv * V4::splat(dbD);
+
         return;
     }
 
@@ -180,6 +186,7 @@ void solve4(Simplex& s) {
         s.v[1] = s.v[2];
         s.v[2] = s.v[3];
         face(abcA, abcC, abcB, n0n0);
+
         return;
     }
 
@@ -200,6 +207,7 @@ void solve4(Simplex& s) {
         s.v[1] = s.v[2];
         s.v[2] = s.v[3];
         face(bcdB, bcdC, bcdD, n3n3);
+
         return;
     }
 

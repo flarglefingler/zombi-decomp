@@ -60,6 +60,7 @@ f32 NodeBlend::goForward(f32 dt, u32 goFlags) {
     if (dt != 0.0f) flagsSet(kAllDirty);
     weightsVisit();
     if ((blendFlags & kInStep) && !(blendFlags & (kOldFrozen | kNewFrozen))) return goForwardInStep(dt, goFlags);
+
     return goForwardApart(dt, goFlags);
 }
 
@@ -118,6 +119,7 @@ f32 NodeBlend::goForwardRatio(f32 dRatio, u32 goFlags) {
     ratio = children[0]->ratio;
     children[1]->goForwardRatio(dRatio, goFlags);
     magicBoxCombine();
+
     return 0.0f;
 }
 
@@ -141,6 +143,7 @@ u16 NodeBlend::generateEdgeTree() {
     if (rr == 0) return 0;
     tree->branches[b].left = l;
     tree->branches[b].right = rr;
+
     return u16(b | edge::kBranch);
 }
 

@@ -44,6 +44,7 @@ bool IslandManager::stillKeyframed(const Body& body) const {
     if (!body.constraints.empty()) return false;
     for (const ContactRecord* rec : body.records)
         if (rec->island != -1 || (rec->flags & ContactRecord::Flag2)) return false;
+
     return true;
 }
 

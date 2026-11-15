@@ -109,6 +109,7 @@ bool BaseEnemy_Puppet::speedCategorySet(i32 c) {
     if (c != 2) return false;
     const bool first = !closeRange_;
     closeRange_ = true;
+
     return first;
 }
 

@@ -43,6 +43,7 @@ std::string DRCApplication::name() const {
     s.txtRank = 7;
     s.txdRank = nameId_;
     s.subRank = 0;
+
     return s.text();
 }
 

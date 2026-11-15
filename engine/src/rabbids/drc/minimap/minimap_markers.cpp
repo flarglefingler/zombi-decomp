@@ -45,6 +45,7 @@ zd_HudElement* MiniMap::markerIcon() {
     icon->alphaSetIfChanged(1.0f);
     icon->scaleSet(1.0f, 1.0f);
     markerIconsUsed_++;
+
     return icon;
 }
 

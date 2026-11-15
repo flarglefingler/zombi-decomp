@@ -143,6 +143,7 @@ bool zd_PlayerController::stopped() const {
     const HumanPuppet* p = actor_.puppet();
     if (!(std::fabs(actor_.speed()) <= 0.0001f)) return false;
     if (!(std::fabs(p ? p->yawSpeed() : 0.0f) <= 0.0001f)) return false;
+
     return std::fabs(p ? p->pitchSpeed() : 0.0f) <= 0.0001f;
 }
 

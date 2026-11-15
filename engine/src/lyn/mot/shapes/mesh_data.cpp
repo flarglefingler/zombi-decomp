@@ -157,6 +157,7 @@ void MeshData::buildPatches() {
             const u32 cur = seed;
             seed += 3;
             visit(cur);
+
             continue;
         }
 

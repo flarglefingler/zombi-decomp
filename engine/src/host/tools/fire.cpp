@@ -102,6 +102,7 @@ std::vector<std::pair<std::string, u32>> filesOf(const big::Library& lib, const 
             if (endsWith(lower(e.name), ext)) out.push_back({e.name, e.key});
     std::sort(out.begin(), out.end());
     out.erase(std::unique(out.begin(), out.end()), out.end());
+
     return out;
 }
 
@@ -111,6 +112,7 @@ u32 keyOf(const big::Library& lib, const std::string& text, const std::string& e
     if (end && *end == 0 && lib.find(asKey)) return asKey;
     for (const auto& [name, key] : filesOf(lib, ext))
         if (lower(name) == lower(text) || lower(name) == lower(text) + ext) return key;
+
     return 0;
 }
 

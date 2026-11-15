@@ -47,6 +47,7 @@ i32 objectIsScannerAnalyzed(ai::Model*, const reflx::zd_MethodParams* p) {
     if (!v) return 0;
     zd_OBJ* o = paramObject(*v, "m_ObjectToScan");
     const ScannerPickable* s = o ? instanceOf<ScannerPickable>(o) : nullptr;
+
     return s && s->analysed() ? 1 : 0;
 }
 
@@ -95,6 +96,7 @@ i32 objectIsScannerMarked(ai::Model*, const reflx::zd_MethodParams* p) {
     if (!v) return 0;
     zd_OBJ* o = paramObject(*v, "m_ObjectToScan");
     const ScannerPickable* s = o ? instanceOf<ScannerPickable>(o) : nullptr;
+
     return s && s->scanDone() ? 1 : 0;
 }
 

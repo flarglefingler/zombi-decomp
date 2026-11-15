@@ -22,6 +22,7 @@ f32 BunnyActor::punchDamage() const {
         coefficient = punchEasyCoef_;  // +0xBE4
     else if (zd_ProfileSurvivor())
         coefficient = punchSurvivorCoef_;  // +0xBF8
+
     return punchDamage_ * coefficient;  // +0xBC8
 }
 

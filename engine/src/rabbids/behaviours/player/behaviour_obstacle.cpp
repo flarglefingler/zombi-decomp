@@ -42,6 +42,7 @@ i32 zd_BehaviourObstacle::update(f32 dt, bool abort) {
     else if (state_ == 1)
         r = vault(dt);
     if (abort) return kAborted;
+
     return r;
 }
 
@@ -193,6 +194,7 @@ i32 zd_BehaviourObstacle::vault(f32 dt) {
     c.look.exact = true;
     a.commandSubmit(c);
     if (!p->actions().pending(act) && p->actions().zd_NotPlaying(act)) return kDone;
+
     return kRunning;
 }
 

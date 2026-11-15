@@ -32,6 +32,7 @@ int locateEnds(const NavMeshManager& meshes, const PathRequest& req, PathResult*
     result->endPos = end->posLocal;
     result->startWorld = start->pos;
     result->endWorld = end->pos;
+
     return 2;
 }
 

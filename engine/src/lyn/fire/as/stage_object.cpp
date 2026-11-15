@@ -63,6 +63,7 @@ i32 propertyIndex(const std::string& name) {
     const std::string l = lower(name);
     for (u32 i = 0; i < kPropertyCount; i++)
         if (l == kProperties[i]) return i32(i);
+
     return -1;
 }
 
@@ -103,6 +104,7 @@ void setSize(Runtime& rt, DisplayObject& d, f64 value, bool width) {
             r.yMax = r.yMin + tw;
         f.setBounds(r);
         d.markScripted();
+
         return;
     }
 
@@ -236,6 +238,7 @@ bool getDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
             f64 v = 0;
             if (boundsInParent(rt, d, b)) v = (i == 8 ? b.xMax - b.xMin : b.yMax - b.yMin) / 20.0;
             out = Value(v);
+
             break;
         }
         case 10: {
@@ -246,6 +249,7 @@ bool getDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
             else if (degrees < -180.0)
                 degrees += 360.0;
             out = Value(degrees);
+
             break;
         }
         case 11:
@@ -411,6 +415,7 @@ bool StageObject::setLocal(Runtime& rt, const std::string& name, const Value& va
     if (!display_ && coverageOn()) noteEvent("script: a removed clip's object set, " + name);
     if (!display_ || hasOwn(name)) return false;
     if (TextField* f = textField(); f && setTextFieldProperty(rt, *f, name, value)) return true;
+
     return setDisplayProperty(rt, *display_, name, value);
 }
 
@@ -419,6 +424,7 @@ bool StageObject::hasLocal(Runtime& rt, const std::string& name) {
     if (isDisplayProperty(name)) return true;
     if (textField() && isTextFieldProperty(name)) return true;
     if (childNamed(display_, name)) return true;
+
     return name == "_root" || name == "_parent" || name == "_global" || name == "_level0";
 }
 

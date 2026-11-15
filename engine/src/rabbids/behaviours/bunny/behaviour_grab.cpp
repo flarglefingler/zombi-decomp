@@ -225,6 +225,7 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                 if (zd_GameFlow* flow = zd_GameFlow::instance(); lethal_ && flow)
                     flow->deathBookkeeping(0, true);  // 0x100A20A0 -> 0x101A03E0(0, 1)
                 phase_ = 4;
+
                 return 0;
             }
 
@@ -309,6 +310,7 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                         p->configure(crouchArea_ ? 0x200027 : 0x20000F, false, true, -1);
                     zombie.startDirect(paired_, std::move(b));
                     phase_ = 6;
+
                     return 0;
                 }
 

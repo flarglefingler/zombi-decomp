@@ -23,6 +23,7 @@ i32 validPlayers(zd_Player* out[4]) {
     if (!pm) return 0;
     for (int i = 0; i < 4; i++)
         if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) out[n++] = p;
+
     return n;
 }
 }  // namespace
@@ -60,6 +61,7 @@ void ActorDetector::ignoreAdd(zd_OBJRef* emitter, u32 type, f32 rate, f32 durati
             e.timer = 0.0f;
             e.probability = 1.0f;
             e.duration = duration;
+
             return;
         }
     ignore_.push_back({emitter, type, 0.0f, duration, 1.0f, rate});
@@ -119,6 +121,7 @@ bool ActorDetector::lineOfSight(const Actor& target, f32 halfAngle) const {
     if (res) phys.zd_ResultRelease(res);
     phys.zd_QueryParamsRelease(q);
     phys.zd_RayRelease(r);
+
     return visible;
 }
 
@@ -162,6 +165,7 @@ bool ActorDetector::torchSees(f32 distance, const PlayableActor* player) const {
     if (res) phys.zd_ResultRelease(res);
     phys.zd_QueryParamsRelease(q);
     phys.zd_RayRelease(r);
+
     return clear;
 }
 
@@ -312,6 +316,7 @@ void ActorDetector::attackerLearn(const zd_Paf& paf) {
         s.timer = 0.0f;
         const f32 z = -zp.z;
         s.distance = std::sqrt((pp.y - zp.y) * (pp.y - zp.y) + (pp.x - zp.x) * (pp.x - zp.x) + z * z);
+
         return;
     }
 

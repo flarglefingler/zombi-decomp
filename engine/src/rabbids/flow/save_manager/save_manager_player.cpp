@@ -293,6 +293,7 @@ std::vector<SaveManager::QuestItemLost> SaveManager::lostItemsOfMap(i32 map) con
     if (!map) return out;
     for (const QuestItemLost& r : quest_.lostItems)
         if (r.world == map) out.push_back(r);
+
     return out;
 }
 
@@ -305,6 +306,7 @@ bool SaveManager::lostItemsFound(u32 id) {
         note(text);
         quest_.missionItems.insert(quest_.missionItems.end(), it->items.begin(), it->items.end());
         quest_.lostItems.erase(it);
+
         return true;
     }
 

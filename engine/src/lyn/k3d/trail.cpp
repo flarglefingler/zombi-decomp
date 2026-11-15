@@ -33,6 +33,7 @@ TrailDef parseTrail(const res::Resource& resource) {
         const u32 materialWord = r.readU32();
         d.materialKey = resource.keyAt(materialOffset, materialWord);
         if (r.remaining()) throw core::LoadError("TRG: trailing disabled-generator bytes");
+
         return d;
     }
 
@@ -56,6 +57,7 @@ TrailDef parseTrail(const res::Resource& resource) {
     r.skip(16);  // tail of the modifier's XMen data; material reference is at 0x91
     d.materialKey = resource.keyAt(r.pos(), r.readU32());
     if (r.remaining()) throw core::LoadError("TRG: trailing bytes");
+
     return d;
 }
 

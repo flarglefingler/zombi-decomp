@@ -43,6 +43,7 @@ i32 activatorEventLockInputs(ai::Model*, const reflx::zd_MethodParams* params) {
     if (!view) return 0;
     if (auto* event = eventParam(params))
         event->zd_LockInputsSet(view->boolField("m_LockPlayerInputs").value_or(false));
+
     return 0;
 }
 
@@ -51,6 +52,7 @@ i32 activatorEventLockPlayer(ai::Model*, const reflx::zd_MethodParams* params) {
     const reflx::View* view = rabbids::methodParams(params);
     if (!view) return 0;
     if (auto* event = eventParam(params)) event->zd_LockPlayersSet(view->boolField("m_LockPlayer").value_or(false));
+
     return 0;
 }
 
@@ -80,6 +82,7 @@ i32 activatorEventDrcUnlockDoorPlaceholder(ai::Model*, const reflx::zd_MethodPar
     const reflx::View* view = rabbids::methodParams(params);
     if (!view && rabbids::methodStock(params).empty()) return 0;  // 0x1001EA30's `*param == 0`
     if (rabbids::DRCManager* drc = rabbids::DRCManager::instance()) drc->applicationOpen(6);
+
     return 0;
 }
 
@@ -89,6 +92,7 @@ i32 activatorEventHideHUD(ai::Model*, const reflx::zd_MethodParams* params) {
     const reflx::View* view = rabbids::methodParams(params);
     if (!view) return 0;
     if (auto* event = eventParam(params)) event->zd_HideHUDSet(view->boolField("m_HideHUD").value_or(false));
+
     return 0;
 }
 
@@ -98,6 +102,7 @@ i32 activatorEventHideCrosshair(ai::Model*, const reflx::zd_MethodParams* params
     if (!view) return 0;
     if (auto* event = eventParam(params))
         event->zd_HideCrosshairSet(view->boolField("m_HideCrosshair").value_or(false));
+
     return 0;
 }
 
@@ -120,6 +125,7 @@ i32 setGameInPause(ai::Model*, const reflx::zd_MethodParams* params) {
     else if (const rabbids::zd_GameFlow* flow = rabbids::zd_GameFlow::instance();
              !flow || !(flow->flags() & rabbids::zd_GameFlow::kFlagLoading))
         rabbids::g_AIFunctionTable->WOR_UnPauseApply(0, 0, 1, 0);
+
     return 0;
 }
 
@@ -152,6 +158,7 @@ i32 renderParamActivate(ai::Model*, const reflx::zd_MethodParams* params) {
     const i64 id = view->i32Field("m_RdpId").value_or(-1);
     if (zd_MDF* modifier = rabbids::g_AIFunctionTable->WOR_MDFGetByID(0x28, id))
         rabbids::g_AIFunctionTable->MDF_ControlApplySet(modifier, view->boolField("m_Active").value_or(false) ? 1 : 0);
+
     return 0;
 }
 

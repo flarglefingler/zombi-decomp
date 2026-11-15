@@ -17,6 +17,7 @@ id<MTLTexture> Renderer::Impl::makeShadowMaps(u32 slices) {
     d.arrayLength = std::max(slices, 1u);
     d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     d.storageMode = MTLStorageModePrivate;
+
     return [device newTextureWithDescriptor:d];
 }
 
@@ -38,6 +39,7 @@ void Renderer::Impl::updateSpinningLights(f32 time) {
         for (int i = 0; i < 3; i++)
             for (int j = 0; j < 3; j++)
                 for (int k = 0; k < 3; k++) r[i * 3 + j] += a[i * 3 + k] * b[k * 3 + j];
+
         return r;
     };
 
@@ -224,6 +226,7 @@ u64 Renderer::Impl::shadowItemHash(const DrawItem& d) const {
     h = hashValue(h, d.paletteBytes);
     h = hashBytes(h, &d.uniforms, sizeof(d.uniforms));
     if (d.palette) h = hashBytes(h, d.palette.contents, std::min<size_t>(d.paletteBytes, d.palette.length));
+
     return h;
 }
 
@@ -249,6 +252,7 @@ u64 Renderer::Impl::shadowSfxHash(const SfxCaster& c) const {
     h = hashValue(h, (__bridge const void*)m.diffuse);
     h = hashBytes(h, &u, sizeof(u));
     if (c.mode == 0 && (u.features[0] & (Sfx::kNoiseX | Sfx::kNoiseY | Sfx::kNoiseZ))) h = hashValue(h, globalTime);
+
     return h;
 }
 

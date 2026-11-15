@@ -100,6 +100,7 @@ void zd_ScrRegister(scr::Registry& r) {
         if (!source || source != env->scriptModifier())
             return scr::NativeResult::stop("SCR world modifier source is unresolved");
         e.pushWord(env->handle(env->world().worldModifierByIndex(source->objectKey(), type, index)));
+
         return scr::NativeResult{};
     });
 

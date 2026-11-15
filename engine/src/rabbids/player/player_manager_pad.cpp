@@ -260,6 +260,7 @@ i32 PlayerManager::padBindingGroup(u32 action) const {
     for (size_t g = 0; g < padXbox360_.size(); g++)
         for (u32 a : padXbox360_[g])
             if (a == action) return i32(g);
+
     return -1;
 }
 

@@ -45,6 +45,7 @@ i32 hasWeaponInHand(ai::Model* instance, const reflx::zd_MethodParams* p) {
     if (!a || !v) return 0;
     const i32 weapon = v->i32Field("m_Weapon").value_or(0);
     const i32 e = a->equipped();
+
     return e != -1 && e < AppInventory::kSlots && a->slot(e).type == weapon ? 1 : 0;
 }
 
@@ -57,6 +58,7 @@ i32 hasObjectInHolsters(ai::Model* instance, const reflx::zd_MethodParams* p) {
     const i32 object = v->i32Field("m_Object").value_or(0);
     for (i32 i = 0; i < a->holsterCount(); i++)
         if (a->holster(i).type == object) return 1;
+
     return 0;
 }
 

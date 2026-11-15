@@ -187,6 +187,7 @@ void Sondra::idle(InterestPoint& point, zd_OBJ* target, zd_OBJ* laserHit, f32 dt
         elapsed_ = 0;
         state_ = State::GotoStrafe;
         actionSet(GotoStrafe);
+
         return;
     }
 
@@ -331,6 +332,7 @@ void Sondra::shoot(const InterestPoint& point, zd_OBJ* target) {
         zd_BehaviourHandle handle;
         zombie->startDirect(handle, std::move(hit));
         handle.release();
+
         return;
     }
 

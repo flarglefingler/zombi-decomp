@@ -51,6 +51,7 @@ void EntityManager::request(Entity* entity, bool duplicate, u32 count, ai::Model
         auto it = requests_.begin();
         while (it != requests_.end() && u32(r->priority) <= u32((*it)->priority)) ++it;
         requests_.insert(it, r);
+
         return;
     }
 

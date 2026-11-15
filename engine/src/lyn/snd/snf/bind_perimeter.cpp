@@ -85,6 +85,7 @@ EdgeView viewEdge(const SoundField::Bind& s, u32 v, u32 count, f32 x, f32 y) {
     e.b = v3(point(s, (v + 1) % count));
     const V3 edge = normalized(V3{e.a.x - e.b.x, e.a.y - e.b.y, 0.0f});
     e.across = bindgeo::cross(V3{e.a.x - x, e.a.y - y, 0.0f}, edge);
+
     return e;
 }
 

@@ -215,6 +215,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const auto loaded = curve(*env, e.popWord());
         if (!loaded) return NativeResult::stop("SCR curve reference is unresolved");
         e.pushFloat(*loaded ? (*loaded)->evaluate(x) : 0.0f);
+
         return NativeResult{};
     });
 
@@ -225,6 +226,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const auto loaded = curve(*env, e.popWord());  // 0x64F080: 0 for null
         if (!loaded) return NativeResult::stop("SCR color curve is unresolved");
         e.pushWord(*loaded ? (*loaded)->evaluateColor(x) : 0);
+
         return NativeResult{};
     });
 
@@ -256,6 +258,7 @@ void zd_ScrRegister(scr::Registry& r) {
                         : word == 0x20280000u ? c->minY
                         : word == 0x20290000u ? c->maxX
                                               : c->maxY);
+
             return NativeResult{};
         });
     }

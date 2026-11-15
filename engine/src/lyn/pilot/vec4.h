@@ -60,6 +60,7 @@ inline Vec4 normalizeNewton(const Vec4& v) {
     if (!(0 < d)) return v;  // CMPLTPS 0 < d on every lane, else left as it is
     const f32 r = 1.0f / std::sqrt(d);
     const f32 s = (3.0f - r * d * r) * (0.5f * r);
+
     return v * s;
 }
 

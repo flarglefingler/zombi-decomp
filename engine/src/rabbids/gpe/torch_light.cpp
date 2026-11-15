@@ -77,6 +77,7 @@ void GPE_TorchLight::zd_Update(f32) {
         flare->zd_ControlRenderSet(lit_);
         actor->torchHaloSet(halo_);   // 0x101806C0: +0xF5C
         actor->torchFlareSet(flare_); // 0x10180740: +0xF58
+
         return;
     }
 

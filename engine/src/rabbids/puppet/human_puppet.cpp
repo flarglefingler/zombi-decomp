@@ -250,6 +250,7 @@ void HumanPuppet::syringeSet(bool show, i32 action) {
         syringe_->zd_ControlApplySet(false);
         syringe_->zd_ControlRenderSet(false);
         boneUnlink(syringeLink_);
+
         return;
     }
 

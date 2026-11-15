@@ -144,6 +144,7 @@ void APPGameManual::activeSet(bool on) {
         zoneFree(leftZone_);
         zoneFree(rightZone_);
         for (Entry& e : entries_) zoneFree(e.zone);
+
         return;
     }
 

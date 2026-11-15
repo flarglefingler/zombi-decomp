@@ -140,6 +140,7 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
         duration_ = -1.0f;
         time_ = 0;
         shown_ = nullptr;
+
         return false;
     }
 
@@ -167,6 +168,7 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
             t->canBeTriggered = false;
             timed();
             record();
+
             return true;
         case 2:
         case 4:
@@ -176,6 +178,7 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
                 if (t->triggered == t->canTrigger) t->canBeTriggered = false;
                 timed();
                 record();
+
                 return true;
             }
 
@@ -211,6 +214,7 @@ i32 displayTutorial(ai::Model* instance, const reflx::zd_MethodParams* p) {
     auto* m = dynamic_cast<TutorialManager*>(instance);
     const reflx::View* v = methodParams(p);
     if (!m || !v) return 0;
+
     return m->display(v->boolField("m_visible").value_or(false), zd_EnumValue(*v, "m_tutorialId"),
                       v->f32Field("m_time").value_or(-1.0f))
                ? 1

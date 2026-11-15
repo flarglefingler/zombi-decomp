@@ -149,6 +149,7 @@ bool Puppet::hasDepthRange() const {
     ai.TBL_ShapeObjsGet(table_, objs.data(), count);
     for (zd_OBJ* o : objs)
         if (o && ranged(o)) return true;
+
     return false;
 }
 
@@ -175,6 +176,7 @@ void Puppet::actionTakeOver(const Puppet& old) {
         actions_.takeOver(a);
         delegateObject_ = old.delegateObject_;
         delegateFn_ = old.delegateFn_;
+
         return;
     }
 
@@ -321,6 +323,7 @@ i32 Puppet::boneLink(zd_OBJ* o, u32 bone, const core::Mat4* offset) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i32 link = i32(ai.TBL_LinkCreate(table_, i64(u64(bone)), o));
     if (offset) ai.TBL_LinkOffsetSet(table_, link, offset);
+
     return link;
 }
 
@@ -336,6 +339,7 @@ core::Mat4 Puppet::boneOrIdentity(u32 hash) const {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     core::Mat4 m;
     if (skeleton_ && ai.SKL_BoneExists(skeleton_, i64(i32(hash))) != 0) ai.SKL_OwnerGet(skeleton_, i64(i32(hash)), &m);
+
     return m;
 }
 
@@ -424,6 +428,7 @@ f32 Puppet::actionDuration(i32 action) const {
     zd_MDF* kit = actions_.kit();
     if (!kit) return 0.0f;
     if (g_AIFunctionTable->ACT_ActionExists(kit, a) == 0) return 0.0f;
+
     return g_AIFunctionTable->ACT_ActionDurationGet(kit, a, -1);
 }
 
@@ -478,6 +483,7 @@ bool Puppet::hasAction(i32 action, bool withItems) const {
     if (!kit) return true;
     const bool exists = g_AIFunctionTable->ACT_ActionExists(kit, action) != 0;
     if (!withItems) return exists;
+
     return exists && 0 < g_AIFunctionTable->ACT_ActionItemsNbGet(kit, action);
 }
 
@@ -486,6 +492,7 @@ bool Puppet::wallContact(core::Vec3& normal, core::Vec3& speed) const {
     if (!g_AIFunctionTable->DYN_HasWallReport(dyn_)) return false;
     g_AIFunctionTable->DYN_ReportGetV(dyn_, 0, 0, 1, &normal);
     g_AIFunctionTable->DYN_ReportGetV(dyn_, 0, 0, 4, &speed);
+
     return true;
 }
 
@@ -495,6 +502,7 @@ bool Puppet::canFall() const {
     if (category(3)) return false;
     if (flags & 0x8000)
         if (!actions_.zd_NotPlaying(actions_.action()) || actions_.b2()) return false;
+
     return true;
 }
 

@@ -101,6 +101,7 @@ std::vector<i32> SaveManager::optionsSnapshot() const {
     for (const char* name : {"PS4PrepperOnController", "fullscreen"}) v.push_back(optionBool(name, false));
     for (const char* name : {"languageAudio", "languageText", "PCControllerIconsHelp"}) v.push_back(optionInt(name, 0));
     v.push_back(optionBool("HasEnteredMenuOnce", false));
+
     return v;
 }
 
@@ -158,6 +159,7 @@ std::vector<i32> SaveManager::keyBindings() const {
     // without calling the retail table copier. Do not interpret all 132
     // zeroes as 132 deliberate bindings to Esc (T115).
     if (std::all_of(slots.begin(), slots.end(), [](i32 v) { return v == 0; })) return {};
+
     return slots;
 }
 

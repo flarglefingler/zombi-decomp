@@ -191,6 +191,7 @@ Matrix compose(const Matrix& l, const Matrix& P) {
             if (i == 3) v = v + P[12 + c];
             o[4 * i + c] = v;
         }
+
     return o;
 }
 

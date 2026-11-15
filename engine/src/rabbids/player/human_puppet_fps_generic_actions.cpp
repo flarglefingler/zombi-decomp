@@ -49,6 +49,7 @@ GenericActionMap* HumanPuppetFPS::genericActionsGet(zd_MDF* kit) {
     GenericActionMap& map = GenericActionMap::get(9);
     if (map.empty())
         for (const auto& e : kGenericActions) map.add(kit, e.generic, e.action, 0, false);
+
     return &map;
 }
 

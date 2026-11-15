@@ -25,6 +25,7 @@ Rect transformed(const Rect& r, const Matrix& m) {
     out.xMax = *std::max_element(xs, xs + 4);
     out.yMin = *std::min_element(ys, ys + 4);
     out.yMax = *std::max_element(ys, ys + 4);
+
     return out;
 }
 

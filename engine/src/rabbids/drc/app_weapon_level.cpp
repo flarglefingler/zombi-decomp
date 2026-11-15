@@ -39,6 +39,7 @@ std::string menuText(i32 file, i32 rank) {
     s.txtRank = file;
     s.txdRank = rank;
     s.subRank = 0;
+
     return s.text();
 }
 
@@ -67,6 +68,7 @@ bool APPWeaponLevel::ready() {
     zd_Hud* hud = zd_GameHud();                                     // 0x100241F0
     if (!hud) return false;
     hudDrc_ = hud->drcPart();  // (+0xD8)
+
     return hudDrc_ != nullptr;
 }
 

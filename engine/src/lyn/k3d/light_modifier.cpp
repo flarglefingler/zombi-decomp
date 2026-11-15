@@ -48,6 +48,7 @@ std::unique_ptr<obj::Modifier> LightModifier::copy() const {
     m->inactive_ = inactive_;
     m->matrix_ = matrix_;
     m->initialKeep();  // 0x505690 keeps the copied light's values, whatever the file's were
+
     return m;
 }
 
@@ -105,6 +106,7 @@ void LightModifier::init() {
             std::copy(std::begin(r.sunBiasSlope), std::end(r.sunBiasSlope), l.sunBiasSlope);
             std::copy(std::begin(r.sunBiasDist), std::end(r.sunBiasDist), l.sunBiasDist);
             std::copy(std::begin(r.sunCascadeSplit), std::end(r.sunCascadeSplit), l.sunCascadeSplit);
+
             break;
         }
         default:
@@ -192,6 +194,7 @@ void LightModifier::zd_Setf(u64 key, f32 value) {
             current_->nearRadius = value;
         else
             current_->farRadius = value;
+
         return;
     }
 
@@ -282,6 +285,7 @@ LightItem LightModifier::item() const {
     it.placed.sectors = sectors_;
     it.multiplier = multiplier_;
     it.flags = flags_;
+
     return it;
 }
 

@@ -63,6 +63,7 @@ int digitValue(char c, u32 radix) {
         d = c - 'a' + 10;
     else if (c >= 'A' && c <= 'Z')
         d = c - 'A' + 10;
+
     return d >= 0 && u32(d) < radix ? d : -1;
 }
 

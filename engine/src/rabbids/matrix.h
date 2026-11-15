@@ -172,6 +172,7 @@ inline core::Mat4 frameFromZ(core::Vec3 z0) {
     p[11] = p[7] = p[3] = 0.0f;
     p[15] = 1.0f;
     p[14] = p[13] = p[12] = 0.0f;
+
     return m;
 }
 
@@ -266,6 +267,7 @@ inline core::Mat4 matrixFromQuat(const Quat& q) {
     m.m[11] = 0;
     m.m[12] = m.m[13] = m.m[14] = 0;
     m.m[15] = 1;
+
     return m;
 }
 
@@ -297,6 +299,7 @@ inline core::Mat4 mulRows(const core::Mat4& A, const core::Mat4& B) {
     o[10] = (a[8] * b[2] + a[9] * b[6]) + a[10] * b[10];
     o[3] = o[7] = o[11] = 0.0f;
     o[15] = 1.0f;
+
     return r;
 }
 
@@ -322,6 +325,7 @@ inline core::Mat4 rigidInverseRows(const core::Mat4& M) {
     o[12] = (o[0] * tx + ty * m[1]) + m[2] * tz;
     o[13] = (o[1] * tx + ty * o[5]) + m[6] * tz;
     o[14] = (o[6] * ty + tx * o[2]) + o[10] * tz;
+
     return r;
 }
 
@@ -359,6 +363,7 @@ inline core::Mat4 inverseRows(const core::Mat4& M) {
     o[13] = (ny * r11 + nx * r01) + r21 * nz;
     o[14] = (ny * r12 + nx * r02) + r22 * nz;
     o[15] = 1.0f;
+
     return r;
 }
 
@@ -388,6 +393,7 @@ inline core::Mat4 axisRotation(core::Vec3 axis, f32 angle) {
     o[11] = 0.0f;
     o[12] = o[13] = o[14] = 0.0f;
     o[15] = 1.0f;
+
     return r;
 }
 
@@ -398,6 +404,7 @@ inline core::Mat4 rotationAbout(core::Vec3 p, core::Vec3 axis, f32 angle) {
     o[12] = ((p.x - o[0] * p.x) - o[4] * p.y) - o[8] * p.z;
     o[13] = ((p.y - o[1] * p.x) - o[5] * p.y) - o[9] * p.z;
     o[14] = ((p.z - o[2] * p.x) - o[6] * p.y) - o[10] * p.z;
+
     return r;
 }
 
@@ -444,6 +451,7 @@ inline f32 signedAngle(core::Vec3 a, core::Vec3 b, core::Vec3 axis) {
     if (1.0f - c < 0.0f) k = 1.0f;
     const f32 cx = a.y * b.z - a.z * b.y, cy = a.z * b.x - a.x * b.z, cz = a.x * b.y - a.y * b.x;
     const f32 angle = std::acos(k);
+
     return (axis.y * cy + axis.x * cx) + axis.z * cz < 0.0f ? -angle : angle;
 }
 
@@ -504,6 +512,7 @@ inline core::Mat4 eulerRotation(core::Vec3 e) {
     o[10] = c1 * c0;
     o[3] = o[7] = o[11] = o[12] = o[13] = o[14] = 0.0f;
     o[15] = 1.0f;
+
     return r;
 }
 

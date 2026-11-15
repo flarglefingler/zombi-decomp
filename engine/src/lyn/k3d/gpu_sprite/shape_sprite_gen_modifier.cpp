@@ -44,6 +44,7 @@ std::unique_ptr<ShapeSpriteGenModifier> ShapeSpriteGenModifier::load(const big::
     if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
     const res::Resource r(std::move(*bytes));
     const obj::ModifierHeader header = obj::readModifierHeader(r);
+
     return std::make_unique<ShapeSpriteGenModifier>(key, objectKey, header.flags,
                                                     std::make_shared<const ShapeSpriteGenFile>(parseShapeSpriteGen(r)));
 }

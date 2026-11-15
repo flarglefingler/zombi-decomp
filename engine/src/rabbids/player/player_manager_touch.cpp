@@ -57,6 +57,7 @@ void PlayerManager::zd_TouchMouse(f32 x, f32 y, i32 event) {
         if (!owned) return;
         const core::Vec3 d{t.last.x - t.start.x, t.last.y - t.start.y, t.last.z - t.start.z};
         if (touchLength(d) < clickMaxDistance()) t.flags |= 0x100;
+
         return;
     } else if (event == 8 && t.down && !g_AIFunctionTable->IO_MouseButtonPressed(1)) {
         // [I, T285] The host can consume the release while the play update is paused.
@@ -99,6 +100,7 @@ u32 PlayerManager::zoneAdd(f32 x0, f32 y0, f32 x1, f32 y1) {
         z.x1 = x1;
         z.y1 = y1;
         z.centre = {(x0 + x1) * 0.5f, (y0 + y1) * 0.5f, 0};
+
         return i;
     }
 
@@ -108,6 +110,7 @@ u32 PlayerManager::zoneAdd(f32 x0, f32 y0, f32 x1, f32 y1) {
     static u32 reported = 0;
     if (reported++ < 3)
         LOG_WARN("rabbids::PlayerManager: all %u touch zones are in use: the mouse won't answer", kZones);
+
     return 0xFFFF;
 }
 
@@ -177,6 +180,7 @@ core::Vec3 onScreen(const core::Vec3& p) {
     const ViewportManager* views = ViewportManager::instance();
     if (!views) return {p.x, p.y, 0};
     const f32 inverse = 1.0f / views->mainScale();
+
     return {(p.x - views->mainOrigin(0)) * inverse, (p.y - views->mainOrigin(1)) * inverse, 0};
 }
 }  // namespace

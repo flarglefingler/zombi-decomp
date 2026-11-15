@@ -21,6 +21,7 @@ i32 zd_BehaviourPlayerAction::update(f32, bool abort) {
     // 0x10273350; done without a puppet); else running, or aborted when asked
     const Puppet* p = owner_ ? owner_->puppet() : nullptr;
     if (!p || p->actions().zd_NotPlaying(action_)) return kDone;
+
     return abort ? kAborted : kRunning;
 }
 

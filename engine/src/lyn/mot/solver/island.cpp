@@ -13,6 +13,7 @@ bool Island::addBody(Body& body) {
     body.island = this;
     body.islandSlot = u16(bodies.size());
     bodies.push_back(&body);
+
     return true;
 }
 
@@ -66,6 +67,7 @@ bool Island::addConstraint(Constraint& c) {
     c.island = this;
     c.index = i32(constraints.size());
     constraints.push_back(&c);
+
     return true;
 }
 

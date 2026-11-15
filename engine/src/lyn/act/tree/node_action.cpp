@@ -51,6 +51,7 @@ const Transition* NodeAction::transitionTo(u32 a) const {
     const act::Action* dest = tree->table->actions[a];
     if (dest && !dest->items.empty()) t = dest->items[0].transition(0xFFFF);
     if (!t && tree->table->defaultTransition.blendFrames != 0) t = &tree->table->defaultTransition;
+
     return t;
 }
 
@@ -150,6 +151,7 @@ NodeBlend* NodeAction::blendInsert(u8 frames) {
     if (father) father->children[size_t(father->childIndex(this))] = b;
     father = nullptr;
     fatherSet(b);
+
     return b;
 }
 

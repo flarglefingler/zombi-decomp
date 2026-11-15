@@ -45,6 +45,7 @@ core::Mat4 quatMatrix(Quat q) {
     m.at(2, 0) = 2 * (x * z - y * w);
     m.at(2, 1) = 2 * (y * z + x * w);
     m.at(2, 2) = 1 - 2 * (x * x + y * y);
+
     return m;
 }
 

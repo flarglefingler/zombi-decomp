@@ -47,6 +47,7 @@ bool AppInventory::lootStallGuard() {
         const char* v = std::getenv("ZD_LOOT_STALL_GUARD");
         return v && *v && std::string(v) != "0";
     }();
+
     return on;
 }
 
@@ -89,6 +90,7 @@ void AppInventory::lootList() {
             loot_trace::line("loot list: the container is GONE (reference unresolved or no loot callback): close");
         announced = true;
         if (drc) drc->lootClose(nullptr, false);  // 0x102ACC70(0, 0)
+
         return;
     }
 

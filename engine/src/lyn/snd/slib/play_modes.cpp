@@ -74,6 +74,7 @@ void System::sequenceStart(SetPlay& sp) {
         // starts at the first file), 0 without a loop count
         if (s.loopCount != 0) sp.seqState = s.loopBegin == 0 ? 2 : 1;
         sequenceFilePlay(sp, 0);
+
         return;
     }
 
@@ -265,6 +266,7 @@ bool System::sequenceStopNext(SetPlay& sp) {
     if (slot == -1) return false;
     sp.tracks.clear();
     sequenceFilePlay(sp, slot);
+
     return true;
 }
 
@@ -431,6 +433,7 @@ void System::chainPlanRandom(SetPlay& sp) {
             const i32 slot = pick(*state);
             if (slot != -1) q.push_back(u32(slot));
         };
+
         return;
     }
 

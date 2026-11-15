@@ -52,6 +52,7 @@ bool ChainSource::ready() const {
     if (has_) return playing_.wave ? playing_.wave->ready() : true;
     if (queue_.empty()) return true;  // nothing to wait for: read() ends it or starves
     const Segment& first = queue_.front();
+
     return first.wave ? first.wave->ready() : true;
 }
 
@@ -78,6 +79,7 @@ u32 ChainSource::read(i16* dst, u32 frames) {
             playing_.silence -= n;
             done += n;
             if (playing_.silence == 0) has_ = false;
+
             continue;
         }
 

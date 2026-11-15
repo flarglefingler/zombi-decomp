@@ -146,6 +146,7 @@ f32 NodeMix::goForward(f32 dt, u32 goFlags) {
         }
     magicBoxCombine();
     ratio = -1.0f;
+
     return left;
 }
 
@@ -179,6 +180,7 @@ f32 NodeMix::goForwardRatio(f32 dRatio, u32 goFlags) {
         }
     magicBoxCombine();
     ratio = wrap(ratio + dRatio);
+
     return left;
 }
 
@@ -197,6 +199,7 @@ u16 NodeMix::generateEdgeTree() {
     std::vector<u32> live;
     for (u32 i = 0; i < weights.size(); i++)
         if (0.0f < weights[i]) live.push_back(i);
+
     return generate(0, u32(live.size()), live, 1.0f);
 }
 
@@ -218,6 +221,7 @@ u16 NodeMix::generate(u32 first, u32 count, const std::vector<u32>& live, f32 sh
     if (r == 0) return 0;
     tree->branches[b].left = l;
     tree->branches[b].right = r;
+
     return u16(b | edge::kBranch);
 }
 

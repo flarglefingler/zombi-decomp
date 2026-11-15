@@ -23,6 +23,7 @@ i32 zd_Player::seenSlot(i32 item) {
     if (100 < item) s -= 0xF;
     if (0x50 < item) s -= 0x3A;
     if (0 < item) s -= 1;
+
     return s;
 }
 

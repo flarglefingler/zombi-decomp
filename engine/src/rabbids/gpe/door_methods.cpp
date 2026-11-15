@@ -42,6 +42,7 @@ i32 openDoor(ai::Model* instance, const reflx::zd_MethodParams* p) {
     if (d && v)
         d->scriptOpen(v->i32Field("m_playerID").value_or(0), v->boolField("m_ForceAction").value_or(false),
                       v->i32Field("m_OpenClockwise").value_or(0));
+
     return 0;
 }
 
@@ -50,6 +51,7 @@ i32 closeDoor(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // its result unread), the fast close off (D+0x6A5) and event 7 posted; 0
     auto* d = dynamic_cast<Door*>(instance);
     if (d && methodParams(p)) d->closeFast(false);
+
     return 0;
 }
 
@@ -68,6 +70,7 @@ i32 lock(ai::Model* instance, const reflx::zd_MethodParams* p) {
         d->scriptLock(v->i32Field("m_LockMode").value_or(0));
     else
         d->scriptLock(-1);  // (no parameters: the scanner's clear only)
+
     return 1;
 }
 
@@ -76,6 +79,7 @@ i32 realLock(ai::Model* instance, const reflx::zd_MethodParams* p) {
     auto* d = dynamic_cast<Door*>(instance);
     const reflx::View* v = methodParams(p);
     if (!d || !v) return 0;
+
     return d->scriptRealLock(v->u32Field("m_LockId").value_or(0)) ? 1 : 0;
 }
 
@@ -85,6 +89,7 @@ i32 doorBreak(ai::Model* instance, const reflx::zd_MethodParams* p) {
     if (!d) return 0;
     const reflx::View* v = methodParams(p);
     d->scriptBreak(v != nullptr, v ? v->f32Field("m_TimeToBreak").value_or(0.0f) : 0.0f);
+
     return 0;
 }
 

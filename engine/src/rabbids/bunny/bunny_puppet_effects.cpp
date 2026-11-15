@@ -35,6 +35,7 @@ void BunnyPuppet::effectSpawnSignal(i32 id) {
             // CharacterVFX's +0x168; 0x102682B0), her look and hum off (0x10268530(1))
             effects_.explodingDeath(effects_.timeJamDeathShader());
             effects_.jammerLookSet(false, true);
+
             break;
         case 0x70: {
             if (u32 tpl = sfx->templateGet(id)) {

@@ -40,6 +40,7 @@ std::string playtime(const SaveManager::SlotInfo& s) {
     const i32 t = i32(s.playTime);
     char buf[160];
     std::snprintf(buf, sizeof(buf), "%s %02d:%02d:%02d", zd_MenuText(0x25).c_str(), t / 3600, (t / 60) % 60, t % 60);
+
     return buf;
 }
 
@@ -49,6 +50,7 @@ std::string date(const SaveManager::SlotInfo& s, const char* none) {
     char buf[160];
     std::snprintf(buf, sizeof(buf), "%s %04d-%02d-%02d %02d:%02d:%02d", zd_MenuText(0x12).c_str(), s.year % 10000,
                   s.month % 100, s.day % 100, s.hour % 100, s.minute % 100, s.second % 100);
+
     return buf;
 }
 }  // namespace
@@ -205,6 +207,7 @@ void MainMenu::slotsUpdate() {
                 popupRow_ = -1;
                 difficultyPopup_ = false;
                 slotChosen(row, true, !popupChoice_);
+
                 return;
             }
 
@@ -220,6 +223,7 @@ void MainMenu::slotsUpdate() {
                 s->eraseRequest(u32(popupRow_));
                 erasing_ = true;
                 finishedPopup_ = false;
+
                 return;
             }
 
@@ -237,6 +241,7 @@ void MainMenu::slotsUpdate() {
                     zd_MenuPopupShow(zd_MenuText(finishedTitle_), zd_MenuText(0x53), zd_MenuText(0x54), 1, false);
                     finishedPopup_ = true;
                     popupShown_ = true;
+
                     return;
                 }
 
@@ -253,6 +258,7 @@ void MainMenu::slotsUpdate() {
                 zd_MenuPopupShow(zd_MenuText(0xAE), zd_MenuText(0xAB), zd_MenuText(0xAC), 1, false);
                 difficultyPopup_ = true;
                 popupShown_ = true;
+
                 return;
             }
 
@@ -274,6 +280,7 @@ void MainMenu::slotsUpdate() {
             zd_MenuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
             zd_MenuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
             transitionQueue(7, kSlotTransition, -1);
+
             return;
         case kMenuDown:
         case kMenuUp:

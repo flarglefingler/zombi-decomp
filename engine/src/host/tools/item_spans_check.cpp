@@ -72,6 +72,7 @@ int itemSpansCheck(const big::Library& lib) {
         "%s  exactly one item plays a part of its track list, Interaction_SmashDoor (BackPack_Search_End names a\n"
         "      signal of list 60000 that covers all of its)\n",
         sub == 1 ? "ok  " : "FAIL");
+
     return (failures || sub != 1) ? 1 : 0;
 }
 

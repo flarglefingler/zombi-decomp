@@ -145,6 +145,7 @@ u32 SFXManager::lookup(const WeaponSFX& table, i32 material) const {
     auto loaded = [](u32 key) { return key != 0 && g_ai_EngineInterface->zd_ObjectGet(key) != nullptr; };
     if (loaded(table.byMat[size_t(material)])) return table.byMat[size_t(material)];
     if (loaded(table.byDefault)) return table.byDefault;
+
     return loaded(generic_.byDefault) ? generic_.byDefault : 0;
 }
 
@@ -236,6 +237,7 @@ zd_OBJ* SFXManager::spawn(zd_OBJ* model, core::Vec3 position, core::Vec3 normal)
     ai.OBJ_ControlRenderSet(o, 1);
     ai.OBJ_ControlApplySet(o, 1);
     cap(ai.OBJ_ObjRefGet(o));
+
     return o;
 }
 

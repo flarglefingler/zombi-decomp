@@ -48,6 +48,7 @@ u32 Modifier::groupKey(const res::Resource& tbl) {
     res::Reader r(tbl.data());
     obj::readModifierHeader(tbl);
     r.skip(18);
+
     return tbl.keyAt(r.pos(), r.readU32());
 }
 
@@ -139,6 +140,7 @@ obj::GameObject* Modifier::objectCopy(obj::GameObject& model) {
     // and render bits (0x632BA0, 0x632D10), following the table owner.
     copy->zd_AppliedUpdate();
     copy->zd_RenderedUpdate();
+
     return copy;
 }
 
@@ -251,6 +253,7 @@ u32 Modifier::linkCreate(u32 channel, obj::GameObject& o) {
     // bones' sectors; a weapon's puppet (mask 0) stays in sector 0.
     const u32 serial = nextSerial_++;
     links_.push_back({serial, channel, ~0u, core::Mat4::identity(), &o, type});
+
     return serial;
 }
 

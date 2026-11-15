@@ -20,6 +20,7 @@ Preset blendPreset(const Preset& a, f32 wa, const Preset& b, f32 wb) {
         result.words[0] = u32(roundAway(f32(a.echoLevel()) * wa + f32(b.echoLevel()) * wb));
         result.words[1] = std::bit_cast<u32>(a.echoDelay() * wa + b.echoDelay() * wb);
         result.words[2] = std::bit_cast<u32>(a.echoFeedback() * wa + b.echoFeedback() * wb);
+
         return result;
     }
 
@@ -53,6 +54,7 @@ bool equalPreset(const Preset& a, const Preset& b) {
         if (a.words[word] != b.words[word]) return false;
     for (size_t word = 5; word < a.words.size(); ++word)
         if (std::fabs(std::bit_cast<f32>(a.words[word]) - std::bit_cast<f32>(b.words[word])) > 1e-7f) return false;
+
     return true;
 }
 
@@ -73,6 +75,7 @@ ReverbSettings settings(const Preset& p, f32 gain) {
     room.decaySec = p.decayTime();
     room.density = p.density();
     room.roomSize = p.roomSize();
+
     return room;
 }
 
@@ -87,6 +90,7 @@ EchoSettings AuxBus::echo() const {
     e.wetGain = mbToLinear(clampMb(i64(std::clamp(output_.echoLevel(), kSilence, 0)) + linearToMb(gain_)));
     e.delayMs = std::clamp(output_.echoDelay() * 1000.0f, 1.0f, 2000.0f);
     e.feedback = std::clamp(output_.echoFeedback(), 0.0f, 1.0f);
+
     return e;
 }
 
@@ -211,6 +215,7 @@ ReverbSettings AuxBus::update(f32 dt, const SceneMix& base, const CurveGet& curv
             const auto in = curveGet(mix.fadeInCurve);
             const f32 duration = key ? (mix.inTime != 0 ? mix.inTime : in ? in->maxX : 0) : 0;
             curveScale_ = curve_ && duration != 0 ? curve_->maxX / duration : 1;
+
             return true;
         };
 

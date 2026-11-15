@@ -268,6 +268,7 @@ bool Modifier::overlapPos(core::Vec3 point) const {
     if (!active() || !entity_ || !entity_->inWorld()) return false;
     motion::PhysicsBody& body = entity_->body(0);
     if (body.shapes().empty()) return false;
+
     return body.shapes().front()->containsPoint(point);
 }
 

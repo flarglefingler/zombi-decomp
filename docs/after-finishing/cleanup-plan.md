@@ -95,7 +95,7 @@ Reading it: the gamecode is better commented than the engine, but its folders di
 ### 1.3 Functions, files and classes
 
 - 12,959 functions found. Median 5 lines, 90th percentile 31. 165 are over 100 lines and 18 over 300.
-- Longest 20 overall: `headlessMain` 3,772 (`host/tools/player.cpp:255`), `viewerMain` 1,221, `Activation::run` 680 (`lyn/fire/as/activation.cpp:479`, an ActionScript interpreter switch: 113 cases), `Renderer::Impl::encodeScene` 634, `scene.cpp main` 624, `vmCheck` 619, `zd_ProfileRecordsRegister` 603 (a field table written as code), `buildScene` 568, `zd_PlayerController::lookInput` 448, `Evaluator::run` 441, `APPAim::scanUpdate` 322, `zd_PlayerController::weaponControl` 308. In gamecode the next ones are `APPNotebook::zd_Update` 282, `AppInventory::screenUpdate` 276, `zd_BehaviourHitReaction::enter` 264, `APPMacroMap::input` 232, `SaveManager::treeUpdate` 228 and `treeRead` 225, `HumanPuppetThird::aimingIk` 226. The full top-20 per area is `tools/cleanup_measure.py`'s output.
+- Longest 20 overall: `headlessMain` 3,772 (`host/tools/player.cpp:255`), `viewerMain` 1,221, `Activation::run` 680 (`lyn/fire/as/activation.cpp:484`, an ActionScript interpreter switch: 113 cases), `Renderer::Impl::encodeScene` 634, `scene.cpp main` 624, `vmCheck` 619, `zd_ProfileRecordsRegister` 603 (a field table written as code), `buildScene` 568, `zd_PlayerController::lookInput` 448, `Evaluator::run` 441, `APPAim::scanUpdate` 322, `zd_PlayerController::weaponControl` 308. In gamecode the next ones are `APPNotebook::zd_Update` 282, `AppInventory::screenUpdate` 276, `zd_BehaviourHitReaction::enter` 264, `APPMacroMap::input` 232, `SaveManager::treeUpdate` 228 and `treeRead` 225, `HumanPuppetThird::aimingIk` 226. The full top-20 per area is `tools/cleanup_measure.py`'s output.
 - 112 files define four or more types; the extremes are `host/render/metal/renderer_impl.h` (71 types, 1,740 lines), `abi/tools.h` (44), `lyn/k3d/material.h` (25). In gamecode only `player_manager.h` (16) and `save_manager.h` (15) pass 10.
 - Headers: 844, median 46 lines, 14 over 500. The widest in gamecode: `playable_actor.h` 1,051, `player_manager.h` 845, `bunny_actor.h` 706, `weapon_entity.h` 566, `puppet.h` 547, `drc_manager.h` 521, `app_inventory.h` 521.
 - Class splits: 28 gamecode classes live in four or more `.cpp` files (236 files). The biggest: `PlayableActor` 23 files / 4,117 lines, `BunnyActor` 19 / 2,472, `TriggerExec` 16, `AppInventory` 13, `TriggerTest` 11, `MiniMap` 10, `HumanPuppetFPS` 10, `GameFlow` 10. 56 files under 60 lines sit inside such splits: those are the merge candidates. Of 533 gamecode `.cpp` files only 67 are under 40 lines; of 294 gamecode headers, 94 are (forward-declaration-sized headers, fine).
@@ -270,7 +270,7 @@ Also the opposite: 14 headers over 500 lines (`playable_actor.h` 1,051, `player_
 ### P6. Tools woven into the game (section 6)
 
 ```cpp
-// rabbids/drc/app_aim_scanner.cpp:399 and managers/interest_manager.cpp:121
+// rabbids/drc/app_aim_scanner.cpp:401 and managers/interest_manager.cpp:122
 const char* pcCorpses = std::getenv("ZD_PC_SCANNER_CORPSES");
 ...
 static const bool trace = std::getenv("ZD_INTEREST_TRACE") != nullptr;  // tools: each stimulus added

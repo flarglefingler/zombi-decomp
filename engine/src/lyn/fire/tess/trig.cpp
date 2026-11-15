@@ -52,6 +52,7 @@ i32 sineBy(u32 angle) {
         step = -fixMul(lo - hi, angle - base);
     else
         step = fixMul(hi - lo, angle - base);
+
     return i32(((u32(1) << 14) + lo + u32(step)) >> 15);
 }
 
@@ -169,6 +170,7 @@ i32 sin16(i32 angle) {
     if (negative) angle -= 0xB40000;
     if (0x5A0000 < angle) angle = 0xB40000 - angle;
     const i32 r = sineBy(u32(angle));
+
     return negative ? -r : r;
 }
 

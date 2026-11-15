@@ -65,6 +65,7 @@ std::array<std::array<f32, 2>, 32> samplePattern() {
     std::sort(out.begin(), out.end(), [](const auto& a, const auto& b) { return a[1] < b[1]; });
     std::sort(out.begin(), out.begin() + 16, [](const auto& a, const auto& b) { return a[0] < b[0]; });
     std::sort(out.begin() + 16, out.end(), [](const auto& a, const auto& b) { return a[0] < b[0]; });
+
     return out;
 }
 

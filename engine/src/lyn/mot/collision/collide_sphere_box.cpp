@@ -22,6 +22,7 @@ V4 closestOnBox(const Frame& f, V4 h, V4 c) {
     q = q + V4::splat(clamp(dot3(d, f.r0), h.x)) * f.r0;
     q = q + V4::splat(clamp(dot3(d, f.r1), h.y)) * f.r1;
     q = q + V4::splat(clamp(dot3(d, f.r2), h.z)) * f.r2;
+
     return q;
 }
 

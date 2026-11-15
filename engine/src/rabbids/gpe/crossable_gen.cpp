@@ -46,6 +46,7 @@ core::Vec3 groundSnap(core::Vec3 p) {
     if (result) physics.zd_ResultRelease(result);  // vt+0xB8
     physics.zd_QueryParamsRelease(params);         // vt+0xF8
     physics.zd_RayRelease(ray);                    // vt+0xC0
+
     return out;
 }
 
@@ -196,6 +197,7 @@ std::vector<zd_OBJ*> Crossable_Gen::nodePath(core::Vec3 start, core::Vec3 destin
     objects.reserve(size_t(n));
     for (i64 i = n; i-- > 0;)
         if (zd_OBJ* object = ai.NET_NodeGetObj(net_, ranks[i])) objects.push_back(object);
+
     return objects;
 }
 

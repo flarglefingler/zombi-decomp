@@ -29,6 +29,7 @@ std::shared_ptr<const BindTreeNode> readBindTree(res::Reader& r, unsigned depth 
     const u16 children = r.readU16();
     if (children > 2) throw core::LoadError("bind-space tree node with more than two children");
     for (u16 i = 0; i < children; i++) node->child[i] = readBindTree(r, depth + 1);
+
     return node;
 }
 
@@ -75,6 +76,7 @@ void readBindShape(res::Reader& r, SoundField::Bind& b) {
                 b.boxMax = readVec3(r);
                 b.boxCenter = readVec3(r);
                 r.skip(4);
+
                 break;
             case 8:
                 b.transitionFlag = r.readU32();

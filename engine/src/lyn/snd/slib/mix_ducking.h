@@ -23,6 +23,7 @@ public:
         f32& sum = sums_[&mix];
         if (1.0f <= weight + sum) weight = 1.0f - sum;
         sum += weight;
+
         return weight;
     }
 

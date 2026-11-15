@@ -174,6 +174,7 @@ Weapon_Entity* PlayableActor::weaponInHand() const {
     if (kickOut_) return frontKick_;
     if (weaponSelected_) return weaponSelected_;
     if (weaponListIndex_ != -1) return weaponList_[size_t(weaponListIndex_)];
+
     return nullptr;
 }
 
@@ -305,6 +306,7 @@ void PlayableActor::lowerWeapon(f32 speed) {
         if (kickOut_) speed = 3.0f;
         puppet()->actions().speedSet(a, speed);   // 0x1025BF00
         puppet()->actions().endCallbackSet(this, &loweredCallback);  // 0x1025BC10
+
         return;
     }
 
@@ -381,6 +383,7 @@ bool PlayableActor::aimWanted() const {
     // game flow's sequence check: the keyboard's held action
     if (!manager_ || !manager_->held(action::Aim)) return false;
     if (!weaponInHand() || inCrouchArea()) return false;
+
     return !(puppet_ && puppet()->zd_InDeepWater());
 }
 
@@ -481,6 +484,7 @@ i32 PlayableActor::attackAction() const {
     i32 a = w->shootAction(0);          // vt+0x118
     if (a == -1) a = 0x28;
     if (empty) a = 0x29;
+
     return a;
 }
 

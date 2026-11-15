@@ -79,6 +79,7 @@ void LoadingManager::request(u32 state, i32 mode, bool keep) {
         load_ = true;
         reinit_ = !keep;
         step(keep);
+
         return;
     }
 
@@ -93,6 +94,7 @@ bool LoadingManager::isPreloaded(u32 state) const {
     if (wanted_ == 0 || load_ || (loaded_ != 0 && loaded_ == wanted_)) return false;
     if (handed_ == 0 || handed_ != state) return false;
     const loading::zd_Status s = status();
+
     return s == loading::kLoaded || s == loading::kCommitted;
 }
 

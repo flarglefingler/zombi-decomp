@@ -49,6 +49,7 @@ public:
                     if (len == 0 && !extend(15, len)) return -1;
                     if (!literals(len + 3)) return -1;
                     state = State::AfterLiterals;
+
                     continue;
                 }
 

@@ -76,6 +76,7 @@ i32 mdfFlagSet(const reflx::zd_MethodParams* p, bool render) {
         g_AIFunctionTable->MDF_ControlRenderSet(m, on);
     else
         g_AIFunctionTable->MDF_ControlApplySet(m, on);
+
     return 1;
 }
 }  // namespace
@@ -90,6 +91,7 @@ i32 objMultipleCustomBitsSet(ai::Model*, const reflx::zd_MethodParams* p) {
     const i64 set = v->i32Field("m_bitTrue").value_or(0), clear = v->i32Field("m_bitFalse").value_or(0);
     for (zd_OBJ* o : paramObjects(*v, "m_objects"))
         if (o) g_AIFunctionTable->OBJ_CustomBitsSet(o, set, clear);
+
     return 1;
 }
 
@@ -135,6 +137,7 @@ i32 teleportSight(ai::Model*, const reflx::zd_MethodParams* p) {
     target->zd_PosSet(&at);
     const core::Vec3 sight = dest->zd_SightGet(), banking = dest->zd_BankingGet();
     target->zd_SightBankingSet(&sight, &banking);
+
     return 1;
 }
 
@@ -228,6 +231,7 @@ i32 playSnd(ai::Model* instance, const reflx::zd_MethodParams* p) {
         zd_OBJ* position = stockObject(stock, 0x2c);
         self->sounds().play(self->soundList(), i32(stockWord(stock, 0)), position ? position : source,
                             i32(stockWord(stock, 4)), false, 0xFFFFFFFF, -1, -1, 0);
+
         return 0;
     }
 
@@ -246,6 +250,7 @@ i32 playSnd(ai::Model* instance, const reflx::zd_MethodParams* p) {
     if (!owner) owner = snd;
     self->sounds().play(self->soundList(), v->i32Field("m_indice").value_or(0), owner,
                         v->i32Field("m_sndbnk_id").value_or(0), false, 0xFFFFFFFF, -1, -1, 0);
+
     return 0;
 }
 
@@ -270,6 +275,7 @@ i32 startFade(ai::Model*, const reflx::zd_MethodParams* p) {
                   f.smx);
     zd_FlowLogAdd(e);
     if (SFXManager* sfx = SFXManager::instance()) sfx->fade(f);
+
     return 1;
 }
 

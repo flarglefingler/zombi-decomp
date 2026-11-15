@@ -100,6 +100,7 @@ bool MiniMap_Objective::hiddenByLostItems() const {
     MissionManager* mm = MissionManager::instance();
     if (!mm || !mm->activeWithGenericObjective()) return false;
     const s_mission* m = mm->mission(missionEnumId_);
+
     return m && m->hasGenericObjective && objectiveEnumId_ != 0xB;
 }
 

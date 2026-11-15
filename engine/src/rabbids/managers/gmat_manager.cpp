@@ -141,6 +141,7 @@ const GMatManager::Damage* GMatManager::damageRecord(i32 gameMaterial) {
     defaultDamage_.humans = 0.0f;
     defaultDamage_.freaks = 0.0f;
     defaultDamage_.timer = 0.5f;
+
     return &defaultDamage_;
 }
 
@@ -152,6 +153,7 @@ f32 GMatManager::audioStimulus(i32 gameMaterial, f32 speed, f32 maxSpeed) const 
         if (!a.distanceBySpeed) return 0.0f;
         f32 t = std::fabs(speed) / maxSpeed;
         if (1.0f - t < 0.0f) t = 1.0f;
+
         return g_AIFunctionTable->MTH_FloatCurve(a.distanceBySpeed, t);
     }
 

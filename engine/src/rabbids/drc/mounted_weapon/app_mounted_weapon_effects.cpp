@@ -51,6 +51,7 @@ void AppMountedWeapon::cartridgeUpdate() {
         cartridge->zd_PosSet(&position);
         cartridge->zd_SightBankingSet(&sight, &bank);
         if (weapon_->animation_) ai.TBL_LinkCreate(weapon_->animation_, 0xF70A8149, cartridge);
+
         return;
     }
 

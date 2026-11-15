@@ -22,6 +22,7 @@ bool BunnyActor::screamDue(f32 d) const {
     const Puppet* first = puppet_ ? puppet_->puppetOfKind(0) : nullptr;  // vt+0x94(0)
     if (!first) return false;
     if (first->category(4) || !(screamerCopies_.size() < screamerMax_) || crossing(true)) return false;
+
     return !first->category(7) && !first->category(2) && !first->category(3);
 }
 

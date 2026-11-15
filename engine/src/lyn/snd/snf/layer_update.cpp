@@ -48,6 +48,7 @@ System::InstanceId playBed(System& system, SoundWorld::Field& f, u32 layer, int 
     const System::InstanceId id = system.play(item.key, item.type, params);
     if (id) system.volumeAdd(id, kMute);
     if (id && std::getenv("ZD_SND_LOG")) LOG_INFO("sound: area %d plays %s", area, system.describe(id).c_str());
+
     return id;
 }
 
@@ -89,6 +90,7 @@ int firstHolding(const SoundWorld::Field& f, u32 layer, core::Vec3 local, int sk
         if (!bindShapeHolds(*s, local)) continue;
         top = fieldToWorld(f, s->boxMax).z;
         fieldTop = s->boxMax.z;
+
         return int(idx);
     }
 
@@ -125,6 +127,7 @@ void localSides(const SoundWorld::Field& f, u32 layer, int bind, bool second, Si
                 if (!s || !bindShapeHolds(*s, local)) continue;
                 top = fieldToWorld(f, s->boxMax).z;
                 if (!hit || hit->world.z < top) found = int(idx);
+
                 break;
             }
         }
@@ -151,6 +154,7 @@ Sides sideEntries(const SoundWorld::Field& f, u32 layer, GlobalSnf* global, int&
             out.bind[2] = second.bind[0];
             out.area[3] = second.area[1];
             out.bind[3] = second.bind[1];
+
             return out;
         }
 

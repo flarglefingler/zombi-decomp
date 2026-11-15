@@ -76,6 +76,7 @@ bool rayTriangle(const Triangle& tri, Vec3 o, Vec3 delta, f32& t) {
     if (v + u > lim) return false;
     t = ((qx * e2x + qy * e2y) + qz * e2z) * id;
     const f32 dd = (delta.x * delta.x + delta.y * delta.y) + delta.z * delta.z;
+
     return t >= 0.0f && dd >= t * t;
 }
 
@@ -96,6 +97,7 @@ const Material* filteredMaterial(const ShapeMesh& m, const QueryRecord& q, u32 k
     const Material* mat = m.materialOf(k);
     if (!mat) mat = &Material::defaultMaterial();
     pass = (q.materialAny & mat->queriesFlags) != 0 && (mat->queriesFlags & q.materialAll) == q.materialAll;
+
     return mat;
 }
 
@@ -124,6 +126,7 @@ bool ShapeMesh::castRay(const QueryRecord& q, ShapeHits& hits) const {
         h.material = mat;
         h.subIndex = data->originalIndex(k);
         hits.push_back(h);
+
         return true;
     });
 
@@ -147,6 +150,7 @@ bool ShapeMesh::anyRayHit(const QueryRecord& q) const {
         const Vec3 n = tri.normal, d = r.dir;
         if ((n.y * d.y + n.x * d.x) + n.z * d.z >= 0.0f && !(q.flags & 0x80)) return true;  // a back face (or edge-on)
         hit = true;
+
         return false;
     });
 

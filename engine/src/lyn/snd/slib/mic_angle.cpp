@@ -105,6 +105,7 @@ MicAngleResult micAngle(core::Vec3 source, std::span<const MicAngleMicro> micros
     const f32 mean = weightedSum / weightSum;
     out.cutoff = std::isnan(mean) ? 0u : u32(i64(mean));
     for (MicAngleResult::Level& l : out.levels) l.level = levels[l.micro];
+
     return out;
 }
 

@@ -239,6 +239,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
     const PuppetActions& acts = pp->actions();
     const bool waiting = acts.generic() == generic_ && acts.pending(acts.action());
     if (!waiting && acts.genericDone(generic_)) return kDone;
+
     return abort ? kAborted : kRunning;
 }
 

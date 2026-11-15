@@ -31,6 +31,7 @@ std::vector<zd_OBJ*> BunnyActor::jammerPointObjects() const {
     std::vector<zd_OBJ*> out;
     for (u32 key : jammerPoints_)
         if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(key)) out.push_back(o);
+
     return out;
 }
 

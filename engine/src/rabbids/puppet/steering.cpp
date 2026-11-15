@@ -85,6 +85,7 @@ void Steering::load(const reflx::View& s) {
         b.periodMin = v.f("RotationPeriodMin");
         b.periodMax = v.f("RotationPeriodMax");
         b.angleCurve = curveGet(s.structField(variation).keyField("RotationAngleMaxCurve").value_or(0));
+
         return b;
     };
 
@@ -127,6 +128,7 @@ const Steering::SpeedBlock& Steering::block() const {
     if (puppet_ && puppet_->category(3)) return climbing_;
     if (puppet_ && puppet_->category(4)) return crawling_;
     if (puppet_ && puppet_->category(5)) return aiming_;
+
     return running ? run_ : normal_;
 }
 
@@ -138,6 +140,7 @@ core::Vec3 Steering::facing() const {
     if (!onZ_) s.z = 0.0f;
     if (std::fabs(s.x) <= 0.0001f && std::fabs(s.y) <= 0.0001f && std::fabs(s.z) <= 0.0001f) return {0, 1, 0};
     const f32 k = 1.0f / std::sqrt(s.y * s.y + s.x * s.x + s.z * s.z);
+
     return {k * s.x, k * s.y, k * s.z};
 }
 

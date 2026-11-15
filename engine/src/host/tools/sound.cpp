@@ -184,6 +184,7 @@ bool parsePair(const std::string& arg, u32& a, f32& b) {
     if (eq == std::string::npos) return false;
     a = u32(std::strtoul(arg.substr(0, eq).c_str(), nullptr, 0));
     b = std::strtof(arg.substr(eq + 1).c_str(), nullptr);
+
     return true;
 }
 
@@ -435,6 +436,7 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
                 rms > 0 ? 20 * std::log10(rms) : -999.0, peak > 0 ? 20 * std::log10(peak) : -999.0,
                 o.renderPath.c_str());
     writeWav(o.renderPath, out, 2, rate);
+
     return 0;
 }
 
@@ -555,6 +557,7 @@ int selfTestEcho() {
     std::printf("echo 300 ms, feedback 0.5, wet 0.5: repeats %s (%.3f %.3f %.3f), nothing between them or before %s\n",
                 first ? "yes" : "NO", at(delay, 0), at(2 * delay, 0), at(3 * delay, 0), quiet ? "yes" : "NO");
     failures += !first || !quiet;
+
     return failures;
 }
 
@@ -794,6 +797,7 @@ int selfTestKeyedProbes(const big::Library& lib, snd::System& system) {
         params.positioned = true;
         const snd::System::InstanceId id = system.play(key, u32(snd::SlibType::Set), params);
         if (id) system.followObject(id, object, nullptr, 0xFF, true);
+
         return id;
     };
 
@@ -918,6 +922,7 @@ int selfTestKeyedProbes(const big::Library& lib, snd::System& system) {
            "a position set ends the follow: its keyed probe is let go of (the grace list)");
     expect(system.probeFollowsKeyed(carried) && system.keyedGraceCount() == graced + 1,
            "the object's own follow keeps its probe");
+
     return failures ? 1 : 0;
 }
 
@@ -970,6 +975,7 @@ int selfTestPropagationFollowers(snd::System& system) {
         p.source = p.perceived;
         p.result = result;
         p.state = 5;
+
         return p;
     };
 
@@ -1010,6 +1016,7 @@ int selfTestPropagationFollowers(snd::System& system) {
     first.result = 3;
     propagation.follow(near, first, 0.01f);
     expect(!near.leader, "a leader whose line turned clear lets go of its followers");
+
     return failures ? 1 : 0;
 }
 
@@ -1035,6 +1042,7 @@ int selfTestObjectEvents(const big::Library& lib, snd::System& system) {
         const snd::System::InstanceId id = key ? system.play(key, u32(snd::SlibType::Set), params) : 0;
         if (id) system.trackObject(id, follows);
         for (int i = 0; i < 3; i++) system.update(1.0f / 60);
+
         return id;
     };
 
@@ -1082,6 +1090,7 @@ int selfTestObjectEvents(const big::Library& lib, snd::System& system) {
     for (Event e : {Event::Deactivated, Event::SectorInactive, Event::Destroyed}) system.objectEvent(e, thing);
     expect(id && system.instancePauseFlags(id) == 0 && !stopped(id),
            "a set without the flags is neither held nor stopped");
+
     return failures ? 1 : 0;
 }
 
@@ -1154,6 +1163,7 @@ int selfTestMicAngle(const big::Library& lib, snd::System& system) {
                 cutoff = std::min(cutoff, voice.lowpass);
             }
         system.destroy(id);
+
         return id != 0;
     };
 
@@ -1242,6 +1252,7 @@ int selfTestMixState(const big::Library& lib, snd::System& system) {
     expect(system.customLimitHolds(0x1234, 1, 1), "custom limit: count 1 holds (total 1)");
     expect(!system.customLimitHolds(0x1234, 1, 1), "custom limit: the same count again does not (total 2 > 1)");
     expect(system.customLimitHolds(0x4321, 1, 1), "custom limit: another kit's total starts again");
+
     return failures ? 1 : 0;
 }
 
@@ -1435,6 +1446,7 @@ int scanCensus(const big::Library& lib, snd::System& system) {
     std::printf("\nkits with play mode 7 (scene-mix group state): %u, with stop mode 7: %u", mode7Play, mode7Stop);
     for (const std::string& name : examples[2001]) std::printf(" [%s]", name.c_str());
     std::printf("\n");
+
     return 0;
 }
 
@@ -1657,6 +1669,7 @@ int main(int argc, char** argv) {
             "[--seconds N] [--camera x,y,z[,yaw]] [--path x,y,z;...] [--wave key out.wav]\n"
             "       zd_sound <Data dir> --kit <kit|bank> [--items] [--item N] [--switch var=value]... "
             "[--global n=v]... [--iparam n=v]... [--every S] [--stop-at S] [--move vx,vy,vz] [--render out.wav] [--seconds N]\n");
+
         return 2;
     }
 
@@ -1854,6 +1867,7 @@ int main(int argc, char** argv) {
         std::printf("pan sets %u, with stereo waves %u\n", panSets, stereoSets);
         for (auto [flags, count] : insertFlags) std::printf("insert flags %08X: %u\n", flags, count);
         for (auto [flags, count] : channelFlags) std::printf("channel flags %08X: %u\n", flags, count);
+
         return 0;
     }
 
@@ -2112,6 +2126,7 @@ int main(int argc, char** argv) {
             "distance: %zu volume inserts (%zu spherical, %zu per-axis), near minimum %.2f m, far maximum %.2f m; "
             "%zu group low-passes, %zu overriding group definitions\n",
             volumes3d, spherical, perAxis, nearest, farthest, busLowpasses, overriding);
+
         return 0;
     }
 
@@ -2146,6 +2161,7 @@ int main(int argc, char** argv) {
         for (const auto& [mode, ranges] : zoneRanges)
             for (const auto& [range, count] : ranges)
                 std::printf("mode %u: +0x40 = %u in %zu kits\n", mode, range, count);
+
         return 0;
     }
 
@@ -2173,6 +2189,7 @@ int main(int argc, char** argv) {
                     }
                 }
             }
+
         return 0;
     }
 
@@ -2192,6 +2209,7 @@ int main(int argc, char** argv) {
         std::vector<i16> pcm(f->dataSize / 2);
         std::memcpy(pcm.data(), bytes->data() + f->dataOffset, pcm.size() * 2);
         writeWav(wavePath, pcm, f->channels, f->sampleRate);
+
         return 0;
     }
 
@@ -2384,5 +2402,6 @@ int main(int argc, char** argv) {
     std::printf("rendered %.1f s: rms %.1f dBFS, peak %.1f dBFS -> %s\n", seconds,
                 rms > 0 ? 20 * std::log10(rms) : -999.0, peak > 0 ? 20 * std::log10(peak) : -999.0, renderPath.c_str());
     writeWav(renderPath, out, 2, rate);
+
     return 0;
 }

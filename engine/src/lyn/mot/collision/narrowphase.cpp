@@ -51,6 +51,7 @@ std::unique_ptr<ContactRecord> NarrowPhase::take(u32 serialA, u32 serialB) {
     if (it == records_.end()) return nullptr;
     std::unique_ptr<ContactRecord> r = std::move(it->second);
     records_.erase(it);
+
     return r;
 }
 
@@ -71,6 +72,7 @@ std::vector<std::unique_ptr<ContactRecord>> NarrowPhase::removeBody(Body& body) 
     for (ContactRecord* r : list)
         if (std::unique_ptr<ContactRecord> t = take(r->serialA, r->serialB)) out.push_back(std::move(t));
     removeOverlaps(body);
+
     return out;
 }
 
@@ -86,6 +88,7 @@ void NarrowPhase::run(const std::vector<PairEntry>& pairs) {
                 updateOverlap(p, *r);
             else
                 createOverlap(p);
+
             continue;
         }
 

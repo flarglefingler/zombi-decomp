@@ -34,6 +34,7 @@ bool EnemyManager::inZone(core::Vec3 position) const {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     for (const Zone& z : zones_)
         if (z.ref && ai.SCR_ObjRefResolve(z.ref) && z.zde && ai.ZDE_OverlapBvPos(z.zde, &position) != 0) return true;
+
     return false;
 }
 

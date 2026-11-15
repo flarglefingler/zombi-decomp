@@ -63,6 +63,7 @@ bool ObjectsCheck::enabled() {
         const char* value = std::getenv("ZD_CHECK_OBJECT_LISTS");
         return value && *value && *value != '0';
     }();
+
     return on;
 }
 

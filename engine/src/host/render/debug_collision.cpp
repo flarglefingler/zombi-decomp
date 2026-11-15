@@ -62,6 +62,7 @@ std::vector<CollisionVertex> dynamicCollisionVertices(const mot::World& world) {
                                 tri(mot::mul(p[t[0]], mesh.scale), mot::mul(p[t[1]], mesh.scale),
                                     mot::mul(p[t[2]], mesh.scale));
                             }
+
                         break;
                     }
                     case mot::Shape::Sphere:
@@ -102,6 +103,7 @@ std::vector<CollisionVertex> dynamicCollisionVertices(const mot::World& world) {
                 }
             }
         }
+
     return vertices;
 }
 }  // namespace render

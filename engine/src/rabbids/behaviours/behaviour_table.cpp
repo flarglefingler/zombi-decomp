@@ -141,6 +141,7 @@ const zd_BehaviourTable& zd_PlayerBehaviourTable() {
         for (const Entry& e : kEntries) table.add(e.id, e.factory, e.priority, e.channels, e.blocked);
         return table;
     }();
+
     return t;
 }
 

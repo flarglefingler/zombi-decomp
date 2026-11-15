@@ -50,6 +50,7 @@ bool AppInventory::goesOnto(i32 item, i32 onto) {
     if (ammoOnto(item, onto)) return true;
     if (item != onto) return false;
     if (item == 0) return true;
+
     return !isWeapon(item);
 }
 
@@ -479,6 +480,7 @@ bool AppInventory::dropElsewhere() {
     if (!tapped_) notice(6);
     dropEnded_ = false;
     dragged_ = -1;
+
     return true;
 }
 
@@ -676,6 +678,7 @@ void AppInventory::dropInTrash() {
             if (countOf(type) < 1 && inventory_) inventory_->forget(slots_[size_t(dragged_)].type);
             slots_[size_t(dragged_)] = Slot{};
             notice(2);
+
             return;
         }
 
@@ -689,6 +692,7 @@ void AppInventory::dropInTrash() {
         if (countOf(type) < 1 && inventory_) inventory_->forget(slots_[size_t(dragged_)].type);
         slots_[size_t(dragged_)] = Slot{};
         notice(2);
+
         return;
     }
 

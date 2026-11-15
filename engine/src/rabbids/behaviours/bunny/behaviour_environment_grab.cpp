@@ -145,6 +145,7 @@ i32 zd_BehaviourCrouchGrab::update(f32, bool abort) {
             pair(*target, generic, 0, 6, 6, false);
             target->rumbleGrabEnter();
             phase_ = 2;
+
             return kRunning;
         }
         case 2: {
@@ -154,6 +155,7 @@ i32 zd_BehaviourCrouchGrab::update(f32, bool abort) {
             if (!crouched) return kFailed;
             static_cast<zd_BehaviourCrouched&>(*crouched->behaviour).keepWeaponLowered();
             phase_ = 3;
+
             return kRunning;
         }
         case 6:
@@ -178,6 +180,7 @@ i32 zd_BehaviourCrouchGrab::update(f32, bool abort) {
             if (!spared_)
                 if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->deathBookkeeping(1, false);  // 0x100A4217
             phase_ = spared_ ? 5 : 6;
+
             return kRunning;
         case 5:
             if (zombie) {
@@ -272,6 +275,7 @@ i32 zd_BehaviourLadderGrab::begin(PlayableActor& player) {
     ladder_ = g_AIFunctionTable->OBJ_ObjRefGet(ladder->object);
     zombie->unColAdd(ladder->object);
     phase_ = 2;
+
     return kRunning;
 }
 
@@ -339,6 +343,7 @@ i32 zd_BehaviourLadderGrab::update(f32, bool abort) {
             if (!spared_)
                 if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->deathBookkeeping(0, true);  // 0x100A4D90
             phase_ = spared_ ? 4 : 5;
+
             return kRunning;
         }
         case 4:

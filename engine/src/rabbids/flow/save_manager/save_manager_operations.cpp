@@ -113,6 +113,7 @@ void SaveManager::operationEnter(i32 state) {
             queue(Job::Commit, 2);
             requests_[1] = 0;
             saving(true);
+
             break;
         case 0xB:  // 0x101BEA60
             queue(Job::Enumerate, -1);
@@ -125,6 +126,7 @@ void SaveManager::operationEnter(i32 state) {
             queue(Job::Delete, 2, slotFile("data", slot_).c_str());
             queue(Job::Commit, 3);
             saving(true);
+
             break;
         case 0xD:  // 0x101BF100: serialize at entry, before the delay or any file job.
             profileFilesPrepare();
@@ -136,6 +138,7 @@ void SaveManager::operationEnter(i32 state) {
             queue(Job::Commit, 3);
             requests_[4] = 0;
             saving(true);
+
             break;
         case 0xE:  // 0x101BF010
             queue(Job::Configure, -1);
@@ -150,6 +153,7 @@ void SaveManager::operationEnter(i32 state) {
             versusPresent_ = true;
             requests_[6] = 0;
             saving(true);
+
             break;
         case 0x10:  // 0x101BF500
             queue(Job::Read, 0, "ZombiU_versus", &profileBuffer_);
@@ -174,6 +178,7 @@ void SaveManager::operationExit(i32 state) {
             globalApply();
             listed_ = true;
             if (globalLoaded_) ++requests_[2];
+
             break;
         case 0xA:
         case 0xF:  // 0x101BF900
@@ -185,6 +190,7 @@ void SaveManager::operationExit(i32 state) {
             infoBuffer_.clear();
             jobsClear();
             requests_[2] = 0;
+
             break;
         case 0xC:  // 0x101BF8D0
             saving(false);
@@ -196,6 +202,7 @@ void SaveManager::operationExit(i32 state) {
             infoBuffer_.clear();
             profileBuffer_.clear();
             jobsClear();
+
             break;
         case 0xE:  // 0x101BF9E0
             profileBuffer_.clear();

@@ -30,6 +30,7 @@ Rows mul(const Rows& a, const Rows& b) {
             for (int k = 0; k < 4; k++) s += a.m[4 * i + k] * b.m[4 * k + j];
             r.m[4 * i + j] = s;
         }
+
     return r;
 }
 
@@ -188,6 +189,7 @@ WorldBox TextureProjector::worldBox() const {
     box.half = {std::fabs(box.axes[0].x) + std::fabs(box.axes[1].x) + std::fabs(box.axes[2].x),
                 std::fabs(box.axes[0].y) + std::fabs(box.axes[1].y) + std::fabs(box.axes[2].y),
                 std::fabs(box.axes[0].z) + std::fabs(box.axes[1].z) + std::fabs(box.axes[2].z)};
+
     return box;
 }
 

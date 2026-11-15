@@ -90,6 +90,7 @@ void zd_BunnyController::stuckUpdate() {
             targetTake(bestTarget(true, true), true);
             start(stuckGeneric(actor_, 10, command_));
             stuckStep_ = 2;
+
             break;
         case 2:
             // Aggressive within 6 m; with no target, lying still again
@@ -97,6 +98,7 @@ void zd_BunnyController::stuckUpdate() {
                 play(11, 3);
             else if (d < 0.0f)
                 play(8, 0);
+
             break;
         case 3:
             // Waiting again outside [0, 8] m

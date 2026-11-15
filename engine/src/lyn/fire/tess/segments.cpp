@@ -46,6 +46,7 @@ bool flatEnough(const Segment& s) {
     if (dx < 0) dx = -dx;
     if (dy < 0) dy = -dy;
     const i32 least = dy <= dx ? dy : dx;
+
     return (dy - (least >> 1)) + dx < 2;
 }
 

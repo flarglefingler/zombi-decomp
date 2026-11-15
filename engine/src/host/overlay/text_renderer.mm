@@ -46,6 +46,7 @@ std::vector<u32> atlasChars() {
                   0x221Eu, 0x2013u, 0x2014u, 0x2018u, 0x2019u, 0x201Cu, 0x201Du, 0x2022u, 0x03B1u, 0x03B2u, 0x03B8u,
                   0x03C0u, 0x0394u, 0x2080u, 0x2081u, 0x2082u, 0x00B2u, 0x2070u, 0x25B2u, 0x25BCu, 0x2588u})
         out.push_back(c);
+
     return out;
 }
 
@@ -146,6 +147,7 @@ bool TextRenderer::Impl::ensurePipeline(id<MTLDevice> dev) {
     pd.colorAttachments[0].destinationAlphaBlendFactor = MTLBlendFactorOne;
     pipeline = [device newRenderPipelineStateWithDescriptor:pd error:&error];
     if (!pipeline) LOG_ERROR("overlay: text pipeline: %s", error.localizedDescription.UTF8String);
+
     return pipeline != nil;
 }
 

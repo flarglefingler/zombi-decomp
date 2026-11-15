@@ -113,6 +113,7 @@ bool BunnyActor::finishHimTest(zd_Player* player) const {
     if (!player || !player->actor) return true;
     if (player->actor->inCrouchArea()) return false;
     const f32 pz = player->actor->object->zd_PosGet().z;
+
     return std::fabs(object->zd_PosGet().z - pz) <= 0.5f;
 }
 
@@ -139,6 +140,7 @@ bool BunnyActor::finishHimLastTest(zd_Player* player) const {
     if (result) phys.zd_ResultRelease(result);
     phys.zd_QueryParamsRelease(params);
     phys.zd_RayRelease(ray);
+
     return !hit;
 }
 
@@ -147,6 +149,7 @@ bool BunnyActor::finishHimBegin() {
     // collision off (vt+0xE0 -> 0x10012C80(0))
     if (controller_) controller_->finishHimFreeze();
     if (BaseEnemy_Puppet* p = body()) p->softColGet()->applySet(false);
+
     return true;
 }
 

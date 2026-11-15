@@ -24,6 +24,7 @@ u64 NavMeshManager::load(res::Reader& r) {
         m->actorsSet(actors_);
         const u64 id = m->id();
         byIndex_[m->index()] = std::move(m);
+
         return id;
     } catch (const core::LoadError& e) {
         LOG_WARN("Pilot: %s", e.what());
@@ -61,6 +62,7 @@ u16 NavMeshManager::indexFor(u64 id) {
     const u16 next = u16(byIndex_.size());
     byIndex_.emplace_back();
     indices_[id] = next;
+
     return next;
 }
 

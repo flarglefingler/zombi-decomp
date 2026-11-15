@@ -90,6 +90,7 @@ Value Tweens::construct(Runtime& rt, Value self, Args args) {
     rt.defineMethod(self.object(), "toString",
                     [](Runtime&, const Value&, Args) -> Value { return Value("[object FireTween]"); });
     rt.defineMethod(self.object(), "valueOf", [](Runtime&, const Value& value, Args) -> Value { return value; });
+
     return self;
 }
 

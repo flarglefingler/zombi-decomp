@@ -49,6 +49,7 @@ i32 tagFrame(const MiniMap* minimap, zd_OBJ* object, const ScannerPickable* p) {
                 const BunnyActor* a = zp ? dynamic_cast<const BunnyActor*>(zp->entity()) : nullptr;
                 if (a && a->playerZombie()) return 7;
                 if (!a || !a->loot() || a->loot()->entryCount() < 1) return 4;
+
                 return 6;
             }
             case ScannerPickable::kLoot:
@@ -65,6 +66,7 @@ i32 tagFrame(const MiniMap* minimap, zd_OBJ* object, const ScannerPickable* p) {
                 // current place's sewer flag (0x102141B0): 0x10 with it, else 0x11
                 const DRCManager* drc = DRCManager::instance();
                 const APPMacroMap* map = drc ? drc->macroMap() : nullptr;
+
                 return map && map->currentPlaceSewer() ? 0x10 : 0x11;
             }
             case 0x4E:

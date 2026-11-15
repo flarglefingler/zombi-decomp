@@ -42,8 +42,10 @@ const Registry& natives() {
         k3d::zd_MatAnimScrRegister(r);
         vfx::zd_ScrRegister(r);
         snd::zd_ScrRegister(r);
+
         return r;
     }();
+
     return table;
 }
 

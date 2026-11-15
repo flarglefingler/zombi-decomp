@@ -389,6 +389,7 @@ zd_OBJ* MainMenu::attractObject() const {
     // the level state's loads made
     const Universe* u = Universe::instance();
     const u32 key = u ? u->loadingCine() : 0;
+
     return key && g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr;
 }
 
@@ -580,6 +581,7 @@ void MainMenu::topUpdate() {
                         popupChoice_ = true;
                         quitPopupShow();
                         quitPopup_ = true;
+
                         return;
                     case 4: {  // the developer's MAP LAUNCHER (0x101ADD70: only with +0x113A): event 0xD, 0.7 s
                         const Universe* universe = Universe::instance();
@@ -595,6 +597,7 @@ void MainMenu::topUpdate() {
                 zd_MenuSound(3);
                 transitionEvent_ = 7;
                 shown = -1;
+
                 break;
             case kMenuDown:
             case kMenuUp:

@@ -93,6 +93,7 @@ void BunnyActor::virucideCallbackReset() {
         message.txtRank = 1;
         message.txdRank = 0x1B;
         serum_->timedTextShow(message, 1.5f);
+
         return false;
     });
 

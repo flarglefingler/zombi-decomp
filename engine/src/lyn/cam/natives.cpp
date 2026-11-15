@@ -25,6 +25,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const i32 index = i32(e.popWord());
         if (!viewExists(index)) return NativeResult::stop("SCR camera view is unresolved");
         CAM_ViewFocalSet(index, focal);
+
         return NativeResult{};
     });
 
@@ -45,6 +46,7 @@ void zd_ScrRegister(scr::Registry& r) {
         CAM_ViewFocalSet(index, camera->focal());
         target->cameraRatio = camera->ratio();
         target->cameraFlags = (target->cameraFlags & ~1u) | (camera->cameraFlags() & 1u);
+
         return NativeResult{};
     });
 
@@ -59,6 +61,7 @@ void zd_ScrRegister(scr::Registry& r) {
             core::Vec3 value{};
             get(index, &value);
             e.pushVector({value.x, value.y, value.z});
+
             return NativeResult{};
         });
     }
@@ -72,6 +75,7 @@ void zd_ScrRegister(scr::Registry& r) {
         core::Vec3 projected{};
         CAM_View3Dto2D(index, &world, &projected);
         e.pushVector({projected.x, projected.y, projected.z});
+
         return NativeResult{};
     });
 }

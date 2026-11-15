@@ -39,6 +39,7 @@ bool APPCharacterID::ready() {
     hudDrc_ = hud->drcPart();  // (+0xD8)
     if (!hudDrc_) return false;
     manager_ = DRCManager::instance();  // (the AI manager's +0x5C)
+
     return manager_ != nullptr;
 }
 

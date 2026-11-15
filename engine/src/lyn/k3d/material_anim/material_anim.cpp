@@ -107,6 +107,7 @@ i32 MatAnimInstance::getInt(u32 level, u32 param) const {
     const MatAnimLayer& l = layers_[clampLevel(level, layers_.size())];
     if (param == kLevelEnable) return l.active() ? 1 : 0;
     if (param == kLevelCount) return i32(layers_.size());
+
     return l.getInt(param);
 }
 

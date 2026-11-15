@@ -351,6 +351,7 @@ core::Vec3 PhysicsBody::shotImpulse(core::Vec3 j) const {
     const f32 s = shootSensibility;  // +0x88
     j = {j.x * s, j.y * s, j.z * s};
     const f32 f = floatingZone ? floatingZone->floating.shotFactor : 1.0f;  // +0x98's +0x118
+
     return {j.x * f, j.y * f, j.z * f};
 }
 
@@ -621,6 +622,7 @@ bool PhysicsBody::parentJointMotorised() const {
     if (!parentJoint) return false;
     const u32 k = parentJoint->kind();
     if (k == 5 && parentJoint->sphericalMotor()) return true;
+
     return k == 3 && parentJoint->hingeMode() == 1;
 }
 
@@ -643,6 +645,7 @@ u32 PhysicsBody::moveMode() const {
     if (isStatic()) return 3;
     if (keyframed()) return 1;
     if (parentJoint && parentJointMotorised()) return 2;
+
     return 0;
 }
 

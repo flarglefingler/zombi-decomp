@@ -129,6 +129,7 @@ i32 Manager::elementCreate(PlayerSlot& p, const std::string& name) {
             return i32(i);
         }
     p.elements.push_back(std::move(e));
+
     return i32(p.elements.size() - 1);
 }
 

@@ -15,6 +15,7 @@ inline f32 vecAngle(core::Vec3 a, core::Vec3 b, core::Vec3 axis) {
     f32 c = -lengths < 0.0f ? core::dot(a, b) / std::sqrt(lengths) : 0.0f;
     c = std::fmin(1.0f, std::fmax(-1.0f, c));
     const f32 angle = std::acos(c);
+
     return core::dot(core::cross(a, b), axis) < 0.0f ? -angle : angle;
 }
 
@@ -26,6 +27,7 @@ inline f32 vecAngleUnsigned(core::Vec3 a, core::Vec3 b) {
     const f32 c = core::dot(a, b) / std::sqrt(p);
     if (1.0f <= c) return 0.0f;
     if (c <= -1.0f) return 3.1415927f;
+
     return std::acos(c);
 }
 
@@ -139,6 +141,7 @@ inline core::Vec3 closestOnSegment(core::Vec3 p, core::Vec3 a, core::Vec3 b) {
     f32 tc = t;
     if (t < 0.0f) tc = 0.0f;
     if (len - t < 0.0f) tc = len;
+
     return {a.x + u.x * tc, a.y + u.y * tc, a.z + u.z * tc};
 }
 
@@ -149,6 +152,7 @@ inline bool linePlaneHit(core::Vec3* out, core::Vec3 p, core::Vec3 d, core::Vec3
     if (!(1e-07f < std::fabs(denom))) return false;
     const f32 t = (((q.y * n.y + q.x * n.x) + q.z * n.z) - ((p.x * n.x + p.y * n.y) + p.z * n.z)) / denom;
     *out = {p.x + d.x * t, p.y + d.y * t, p.z + d.z * t};
+
     return 0.0f <= t && t <= 1.0f;
 }
 
@@ -184,6 +188,7 @@ inline bool segmentCross2D(core::Vec2* out, core::Vec2 p1, core::Vec2 p2, core::
     if (0.0f > t) return false;
     if (t > 1.0f) return false;
     *out = {ex * t + p3.x, ey * t + p3.y};
+
     return true;
 }
 

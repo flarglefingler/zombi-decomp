@@ -98,6 +98,7 @@ f32 RenderParamsManager::stackByLayer(std::vector<Stacked>& volumes) {
     for (const Stacked& v : volumes) total += v.weight;
     if (total > 0)
         for (Stacked& v : volumes) v.weight /= total;
+
     return std::min(total, 1.0f);
 }
 
@@ -153,6 +154,7 @@ f32 RenderParamsManager::blendFactor(f32 now, const Fade& f, f32 toStrength) {
     const f32 duration = f.duration <= 0.001f ? 0.001f : f.duration;
     f32 t = std::max((now - f.start) / duration, 0.0f);
     if (t > 1.0f || f.duration == 0.0f) t = 1.0f;
+
     return t * (1.0f + (toStrength - 1.0f) * t);
 }
 

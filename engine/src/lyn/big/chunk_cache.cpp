@@ -79,6 +79,7 @@ ChunkCache::lookup(const ChunkKey& key) {
     auto promise = std::make_shared<std::promise<Data>>();
     Entry& entry = entries_[key];
     entry.future = promise->get_future().share();
+
     return {entry.future, promise};
 }
 
@@ -163,6 +164,7 @@ ChunkCache::Stats ChunkCache::stats() const {
     s.decodedBytes = decodedBytes_;
     std::lock_guard<std::mutex> lock(mutex_);
     s.heldBytes = heldBytes_;
+
     return s;
 }
 

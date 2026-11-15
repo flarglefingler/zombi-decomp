@@ -53,6 +53,7 @@ TriBox triangleBox(const std::vector<Vec3>& points, const std::array<u16, 3>& t,
     b.centre[0] = (lo[0] + hi[0]) * 0.5f;
     b.centre[1] = (hi[1] + lo[1]) * 0.5f;
     b.centre[2] = (hi[2] + lo[2]) * 0.5f;
+
     return b;
 }
 

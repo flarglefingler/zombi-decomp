@@ -103,6 +103,7 @@ ai::Model* DRCManager::application(i32 type) const {
         zd_OBJ* o = a.object ? g_ai_EngineInterface->zd_KitObjectGet(a.object) : nullptr;
         if (!o) return nullptr;
         zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0);
+
         return m ? g_ai_EngineInterface->zd_ModelGet(m) : nullptr;
     }
 
@@ -440,6 +441,7 @@ bool DRCManager::readyTest() {
         tutorials_[slot] = !tutorials || tutorials->canBeTriggered(10 + i32(slot)) ? 0 : 6;  // ([I] no manager: 0)
     hudDrc_ = hud->drcPart();
     ready_ = true;
+
     return true;
 }
 
@@ -468,6 +470,7 @@ bool DRCManager::inventoryShown() const {
     if (current_ == kInventory) return !(inv && inv->looting());
     if (entries_[size_t(current_)].group == 1) return true;
     if ((open_ || close_) && asked_ == kInventory) return !(inv && inv->looting());
+
     return (open_ || close_) && 0 <= asked_ && asked_ < kTypes && entries_[size_t(asked_)].group == 1;
 }
 
@@ -603,6 +606,7 @@ bool DRCManager::appsUsable() const {
     PlayableActor* actor = player_->actor;
     if (!actor || actor->isRunning(0x46)) return false;
     if (const HumanPuppet* puppet = actor->puppet(); puppet && puppet->waterDepthOver(1.0f)) return false;
+
     return true;  // (the game manager's 0x10288D60: [I] true, docs/deviations.md T41)
 }
 
@@ -614,6 +618,7 @@ bool DRCManager::pauseMayCome() const {
     // word is 0, below 2: no pause comes between applications (the minimap, group 2, is current in play)
     if (current_ < 0) return false;
     if (current_ >= kTypes) return true;  // (unreachable: the table has kTypes entries)
+
     return entries_[size_t(current_)].group >= 2 || current_ == 0x12 || current_ == 0x13;
 }
 
@@ -624,6 +629,7 @@ bool DRCManager::groupOneMayOpen() const {
     if (!appsUsable() || !actor || !actor->canDo(0x43, false)) return false;
     if (!entries_[kInventory].present) return true;
     const AppInventory* inv = inventory();
+
     return !(inv && inv->naked());
 }
 

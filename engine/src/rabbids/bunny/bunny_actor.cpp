@@ -150,6 +150,7 @@ bool BunnyActor::deathClockOn() const {
     if (jammer_) return cc1_;
     if (!deadStance_) return true;
     const BaseEnemy_Puppet* p = body();  // vt+0xA4
+
     return p ? p->ragdollFull() : true;
 }
 
@@ -433,6 +434,7 @@ bool BunnyActor::zd_MayThink() const {
     // 0x10288DA0's NPC-allowed result, false while a playing cinematic has m_LockNPCs set
     if (!Entity::zd_MayThink()) return false;
     const PlayerManager* pm = PlayerManager::instance();
+
     return !(pm && pm->cinematicLocksNPCs());
 }
 

@@ -47,6 +47,7 @@ i32 zd_BehaviourSlide::update(f32 dt, bool abort) {
     else if (state_ == 1)
         r = slide(dt);
     if (abort) return kAborted;
+
     return r;
 }
 
@@ -146,6 +147,7 @@ i32 zd_BehaviourSlide::walkIn() {
     area_->use(a.player());
     p->zdmOff(1);
     state_ = 1;
+
     return kRunning;
 }
 

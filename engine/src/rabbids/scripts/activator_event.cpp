@@ -68,6 +68,7 @@ bool ActivatorEvent::zd_PlayerManagerSlot() const {
     // flow's outgame bit 2 is clear (GF+0x84 >> 1 & 1, e.g. 0x1014DC18).
     if (kind_ == 0) return false;
     const zd_GameFlow* flow = zd_GameFlow::instance();
+
     return !flow || (!flow->loadingCineIs(this) && !(flow->flags() & zd_GameFlow::kFlagOutgame));
 }
 

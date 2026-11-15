@@ -101,6 +101,7 @@ int motionIgnoreCensus(const big::Library& lib) {
     for (const auto& [k, n] : found1000) std::printf("  %s: %zu\n", k.c_str(), n);
     std::printf("shapes a 0x21000 query finds (a shape in group 12 or 1 asks 0x20000 too):\n");
     for (const auto& [k, n] : found21000) std::printf("  %s: %zu\n", k.c_str(), n);
+
     return 0;
 }
 

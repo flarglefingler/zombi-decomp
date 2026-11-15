@@ -39,6 +39,7 @@ const SpriteDef& emptySprite() {
         d.frames.resize(1);
         return d;
     }();
+
     return def;
 }
 
@@ -66,6 +67,7 @@ MovieClip* attach(Runtime& rt, MovieClip& parent, std::unique_ptr<DisplayObject>
         scripts->constructByScript(*clip, init);
     else
         clip->firstFrame();
+
     return clip;
 }
 
@@ -75,6 +77,7 @@ bool startsWithNumber(const std::string& s) {
     while (i < s.size() && (s[i] == ' ' || s[i] == '\t' || s[i] == '\r' || s[i] == '\n')) i++;
     if (i < s.size() && (s[i] == '+' || s[i] == '-')) i++;
     if (i < s.size() && std::isdigit(u8(s[i]))) return true;
+
     return i + 1 < s.size() && s[i] == '.' && std::isdigit(u8(s[i + 1]));
 }
 
@@ -162,6 +165,7 @@ MovieClip* duplicateClip(Runtime& rt, DisplayObject& source, const std::string& 
     obj->setColorTransform(source.colorTransform());
     obj->setClipDepth(source.clipDepth());
     obj->setVisible(source.visible());
+
     return attach(rt, *parent, std::move(obj), name, depth, nullptr);
 }
 
@@ -227,6 +231,7 @@ void installMovieClipClass(Runtime& rt, Object* global) {
         if (!child) return Value();
         if (child->kind() != DisplayObject::Kind::MovieClip && child->kind() != DisplayObject::Kind::TextField)
             return Value(static_cast<Object*>(rt.objectFor(clip)));
+
         return Value(static_cast<Object*>(rt.objectFor(*child)));
     });
 

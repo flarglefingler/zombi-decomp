@@ -20,6 +20,7 @@ i32 CompassRose::genericFor(i32 speedCategory, i32 category, bool water) {
     if (category == 4) return 0x20057;
     if (water) return 0x20050 + (fast ? 1 : 0);
     if (speedCategory == 0) return 0x20058;
+
     return fast ? 0x2004F : 0x20057;
 }
 
@@ -50,6 +51,7 @@ core::Vec3 CompassRose::mbMove() const {
     ai.ACT_NodeMBMoveGet(kit_, 0, puppet_->actions().node(), &local);
     core::Vec3 out;
     ai.OBJ_VecLocalToGlobal(object_, &local, &out);
+
     return out;
 }
 

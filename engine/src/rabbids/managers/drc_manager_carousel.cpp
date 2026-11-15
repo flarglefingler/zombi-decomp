@@ -53,6 +53,7 @@ i32 DRCManager::groupOneCount() const {
     i32 n = 0;
     for (const zd_Entry& e : entries_)
         if (e.present && e.group == 1) n++;
+
     return n;
 }
 
@@ -92,6 +93,7 @@ std::string DRCManager::carouselTitle(i32 type) const {
     const zd_Entry& e = entries_[size_t(type)];
     char number[16];
     std::snprintf(number, sizeof number, "%d", e.groupIndex);
+
     return std::string(number) + " - " + (e.app ? e.app->name() : std::string());
 }
 

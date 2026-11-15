@@ -80,6 +80,7 @@ CAM_BaseCamera* PlayableActor::gamePlayerCamera(i32 screen) const {
     if (const GameManager* gm = GameManager::instance())
         if (zd_Hud* hud = gm->hud())
             if (zd_Crosshair* crosshair = hud->crosshair()) crosshair->positionSet(0.5f, 0.5f);
+
     return nullptr;
 }
 

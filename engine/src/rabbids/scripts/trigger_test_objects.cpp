@@ -57,6 +57,7 @@ i32 timer(ai::Model*, const reflx::zd_MethodParams* p) {
         s.reinit = v->boolField("m_reinit").value_or(false);
         s.loopCurrent = v->i32Field("m_loopCurrent").value_or(0);
         s.loopMax = v->i32Field("m_loopMax").value_or(0);
+
         return s;
     });
 
@@ -270,6 +271,7 @@ std::vector<zd_OBJ*> zoneObjects(zd_OBJ* bv) {
     if (!z) return {};
     zd_OBJ* found[30] = {};
     const i64 n = g_AIFunctionTable->ZDE_OverlapSnPBvPosGetAllObj(z, found, 30);
+
     return std::vector<zd_OBJ*>(found, found + (n < 0 ? 0 : n));
 }
 
@@ -354,6 +356,7 @@ i32 actorPivotInBV(ai::Model*, const reflx::zd_MethodParams* p) {
                     const core::Vec3 pos = puppet->object->zd_PosGet();
                     inside = inZone(zone, pos);
                 }
+
     return invert ? !inside : inside;
 }
 
@@ -381,6 +384,7 @@ i32 pivotInBV(ai::Model* instance, const reflx::zd_MethodParams* p) {
         s.isOutside = v->boolField("m_IsOutside").value_or(false);
         s.pivot = v->keyField("m_pivot").value_or(0);
         s.includeZombiePlayer = v->boolField("m_IncludeZombiePlayer").value_or(false);
+
         return s;
     });
 

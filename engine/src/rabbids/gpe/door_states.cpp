@@ -353,6 +353,7 @@ void Door::closingUpdate(f32 dt) {
         const core::Vec3 q = object->zd_PosGet();
         const core::Vec3 to{d.x * speed * -1.0f + q.x, q.y + d.y * speed * -1.0f, q.z + d.z * speed * -1.0f};
         object->zd_PosSet(&to);
+
         return;
     }
 

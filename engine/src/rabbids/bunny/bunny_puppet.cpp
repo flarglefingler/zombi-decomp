@@ -128,6 +128,7 @@ bool BunnyPuppet::atRest() const {
     physics::zd_Entity* e = g_physics_Interface->zd_EntityGet(ragdollMotion_);
     if (e->zd_BodyGet(0)->zd_IsAsleep()) return true;           // vt+0x28(0) -> vt+0xD8
     if (e->zd_ContactAnalyzeGet()) return (e->zd_ContactStateGet() & 0x30) != 0;
+
     return false;
 }
 

@@ -450,6 +450,7 @@ PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>
     result.woman = result.spawn[1] == 2 || result.spawn[1] == 4;
     entry.used = true;
     used = survivorUsed();
+
     return result;
 }
 
@@ -472,6 +473,7 @@ bool PlayerManager::actionAllowed(i32 set, u32 action) {
     const u32 bit = 1u << (low & 31);
     if (low < 32) return (bit & kMasks[set][0]) != 0;
     if (low < 64) return (bit & kMasks[set][1]) != 0;
+
     return false;  // (past 63 the DLL's masks are both 0)
 }
 
@@ -498,6 +500,7 @@ bool PlayerManager::actionKeyHeld(u32 action) const {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (key > 0) return ai.IO_KeyboardKeyPressed(key) != 0;
     if (key < 0) return ai.IO_MouseButtonPressed(-key) != 0;
+
     return false;
 }
 
@@ -687,6 +690,7 @@ bool PlayerManager::createPlayer() {
     player_.cameraSet(0, camera);  // 0x1019A7C0(0, camera)
     actor_ = actor;
     camera_ = camera;
+
     return true;
 }
 
@@ -703,6 +707,7 @@ zd_OBJ* PlayerManager::puppetTemplate(i32 kind, i32 family, i32 outfit) const {
         if (const CharactersCyclingManager* ccm = CharactersCyclingManager::instance())
             if (zd_OBJ* o = ccm->outfitTemplate(family + kind, outfit)) return o;
     const char* name = kind == 1 ? kCasualMan : kind == 2 ? kCasualManThird : nullptr;
+
     return name ? g_ai_EngineInterface->zd_ObjectGetByName(name) : nullptr;
 }
 
@@ -712,6 +717,7 @@ Shape_Manager::SpawnData PlayerManager::survivorSpawnData() const {
         if (const reflx::View spawn = saves->spawnData(); spawn.valid()) return Shape_Manager::spawnDataOf(spawn);
     Shape_Manager::SpawnData d;
     d.shape = 18;
+
     return d;
 }
 
@@ -864,6 +870,7 @@ bool PlayerManager::menuStick(core::Vec3* out) const {
     else if (held(0x113))
         out->x = -1;
     out->z = 0;
+
     return true;
 }
 
@@ -873,6 +880,7 @@ bool PlayerManager::menuStickRight(core::Vec3* out) const {
     if (actionSet_ != 1 || cinematicLocksInputs()) return false;
     if (g_io_Interface) g_io_Interface->zd_PadStick(out, player_.pad, options.leftHanded ? 0 : 1);
     out->z = 0;
+
     return true;
 }
 
@@ -883,6 +891,7 @@ bool PlayerManager::zd_LookStick(core::Vec3* out) const {
     if (g_io_Interface) g_io_Interface->zd_PadStick(out, player_.pad, options.leftHanded ? 0 : 1);
     if (options.invertY) out->y = -out->y;
     out->z = 0;
+
     return true;
 }
 
@@ -893,6 +902,7 @@ bool PlayerManager::zd_LookMouse(core::Vec3* out) const {
     g_AIFunctionTable->IO_MouseMove(out);
     if (!options.invertMouse) out->y = -out->y;
     *out = *out * options.mouseMul();
+
     return true;
 }
 

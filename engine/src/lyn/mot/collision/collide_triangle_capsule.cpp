@@ -92,6 +92,7 @@ SegmentEdge closestSegmentEdge(V4 p0, V4 d, V4 q, V4 e) {
     out.onEdge = et + q;
     const V4 gap = (r + ds) - et;
     out.dist2 = dot3(gap, gap);
+
     return out;
 }
 
@@ -117,6 +118,7 @@ bool segmentPiercesTriangle(V4 p0, V4 d, const Triangle& tri, f32 eps) {
     if (allLess3(hi, v + u)) return false;
     const V4 len2 = dot4(d, d);
     const V4 t = dot4(e2, qvec) * invDet;
+
     return allLessEqual4(V4::splat(0.0f), t) && allLessEqual4(t * t, len2);
 }
 
@@ -298,6 +300,7 @@ u32 collideTriangleCapsule(const CapsuleSegment& seg, f32 halfLength, f32 radius
     const V4 dist[2] = {dot4(tri.normal, seg.p0 - a), dot4(tri.normal, seg.p1 - a)};
     const V4 prod = dist[1] * dist[0];
     if (allLessEqual4(V4::splat(0.0f), prod)) return sameSide(seg, halfLength, radius, dist, tri, mesh, out, max, key);
+
     return crossing(seg, radius, dist, tri, mesh, out, key);
 }
 

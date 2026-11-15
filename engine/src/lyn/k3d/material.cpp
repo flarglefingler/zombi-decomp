@@ -91,18 +91,21 @@ bool readUvModifier(res::Reader& r, const std::string& name, UvModifier& m) {
             m.rows = r.readU16();
             m.rate = r.readF32();
             if (v == 1) m.rate = 1.0f / m.rate;
+
             break;
         case UvModifier::Sinus:  // 0x54A0D0: amplitude u (+0x10), frequency u, amplitude v, frequency v
             m.value[0] = r.readF32();
             m.freq[0] = r.readF32();
             m.value[1] = r.readF32();
             m.freq[1] = r.readF32();
+
             break;
         case UvModifier::SinusRotation:  // 0x549E50: amplitude (+0x10), frequency, centre
             m.value[0] = r.readF32();
             m.freq[0] = r.readF32();
             m.center[0] = r.readF32();
             m.center[1] = r.readF32();
+
             break;
         case UvModifier::SinusScale:  // 0x549F60
             for (f32& f : m.raw) f = r.readF32();
@@ -215,6 +218,7 @@ bool readSplashRabbids(res::Reader& r, MaterialLayer& l) {
     l.alpha = s.blendMode != 0                      ? AlphaMode::Blend
               : (s.flags & SplashFlags::kAlphaTest) ? AlphaMode::Mask
                                                     : AlphaMode::Opaque;
+
     return true;
 }
 
@@ -435,6 +439,7 @@ bool readVertexTransparency(res::Reader& r, MaterialLayer& l) {
     l.vertexTransparency.blendState = r.readU32();  // +0x214
     r.skip(4);  // +0x198 (version 8)
     l.alpha = AlphaMode::Blend;
+
     return true;
 }
 
@@ -469,6 +474,7 @@ bool readBasicOpaque(res::Reader& r, MaterialLayer& l) {
     p.color2Mod = r.readU32();           // +0x20C, 0x49AB40: USE_COLOR2_MOD
     r.skip(4 * 4);                       // +0x210, +0x21C, +0x220, +0x214
     p.xyzMapping = r.readU32();          // +0x218, m_isLevelDesignMaterial: USE_XYZ_MAPPING in 0x49AB40
+
     return true;
 }
 
@@ -494,6 +500,7 @@ bool readSelfIllum(res::Reader& r, MaterialLayer& l) {
     l.textureSlots.push_back(r.readU32());  // +0x84
     l.slotParams.push_back({});
     l.slotParams[1].enabled = r.readU32();  // +0x88
+
     return readUvMapper(r, p.uv);          // +0xA4
 }
 
@@ -529,6 +536,7 @@ bool readGpuSprite(res::Reader& r, MaterialLayer& l) {
     for (f32& a : g.acceleration) a = r.readF32();  // +0xC0
     g.extent = r.readF32();                     // +0xCC
     l.alpha = AlphaMode::Blend;                 // always USE_ALPHABLEND (0x4FB98E)
+
     return true;
 }
 
@@ -550,6 +558,7 @@ bool readLdrBloom(res::Reader& r, MaterialLayer& l) {
     l.slotParams[0].color[3] = b.color[3];
     l.slotParams[0].intensity = b.intensity;
     l.slotParams[0].enabled = b.useTexture;
+
     return true;
 }
 
@@ -612,6 +621,7 @@ bool readCastShadowOnly(res::Reader& r, MaterialLayer& l) {
     for (f32& x : c.values) x = r.readF32();    // +0x5C..+0x6C
     c.flags = r.readU32();                      // +0x50
     l.classFlags = c.flags;
+
     return true;
 }
 
@@ -646,6 +656,7 @@ bool readPixelLit(res::Reader& r, MaterialLayer& l) {
     p.words208[3] = r.readU32();                    // +0x214
     p.words208[4] = r.readU32();                    // +0x2D4
     if (v > 8) p.words208[5] = r.readU32();         // +0x218
+
     return true;
 }
 

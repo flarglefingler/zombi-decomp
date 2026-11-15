@@ -196,6 +196,7 @@ bool APPAim::matchupItem(i32 type, i32* item) const {
             *item = m.inventoryItemType;
             return true;
         }
+
     return false;
 }
 
@@ -209,6 +210,7 @@ bool APPAim::blockerHelp(i32 type, i32* unblocker, i32* helpRank) const {
             *helpRank = b.helpRank;
             return true;
         }
+
     return false;
 }
 
@@ -334,6 +336,7 @@ void APPAim::targetInfo(const Target& t, std::string* name, std::string* details
         if (m) *name = MissionManager::text(m->oasisRankName);
         *count = 0;
         *lineIcon = 1;
+
         return;
     }
 
@@ -356,6 +359,7 @@ void APPAim::targetInfo(const Target& t, std::string* name, std::string* details
         *count = 1;
         *details += texts_[46];
         *lineIcon = entityLineIcon(type);
+
         return;
     } else {
         loot = instanceOf<AI_InteractiveObjectCallback>(obj);  // 0x10093150
@@ -604,6 +608,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
                 text = texts_[4];
                 flag = true;
                 lineIcon = 1;
+
                 break;
             case ScannerPickable::kCctvHub:
             case ScannerPickable::kCctvHubAnalysed:
@@ -713,6 +718,7 @@ i32 APPAim::iconOf(const Target& t, i32 count) {
             if (0 < count && (analysable(type) || p->scanKnown())) variant = 1;
             const BunnyActor* zombie = zombieOf(t.object());
             if (zombie && zombie->playerZombie()) variant = 2;
+
             break;
         }
         case ScannerPickable::kLoot:
@@ -728,6 +734,7 @@ i32 APPAim::iconOf(const Target& t, i32 count) {
             const DRCManager* drc = DRCManager::instance();
             const APPMacroMap* map = drc ? drc->macroMap() : nullptr;
             if (map && map->currentPlaceSewer()) variant = 1;
+
             break;
         }
         default:

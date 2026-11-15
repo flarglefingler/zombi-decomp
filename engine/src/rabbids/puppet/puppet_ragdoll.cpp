@@ -137,6 +137,7 @@ bool Puppet::ragdollAllowed() const {
     if (!authorizeRagdoll_) return false;
     if (ragdollSome_ || ragdollUsed_) return true;
     const EnemyManager* m = EnemyManager::instance();
+
     return m && m->ragdolls() < m->ragdollMax();
 }
 
@@ -183,6 +184,7 @@ i32 Puppet::stanceFromBody(u32 body, f32 up, f32 down, f32 side) const {
     if (!(y < side)) return 4;
     if (!(-side < y)) return 3;
     const f32 z = m.m[9] * 0.0f + m.m[8] * 0.0f + m.m[10];
+
     return (z < 0.0f) + 5;
 }
 

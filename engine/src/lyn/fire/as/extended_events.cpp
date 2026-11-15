@@ -49,6 +49,7 @@ ExtendedEvents::Event* ExtendedEvents::resolve(Runtime& rt, const std::string& n
         kDontEnum | kDontDelete | kReadOnly);
     object_->set(rt, name, Value(e->object));
     if (rt.traceLevel() >= 2) LOG_INFO("fire as: ExtendedEvents.%s", name.c_str());
+
     return e;
 }
 
@@ -59,6 +60,7 @@ bool ExtendedEvents::addListener(Event* e, Object* target) {
         if (l.event == e && l.target == target) return true;
     listeners_.push_back({e, target});
     e->refs++;
+
     return true;
 }
 

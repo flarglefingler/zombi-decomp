@@ -22,6 +22,7 @@ bool hasExtension(const std::string& name, const char* extension) {
     if (name.size() < n) return false;
     for (size_t i = 0; i < n; ++i)
         if (std::tolower(static_cast<unsigned char>(name[name.size() - n + i])) != extension[i]) return false;
+
     return true;
 }
 
@@ -126,6 +127,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                     const u32 snapshotFlags = core::readU32(data.data() + pos + 8);
                     if (!skip(12)) return {};
                     if ((snapshotFlags & 1) && !skip(0x90)) return {}; // 0x51A400
+
                     break;
                 }
                 case 10: // 0x839B80: resource and SLib type
@@ -207,6 +209,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                     if (version > 1 && !skip(4)) return {}; // old flags
                     if (version > 2 && !skip(6)) return {}; // speed and start frame
                     if (version < 4) return {}; // older cue variants remain separate
+
                     break;
                 }
                 case 14: // 0x83F290: three typed float triples
@@ -260,6 +263,7 @@ std::optional<EventTimeline> parseEventTimeline(const res::Resource& resource) {
     result.frameDelay = core::readF32(resource.data().data() + 8);
     result.tracks.reserve(headers.size());
     for (const TrackHeader& header : headers) result.tracks.push_back(header.track);
+
     return result;
 }
 

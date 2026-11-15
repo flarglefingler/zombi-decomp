@@ -25,6 +25,7 @@ i32 setSpecificRebirthRule(ai::Model* instance, const reflx::zd_MethodParams* pa
     const i32 map = rabbids::zd_EnumValue(*view, "m_RebirthMapId");
     const rabbids::KeyByMission states(view->structField("m_RebirthWogByMission"));
     if (map && !states.keys.empty()) flow->rebirthOverrideSet(map, states);
+
     return 1;
 }
 

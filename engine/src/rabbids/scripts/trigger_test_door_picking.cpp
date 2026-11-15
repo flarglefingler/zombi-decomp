@@ -41,6 +41,7 @@ i32 enterDoorPicking(ai::Model*, const reflx::zd_MethodParams* p) {
     zd_OBJ* door = stockObject(stock, kStockDoor);
     const AppDoorPicking* app = doorPicking();
     if (door && app && app->lockTarget() != door) entered = false;
+
     return entered ? 1 : 0;
 }
 
@@ -70,6 +71,7 @@ i32 lockPickUnlockLevel(ai::Model*, const reflx::zd_MethodParams* p) {
     if (!app) return 0;
     const bool sameLevel = app->unlockLevel() == level;
     if (!doorNamed || !door || !sameLevel) return sameLevel ? 1 : 0;
+
     return app->lockTarget() == door ? 1 : 0;
 }
 

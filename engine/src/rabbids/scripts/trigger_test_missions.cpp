@@ -21,6 +21,7 @@ i32 missionIsActive(ai::Model*, const reflx::zd_MethodParams* p) {
     const reflx::View* v = methodParams(p);
     MissionManager* mm = MissionManager::instance();
     if (!v || !mm) return 0;
+
     return mm->missionActive(zd_EnumValue(*v, "m_mission")) ? 1 : 0;
 }
 
@@ -29,6 +30,7 @@ i32 missionIsValidated(ai::Model*, const reflx::zd_MethodParams* p) {
     const reflx::View* v = methodParams(p);
     MissionManager* mm = MissionManager::instance();
     if (!v || !mm) return 0;
+
     return mm->missionValidated(zd_EnumValue(*v, "m_mission")) ? 1 : 0;
 }
 
@@ -40,6 +42,7 @@ i32 missionObjectiveIsActive(ai::Model*, const reflx::zd_MethodParams* p) {
         return mm && mm->objectiveActive(i32(stockWord(stock, 0)), i32(stockWord(stock, 4))) ? 1 : 0;
     const reflx::View* v = methodParams(p);
     if (!v || !mm) return 0;
+
     return mm->objectiveActive(zd_EnumValue(*v, "m_mission"), zd_EnumValue(*v, "m_objective")) ? 1 : 0;
 }
 
@@ -48,6 +51,7 @@ i32 missionObjectiveIsValidated(ai::Model*, const reflx::zd_MethodParams* p) {
     const reflx::View* v = methodParams(p);
     MissionManager* mm = MissionManager::instance();
     if (!v || !mm) return 0;
+
     return mm->objectiveValidated(zd_EnumValue(*v, "m_mission"), zd_EnumValue(*v, "m_objective")) ? 1 : 0;
 }
 
@@ -63,6 +67,7 @@ i32 isSurvivorMode(ai::Model*, const reflx::zd_MethodParams* p) {
     if (!v) return 1;
     const Universe* universe = Universe::instance();
     const bool survival = universe && universe->saves().survivorMode();
+
     return survival != v->boolField("m_invertTest").value_or(false);
 }
 
@@ -85,6 +90,7 @@ i32 playerRebirth(ai::Model*, const reflx::zd_MethodParams* p) {
     else
         return 0;
     const zd_GameFlow* flow = zd_GameFlow::instance();
+
     return ((flow && flow->mode() == 2) != invert) ? 1 : 0;
 }
 
@@ -99,6 +105,7 @@ i32 playerComeFromShortcut(ai::Model*, const reflx::zd_MethodParams* p) {
     else
         return 0;
     const zd_GameFlow* flow = zd_GameFlow::instance();
+
     return ((flow && flow->mode() == 3) != invert) ? 1 : 0;
 }
 

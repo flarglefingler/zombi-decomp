@@ -85,6 +85,7 @@ ItemsDropManager::NeedData ItemsDropManager::needRead(const reflx::View& v) {
     d.maxBySpawn = {max.i32Field("m_Nb_Max_Medipack_Food").value_or(-1), max.i32Field("m_Nb_Max_Ammo").value_or(-1),
                     max.i32Field("m_Nb_Max_ShootingWeapon").value_or(-1),
                     max.i32Field("m_Nb_Max_ThrowingWeapon").value_or(-1), max.i32Field("m_Nb_Max_Trap").value_or(-1)};
+
     return d;
 }
 

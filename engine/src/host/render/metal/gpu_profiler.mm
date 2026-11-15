@@ -48,6 +48,7 @@ bool GpuProfiler::take(const char* label, u32& index) {
     if (!s.buffer || s.labels.size() >= kMaxPasses) return false;
     index = u32(s.labels.size()) * 2;
     s.labels.push_back(label);
+
     return true;
 }
 

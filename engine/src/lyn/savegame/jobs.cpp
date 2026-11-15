@@ -90,6 +90,7 @@ bool Files::zd_LoadStart(const char* name) {
             result.code = 11;
         else if (!zd_Read(name.c_str(), result.buffer, versionOf(name)))
             result.code = 2;
+
         return result;
     });
 }

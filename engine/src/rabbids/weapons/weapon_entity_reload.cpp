@@ -33,6 +33,7 @@ i32 Weapon_Entity::reserve() const {
     const PlayableActor* pa = playableOf(owner_);
     if (!pa) return 0;
     const Inventory* inv = pa->inventory();
+
     return inv ? inv->ammunitionOf(weaponType_) : 0;
 }
 
@@ -101,6 +102,7 @@ bool Weapon_Entity::reloadWarning() const {
     // m_Reload_PercentRemainingForWarning (+0x288)
     if (clipCapacity_ < 2) return clipCapacity_ == 1 && ammunition() == 0 && !ammoCheat();
     if (ammunition() < 0 || reserve() == 0) return false;
+
     return f32(ammunition()) / f32(clipCapacity_) <= reloadPercentWarning_;  // 0x100533B0
 }
 
@@ -283,6 +285,7 @@ f32 Weapon_Entity::reloadRoundTime() const {
     f32 t = 0.0f;
     if (weaponType_ == 2 || weaponType_ == 0x10) t = 0.24f;
     if (reloadExpert()) t = t - 0.05f;
+
     return t;
 }
 

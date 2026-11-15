@@ -91,6 +91,7 @@ zd_OBJ* PlayableActor::itemThrow(const core::Vec3& from, const core::Vec3& along
     if (result) physics.zd_ResultRelease(result);
     physics.zd_QueryParamsRelease(params);
     physics.zd_RayRelease(ray);
+
     return copy;
 }
 

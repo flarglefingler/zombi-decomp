@@ -53,6 +53,7 @@ bool reaches(const LightBounds& b, core::Vec3 c, f32 r) {
     if ((t = c.x - b.max.x) > 0) d2 = t * t;
     if ((t = c.y - b.max.y) > 0) d2 += t * t;
     if ((t = c.z - b.max.z) > 0) d2 += t * t;
+
     return d2 < r * r;
 }
 
@@ -69,6 +70,7 @@ bool reachesBox(const LightBounds& b, core::Vec3 lo, core::Vec3 hi) {
         if (c.x - hi.x > 0) d2 += (c.x - hi.x) * (c.x - hi.x);
         if (c.y - hi.y > 0) d2 += (c.y - hi.y) * (c.y - hi.y);
         if (c.z - hi.z > 0) d2 += (c.z - hi.z) * (c.z - hi.z);
+
         return d2 < b.radius * b.radius;
     }
 
@@ -255,6 +257,7 @@ GpuLight Renderer::Impl::makeLight(const k3d::Light& l, core::Vec3 position, cor
     g.misc[0] = u32(l.type);
     g.misc[1] = l.flags;
     g.misc[3] = l.multiplier < 0 ? 1 : 0;
+
     return g;
 }
 
@@ -392,6 +395,7 @@ void Renderer::Impl::staticLightMultiplierSet(size_t index, f32 multiplier) {
         // next listing captures it again with the new one
         for (EnvLight& e : envLights)
             if (e.light == index && e.pool >= 0) envPool[e.pool].serial++;
+
         return;
     }
 

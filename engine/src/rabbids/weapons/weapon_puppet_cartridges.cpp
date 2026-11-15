@@ -94,6 +94,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
             render(kRightFired, false);
             leftShown_ = true;
             rightShown_ = false;
+
             return;
         case 1:
             // Both barrels': the left and the right shells as +0x374 / +0x380, the fired ones hidden
@@ -103,6 +104,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
             render(kRightFired, false);
             leftShown_ = false;
             rightShown_ = false;
+
             return;
         case 2: {
             // Each shell missing: a copy of the template at its bone's world translation, its sight

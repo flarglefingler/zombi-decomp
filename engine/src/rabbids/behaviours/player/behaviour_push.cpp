@@ -60,6 +60,7 @@ i32 zd_BehaviourPush::update(f32 dt, bool abort) {
                         boots->shoot(1, {m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]});
                         boots->pafRecordsFrom(hits_);
                         time_ = time_ + dt;
+
                         break;
                     }
                 }

@@ -46,6 +46,7 @@ bool worldRayHits(physics::Interface& q, core::Vec3 origin, core::Vec3 delta, u3
     q.zd_ResultRelease(r);
     q.zd_QueryParamsRelease(params);
     q.zd_RayRelease(ray);
+
     return hit;
 }
 

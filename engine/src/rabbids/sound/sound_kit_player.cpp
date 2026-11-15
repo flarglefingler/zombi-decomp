@@ -32,6 +32,7 @@ i32 soundKitItemPlay(zd_MDF* kit, u32 bank, i32 item, zd_OBJ* follow, bool flag1
     if (!sound) return 0;
     const i32 instance = g_slib_ai->zd_Play(sound, (flag1 ? 1u : 0u) | 2u, kit);
     if (follow && instance) g_slib_ai->zd_InstanceOwnerSet(instance, follow, 1, 1, 0xFF);
+
     return instance;
 }
 
@@ -94,6 +95,7 @@ i32 zd_SoundKitPlayer::playKit(zd_SoundInstanceList& list, i32 kitRank, i32 item
     // (known-bugs.md #29); slib::ai only reads bits 1, 2, 4, 8 and 0x20, so it's 3.
     const i32 instance = soundKitItemPlay(kit, bank, item, follow, true);
     list.instances.push_back(instance);
+
     return instance;
 }
 

@@ -138,6 +138,7 @@ TickResult Runtime::runTrack(size_t slot, f32 dt) {
             track.resumeWord = 0;
             track.evaluator.reset();
             if (result.status == EvalResult::Aborted) return aborted();
+
             continue;
         }
 
@@ -187,6 +188,7 @@ TickResult Runtime::gate(size_t index, std::span<const u32> code, const char* ph
                        "SCR nonempty gate returned no scalar");
     value = *scalar != 0;
     evaluator.clearExpressionStack();
+
     return success();
 }
 

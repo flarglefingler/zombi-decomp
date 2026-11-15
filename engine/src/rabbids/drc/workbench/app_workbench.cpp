@@ -32,6 +32,7 @@ bool weaponValues(u32 key, zd_WeaponStats* out) {
         if (!m) return false;
         const char* c = g_ai_EngineInterface->zd_ModelClassNameGet(m);
         if (!c || std::string_view(c) != "rabbids::Weapon_Entity") continue;
+
         return g_ai_EngineInterface->zd_ModelValuesRead(
             m,
             [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
@@ -140,6 +141,7 @@ bool APPWorkbench::ready() {
     asked_ = 0;
     popupChoice_ = 0;
     popupStick_ = 0;
+
     return true;
 }
 
@@ -366,6 +368,7 @@ Weapon_Entity* APPWorkbench::weaponInHandOfCurrent() const {
     PlayableActor* actor = player_ ? player_->actor : nullptr;
     Weapon_Entity* w = actor ? actor->weaponInHand() : nullptr;
     if (!w || size_t(current_) >= weapons_.size()) return nullptr;
+
     return w->weaponType() == weapons_[size_t(current_)].type ? w : nullptr;
 }
 

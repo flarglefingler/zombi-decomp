@@ -32,6 +32,7 @@ void zd_BehaviourMoveAndPlay::face() {
         zd_EntityCommand c;
         c.merge(o);
         owner_->commandSubmit(c);  // 0x1025B880
+
         return;
     }
 

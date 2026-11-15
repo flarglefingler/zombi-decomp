@@ -34,6 +34,7 @@ TrMatrix TrMatrix::fromMat4(const core::Mat4& a) {
     if (!scaled) std::memcpy(t.m, t.r, sizeof(t.m));
     t.t = {a.at(0, 3), a.at(1, 3), a.at(2, 3)};
     t.flags = scaled ? 1u : 0u;
+
     return t;
 }
 
@@ -44,6 +45,7 @@ core::Mat4 TrMatrix::toMat4() const {
     o.at(0, 3) = t.x;
     o.at(1, 3) = t.y;
     o.at(2, 3) = t.z;
+
     return o;
 }
 
@@ -159,6 +161,7 @@ bool isZero(Vec3 v) {
     std::memcpy(&x, &v.x, 4);
     std::memcpy(&y, &v.y, 4);
     std::memcpy(&z, &v.z, 4);
+
     return ((x | y | z) & 0x7FFFFFFFu) == 0;
 }
 

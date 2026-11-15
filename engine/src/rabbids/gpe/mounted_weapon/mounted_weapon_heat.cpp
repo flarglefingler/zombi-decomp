@@ -110,6 +110,7 @@ void MountedWeapon::smokeUpdate() {
         smoke->zd_ControlApplySet(true);
         smoke->zd_ControlRenderSet(true);
         if (animation_) ai.TBL_LinkCreate(animation_, 0xF1F657E4, smoke);
+
         return;
     }
 

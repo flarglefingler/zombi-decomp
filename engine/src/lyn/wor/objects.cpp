@@ -850,6 +850,7 @@ bool Objects::loaderHolds(u32 key) const {
     if (core::debugTraces().unloaded && unloadedLogged_.insert(key).second)
         LOG_INFO("object %08X (%s): no world of the level state loads it, the lookup finds none", key,
                  library_.nameOf(key).c_str());
+
     return false;
 }
 
@@ -858,6 +859,7 @@ obj::GameObject* Objects::loadedObject(u32 key) const {
     for (const auto& object : objects_)
         if (object->key() == key && !object->destroyed && !object->zd_unloaded && object->inWorld())
             return object.get();
+
     return nullptr;
 }
 
@@ -879,6 +881,7 @@ u32 Objects::scrObjectWord(const obj::GameObject* object) {
         if (!token || library_.find(token) || scrTokenSerials_.contains(token)) continue;
         scrTokenSerials_.emplace(token, serial);
         scrSerialTokens_.emplace(serial, token);
+
         return token;
     }
 
@@ -938,6 +941,7 @@ std::optional<core::Mat4> Objects::hierarchyWorld(const k3d::SceneAiObject& chil
     slot.visiting = false;
     slot.stamp = hierarchyStamp_;
     slot.world = parent ? std::optional<core::Mat4>(mth::mul(child.hierarchyLocal, *parent)) : std::nullopt;
+
     return slot.world;
 }
 
@@ -1043,6 +1047,7 @@ const std::vector<k3d::ObjectPlacement>& Objects::placements() const {
     for (const k3d::ObjectPlacement& g : gone_) next() = g;
     out.resize(count);
     if (ObjectsCheck::enabled()) ObjectsCheck::comparePlacements(out, expected);
+
     return out;
 }
 
@@ -1060,6 +1065,7 @@ obj::GameObject* Objects::add(std::unique_ptr<obj::GameObject> o) {
     serialObjects_.emplace(o->zd_serial, o.get());
     objects_.push_back(std::move(o));
     lists_.invalidate();
+
     return objects_.back().get();
 }
 
@@ -1145,6 +1151,7 @@ obj::Modifier* Objects::worldModifierByIndex(u32 worldKey, u32 type, i32 index) 
     if (index < 0) return nullptr;
     for (const auto& modifier : worldModifiers_)
         if (modifier->objectKey() == worldKey && modifier->type() == type && index-- == 0) return modifier.get();
+
     return nullptr;
 }
 
@@ -1228,6 +1235,7 @@ void Objects::levelSet(cob::World* collision, const k3d::SectorSystem* sectors,
                     c->link(&i);
                     c->appliedSet(on);
                     c->stateChange(2);
+
                     break;
                 }
         }
@@ -1543,6 +1551,7 @@ obj::ObjectRef* Objects::refMake(obj::GameObject& o) {
     // those destroy() cleared, since the object is freed at the flush
     refs_.push_back(std::make_unique<obj::ObjectRef>());
     refs_.back()->object = o.destroyed ? nullptr : &o;
+
     return refs_.back().get();
 }
 
@@ -1799,6 +1808,7 @@ const std::vector<eve::EventVideoFrame>& Objects::eventVideoFrames() const {
     for (const auto& e : lists_.videoEvents())
         if (!e.object->destroyed) e.modifier->videoFramesAppend(eventVideoFrames_);
     if (ObjectsCheck::enabled()) ObjectsCheck::compareVideoFrames(eventVideoFrames_, ObjectsCheck::videoFrames(*this));
+
     return eventVideoFrames_;
 }
 

@@ -24,6 +24,7 @@ Property& PropertyMap::insert(const std::string& name) {
     if (it != index_.end()) return entries_[it->second].second;
     index_.emplace(name, u32(entries_.size()));
     entries_.emplace_back(name, Property{});
+
     return entries_.back().second;
 }
 
@@ -35,6 +36,7 @@ bool PropertyMap::erase(const std::string& name) {
     index_.erase(it);
     for (auto& [n, idx] : index_)
         if (idx > i) idx--;
+
     return true;
 }
 
@@ -182,6 +184,7 @@ std::vector<std::string> Object::keys(Runtime& rt, bool includeHidden) {
     for (size_t i = entries.size(); i-- > 0;)
         if (includeHidden || entries[i].second.enumerable()) out.push_back(entries[i].first);
     localKeys(out);
+
     return out;
 }
 

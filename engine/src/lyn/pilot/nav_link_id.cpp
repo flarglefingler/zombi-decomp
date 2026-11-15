@@ -81,6 +81,7 @@ u32 navLinkHash(const NavLinkKey& key) {
     put(bytes, w18[1]);
     put(bytes, w24[0]);
     put(bytes, w24[1]);
+
     return crc32(bytes.data(), bytes.size());
 }
 

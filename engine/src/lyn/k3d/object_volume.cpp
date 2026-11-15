@@ -206,6 +206,7 @@ SectorPlacement placeObject(const SectorSystem& sectors, const ObjectVolume& vol
     if (p.byCenter) p.point = volumeCenter(volume, world);
     p.sectors = sectors.objectSectors(sectoMask, exceptions, p.hasVolume && !p.byCenter ? &p.box : nullptr, p.infinite,
                                       p.point, &p.outside);
+
     return p;
 }
 

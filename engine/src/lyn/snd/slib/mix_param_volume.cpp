@@ -72,6 +72,7 @@ ParamVolumeState startParamVolume(const k3d::Curve* curve) {
     state.source = start;
     state.smoothed = start;
     state.y = curve ? curve->evaluate(start) : 0.0f;
+
     return state;
 }
 

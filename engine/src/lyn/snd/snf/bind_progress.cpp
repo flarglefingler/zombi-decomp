@@ -20,6 +20,7 @@ f32 clamp01(f32 v) {
     f32 r = v;
     if (v - 0.0f < 0.0f) r = 0.0f;
     if (1.0f - v < 0.0f) r = 1.0f;
+
     return r;
 }
 
@@ -441,6 +442,7 @@ void finishBindShape(SoundField::Bind& s) {
         sum = at(s.depths, 1) + at(s.depths, 3) + distance(v3(p3), v3(p1));
         s.corner[1] = at(s.depths, 1) / sum;
         s.corner[3] = (sum - at(s.depths, 3)) / sum;
+
         return;
     }
 

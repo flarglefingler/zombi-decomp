@@ -60,6 +60,7 @@ Node* Tree::nodeAdd(u32 type, Node* parent) {
         root = n;
     else
         n->fatherSet(parent);
+
     return n;
 }
 

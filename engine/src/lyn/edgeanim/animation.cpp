@@ -60,6 +60,7 @@ Animation Animation::parse(std::vector<u8> blob) {
          (!within(a.setOffsets_, 8 * size_t(a.numFrameSets_)) || !within(a.setTable_, 4 * size_t(a.numFrameSets_)))))
         throw core::LoadError("edgeAnim: a block is out of the animation");
     a.blob_ = std::move(blob);
+
     return a;
 }
 

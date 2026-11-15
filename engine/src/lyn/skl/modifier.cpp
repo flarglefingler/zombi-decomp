@@ -35,6 +35,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 sklKey
     for (const res::Ref& r : skl.refs())
         if (library.nameOf(r.key).ends_with(".skn")) sknKey = r.key;
     if (!sknKey) throw core::LoadError(core::format("%s: no .skn", library.nameOf(sklKey).c_str()));
+
     return std::make_unique<Modifier>(sklKey, objectKey, sknKey, Skeleton::load(read(sknKey)));
 }
 
@@ -98,6 +99,7 @@ core::Mat4 Modifier::bone(u32 boneHash) {
     if (!ownersValid_) ownersUpdate();  // 0x637F50
     stats.reads++;
     if (index_ != latest_) stats.older++;
+
     return owners_[index_][size_t(b)];
 }
 
@@ -209,6 +211,7 @@ core::Mat4 Modifier::globalRotation(u32 boneHash) {
     if (!ownersValid_) ownersUpdate();
     core::Mat4 g = mth::mul(owners_[index_][size_t(b)], world);  // 0x6379F0
     g.m[12] = g.m[13] = g.m[14] = 0.0f;
+
     return g;
 }
 

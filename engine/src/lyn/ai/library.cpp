@@ -15,6 +15,7 @@ std::filesystem::path executableDir() {
     if (!dladdr(reinterpret_cast<const void*>(&executableDir), &info) || !info.dli_fname) return ".";
     std::error_code ec;
     const std::filesystem::path p = std::filesystem::canonical(info.dli_fname, ec);
+
     return ec ? std::filesystem::path(".") : p.parent_path();
 }
 

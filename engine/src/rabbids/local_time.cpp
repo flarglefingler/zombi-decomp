@@ -15,6 +15,7 @@ i32 zd_LocalSecond() {
     const std::time_t now = std::time(nullptr);
     std::tm t{};
     localtime_r(&now, &t);
+
     return t.tm_sec;
 }
 

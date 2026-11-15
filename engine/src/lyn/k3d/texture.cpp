@@ -88,6 +88,7 @@ TextureDesc parseTex(const res::Resource& resource) {
     for (f32& v : d.colorScale) v = r.readF32();
     for (f32& v : d.colorOffset) v = r.readF32();
     d.tdtKey = r.readU32();
+
     return d;
 }
 

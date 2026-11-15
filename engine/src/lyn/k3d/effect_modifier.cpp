@@ -85,6 +85,7 @@ bool EffectModifier::zd_Setv(u64 key, const core::Vec3& value) {
     const u16 parameter = u16(key);
     if (parameter >= 100 && parameter <= 102) current_.vectors[parameter - 100] = value;
     if (parameter == 150 || parameter == 151) current_.basis[parameter - 150] = value;
+
     return true;
 }
 

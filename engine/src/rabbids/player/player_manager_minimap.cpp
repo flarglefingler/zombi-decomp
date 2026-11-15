@@ -89,6 +89,7 @@ bool PlayerManager::sonarActorAdd(zd_SonarActor* actor) {
         if (zd_OBJ* ao = resolve(a->object); ao && ao == o) return false;
     sonarActors_.push_back(actor);
     zd_MinimapLog(5, o, 3, 1);  // (tools)
+
     return true;
 }
 
@@ -196,6 +197,7 @@ i32 PlayerManager::minimapFloorMin(zd_OBJ* hub) const {
     i32 m = 0x29A;
     for (const zd_MinimapFloor& f : floors_)
         if (!hub || resolve(f.hub) == hub) m = std::min(m, f.floor);
+
     return m;
 }
 
@@ -204,6 +206,7 @@ i32 PlayerManager::minimapFloorMax(zd_OBJ* hub) const {
     i32 m = -0x29A;
     for (const zd_MinimapFloor& f : floors_)
         if (!hub || resolve(f.hub) == hub) m = std::max(m, f.floor);
+
     return m;
 }
 

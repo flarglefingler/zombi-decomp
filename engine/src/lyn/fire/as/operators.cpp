@@ -15,6 +15,7 @@ Value add2(Runtime& rt, const Value& a, const Value& b) {
     const Value pb = rt.toPrimitive(b);
     const Value pa = rt.toPrimitive(a);
     if (pa.isString() || pb.isString()) return Value(rt.toString(pa) + rt.toString(pb));
+
     return Value(arith::add(rt.toNumber(pa), rt.toNumber(pb)));
 }
 
@@ -89,6 +90,7 @@ Value abstractLess(Runtime& rt, const Value& a, const Value& b) {
     if (pa.isString() && pb.isString()) return Value(toUtf16(pa.string()) < toUtf16(pb.string()));
     const f64 x = rt.toNumber(pa), y = rt.toNumber(pb);
     if (std::isnan(x) || std::isnan(y)) return Value();
+
     return Value(x < y);
 }
 

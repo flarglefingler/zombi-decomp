@@ -20,6 +20,7 @@ i32 activateMissionObjective(ai::Model*, const reflx::zd_MethodParams* p) {
     const i32 mission = zd_EnumValue(*v, "m_mission"), objective = zd_EnumValue(*v, "m_objective");
     MissionManager* mm = MissionManager::instance();
     if (!mm || !mm->objective(mission, objective)) return 0;
+
     return mm->activate(mission, objective) ? 1 : 0;
 }
 
@@ -31,6 +32,7 @@ i32 validateMissionObjective(ai::Model*, const reflx::zd_MethodParams* p) {
     const i32 mission = zd_EnumValue(*v, "m_mission"), objective = zd_EnumValue(*v, "m_objective");
     MissionManager* mm = MissionManager::instance();
     if (!mm || !mm->objective(mission, objective) || !mm->hasPlayer()) return 0;
+
     return mm->validate(mission, objective) ? 1 : 0;
 }
 
@@ -40,6 +42,7 @@ i32 validateMissionInSilence(ai::Model*, const reflx::zd_MethodParams* p) {
     if (!v) return 0;
     MissionManager* mm = MissionManager::instance();
     if (!mm) return 0;
+
     return mm->missionSilence(zd_EnumValue(*v, "m_mission")) ? 1 : 0;
 }
 
@@ -49,6 +52,7 @@ i32 validateMissionObjectiveInSilence(ai::Model*, const reflx::zd_MethodParams* 
     if (!v) return 0;
     MissionManager* mm = MissionManager::instance();
     if (!mm) return 0;
+
     return mm->objectiveSilence(zd_EnumValue(*v, "m_mission"), zd_EnumValue(*v, "m_objective")) ? 1 : 0;
 }
 
@@ -58,6 +62,7 @@ i32 resetMission(ai::Model*, const reflx::zd_MethodParams* p) {
     if (!v) return 0;
     MissionManager* mm = MissionManager::instance();
     if (!mm) return 0;
+
     return mm->reset(zd_EnumValue(*v, "m_mission")) ? 1 : 0;
 }
 

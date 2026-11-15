@@ -214,6 +214,7 @@ bool wrapLine(std::vector<TextLine>& lines, size_t index, const TextBox& box, i3
     rest.chars.assign(lines[index].chars.begin() + keep, lines[index].chars.end());
     lines[index].chars.resize(size_t(keep));
     lines.insert(lines.begin() + index + 1, std::move(rest));
+
     return true;
 }
 

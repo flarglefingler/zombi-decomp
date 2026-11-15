@@ -51,6 +51,7 @@ bool DisplayObject::linkMask(DisplayObject& mask) {
     isScriptMask_ = false;
     maskPartner_ = &mask;
     clipDepth_ = 0;
+
     return true;
 }
 

@@ -82,6 +82,7 @@ bool MiniMap_Danger::radiusFromCurve(zd_MTH_tt_Curve* curve) {
     if (!curve) return false;
     radiusType_ = 2;
     radius_ = g_AIFunctionTable->MTH_FloatCurveMaxXGet(curve);
+
     return true;
 }
 

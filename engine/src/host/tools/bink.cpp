@@ -40,6 +40,7 @@ uint64_t frameHash(const bink::Frame& frame) {
     bytes(frame.u);
     bytes(frame.v);
     bytes(frame.a);
+
     return h;
 }
 
@@ -59,6 +60,7 @@ uint64_t check(const big::Library& lib, std::string_view name, int frameNumber) 
     std::cout << name << " frame " << frameNumber << " " << frame.width << "x" << frame.height << " time " << std::fixed
               << std::setprecision(3) << frame.time << " fnv64 " << std::hex << std::setw(16) << std::setfill('0')
               << hash << std::dec << " audio_chunks " << video.takeAudio().size() << "\n";
+
     return hash;
 }
 
@@ -230,6 +232,7 @@ void snapshotCheck() {
         m.at(0, 3) = position.x;
         m.at(1, 3) = position.y;
         m.at(2, 3) = position.z;
+
         return m;
     };
 
@@ -252,6 +255,7 @@ void snapshotCheck() {
         scale = std::sqrt(m.at(0, 0) * m.at(0, 0) + m.at(1, 0) * m.at(1, 0) + m.at(2, 0) * m.at(2, 0));
         degrees = std::atan2(m.at(1, 0), m.at(0, 0)) * 57.29578f;
         position = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+
         return true;
     };
 

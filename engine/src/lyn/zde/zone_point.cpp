@@ -96,6 +96,7 @@ core::Vec3 Zone::randomPoint(const mth::TrMatrix& t, core::Vec3 draw) const {
             boxCorners(*this, scales, t, a, b);
             a = {a.x + t.t.x, a.y + t.t.y, a.z + t.t.z};
             b = {b.x + t.t.x, b.y + t.t.y, b.z + t.t.z};
+
             return between(draw, a, b);
         }
         default:

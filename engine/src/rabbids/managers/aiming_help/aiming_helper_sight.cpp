@@ -50,6 +50,7 @@ bool blocked(const AimingHelper* helper, zd_OBJ* helperObject, zd_OBJ* ignored, 
     physics.zd_QueryParamsRelease(params);         // vt+0xF8
     physics.zd_RayRelease(ray);                    // vt+0xC0
     (void)helper;
+
     return isBlocked;
 }
 

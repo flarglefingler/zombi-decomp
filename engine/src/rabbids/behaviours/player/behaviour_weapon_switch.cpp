@@ -37,6 +37,7 @@ i32 zd_BehaviourWeaponSwitch::update(f32, bool abort) {
     const HumanPuppet* p = a->puppet();
     if (!a->aimWanted() || !p || p->actions().action() != kTakeOut) return abort ? kDone : kRunning;
     aimAfter_ = true;
+
     return kDone;
 }
 

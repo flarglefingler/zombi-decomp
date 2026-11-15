@@ -171,6 +171,7 @@ bool findSegments(const NavMeshManager& meshes, const Context& ctx, u8 layer, co
     clipHits(meshes, ctx, hits, e0.pos, e1.pos, e0.radius * e0.radius, out);
     if (out->empty()) return false;
     dropCovered(out);
+
     return true;
 }
 
@@ -209,6 +210,7 @@ u32 recordHash(const NavMeshManager& meshes, const Record& r, const NavLinkDesc&
     key.kind = desc.kind;
     key.oneWay = desc.oneWay;
     key.layer = desc.layer;
+
     return navLinkHash(key);
 }
 

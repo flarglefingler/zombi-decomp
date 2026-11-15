@@ -252,6 +252,7 @@ bool MiniMap::ready() {
     const GameManager* gm = GameManager::instance();
     visibleSet(!gm || gm->zd_HudGaugesShown());  // 0x101E85B0
     selected_ = nullptr;  // (+0x418's reference released)
+
     return true;
 }
 

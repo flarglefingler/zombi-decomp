@@ -56,6 +56,7 @@ GenericActionMap* HumanPuppetThird::genericActionsGet(zd_MDF* kit) {
     GenericActionMap& map = GenericActionMap::get(10);
     if (map.empty())
         for (const auto& e : kGenericActions) map.add(kit, e.generic, e.action, e.category, e.reuse);
+
     return &map;
 }
 

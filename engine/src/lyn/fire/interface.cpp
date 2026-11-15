@@ -34,6 +34,7 @@ bool Interface::zd_EventCall(u32 player, const char* name, u16 count, const char
     const bool sent = p && p->player;
     if (sent) p->player->event(name ? name : "", strings);
     if (eventLog_) eventLog_(player, name ? name : "", strings, sent);
+
     return sent;
 }
 
@@ -104,6 +105,7 @@ Target target(Manager& manager, u32 player, i32 element) {
     DisplayObject* o = manager.elementObject(*p, element);
     as::Runtime* rt = p->player ? p->player->runtime() : nullptr;
     if (!o || !rt) return {};
+
     return {o, rt};
 }
 
@@ -144,6 +146,7 @@ bool Interface::zd_MovieElementRemove(u32 player, i32 element) {
     if (!p || element < 0 || size_t(element) >= p->elements.size() || !p->elements[size_t(element)].used) return false;
     const Target t = target(manager_, player, element);
     if (t.object) logged(player, element, "visible", "0", set(t, "_visible", as::Value(0.0)));
+
     return manager_.elementRemove(*p, element);
 }
 
@@ -225,6 +228,7 @@ bool gotoFrame(const Target& t, i32 frame, bool play) {
     clip.gotoFrame(u32(frame - 1));
     if (play) clip.play();
     t.rt->queue().run(*t.rt);
+
     return true;
 }
 }  // namespace
@@ -260,6 +264,7 @@ bool elementPair(const Target& t, const char* first, const char* second, f32* a,
         return false;
     *a = f32(t.rt->toNumber(va));
     *b = f32(t.rt->toNumber(vb));
+
     return true;
 }
 }  // namespace
@@ -273,6 +278,7 @@ bool Interface::zd_MovieElementScaleGet(u32 player, i32 element, f32* x, f32* y)
     if (!elementPair(target(manager_, player, element), "_xscale", "_yscale", x, y)) return false;
     *x *= 0.01f;
     *y *= 0.01f;
+
     return true;
 }
 
@@ -290,6 +296,7 @@ i32 Interface::zd_ListenerAdd(FIRe::zd_Listener* listener) {
             listener->slot = i32(i);
             return 0;
         }
+
     return 3;
 }
 

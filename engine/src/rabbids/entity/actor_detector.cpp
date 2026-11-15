@@ -18,6 +18,7 @@ i32 validPlayers(zd_Player* out[4]) {
     if (!pm) return 0;
     for (int i = 0; i < 4; i++)
         if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) out[n++] = p;
+
     return n;
 }
 
@@ -27,6 +28,7 @@ Entity* modelOf(zd_OBJRef* ref) {
     zd_OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(ref);
     if (!o) return nullptr;
     zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0);
+
     return m ? dynamic_cast<Entity*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
 }
 }  // namespace
@@ -170,6 +172,7 @@ Entity* ActorDetector::bestTarget(bool playersOnly, bool playersFirst) const {
             PlayerManager* pm = PlayerManager::instance();
             zd_Player* p = pm ? pm->slot(i) : nullptr;
             best = p ? p->actor : nullptr;
+
             break;
         }
     }
@@ -179,6 +182,7 @@ Entity* ActorDetector::bestTarget(bool playersOnly, bool playersFirst) const {
     if (!best)
         if (Entity* e = modelOf(stimulusEntity_); e && (!playersOnly || e->type() == 0x15)) best = e;
     if ((heard_ || roamValid_) && 4 < priority_) best = nullptr;
+
     return best;
 }
 
@@ -187,6 +191,7 @@ bool ActorDetector::hasTarget(bool playersOnly) const {
     for (const Slot& s : slots_)
         if (s.flags & 8) return true;
     if (!playersOnly && modelOf(attacker_)) return true;
+
     return modelOf(stimulusEntity_) != nullptr;
 }
 
@@ -197,6 +202,7 @@ bool ActorDetector::pointGet(core::Vec3* out) const {
         *out = stimulusPos_;
     else if (roamValid_)
         *out = roamPoint_;
+
     return r;
 }
 

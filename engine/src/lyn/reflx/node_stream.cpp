@@ -50,6 +50,7 @@ Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
         node.offset = cursor;
         node.value.assign(bytes.begin() + cursor, bytes.begin() + cursor + size);
         cursor += size;
+
         return node;
     }
 
@@ -83,6 +84,7 @@ Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
             for (u32 i = 0; i < count; ++i) node.elements.push_back(i * node.elementSize);
             node.value.assign(bytes.begin() + cursor, bytes.begin() + end);
             cursor = end;
+
             return node;
         }
 

@@ -41,6 +41,7 @@ AStarNode* AStarNodeHashMap::alloc() {
     free_.pop_back();
     *n = AStarNode{};  // 0x4371E1: the fields reset (its flags' low three bits, the ids, the costs)
     inUse_++;
+
     return n;
 }
 

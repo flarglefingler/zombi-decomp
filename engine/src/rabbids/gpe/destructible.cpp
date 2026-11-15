@@ -310,6 +310,7 @@ i32 GPE_Destructible_Gen::animationPick(const std::vector<i32>& choices, i32 fal
     // generator), else the default action; -1 when the kit hasn't it (ACT_ActionExists)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i32 a = choices.empty() ? fallback : choices[size_t(zd_RandomRange(0, i32(choices.size())))];
+
     return ai.ACT_ActionExists(action_, a) ? a : -1;
 }
 

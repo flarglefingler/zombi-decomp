@@ -75,6 +75,7 @@ i32 zd_BehaviourCommode::update(f32 dt, bool abort) {
     else if (state_ == 2)
         r = leave();
     if (abort) return kAborted;
+
     return r;
 }
 
@@ -163,6 +164,7 @@ i32 zd_BehaviourCommode::approach(f32 dt) {
     cmd.sight.up = up;  // 0x1025A4A0
     cmd.look.direction(cur);
     a.commandSubmit(cmd);  // 0x1025B880
+
     return kRunning;
 }
 
@@ -298,6 +300,7 @@ i32 zd_BehaviourCommode::leave() {
     if (acts.pending(kRightEnd) || !acts.zd_NotPlaying(kRightEnd)) return kRunning;  // 0x1025BEC0, 0x1025BE80
     if (acts.pending(kLeftEnd) || !acts.zd_NotPlaying(kLeftEnd)) return kRunning;
     lock_->pushDone();
+
     return kDone;
 }
 

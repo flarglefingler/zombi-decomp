@@ -114,6 +114,7 @@ int fireRampPrint(int argc, char** argv) {
     for (size_t i = 0; i < r.pixels.size() && i < 4096; i++)
         std::printf("%08x%c", r.pixels[i], (i % 8 == 7) ? '\n' : ' ');
     std::printf("\n");
+
     return 0;
 }
 

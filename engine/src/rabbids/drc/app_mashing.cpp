@@ -60,6 +60,7 @@ bool APPMashing::ready() {
     presses_ = 3;
     timer_ = -1.0f;
     kit_ = object ? g_AIFunctionTable->OBJ_MDFGet(object, 0x16, 0) : nullptr;
+
     return true;
 }
 
@@ -258,6 +259,7 @@ void APPMashing::closingPhase(f32 dt) {
         zd_OBJ* target = target_ ? g_AIFunctionTable->SCR_ObjRefResolve(target_) : nullptr;
         if (ShortcutLoading* s = target ? instanceOf<ShortcutLoading>(target) : nullptr)
             s->animToPlaySet(result_ == 1 ? 0x100002A : 0x100002B);  // (vt+0xF8)
+
         return;
     }
 

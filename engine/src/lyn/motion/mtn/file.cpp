@@ -22,6 +22,7 @@ core::Vec3 readVec3(res::Reader& r) {
     v.x = r.readF32();
     v.y = r.readF32();
     v.z = r.readF32();
+
     return v;
 }
 
@@ -60,6 +61,7 @@ Shape readShape(const res::Resource& resource, res::Reader& r) {
     s.queryFlags = r.readU32();
     s.queryFlags |= u64(r.readU32()) << 32;
     for (f32& f : s.transformInBody) f = r.readF32();
+
     return s;
 }
 
@@ -114,6 +116,7 @@ Body readBody(const res::Resource& resource, res::Reader& r) {
             z.waveHalfAmplitude = r.readF32();
             z.waveSpeed = r.readF32();
             b.floating = z;
+
             break;
         }
         case Body::Repulsive: {  // 0x740140
@@ -124,6 +127,7 @@ Body readBody(const res::Resource& resource, res::Reader& r) {
             z.movementInfluence = r.readF32();
             for (u32& bone : z.adaptToSkeletonBone) bone = r.readU32();
             b.repulsive = z;
+
             break;
         }
         case Body::Door: {  // 0x73FDF0
@@ -131,6 +135,7 @@ Body readBody(const res::Resource& resource, res::Reader& r) {
             z.rotationStrength = r.readF32();
             z.centrifugalStrength = r.readF32();
             b.door = z;
+
             break;
         }
         default:
@@ -180,6 +185,7 @@ Constraint readConstraint(const res::Resource& resource, res::Reader& r) {
             c.minLimit = r.readF32();
             c.maxLimit = r.readF32();
             c.useLimits = r.readU32();
+
             break;
         case Constraint::PointToPoint:
             c.anchorOnAttached = readVec3(r);
@@ -196,6 +202,7 @@ Constraint readConstraint(const res::Resource& resource, res::Reader& r) {
             c.coneLimit2 = r.readF32();  // version >= 0x10
             c.twistLimit = r.readF32();
             c.useTwistLimit = r.readU32();
+
             break;
     }
 
@@ -217,6 +224,7 @@ Configuration readConfiguration(res::Reader& r) {
     c.evolutionType = i32(r.readU32());
     c.evolutionMotorsStrengthGoal = r.readF32();
     c.evolutionDuration = r.readF32();
+
     return c;
 }
 
@@ -233,6 +241,7 @@ Effector readEffector(res::Reader& r) {
     for (u32 i = 0; i < contacts; i++) e.applyOnContactBodies.push_back(r.readU32());
     const u32 configurations = r.readU32();
     for (u32 i = 0; i < configurations; i++) e.configurations.push_back(readConfiguration(r));
+
     return e;
 }
 
@@ -273,6 +282,7 @@ File parseFile(const res::Resource& resource) {
     for (u32 i = 0; i < effectors; i++) f.effectors.push_back(readEffector(r));
     f.editorFlags = r.readU32();  // version >= 0x17
     f.trailingBytes = r.remaining();
+
     return f;
 }
 

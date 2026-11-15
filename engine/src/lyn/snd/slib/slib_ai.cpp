@@ -139,6 +139,7 @@ i32 SlibAi::zd_SwitchVariableGet(const zd_SLIB_Sound* sound) const {
     const auto* item = reinterpret_cast<const Bank::Item*>(sound);
     if (!system_ || !item || item->type != 7) return -1;
     const std::shared_ptr<const MultiPlayer> mp = system_->multiPlayer(item->key);
+
     return mp ? i32(mp->variable) : -1;
 }
 

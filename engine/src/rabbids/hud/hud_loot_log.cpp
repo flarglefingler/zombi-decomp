@@ -58,6 +58,7 @@ void zd_Hud::lootAdd(const std::string& text, i32 kind, i32 type, i32 count) {
             event(firePlayer_, "RemoveLogLootEvent", {lineName(it->id)});
             (void)it->element.release();
             lootLines_.erase(it);
+
             break;
         }
     }

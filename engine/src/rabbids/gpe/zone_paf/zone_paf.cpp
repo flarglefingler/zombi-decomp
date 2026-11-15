@@ -20,6 +20,7 @@ i32 activateZone(ai::Model* model, const reflx::zd_MethodParams* params) {
         return zone->activate(stockWord(stock, 0) != 0, stockWord(stock, 4) != 0, stockFloat(stock, 20));
     const reflx::View* values = methodParams(params);
     if (!values) return 0;
+
     return zone->activate(values->boolField("m_On").value_or(false),
                           values->boolField("m_SetLifeTimeByTrigger").value_or(false),
                           values->f32Field("m_LifeTimeActif").value_or(0));
@@ -63,6 +64,7 @@ bool GPE_ZonePaf::activate(bool on, bool setLifetime, f32 lifetime) {
     active_ = on;
     if (setLifetime) lifetime_ = lifetime;
     elapsed_ = 0;
+
     return active_;
 }
 

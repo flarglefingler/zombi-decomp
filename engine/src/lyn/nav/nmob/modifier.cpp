@@ -42,6 +42,7 @@ std::unique_ptr<zd_NmobModifier> zd_NmobModifier::load(const big::Library& libra
     const res::Resource resource(std::move(*bytes));
     auto result = std::make_unique<zd_NmobModifier>(key, object, parseNmob(resource));
     result->appliedSet((obj::readModifierHeader(resource).flags & 1) != 0);
+
     return result;
 }
 
@@ -57,6 +58,7 @@ std::unique_ptr<obj::Modifier> zd_NmobModifier::copy() const {
     result->appliedSet(applied());
     result->renderedSet(rendered());
     result->setId(id());
+
     return result;
 }
 

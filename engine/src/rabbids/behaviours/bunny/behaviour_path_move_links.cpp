@@ -26,6 +26,7 @@ navigation::zd_LinkInfo freshInfo() {
     info.flag10 = 0;
     info.enabled = 1;
     info.layer = 0;
+
     return info;
 }
 
@@ -121,6 +122,7 @@ void zd_BehaviourPathMove::doorBash(f32 dt) {
         action_ = -1;
         linkStep_ = 0;
         request();
+
         return;
     }
 
@@ -142,6 +144,7 @@ void zd_BehaviourPathMove::doorBash(f32 dt) {
             action_ = -1;
             linkStep_ = 0;
             request();
+
             return;
         }
 
@@ -270,6 +273,7 @@ void zd_BehaviourPathMove::netAdvance() {
         netNext_ = netNodes_[1];
         linkStep_ = ascending ? 1 : 2;
         netAction_ = bunny ? bunny->linkAction(linkType_, linkStep_) : -1;
+
         return;
     }
 
@@ -286,6 +290,7 @@ void zd_BehaviourPathMove::netAdvance() {
         atLink_ = true;
         linkStep_ = ascending ? 3 : 4;
         netAction_ = bunny ? bunny->linkAction(linkType_, linkStep_) : -1;
+
         return;
     }
 

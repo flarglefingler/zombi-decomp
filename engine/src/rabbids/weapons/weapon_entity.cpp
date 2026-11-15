@@ -60,8 +60,10 @@ u32 boneOfType(i32 type) {
             {0x10, 0xD89AE81B}, {0xF, 0x0282CC61},  {0xD, 0x31DBC234},  {0xE, 0xC33F20F9},
         };
         for (const auto& [i, bone] : set) t[size_t(i)] = bone;
+
         return t;
     }();
+
     return u32(type) < 0x56 ? table[size_t(type)] : table[0x56];
 }
 
@@ -76,8 +78,10 @@ u32 ejectBoneOfType(i32 type) {
             {0x12, 0xCA65EF8A}, {0x13, 0xC985FB0F}, {0x14, 0xC4727BFE},
         };
         for (const auto& [i, bone] : set) t[size_t(i)] = bone;
+
         return t;
     }();
+
     return u32(type) < 0x56 ? table[size_t(type)] : table[0x56];
 }
 
@@ -88,6 +92,7 @@ const zd_Player* livePlayer() {
     if (!pm) return nullptr;
     for (int i = 0; i < 4; i++)
         if (const zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor && p->actor->object) return p;
+
     return nullptr;
 }
 
@@ -371,6 +376,7 @@ bool Weapon_Entity::hasDepthRange() const {
     const auto* p = dynamic_cast<const Weapon_Puppet*>(puppet_);
     zd_MDF* visual = p ? p->visual() : nullptr;
     if (!visual) return false;
+
     return (g_AIFunctionTable->VIS_DrawMaskGet(visual) >> 8 & 1) != 0;
 }
 
@@ -811,6 +817,7 @@ bool Weapon_Entity::chainReady() const {
     // the primary attack's m_ShootAnimTimer_BeforeSkip (+0x1B0) ≥ 0 and the shot's timer past it
     if (owner_ && owner_->puppet() && owner_->puppet()->signalNow(0x1773)) return true;
     if (0.0f <= attackPrimary_.shootAnimTimerBeforeSkip) return attackPrimary_.shootAnimTimerBeforeSkip <= shotTimer_;
+
     return false;
 }
 
@@ -837,6 +844,7 @@ bool Weapon_Entity::bindSoundPlay(i32 item, zd_SoundInstanceList& list, zd_OBJ* 
     g_AIFunctionTable->SND_InstanceParamSet(bindInstances_[0], 0x73, progression);
     bindInstances_[1] = play(firstItem);
     g_AIFunctionTable->SND_InstanceParamSet(bindInstances_[1], 0x73, 1.0f - progression);
+
     return true;
 }
 

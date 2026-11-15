@@ -57,6 +57,7 @@ core::Mat4 frameOf(const u32* bits) {
     for (int row = 0; row < 3; row++)
         for (int i = 0; i < 3; i++) m.m[row * 4 + i] = f(bits[row * 3 + i]);
     for (int i = 0; i < 3; i++) m.m[12 + i] = f(bits[9 + i]);
+
     return m;
 }
 

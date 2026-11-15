@@ -118,6 +118,7 @@ bool AppInventory::screenElementsMake() {
         drag_->elementCreate();
         elementsMade_ = true;
         elementsWait_ = 10;
+
         return false;
     }
 
@@ -221,6 +222,7 @@ void AppInventory::torchCounts(Slot& s, i32* countMode, i32* maxMode) const {
             *countMode = s.count <= i32(empty) ? 4 : 0;
         else
             *countMode = 2;
+
         return;
     }
 
@@ -300,6 +302,7 @@ void AppInventory::screenUpdate(f32 dt) {
             e->contentFrameSet(-1);
             frameSet(*e, 2);
             e->update(dt);
+
             continue;
         }
 
@@ -631,6 +634,7 @@ void AppInventory::screenBackpackUpdate() {
             t.txtRank = file;
             t.txdRank = rank;
             t.subRank = 0;
+
             return t.text();
         };
 

@@ -154,6 +154,7 @@ bool InteractiveTemplate::canInteract(zd_Player* player) {
     PlayableActor& actor = *player->actor;
     if (actor.currentInteraction() == this) return false;
     if (needThirdPerson_ && actor.inCrouchArea()) return false;
+
     return !deep;
 }
 

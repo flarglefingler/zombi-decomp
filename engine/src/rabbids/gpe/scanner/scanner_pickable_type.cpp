@@ -263,6 +263,7 @@ void ScannerPickable::classify() {
                     horizontalOffset_ = bits(0x3F947AE1);  // 1.16
                     verticalOffset_ = bits(0x3F8CCCCD);    // 1.1
                     yOffset_ = bits(0xBDCCCCCD);           // −0.1
+
                     break;
                 case 10:
                     type_ = kDoorHack;

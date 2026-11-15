@@ -269,6 +269,7 @@ int motionMeshCheck(const char* path) {
                 "%d segment queries (%d differ), %d sphere and %d box cases (%d and %d overlapping), %d differ%s\n",
                 meshesRead, keptDiffer, trees, treesDiffer, queries, queriesDiffer, segments, segmentsDiffer, spheres,
                 boxes, sphereHits, boxHits, failures, failures ? " FAIL" : " ok");
+
     return failures ? 1 : 0;
 }
 

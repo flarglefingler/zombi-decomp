@@ -32,6 +32,7 @@ BoxDescriptor boxDescriptor(const Transform& frame, Vec3 halfExtents, Vec3 dir, 
     d.centre = frame.t;
     d.halfExtents = halfExtents;
     setAabb(d);
+
     return d;
 }
 
@@ -50,6 +51,7 @@ BoxDescriptor boxDescriptorIn(const BoxDescriptor& d, const Transform& f) {
     r.z = f.rotateInverse(d.z);
     r.halfExtents = d.halfExtents;
     setAabb(r);
+
     return r;
 }
 

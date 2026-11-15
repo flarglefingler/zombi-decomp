@@ -101,6 +101,7 @@ id<MTLDepthStencilState> stencilState(id<MTLDevice> device, MTLCompareFunction d
     st.writeMask = writeMask;
     d.frontFaceStencil = st;
     d.backFaceStencil = st;
+
     return [device newDepthStencilStateWithDescriptor:d];
 }
 

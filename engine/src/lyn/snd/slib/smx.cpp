@@ -28,6 +28,7 @@ bool readAuxPreset(res::Reader& r, u32 type, SceneMix::ReverbPreset* reverb) {
                     for (u32& word : reverb->words) word = r.readU32();
                     reverb->defined = true;
                     reverb->type = 1;
+
                     break;
                 case 0xEA56:  // 0x5F8930, version 2 discards 19 words
                     if (version != 2) return false;
@@ -118,6 +119,7 @@ SceneMix::Group::AuxSend readAuxSend(res::Reader& r, const res::Resource& resour
     const size_t curveAt = r.pos();
     send.curveKey = resource.keyAt(curveAt, r.readU32());
     if (version < 2) r.skip(4);
+
     return send;
 }
 
@@ -207,6 +209,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                     preset = {};
                     preset.defined = true;
                     preset.type = 3;
+
                     break;
                 }
 
@@ -220,6 +223,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                 g.output = r.readU32();
                 g.level = Millibel(r.readU32());
                 r.skip(4);  // mi_InsertCount (reset to 0)
+
                 break;
             }
             case 1: {  // an aux send of a group: group index, slot, then the send
@@ -232,6 +236,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                 } else
                     send = readAuxSend(r, resource);
                 if (slot < 4) group(index).auxSends[slot] = send;
+
                 break;
             }
             case 4:
@@ -308,6 +313,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                 pv.rate = r.readF32();    // +0x14 is read before +0x10
                 pv.target = r.readF32();
                 pv.curveKey = key();
+
                 break;
             }
             case 20:
@@ -320,6 +326,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                 // bit 0x40 is set
                 if (mix.version < 0x1003) mix.flags |= 0x18;
                 if (mix.version < 0x100B) mix.flags |= 0x40;
+
                 return mix;
             default:  // an unknown tag reads nothing and the next word is taken as the next tag
                 break;

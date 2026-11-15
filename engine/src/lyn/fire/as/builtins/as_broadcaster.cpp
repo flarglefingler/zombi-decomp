@@ -37,6 +37,7 @@ Value broadcast(Runtime& rt, Object* self, Args args) {
     const i32 n = arrayLength(rt, list);
     for (i32 i = 0; i < n; i++)
         if (Object* l = arrayElement(rt, list, i).object()) l->callMethod(rt, name, args.subspan(1));
+
     return Value(n > 0);
 }
 
@@ -59,6 +60,7 @@ void installAsBroadcaster(Runtime& rt, Object* global) {
         const Value x[1] = {arg(args, 0)};
         self->callMethod(rt, "removeListener", x);
         if (Object* list = self->get(rt, "_listeners").object()) list->callMethod(rt, "push", x);
+
         return Value(true);
     });
 
@@ -83,6 +85,7 @@ void installAsBroadcaster(Runtime& rt, Object* global) {
         o->set(rt, "removeListener", from ? from->get(rt, "removeListener") : Value());
         o->set(rt, "_listeners", Value(static_cast<Object*>(rt.makeArray())));
         hide(o, {"broadcastMessage", "addListener", "removeListener", "_listeners"});
+
         return Value();
     });
 

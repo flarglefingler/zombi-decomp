@@ -170,6 +170,7 @@ bool SaveManager::continueLoad(u32 slot) {
     hasProfile_ = true;
     continued_ = true;
     treeRead();
+
     return true;
 }
 

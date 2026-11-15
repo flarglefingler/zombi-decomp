@@ -15,6 +15,7 @@ DpsRegistry::Entry* DpsRegistry::entry(const std::string& name, bool create) {
     if (!create) return nullptr;
     entries_.push_back(std::make_unique<Entry>());
     entries_.back()->name = name;
+
     return entries_.back().get();
 }
 

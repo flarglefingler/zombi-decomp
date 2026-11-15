@@ -13,6 +13,7 @@ f32 directionCoordinate(f32 dot, f32 inner, f32 outer) {
     if (std::fabs(dot) <= inner) return 0;
     if (dot >= outer) return 1;
     if (dot <= -outer) return -1;
+
     return (dot - std::copysign(inner, dot)) / (outer - inner);
 }
 

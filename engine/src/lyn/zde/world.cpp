@@ -91,6 +91,7 @@ size_t World::overlapObjectsAt(const Modifier& zone, zd_OBJ** out, size_t max) {
         zd_OBJ* h = other.owner();
         if (std::find(out, out + n, h) != out + n) return true;
         out[n++] = h;
+
         return n != max;
     });
 

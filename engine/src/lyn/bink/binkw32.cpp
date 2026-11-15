@@ -121,6 +121,7 @@ void zd_BinkAdvance(Bink& bink, double dt) {
             bink.Frames = bink.decodedCount;
             feedAudio(bink);
             if (bink.audio) bink.audio->finish();
+
             break;
         }
 

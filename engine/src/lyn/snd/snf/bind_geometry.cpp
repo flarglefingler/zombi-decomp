@@ -54,6 +54,7 @@ f32 signedAngle(const V3& a, const V3& b) {
     f32 angle = std::acos(cosine);
     const V3 turn = cross(a, b);
     if (dot(turn, V3{0, 0, 1}) < 0.0f) angle = -angle;
+
     return angle;
 }
 
@@ -66,6 +67,7 @@ V3 sideNormal(const V3& from, const V3& to) {
     if (len == 0.0f) len = 1e-05f;
     const f32 inv = len != 0.0f ? 1.0f / len : 0.0f;
     d = {d.x * inv, d.y * inv, d.z * inv};
+
     return upCross(d);
 }
 
@@ -211,6 +213,7 @@ bool zeroSegment(const SoundField::Bind& s, const V3& p, V3& a, V3& b) {
         if (pairs == 0) return false;
         a = v3(point(s, 0));
         b = v3(point(s, 1));
+
         return true;
     }
 
@@ -255,6 +258,7 @@ bool zeroSegment(const SoundField::Bind& s, const V3& p, V3& a, V3& b) {
         const f32 g = 1.0f - f;
         a = {n0.x * g + j0.x * f, n0.y * g + j0.y * f, n0.z * g + j0.z * f};
         b = {n1.x * g + j1.x * f, n1.y * g + j1.y * f, n1.z * g + j1.z * f};
+
         return true;
     }
 

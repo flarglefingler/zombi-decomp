@@ -18,6 +18,7 @@ i32 zd_BehaviourShootRelease::update(f32 dt, bool abort) {
     if (abort) return kAborted;
     PlayableActor* pa = actor_;
     if (pa && (pa->reloadAllowed() || pa->chainReady())) return kDone;
+
     return kRunning;
 }
 

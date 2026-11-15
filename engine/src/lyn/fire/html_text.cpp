@@ -288,6 +288,7 @@ std::vector<TextParagraph> plainText(const std::string& text, const TextFormat& 
             cur.clear();
             out.push_back(TextParagraph{{}, defaultFormat});
             if (t[i] == U'\r' && i + 1 < t.size() && t[i + 1] == U'\n') i++;
+
             continue;
         }
 

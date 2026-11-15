@@ -81,6 +81,7 @@ bool Files::zd_Read(const char* name, std::vector<u8>& payload, u32 version) {
         core::readU32(bytes.data() + 4) != checksum(bytes.data() + 16, u32(bytes.size() - 16)))
         return false;
     payload.assign(bytes.begin() + 16, bytes.end());
+
     return true;
 }
 
@@ -94,6 +95,7 @@ bool Files::zd_Erase(const char* name) {
     if (file.empty()) return false;
     std::error_code ec;
     std::filesystem::remove(file, ec);
+
     return !ec && !std::filesystem::exists(file);
 }
 

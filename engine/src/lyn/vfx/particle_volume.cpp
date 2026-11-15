@@ -67,6 +67,7 @@ k3d::ObjectVolume boxVolume(const ParticleBox& box) {
     const f32 c[3] = {(box.lo.x + box.hi.x) * 0.5f, (box.lo.y + box.hi.y) * 0.5f, (box.lo.z + box.hi.z) * 0.5f};
     v.center = {c[0], c[1], c[2]};
     v.half = {box.hi.x - c[0], box.hi.y - c[1], box.hi.z - c[2]};
+
     return v;
 }
 

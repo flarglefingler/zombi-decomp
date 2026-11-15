@@ -45,6 +45,7 @@ void Puppet::signalsPlay() {
             soundListParamSet(list, 0x78, soundParam10_ ? 1.0f : 0.0f);                       // 0x10039E00
             if (followMode_ != 0)  // 0x10039CE0
                 for (i32 instance : list.instances) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
+
             continue;
         }
 
@@ -70,6 +71,7 @@ void Puppet::signalsPlay() {
             soundListParamSet(list, 0x78, soundParam10_ ? 1.0f : 0.0f);
             if (followMode_ != 0)
                 for (i32 instance : list.instances) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
+
             continue;
         }
 

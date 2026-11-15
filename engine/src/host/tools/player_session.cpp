@@ -767,6 +767,7 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
                             break;
                         }
                 levelBodies_.push_back(b);
+
                 continue;
             }
 
@@ -1052,6 +1053,7 @@ bool PlayerSession::customBitsSet(const big::Library& library, const std::string
     obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
     if (!o) return false;
     o->customBits = (o->customBits | set) & ~clear;
+
     return true;
 }
 
@@ -1259,6 +1261,7 @@ bool PlayerSession::eventPlay(const big::Library& library, const std::string& ob
     if (!event) return false;
     o->zd_ControlApplySet(true);
     event->playAll();
+
     return true;
 }
 
@@ -1267,6 +1270,7 @@ bool PlayerSession::eventActivate(const big::Library& library, const std::string
     obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
     if (!o || !o->modifier(obj::kComponentEvents, 0)) return false;
     o->zd_ControlApplySet(true);
+
     return true;
 }
 

@@ -39,6 +39,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aciKey
     if (aci.version() >= 1) r.skip(4);
     const u32 defaultSkeleton = r.readU32();
     std::shared_ptr<const Kit> kit = kitKey ? Kit::load(library, kitKey) : nullptr;
+
     return std::make_unique<Modifier>(aciKey, objectKey, std::move(kit), defaultSkeleton,
                                       obj::readModifierHeader(aci).flags);
 }

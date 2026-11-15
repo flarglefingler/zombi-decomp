@@ -41,6 +41,7 @@ void RuleStates::setCurrent(const Rule* rule) {
             current_ = i;
             return;
         }
+
     throw std::invalid_argument("SCR current rule is not in this model");
 }
 

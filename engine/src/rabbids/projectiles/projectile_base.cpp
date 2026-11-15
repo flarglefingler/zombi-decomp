@@ -237,6 +237,7 @@ bool Projectile_Base::inWater() const {
     if (result) phys.zd_ResultRelease(result);
     phys.zd_QueryParamsRelease(q);
     phys.zd_RayRelease(ray);
+
     return water;
 }
 

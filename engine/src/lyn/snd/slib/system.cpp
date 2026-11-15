@@ -212,6 +212,7 @@ std::shared_ptr<const T> System::cached(std::unordered_map<u32, std::shared_ptr<
         if (!bytes) throw core::LoadError("not in any archive");
         auto value = std::make_shared<const T>(parse(res::Resource(std::move(*bytes))));
         cache.emplace(key, value);
+
         return value;
     } catch (const std::exception& e) {
         failed_.insert(key);
@@ -232,6 +233,7 @@ std::shared_ptr<const SoundSet> System::set(u32 key) {
     if (auto parent = set(resolved.parentKey)) inheritSet(resolved, *parent);
     auto out = std::make_shared<const SoundSet>(std::move(resolved));
     sets_[key] = out;
+
     return out;
 }
 
@@ -447,6 +449,7 @@ bool System::startTrack(SetPlay& sp, u32 slot, bool withDelay) {
     if (sp.set && sp.set->playMode != 2 && sp.set->playMode != 3) t.fileVolume = roundAway(fd.volume * 100.0f);
     if (!t.voice) return false;
     sp.tracks.push_back(t);
+
     return true;
 }
 
@@ -574,6 +577,7 @@ void System::urgentStop(SetPlay& sp) {
         step = std::min(step, -1);
         sp.urgentStep = step;
         sp.urgent = true;
+
         return;
     }
 
@@ -875,6 +879,7 @@ System::InstanceId System::playHole(f32 duration, bool loop, const PlayParams& p
     if (nextId_ == 0) nextId_ = 1;
     const InstanceId id = inst->id;
     instances_.push_back(std::move(inst));
+
     return id;
 }
 
@@ -1175,6 +1180,7 @@ Millibel System::pauseFade(u32 levelBits) const {
     i64 mb = 0;
     for (u32 l = 0; l < 3; ++l)
         if (levelBits & (4u << l)) mb += pauseLevels_[l].level;
+
     return clampMb(mb);
 }
 
@@ -1192,6 +1198,7 @@ f32 System::duration(u32 key, u32 type) {
     };
     const u32 wave = waveOf(key, type, 0);
     const WaveFormat* f = wave ? waveFormat(wave) : nullptr;
+
     return f && f->sampleRate ? f32(f->frames()) / f32(f->sampleRate) : 0.0f;
 }
 
@@ -1226,6 +1233,7 @@ std::optional<f32> System::playPosition(InstanceId id) const {
             if (frames == 0 && !t.loops && t.frames && !inst->stopping && !sp.finished && !mixer_.playing(t.voice))
                 frames = f64(t.frames);
             if (t.loops && t.frames) frames = std::fmod(frames, f64(t.frames));
+
             return t.formatRate ? f32(frames / f64(t.formatRate)) : 0.0f;
         }
     }
@@ -1335,6 +1343,7 @@ Millibel System::fade(const Instance& inst, const SetPlay& sp) const {
         auto it = curves_.find(in.curveKey);
         if (it == curves_.end() || !it->second) return out ? -100.0f * t : -100.0f * (1 - t);
         const k3d::Curve& c = *it->second;
+
         return c.evaluate(c.minX + (c.maxX - c.minX) * t);
     };
 
@@ -1363,6 +1372,7 @@ f32 System::userSource(const Instance& inst, const SetPlay& sp, const UserState&
         return inst.params.positioned ? core::length(soundPosition(inst, sp) - listener_.position) : 0.0f;
     if (source - 3 < 16) return inst.instanceParams[source - 3];
     if (source - 0x13 < 32) return gameParams_[source - 0x13];
+
     return 0.0f;
 }
 
@@ -1416,6 +1426,7 @@ void System::userApply(SetPlay& sp, const UserState& u) {
             // single channel); a masked one on several channels has no case for them in 0x5CB710
             if (!(sp.tracks.size() && sp.tracks.front().channels >= 2 && (u.in->insertFlag & 0x1FFu)))
                 sp.userSendMb[u.in->userTarget() - 5] += roundAway(u.y * 100.0f);
+
             break;
         case 0x11:
             sp.userLowCut = std::min(sp.userLowCut, u32(i64(std::nearbyint(u.y))));
@@ -1488,6 +1499,7 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
             u.x = source == 1 ? 0.0f : userSource(inst, sp, u);
             u.x = std::min(std::max(u.x, c.minX), c.maxX);
             u.y = c.evaluate(u.x);
+
             break;
         }
         case 2:  // stop
@@ -1521,6 +1533,7 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
                 u.x = userSource(inst, sp, u);
                 evaluate(u.x);
                 userApply(sp, u);
+
                 break;
             }
 
@@ -1528,6 +1541,7 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
             u.s += (u.x - u.s) * in.smooth;
             evaluate(u.s);
             if (u.state != 0) userApply(sp, u);
+
             break;
         }
         case 2:  // moving to the goal at `rate` per second (0x5CBED0)
@@ -1997,6 +2011,7 @@ void System::applyGains(Instance& inst) {
                     lowpass = u32(std::clamp(
                         roundAway(f32(lowpass) + (f32(it->second.frequency) - f32(lowpass)) * it->second.weight), 0,
                         20000));
+
                     break;
                 }
 

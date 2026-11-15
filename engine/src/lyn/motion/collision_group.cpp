@@ -29,6 +29,7 @@ u64 queryFlags(const Shape& s) {
     // 0x40, 0x80) from the file, the others from the group's
     if (!(s.flags & 0x10)) return s.queryFlags;
     constexpr u64 kFileBits = 0xFC;
+
     return (s.queryFlags & kFileBits) | (groupQueryFlags(s.collisionGroup) & ~kFileBits);
 }
 

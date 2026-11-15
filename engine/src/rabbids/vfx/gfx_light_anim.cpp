@@ -192,6 +192,7 @@ bool GFX_LightAnim::emitterUpdate(zd_MDF* par, EmitterParams& emitter, f32 dt) c
         const f32 frequency = ai.MTH_FloatCurve(emitter.frequency, emitter.time);
         const i64 sub = ai.MDF_Geti(par, 0x34, i64(emitter.id) + 1);
         ai.PAR_SubFX_Setf(sub, 0x1E, 0x1E, frequency);
+
         return false;
     }
 

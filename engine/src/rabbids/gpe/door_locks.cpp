@@ -55,6 +55,7 @@ bool Door::scriptRealLock(u32 id) {
     l.enableSet(1);
     if (!l.on()) l.useEnd(true);
     scannerClear();
+
     return true;
 }
 
@@ -70,6 +71,7 @@ bool Door::triedToOpen() const {
     if (triedToOpen_ != 0) return true;
     for (const DoorBlocker& l : locks_)
         if (l.tries() != 0) return true;
+
     return false;
 }
 

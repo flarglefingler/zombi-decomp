@@ -59,6 +59,7 @@ struct Mat4 {
         r.m[13] = translation.y;
         r.m[14] = translation.z;
         r.m[15] = 1;
+
         return r;
     }
 
@@ -102,6 +103,7 @@ struct Mat4 {
         r.at(2, 1) = -f.y;
         r.at(2, 2) = -f.z;
         r.at(2, 3) = dot(f, eye);
+
         return r;
     }
 
@@ -115,6 +117,7 @@ struct Mat4 {
         r.at(2, 3) = zNear * zFar / (zNear - zFar);
         r.at(3, 2) = -1;
         r.at(3, 3) = 0;
+
         return r;
     }
 };
@@ -158,6 +161,7 @@ inline Mat4 Mat4::inverse() const {
     Mat4 r;
     if (det == 0) return r;
     for (int i = 0; i < 16; i++) r.m[i] = inv[i] / det;
+
     return r;
 }
 

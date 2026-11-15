@@ -42,6 +42,7 @@ i32 APPQuestItems::icon(i32 type) const {
     if (type != 0x1FB) return zd_HudBagItem::iconRank(type);  // 0x10125D40
     for (const Entry& e : entries_)
         if (e.type == 0x1FB) return e.count < 1 ? 0x49 : 0x48;
+
     return 0x49;
 }
 

@@ -75,6 +75,7 @@ i32 multiPlayerPick(const std::vector<u16>& cumulative, core::RandomTable& table
     const i32 wanted = i32(value);
     for (size_t i = 0; i < cumulative.size(); i++)
         if (wanted <= i32(cumulative[i])) return i32(i);
+
     return 0;
 }
 

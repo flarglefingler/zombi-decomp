@@ -48,6 +48,7 @@ i32 System::display(std::u16string_view text, std::array<f32, 3> position, u32 v
     item.option = option;
     item.time = std::bit_cast<f32>(option);  // +0x18
     item.displayed = true;
+
     return i32(index);
 }
 
@@ -138,6 +139,7 @@ bool System::set3D(i32 index, u32 objectSerial, u8 option) {
     item.threeD = true;
     item.objectSerial = objectSerial;
     item.threeDOption = option;
+
     return true;
 }
 
@@ -158,6 +160,7 @@ i32 System::selectMaterial(const void* material, std::vector<std::optional<Glyph
     reset();
     material_ = material;
     sources_ = std::move(sources);
+
     return i32(std::count_if(sources_.begin(), sources_.end(), [](const auto& source) { return source.has_value(); }));
 }
 

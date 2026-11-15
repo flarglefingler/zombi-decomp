@@ -68,6 +68,7 @@ bool ScannerPickable::result(zd_OBJ* target) {
                         shapes->channelSet(0x21, true, 0x7F);
                         zd_ScannerLog(7, carrier->object, 1);  // (tools)
                     }
+
                 break;
             }
             case kLoot:
@@ -120,6 +121,7 @@ bool ScannerPickable::result(zd_OBJ* target) {
                         p->drcLevelSet(4);
                         return true;
                     }
+
                 break;
             default:
                 break;

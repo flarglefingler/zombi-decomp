@@ -98,6 +98,7 @@ i32 isOnePlayerAlive(ai::Model*, const reflx::zd_MethodParams*) {
     // (m_Invert isn't read)
     PlayerManager* pm = PlayerManager::instance();
     const zd_Player* gp = pm ? pm->slot(0) : nullptr;
+
     return gp && gp->actor && 0.0f < gp->actor->health() ? 1 : 0;
 }
 
@@ -123,6 +124,7 @@ i32 playerHealthRatio(ai::Model*, const reflx::zd_MethodParams* p) {
     const zd_Player* player = pm ? pm->player(id) : nullptr;
     if (!player || !player->actor) return 0;
     const f32 percent = player->actor->healthOf(false) / player->actor->maxHealth() * 100.0f;
+
     return percent <= f32(ratio) ? 1 : 0;
 }
 
@@ -212,6 +214,7 @@ i32 objIsOnScreen(ai::Model*, const reflx::zd_MethodParams* p) {
     if (g_AIFunctionTable->OBJ_BVView3Dto2DRect(o, 0, &lo, &hi) == 0) return 0;
     if ((lo.x <= rightLeft && hi.x <= rightLeft) || (1.0f - rightLeft <= lo.x && 1.0f - rightLeft <= hi.x)) return 0;
     if ((lo.y <= upDown && hi.y <= upDown) || (1.0f - upDown <= lo.y && 1.0f - upDown <= hi.y)) return 0;
+
     return 1;
 }
 
@@ -244,6 +247,7 @@ i32 objectInBlueLightRange(ai::Model*, const reflx::zd_MethodParams* p) {
     if (!first) return 0;
     const core::Vec3 at = first->actor && first->actor->object ? first->actor->object->zd_PosGet() : core::Vec3{};
     const f32 ax = pos.x - at.x, ay = pos.y - at.y, az = pos.z - at.z;
+
     return std::sqrt(ay * ay + ax * ax + az * az) < distance ? 1 : 0;
 }
 

@@ -237,6 +237,7 @@ i32 BunnyActor::meleeComboCategory() const {
     const f32 ratio = h / max;
     if (ratio < percentLife_[0]) return 0x23;  // +0xC08
     if (ratio < percentLife_[1]) return 0x22;  // +0xC0C
+
     return -1;
 }
 

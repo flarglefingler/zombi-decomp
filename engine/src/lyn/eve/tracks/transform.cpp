@@ -59,6 +59,7 @@ core::Vec3 positionSpline(const PositionKey& from, core::Vec3 to, f32 t) {
         core::Vec3 out{from.value.x * w, from.value.y * w, from.value.z * w};
         out = add(out, from.controls[0], t * 3.0f * one * one);
         out = add(out, from.controls[1], t * 3.0f * t * one);
+
         return add(out, to, t * t * t);
     }
 
@@ -80,6 +81,7 @@ core::Mat4 baseRotation(const core::Mat4& rotation, const core::Mat4* base) {
     core::Mat4 r;
     for (int axis = 0; axis < 3; ++axis)
         for (int c = 0; c < 3; ++c) r.at(c, axis) = block.r[4 * axis + c];
+
     return mth::mul(rotation, r);
 }
 
@@ -90,6 +92,7 @@ std::optional<size_t> eventNextKey(const EventTrackRef& track, size_t cue) {
     if (cue >= track.cues.size() || (track.cues[cue].flags & 0x12)) return std::nullopt;
     if (cue + 2 >= track.cues.size()) return 0;
     if (track.cues[cue + 1].flags & 2) return std::nullopt;
+
     return cue + 1;
 }
 

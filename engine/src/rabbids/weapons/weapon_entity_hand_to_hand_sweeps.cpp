@@ -77,6 +77,7 @@ bool Weapon_Entity_HandToHand::lineOfSight(core::Vec3 from, core::Vec3 to, Entit
     if (r) phys.zd_ResultRelease(r);
     phys.zd_QueryParamsRelease(params);
     phys.zd_RayRelease(ray);
+
     return clear;
 }
 

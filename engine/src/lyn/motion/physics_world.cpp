@@ -169,6 +169,7 @@ bool PhysicsWorld::listPair(PhysicsBody& a, PhysicsBody& b) {
     for (const DisabledPair& p : disabledPairs_)
         if ((p.a == &a && p.b == &b) || (p.a == &b && p.b == &a)) return false;
     disabledPairs_.push_back({&a, &b});  // 0x731360
+
     return true;
 }
 

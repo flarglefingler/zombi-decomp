@@ -82,6 +82,7 @@ void Puppet::waterUpdate() {
         if (deadRipple_) effectDestroy(deadRipple_);
         deepEnterPlayed_ = false;
         deepExitPlayed_ = true;
+
         return;
     }
 

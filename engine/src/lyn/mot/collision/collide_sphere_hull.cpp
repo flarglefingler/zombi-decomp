@@ -30,6 +30,7 @@ u32 collideSphereHull(const CollisionPair& pair, Contact* out, u32 /*max*/) {
         k.separation = (g.distance - r).x;
         k.pointA = (n * r + c).xyz();
         k.pointB = g.onA.xyz();
+
         return 1;
     }
 
@@ -55,6 +56,7 @@ u32 collideSphereHull(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     k.separation = -(best + r.x);
     k.pointA = ((-r) * bestN + c).xyz();
     k.pointB = (bestN * V4::splat(best) + c).xyz();
+
     return 1;
 }
 

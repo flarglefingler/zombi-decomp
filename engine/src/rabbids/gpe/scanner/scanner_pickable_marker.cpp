@@ -86,6 +86,7 @@ bool ScannerPickable::worldMarkerDraw() {
         ai.CAM_View3Dto2D(0, &at, &screen);
         if (screen.z <= 0.0f) return false;
         markerDraw(screen, 0xFF, kGreen);
+
         return true;
     }
 
@@ -171,6 +172,7 @@ bool ScannerPickable::worldMarkerDraw() {
     if (a < 0.0f) clamped = 0.0f;
     if (1.0f - a < 0.0f) clamped = 1.0f;
     markerDraw(screen, int(std::lrint(clamped * 255.0f)), colour);
+
     return true;
 }
 

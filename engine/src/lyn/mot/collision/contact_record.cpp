@@ -31,6 +31,7 @@ Manifold* ContactRecord::add(u16 shapeA, u16 shapeB, u32 key) {
     s.manifold = std::make_unique<Manifold>();
     s.manifold->record = this;
     manifolds.push_back(std::move(s));
+
     return manifolds.back().manifold.get();
 }
 
@@ -40,6 +41,7 @@ void ContactRecord::remove(u16 shapeA, u16 shapeB, u32 key) {
         if (s.shapeA != shapeA || s.shapeB != shapeB || s.key != key) continue;
         manifolds[i] = std::move(manifolds.back());
         manifolds.pop_back();
+
         return;
     }
 }
@@ -52,6 +54,7 @@ void ContactRecord::removeShapePair(u16 shapeA, u16 shapeB) {
             manifolds[i] = std::move(manifolds.back());
             manifolds.pop_back();
             found = true;
+
             break;
         }
 

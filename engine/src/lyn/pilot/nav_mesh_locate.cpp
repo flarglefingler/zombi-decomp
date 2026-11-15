@@ -62,6 +62,7 @@ bool NavMesh::passable(const Triangle& t, const PathEndpoint& e) const {
     // area within the endpoint's patch type, its mask byte sharing a bit with the endpoint's
     if (t.flags & 8) return false;
     if ((t.flags & 0x10) && u8((t.areaType ^ e.patchType) & ~e.patchType)) return false;
+
     return (t.mask & e.areaType) != 0;
 }
 
@@ -287,6 +288,7 @@ bool NavMesh::locateNear(const PathEndpoint& endpoint, NavIndex* out) const {
     PathEndpoint e = endpoint;
     if (!prepare(*this, &e) || !locateNearest(e, out, nullptr)) return false;
     out->pos = toWorld(out->posLocal);
+
     return true;
 }
 

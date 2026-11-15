@@ -26,6 +26,7 @@ public:
             const char* v = std::getenv("ZD_MOUSE_LOG");
             return v && *v && *v != '0';
         }();
+
         return on;
     }
 

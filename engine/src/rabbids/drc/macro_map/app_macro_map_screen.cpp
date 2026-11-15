@@ -90,6 +90,7 @@ bool APPMacroMap::ready() {
     make(back_, "dps_macro_map_back_button");
     popupChoice_ = 0;
     popupTimer_ = 0;
+
     return true;
 }
 

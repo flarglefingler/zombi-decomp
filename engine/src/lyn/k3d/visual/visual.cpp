@@ -209,6 +209,7 @@ bool readGpu(res::Reader& r, GeometricMesh& m) {
     m.tailRead = true;
     m.gpu = std::move(g);
     m.hasGpu = true;
+
     return true;
 }
 
@@ -488,6 +489,7 @@ Visual parseVisual(const res::Resource& resource) {
     v.mesh.visFlags = r.readU16();
     r.skip(0x28);  // bounding volume
     readGeometric(r, v.mesh);
+
     return v;
 }
 

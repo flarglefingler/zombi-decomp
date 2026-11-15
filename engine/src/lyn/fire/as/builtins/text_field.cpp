@@ -228,6 +228,7 @@ void installTextFieldClass(Runtime& rt, Object* global) {
         Object* fmt = args.back().object();
         if (!fmt) return Value();
         f->setCurrentFormat(formatOf(rt, fmt));
+
         return Value();
     });
 

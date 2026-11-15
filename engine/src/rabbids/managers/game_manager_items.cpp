@@ -17,6 +17,7 @@ std::string GameManager::itemName(i32 type) {
     const APPQuestItems* quest = drc->questItems();
     const bool questItemHeld = type == 0x1FB && quest && quest->has(0x1FB);  // 0x10210BE0
     if (type == 0x1FB && questItemHeld) return APPAim::text(1, 0x1A);
+
     return aim->itemName(type, true);
 }
 

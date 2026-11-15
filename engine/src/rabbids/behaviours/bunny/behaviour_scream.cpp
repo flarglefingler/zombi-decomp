@@ -87,6 +87,7 @@ i32 zd_BehaviourScream::update(f32, bool abort) {
     c.sight.entity(target);
     c.look.entity(target);
     owner_->commandSubmit(c);
+
     return result;
 }
 

@@ -86,6 +86,7 @@ core::Vec3 PlayableActor::eye() const {
     // object's position without one
     if (!puppet_) return object->zd_PosGet();
     const core::Mat4& h = puppet()->headFrameCached();
+
     return {h.m[12], h.m[13], h.m[14]};
 }
 
@@ -267,6 +268,7 @@ bool PlayableActor::shotReleaseLatch(bool start) {
         zd_BehaviourHandle h;
         startResumable(h, 0x21);
         shotLatchReleased_ = true;
+
         return true;
     }
 

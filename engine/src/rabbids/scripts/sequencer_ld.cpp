@@ -203,6 +203,7 @@ bool Sequencer_LD::activationTest(const Sequence& s) {
     for (const ai::Trigger& t : s.activation)
         if (t.hasMethod() && t.run() != 0) passed++;
     if (s.connector == 0) return passed == s.activation.size();
+
     return s.connector - 1 == 0 && passed != 0;
 }
 
@@ -284,6 +285,7 @@ i32 subSeqOver(ai::Model* instance, const reflx::zd_MethodParams* p) {
     const bool reverse = v->u32Field("m_ReverseTest").value_or(0) != 0;  // (a bool: one byte)
     if (0 < index && index < i32(s->sequences().size()) && s->sequences()[size_t(index)].complete)
         return reverse ? 0 : 1;
+
     return reverse ? 1 : 0;
 }
 

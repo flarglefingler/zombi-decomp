@@ -141,6 +141,7 @@ u32 edgeContact(Contact* out, u32 max, const Frame& fa, const Polytope& a, const
     c.featureId = 0;
     c.pointB = {tb.x + q0.x, tb.y + q0.y, tb.z + q0.z};
     c.key = 0xFFFF0000u;
+
     return 1;
 }
 

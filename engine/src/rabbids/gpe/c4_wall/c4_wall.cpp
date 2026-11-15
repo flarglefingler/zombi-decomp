@@ -77,6 +77,7 @@ bool C4_Wall::beginCheck(zd_Player* player) {
     callback_.userSet(player);
     callback_.timedTextShow(failureText_, 1.5f);
     callback_.userSet(nullptr);
+
     return false;
 }
 

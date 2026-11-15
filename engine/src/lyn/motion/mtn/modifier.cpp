@@ -72,6 +72,7 @@ std::unique_ptr<Modifier> Modifier::level(const big::Library& library, u32 mtnKe
     m->levelMatrix_ = world;
     m->enterWorld();
     m->init();
+
     return m;
 }
 
@@ -233,6 +234,7 @@ MtnConstraint* Modifier::constraintOfAttached(const MotionBody& body) const {
     for (const auto& c : constraints_)
         if (c->target && c->attachedIndex < c->target->bodyCount() && &c->target->body(c->attachedIndex) == &body)
             return c.get();
+
     return nullptr;
 }
 

@@ -13,6 +13,7 @@ bool BunnyActor::deathCounting() const {
     if (!Actor::deathCounting()) return false;
     if (!playerZombie_) return true;
     const auto* loot = instanceOf<AI_InteractiveObjectCallback>(object);  // 0x10093150
+
     return playerZombieKilled_ && (!loot || loot->entryCount() == 0);
 }
 

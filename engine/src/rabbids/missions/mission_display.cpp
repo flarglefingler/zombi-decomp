@@ -29,6 +29,7 @@ std::string missionText(i32 rank) {
     s.txtRank = 2;
     s.txdRank = rank;
     s.subRank = 0;
+
     return s.text();
 }
 
@@ -61,6 +62,7 @@ void MissionManager::entryAdd(i32 kind, i32 phase, i32 missionIndex, i32 objecti
             for (zd_DisplayEntry& k : objectiveEntries_)
                 if (k.phase == 1 && k.missionIndex == missionIndex && k.objectiveIndex == objectiveIndex) k.skip = true;
         objectiveEntries_.push_back(e);
+
         return;
     }
 

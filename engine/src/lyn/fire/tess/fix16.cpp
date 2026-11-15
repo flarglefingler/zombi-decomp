@@ -18,6 +18,7 @@ u32 isqrt(u32 v) {
         else
             guess = v < 0x4000 ? (table(v >> 6) >> 1) + 1 : table(v >> 8) + 1;
         if (guess * guess > v) guess--;
+
         return guess;
     }
 

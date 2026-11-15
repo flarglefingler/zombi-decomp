@@ -39,6 +39,7 @@ i32 switchPlayerFlashLightMode(ai::Model*, const reflx::zd_MethodParams* p) {
         if (zd_Player* player = pm->player(slot); player && player->state == 0 && player->actor) first = player;
     if (!first) return 0;
     first->actor->switchFlashLightMode(type);
+
     return 1;
 }
 
@@ -164,6 +165,7 @@ i32 forcePlayerDyn(ai::Model*, const reflx::zd_MethodParams* p) {
         puppet->steeringControlSet(0, 1);
     else
         puppet->steeringControlSet(1, 0);
+
     return 1;
 }
 

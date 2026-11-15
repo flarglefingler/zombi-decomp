@@ -54,6 +54,7 @@ bool Implementation::linkMake(const zd_LinkDescriptor& desc) {
     pd.state = 1;  // (the constructor's −1, then 0xB9A93A)
     if (!meshes_.linkAdd(pd, true)) return false;
     layerOf_[desc.id] = desc.layer;  // +0x30 (0xB99CC0)
+
     return true;
 }
 
@@ -71,6 +72,7 @@ bool Implementation::zd_LinkRemove(u64 id) {
     if (it == layerOf_.end()) return false;
     meshes_.linkRemove(it->second, id);  // vt+0x84
     layerOf_.erase(it);
+
     return true;
 }
 
@@ -81,6 +83,7 @@ const pilot::NavLink* Implementation::firstLink(u64 id, u8* layer) const {
     const std::vector<pilot::NavLink*>* v = meshes_.linksOf(it->second, id);
     if (!v || v->empty()) return nullptr;
     if (layer) *layer = it->second;
+
     return v->front();
 }
 
@@ -107,6 +110,7 @@ bool Implementation::zd_LinkEnable(u64 id, bool on) {
     const pilot::NavLink* l = firstLink(id, &layer);
     if (!l) return false;
     const u32 low = on ? ((l->state & 0xFFFF) | 1) : (l->state & 0xFFFE);
+
     return meshes_.linkStateSet(layer, id, (l->state & 0xFFFF0000) | low);
 }
 
@@ -115,6 +119,7 @@ bool Implementation::zd_LinkStateSet(u64 id, u16 state) {
     u8 layer = 0;
     const pilot::NavLink* l = firstLink(id, &layer);
     if (!l) return false;
+
     return meshes_.linkStateSet(layer, id, (l->state & 0xFFFF) | (u32(state) << 16));
 }
 
@@ -123,6 +128,7 @@ bool Implementation::zd_LinkStateGet(u64 id, u16* state) {
     const pilot::NavLink* l = firstLink(id, nullptr);
     if (!l) return false;
     *state = u16(l->state >> 16);
+
     return true;
 }
 

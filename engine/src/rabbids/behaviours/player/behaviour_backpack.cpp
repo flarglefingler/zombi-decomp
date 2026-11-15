@@ -101,6 +101,7 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
                 if (0.8f - ratio < 0.0f) ratio = 0.8f;
                 if (Puppet* p = firstPuppet(a)) p->actions().ratioSet(ratio);  // 0x10273610
                 state_ = 3;
+
                 return result;
             }
 

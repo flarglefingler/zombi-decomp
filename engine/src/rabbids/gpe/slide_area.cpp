@@ -70,6 +70,7 @@ void SlideArea::frame() {
         frameT_ = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
         turnHalf(frameX_, frameY_);
         frameT_ = {frameT_.x + frameZ_.x * 0.6f, frameT_.y + frameZ_.y * 0.6f, frameT_.z + frameZ_.z * 0.6f};
+
         return;
     }
 
@@ -139,6 +140,7 @@ bool SlideArea::canInteract(zd_Player* player) {
         const core::Vec3 O = object->zd_PosGet(), Pp = fp->object->zd_PosGet();
         if (width_ + 0.1f < std::fabs((Pp.y - O.y) * frameX_.y + (Pp.x - O.x) * frameX_.x + (Pp.z - O.z) * frameX_.z))
             return false;
+
         return r;
     }
 

@@ -62,6 +62,7 @@ Propagation::Config Propagation::parse(std::span<const u8> d) {
     c.followAngle = real(d, 0x8C);            // +0x90
     c.keyedGrace = real(d, 0x90);             // +0x94 (5 s)
     c.keyedGraceMax = word(d, 0x94);          // +0x98 (10)
+
     return c;
 }
 
@@ -268,6 +269,7 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
                 p.state = 2;
             else
                 clearLine(p);
+
             return;
         }
         case 2:
@@ -276,6 +278,7 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
             p.holder = true;
             p.blocked = rayBlocked(p.listener, p.source);  // 0x5CF860
             p.state = 3;
+
             return;
         case 3: {
             // The result is read; the holder goes back (0x5CE220). A clear line ends here, a blocked one asks for its paths
@@ -311,6 +314,7 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
             p.paths[0] = findPath(p.listener + side, p.source + side, spacing);
             p.paths[1] = findPath(p.listener - side, p.source - side, spacing);
             p.state = 5;
+
             return;
         }
         case 5: {
@@ -353,6 +357,7 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
                 p.result = 4;
                 p.targetCutoff = config_.noPathCutoff;
                 p.state = 6;
+
                 return;
             }
 
@@ -387,6 +392,7 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
                     p.target = {p.listener.x + direction.x * mean, p.listener.y + direction.y * mean, p.source.z};
                     p.targetCutoff = std::min(std::min(cutoffs[0], cutoffs[1]), config_.noPathCutoff);
                     p.state = 6;
+
                     return;
                 }
             }
@@ -397,6 +403,7 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
             p.result = best != 0 ? 1 : 0;
             p.targetCutoff = std::min(cutoffs[best], config_.noPathCutoff);
             p.state = 6;
+
             return;
         }
         case 6: {
@@ -422,6 +429,7 @@ void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*
             p.timer = 0;
             p.fresh = false;
             if (!p.leading) join(p, leaders);
+
             return;
         }
         default:
@@ -526,6 +534,7 @@ void Propagation::join(Probe& p, std::vector<Probe*>& leaders) {
             p.fresh = true;
             p.state = 1;
             p.timer = 0;
+
             return;
         }
     }

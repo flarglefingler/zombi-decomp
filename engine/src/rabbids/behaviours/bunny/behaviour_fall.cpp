@@ -27,6 +27,7 @@ i32 zd_BehaviourFall::update(f32, bool abort) {
     command.sight.direction(core::normalize(horizontal));
     command.sight.up = {0, 0, 1};  // 0x1025A4A0
     owner_->commandSubmit(command);
+
     return abort ? kAborted : kRunning;
 }
 

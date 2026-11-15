@@ -25,6 +25,7 @@ int virtualKey(const std::string& n) {
                   {"delete", 0x2E}, {"backspace", 0x08}, {"f9", 0x78},    {"f10", 0x79}};
     for (const auto& k : kNames)
         if (name == k.name) return k.vk;
+
     return 0;
 }
 
@@ -110,6 +111,7 @@ std::vector<InputStep> parseInputScript(const std::string& text) {
                           step.input.pointerY <= 1))
                         throw core::LoadError(
                             core::format("input script line %d: bad pointer '%s'", lineNo, word.c_str()));
+
                     continue;
                 }
 

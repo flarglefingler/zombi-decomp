@@ -76,6 +76,7 @@ bool tilt(const Puppet& ground, bool noLift, core::Vec3 from, core::Vec3 to, cor
     const f32 inv = 1.0f / std::sqrt(c.y * c.y + c.x * c.x);
     axis = {c.x * inv, c.y * inv, inv * 0.0f};
     angle = signedAngle(v, d, axis);
+
     return true;
 }
 
@@ -201,6 +202,7 @@ bool zd_BehaviourPairedAction::align() {
             const core::Vec3 a = row(row_, 3), b = row(rpw, 3);
             rowSet(x, 3, {(b.x - a.x) * 0.5f + a.x, (b.y - a.y) * 0.5f + a.y, (b.z - a.z) * 0.5f + a.z});
             frame_ = x;
+
             return true;
         }
         case 4: {
@@ -316,6 +318,7 @@ core::Mat4 zd_BehaviourPairedAction::placement(core::Mat4& before) {
     const core::Vec3 pos{(to.x - at.x) * s + at.x, (to.y - at.y) * s + at.y, (to.z - at.z) * s + at.z};
     t = matrixSlerp(a, t, f);  // 0x102FEFB0 (by f itself)
     rowSet(t, 3, pos);
+
     return mulRows(b, t);
 }
 

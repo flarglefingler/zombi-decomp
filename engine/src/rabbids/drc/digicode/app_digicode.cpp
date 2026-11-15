@@ -47,6 +47,7 @@ bool APPDigicode::ready() {
     red_->elementCreate();
     entered_ = selection_ = 0;
     repeat_ = 0;
+
     return true;
 }
 
@@ -112,6 +113,7 @@ void APPDigicode::iconsUpdate() {
         s.txtRank = 5;
         s.txdRank = rank;
         s.subRank = 0;
+
         return s.text();
     };
 

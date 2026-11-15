@@ -146,6 +146,7 @@ std::shared_ptr<const Assets::Texture> Assets::texture(u32 texKey) {
         t->desc = parseTex(*load(texKey));
         if (!t->desc.videoKey) t->data = parseTdt(*load(t->desc.tdtKey));
         textures_.put(texKey, t, generation_);
+
         return t;
     } catch (const std::exception& e) {
         markFailed(texKey, "texture", e);
@@ -215,6 +216,7 @@ size_t Assets::dropUnused() {
     dropped += occluders_.dropUnused(generation_);
     dropped += particleVolumes_.dropUnused(generation_);
     dropped += curves_.dropUnused(generation_);
+
     return dropped;
 }
 

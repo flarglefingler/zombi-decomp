@@ -53,6 +53,7 @@ const GameManager::zd_ShortcutItem* GameManager::shortcutOfMap(i32 mapId) const 
     if (mapId == 0) return nullptr;
     for (const zd_ShortcutItem& item : shortcuts_)
         if (item.targetMapId == mapId) return &item;
+
     return nullptr;
 }
 
@@ -113,6 +114,7 @@ std::vector<i32> GameManager::shortcutsRecord() const {
     std::vector<i32> ids;
     for (const zd_ShortcutItem& item : shortcuts_)
         if (item.discovered) ids.push_back(item.shortcutId);
+
     return ids;
 }
 

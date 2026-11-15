@@ -11,6 +11,7 @@ const TextFile::Entry* TextFile::byRank(u32 rank) const {
     // before it
     for (const Entry& e : entries)
         if (!(e.attribute & 0x2000) && e.rank == rank) return &e;
+
     return nullptr;
 }
 
@@ -109,6 +110,7 @@ Line parseLine(const res::Resource& resource) {
         if (p + 4 + n > data.size()) return false;
         to = utf8(d + p + 4, n);
         p += 4 + n;
+
         return true;
     };
 

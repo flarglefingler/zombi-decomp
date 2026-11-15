@@ -18,6 +18,7 @@ void parseLocalizers(SoundKit& k, res::Reader& r, const res::Resource& resource)
         const size_t at = r.pos();
         l.object = resource.keyAt(at, r.readU32());
         l.weightMb = i32(r.readU32());
+
         return l;
     };
 
@@ -138,6 +139,7 @@ SoundKit parseSoundKit(const res::Resource& resource) {
     k.maxInstance = r.readU32();        // mu_MaxInstance
     parseLocalizers(k, r, resource);
     k.complete = true;
+
     return k;
 }
 

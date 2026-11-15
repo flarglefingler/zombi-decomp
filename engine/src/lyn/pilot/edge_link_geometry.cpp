@@ -93,6 +93,7 @@ bool segmentCovers(const Vec4& a, const Vec4& b, const Vec4& c, u8* count, Vec4*
     if (nearlyEqual(*last, end, kEps)) return *count == 2;
     ++*count;
     *last = end;
+
     return *count == 2;
 }
 
@@ -104,6 +105,7 @@ bool segmentsOverlap(const Vec4& a, const Vec4& b, const Vec4& v0, const Vec4& v
     if (segmentCovers(a, b, v0, &count, &last, len)) return true;
     if (segmentCovers(a, b, v1, &count, &last, len)) return true;
     if (segmentCovers(v0, v1, a, &count, &last, elen)) return true;
+
     return segmentCovers(v0, v1, b, &count, &last, elen);
 }
 

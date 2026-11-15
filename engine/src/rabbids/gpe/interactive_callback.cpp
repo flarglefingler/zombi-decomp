@@ -172,6 +172,7 @@ bool InteractiveCallback::aimBox(core::Vec3* lo, core::Vec3* hi) const {
     if (zero(zone_[0]) && zero(zone_[1])) return false;
     *lo = zone_[0];
     *hi = zone_[1];
+
     return true;
 }
 
@@ -194,6 +195,7 @@ bool InteractiveCallback::canInteract(zd_Player* player) {
     const bool b = InteractiveTemplate::canInteract(player);  // 0x10161400
     if (!test_) return b;
     const bool d = test_(player);
+
     return b && d;
 }
 

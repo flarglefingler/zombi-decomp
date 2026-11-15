@@ -168,6 +168,7 @@ f32 RigidBody::volume() const {
     f32 v = 0;
     for (const ShapeEntry& e : entries_)
         if (e.shape && (e.flags & ShapeEntry::Volumetric)) v = e.shape->volume() + v;
+
     return v;
 }
 

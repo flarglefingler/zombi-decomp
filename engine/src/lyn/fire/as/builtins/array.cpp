@@ -60,6 +60,7 @@ void installArrayClass(Runtime& rt, Object* global) {
         const i32 n = arrayLength(rt, o);
         for (size_t i = 0; i < args.size(); i++) setArrayElement(rt, o, n + i32(i), args[i]);
         setArrayLength(rt, o, n + i32(args.size()));
+
         return Value(n + i32(args.size()));
     });
 
@@ -70,6 +71,7 @@ void installArrayClass(Runtime& rt, Object* global) {
         const Value last = arrayElement(rt, o, n - 1);
         deleteArrayElement(rt, o, n - 1);
         if (isArray(o)) setArrayLength(rt, o, n - 1);
+
         return last;
     });
 

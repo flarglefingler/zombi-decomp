@@ -299,12 +299,14 @@ bool Renderer::Impl::prepareSceneResources(const k3d::Scene& scene, k3d::Assets&
                         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count()));
             warmedScene = &scene;
             warmScene = nullptr;
+
             return true;
         }
     } while (withinBudget());
     ++warmSteps;
     warmMaxStepMs = std::max(
         warmMaxStepMs, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
+
     return false;
 }
 
@@ -616,6 +618,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     if (profiler)
         profiler->endFrame(cb,
                            std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
+
     return stats;
 }
 
@@ -1155,6 +1158,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                                    : (d.material->alpha == k3d::AlphaMode::Mask ? gbufferMask : gbufferOpaque));
                 state.stencilReference(d.stencil);
                 drawItem(enc, d, stats, true);
+
                 break;
             }
             case GEntry::Visual:
@@ -1166,6 +1170,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                 state.stencilReference(d.stencil);
                 drawVisualItem(enc, d, stats, true, gw, gh);
                 depthRangeDrawn |= d.maxZ < 1.0f;
+
                 break;
             }
             case GEntry::Sfx: {
@@ -1176,6 +1181,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                 bindSfx(enc, m, sfxUniforms(m, d.uniforms, ForwardLights{}, false, precompFactor(d)), d.lightmap, nil);
                 state.stencilReference(d.stencil);
                 drawIndexedCached(enc, d, stats);
+
                 break;
             }
             case GEntry::VisualSfx: {
@@ -1214,6 +1220,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                 bindSfx(enc, m, sfxUniforms(m, p.gpu->uniforms, ForwardLights{}, false), nil, nil);
                 state.stencilReference(p.gpu->stencil);
                 drawParticles(enc, p, particleVertices, stats);
+
                 break;
             }
         }
@@ -1500,6 +1507,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     encodeForward(cb, fu, cam, frustum, frameLights, meshBlend, particleForward, particleVertices, trailDraws,
                   trailVertices, effectDraws, effectVertices, spriteDraws, spriteVertices, stats);
     if (refraction) *refraction = {std::move(meshRefraction), std::move(particleRefraction), particleVertices};
+
     return fu;
 }
 
@@ -1621,6 +1629,7 @@ bool Renderer::Impl::renderSequenceToPngs(const std::vector<Camera>& cams, u32 w
     bool ok = true;
     for (size_t i = 0; i < readbacks.size() && i < paths.size(); i++)
         ok &= writePng(paths[i], readbacks[i].contents, w, h, false);
+
     return ok;
 }
 

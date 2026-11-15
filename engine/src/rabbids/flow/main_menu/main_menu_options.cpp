@@ -92,6 +92,7 @@ bool remapAssign(i32 row, i32 slot) {
         if (action >= 0) pm->keyRemap(action, slot);
     s->keyBindingsSet(pm->keyBindingsSave());
     s->changed();
+
     return true;
 }
 
@@ -157,6 +158,7 @@ void MainMenu::optionsUpdate() {
             const i32 action = zd_MenuListAction(selection_);
             if (action < 0 || action > 7) return;
             transitionQueue(kEvents[action], kTransition, selection_);
+
             return;
         }
         case kMenuBack:
@@ -168,6 +170,7 @@ void MainMenu::optionsUpdate() {
             if (!inSession())
                 if (OutgameManager* out = OutgameManager::instance())
                     if (out->transition(7)) zd_MenuSound(6);
+
             return;
         case kMenuDown:
         case kMenuUp:
@@ -224,6 +227,7 @@ void MainMenu::optionsReset(i32 category) {
                 s->optionBoolSet(name, false);
             s->optionIntSet("padSensitivity", 50);
             s->optionIntSet("PCControllerIconsHelp", 0);
+
             break;
         case 1:  // +0x10 = 50 (and +0x14, its 1.5 · 1.235^.. factor), +0xC
             s->optionIntSet("mouseSensitivity", 50);
@@ -254,6 +258,7 @@ void MainMenu::optionsReset(i32 category) {
             s->optionIntSet("soundOutput", 0);
             s->optionIntSet("volume", 100);
             s->optionBoolSet("PS4PrepperOnController", true);
+
             break;
         default:
             return;
@@ -617,6 +622,7 @@ void MainMenu::remapUpdate() {
                 timer_ = 0;
                 zd_MenuSound(4);
                 remapShow();
+
                 return;
             case kMenuStart:
                 if (inSession()) pageResume();
@@ -747,6 +753,7 @@ void MainMenu::displayValueShow() {
                                  std::to_string(s->optionInt("resolutionW", 1280)) + "x" +
                                      std::to_string(s->optionInt("resolutionH", 720)),
                                  "0xffffff");
+
             break;
         case 4:
             zd_MenuChoiceShow(selection_, s->optionBool("fullscreen", true), 0x53, 0x54);
@@ -786,6 +793,7 @@ void MainMenu::displayUpdate() {
             g_lynutils_DisplayInterface->zd_PresentationSet(
                 u32(s->optionInt("resolutionW", 1280)), u32(s->optionInt("resolutionH", 720)),
                 s->optionBool("fullscreen", true), s->optionBool("VSync", false));
+
         return;
     }
 
@@ -829,6 +837,7 @@ void MainMenu::displayUpdate() {
             zd_MenuGammaShow(action == 2);
             displayValueShow();
             displayShow();
+
             return;
         case kMenuScrollUp:
             if (scrollBy(-1)) {
@@ -971,6 +980,7 @@ void MainMenu::soundUpdate() {
             optionsSave();
             stripHide();
             transitionQueue(7, kTransition, -1);
+
             return;
         case kMenuScrollUp:
             if (scrollBy(-1)) {
@@ -1053,6 +1063,7 @@ void MainMenu::languageUpdate() {
         zd_MenuSound(3);
         transitionQueue(7, kTransition, -1);
         popup_ = false;
+
         return;
     }
 
@@ -1207,6 +1218,7 @@ void MainMenu::rewardsUpdate() {
         optionsSave();
         stripHide();
         transitionQueue(7, kTransition, -1);
+
         return;
     }
 

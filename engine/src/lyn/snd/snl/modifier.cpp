@@ -74,6 +74,7 @@ System::InstanceId SnlModifier::instancePlay(u32 type, u32 key, bool hole) {
     p.positioned = true;
     p.position = position_;
     if (!key) return hole ? s->playHole(1.0f, true, p) : 0;
+
     return s->play(key, type, p);
 }
 
@@ -142,6 +143,7 @@ f32 SnlModifier::initTriggerClock(const Transition& t) {
     // (docs/deviations.md T177)
     if (t.modeStop != 0)
         LOG_WARN("music: transition mode stop %u (a cue's) isn't mirrored: changed at once", t.modeStop);
+
     return 0.0f;
 }
 
@@ -300,6 +302,7 @@ System::InstanceId SnlModifier::startRq(u32 name) {
             clock_ = 0;
             nextIdx_ = -1;
             state_ = 1;
+
             return curr_.sound;
         }
         case 1:
@@ -333,6 +336,7 @@ System::InstanceId SnlModifier::startRq(u32 name) {
             xtraInstancePlay(idx);
             updateVolume(*t);
             state_ = clock_ >= 0.0f ? 3 : 2;
+
             return next_.sound;
         }
         case 2:
@@ -344,6 +348,7 @@ System::InstanceId SnlModifier::startRq(u32 name) {
             oldInstanceInit(idx);
             crossBackVolumeInit(link_->transition(u32(currIdx_), u32(oldIdx_)));
             state_ = 5;
+
             return startRq(e.name);
         default:
             state_ = 0;

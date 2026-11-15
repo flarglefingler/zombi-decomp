@@ -64,6 +64,7 @@ i32 BunnyActor::linkAction(i32 type, i32 sub) {
                     // 0x10266E60), else 0x274
                     const bool leg = body() && body()->effects().legCut();
                     linkVariant_ = 0;
+
                     return 0x274 - (leg ? 1 : 0);
                 }
 
@@ -89,6 +90,7 @@ bool BunnyActor::linkActionDone() {
     if (!puppet_) return false;
     if (!(puppet_->customFlags() & 8)) return false;  // vt+0x118
     if (!puppet_->signal1008()) return false;         // +0x145
+
     return puppet_->onGround();                       // vt+0xCC -> vt+0x164
 }
 

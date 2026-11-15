@@ -60,6 +60,7 @@ i32 drcIsPressedByPlayer(ai::Model*, const reflx::zd_MethodParams* p) {
     if (!gp || !gp->controller) return 0;
     io::Interface* io = g_io_Interface;
     if (!io) return 0;
+
     return io->zd_PadJustReleased(io->zd_XboxPadIndex(), 1) ? 1 : 0;
 }
 

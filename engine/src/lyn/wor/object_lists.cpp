@@ -35,6 +35,7 @@ u32 ObjectLists::kindsOf(const obj::Modifier& modifier) {
     if (dynamic_cast<const rdp::Modifier*>(&modifier)) kinds |= kRenderParams;
     if (dynamic_cast<const skl::Modifier*>(&modifier)) kinds |= kSkeleton;
     modifier.zd_kindsSet(kinds);
+
     return kinds;
 }
 
@@ -117,6 +118,7 @@ const obj::GameObject* ObjectLists::levelObjectByKey(u32 key) const {
                                [](const auto& entry, u32 k) { return entry.first < k; });
     for (; it != levelKeys_.end() && it->first == key; ++it)
         if (!it->second->destroyed) return it->second;
+
     return nullptr;
 }
 

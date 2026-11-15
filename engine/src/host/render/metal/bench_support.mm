@@ -431,6 +431,7 @@ Renderer::DrawCounters Renderer::drawCounters() const {
     c.depthStencilRedundant = gCounters.depthStencilRedundant;
     c.textureRedundant = gCounters.textureRedundant;
     c.bufferRedundant = gCounters.bufferRedundant;
+
     return c;
 }
 
@@ -507,6 +508,7 @@ Renderer::ResourceStats Renderer::resourceStats() const {
     target("gamma", r.gammaTarget);
     target("tvViewCopy", r.tvViewCopy);
     target("shadowMaps", r.shadowMaps);
+
     return s;
 }
 

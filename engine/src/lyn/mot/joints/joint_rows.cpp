@@ -51,6 +51,7 @@ JointBodies JointBodies::of(const Body& a, const Body& b) {
     if (!j.bStatic) j.comB = V4::from(static_cast<const RigidBody&>(b).localCenterOfMass());
     j.ia = a.islandSlot;
     j.ib = b.islandSlot;
+
     return j;
 }
 
@@ -69,6 +70,7 @@ void addAnchorBlock(JointRowContext& c, const JointBodies& j, V4 anchorA, V4 anc
         r.other = j.ib;
         r.bias = bias;
         r.ja = skewRows(negArmA);
+
         return;
     }
 
@@ -96,6 +98,7 @@ void addLimitRow(JointRowContext& c, const JointBodies& j, V4 axis, V4 angle, V4
         r.bias = bias;
         r.jl = V4{0, 0, 0, 0};
         r.ja = axis * dir;
+
         return;
     }
 
@@ -123,6 +126,7 @@ void addMotorRow(JointRowContext& c, const JointBodies& j, u32 mode, V4 axis, V4
         r.jl = V4{0, 0, 0, 0};
         r.ja = axis;
         r.bias = bias;
+
         return;
     }
 

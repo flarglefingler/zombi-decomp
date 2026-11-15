@@ -108,6 +108,7 @@ i64 MATANIM_TestType(i64 inst, i64 level, const char* typeName) {
     const std::string_view name(typeName);
     const std::string_view prefix("K3D_material_");
     if (!name.starts_with(prefix)) return 0;
+
     return instanceOf(inst)->layer(u16(level)).source().isClass(name.substr(prefix.size()).data()) ? 1 : 0;
 }
 
@@ -152,6 +153,7 @@ void zd_MatAnimScrRegister(scr::Registry& r) {
         const auto instance = env->anim(handle);
         if (!instance) return scr::NativeResult::stop("SCR material animation handle is unresolved");
         MATANIM_SetFloat(reinterpret_cast<i64>(instance.get()), level, param, value);
+
         return scr::NativeResult{};
     });
 
@@ -168,6 +170,7 @@ void zd_MatAnimScrRegister(scr::Registry& r) {
         const auto instance = env->anim(handle);
         if (!instance) return scr::NativeResult::stop("SCR material animation handle is unresolved");
         MATANIM_SetFloat4(reinterpret_cast<i64>(instance.get()), level, param, value[0], value[1], value[2], value[3]);
+
         return scr::NativeResult{};
     });
 }

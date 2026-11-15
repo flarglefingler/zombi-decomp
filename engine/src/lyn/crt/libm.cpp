@@ -154,6 +154,7 @@ f64 atanUnit(f64 z) {
     const f64 t2 = t * t;
     f64 sum = 1.0 / 31.0;
     for (int k = 29; k >= 1; k -= 2) sum = sum * -t2 + 1.0 / f64(k);
+
     return 4.0 * (t * sum);
 }
 
@@ -173,6 +174,7 @@ f64 libm_sse2_atan2(f64 y, f64 x) {
     const f64 ax = std::fabs(x), ay = std::fabs(y);
     f64 a = ay <= ax ? atanUnit(ay / ax) : (kPio2Hi - atanUnit(ax / ay)) + kPio2Lo;
     if (x < 0.0) a = (2.0 * kPio2Hi - a) + 2.0 * kPio2Lo;
+
     return std::copysign(a, y);
 }
 

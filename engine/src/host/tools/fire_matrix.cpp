@@ -30,6 +30,7 @@ fire::Matrix matrix(std::istringstream& in) {
     m.d = word(in);
     m.tx = word(in);
     m.ty = word(in);
+
     return m;
 }
 
@@ -58,6 +59,7 @@ std::string bitsOf(f64 d) {
     std::memcpy(&b, &d, 8);
     char s[24];
     std::snprintf(s, sizeof s, "%016llx", (unsigned long long)b);
+
     return s;
 }
 

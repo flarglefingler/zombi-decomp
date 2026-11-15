@@ -75,6 +75,7 @@ i32 zd_BehaviourSpit::update(f32, bool abort) {
     c.sight.entity(target);
     c.look.entity(target);
     owner_->commandSubmit(c);
+
     return result;
 }
 

@@ -215,6 +215,7 @@ std::unique_ptr<KitPlayer> SoundWorld::kitPlayerMake(const KitModifier& modifier
             e->zoneModifiers.push_back(zone);
         }
     e->signals = 1 | 4;
+
     return e;
 }
 
@@ -359,6 +360,7 @@ std::vector<std::string> SoundWorld::activeSources() const {
         for (System::InstanceId id : e->instances)
             if (system_.playing(id)) out.push_back("kit " + e->name + " " + label(id));
     std::sort(out.begin(), out.end());
+
     return out;
 }
 
@@ -483,6 +485,7 @@ bool SoundWorld::playCondition(Emitter& e) const {
             const std::optional<core::Vec3> at = activatorPosition(k.playActivatorIsMicro, k.playActivator);
             if (!at) return false;
             c = zoneHolds(e, k.playZone, *at);
+
             return k.inverted() ? !c : c;
         }
         case SoundKit::MixState: {  // 0x6E1770: the group's count of updated set instances, last update's
@@ -513,6 +516,7 @@ bool SoundWorld::stopCondition(Emitter& e) const {
             const std::optional<core::Vec3> at = activatorPosition(k.stopActivatorIsMicro, k.stopActivator);
             if (!at) return false;
             const bool c = zoneHolds(e, k.stopZone, *at);
+
             return inverted ? !c : c;
         }
         case SoundKit::Condition: {
@@ -891,6 +895,7 @@ i32 SoundWorld::areaFind(u32 objectKey, u32 layer, core::Vec3 world) const {
     const Field* f = field(objectKey);
     if (!f || layer > 1) return -1;
     const auto hit = castFromWorld(*f, world);
+
     return hit ? i32(hit->area[layer]) : -1;
 }
 
@@ -910,6 +915,7 @@ i32 SoundWorld::areaCurrent(u32 objectKey, u32 layer) const {
     const Field* f = field(objectKey);
     if (!f || layer > 1) return -1;
     const Field::Layer& state = f->layers[layer];
+
     return state.state == 1 ? state.uid : -1;
 }
 
@@ -935,6 +941,7 @@ i32 SoundWorld::bindCurrent(u32 objectKey, u32 layer) const {
     const Field* f = field(objectKey);
     if (!f || layer > 1) return -1;
     const Field::Layer& st = f->layers[layer];
+
     return st.state == 2 || st.state == 3 ? st.uid : -1;
 }
 
@@ -982,6 +989,7 @@ std::string SoundWorld::bindName(u32 layer, i32 uid) const {
     for (const auto& f : fields_)
         for (const SoundField::Bind& b : f->field.layers[layer].binds)
             if (i32(b.uid) == uid) return b.name;
+
     return "-";
 }
 

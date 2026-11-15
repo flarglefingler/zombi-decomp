@@ -97,6 +97,7 @@ bool OutgameManager::transition(i32 which) {
     fixedIndex_ = which < 4 ? which + 1 : 0;
     transitionPending_ = currentEvent_ != nullptr;
     fixedPending_ = true;
+
     return transitionPending_;
 }
 

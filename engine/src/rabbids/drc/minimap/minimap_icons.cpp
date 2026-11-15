@@ -117,6 +117,7 @@ bool MiniMap::shownOnFloor(zd_OBJ* obj, i32 kind) const {
         if (!pm) return false;
         u32 index = 0;
         pm->minimapFloorOf(pos, &index);
+
         return iconDisplayMode_ == 1 && floorIndex_ != 0x29A && index == floorIndex_;
     }
 
@@ -127,6 +128,7 @@ bool MiniMap::shownOnFloor(zd_OBJ* obj, i32 kind) const {
     if (objective) return objectiveZMin_ <= dz && dz <= objectiveZMax_;
     if (4 < kind && kind < 8) return zombiesZMin_ <= dz && dz <= zombiesZMax_;
     if (kind == 0x19) return fakeZMin_ <= dz && dz <= fakeZMax_;
+
     return otherZMin_ <= dz && dz <= otherZMax_;
 }
 
@@ -165,6 +167,7 @@ bool MiniMap::ellipseClamp(const core::Vec3& point, core::Vec3* out, f32* angle,
     *angle = kPi;
     if (e <= 1.0f && !arrow) return true;
     *angle = arrowAngle(x - centre.x, y - centre.y);
+
     return inside;
 }
 
@@ -191,6 +194,7 @@ void MiniMap::playerUpdate() {
         shownSet(arrow, true);
         opaque(arrow);
         arrow->rotationSet(angle);  // vt+0xC
+
         return;
     }
 

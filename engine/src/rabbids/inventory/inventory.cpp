@@ -95,6 +95,7 @@ zd_PickableValues pickableValues(zd_OBJ* model) {
                 out.read = true;
             },
             &v);
+
         break;
     }
 
@@ -129,6 +130,7 @@ bool weaponCapacity(u32 weaponKey, const zd_Player* gp, i32* out) {
             return false;
         Inventory::templatePerks(s, gp);
         *out = i32(s.perks.passActive(WeaponPerkForUpdagrade::kClipCapacity) ? s.clipCapacityPerk : s.clipCapacity);
+
         return true;
     }
 
@@ -146,6 +148,7 @@ bool weaponStats(u32 weaponKey, zd_WeaponStats* out) {
         if (!c) continue;
         const std::string_view name(c);
         if (name != "rabbids::Weapon_Entity" && name != "rabbids::Weapon_Entity_HandToHand") continue;
+
         return g_ai_EngineInterface->zd_ModelValuesRead(
             m,
             [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
@@ -228,6 +231,7 @@ bool Inventory::templatePickable(i32 type, i32* count, i32* countMax, bool* weap
     const bool w = v.templateItem && weaponCapacity(v.templateItem, gamePlayer(), &c);
     if (weapon) *weapon = w;
     if (capacity) *capacity = c;
+
     return true;
 }
 
@@ -243,6 +247,7 @@ bool Inventory::templateHeal(i32 type, f32* ratio, zd_MTH_tt_Curve** proba) cons
     if (!v.read) return false;
     *ratio = v.healRatio;
     *proba = v.healProba ? curveGet(v.healProba) : nullptr;
+
     return true;
 }
 
@@ -313,6 +318,7 @@ i32 Inventory::indexOf(i32 type) const {
     if (type == -1) return -1;
     for (size_t i = 0; i < items_.size(); i++)
         if (items_[i].type == type) return i32(i);
+
     return -1;
 }
 

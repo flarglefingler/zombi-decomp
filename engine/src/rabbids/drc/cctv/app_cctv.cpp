@@ -46,6 +46,7 @@ i32 apply(ai::Model* instance, const reflx::zd_MethodParams* params) {
     if (const auto* values = methodParams(params))
         g_AIFunctionTable->OBJ_ControlApplySet(instance->object, values->boolField("apply").value_or(false) ? 1 : 0);
     if (zd_Hud* hud = zd_GameHud()) hud->activeTextSet(false, "", -1);
+
     return 0;
 }
 
@@ -96,6 +97,7 @@ bool APP_CCTV::ready() {
     if (!DRCApplication::ready()) return false;
     if (const Universe* universe = Universe::instance()) lettersUnlocked_ = universe->saves().deeLettersUnlocked();
     for (auto& clip : clips_) clip.elementCreate();
+
     return true;
 }
 
@@ -435,6 +437,7 @@ void APP_CCTV::zd_Update(f32 dt) {
             pinToggle(areas_[size_t(popup_)].level);
         else
             popupListsAnimate();  // 0x10225B6E
+
         return;
     }
 

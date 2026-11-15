@@ -87,6 +87,7 @@ Common common(const Manifold& m, const ContactConstants& c) {
     k.negBetaInvH = V4::splat(-(c.baumgarte * c.invH));
     k.pen = V4::splat(c.allowedPenetration);
     k.cut = V4::splat(c.restitutionCut);
+
     return k;
 }
 
@@ -139,6 +140,7 @@ Common2 common2(const Manifold& m, const ContactConstants& c) {
     k.pen = V4::splat(c.allowedPenetration);
     k.cut = V4::splat(c.restitutionCut);
     k.invH = c.invH;
+
     return k;
 }
 

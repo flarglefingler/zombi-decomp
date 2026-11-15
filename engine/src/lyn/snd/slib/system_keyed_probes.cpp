@@ -63,6 +63,7 @@ bool System::keyedMakeRoom() {
     if (!least) return false;
     const GraceEntry entry = *least;
     keyedFree(entry.object, entry.bone);
+
     return true;
 }
 
@@ -78,6 +79,7 @@ System::KeyedProbe& System::keyedMake(const void* object, u32 bone, zd_OBJRef* r
     k->probe.perceived = k->probe.source;
     probes_.push_back(&k->probe);
     keyed_.push_back(std::move(k));
+
     return *keyed_.back();
 }
 

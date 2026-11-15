@@ -26,6 +26,7 @@ f32 vertexDiameter(const Vec3* p, u16 count) {
             const f32 d2 = (dx * dx + dy * dy) + dz * dz;
             if (d2 > best) best = d2;
         }
+
     return std::sqrt(best);
 }
 
@@ -48,6 +49,7 @@ AxisTerms axisTerms(f32 a, f32 b, f32 c) {
     t.wa = (t.s + a) * a + t.q;
     t.wb = (t.s + b) * b + t.q;
     t.wc = (t.s + c) * c + t.q;
+
     return t;
 }
 

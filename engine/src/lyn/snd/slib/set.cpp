@@ -140,6 +140,7 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
             in.coneFilterCurve = key();
             for (f32& component : in.coneOrientation) component = r.readF32();  // mt_Orientation
             skipU32(1);  // mask (u16 + u16 before version 2)
+
             break;
         case Insert::kMicAngle:  // 0xC8D990: no data (its curves are the micros', micro_config.h)
             break;
@@ -225,6 +226,7 @@ SoundSet parseSet(const res::Resource& resource) {
                 f.deltaDelay = r.readF32();
                 f.volume = r.readF32();
                 f.flags = r.readU32();
+
                 break;
             }
             case 2:

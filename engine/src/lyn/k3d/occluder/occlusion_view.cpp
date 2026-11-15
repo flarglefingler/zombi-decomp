@@ -223,6 +223,7 @@ OcclusionView makeOcclusionView(const DeviceCamera& dev, const f32 nearPlane[4],
     v.eye[0] = c[12];
     v.eye[1] = c[13];
     v.eye[2] = c[14];
+
     return v;
 }
 
@@ -249,6 +250,7 @@ OcclusionView occlusionViewForCamera(const f32 eye[3], const f32 right[3], const
     f32 view[16];
     matrixRigidInverse(view, c);
     matrixProduct(dev.viewProj, view, P);
+
     return makeOcclusionView(dev, nearPlane, farDistance);
 }
 

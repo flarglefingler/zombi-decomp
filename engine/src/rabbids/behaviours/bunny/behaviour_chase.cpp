@@ -63,6 +63,7 @@ i32 zd_BehaviourChase::update(f32 dt, bool abort) {
     else if (a->normalRadius() < d)
         speedCategory_ = 1;
     if (speedCategory_ != cat && p->speedCategorySet(speedCategory_)) chaseVoiceAt(*a, *target, *p);
+
     return r;
 }
 

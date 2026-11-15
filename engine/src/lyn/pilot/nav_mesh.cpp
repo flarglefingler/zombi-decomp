@@ -22,6 +22,7 @@ Vec4 readVec3(res::Reader& r) {
     v.x = r.readF32();
     v.y = r.readF32();
     v.z = r.readF32();
+
     return v;
 }
 

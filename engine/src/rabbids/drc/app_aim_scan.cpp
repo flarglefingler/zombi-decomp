@@ -34,6 +34,7 @@ i32 reveal(f32* timer, i32 from, i32 to, f32 dt, f32 length) {
     if (1.0f - r0 < 0.0f) r = 1.0f;
     i32 v = i32(f32(to - from) * r) + from;
     if (to - 1 < v) v = to;
+
     return v;
 }
 

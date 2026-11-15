@@ -284,6 +284,7 @@ bool Renderer::Impl::makeCollisionPipeline() {
     collisionDepthTest = [device newDepthStencilStateWithDescriptor:dd];
     dd.depthCompareFunction = MTLCompareFunctionAlways;
     collisionDepthAlways = [device newDepthStencilStateWithDescriptor:dd];
+
     return true;
 }
 
@@ -378,6 +379,7 @@ bool Renderer::Impl::ensureNavMesh() {
     upload(lines, &navPath);
     LOG_INFO("renderer: ZD_SHOW_NAVMESH=%u, %zu meshes, %zu triangles, a path of %zu points", layer, count, triangles,
              path.size());
+
     return true;
 }
 

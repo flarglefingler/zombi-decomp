@@ -31,6 +31,7 @@ std::unique_ptr<obj::Modifier> LensFlareModifier::copy() const {
     m->setId(id());
     m->renderedSet(rendered());
     m->intensity_ = intensity_;  // the render data's copy (0xC14B00) takes +0x44..+0x4C
+
     return m;
 }
 

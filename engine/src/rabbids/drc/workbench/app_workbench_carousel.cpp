@@ -93,6 +93,7 @@ i32 APPWorkbench::carouselRight(i32 steps) {
     const i32 v = (i + carousel_ + 1) % n;
     carousel_ = v;
     if (same) asked_ = v;
+
     return i;
 }
 
@@ -118,6 +119,7 @@ std::string APPWorkbench::carouselTitle(i32 i) const {
     // (known-bugs.md #210)
     if (i < 0 || i >= 13) return " - ";
     const Icon& c = icons_[size_t(i)];
+
     return zd_FormatW(0x104, 0x103, "%d - %s", c.number, carouselName(c.index));
 }
 

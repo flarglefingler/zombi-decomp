@@ -26,6 +26,7 @@ void DRCManager::tutorialsUpdate() {
                 // time (−1)
                 if (TutorialManager* t = TutorialManager::instance()) t->display(true, 10 + i32(slot), -1.0f);
                 s = 6;
+
                 break;
             default:
                 break;
@@ -56,6 +57,7 @@ i32 displayInteractMessageWithDrc(ai::Model* instance, const reflx::zd_MethodPar
     auto* m = dynamic_cast<DRCManager*>(instance);
     const reflx::View* v = methodParams(p);
     if (!m || !v) return 0;
+
     return 1;
 }
 

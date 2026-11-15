@@ -25,6 +25,7 @@ bool segmentsCross(const Vec4& a, const Vec4& b, const Vec4& c, const Vec4& d, f
     if (std::fabs(num2) > absDenom) return false;
     *t = num1 / denom;
     *u = num2 / denom;
+
     return true;
 }
 
@@ -119,6 +120,7 @@ f32 closestOnSegment(const Vec4& p, const Vec4& a, const Vec4& b, Vec4* out, f32
     const Vec4 q = ba * *t;
     *out = a + q;
     const Vec4 e = pa - q;
+
     return dot(e, e);
 }
 

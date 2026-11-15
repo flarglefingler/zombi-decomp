@@ -274,6 +274,7 @@ std::vector<int> Renderer::Impl::castShadowOnlyLayers(u32 mtaKey, k3d::Assets& a
     if (!m) return out;
     for (size_t i = 0; i < m->layers.size(); i++)
         if (!m->layers[i].inactive && m->layers[i].isClass("CastShadowOnly")) out.push_back(int(i));
+
     return out;
 }
 

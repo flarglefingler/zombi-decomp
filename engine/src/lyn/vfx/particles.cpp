@@ -59,6 +59,7 @@ BakedCurve bake(const k3d::Curve& c) {
     b.offset = range != 0 ? -c.minX / range : 0.0f;
     for (int i = 0; i < 8; i++) b.samples[i] = c.evaluate(c.minX + range * f32(i) / 7.0f);
     b.samples[8] = b.samples[7];
+
     return b;
 }
 
@@ -692,6 +693,7 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
                 p.vel = p.vel + core::cross(axis, p.radial) * rnd(e, d.physTangential[0] - d.physTangential[1],
                                                                   d.physTangential[0] + d.physTangential[1]);
                 p.vel = p.vel + p.radial * rnd(e, d.physRadial[0] - d.physRadial[1], d.physRadial[0] + d.physRadial[1]);
+
                 break;
             }
             case 9:  // from a record: along the contact normal at the parent's speed
@@ -1000,6 +1002,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
                     p.vel.y *= std::exp(-q[1] * dt);
                     p.vel.z *= std::exp(-q[2] * dt);
                     if (bitsOf(q[3]) != 0) p.angularSpeed *= std::exp(-q[4] * dt);
+
                     break;
                 case 9: {  // point attractor (0x4E0E60)
                     core::Vec3 to = E + core::Vec3{q[0], q[1], q[2]} - p.pos;
@@ -1031,6 +1034,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
                     p.vel = p.vel + normalizeOrZero(core::cross(n, axis)) * (q[8] * w);   // swirl around it
                     p.vel = p.vel + unit * (q[9] * w);                                      // push along it
                     if (keepSpeed && speed > 0.001f) p.vel = normalizeOrZero(p.vel) * speed;
+
                     break;
                 }
                 default:  // 8 external fields and colliders, 10 flocking, 13 random contact: no shipped

@@ -201,6 +201,7 @@ f32 log10Table(f32 x) {
     } while (high - low > 1);
     const f32 x0 = std::bit_cast<f32>(kLog10Points[low]), x1 = std::bit_cast<f32>(kLog10Points[high]);
     const f32 y0 = std::bit_cast<f32>(kLog10Values[low]), y1 = std::bit_cast<f32>(kLog10Values[high]);
+
     return ((y0 - y1) / (x0 - x1)) * (x - x0) + y0;
 }
 

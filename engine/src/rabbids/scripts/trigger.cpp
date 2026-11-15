@@ -113,6 +113,7 @@ i32 Trigger::runCueStock(u32 lineKey, f32 cueDuration) const {
     std::memcpy(stock.data(), &lineKey, sizeof(lineKey));
     std::memcpy(stock.data() + 0x14, &cueDuration, sizeof(cueDuration));
     const reflx::zd_MethodParams view{stock.data(), u32(stock.size()), 0xA423B612u, false};
+
     return method_->function(instance, &view);
 }
 
@@ -169,6 +170,7 @@ i32 zd_EventTriggerRun(const u8* stock, u64 size, zd_OBJ* eventOwner) {
         Trigger trigger(reflected.view());
         zd_MDF* ownerAI = eventOwner ? rabbids::g_AIFunctionTable->OBJ_MDFGet(eventOwner, 0x45, 0) : nullptr;
         trigger.bind(ownerAI);
+
         return trigger.run();
     } catch (const std::exception& e) {
         LOG_WARN("EVE trigger stock: %s", e.what());
@@ -185,6 +187,7 @@ i32 zd_EventDialogueRun(const u8* stock, u64 size, zd_OBJ* eventOwner, u32 lineK
         Trigger trigger(reflected.view());
         zd_MDF* ownerAI = eventOwner ? rabbids::g_AIFunctionTable->OBJ_MDFGet(eventOwner, 0x45, 0) : nullptr;
         trigger.bind(ownerAI);
+
         return trigger.runCueStock(lineKey, cueDuration);
     } catch (const std::exception& e) {
         LOG_WARN("EVE dialogue stock: %s", e.what());

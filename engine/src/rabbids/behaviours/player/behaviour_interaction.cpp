@@ -38,6 +38,7 @@ bool signalCrossed(HumanPuppet& p, i64 list, i64 id) {
     const i64 n = ai.ACT_CurNumSignalsGet(kit, list);
     for (i64 i = 0; i < n; i++)
         if (ai.ACT_CurSignalIdIdGet(kit, list, i) == id) return true;
+
     return false;
 }
 }  // namespace
@@ -380,6 +381,7 @@ i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
                          m && template_ && m->registered(template_) ? 1 : 0,
                          template_ && template_->cancelled() ? 1 : 0);
         if (template_) template_->cancelledClear();
+
         return kAborted;
     }
 

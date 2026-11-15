@@ -226,6 +226,7 @@ void HumanPuppetThird::animationStep(f32 dt) {
         r[6] = r1z * c - r0z * s;
         r[2] = r1z * s + r0z * c;
         hammerLink_ = boneLink(hammer_, kRightProp1, &o);  // 0x10272150
+
         return;
     }
 

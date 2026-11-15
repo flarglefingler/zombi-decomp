@@ -33,6 +33,7 @@ HdrSettings readHdr(res::Reader& r) {
     readVec4(r, h.gaussianVector);
     for (int i = 0; i < 7; i++) h.scalars[n++] = r.readF32();
     readVec4(r, h.luminanceControl);
+
     return h;
 }
 

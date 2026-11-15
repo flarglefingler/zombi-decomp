@@ -148,6 +148,7 @@ bool boxBox(const ShapeBox& ba, const Frame& fa0, const ShapeBox& bb, const Fram
     auto across = [&](V4 q) { return q.yzx() * hb.zxy() + q.zxy() * hb.yzx(); };
     if (!within(t.zzzz() * r1 - t.yyyy() * r2, (ha.yyyy() * q2 + ha.zzzz() * q1) + across(q0))) return false;
     if (!within(t.xxxx() * r2 - t.zzzz() * r0, (ha.xxxx() * q2 + ha.zzzz() * q0) + across(q1))) return false;
+
     return within(t.yyyy() * r0 - t.xxxx() * r1, (ha.xxxx() * q1 + ha.yyyy() * q0) + across(q2));
 }
 
@@ -206,6 +207,7 @@ bool overlapShapesQuery(const CollisionPair& p, u32 materialAny, u32 materialAll
     if (ta == box && tb == mesh) return overlapMeshBox(p.swapped(), filter);        // 0x908860
     if (ta == mesh && tb == sphere) return overlapMeshSphere(p, filter);            // 0x91CF20
     if (ta == sphere && tb == mesh) return overlapMeshSphere(p.swapped(), filter);  // 0x908DC9's
+
     return overlapShapes(p);
 }
 

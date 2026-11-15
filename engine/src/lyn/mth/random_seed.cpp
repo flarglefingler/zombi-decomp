@@ -35,6 +35,7 @@ u32 RandomSeed::next() {
     y = (y << 7 & 0x9D2C5680u) ^ y;
     y = (y << 15 & 0xEFC60000u) ^ y;
     index_ = (index_ + 1) % 624;
+
     return u32(i32(y) >> 18) ^ y;
 }
 
@@ -50,6 +51,7 @@ f32 RandomSeed::floatRange(f32 min, f32 max) {
     f32 factor = f32(double(next()));
     factor *= 0x1p-32f;
     factor *= 2.0f;
+
     return factor * (max - min) + min;
 }
 

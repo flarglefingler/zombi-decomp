@@ -120,6 +120,7 @@ SegmentAxis segmentAxis(const Frame& f, const Polytope& poly, V4 p0, V4 p1) {
     const EdgeAxis edge = segmentEdgeAxis(f, poly, p0, p1);
     const f32 biased = face.separation * std::bit_cast<f32>(0x3F7AE148u) + std::bit_cast<f32>(0x3C23D70Au);
     if (0.0f < edge.separation || biased < edge.separation) return {2, edge.edge, edge.segmentEdge, edge.separation};
+
     return {0, face.face, -1, face.separation};
 }
 
@@ -215,6 +216,7 @@ u32 segmentEdgeContact(Contact* out, const Frame& f, const Polytope& poly, const
     k.featureId = 0;
     k.pointB = swapped ? onEdge.xyz() : onCapsule.xyz();
     k.key = kConvexKey;
+
     return 1;
 }
 

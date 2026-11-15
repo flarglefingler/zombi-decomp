@@ -54,6 +54,7 @@ void CharacterVFX::jammerLookSet(bool on, bool sound) {
                     if (magneticLink_ == -1) magneticLink_ = ai.TBL_LinkCreate(table_, kHips, o);
                 }
         if (sound) puppet_->playSound(0x11D, jammerHum_, -1, -1, 0);  // 0x10274DE0
+
         return;
     }
 

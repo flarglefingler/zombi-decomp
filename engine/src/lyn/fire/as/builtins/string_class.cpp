@@ -25,6 +25,7 @@ char16_t upper(char16_t c) {
     if ((c >= 0xE0 && c <= 0xFE && c != 0xF7)) return c - 32;
     if (c >= 0x430 && c <= 0x44F) return c - 32;
     if (c >= 0x450 && c <= 0x45F) return c - 80;
+
     return c;
 }
 char16_t lower(char16_t c) {
@@ -32,6 +33,7 @@ char16_t lower(char16_t c) {
     if ((c >= 0xC0 && c <= 0xDE && c != 0xD7)) return c + 32;
     if (c >= 0x410 && c <= 0x42F) return c + 32;
     if (c >= 0x400 && c <= 0x40F) return c + 80;
+
     return c;
 }
 
@@ -95,6 +97,7 @@ void installStringClass(Runtime& rt, Object* global) {
         const size_t start = args.size() > 1 && !args[1].isUndefined() ? size_t(std::max(0, rt.toInt32(args[1]))) : 0;
         if (start > s.size()) return Value(-1);
         const size_t at = s.find(p, start);
+
         return Value(at == std::u16string::npos ? -1 : i32(at));
     });
 

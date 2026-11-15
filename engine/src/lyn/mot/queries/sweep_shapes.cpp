@@ -47,6 +47,7 @@ bool sweepSphereShape(const QueryRecord& q, const Shape& s, V4 centre, f32 radiu
     if (hits) hits->clear();
     if (s.type() == Shape::TriMesh) return sweepSphereMesh(q, static_cast<const ShapeMesh&>(s), centre, radius, hits);
     const gjk::PointSide b{centre};
+
     return sweepConvexShape(q.sphere.dir, q.sphere.length, s, b, radius, hits);
 }
 
@@ -55,6 +56,7 @@ bool sweepCapsuleShape(const QueryRecord& q, const Shape& s, V4 p0, V4 p1, f32 r
     if (hits) hits->clear();
     if (s.type() == Shape::TriMesh) return sweepCapsuleMesh(q, static_cast<const ShapeMesh&>(s), p0, p1, radius, hits);
     const gjk::SegmentSide b{p0, p1};
+
     return sweepConvexShape(q.capsule.dir, q.capsule.length, s, b, radius, hits);
 }
 

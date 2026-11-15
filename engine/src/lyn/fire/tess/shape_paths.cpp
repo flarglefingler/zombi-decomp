@@ -181,6 +181,7 @@ private:
         e->id = id;
         e->next = *link;
         *link = e;
+
         return e;
     }
 

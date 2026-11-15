@@ -264,6 +264,7 @@ zd_Joint* Queries::zd_PointToPointCreate(const char*, zd_Body* a, zd_Body* b, co
     auto* x = dynamic_cast<motion::PhysicsBody*>(a);
     auto* y = dynamic_cast<motion::PhysicsBody*>(b);
     if (!x || !y) return nullptr;
+
     return motion::Joint::pointToPoint(*x, *y, *anchorA, *anchorB).release();
 }
 
@@ -277,6 +278,7 @@ u32 Queries::zd_RagdollMaxCountGet() const {
     // a number: 0x5FEA10; ZD_EXE_FLAGS="/RagdollMaxCount:n")
     if (const i32 flag = core::debugExeFlag("ragdollmaxcount"); flag != -2) return flag >= 0 ? u32(flag) : 0;
     const motion::Physics* p = motion::Physics::instance();
+
     return p ? p->ragdollMaxCount : 0;
 }
 
@@ -358,6 +360,7 @@ bool Queries::zd_BallisticVelocityGet(f32 v, core::Vec3 from, core::Vec3 to, f32
     const f32 t = std::sqrt(tt);
     *out = {(to.x - from.x) / (t * v) * v, (to.y - from.y) / (t * v) * v,
             ((to.z - from.z) - 0.5f * g * t * t) / (t * v) * v};
+
     return true;
 }
 
@@ -423,6 +426,7 @@ zd_Result* Queries::zd_CastRayWorld(i32 context, zd_World* world, zd_Ray* ray, i
     filterOf(static_cast<Params*>(params), c.mask, c.all, c.flags, c.entities);
     c.result = result;
     queued_.push_back(std::move(c));
+
     return result;
 }
 
@@ -444,6 +448,7 @@ zd_Result* Queries::zd_CastSphereSweepWorld(i32 context, zd_World* world, zd_Sph
     filterOf(static_cast<Params*>(params), c.mask, c.all, c.flags, c.entities);
     c.result = result;
     queued_.push_back(std::move(c));
+
     return result;
 }
 
@@ -466,6 +471,7 @@ zd_Result* Queries::zd_OverlapSphereWorld(i32 context, zd_World* world, zd_Spher
     filterOf(static_cast<Params*>(params), c.mask, c.all, c.flags, c.entities);
     c.result = result;
     queued_.push_back(std::move(c));
+
     return result;
 }
 
@@ -484,6 +490,7 @@ zd_Result* Queries::zd_OverlapBoxWorld(i32 context, zd_World* world, zd_Box* box
     filterOf(static_cast<Params*>(params), c.mask, c.all, c.flags, c.entities);
     c.result = result;
     queued_.push_back(std::move(c));
+
     return result;
 }
 
@@ -504,6 +511,7 @@ zd_Result* Queries::zd_OverlapBoxBodies(i32 context, zd_Body* const* bodies, u32
     filterOf(static_cast<Params*>(params), c.mask, c.all, c.flags, c.entities);
     c.result = result;
     queued_.push_back(std::move(c));
+
     return result;
 }
 
@@ -530,6 +538,7 @@ zd_Result* Queries::zd_CastCapsuleSweepWorld(i32 context, zd_World* world, zd_Ca
     filterOf(static_cast<Params*>(params), c.mask, c.all, c.flags, c.entities);
     c.result = result;
     queued_.push_back(std::move(c));
+
     return result;
 }
 

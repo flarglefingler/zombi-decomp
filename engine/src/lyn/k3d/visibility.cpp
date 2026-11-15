@@ -143,6 +143,7 @@ SectorCamera SectorCamera::fromViewProj(const core::Mat4& vp, core::Vec3 eye, f3
         for (int k = 0; k < 4; k++) p[size_t(k)] = -(vp.at(rowA, k) + (rowB >= 0 ? sign * vp.at(rowB, k) : 0.0f));
         const f32 len = std::sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
         for (f32& v : p) v /= len;
+
         return p;
     };
 
@@ -612,6 +613,7 @@ SectorList SectorSystem::objectSectors(u8 mask, const std::vector<u16>& exceptio
     if (found.empty()) return list;  // sector 0
     list.count = u8(found.size());
     std::copy(found.begin(), found.end(), list.sector);
+
     return list;
 }
 

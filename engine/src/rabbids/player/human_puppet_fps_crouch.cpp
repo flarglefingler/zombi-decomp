@@ -70,6 +70,7 @@ bool HumanPuppetFPS::headroomBlocked() {
     if (result) physics.zd_ResultRelease(result);
     physics.zd_QueryParamsRelease(params);
     physics.zd_SphereSweepRelease(sweep);
+
     return blocked;
 }
 

@@ -64,6 +64,7 @@ u32 PhysicsShape::group() const {
     u64 g = entryOf(body_, entry_).group;
     u32 n = 0;
     while ((g >>= 1) != 0) n++;
+
     return n;
 }
 

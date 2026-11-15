@@ -26,6 +26,7 @@ u32 collideTriangleSphere(V4 centre, f32 radius, V4 a, V4 b, V4 c, const Frame& 
     out.featureId = 0;
     out.pointB = mesh.apply(e).xyz();
     out.key = key;
+
     return 1;
 }
 

@@ -92,6 +92,7 @@ std::unique_ptr<obj::Modifier> VisualModifier::copy() const {
     m->visualMaterialKey_ = visualMaterialKey_;
     m->instanceColor_ = instanceColor_;
     m->extra_ = extra_;
+
     return m;
 }
 
@@ -229,6 +230,7 @@ bool VisualModifier::zd_BindingBone(i32 rank, core::Mat4& bone, core::Mat4& matr
     const std::vector<core::Mat4>& owners = binding_->skeleton->renderOwners();
     bone = rank >= 0 && size_t(rank) < owners.size() ? owners[size_t(rank)] : core::Mat4::identity();
     matrix = binding_->matrix;
+
     return true;
 }
 

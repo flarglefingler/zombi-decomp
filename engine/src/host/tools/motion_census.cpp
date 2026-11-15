@@ -51,6 +51,7 @@ bool mayPair(const Seen& a, const Seen& b) {
     const bool aStaticLike = a.bodyType != motion::Body::Dynamic;
     const bool bStaticLike = b.bodyType != motion::Body::Dynamic;
     if (aStaticLike && bStaticLike) return false;
+
     return (a.rules & (1ull << b.group)) || (b.rules & (1ull << a.group));
 }
 

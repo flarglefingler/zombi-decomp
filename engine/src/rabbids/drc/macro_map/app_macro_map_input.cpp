@@ -305,6 +305,7 @@ void APPMacroMap::input(f32 dt) {
         if (!inputsAllowed() || !in->menuPressed(0x103)) return;
         if (currentPlace_ == selection_) return;
         popupOpen(selection_, now);
+
         return;
     }
 

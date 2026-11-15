@@ -61,6 +61,7 @@ i32 drcUpgrade(ai::Model*, const reflx::zd_MethodParams* p) {
     const i32 level = v->i32Field("m_level").value_or(0);
     PlayerManager* pm = PlayerManager::instance();
     if (zd_Player* gp = pm ? pm->slot(0) : nullptr) gp->drcLevelSet(level);
+
     return 1;
 }
 
@@ -74,6 +75,7 @@ i32 forceItemHasBeenSeen(ai::Model*, const reflx::zd_MethodParams* p) {
     zd_Player* gp = pm ? pm->slot(0) : nullptr;
     if (!gp) return 0;
     gp->itemSeen(v->i32Field("m_Item").value_or(0), false);
+
     return 1;
 }
 

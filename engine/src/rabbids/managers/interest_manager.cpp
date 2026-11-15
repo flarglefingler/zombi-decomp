@@ -30,6 +30,7 @@ bool anyPlayer() {
     if (!pm) return false;
     for (int i = 0; i < 4; i++)
         if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) return true;
+
     return false;
 }
 }  // namespace
@@ -144,6 +145,7 @@ bool InterestManager::exists(zd_OBJ* emitter, u32 type) const {
     const zd_OBJRef* ref = g_AIFunctionTable->OBJ_ObjRefGet(emitter);
     for (const auto& [k, s] : stimuli_)
         if (s.type == type && s.emitter == ref) return true;
+
     return false;
 }
 
@@ -345,6 +347,7 @@ void InterestManager::radiiDrive(zd_OBJ* emitter, u32 type, f32 radius, f32 path
         f32 p = s.pathRadius - (s.pathRadius - pathRadius) * (1.0f / divisor);
         if (0.0f <= -p) p = 0.0f;
         s.pathRadius = p;
+
         return;
     }
 }

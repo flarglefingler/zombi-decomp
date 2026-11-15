@@ -9,6 +9,7 @@ u32 matrixScale(const i32 m[4]) {
     i64 det = i64(m[3]) * i64(m[0]) - i64(m[2]) * i64(m[1]);
     u64 abs = det < 0 ? u64(0) - u64(det) : u64(det);
     if (abs < 0xFFFFFFFFull || (det < 0 && i64(abs) < 0)) return isqrt(u32(abs));
+
     return isqrt(u32(abs >> 16)) << 8;
 }
 
@@ -21,6 +22,7 @@ int scaleExponent(i32 request, i32 cached) {
                 e++;
                 step = e + 1;
             } while (i32(u32(cached) << (step & 31)) < request);
+
             return e;
         }
     } else if (request < cached) {

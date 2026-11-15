@@ -62,6 +62,7 @@ void readEdges(std::span<const u8> payload, size_t pos, std::vector<Edge>& out, 
             if (flags & 0x04) fill1 = bits.ub(fillBits);
             if (flags & 0x08) line = bits.ub(lineBits);
             if (flags & 0x10) throw core::LoadError("fire: a morph shape's records bring new styles");
+
             continue;
         }
 
@@ -115,6 +116,7 @@ Matrix lerp(const Matrix& a, const Matrix& b, f32 t) {
     m.d = i32(std::lround(lerp(f32(a.d), f32(b.d), t)));
     m.tx = i32(std::lround(lerp(f32(a.tx), f32(b.tx), t)));
     m.ty = i32(std::lround(lerp(f32(a.ty), f32(b.ty), t)));
+
     return m;
 }
 
@@ -163,6 +165,7 @@ MorphShape parseMorphShape(u16 tagCode, std::span<const u8> payload) {
     if (m.endEdges.size() != m.startEdges.size())
         throw core::LoadError(core::format("fire: morph shape %u has %zu start edges and %zu end edges", m.id,
                                            m.startEdges.size(), m.endEdges.size()));
+
     return m;
 }
 

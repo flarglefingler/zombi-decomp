@@ -35,6 +35,7 @@ u32 collideSphereSphere(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     k.featureId = 0;
     k.pointB = onB.xyz();
     k.key = 0xFFFF0000u;
+
     return 1;
 }
 

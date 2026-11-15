@@ -107,6 +107,7 @@ void Sweeper::sortPass(bool sameStartOnly) {
                     e->prev = p;
                     p->next = e;
                     placed = true;
+
                     break;
                 }
             }

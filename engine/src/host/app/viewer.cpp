@@ -159,6 +159,7 @@ u32 findByName(const big::Library& lib, const std::string& text, const std::stri
     partial.erase(std::unique(partial.begin(), partial.end()), partial.end());
     if (partial.size() == 1) return partial[0].first;
     for (const auto& [k, n] : partial) LOG_INFO("  candidate %08X %s", k, n.c_str());
+
     return 0;
 }
 
@@ -240,6 +241,7 @@ render::Camera playerCamera(const tools::PlayerSession& player, u32 display = 0)
     c.yaw = std::atan2(c.look.y, c.look.x);
     c.pitch = std::asin(std::fmax(-1.0f, std::fmin(1.0f, c.look.z)));
     c.fovY = v && v->hasCamera ? v->focal : player.fovY();
+
     return c;
 }
 
@@ -257,6 +259,7 @@ u32 pcPlayerView(u32 captureDisplay) {
         LOG_WARN("--display %u: the views manager gave view %u no camera; the window's view instead", captureDisplay,
                  captureDisplay);
     warned = true;
+
     return u32(cam::windowView());
 }
 
@@ -392,6 +395,7 @@ io::Input rawInput(const platform::Input& in) {
     r.pointerY = in.pointerY;
     for (int i = 0; i < 4; i++) r.pads[i] = in.pads[i];
     r.windowActive = in.windowActive;
+
     return r;
 }
 
@@ -521,6 +525,7 @@ bool startSession(Play& play, const render::Camera& camera) {
         if (!player.shortcutDiscover(id)) LOG_ERROR("--play-shortcut %d: no game manager", id);
     if (0 <= play.weatherState && !player.weatherSet(play.weatherState))
         LOG_ERROR("--play-weather: no weather manager");
+
     return true;
 }
 
@@ -750,6 +755,7 @@ public:
                 "\\ flies · Esc pauses",
                 fps_, std::sqrt(v.x * v.x + v.y * v.y), st.stamina * 100.0f, feet.x, feet.y, feet.z,
                 st.pitch / kDegToRad, camera_.fovY / kDegToRad);
+
             return status_;
         }
 
@@ -768,6 +774,7 @@ public:
                       stats_.drawCalls, camera_.position.x, camera_.position.y, camera_.position.z, yaw,
                       camera_.pitch / kDegToRad, speed_, sectors.empty() ? "" : " · ", sectors.c_str(),
                       sound.empty() ? "" : " · ", sound.c_str());
+
         return status_;
     }
 
@@ -1413,6 +1420,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         const bool ok = bootRenderer.renderToPng(bootCamera, width, height, screenshot);
         LOG_INFO("BootSequence entry %zu, %.2f seconds: %s", startup.entry(), bootTime,
                  ok ? screenshot.c_str() : "render failed");
+
         return ok ? 0 : 1;
     }
 
@@ -1695,6 +1703,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             camera = pcPlayerCamera(player);
             const bool ok = renderer.renderToPng(camera, width, height, screenshot);
             LOG_INFO("front end %s: %s", frontEndScreen.c_str(), ok ? screenshot.c_str() : "render failed");
+
             return ok ? 0 : 1;
         }
 

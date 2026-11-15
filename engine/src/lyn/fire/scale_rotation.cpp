@@ -76,6 +76,7 @@ Matrix matrixFromScaleRotation(const Matrix& current, const ScaleRotation& s) {
     m.b = fixedMultiply(tess::sin16(angle), xscale);
     m.c = negated(fixedMultiply(yscale, tess::sin16(skewed)));
     m.d = fixedMultiply(tess::cos16(skewed), yscale);
+
     return m;
 }
 
@@ -88,6 +89,7 @@ Matrix unitScaleMatrix(const Matrix& current, const ScaleRotation& s) {
     m.b = fixedMultiply(Matrix::kOne, tess::sin16(angle));
     m.c = negated(fixedMultiply(Matrix::kOne, tess::sin16(skewed)));
     m.d = fixedMultiply(Matrix::kOne, tess::cos16(skewed));
+
     return m;
 }
 

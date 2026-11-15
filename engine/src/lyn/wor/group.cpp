@@ -199,6 +199,7 @@ std::unordered_set<u32> loadedObjects(const big::Library& lib, u32 groupKey, boo
         for (u32 w : kitWorlds(lib)) worlds.push_back(w);
     for (u32 w : worlds)
         for (u32 key : worldObjects(lib, w)) out.insert(key);
+
     return out;
 }
 

@@ -56,6 +56,7 @@ i32 zd_BehaviourHitReactionRagdoll::update(f32 dt, bool abort) {
     const Puppet* p = owner_->enemyPuppet();
     const bool rests = p && p->atRest();  // vt+0xB4 (0x1008D780)
     if ((!p || !rests || restTime_ != 0.0f) && maxTime_ != 0.0f) return kRunning;
+
     return kDone;
 }
 

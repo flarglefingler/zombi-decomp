@@ -39,6 +39,7 @@ core::Mat4 placed(const core::Vec3 rows[3], core::Vec3 pos) {
     m.m[13] = pos.y;
     m.m[14] = pos.z;
     m.m[15] = 1;
+
     return m;
 }
 }  // namespace

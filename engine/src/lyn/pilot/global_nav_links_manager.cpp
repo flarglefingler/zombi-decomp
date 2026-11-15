@@ -25,6 +25,7 @@ bool GlobalNavLinksManager::add(std::unique_ptr<NavLink> link) {
     MeshLinks& m1 = meshes_[u16(l->side[1].tri >> 16)];
     m1.all[u16(l->side[1].tri)].push_back(l);
     if (!(l->flags & 1)) m1.departures[u16(l->side[1].tri)].push_back(l);
+
     return true;
 }
 

@@ -71,6 +71,7 @@ void MixerStats::report(bool final) {
                  "%llu, over it %llu",
                  (unsigned long long)callbacks, ms(maxNs), ms(budgetNs), double(maxLockNs) / 1e3,
                  (unsigned long long)overHalf, (unsigned long long)overBudget);
+
         return;
     }
 

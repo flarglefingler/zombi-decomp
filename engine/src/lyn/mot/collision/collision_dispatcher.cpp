@@ -61,6 +61,7 @@ Entry lookup(u32 a, u32 b) {
     if (a == hull && b == sphere) return {collideSphereHull, true};    // vtable 0xCB32F4 -> 0x904FB0
     if (a == capsule && b == hull) return {collideCapsuleHull, false}; // vtable 0xCB31C8 -> 0x92F1A0 -> 0x92E840
     if (a == hull && b == capsule) return {collideCapsuleHull, true};  // vtable 0xCB331C -> 0x903E80
+
     return {};
 }
 
@@ -72,6 +73,7 @@ u32 collideShapes(const CollisionPair& pair, Contact* out, u32 max) {
     if (!e.swapped) return e.routine(pair, out, max);
     const u32 n = e.routine(pair.swapped(), out, max);
     swapContacts(out, out + n);
+
     return n;
 }
 

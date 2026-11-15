@@ -94,6 +94,7 @@ Vec3 posAfterDt(f32 dt, Vec3 p0, Vec3 v0, f32 mass, Vec3 k, Vec3 gravity, Vec3 t
     axis(k.x, f.x, v0.x, a.x, b.x);
     axis(k.y, f.y, v0.y, a.y, b.y);
     axis(k.z, f.z, v0.z, a.z, b.z);
+
     return add(add(p0, a), b);
 }
 
@@ -158,6 +159,7 @@ Dyn Dyn::load(const res::Resource& resource) {
         p.x = r.readF32();
         p.y = r.readF32();
         p.z = r.readF32();
+
         return p;
     };
 
@@ -176,6 +178,7 @@ Dyn Dyn::load(const res::Resource& resource) {
                 z.max = vec3();
                 z.center = vec3();
                 r.skip(4);
+
                 break;
             case Zdm::Ellipsoid:  // 0x7B8E60
                 z.radii = vec3();
@@ -310,6 +313,7 @@ void Dyn::apply(f32 dt, core::Mat4& ownerMatrix, const cob::World* world, Object
                         lastIterations_ = 0;
                         ownerMatrix = o.cur.toMat4();
                         owner_ = nullptr;  // (the old transform is untouched: frameEnd sets it)
+
                         return;
                     }
                 }
@@ -351,6 +355,7 @@ void Dyn::apply(f32 dt, core::Mat4& ownerMatrix, const cob::World* world, Object
             o.old.t = startCur.t;
             o.cur.t = startCur.t;
             first = true;
+
             continue;
         }
 
@@ -541,6 +546,7 @@ bool Dyn::unCol(u32 objectKey) const {
     if (!objectKey) return false;
     for (u32 k : unCol_)
         if (k == objectKey) return true;
+
     return false;
 }
 
@@ -728,6 +734,7 @@ void Dyn::testAndCollideTriangle(u32 j, u32 e, u32 t, Vec3 lo, Vec3 hi, u32& col
             static bool once = false;
             if (!once) LOG_WARN("DYN box and ellipsoid shapes aren't implemented");
             once = true;
+
             break;
         }
     }

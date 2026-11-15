@@ -92,6 +92,7 @@ void AI_InteractiveObjectCallback::partSet(i32 i, f32 ratio) {
             const core::Vec3 d = p.type == 3 ? p.initX : p.type == 4 ? p.initSight : banking;
             const core::Vec3 to{v * d.x + p.initPosition.x, v * d.y + p.initPosition.y, v * d.z + p.initPosition.z};
             o->zd_PosSet(&to);  // vt+0x1C
+
             return;
         }
         default:

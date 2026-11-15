@@ -18,6 +18,7 @@ PadRumbleDescriptor PadRumbleDescriptor::read(const reflx::View& owner, const ch
     d.curve = curveGet(t.key("m_Curve"));
     d.force = t.f("m_Force");
     d.duration = t.f("m_Duration");
+
     return d;
 }
 

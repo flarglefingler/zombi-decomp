@@ -58,6 +58,7 @@ u32 hitSurface(PhysicsBody& body, u32 entry, u32 triangle) {
     u32 slot = 0, element = 0, local = 0;
     if (elementOf(*g, triangle, element, local)) slot = g->elementMaterials[element];
     slot &= 0xFFFF;
+
     return slot < sounds->size() ? (*sounds)[slot] : 0;
 }
 
@@ -73,6 +74,7 @@ u32 hitGameMaterial(PhysicsBody& body, u32 entry, u32 triangle) {
     const std::shared_ptr<const MeshGeometry> g = m->meshGeometry(s->data().geoKey);
     u32 element = 0, local = 0;
     if (!g || !elementOf(*g, triangle, element, local)) return 0;
+
     return g->materialIds[element][local];
 }
 

@@ -402,6 +402,7 @@ public:
         r.loots.resize(4096);
         r.loots.resize(
             size_t(tools_->zd_LootsGet(r.loots.data(), i32(r.loots.size()), &r.looting, &r.count, r.entries)));
+
         return r;
     }
 

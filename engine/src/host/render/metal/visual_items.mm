@@ -33,6 +33,7 @@ const k3d::MatAnimDraw* matAnimOf(const k3d::VisualItem& it, u32 materialId, siz
     const u32 sub = std::min<u32>(materialId, u32(entries - 1));
     for (const k3d::MatAnimDraw& d : it.matAnims)
         if (d.sub == sub) return &d;
+
     return nullptr;
 }
 

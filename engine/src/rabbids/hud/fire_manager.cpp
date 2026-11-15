@@ -63,6 +63,7 @@ i32 FireManager::commandGet(const std::string& name) {
     if (name == "FlipProceeded") return once(flipProceeded_);
     if (name == "CreditsFinished") return once(creditsFinished_);
     if (name == "ClearCross") return once(clearCross_);
+
     return -1;
 }
 

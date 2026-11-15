@@ -55,6 +55,7 @@ std::vector<QueryHit> QueryHits::inOrder() const {
     std::vector<QueryHit> out;
     out.reserve(order_.size());
     for (u16 i : order_) out.push_back(slots_[i]);
+
     return out;
 }
 
@@ -77,6 +78,7 @@ bool beyondFarthest(QueryRecord& q, const Body& b, const QueryHits& hits, bool h
     if (-dz >= 0.0f) dz = 0.0f;
     const f32 far = hits.farthest();
     q.ray.length = far;
+
     return (dy * dy + dx * dx) + dz * dz >= far * far;
 }
 
@@ -134,6 +136,7 @@ QueryRecord rayRecord(Vec3 origin, Vec3 dir, f32 length, u32 maxHits, const Quer
     q.materialAll = filter.materialAll;
     q.maxHits = maxHits;
     q.ray = {dir, length, origin};
+
     return q;
 }
 

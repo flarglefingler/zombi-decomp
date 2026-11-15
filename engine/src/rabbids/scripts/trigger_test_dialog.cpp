@@ -12,6 +12,7 @@ i32 test::isDialogFinished(ai::Model*, const reflx::zd_MethodParams*) {
     using rabbids::DialogManager;
     if (DialogManager::heldMissionsActive() && DialogManager::flowHoldsDialogues()) return 0;
     const DialogManager* m = DialogManager::instance();
+
     return m && m->voicePlaying() ? 0 : 1;
 }
 

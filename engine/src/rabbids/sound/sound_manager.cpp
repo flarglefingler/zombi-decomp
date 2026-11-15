@@ -62,6 +62,7 @@ i32 SoundManager::areaPairClass(i32 first, i32 second) {
     if ((in(a, 10) || in(a, 40)) && (in(b, 40) || in(b, 10))) item = 16;
     if ((in(a, 20) || in(a, 40)) && (in(b, 40) || in(b, 20))) item = 17;
     if ((in(a, 20) || in(a, 30)) && (in(b, 30) || in(b, 20))) return 18;
+
     return item;
 }
 

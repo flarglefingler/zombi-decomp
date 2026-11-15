@@ -17,6 +17,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 txtKey
     std::stable_sort(refs.begin(), refs.end(), [](const res::Ref& a, const res::Ref& b) { return a.role < b.role; });
     std::vector<u32> files;
     for (const res::Ref& ref : refs) files.push_back(ref.key);
+
     return std::make_unique<Modifier>(std::move(files), txtKey, objectKey);
 }
 

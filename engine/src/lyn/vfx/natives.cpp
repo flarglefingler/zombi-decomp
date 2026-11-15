@@ -97,6 +97,7 @@ i64 PAR_NumActiveGet(zd_MDF* par) {
     if (!m || !m->system() || !m->zd_Geti(0x33)) return 0;
     i32 count = 0;
     for (const Emitter& e : m->system()->emitters) count += i32(e.particles.size());
+
     return count;
 }
 
@@ -144,6 +145,7 @@ void zd_ScrRegister(scr::Registry& r) {
                     subFxSeti(emitter, u32(param), index, value);  // 0x84A950
                     return scr::NativeResult{};
                 }
+
         return scr::NativeResult::stop("SCR PAR sub-FX handle is unresolved");
     });
 
@@ -153,6 +155,7 @@ void zd_ScrRegister(scr::Registry& r) {
         auto* par = dynamic_cast<Modifier*>(env->modifier(e.takeModifier()));
         if (!par) return scr::NativeResult::stop("SCR PAR modifier is unresolved");
         par->resetOldMatrix();
+
         return scr::NativeResult{};
     });
 }

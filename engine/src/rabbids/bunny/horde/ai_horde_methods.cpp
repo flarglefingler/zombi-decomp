@@ -38,6 +38,7 @@ i32 onOffWave(ai::Model* instance, const reflx::zd_MethodParams* p) {
     const Args a = args(instance, p);
     if (!a.v) return 0;
     if (Wave* w = waveOf(*a.horde, *a.v)) w->canBeRun = a.v->boolField("m_On").value_or(false);
+
     return 0;
 }
 
@@ -61,6 +62,7 @@ i32 onOffPersistant(ai::Model* instance, const reflx::zd_MethodParams* p) {
     if (!a.v) return 0;
     if (Wave* w = waveOf(*a.horde, *a.v))
         for (EnemyInWave& e : w->enemies) e.persistentSet(a.v->boolField("m_On").value_or(false));
+
     return 0;
 }
 
@@ -69,6 +71,7 @@ i32 waveIsInProgress(ai::Model* instance, const reflx::zd_MethodParams* p) {
     const Args a = args(instance, p);
     if (!a.v) return 0;
     const Wave* w = waveOf(*a.horde, *a.v);
+
     return w && w->canBeRun && !w->finished ? 1 : 0;
 }
 
@@ -95,6 +98,7 @@ i32 waveIsFinishSpawned(ai::Model* instance, const reflx::zd_MethodParams* p) {
     const Args a = args(instance, p);
     if (!a.v) return 0;
     const Wave* w = waveOf(*a.horde, *a.v);
+
     return w && w->spawnedCount <= w->maxCount ? 1 : 0;
 }
 
@@ -109,6 +113,7 @@ i32 waveThreshold(ai::Model* instance, const reflx::zd_MethodParams* p) {
     const u32 test = a.v->u32Field("m_CountTest").value_or(0);
     const u32 left = w->maxCount - w->spawnedCount;
     if (test < left) return 0;
+
     return left + standing(*w) <= test ? 1 : 0;
 }
 

@@ -40,6 +40,7 @@ std::unique_ptr<ShapeConvex> ShapeConvex::build(const Vec3* source, u32 count, f
     s->volume_ = mass.volume;
     s->centre_ = mass.centre;
     s->inertia_ = mass.inertia;
+
     return s;
 }
 

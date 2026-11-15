@@ -15,6 +15,7 @@ bool DRCManager::buttonReleased(i32 group, i32 which) const {
     if (current_ < 0 || current_ >= kTypes || entries_[size_t(current_)].group != group) return false;
     if (!controller_ || !(controller_->touchFlags() & 0x20)) return false;
     const u32 zone = which == 1 ? zones_[kZoneButton1] : which == 2 ? zones_[kZoneButton2] : zones_[kZoneClose];
+
     return controller_->zoneReleased(zone) && controller_->zoneStartInside(zone);  // 0x101D3560, 0x10196CC0
 }
 

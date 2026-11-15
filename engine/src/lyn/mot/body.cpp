@@ -41,6 +41,7 @@ Transform ShapeEntry::transformIn(const Transform& b) const {
     w.y = b.rotate(local->y);
     w.z = b.rotate(local->z);
     w.t = b.apply(local->t);
+
     return w;
 }
 

@@ -125,6 +125,7 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
         if (p) p->cartridgesShownSet(false);
         specialReloadPlay(expert ? kEndExpert : kEnd, 0x4B, 0x4F, 0x58, 0x5C);
         reloadFromAim_ = false;
+
         return;
     }
 
@@ -135,6 +136,7 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
         zd_SoundInstanceList l{{0}, 0};  // 0x1000D3F0(0, 0)
         soundPlay(2, l, 0);
         hudStateUpdate();
+
         return;
     }
 

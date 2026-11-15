@@ -31,6 +31,7 @@ TextFormat defaultFormat(const TextField& field) {
     f.rightMargin = d.rightMargin / 20.0f;
     f.indent = d.indent / 20.0f;
     f.leading = d.leading / 20.0f;
+
     return f;
 }
 
@@ -63,6 +64,7 @@ TextBox boxOf(const Rect& rect, bool wordWrap, bool password, bool complexBreaks
     box.wordWrap = wordWrap;
     box.password = password;
     box.complexBreaks = complexBreaks;
+
     return box;
 }
 

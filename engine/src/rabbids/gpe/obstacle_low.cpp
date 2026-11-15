@@ -65,6 +65,7 @@ void ObstacleLow::frame() {
         frameY_ = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
         frameZ_ = {m.at(0, 2), m.at(1, 2), m.at(2, 2)};
         frameT_ = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+
         return;
     }
 
@@ -120,6 +121,7 @@ bool ObstacleLow::canInteract(zd_Player* player) {
         if (animation_ == kClimbOver && Pp.z - To.z > 0.5f) return false;
         const core::Vec3 d = Pp - To;
         if (width_ + 0.1f < std::fabs((frameX_.y * d.y + frameX_.x * d.x) + frameX_.z * d.z)) return false;
+
         return r;
     }
 

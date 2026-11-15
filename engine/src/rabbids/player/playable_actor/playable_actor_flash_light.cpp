@@ -131,6 +131,7 @@ core::Mat4 PlayableActor::flashLightFrame() const {
         camera_->object->zd_MatrixGetM44(&m);
     else
         object->zd_MatrixGetM44(&m);
+
     return m;
 }
 

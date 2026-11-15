@@ -85,6 +85,7 @@ void HumanPuppetFPS::footsteps(f32 dt) {
             foleyDone_ = false;
             stepRight_ = !stepRight_;
             spinTime_ = 0;
+
             return;
         }
     }

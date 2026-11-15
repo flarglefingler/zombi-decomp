@@ -39,6 +39,7 @@ Prop makeProp(const char* name, core::Vec3 half, core::Vec3 at, bool ignore, u64
     p.body->shapes().back()->setQueryFlags(queryFlags);
     p.body->setIgnoreOverlapOnUnkeyframe(ignore);
     p.entity->addToWorld();
+
     return p;
 }
 

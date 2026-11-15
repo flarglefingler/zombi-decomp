@@ -669,6 +669,20 @@ class Paragraph(unittest.TestCase):
             }
             """)
 
+    def test_rule_before_jump_counts_only_the_block(self):
+        text = """
+            int f(int a) {
+                if (a == 1 &&
+                    a == 2 &&
+                    a == 3) {
+                    log(a);
+                    return 2;
+                }
+                use(a);
+            }
+            """
+        self.assertEqual(para(text, "before-jump"), dd(text))  # a 2-line block under a 3-line condition stays
+
     def test_rule_members(self):
         self.check("members", """
             namespace n {
@@ -797,7 +811,7 @@ class Paragraph(unittest.TestCase):
         self.assertEqual(lr.map_line(hunks, 20), 21)   # the first line of a rewritten block
         self.assertEqual(lr.map_line(hunks, 22), 24)   # after it: shifted by +2 so far
         self.assertEqual(lr.map_line(hunks, 31), 32)   # after a deletion
-        self.assertEqual(lr.RX_REF.findall("see lyn/k3d/light.cpp:124-135 and a.h:9")[0][:3], ("lyn/k3d/light.cpp", "120", "130"))
+        self.assertEqual(lr.RX_REF.findall("see zz/none.cpp:120-130 and a.h:9")[0][:3], ("zz/none.cpp", "120", "130"))
 
     def test_density_counts(self):
         r = Repo({"engine/src/lyn/m/a.cpp": "void f() {\n    a(); b();\n    if (x) return;\n\n    c();\n}\n"})

@@ -81,6 +81,7 @@ void PauseDebugMenu::update() {
         page_ = kList;
         list_.reset(5);
         draw(page_);
+
         return;
     }
 

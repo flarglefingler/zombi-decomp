@@ -170,6 +170,7 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
     // +0x64 inlined, 0x102A80E0)
     if (u32(type - 0x1C3) < 6)
         if (ScoreManager* s = ScoreManager::instance(); s && player_) s->award(player_->index, ScoreManager::kUpgrade);
+
     return kept ? asked : placed;
 }
 

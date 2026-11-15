@@ -61,6 +61,7 @@ void ScannerPickable::mark(zd_OBJ* marked, i32 contents, zd_OBJ* target, i32 flo
                     const Puppet* puppet = instanceOf<Puppet>(marked);
                     const BunnyActor* actor = puppet ? dynamic_cast<const BunnyActor*>(puppet->entity()) : nullptr;
                     kind = actor && actor->playerZombie() ? 6 : (contents < 1 ? 7 : 5);
+
                     break;
                 }
                 case kLoot:
@@ -87,6 +88,7 @@ void ScannerPickable::mark(zd_OBJ* marked, i32 contents, zd_OBJ* target, i32 flo
                            : APPAim::itemType(t)    ? 0xC                       // 0x101DA530
                            : t == kDestructible     ? 0x19
                                                     : 0xD;
+
                     break;
             }
         }

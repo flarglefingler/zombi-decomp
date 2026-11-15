@@ -312,6 +312,7 @@ void AppInventory::drop() {
         hotkeys_[i] = -1;
         hotkeyTypes_[i] = -1;
         hotkeyCounts_[i] = 0;
+
         break;
     }
 }

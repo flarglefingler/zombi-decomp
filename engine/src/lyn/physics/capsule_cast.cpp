@@ -56,6 +56,7 @@ bool zd_RaySegment(core::Vec3 origin, core::Vec3 delta, core::Vec3 q0, core::Vec
         out.onCapsule = origin + delta * t;
         core::Vec3 cp;
         zd_SegmentSegment(out.onCapsule, out.onCapsule, q0, q1, cp, out.onTarget);
+
         return true;
     };
 

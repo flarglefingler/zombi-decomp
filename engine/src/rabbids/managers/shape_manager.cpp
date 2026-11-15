@@ -137,6 +137,7 @@ Shape_Manager::SpawnData Shape_Manager::spawnDataOf(const reflx::View& spawn) {
     d.lowBodyColor = e("m_LowBodyColor");
     d.accessory = spawn.i32Field("m_AccessoryIdx").value_or(0);
     d.hasHat = spawn.boolField("m_bHasHat").value_or(false);
+
     return d;
 }
 
@@ -270,6 +271,7 @@ zd_OBJ* Shape_Manager::partObject(i32 bodyPart) const {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* o = ai.TBL_ObjGetById(ai.OBJ_MDFGet(puppet_, kTable, 0), i64(i32(channelBone(d->channel))), d->id);
     if (accessory_ && bodyPart == 0x40 && o && o == ai.SCR_ObjRefResolve(accessory_)) return nullptr;
+
     return o;
 }
 
@@ -280,6 +282,7 @@ i32 Shape_Manager::partSub(i32 bodyPart, i32 subEnum) const {
                 if (e == subEnum) return index;
             return -1;
         }
+
     return -1;
 }
 
@@ -296,6 +299,7 @@ i32 Shape_Manager::regionOf(zd_OBJ* object, zd_MDF* table) const {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     for (const ObjectDefinition& d : objects_)
         if (ai.TBL_ObjGetById(table, i64(i32(channelBone(d.channel))), d.id) == object) return d.bodyPartType;
+
     return 0;
 }
 

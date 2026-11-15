@@ -18,6 +18,7 @@ inline bool collisionFilter(const FilterMasks& a, const FilterMasks& b, bool sam
     const bool loc = (a.localGroup & b.localRules) != 0 || (a.localRules & b.localGroup) != 0;
     if (!sameEntity) return grp;
     if (localOnly) return loc;
+
     return grp && loc;
 }
 

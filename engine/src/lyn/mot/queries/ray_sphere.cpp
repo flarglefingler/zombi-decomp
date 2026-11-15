@@ -59,6 +59,7 @@ bool ShapeSphere::anyRayHit(const QueryRecord& q) const {
     const f32 e = r.length + b, e2 = e * e;
     if (b > 0.0f) return e2 >= disc;
     if (0.0f > e) return disc >= e2 && b2 >= disc;
+
     return b2 >= disc || e2 >= disc;
 }
 

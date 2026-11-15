@@ -10,6 +10,7 @@ std::vector<u32> words(res::Reader& reader, u32 count) {
     std::vector<u32> out;
     out.reserve(count);
     for (u32 i = 0; i < count; ++i) out.push_back(reader.readU32());
+
     return out;
 }
 
@@ -167,6 +168,7 @@ Instance readInstance(const res::Resource& resource) {
     out.variables = readVariables(reader);
     if (reader.remaining() != 4) throw core::LoadError("SCR instance has an unexpected tail");
     reader.readU32();
+
     return out;
 }
 
@@ -209,6 +211,7 @@ ScriptFunction readScriptFunction(const res::Resource& resource) {
     out.sourceKey = reader.readU32();
     debugWords(reader, n);
     if (reader.remaining()) throw core::LoadError("SCR function has trailing data");
+
     return out;
 }
 

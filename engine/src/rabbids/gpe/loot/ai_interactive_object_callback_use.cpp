@@ -65,6 +65,7 @@ bool AI_InteractiveObjectCallback::enterTest(zd_Player* player) {
     if (bp->waterDepthOver(0.1f)) return true;  // 0x10273F90
     if (pp->waterDepthOver(0.1f)) return true;
     const f32 z = playerPosition(player).z;
+
     return std::fabs(bunny->object->zd_PosGet().z - z) <= 0.5f;
 }
 
@@ -93,6 +94,7 @@ bool AI_InteractiveObjectCallback::enterLastTest(zd_Player* player) {
     if (result) phys.zd_ResultRelease(result);  // 0x1003C1F0
     phys.zd_QueryParamsRelease(params);
     phys.zd_RayRelease(ray);
+
     return !hit;
 }
 
@@ -110,6 +112,7 @@ bool AI_InteractiveObjectCallback::enterBegin(zd_Player* player) {
         enter_->angleSet(0.0f);
         enter_->endUse(aborted);
         scannerMark(object);
+
         return false;
     };
 
@@ -132,6 +135,7 @@ bool AI_InteractiveObjectCallback::enterBegin(zd_Player* player) {
             // forgotten (0x1015E130). [I] His items are still the record's, not this container's (T88)
             bunny->playerZombieLootTake();
             enter_->promptOff();
+
             return refuse(false);
         }
 
@@ -153,6 +157,7 @@ bool AI_InteractiveObjectCallback::enterBegin(zd_Player* player) {
     enter_->userSet(player);  // +0x110
     enter_->timedTextShow(textEmpty_, 1.5f);  // 0x1015DF70
     enter_->userSet(nullptr);
+
     return refuse(true);
 }
 

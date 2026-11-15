@@ -229,6 +229,7 @@ void PlayableActor::deathStart() {
             else if (killedBy() & 0x400000)
                 death = 9;
             attached = false;
+
             break;
     }
 

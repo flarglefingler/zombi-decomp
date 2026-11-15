@@ -32,6 +32,7 @@ bool edgeRay(Vec3 edge, Vec3 start, Vec3 dir, f32& s, f32& dist) {
     if (-1e-5f > s || s > 1.00001f) return false;
     const Vec3 p{edge.x * s + start.x, edge.y * s + start.y, edge.z * s + start.z};
     dist = ((p.x - o.x) * dir.x + (p.y - o.y) * dir.y) + (p.z - o.z) * dir.z;
+
     return true;
 }
 
@@ -143,6 +144,7 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
     pA = pB;
     pB = pC;
     t = sBC;
+
     return true;
 }
 
@@ -228,6 +230,7 @@ u32 crossEdge(u32& element, u32& triangle, u32 edge, const mth::TrMatrix& matrix
     triangle = 0xFFFFFFFF;
     prevElement = 0xFFFFFFFF;
     prevTriangle = 0xFFFFFFFF;
+
     return 0;
 }
 

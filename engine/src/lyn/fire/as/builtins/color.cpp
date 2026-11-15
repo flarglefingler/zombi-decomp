@@ -41,6 +41,7 @@ void installColorClass(Runtime& rt, Object* global) {
         c.add[2] = i32(rgb & 255);
         d->setColorTransform(c);
         d->markScripted();
+
         return Value();
     });
 

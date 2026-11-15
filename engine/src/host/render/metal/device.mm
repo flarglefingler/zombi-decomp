@@ -31,6 +31,7 @@ id<MTLComputePipelineState> Renderer::Impl::makeCompute(id<MTLFunction> f) {
     if (!p)
         throw core::LoadError(
             core::format("pipeline %s: %s", f.name.UTF8String, error.localizedDescription.UTF8String));
+
     return p;
 }
 
@@ -60,6 +61,7 @@ id<MTLRenderPipelineState> Renderer::Impl::makePipeline(id<MTLFunction> vs, id<M
     if (!p)
         throw core::LoadError(core::format("pipeline %s/%s: %s", vs.name.UTF8String, fs ? fs.name.UTF8String : "-",
                                            error.localizedDescription.UTF8String));
+
     return p;
 }
 
@@ -103,6 +105,7 @@ id<MTLRenderPipelineState> Renderer::Impl::makeDecalPipeline(id<MTLFunction> vs,
     NSError* error = nil;
     id<MTLRenderPipelineState> p = [device newRenderPipelineStateWithDescriptor:pd error:&error];
     if (!p) throw core::LoadError(core::format("decal pipeline: %s", error.localizedDescription.UTF8String));
+
     return p;
 }
 
@@ -135,6 +138,7 @@ id<MTLRenderPipelineState> Renderer::Impl::makeSfxPipeline(id<MTLFunction> vs, i
     if (!p)
         throw core::LoadError(core::format("pipeline %s/%s: %s", vs.name.UTF8String, fs.name.UTF8String,
                                            error.localizedDescription.UTF8String));
+
     return p;
 }
 

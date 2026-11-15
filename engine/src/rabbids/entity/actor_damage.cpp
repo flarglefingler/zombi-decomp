@@ -82,6 +82,7 @@ void Actor::pafQueue(const zd_Paf& in) {
         same->damage = same->damage + p.damage;
         same->impulse = same->impulse + p.impulse;
         if (!p.parts.empty()) same->parts.push_back(p.parts.front());
+
         return;
     }
 
@@ -318,6 +319,7 @@ i32 Actor::explosionLimbs(f32 damage) const {
     if (!(0.0001f < t)) return 0;
     f32 n = damage / t;
     n = 0.0f < n ? n + 0.5f : n - 0.5f;
+
     return i32(n);  // (cvttss2si, then the float's fistp under truncation)
 }
 

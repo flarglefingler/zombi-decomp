@@ -12,6 +12,7 @@ core::Vec3 readVec3(res::Reader& r) {
     v.x = r.readF32();
     v.y = r.readF32();
     v.z = r.readF32();
+
     return v;
 }
 
@@ -112,6 +113,7 @@ ModifierHeader readModifierHeader(res::Reader& r) {
     h.type = r.readU16();
     h.id = r.readU16();
     r.readU32();  // reference slot, resolved through the reference table
+
     return h;
 }
 
@@ -293,6 +295,7 @@ bool ProbeCloud::sample(core::Vec3 p, f32 out[16]) const {
         w[2] = core::dot(ab, core::cross(ap, ad)) / det;
         w[3] = core::dot(ab, core::cross(ac, ap)) / det;
         w[0] = 1 - w[1] - w[2] - w[3];
+
         return std::min({w[0], w[1], w[2], w[3]}) >= 0.0f;
     };
 
@@ -306,6 +309,7 @@ bool ProbeCloud::sample(core::Vec3 p, f32 out[16]) const {
         for (int j = 0; j < 16; j++)
             out[j] = probes[t[0]].sh[j] * w[0] + probes[t[1]].sh[j] * w[1] + probes[t[2]].sh[j] * w[2] +
                      probes[t[3]].sh[j] * w[3];
+
         return true;
     }
 

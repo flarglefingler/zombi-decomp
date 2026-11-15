@@ -32,6 +32,7 @@ std::string menuText7(i32 rank) {
     s.txtRank = 7;
     s.txdRank = rank;
     s.subRank = 0;
+
     return s.text();
 }
 
@@ -56,6 +57,7 @@ i32 addNewNotebookPage(ai::Model* instance, const reflx::zd_MethodParams* p) {
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
     const reflx::View id = v->structField("_PageId");
+
     return app->pageAcquire(id.i32Field("m_value").value_or(0), id.u32Field("m_enumKey").value_or(0)) ? 1 : 0;
 }
 
@@ -125,6 +127,7 @@ bool APPNotebook::ready() {
     page_ = 0;
     side_ = 0;
     sideSent_ = 0;
+
     return true;
 }
 
@@ -170,6 +173,7 @@ bool APPNotebook::letterAcquired(i32 type) const {
     pageOfItem(type, &id, &key);
     for (const Page& page : lists_[kDee])
         if (page.pageId == id && page.pageKey == key) return page.acquired;
+
     return false;
 }
 
@@ -179,6 +183,7 @@ std::array<std::vector<std::pair<i32, u32>>, APPNotebook::kLists> APPNotebook::c
     for (size_t l = 0; l < kLists; l++)
         for (const Page& p : lists_[l])
             if (p.acquired) out[l].push_back({p.pageId, p.pageKey});
+
     return out;
 }
 

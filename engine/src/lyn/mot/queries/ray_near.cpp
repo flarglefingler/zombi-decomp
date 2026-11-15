@@ -21,6 +21,7 @@ f32 bringRayNear(const RayDescriptor& r, f32 e, RayDescriptor& out) {
     out.origin = {o.x + d.x * a, o.y + d.y * a, o.z + d.z * a};
     out.dir = d;
     out.length = b - a;
+
     return a;
 }
 

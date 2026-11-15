@@ -26,6 +26,7 @@ bool NavMeshManager::linkAdd(const NavLinkDesc& desc, bool allowNear) {
         if (std::getenv("ZD_NAV_NO_SEGMENT_LINKS")) return false;
         if (!EdgeLinkBuilder(*this).build(desc, &made)) return false;
         for (auto& link : made) links_->add(std::move(link));  // 0x41C150 (a refusal isn't reported)
+
         return true;
     }
 
@@ -70,6 +71,7 @@ bool NavMeshManager::linkAdd(const NavLinkDesc& desc, bool allowNear) {
     const u32 meshes = (u32(link->side[0].tri >> 16) << 16) | u32(link->side[1].tri >> 16);
     link->id = (u64(meshes) << 32) | navLinkHash(key);
     links_->add(std::move(link));  // 0x41C150 (a refusal isn't reported: known-bugs.md #69)
+
     return true;
 }
 

@@ -28,6 +28,7 @@ bool insideDoorQuad(const SoundField::Bind& s, core::Vec3 local) {
     if (inSector(p, p0, e0, at(s.depths, 0), at(s.angles, 0))) return true;
     if (inSector(p, p1, e1, at(s.depths, 1), -at(s.angles, 1))) return true;
     if (inSector(p, p2, e2, at(s.depths, 2), -at(s.angles, 2))) return true;
+
     return inSector(p, p3, e3, at(s.depths, 3), at(s.angles, 3));
 }
 
@@ -38,6 +39,7 @@ bool insideMidLine(const SoundField::Bind& s, core::Vec3 local) {
     const f32 d0[3] = {at(s.depths, 0), at(s.depths, 1), at(s.depths, 2)};
     if (halfEllipse(p, v3(point(s, 0)), v3(point(s, 1)), d0, nullptr) > 0.0f) return true;
     const f32 d1[3] = {at(s.depths, 3), at(s.depths, 4), at(s.depths, 5)};
+
     return halfEllipse(p, v3(point(s, 2)), v3(point(s, 3)), d1, nullptr) > 0.0f;
 }
 
@@ -61,6 +63,7 @@ bool insideLine(const SoundField::Bind& s, core::Vec3 local) {
     const f32 d0 = at(s.depths, 0);
     if (!(lengthSq(c) < d0 * d0)) return false;
     const f32 t = alongFraction(p, a, b);
+
     return 0.0f < t && t < 1.0f;
 }
 
@@ -70,6 +73,7 @@ bool insideSegments(const SoundField::Bind& s, core::Vec3 local) {
     V3 a, b;
     if (!zeroSegment(s, p, a, b)) return false;
     const f32 t = alongFraction(p, a, b);
+
     return !(t < 0.0f || 1.0f < t);
 }
 
@@ -98,6 +102,7 @@ bool bindShapeHolds(const SoundField::Bind& shape, core::Vec3 local) {
     if (shape.boxMin.z > local.z) return false;
     if (shape.boxMin.x > local.x || local.x > shape.boxMax.x || shape.boxMin.y > local.y || local.y > shape.boxMax.y)
         return false;
+
     return bindShapeInside(shape, local);
 }
 
@@ -107,6 +112,7 @@ bool bindShapeHolds(const SoundField::Bind& shape, core::Vec3 local, f32 height)
     if (local.z > shape.boxMax.z + height) return false;
     if (shape.boxMin.x > local.x || local.x > shape.boxMax.x || shape.boxMin.y > local.y || local.y > shape.boxMax.y)
         return false;
+
     return bindShapeInside(shape, local);
 }
 
@@ -118,6 +124,7 @@ f32 bindShapeOpenProgression(f32 progression, f32 openLevel) {
     f32 r = f;
     if (f - 0.0f < 0.0f) r = 0.0f;
     if (1.0f - f < 0.0f) r = 1.0f;
+
     return r;
 }
 

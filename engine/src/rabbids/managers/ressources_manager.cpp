@@ -68,6 +68,7 @@ i32 reroll(ai::Model* instance, const reflx::zd_MethodParams* p) {
     if (!m || !v) return 1;
     const bool message = v->boolField("displayHUDMessage").value_or(false);
     m->death(0.0f, message ? 6.0f : 0.0f, false);
+
     return 1;
 }
 
@@ -246,6 +247,7 @@ void RessourcesManager::taken(i32 type, i32 count) {
                 ressourceLog(3, type, count);
                 return;
             }
+
         return;
     }
 
@@ -282,6 +284,7 @@ bool RessourcesManager::chestHolds(i32 type) {
     if (!items) return false;
     for (const SaveManager::LootItem& i : *items)
         if (i.type == type) return true;
+
     return false;
 }
 
@@ -429,6 +432,7 @@ std::vector<i32> RessourcesManager::mapAreas(i32 mapId) const {
     std::vector<i32> out;
     for (const Binding& b : bindings_)
         if (b.mapId == mapId) out.push_back(b.area);
+
     return out;
 }
 
@@ -503,6 +507,7 @@ std::vector<RessourcesManager::Item> RessourcesManager::capture() const {
     std::vector<Item> out;
     for (const Weapon& w : weapons_) out.push_back({1, w.type, w.mapId, w.area});
     for (const Item& i : items_) out.push_back(i);
+
     return out;
 }
 
@@ -527,6 +532,7 @@ std::vector<i32> RessourcesManager::scannedCapture() const {
     std::vector<i32> out;
     for (const Binding& b : bindings_)
         if (b.scanned) out.push_back(b.area);
+
     return out;
 }
 

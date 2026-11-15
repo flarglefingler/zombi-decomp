@@ -29,6 +29,7 @@ bool Renderer::Impl::particleItemSeen(const vfx::ParticleSystem& system, const k
     // object's), tested as every box volume is (the sector's volume plane by plane, the oriented box's reach, the far
     // distance: 0xB70D30)
     if (!viewSees(kItemViewports)) return false;
+
     return sectorView.acceptsOrientedVolume(sectors, system.matrix, system.volume.center, system.volume.half);
 }
 

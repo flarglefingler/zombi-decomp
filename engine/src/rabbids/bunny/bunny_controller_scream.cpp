@@ -59,6 +59,7 @@ bool zd_BunnyController::sleeperWake() {
     const Puppet* first = actor_.puppet() ? actor_.puppet()->puppetOfKind(0) : nullptr;  // vt+0x94(0)
     if (!first || !first->category(6)) return false;
     machine_.dispatch(0x19);
+
     return true;
 }
 

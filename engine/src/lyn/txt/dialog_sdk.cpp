@@ -43,6 +43,7 @@ const TextFile::Entry* DialogSdk::entry(zd_MDF* txt, i32 txtRank, i32 txdRank, i
     const TextFile* f = file(m->files()[size_t(txtRank)]);
     const TextFile::Entry* e = f ? f->byRank(u32(txdRank)) : nullptr;
     if (e && u32(sub) < e->variants.size()) return f->byId(e->variants[u32(sub)]);
+
     return e;
 }
 
@@ -94,6 +95,7 @@ const TextFile::Entry* DialogSdk::resolve(TeXTs::zd_TextCursor& c) {
     if (!e) return nullptr;
     if (u32(c.sub) < e->variants.size()) e = f->byId(e->variants[u32(c.sub)]);
     c.entry = e ? e->id : 0xFFFFFFFFu;
+
     return e;
 }
 
@@ -107,6 +109,7 @@ bool DialogSdk::zd_FileGet(zd_MDF* txt, i32 rank, TeXTs::zd_TextCursor* cursor) 
     cursor->sub = -1;
     cursor->file = f;
     cursor->txt = txt;
+
     return f && resolve(*cursor);
 }
 
@@ -135,6 +138,7 @@ u32 DialogSdk::zd_EntryLinesGet(const TeXTs::zd_TextCursor* cursor, u32* lines) 
     u32 n = 0;
     for (u32 i = 0; i < 4; i++) lines[i] = e->lines[i];
     while (n < 4 && e->lines[n]) n++;
+
     return n;
 }
 
@@ -144,6 +148,7 @@ const char* DialogSdk::zd_LineTextGet(u32 key) {
     const Line* l = key ? line(key) : nullptr;
     if (!l) return "NotLoaded";
     const size_t i = size_t(zd_TextLanguageGet());
+
     return i < l->languages.size() ? l->languages[i].text.c_str() : nullptr;
 }
 

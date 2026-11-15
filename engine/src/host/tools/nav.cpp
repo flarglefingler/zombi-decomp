@@ -60,6 +60,7 @@ u32 findByName(const big::Library& lib, std::string name, const std::string& ext
             const std::string n = lower(e.name);
             if (n == name || n == name + ext) return e.key;
         }
+
     return 0;
 }
 
@@ -83,6 +84,7 @@ int check(const big::Library& lib) {
                     std::printf("nmo %08X %s: actor %u, delays %g %g %g, layers %#x\n", e.key, e.name.c_str(), n.id,
                                 n.minimumDelayToCheck, n.maxAllowedError, n.minimumDelayToApply, n.affectedLayerMask);
                     nmobs++;
+
                     continue;
                 }
 
@@ -131,6 +133,7 @@ int main(int argc, char** argv) {
             stderr,
             "usage: zd_nav <Data dir> [--wog <state>] [world keys] [--path x,y,z:x,y,z]... [--layer L] "
             "[--radius R] [--no-partial] [--project x,y,z]... [--meshes] [--check] [--tris] [--nmob-delay-check]\n");
+
         return 2;
     }
 

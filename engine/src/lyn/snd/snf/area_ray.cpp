@@ -32,6 +32,7 @@ mth::TrMatrix fieldFrame(const SoundField& field) {
     for (int i = 0; i < 16; i++) frame.m[i] = p[i];  // 0x4B5EF0, 0x476350: unscaled, the rows are both
     frame.t = field.offset;
     frame.flags = 0;
+
     return frame;
 }
 
@@ -73,6 +74,7 @@ std::optional<AreaRay> cast(const SoundWorld::Field& f, core::Vec3 origin) {
     out.area[1] = u16(tag >> 16);
     out.world = ray.position;
     out.fieldPoint = worldToField(f, ray.position);
+
     return out;
 }
 

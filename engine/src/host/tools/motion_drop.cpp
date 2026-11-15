@@ -30,6 +30,7 @@ u32 points(const mot::Body& b) {
     for (const mot::ContactRecord* r : b.records)
         for (const auto& s : r->manifolds)
             if (s.manifold->flags & mot::Manifold::Active) n += s.manifold->count;
+
     return n;
 }
 

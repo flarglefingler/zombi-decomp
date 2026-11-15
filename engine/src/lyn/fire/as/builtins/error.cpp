@@ -20,6 +20,7 @@ void installErrorClasses(Runtime& rt, Object* global) {
         proto->define("name", Value(name));
         proto->define("message", Value(name));
         global->define(name, Value(static_cast<Object*>(ctor)), kDontEnum);
+
         return proto;
     };
 

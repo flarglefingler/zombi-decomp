@@ -103,6 +103,7 @@ zd_OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matr
     e.axisY = {m.m[4], m.m[5], m.m[6]};
     e.axisZ = {m.m[8], m.m[9], m.m[10]};
     zd_GoreLogAdd(e);
+
     return ref;
 }
 

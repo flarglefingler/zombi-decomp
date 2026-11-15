@@ -55,6 +55,7 @@ f32 ViewportManager::focalOf(const zd_View& v) {
     if (v.index != 0) return c.zoom * c.focaleCurrent;
     const PlayerManager* pm = PlayerManager::instance();
     const int fov = pm ? pm->options.fov : 60;  // [I] the options (the player manager's stand in)
+
     return c.zoom * c.focaleCurrent * f32(double(u32(fov))) * 0.017453292f;
 }
 
@@ -183,6 +184,7 @@ u32 ViewportManager::cameraViews(const CAM_BaseCamera* camera) const {
     u32 mask = 0;
     for (const zd_View& v : views_)
         if (v.camera == camera) mask |= 1u << (u32(v.index) & 0x1F);
+
     return mask;
 }
 

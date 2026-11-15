@@ -26,6 +26,7 @@ bool stickMoved(i16 nowX, i16 nowY, i16 beforeX, i16 beforeY, i32 stick) {
     // keeps a resting stick's drift from taking the device
     const i32 dead = stick == 0 ? 7849 : 8689;
     const bool out = std::abs(i32(nowX)) >= dead || std::abs(i32(nowY)) >= dead;
+
     return out && (nowX != beforeX || nowY != beforeY);
 }
 

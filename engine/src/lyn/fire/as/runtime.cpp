@@ -144,6 +144,7 @@ Object* Runtime::toObject(const Value& v) {
             PrimitiveObject* s = heap_.make<PrimitiveObject>(Object::Class::String, v, Value(classes_.stringProto));
             const f64 len = isAscii(v.string()) ? f64(v.string().size()) : f64(toUtf16(v.string()).size());
             s->define("length", Value(len), kDontEnum | kDontDelete);
+
             return s;
         }
         case Value::Type::Number:
@@ -253,6 +254,7 @@ u32 Runtime::random() {
     randomState_ = s;
     const i32 a = i32((s * 0x8e000u) ^ (s * 0x47u)) - (i32(s * 0x47u) >> 0x15);
     u32 u = ((u32(a) * u32(a) * 0x3d73u + 0xc0ae5u) * u32(a) + 0xd208dd0du & 0x7FFFFFFFu) + u32(a);
+
     return ((u * 0x2000u ^ u) - u32(i32(u) >> 0x15)) & 0x7FFFFFFFu;
 }
 

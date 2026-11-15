@@ -25,6 +25,7 @@ ScreenSize screenSize(i64 viewport, const View& v) {
     s.width = viewport == 1 ? 854.0f : 1280.0f;
     s.height = viewport == 1 ? 480.0f : 720.0f;
     s.scale = (s.height * 0.5f) / std::tan(v.focal * 0.5f);
+
     return s;
 }
 }  // namespace

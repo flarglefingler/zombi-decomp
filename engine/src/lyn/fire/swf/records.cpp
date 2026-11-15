@@ -49,6 +49,7 @@ Rect readRect(BitReader& bits) {
     r.yMin = bits.sb(n);
     r.yMax = bits.sb(n);
     bits.align();
+
     return r;
 }
 
@@ -70,6 +71,7 @@ Matrix readMatrix(BitReader& bits) {
     m.tx = bits.sb(n);
     m.ty = bits.sb(n);
     bits.align();
+
     return m;
 }
 
@@ -84,6 +86,7 @@ ColorTransform readColorTransform(BitReader& bits, bool withAlpha) {
     if (hasAdd)
         for (int i = 0; i < k; i++) cx.add[i] = bits.sb(n);
     bits.align();
+
     return cx;
 }
 
@@ -129,6 +132,7 @@ Rgba TagReader::rgb() {
     c.r = u8_();
     c.g = u8_();
     c.b = u8_();
+
     return c;
 }
 

@@ -64,6 +64,7 @@ std::string kindOf(const Value& v) {
             if (n != n) return "NaN";
             if (std::isinf(n)) return n < 0 ? "-Infinity" : "Infinity";
             if (n != std::floor(n)) return n < 0 ? "fraction<0" : "fraction>0";
+
             return n < 0 ? "int<0" : n == 0 ? "int=0" : "int>0";
         }
         case Value::Type::Object: {
@@ -152,6 +153,7 @@ std::string describeCoverage() {
             out += core::format("    %-40s %-60s %llu\n", path.c_str(), sig.c_str(), (unsigned long long)n);
     out += "events:\n";
     for (const auto& [what, n] : c.events) out += core::format("    %-48s %llu\n", what.c_str(), (unsigned long long)n);
+
     return out;
 }
 

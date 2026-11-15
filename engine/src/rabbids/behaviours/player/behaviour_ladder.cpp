@@ -138,6 +138,7 @@ i32 zd_BehaviourLadder::update(f32 dt, bool abort) {
     else if (state_ == 2)
         r = leave();
     if (abort) return kAborted;
+
     return r;
 }
 
@@ -216,6 +217,7 @@ i32 zd_BehaviourLadder::approach(f32 dt) {
     c.look.direction(look);
     a.commandSubmit(c);  // 0x1025B880
     if (1.0f < timer_) return kFailed;  // more than 1 s without starting
+
     return kRunning;
 }
 

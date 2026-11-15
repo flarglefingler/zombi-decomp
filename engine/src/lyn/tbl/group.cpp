@@ -16,6 +16,7 @@ Group parseGroup(const res::Resource& resource) {
     resource.expectTag("GRP_");
     Group g;
     for (const res::Ref& ref : resource.refs()) g.objects.push_back({ref.key, u16(ref.role)});
+
     return g;
 }
 

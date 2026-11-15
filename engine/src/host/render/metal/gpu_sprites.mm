@@ -80,6 +80,7 @@ bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, core::Vec3 right
             const core::Vec3 v{up.x, up.y, up.z + 1.0f};
             const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);  // 0x498C00: zero stays zero
             axis2 = l != 0.0f ? v * (1.0f / l) : core::Vec3{};
+
             break;
         }
         default:

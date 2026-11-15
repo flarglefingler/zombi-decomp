@@ -220,6 +220,7 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
         LOG_INFO("ZD_CPU_PROFILE FIRe pipeline key %08X (%s): %.1f ms", key, preparing_ ? "prepared" : "made at a draw",
                  std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - compileStart).count());
     if (!p) LOG_ERROR("fire: pipeline: %s", error.localizedDescription.UTF8String);
+
     return pipelines_[key] = p;
 }
 
@@ -255,6 +256,7 @@ bool FirePass::prepare() {
         preparing_ = true;
         pipeline(w.format, s, w.mask);
         preparing_ = false;
+
         return false;
     }
 
@@ -488,6 +490,7 @@ FirePass& Renderer::Impl::fireDevice() {
         firePass = std::make_unique<FirePass>(
             device, shaderLibrary("material/G0/basic_Rendering"),
             [this](u32 key) -> id<MTLTexture> { return assets ? rawTexture(key, *assets) : nil; }, frameBuffers);
+
     return *firePass;
 }
 

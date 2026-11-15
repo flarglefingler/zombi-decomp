@@ -117,6 +117,7 @@ std::string flagNames(u32 f) {
     add(dyn::flag::AlwaysCollide, "0x40");
     add(dyn::flag::StopOnReverse, "0x200");
     add(dyn::flag::IterationsExhausted, "exhausted");
+
     return s.empty() ? "-" : s;
 }
 
@@ -142,6 +143,7 @@ std::string reportText(const dyn::Dyn::Report& r) {
     if (r.flags & dyn::contact::Embedded) contact += " embedded";
     if (r.flags & dyn::contact::Edge) contact += " edge";
     if (r.flags & dyn::contact::NoMove) contact += " no-move";
+
     return core::format("%s zdm %u %s tri %u/%u n %.4f %.4f %.4f at %.5f %.5f %.5f dist %.5f%s",
                         (r.flags & dyn::kGround) ? "ground" : "wall", r.zdm, inst ? inst->name.c_str() : "?", r.element,
                         r.triangle, r.triangleNormal.x, r.triangleNormal.y, r.triangleNormal.z, r.point.x, r.point.y,

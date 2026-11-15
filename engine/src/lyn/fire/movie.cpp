@@ -59,6 +59,7 @@ std::optional<u32> SpriteDef::labelFrame(const std::string& name) const {
         if (label.size() == name.size() &&
             std::equal(label.begin(), label.end(), name.begin(), [&](char a, char b) { return lower(a) == lower(b); }))
             return frame;
+
     return std::nullopt;
 }
 
@@ -132,6 +133,7 @@ void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
                 readTimeline(t.data.subspan(4), s);
                 define(s.id, CharacterType::Sprite, u32(sprites_.size()));
                 sprites_.push_back(std::move(s));
+
                 break;
             }
             case 246: {  // FIRe's bitmap: u16 id, u16 width, u16 height, the .tex key in hex, u16 0
@@ -143,6 +145,7 @@ void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
                 b.textureKey = hexKey(tr.cstr());
                 define(b.id, CharacterType::Bitmap, u32(bitmaps_.size()));
                 bitmaps_.push_back(b);
+
                 break;
             }
             case 249:  // 0xAE71B0: a u32 kept at the root's +0x404

@@ -51,6 +51,7 @@ bool BunnyActor::canSpit(Entity* target) {
     if (res) phys.zd_ResultRelease(res);
     phys.zd_QueryParamsRelease(q);  // 0x1003C1F0
     phys.zd_RayRelease(r);
+
     return clear;
 }
 

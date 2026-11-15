@@ -31,6 +31,7 @@ i32 addNewGameManualPage(ai::Model* instance, const reflx::zd_MethodParams* p) {
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
     const reflx::View id = v->structField("_PageId");
+
     return app->pageAcquire(id.i32Field("m_value").value_or(0), id.u32Field("m_enumKey").value_or(0)) ? 1 : 0;
 }
 
@@ -100,6 +101,7 @@ bool APPGameManual::ready() {
     for (Entry& e : entries_) e.element->elementCreate();
     if (Universe* u = Universe::instance()) u->saves().gameManualRestore(this);  // 0x101BE080
     page_ = 0;
+
     return true;
 }
 
@@ -125,6 +127,7 @@ APPGameManual::Saved APPGameManual::capture() const {
     for (size_t l = 0; l < kLists; l++)
         for (const Page& p : lists_[l])
             if (p.acquired) out[l].push_back({p.pageId, p.pageKey});
+
     return out;
 }
 

@@ -48,6 +48,7 @@ struct Stream::Impl {
         if (!n) return AVERROR_EOF;
         std::memcpy(dst, self.encoded.data() + self.cursor, n);
         self.cursor += n;
+
         return int(n);
     }
 
@@ -173,6 +174,7 @@ struct Stream::Impl {
         out.a.clear();
         if (frame->data[3]) copyPlane(out.a, frame->data[3], frame->linesize[3], frame->width, frame->height);
         av_frame_unref(frame);
+
         return true;
     }
 
@@ -238,6 +240,7 @@ bool Stream::seek(double seconds) {
     if (impl_->audio) avcodec_flush_buffers(impl_->audio);
     impl_->chunks.clear();
     impl_->flushed = false;
+
     return true;
 }
 

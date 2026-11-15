@@ -227,6 +227,7 @@ const char* PlayerManager::keyName(i32 action) const {
     const i32 slot = i < keyTable_.size() ? keyTable_[i] : -1;
     if (slot < 0) return "NONE";
     const char* name = keyLayout_ == 0 && slot < 128 ? kKeyNames[slot] : nullptr;
+
     return name ? name : "~TBL~";
 }
 
@@ -291,6 +292,7 @@ i32 PlayerManager::keySlotJustPressed() const {
     // 0x101A8850, ignores it)
     for (i32 slot = 0; slot < 128; ++slot)
         if (zd_KeySlotJustPressed(slot, false)) return slot;
+
     return -1;
 }
 

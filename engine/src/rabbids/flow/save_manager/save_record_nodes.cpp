@@ -16,6 +16,7 @@ Node makeNode(const char* name, u8 type, u8 flags) {
     n.hash = reflx::hashName(name);
     n.type = type;
     n.flags = flags;
+
     return n;
 }
 
@@ -26,6 +27,7 @@ Node* find(Node& parent, const char* name) {
     for (Node& n : parent.children)
         if (n.isBaseClass())
             if (Node* f = find(n, name)) return f;
+
     return nullptr;
 }
 
@@ -72,6 +74,7 @@ Node& array(Node& parent, const char* name) {
     a.children.clear();
     a.elements.clear();
     a.value.clear();
+
     return a;
 }
 
@@ -127,6 +130,7 @@ Node sequenceNode(u32 key, const SaveManager::SequencerRecord& r) {
     setKey(objectField(n, "aiRef", "rabbids_save::AIModelRef"), "ownerKey", key);
     setBool(n, "complete", r.complete);
     bytesSet(field(n, "details", 2, 0x14), r.details);
+
     return n;
 }
 
@@ -136,6 +140,7 @@ Node doorNode(u32 key, const SaveManager::DoorRecord& r) {
     field(n, "state", 2).value = {u8(r.state)};
     setU32(n, "unlockedBlockers", r.unlockedBlockers);
     setI32(n, "code", r.digicodeUnlockNumber);
+
     return n;
 }
 

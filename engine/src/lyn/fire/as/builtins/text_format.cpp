@@ -62,6 +62,7 @@ Object* makeTextFormat(Runtime& rt, const TextField& field, bool current) {
     o->define("rightMargin", Value(f64(*fmt.rightMargin)));
     o->define("indent", Value(f64(*fmt.indent)));
     o->define("leading", Value(f64(*fmt.leading)));
+
     return o;
 }
 
@@ -101,6 +102,7 @@ TextField::Format formatOf(Runtime& rt, Object* t) {
     num("leftMargin", f.leftMargin);
     num("rightMargin", f.rightMargin);
     num("indent", f.indent);
+
     return f;
 }
 
@@ -116,6 +118,7 @@ void installTextFormatClass(Runtime& rt, Object* global) {
             for (size_t i = 0; i < sizeof(kFields) / sizeof(kFields[0]); i++)
                 o->define(kFields[i],
                           i < kCtorArgs && i < args.size() && !args[i].isUndefined() ? args[i] : Value::null());
+
             return thisVal;
         },
         proto);

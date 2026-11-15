@@ -41,6 +41,7 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
             if (mode_ != prevMode_ && mode_ == 1 && flag1EC_) m = mulRows(relThird_, pm);
             lastView_ = m;  // 0x10044650
             lagApply(m, p, dt);
+
             break;
         }
         case 1: {
@@ -90,6 +91,7 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
             m.m[14] = t.z;
             lastView_ = m;
             lagApply(m, p, dt);
+
             break;
         }
         case 4: {
@@ -97,6 +99,7 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
             if (followed_) followed_->zd_MatrixGetM44(&m);
             lastView_ = m;
             lagApply(m, p, dt);
+
             break;
         }
         case 5: {

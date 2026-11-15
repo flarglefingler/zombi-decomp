@@ -61,6 +61,7 @@ i32 SCR_CallAINativeOperation(obj::GameObject& object, const ai::ClassRegistrato
         const reflx::zd_Method* method = classes.method(classHash, operation);
         if (!method || !method->function) continue;
         const reflx::zd_MethodParams params{stock.data(), 0x8c, 0xA423B612u, false};
+
         return method->function(modifier->model(), &params);
     }
 
@@ -73,6 +74,7 @@ void zd_ScrRegister(Registry& r) {
         if (stock.size < 0x8c) throw std::runtime_error("SCR stock is smaller than 140 bytes");
         if (!stock.writable) throw std::runtime_error("SCR stock is not writable");
         std::memset(stock.bytes, 0, 0x8c);
+
         return NativeResult{};
     });
 
@@ -90,6 +92,7 @@ void zd_ScrRegister(Registry& r) {
                 e.ruleControl()->unpause(name);
             else
                 e.ruleControl()->pause(name);
+
             return NativeResult{};
         });
     }
@@ -118,6 +121,7 @@ void zd_ScrRegister(Registry& r) {
         const auto modifier = env->script();
         if (!modifier) return NativeResult::stop("SCR current modifier is unresolved");
         e.pushWord(*modifier);
+
         return NativeResult{};
     });
 
@@ -127,6 +131,7 @@ void zd_ScrRegister(Registry& r) {
         if (slot < 0 || size_t(slot) >= g_mainActors.size())
             return NativeResult::stop("SCR main actor slot is invalid");
         g_mainActors[size_t(slot)] = actor;
+
         return NativeResult{};
     });
 
@@ -135,6 +140,7 @@ void zd_ScrRegister(Registry& r) {
         if (slot < 0 || size_t(slot) >= g_mainActors.size())
             return NativeResult::stop("SCR main actor slot is invalid");
         g_mainActors[size_t(slot)] = 0;
+
         return NativeResult{};
     });
 
@@ -143,6 +149,7 @@ void zd_ScrRegister(Registry& r) {
         if (slot < 0 || size_t(slot) >= g_mainActors.size())
             return NativeResult::stop("SCR main actor slot is invalid");
         e.pushWord(g_mainActors[size_t(slot)]);
+
         return NativeResult{};
     });
 
@@ -152,6 +159,7 @@ void zd_ScrRegister(Registry& r) {
         const auto object = env->objectRef(e.popWord());
         if (!object) return NativeResult::stop("SCR object reference is unresolved");
         e.pushWord(*object);
+
         return NativeResult{};
     });
 

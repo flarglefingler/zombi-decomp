@@ -162,6 +162,7 @@ bool PlayerSession::levelSwap(u32 state) {
         state_ = state;
         stateWorlds_ = load;
         objects_.loadedObjectsSet(wor::loadedObjects(library, state));
+
         return true;
     }
 
@@ -288,6 +289,7 @@ bool PlayerSession::levelSwap(u32 state) {
         pending.gone = gone;
         pending.copies = objects_.copiesDropped() - copies;
         pendingSwap_ = std::move(pending);
+
         return false;  // the loader keeps kCommitting until its 5 ms/frame init slices finish
     }
 
@@ -324,6 +326,7 @@ bool PlayerSession::levelSwap(u32 state) {
                  "motion %.1f, objects %.1f, modifiers+callback %.1f",
                  library.nameOf(state).c_str(), mark(), dropMs, sceneMs - dropMs, collisionMs - sceneMs,
                  navMs - collisionMs, objectMs - navMs, motionMs - objectMs, mark() - motionMs);
+
     return true;
 }
 
@@ -448,6 +451,7 @@ bool PlayerSession::levelSwapStep() {
                 LOG_INFO("ZD_LOAD_PROFILE %s: commit %u slices, max init slice %.1f ms, host callback %.1f ms",
                          library.nameOf(p.state).c_str(), p.steps + 1, p.maxStepMs, callbackMs);
             pendingSwap_.reset();
+
             return true;
         }
 
@@ -460,6 +464,7 @@ bool PlayerSession::levelSwapStep() {
     p.steps++;
     p.maxStepMs = std::max(p.maxStepMs,
                            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count());
+
     return false;
 }
 

@@ -32,6 +32,7 @@ obj::GameObject* Environment::object(u32 keyOrToken) {
     obj::GameObject* result = world_.scrObject(keyOrToken);
     if (result && !loaded && result->key() == keyOrToken && core::debugTraces().scr)
         LOG_INFO("SCR take-in %08X %s", keyOrToken, world_.library().nameOf(keyOrToken).c_str());
+
     return result;
 }
 
@@ -44,6 +45,7 @@ std::optional<u32> Environment::objectRef(u32 serial) {
     if (!selected) return 0;
     const u32 word = world_.scrObjectWord(selected);
     if (!word) return std::nullopt;
+
     return word;
 }
 
@@ -52,6 +54,7 @@ u32 Environment::nextToken() {
     // even stable ID and maps it back at the native boundary (T108).
     const u32 id = nextHandle_;
     nextHandle_ += 2;
+
     return id;
 }
 
@@ -61,6 +64,7 @@ u32 Environment::handle(obj::Modifier* modifier) {
     const u32 id = nextToken();
     handles_.emplace(id, Handle{modifier->owner() ? modifier->owner()->zd_serial : 0, modifier});
     reverseHandles_.emplace(modifier, id);
+
     return id;
 }
 
@@ -74,6 +78,7 @@ obj::Modifier* Environment::modifier(u32 id) const {
     if (!owner) return nullptr;
     for (const auto& item : owner->modifiers())
         if (item.get() == found->second.pointer) return item.get();
+
     return nullptr;
 }
 
@@ -123,6 +128,7 @@ u32 Environment::subFxToken(u32 modifierHandle, vfx::Emitter* emitter) {
     const u32 token = nextToken();
     subFxTokens_.emplace(token, SubFx{modifierHandle, emitter});
     reverseSubFxTokens_.emplace(emitter, token);
+
     return token;
 }
 

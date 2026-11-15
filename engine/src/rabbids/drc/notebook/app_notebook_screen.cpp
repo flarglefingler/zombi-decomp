@@ -191,6 +191,7 @@ void APPNotebook::activeSet(bool on) {
         scrollFrame_ = 1;
         zoneFree(scrollbarZone_);
         popupShow(false);  // 0x10219DC0(0)
+
         return;
     }
 

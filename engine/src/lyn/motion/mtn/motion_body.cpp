@@ -164,6 +164,7 @@ void MotionBody::createShapes() {
                 m->scale = owner_.objectScale();
                 setTriangleMaterials(*m, *geometry);
                 shape = std::move(m);
+
                 break;
             }
             case Shape::Hull: {  // 0x7A7360 -> 0x7366E0 -> 0x881980 (quickhull within 0.03, 0x3CF5C28F)
@@ -178,6 +179,7 @@ void MotionBody::createShapes() {
                 // with the null entry; the shape is skipped here (no .mtn hull of the data fails,
                 // docs/deviations.md T49)
                 if (!shape) continue;
+
                 break;
             }
             default:
@@ -338,6 +340,7 @@ core::Mat4 MotionBody::parentFrame() const {
     // root
     if (data_.parentBodyIndex == -1) return owner_.objectMatrix();
     const MotionBody* p = parentBody();
+
     return p && p->wrapper_ ? p->wrapper_->physicsMatrix() : core::Mat4::identity();
 }
 
@@ -349,6 +352,7 @@ core::Mat4 MotionBody::animLocal() const {
     const core::Mat4 b = skeleton->bone(data_.boneChannel);
     if (data_.parentBodyIndex == -1) return b;
     const MotionBody* p = parentBody();
+
     return mth::mulRigidInverse(b, skeleton->bone(p ? p->data_.boneChannel : 0));
 }
 
@@ -368,6 +372,7 @@ void MotionBody::prePhysics(f32 dt) {
                 for (int i = 0; i < 3; i++)
                     if (!(std::fabs(c.m[4 * r + i] - t.m[4 * r + i]) <= near)) at = false;
             if (!at) wrapper_->teleport(t);  // 0x729C50
+
             break;
         }
         case 1: {

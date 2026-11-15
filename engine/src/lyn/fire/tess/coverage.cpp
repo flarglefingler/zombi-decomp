@@ -44,6 +44,7 @@ std::string Coverage::describe() const {
     line("capsOpen", capsOpen);
     line("pathsClosed", pathsClosed);
     line("dots", dots);
+
     return s;
 }
 

@@ -235,6 +235,7 @@ bool PlayableActor::reloadAllowed() const {
     const i32 a = p ? p->actions().action() : -1;
     if ((a == kShoot || a == kShootBlank) && !p->actions().zd_NotPlaying(a)) return false;
     const Weapon_Entity* w = weaponInHand();
+
     return !w || w->ready();
 }
 

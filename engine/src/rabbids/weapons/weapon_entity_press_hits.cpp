@@ -47,6 +47,7 @@ zd_PafBodyPart bodyPart(u8 kind, u8 part, u32 material, core::Vec3 normal, i32 c
     p.normal = normal;
     p.count = count;
     p.position = offset;
+
     return p;
 }
 
@@ -57,6 +58,7 @@ Entity* zd_HitEntity(zd_OBJ* o) {
     if (!o) return nullptr;
     if (Entity* e = instanceOf<Entity>(o)) return e;
     if (Puppet* p = instanceOf<Puppet>(o)) return p->entity();
+
     return nullptr;
 }
 
@@ -211,6 +213,7 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
                 zd_WeaponHit h;
                 h.environment.push_back({0xFF, pos, normal, nth});
                 hits.push_back(h);
+
                 continue;
             }
 

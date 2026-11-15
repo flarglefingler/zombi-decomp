@@ -205,6 +205,7 @@ i32 AI_Mover::lastLegs() const {
     // legs; a translation counts its legs; neither, the reach's (the flags 0x245 / 0x246 are 0 in a reach)
     const MovingObject& last = items_.back();
     if (hasTranslation_) return last.legs;
+
     return hasRotation_ ? last.rotationLegs : last.reachLegs;
 }
 
@@ -339,6 +340,7 @@ void AI_Mover::updateReach(MovingObject& item, zd_OBJ& target, f32 dt) {
         for (int axis = 12; axis < 15; ++axis)
             matrix.m[axis] = (item.to.m[axis] - item.from.m[axis]) * t + item.from.m[axis];
         target.zd_MatrixSetM44(&matrix);
+
         return;
     }
 

@@ -61,6 +61,7 @@ i32 isManholeOpened(ai::Model* instance, const reflx::zd_MethodParams* p) {
     if (!map) return 0;
     if (const auto stock = methodStock(p); !stock.empty()) return map->manholeOpened(i32(stockWord(stock, 0))) ? 1 : 0;
     const reflx::View* v = methodParams(p);
+
     return v && map->manholeOpened(v->i32Field("level").value_or(0)) ? 1 : 0;
 }
 

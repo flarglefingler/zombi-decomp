@@ -102,6 +102,7 @@ Matrix Matrix::scaled(i32 factor) const {
     r.c = c == 0 ? 0 : fixedMultiply(c, factor);
     r.tx = fixedMultiply(tx, factor);
     r.ty = fixedMultiply(ty, factor);
+
     return r;
 }
 
@@ -120,6 +121,7 @@ Matrix Matrix::inverse() const {
         r.d = fixedDivide(kOne, d);
         r.tx = tx == 0 ? 0 : i32(0u - u32(fixedMultiply(kOne, fixedDivide(tx, a))));
         r.ty = ty == 0 ? 0 : i32(0u - u32(fixedMultiply(kOne, fixedDivide(ty, d))));
+
         return r;
     }
 
@@ -148,6 +150,7 @@ Matrix Matrix::inverse() const {
             r.applyVector(vx, vy, vx, vy);
             r.tx = i32(0u - u32(vx));
             r.ty = i32(0u - u32(vy));
+
             return r;
         }
     }
@@ -251,6 +254,7 @@ Matrix computeStageMatrix(const StageRect& stage, const StageRect& display, u32 
     Matrix m = Matrix::concat(scale, own);
     m.tx &= ~(unit - 1);
     m.ty &= ~(unit - 1);
+
     return m;
 }
 
@@ -265,6 +269,7 @@ Affine deviceMatrix(const Matrix& world) {
     m.d = f32(world.d) * element;
     m.tx = f32(world.tx) * unit;
     m.ty = f32(world.ty) * unit;
+
     return m;
 }
 

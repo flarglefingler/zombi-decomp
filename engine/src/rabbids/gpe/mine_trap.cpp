@@ -161,6 +161,7 @@ bool AI_MineTrap::blocked(zd_OBJ* o) const {
     if (result) p.zd_ResultRelease(result);
     p.zd_QueryParamsRelease(params);
     p.zd_RayRelease(ray);
+
     return hit;
 }
 void AI_MineTrap::armedUpdate(f32 dt) {

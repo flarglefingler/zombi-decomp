@@ -94,6 +94,7 @@ void MainMenu::mapLauncherUpdate() {
             if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->flagsSet(zd_GameFlow::kFlagMultiplayer, versus);
             developerList_ = !versus;
             machine_.post(6);  // -> 0x1D, a game chosen
+
             break;
         }
         case kMenuBack:

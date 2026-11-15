@@ -24,6 +24,7 @@ f32 signedAngle(const core::Vec3& a, const core::Vec3& b, const core::Vec3& axis
     if (1.0f - c < 0.0f) clamped = 1.0f;
     const f32 angle = std::acos(clamped);
     const core::Vec3 cross{a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+
     return axis.x * cross.x + axis.y * cross.y + axis.z * cross.z < 0.0f ? -angle : angle;
 }
 

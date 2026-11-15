@@ -58,6 +58,7 @@ CAMetalLayer* setUpLayer(SDL_MetalView view, id<MTLDevice> device) {
     CGColorSpaceRelease(srgb);
     layer.maximumDrawableCount = 3;
     layer.displaySyncEnabled = YES;
+
     return layer;
 }
 
@@ -122,6 +123,7 @@ private:
                 realButtons_ = 0;
                 pressedSinceFrame_ = 0;
                 in.mouseDown = false;
+
                 break;
             case SDL_EVENT_KEY_DOWN: {
                 // Esc first, then the game's keys
@@ -324,6 +326,7 @@ std::vector<std::pair<u32, u32>> displayModes() {
         if (modes[i] && modes[i]->w > 0 && modes[i]->h > 0) out.emplace_back(u32(modes[i]->w), u32(modes[i]->h));
     std::sort(out.begin(), out.end());
     out.erase(std::unique(out.begin(), out.end()), out.end());
+
     return out;
 }
 
@@ -408,6 +411,7 @@ int run(const char* title, u32 width, u32 height, void* device, AppHandler& hand
     SDL_Metal_DestroyView(view);
     SDL_DestroyWindow(window);
     SDL_Quit();
+
     return 0;
 }
 

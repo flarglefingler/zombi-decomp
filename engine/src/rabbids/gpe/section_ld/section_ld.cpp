@@ -66,6 +66,7 @@ i32 Section_LD::datasetId() {
     // original reads the director without a null check; without one, its constructor's -1
     const AIManager* manager = AIManager::instance();
     const AIDirector* director = manager ? manager->director() : nullptr;
+
     return director ? director->datasetId() : -1;
 }
 

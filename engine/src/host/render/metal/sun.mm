@@ -319,6 +319,7 @@ void Renderer::Impl::renderSunShadowMap(id<MTLCommandBuffer> cb, const Camera& c
             // has flag 0x11, so no item's own far distance applies (the view is orthographic: the scale is the
             // settings' +0xE0 / 100)
             if (debug.viewDistances && d.viewDistance < c.sizeThreshold / objectDistanceScale) return false;
+
             return !c.sectors.everything || frustum.overlaps(d.center, d.radius);
         };
 

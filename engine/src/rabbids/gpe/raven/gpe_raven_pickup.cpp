@@ -27,6 +27,7 @@ bool GPE_Raven::pickup() {
         inventory->add(item, 1, 1, true);
         if (GameManager* game = GameManager::instance()) game->markerRemove(object, nullptr);
         if (ScannerPickable* scanner = instanceOf<ScannerPickable>(object)) scanner->retiredSet(true);
+
         return true;
     }
 
@@ -35,6 +36,7 @@ bool GPE_Raven::pickup() {
     full.owner = 0xA6D027CE;
     full.txdRank = 0x24;
     pickup_.timedTextShow(full, 1.5f);
+
     return false;
 }
 
