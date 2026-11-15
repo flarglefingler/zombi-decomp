@@ -862,3 +862,8 @@ The user's complaint after wave 1: the code is crammed, with barely any new line
 | regress subset (12 text cases, 3 render cases) | identical | identical | identical | identical | identical | identical | identical | identical |
 
 The fingerprint is the strong gate here: a formatting or blank-line change compiles to the same instructions, and the tool said so for all 1,092 objects after every commit (the two objects that hold the build stamp, `build_info.cpp` and `status_overlay.cpp`, are ignored by the tool as before). The comment-preservation markers rose by 2, from the new doc text. A pass also checks itself before it writes a file: the sorted stripped lines of the file are equal before and after (for `trailing`: code and comment parts apart) and the braces still balance.
+
+#### Full regress at the end of the wave
+
+`ZD_BIN=engine/build ZD_SAVE_DIR=<scratch> ZD_CONFIG_DIR=<scratch> tools/regress.sh -j 2` against `out/regress/base` (never `--update`), on the last code commit (the sixth paragraphing pass; the two commits after it change docs and `.git-blame-ignore-revs` only): 902 cases (texts and renders), 892 identical, 10 reported as differing. The 10 are the ones whose baseline already holds a Python traceback (`circus_campaign`, `corpse_attachments`, `crossbow_head_attachment`, `data_census`, `grab_counter`, `nav_moving_lift`, `player_idle_variation`, `player_shove_turn`, `ragdoll_slots`, `zombie_outfit_materials`); with the checkout path in the traceback normalised, all 10 are identical to their baselines (0 differing lines each).
+
