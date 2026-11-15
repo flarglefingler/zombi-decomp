@@ -8,11 +8,16 @@
 #   tools/regress.sh --texts      only the headless checks (gameplay and game code changes)
 #   tools/regress.sh --renders    only the renders (renderer, shaders, anything visual)
 #   tools/regress.sh -j N         N cases at a time (default ZD_REGRESS_JOBS or 4)
+#   tools/regress.sh --update --allow-failing   store even a check's failed output (a Python traceback or an
+#                                 AssertionError line) as the baseline; without it such a case is refused
 #
 # Which to run (docs/roadmap.md, How to work): docs only, nothing; gameplay, --texts; visual,
 # --renders (and --texts if gameplay is touched too); engine-wide changes, everything.
 #
-# Outputs go to out/regress/{base,new} (git-ignored). Images pass when at most ZD_REGRESS_PIXELS
+# Outputs go to out/regress/{base,new} (git-ignored; an update is staged in out/regress/base_stage first, and a
+# case whose check failed is moved to out/regress/base_rejected instead, its old baseline kept: a failing check must
+# never be blessed as the expected output, and the compare reports a baseline that holds one as BAD BASELINE).
+# A text output that holds a failed Python check is a FAIL whatever the baseline says (tools/regress_compare.py). Images pass when at most ZD_REGRESS_PIXELS
 # pixels (default 300) differ by more than 2; text outputs must match exactly (timing lines
 # dropped). The data directory is ZD_DATA or references/app_339230/depot_339231/Data; the build
 # is ZD_BIN or engine/build: its ZOMBI.app (the window's renders and the headless mode, `ZOMBI
@@ -35,10 +40,12 @@ PYTHON=$ROOT/.venv/bin/python
 MODE=new
 ONLY=""
 KIND=all
+ALLOW_FAILING=0
 JOBS=${ZD_REGRESS_JOBS:-4}
 while [[ $# -gt 0 ]]; do
   case $1 in
     --update) MODE=base ;;
+    --allow-failing) ALLOW_FAILING=1 ;;
     --only) ONLY=$2; shift ;;
     --texts) KIND=texts ;;
     --renders) KIND=renders ;;
@@ -48,6 +55,11 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 OUT=out/regress/$MODE
+if [[ $MODE == base ]]; then
+  # An update is staged, and only the cases whose check passed are moved into the baseline (below)
+  OUT=out/regress/base_stage
+  rm -rf $OUT
+fi
 mkdir -p $OUT
 
 # The engine / gamecode boundary (docs/conventions.md, 2): the gamecode (every file under src/rabbids,
@@ -1649,6 +1661,25 @@ wait
 printf '%s\n' $SELECTED > $OUT/.selected
 
 if [[ $MODE == base ]]; then
+  mkdir -p out/regress/base
+  REFUSED=()
+  for n in $SELECTED; do
+    if [[ $ALLOW_FAILING -eq 0 ]] && ! $PYTHON tools/regress_compare.py --scan $OUT/$n.txt > /dev/null; then
+      REFUSED+=$n
+      mkdir -p out/regress/base_rejected
+      mv -f $OUT/$n.* out/regress/base_rejected/
+      continue
+    fi
+    mv -f $OUT/$n.* out/regress/base/ 2> /dev/null
+  done
+  rm -rf $OUT
+  for n in $REFUSED; do
+    echo "REFUSED  $n: the check failed, so its output is not a baseline ($($PYTHON tools/regress_compare.py --scan out/regress/base_rejected/$n.txt))"
+  done
+  if [[ ${#REFUSED} -gt 0 ]]; then
+    echo "${#REFUSED} case(s) not stored (the outputs are in out/regress/base_rejected; --allow-failing stores them anyway)"
+    exit 1
+  fi
   echo "baselines stored in out/regress/base"
   exit 0
 fi
