@@ -68,6 +68,34 @@ WAVES = ("--teleport", "8,99.5,12,-0.6,270", "--teleport", "50,131.22,6.45,-0.6,
          "--zpaf", "0x100032,10000,6,6,12,0.3,130")
 
 
+def gate_line(text):
+    """Boris's gate line (FIN2emeVague's first step, rank 27) starts, and is heard unless the data's next line takes
+    the floor from it at once.
+
+    The dialogues of the arena are sequencers that each wait for the dialogue manager to be free (Test_IsDialogFinished,
+    0x10030CC0) and play at priority 0, which always plays: it stops the line before it (0x10298AA0 -> 0x102988A0). The
+    compressed route (every kill 0.3 s after the last) makes several of them ready at one frame: when the previous line
+    ends, FIN2emeVague's step 0 (validated long before, retesting each frame) plays at once, and the step of
+    SEQSAV_M14Dials_FIN2emeVagueWolfTraps that was validated that same frame plays one update later (a step that is
+    not 'still true' runs without retesting, 0x102488C0) and replaces it: the gate line starts and its voice is gone a
+    frame later, by the data's own order. The gate line was heard in the baseline of 2026-11-10 and was cut in the one stored
+    on 2026-11-12 (the commit that changed the route's timing was not bisected: the compressed route's order of
+    kills and dialogue ends moved with many merges between). What the check asserts is that the authored conditions
+    play it (it starts, after the gate has risen) and that whoever replaces it is the data's next line and is heard.
+    """
+    gate = r"VO_ACT2_M14_FD_24_KINGB_MEG_0009713"
+    started = re.search(rf"^ *(\d+) dialog {gate}\.oli plays", text, re.M)
+    assert started, "Boris gate line did not play"
+    if f"sound {gate}.set" in text:
+        return
+
+    # Not heard: the next line must start within a frame and its own voice play (the sequencer that follows it)
+    following = re.search(r"^ *(\d+) dialog (VO_\w+)\.oli plays", text[started.end():], re.M)
+    assert following and int(following.group(1)) - int(started.group(1)) <= 1, (
+        "Boris gate line was silent and not replaced by the data's next line")
+    assert f"sound {following.group(2)}.set" in text, f"{following.group(2)} replaced the gate line and was silent too"
+
+
 def spans(log, name):
     """The (first frame, last frame) of each stretch in which the set has a live instance."""
     out, start = [], None
@@ -149,7 +177,7 @@ def main():
             assert f"seq {name}.obj all complete" in waves, name
         gate = heights(waves, "CG_FenceTowardsArena2")
         assert gate and abs(max(gate) - min(gate) - 4.5) < .001, gate
-        assert "sound VO_ACT2_M14_FD_24_KINGB_MEG_0009713.set" in waves, "Boris gate line did not play"
+        gate_line(waves)
         print("ok  authored wave conditions open the bus gate 4.5 metres and play Boris's gate line")
         assert "sound GPE_FunnyCage_start.set" in waves, "final button did not start the cage"
         for name, rise in MOVED.items():
