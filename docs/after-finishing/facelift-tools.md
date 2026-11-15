@@ -48,7 +48,7 @@ The register of every symbol that is renamed, and of the names that are kept on 
 | `old_name`, `new_name` | the name now and after; equal for a row that records "kept: the game's name" |
 | `old_file`, `new_file` | the file where the census found the declaration or definition; for `file` and `folder` rows the repo-relative path before and after |
 | `original_name` | the game's own name when one is known (the DLL's, the exe's, the AI table's, the reflected field) |
-| `source` | where `new_name` comes from: `dll-string`, `exe-string`, `reflx-field`, `abi-map`, `data-name`, `lyn-jd4`, `lyn-wiiu`, `docs`, `invented` |
+| `source` | where `new_name` comes from: `dll-string`, `exe-string`, `reflx-field`, `abi-map`, `data-name`, `ps4-eboot`, `ps4-prx`, `lyn-jd4`, `lyn-wiiu`, `docs`, `invented` (the two `ps4-` sources are the game's own spelling like the PC ones, for a string only the PS4 build has: [ps4-names.md](ps4-names.md)) |
 | `evidence` | free text; `virtual-override` (an override of a base slot), `enum class Name` / `enum Name` (the enumerator rules depend on it), `plain-struct` |
 | `reason` | the rule id (D1, D2, D3, D5) or a sentence; `overload-ok` says a reviewer accepted a merge into an existing overload |
 | `status` | `proposed` (a rule produced it, nothing is decided), `approved` (a reviewer accepted it: the applier may apply it), `applied` |

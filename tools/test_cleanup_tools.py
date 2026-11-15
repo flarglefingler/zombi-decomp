@@ -138,6 +138,20 @@ class Names(unittest.TestCase):
         env = self.row(kind="macro", scope="", old_name="ZD_PLAYER_DEBUG", new_name="PLAYER_DEBUG")
         self.assertTrue(self.check([env])[0] or True)
 
+    def test_validator_ps4_sources(self):
+        """The PS4 build's strings (ps4-eboot, ps4-prx) are the game's own spelling, like the PC build's."""
+        self.assertIn("ps4-eboot", nm.SOURCES)
+        self.assertIn("ps4-prx", nm.SOURCES)
+        good = self.row(kind="type", scope="savegame", old_name="Files", new_name="SaveImplementation",
+                        original_name="savegame::SaveImplementation", source="ps4-eboot", evidence="eboot+0xeeb7ac")
+        self.assertEqual(self.check([good])[0], [])
+        wrong = dict(good, new_name="SaveImpl")
+        self.assertTrue(any("must be the original" in e for e in self.check([wrong])[0]))
+        renamed = self.row(kind="type", scope="savegame", old_name="SaveImplementation", new_name="Files",
+                           original_name="SaveImplementation", source="ps4-prx")
+        self.assertTrue(any("game's own name" in e for e in self.check([renamed])[0]))
+        self.assertTrue(self.check([self.row(source="ps4-elf")])[0])  # an unknown source stays an error
+
     def test_validator_collisions(self):
         syms = [{"kind": "method", "scope": "a::B", "old_name": "go", "old_file": "x.h"},
                 {"kind": "method", "scope": "a::B", "old_name": "zd_go", "old_file": "x.h"}]
