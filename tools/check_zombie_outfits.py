@@ -104,14 +104,29 @@ def main():
                      ("m_Id/m_value", "m_Color"), 172):
         colors.setdefault(row["m_Id/m_value"], row["m_Color"])
     seen = set()
+    required = ("ScotGuard_Third_Z_Test.obj", "Ch_Gen_Mil_Z_M_Reg_Third.obj",
+                "Ch_Gen_Ome_Z_M_Reg_Third.obj", "Trader_Third_Z_F_Reg.obj",
+                "Casual_Third_Z_F_Reg($38D).obj", "BeefEater_Z_Blue.obj",
+                "BeefEater_Z_Red.obj", "Chav_Third_Z_M_Reg_Test.obj",
+                "ChGen_Cook_Third_Z.obj", "Z_M_Father_Generic.obj",
+                "Ch_Gen_Rav_Z_M_Reg_Third.obj", "Ch_Gen_Rav_Z_F_Reg_Third.obj")
     valid = unknown = lower_without_skin = cloth = colour_checks = 0
     undefined_colours = set()
     with tempfile.TemporaryDirectory(prefix="zd-zombie-outfits-") as tmp:
-        runs = [(name, wog, ".obj", None) for name, wog in WOGS.items()]
-        runs += [(name, *spec) for name, spec in NEAR.items()]
-        for name, wog, spawners, start in runs:
+        runs = [(name, wog, ".obj", None, SECONDS.get(name)) for name, wog in WOGS.items()]
+        runs += [(name, *spec, None) for name, spec in NEAR.items()]
+        # The Tower's RavenOfDee spawners pick their body from the shared random table: the male one (the
+        # representative Ch_Gen_Rav_Z_M_Reg_Third.obj) comes with the run's draws, second 4 until the survivor puppet's
+        # draws moved (SetupPuppets' order, 2026-11-14) and another second after. The other families have no such
+        # draw, so when a required one is still missing once the runs are done the Tower is run again at the next
+        # second, up to 16, each run checked like the others
+        retry = iter(range(0, 16))
+        index = 0
+        while index < len(runs):
+            name, wog, spawners, start, second = runs[index]
+            index += 1
             where = ["--start", start] if start else []
-            where += ["--local-second", str(SECONDS[name])] if name in SECONDS else []
+            where += ["--local-second", str(second)] if second is not None else []
             output = command(*HEADLESS, str(DATA), "--wog", wog, *where, "--outfits", "--zapply", spawners,
                              "--input", "100 .", "--every", "1000", save_dir=Path(tmp) / name)
             rows = [OUTFIT.search(line) for line in output.splitlines()]
@@ -168,12 +183,10 @@ def main():
                         assert actual_tint == colors.get(colour_id, 0x7F000000) & 0xFFFFFF, (
                             name, outfit, colour_id, actual_tint)
                         colour_checks += 1
-    required = ("ScotGuard_Third_Z_Test.obj", "Ch_Gen_Mil_Z_M_Reg_Third.obj",
-                "Ch_Gen_Ome_Z_M_Reg_Third.obj", "Trader_Third_Z_F_Reg.obj",
-                "Casual_Third_Z_F_Reg($38D).obj", "BeefEater_Z_Blue.obj",
-                "BeefEater_Z_Red.obj", "Chav_Third_Z_M_Reg_Test.obj",
-                "ChGen_Cook_Third_Z.obj", "Z_M_Father_Generic.obj",
-                "Ch_Gen_Rav_Z_M_Reg_Third.obj", "Ch_Gen_Rav_Z_F_Reg_Third.obj")
+            if index == len(runs) and any(name not in seen for name in required):
+                second = next(retry, None)
+                if second is not None:
+                    runs.append((f"tower_second_{second}", WOGS["tower"], ".obj", None, second))
     missing = [name for name in required if name not in seen]
     assert not missing, f"representative families did not spawn: {missing}"
     print(f"ok  {valid} defined skin sets match head/upper materials; "
