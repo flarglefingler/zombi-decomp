@@ -6,8 +6,8 @@ gamecode and the engine register or read.
             gamecode (`--script-methods`); every trigger finds an AI instance of its class on its target, but
             the seven that name a prefab model without one
   classes   the AI classes the gamecode doesn't register are the ones census.md 2 lists, none of which has a
-            frame of logic a level reaches that the gamecode lacks (the four that had, CheckPoint,
-            SFX_MaterialSetup, ProhibitedPlayerZombie and Section_LD, are registered)
+            frame of logic a level reaches that the gamecode lacks (the six that had, CheckPoint,
+            SFX_MaterialSetup, ProhibitedPlayerZombie, Section_LD, AimingHelper and AimingHelpManager, are registered)
   headers   the component classes whose files lack the header's apply or render bit, and the ones the engine
             reads it for (census.md 2)
   animation what the shipped animations and trees use (census.md 3): two animations with per-joint weights, no
@@ -38,10 +38,10 @@ PYTHON = sys.executable
 # census.md 2: the classes of the data the gamecode doesn't register, none of them with logic a level reaches
 UNREGISTERED = {
     "rabbids::AutoTestPathNode",
-    "rabbids::RTSPickableObject", "rabbids::TextDisplayer", "rabbids::SoundLimit", "rabbids::AimingHelper",
+    "rabbids::RTSPickableObject", "rabbids::TextDisplayer", "rabbids::SoundLimit",
     "rabbids::Crystal", "rabbids::CrystalPuppet", "rabbids::CrateItem", "rabbids::EnergyItem",
     "rabbids::AI_Spawner_Multiple", "rabbids::APPDefend", "rabbids::APPDoorHacking", "rabbids::APPOnline",
-    "rabbids::APPPaintSpray", "rabbids::AimingHelpManager", "rabbids::AppDRC", "rabbids::AppFPS",
+    "rabbids::APPPaintSpray", "rabbids::AppDRC", "rabbids::AppFPS",
     "rabbids::AppRadar", "rabbids::AsyncDownloadManager", "rabbids::BonjourMadame", "rabbids::CAM_DebugEntityCamera",
     "rabbids::ChillManager", "rabbids::ControlTuner", "rabbids::CoverManager", "rabbids::DifficultyManager",
     "rabbids::DoorInteraction", "rabbids::LeaderboardManager", "rabbids::Message", "rabbids::MessageManager",
@@ -94,12 +94,12 @@ def methods_and_bindings(out):
 
 def classes(out):
     listed = set(re.findall(r"^\s*\d+ objects \(\d+ applied at load\),\s+\d+ level states\s+(\S+)\s+e\.g\.", out, re.M))
-    assert re.search(r"^45 of the classes are not registered by the gamecode$", out, re.M), out[-300:]
+    assert re.search(r"^43 of the classes are not registered by the gamecode$", out, re.M), out[-300:]
     assert listed == UNREGISTERED, (sorted(listed - UNREGISTERED), sorted(UNREGISTERED - listed))
     assert not listed & {"rabbids::CheckPoint", "rabbids::SFX_MaterialSetup", "rabbids::ProhibitedPlayerZombie",
-                         "rabbids::Section_LD"}
-    print("ok  classes: 169 in the data, 45 not registered (census.md 2); CheckPoint, SFX_MaterialSetup, "
-          "ProhibitedPlayerZombie and Section_LD are")
+                         "rabbids::Section_LD", "rabbids::AimingHelper", "rabbids::AimingHelpManager"}
+    print("ok  classes: 169 in the data, 43 not registered (census.md 2); CheckPoint, SFX_MaterialSetup, "
+          "ProhibitedPlayerZombie, Section_LD, AimingHelper and AimingHelpManager are")
 
 
 def data_censuses():
