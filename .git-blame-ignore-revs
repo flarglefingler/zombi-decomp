@@ -1,0 +1,4 @@
+# Mechanical facelift commits (pure renames and moves, behaviour identical): git blame skips these.
+# Enable with: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# wave 0 dry run: rabbids/music through the whole tool chain
+b1f9c9781ee86a048a2d43bcfca6addca72d5569
