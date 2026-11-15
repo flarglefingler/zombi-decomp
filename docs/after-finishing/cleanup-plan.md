@@ -20,16 +20,18 @@ Original names exist for classes, reflected fields, the 1,782 AI-table natives, 
 
 Approved already: PascalCase types, camelCase functions and variables, descriptive names, no long snake_case identifiers.
 
-| # | Decision | Recommendation | Why it needs a yes |
-|---|---|---|---|
-| D1 | The `zd_` prefix: CLAUDE.md says borrowed or invented names get `zd_`. The user wants it gone. | Remove it from identifiers (1,083 names, 15,601 uses) and shaders (2 entry points). Track provenance in a committed names register (`docs/names.csv`: our name, original name, source, evidence) and in the header comment of each class (section 4.9). Keep `zd_` only in build target and tool names (`zd_dump`, `zd_sound`: they are command names the docs, `regress.sh` and the check scripts call; rename them in a later, separate step if wanted). Change the CLAUDE.md and conventions.md rule in the wave that removes the prefix. | It overturns a hard rule in CLAUDE.md. The prefix's job (telling an invented name from an original one) does not go away, it moves to the register. 28 of the 236 `zd_` types and 111 of the 648 `zd_` functions have a bare-name twin (`zd_Update` and `update`): those need a scope-aware rename and a few judgement calls, nothing else. |
-| D2 | Data members. | `m_Name` (the DLL's exact spelling) for a member that mirrors a reflected game field; `name_` (trailing underscore, as now) for runtime state we recovered; plain `name` for fields of plain structs. The two markers tell the reader which state the game defines. | Today the game's field names live only in comments (2,950 comments cite an `m_` name; the members are `reload`, `ellipseList_`...). Adopting `m_` for reflected fields is what the user suggested and what makes Ghidra, the data docs and the code line up. It adds underscores to names (`m_speedRatio_Reload`): that is the game's spelling, so it is an exception to "no long snake_case". |
-| D3 | File and folder names. | Files named after the class they hold, PascalCase, with the topic after it for split files (`HumanPuppetFPS.cpp`); the topic files of a split class go in a class folder named after it (`HumanPuppetFPS/Crouch.cpp`), where LyN itself would write `Module_subject.cpp`. Folders: LyN module tags and the game's family names stay lowercase (`k3d`, `gpe`, `drc`), class folders take the class name (`PlayableActor/`). | `foo_bar.cpp` is 72% of file names today and the user dislikes it. Case-only renames are a trap on macOS and Windows (case-insensitive file systems): the plan never renames `mth` to `MTH`; a class folder is always a new name. |
-| D4 | The top-level names. | `engine/` becomes `lyn/` (the engine's real name; the exe's source paths read `g:\zombiu\proj\lyn\...`), `core/` becomes `gear/` (Gear is LyN's base library in the same paths: `extern\gear\inc\gear\core`, `memory`, `string`, `math`, `logging`), `gamecode/rabbids` becomes `rabbids/`, `abi/` and `host/` stay. The system folders inside `engine/` (`physics`, `graphics`...) are our grouping, not LyN's: flatten to one folder per LyN module (about 40) and put the grouping in `docs/architecture.md`. | LyN's own tree is flat per module (JD4's 1,790 source file names are `K3D_*`, `SLib_*`, `ACT_*`...). It overturns the conventions.md text that groups modules by system. Ask before the biggest move wave. |
-| D5 | Constants and enumerators. | Constants `kName` (1,163 already do), enumerators of an `enum class` PascalCase (`State::Loading`), unscoped enumerators `kName`. Today enumerators are 51% `kName` and 46% PascalCase. | Pure taste, but it must be one rule. |
-| D6 | Names that are the game's own but not in our style (`AI_Spawner_Template`, `CAM_PlayableActorCamera`, `Weapon_Entity`, 52 such types). | Keep the game's exact spelling for a class the DLL registers; it is the key to the data, Ghidra and the docs. A rename map row says `source=dll-string` so nobody "fixes" it. | It is a deliberate exception to the PascalCase rule. |
-| D7 | Formatting tool. | Install clang-format (`brew install clang-format`; this machine has none: Apple's toolchain ships clang, clangd and libclang but not clang-format, clang-rename or clang-tidy). Needed only for the final formatting pass; the facelift does not depend on it. | A download. |
-| D8 | Wave order: where tool separation sits (section 6). | Before the gamecode readability waves, so the classes the agents then rewrite no longer carry tool code. | It moves code the tools rely on; the user may prefer to do it last. |
+**2026-11-14: the user approved D1 to D8** with the recommendations below, the plan's section 4 conventions as written, and one reservation: D7 is approved in principle only (installing clang-format is a download: it needs the user's separate yes, and nothing is installed until then). Section 4.8 is the final convention list; the open implementation consequences found while building wave 0's tools are noted where they apply.
+
+| # | Decision | Recommendation | Why it needs a yes | Status |
+|---|---|---|---|---|
+| D1 | The `zd_` prefix: CLAUDE.md says borrowed or invented names get `zd_`. The user wants it gone. | Remove it from identifiers (1,083 names, 15,601 uses) and shaders (2 entry points). Track provenance in a committed names register (`docs/names.csv`: our name, original name, source, evidence) and in the header comment of each class (section 4.9). Keep `zd_` only in build target and tool names (`zd_dump`, `zd_sound`: they are command names the docs, `regress.sh` and the check scripts call; rename them in a later, separate step if wanted). Change the CLAUDE.md and conventions.md rule in the wave that removes the prefix. | It overturns a hard rule in CLAUDE.md. The prefix's job (telling an invented name from an original one) does not go away, it moves to the register. 28 of the 236 `zd_` types and 111 of the 648 `zd_` functions have a bare-name twin (`zd_Update` and `update`): those need a scope-aware rename and a few judgement calls, nothing else. | APPROVED 2026-11-14 |
+| D2 | Data members. | `m_Name` (the DLL's exact spelling) for a member that mirrors a reflected game field; `name_` (trailing underscore, as now) for runtime state we recovered; plain `name` for fields of plain structs. The two markers tell the reader which state the game defines. | Today the game's field names live only in comments (2,950 comments cite an `m_` name; the members are `reload`, `ellipseList_`...). Adopting `m_` for reflected fields is what the user suggested and what makes Ghidra, the data docs and the code line up. It adds underscores to names (`m_speedRatio_Reload`): that is the game's spelling, so it is an exception to "no long snake_case". | APPROVED 2026-11-14 |
+| D3 | File and folder names. | Files named after the class they hold, PascalCase, with the topic after it for split files (`HumanPuppetFPS.cpp`); the topic files of a split class go in a class folder named after it (`HumanPuppetFPS/Crouch.cpp`), where LyN itself would write `Module_subject.cpp`. Folders: LyN module tags and the game's family names stay lowercase (`k3d`, `gpe`, `drc`), class folders take the class name (`PlayableActor/`). | `foo_bar.cpp` is 72% of file names today and the user dislikes it. Case-only renames are a trap on macOS and Windows (case-insensitive file systems): the plan never renames `mth` to `MTH`; a class folder is always a new name. | APPROVED 2026-11-14 |
+| D4 | The top-level names. | `engine/` becomes `lyn/` (the engine's real name; the exe's source paths read `g:\zombiu\proj\lyn\...`), `core/` becomes `gear/` (Gear is LyN's base library in the same paths: `extern\gear\inc\gear\core`, `memory`, `string`, `math`, `logging`), `gamecode/rabbids` becomes `rabbids/`, `abi/` and `host/` stay. The system folders inside `engine/` (`physics`, `graphics`...) are our grouping, not LyN's: flatten to one folder per LyN module (about 40) and put the grouping in `docs/architecture.md`. | LyN's own tree is flat per module (JD4's 1,790 source file names are `K3D_*`, `SLib_*`, `ACT_*`...). It overturns the conventions.md text that groups modules by system. Ask before the biggest move wave. | APPROVED 2026-11-14 |
+| D5 | Constants and enumerators. | Constants `kName` (1,163 already do), enumerators of an `enum class` PascalCase (`State::Loading`), unscoped enumerators `kName`. Today enumerators are 51% `kName` and 46% PascalCase. | Pure taste, but it must be one rule. | APPROVED 2026-11-14 |
+| D6 | Names that are the game's own but not in our style (`AI_Spawner_Template`, `CAM_PlayableActorCamera`, `Weapon_Entity`, 52 such types). | Keep the game's exact spelling for a class the DLL registers; it is the key to the data, Ghidra and the docs. A rename map row says `source=dll-string` so nobody "fixes" it. | It is a deliberate exception to the PascalCase rule. | APPROVED 2026-11-14 |
+| D7 | Formatting tool. | Install clang-format (`brew install clang-format`; this machine has none: Apple's toolchain ships clang, clangd and libclang but not clang-format, clang-rename or clang-tidy). Needed only for the final formatting pass; the facelift does not depend on it. | A download. | approved in principle 2026-11-14; the install needs the user's separate yes |
+| D8 | Wave order: where tool separation sits (section 6). | Before the gamecode readability waves, so the classes the agents then rewrite no longer carry tool code. | It moves code the tools rely on; the user may prefer to do it last. | APPROVED 2026-11-14 |
 
 ## 1. Measurements
 
@@ -352,26 +354,26 @@ LyN is the engine's real name (the exe's source paths, the Wii U `D:\Perforce\Ly
 
 ## 4. The proposed conventions
 
-Marked **A** (approved) or **Y** (needs the user's yes). These replace conventions.md section 4 ("Names and references") when approved; the rest of conventions.md stands.
+Marked **A** (approved). Every **Y** of the first draft was approved on 2026-11-14 together with D1 to D8 and is now **A**; section 4.8 is the final list. These replace conventions.md section 4 ("Names and references") in the wave that removes the prefix (wave 2, see 4.6); until then conventions.md's text is what the code follows and its section 4 carries a pointer to this one. The rest of conventions.md stands.
 
 ### 4.1 Names (the normative list)
 
 | thing | rule | example | status |
 |---|---|---|---|
-| namespaces | lowercase LyN module tag, or `rabbids` for the game; helpers in `detail`; no trailing underscores or snake case | `k3d`, `act`, `rabbids::detail` | A (tags exist); snake_case ones (`time_`, `ik_arm_detail`, `save_detail`) renamed: Y |
-| types (classes, structs, enums) | PascalCase; a class the DLL registers keeps its exact name (`AI_Spawner_Template`, `CAM_BaseCamera`, `Weapon_Entity`) | `PlayableActor`, `DamageInfo` | A; the exception for registered names: Y (D6) |
+| namespaces | lowercase LyN module tag, or `rabbids` for the game; helpers in `detail`; no trailing underscores or snake case | `k3d`, `act`, `rabbids::detail` | A (tags exist); the snake_case ones (`time_`, `ik_arm_detail`, `save_detail`) are renamed |
+| types (classes, structs, enums) | PascalCase; a class the DLL registers keeps its exact name (`AI_Spawner_Template`, `CAM_BaseCamera`, `Weapon_Entity`) | `PlayableActor`, `DamageInfo` | A; the exception for registered names is D6 (approved) |
 | functions and methods | camelCase, a verb or a question for what they do (`crouchIsAllowed`, `headroomIsBlocked`), `isX`/`hasX` for tests | `flashLightUpdate` | A |
 | AI-table natives | exactly the table's name, in the module's `natives` file | `ACT_CurGet`, `DYN_SpeedSet` | A (they are the ABI) |
 | local variables and parameters | camelCase, a noun naming what it holds; no single letters except loop indexes `i`, `j`, `k` in a loop under 10 lines, vector components `x`, `y`, `z`, `w`, and `t` for an interpolation factor in a one-line formula | `toPlayer`, `headSphereRadius` | A |
-| data members | `m_Name` for a member that mirrors a reflected game field (the DLL's exact spelling); `name_` for the runtime state we recovered; plain `name` in plain structs | `m_speedRatio_Reload`, `crouchApplied_` | Y (D2) |
-| constants | `kName` | `kGrabCrouchEscape` | Y (D5) |
-| enumerators | `enum class` values PascalCase; unscoped `kName` | `State::Loading` | Y (D5) |
+| data members | `m_Name` for a member that mirrors a reflected game field (the DLL's exact spelling); `name_` for the runtime state we recovered; plain `name` in plain structs | `m_speedRatio_Reload`, `crouchApplied_` | A (D2) |
+| constants | `kName` | `kGrabCrouchEscape` | A (D5) |
+| enumerators | `enum class` values PascalCase; unscoped `kName` | `State::Loading` | A (D5) |
 | macros | UPPER_SNAKE (there are 4; add none) | | A |
-| globals | `g_` plus camelCase of what it is, no module doubled in the name: `g_engineInterface`, `g_physicsInterface`, `g_firInterface`; one `interfaces.h` becomes one header per dependency cluster | `g_aiEngineInterface` | Y |
-| files | the class name PascalCase (`PlayableActor.h`), a split's topic after it in the class folder (`PlayableActor/FlashLight.cpp`); a group of small things: the group's name (`BehaviourBunnyHit.cpp`) | | Y (D3) |
-| folders | LyN module tags and the game's family names lowercase (`k3d`, `gpe`, `drc`); class folders PascalCase | `rabbids/player/PlayableActor/` | Y (D3) |
-| shaders | the original `.fx` name as now (`.metal` of the same name and folder); `zd/` renamed `port/`; entry points without `zd_` | | Y (D1) |
-| invented names | no prefix; provenance in the register and the class header (4.9) | | Y (D1) |
+| globals | `g_` plus camelCase of what it is, no module doubled in the name: `g_engineInterface`, `g_physicsInterface`, `g_firInterface`; one `interfaces.h` becomes one header per dependency cluster | `g_aiEngineInterface` | A |
+| files | the class name PascalCase (`PlayableActor.h`), a split's topic after it in the class folder (`PlayableActor/FlashLight.cpp`); a group of small things: the group's name (`BehaviourBunnyHit.cpp`) | | A (D3) |
+| folders | LyN module tags and the game's family names lowercase (`k3d`, `gpe`, `drc`); class folders PascalCase | `rabbids/player/PlayableActor/` | A (D3) |
+| shaders | the original `.fx` name as now (`.metal` of the same name and folder); `zd/` renamed `port/`; entry points without `zd_` | | A (D1) |
+| invented names | no prefix; provenance in the register and the class header (4.9) | | A (D1) |
 
 ### 4.2 Abbreviations
 
@@ -410,9 +412,34 @@ Each class has a one-sentence summary; each function over 20 lines has a sentenc
 
 With the `zd_` prefix gone (D1), a name's origin is in three places: the register row (always), the class header comment's "Original:" line (classes and registered structs), and the `m_` spelling of reflected fields (the exact game name is the provenance). A name that came from the JD4 ELF or the Wii U exe has `source=lyn-jd4` / `lyn-wiiu` in the register, which keeps the "names and structure only" rule auditable. CLAUDE.md's hard rule and conventions.md 4 change in the wave that removes the prefix.
 
+> **NOTE (2026-11-14), until wave 2 lands:** D1 is approved, but CLAUDE.md's hard rule ("borrowed or invented names get the `zd_` prefix") and conventions.md section 4 are NOT changed yet: the prefix still exists in the code, and the rule is what keeps invented names marked until the register (`docs/names.csv`) and the class header comments carry that job. Wave 2 changes both documents in the same commit that removes the prefix. Until then new code follows the current rule; wave 0's dry run (`docs/names.csv`, the `music/` folder) is the only place the new conventions are already applied.
+
 ### 4.7 Engine and gamecode boundary
 
 Unchanged: the gamecode reaches the engine only through the AI function table and the ABI interfaces; the table's names, the ABI headers' structure and the generated `ai_function_table.h` (from `tools/abi_table.py`) keep working. Names inside `abi/` that have `zd_` today (the `ai::Model` slots `zd_Reset`, `zd_Init`, `zd_Start`, `zd_Update`, the interface methods) are the boundary's own invented names for unnamed vtable slots: rename them in one commit, both sides at once, with the build as the check.
+
+### 4.8 The final convention list (normative from 2026-11-14)
+
+This is what the code is brought to, by the waves; nothing in it is new relative to 4.1 to 4.7 above, which stay the detail. A reviewer or a rename-map row cites the rule by its letter.
+
+| rule | text |
+|---|---|
+| N1 namespaces | lowercase LyN module tag, `rabbids` for the game, helpers in `detail`; the game's registered spellings (`FIRe`, `TeXTs`, `sharedLib`) stay |
+| N2 types | PascalCase; a class the DLL registers keeps its exact spelling (D6: `AI_Spawner_Template`, `CAM_BaseCamera`, `Weapon_Entity`); the register row says `source=dll-string` and the validator refuses a rename of it |
+| N3 functions and methods | camelCase, a verb or a question (`crouchIsAllowed`, `isX`, `hasX`); the AI-table natives keep the table's exact name (`ACT_CurGet`) |
+| N4 variables and parameters | camelCase nouns that say what they hold; no single letters except `i`, `j`, `k` in a loop under 10 lines, the components `x y z w`, and `t` for an interpolation factor in a one-line formula; abbreviations spelled out (4.2) |
+| N5 data members (D2) | `m_Name` for a member that mirrors a reflected game field, **in the game's exact spelling**: a reflected field that is not written `m_...` (`music_ID`, `music_Priority_Playing`, `AlreadyPlayed`, found in the dry run) keeps that spelling and the row says `source=reflx-field`; `name_` for runtime state we recovered; plain `name` in plain structs (the row's evidence says `plain-struct`) |
+| N6 constants and enumerators (D5) | constants `kName`; the values of an `enum class` PascalCase (`State::Loading`); the enumerators of an unscoped `enum` `kName` |
+| N7 macros | UPPER_SNAKE; there are 4 and none are added |
+| N8 globals | `g_` plus the camelCase of what it is, the module not doubled (`g_engineInterface`, `g_firInterface`) |
+| N9 files and folders (D3) | a file is named after the class it holds, PascalCase (`HumanPuppetFPS.cpp`), a split class's topic files in a PascalCase class folder (`HumanPuppetFPS/Crouch.cpp`); LyN module tags and the game's family names are lowercase folders (`k3d`, `gpe`, `drc`); no case-only renames (the file systems are case-insensitive), a class folder is always a new name; the lowercase one-word file is allowed with a warning (a module's `natives`) |
+| N10 top level (D4) | `engine/` becomes `lyn/`, `core/` becomes `gear/`, `gamecode/rabbids` becomes `rabbids/`, `gamecode/reflx` becomes `rabbids/reflx/`, `abi/` and `host/` stay; the system folders inside `engine/` are flattened to one folder per LyN module and the grouping moves to `docs/architecture.md` |
+| N11 provenance (D1) | no `zd_` prefix on identifiers or shader entry points; build targets and tool names (`zd_dump`, `zd_sound`) keep it until a separate, later step; provenance is `docs/names.csv` (`source`: `dll-string`, `exe-string`, `reflx-field`, `abi-map`, `data-name`, `lyn-jd4`, `lyn-wiiu`, `docs`, `invented`) plus the "Original:" line of the class header comment (4.4) |
+| N12 frozen | the `ZD_*` environment variable names, the launch options, `tools/regress.sh` case names and baselines, the printed lines the check scripts match (`output-contract.md`), the AI table's names and indices, `data/*.csv`, addresses and `[V]`/`[I]` markers in comments |
+| N13 formatting (D7) | clang-format with a committed `.clang-format`, run once as the last pass; approved in principle, not installed: the install is a download that needs the user's separate yes |
+| N14 order (D8) | tool separation (section 6) comes before the gamecode readability waves (wave 3 before wave 4) |
+
+The wave-0 tooling (`docs/after-finishing/facelift-tools.md`) enforces N1 to N7, N9 and N12 mechanically (`tools/cleanup_names.py validate`); the rest is review.
 
 ## 5. The hierarchy
 
@@ -582,7 +609,7 @@ One CSV, `docs/names.csv` (committed, it is also the names register):
 - `tools/cleanup_symbol_census.py`: the census and the rename-map seed (`--csv`, `--summary`, `--dll-strings`, `--lyn-names`). Run over the tree; the summary above is its output.
 - `tools/cleanup_measure.py` and `tools/cleanup_hunt.py`: this document's numbers; rerun after each wave and compare.
 
-Not prototyped, and flagged as the first work of wave 0: the clangd rename applier, the object-code fingerprint, the doc link checker, the output-format extractor.
+Built in wave 0 (2026-11-14; [facelift-tools.md](facelift-tools.md) documents each, `tools/test_cleanup_tools.py` tests them): the rename map's generator and validator (`tools/cleanup_names.py`, `docs/names.csv`), the clangd rename applier (`tools/cleanup_rename.py`), the file mover (`tools/cleanup_move.py`), the object-code fingerprint (`tools/cleanup_fingerprint.py`), the doc link and path checker (`tools/check_doc_paths.py`) and the output-format extractor and checker (`tools/cleanup_output_contract.py`, `output-contract.md`). They were exercised end to end on the `rabbids/music/` folder.
 
 ## 8. The wave plan
 

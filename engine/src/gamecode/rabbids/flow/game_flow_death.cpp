@@ -20,7 +20,7 @@
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/ressources_manager.h"
-#include "rabbids/music/music_manager.h"
+#include "rabbids/music/MusicManager.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/string_struct.h"

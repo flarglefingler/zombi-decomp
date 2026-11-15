@@ -3,7 +3,7 @@
 #include "rabbids/camera/cam_playable_actor_camera.h"
 
 #include "rabbids/flow/game_flow.h"
-#include "rabbids/music/music_manager.h"
+#include "rabbids/music/MusicManager.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/matrix.h"

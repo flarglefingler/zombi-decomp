@@ -35,9 +35,9 @@ import cleanup_measure as cm  # noqa: E402
 
 ROOT = cm.ROOT
 RE_MEMBER_DECL = re.compile(r"^\s+(?!return|using|typedef|friend|static_assert|case|else|delete|throw)(?:[\w:<>,\*&\s\[\]]+?)[\s\*&]"
-                            r"([a-z][A-Za-z0-9]*_)\s*(?:=|;|\{|\[)")
+                            r"([a-z][A-Za-z0-9]*_|m_[A-Za-z0-9_]+)\s*(?:=|;|\{|\[)")
 RE_CONST = re.compile(r"\b(?:static\s+)?constexpr\s+[\w:<>,\*&\s]+?\s+(k[A-Z]\w*)\s*(?:=|\{|\[)")
-RE_ENUMVAL = re.compile(r"enum\s+(?:class\s+|struct\s+)?(\w+)[^;{]*\{([^}]*)\}", re.S)
+RE_ENUMVAL = re.compile(r"enum\s+(class\s+|struct\s+)?(\w+)[^;{]*\{([^}]*)\}", re.S)
 RE_NSDECL = re.compile(r"\bnamespace\s+([A-Za-z_][\w:]*)\s*\{")
 RE_REFL = re.compile(r"\bm_[A-Za-z0-9_]+")
 
@@ -55,17 +55,10 @@ def load_set(path, pattern=None):
     return s
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--csv")
-    ap.add_argument("--summary", action="store_true")
-    ap.add_argument("--dll-strings")
-    ap.add_argument("--lyn-names")
-    args = ap.parse_args()
-
-    dll = load_set(args.dll_strings, r"(?:rabbids|rabbids_save|sharedLib|Crabbids)::[A-Za-z0-9_:]+")
+def build_rows(dll=(), lyn=()):
+    """The census rows (a list of dicts). `dll` is a set of `rabbids::Name` strings from the DLL, `lyn` a set of
+    lower-cased LyN names; both may be empty. Also used by tools/cleanup_names.py."""
     dll_parts = {p for n in dll for p in n.split("::")[1:]}
-    lyn = {x.lower() for x in load_set(args.lyn_names)}
     abi = set()
     amap = os.path.join(ROOT, "data", "abi_map.csv")
     if os.path.exists(amap):
@@ -75,12 +68,13 @@ def main():
 
     rows = []
 
-    def add(kind, name, qual, rel, line, source="none", original=""):
+    def add(kind, name, qual, rel, line, source="none", original="", scoped=""):
         base = name
         zd = base.startswith("zd_")
         rows.append({"kind": kind, "old_name": qual, "name": name, "file": "engine/src/" + rel, "line": line,
                      "style": cm.style(name), "length": len(name), "zd_prefix": int(zd),
-                     "original_name": original, "original_source": source, "new_name": "", "reason": ""})
+                     "original_name": original, "original_source": source, "new_name": "", "reason": "",
+                     "scoped": scoped})
 
     dirs = set()
     seen_ns = set()
@@ -146,12 +140,27 @@ def main():
         for mm in cm.RE_MACRO.finditer(text):
             add("macro", mm.group(1), mm.group(1), rel, text.count("\n", 0, mm.start()) + 1)
         for e in RE_ENUMVAL.finditer(code):
-            for v in e.group(2).split(","):
+            for v in e.group(3).split(","):
                 v = v.split("=")[0].strip()
                 if re.fullmatch(r"[A-Za-z_]\w*", v):
-                    add("enumerator", v, e.group(1) + "::" + v, rel, code.count("\n", 0, e.start()) + 1)
+                    add("enumerator", v, e.group(2) + "::" + v, rel, code.count("\n", 0, e.start()) + 1,
+                        scoped="enum class" if e.group(1) else "enum")
     for d in sorted(dirs):
         add("folder", d.split("/")[-1], d, d + "/", 0)
+    return rows
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--csv")
+    ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--dll-strings")
+    ap.add_argument("--lyn-names")
+    args = ap.parse_args()
+
+    dll = load_set(args.dll_strings, r"(?:rabbids|rabbids_save|sharedLib|Crabbids)::[A-Za-z0-9_:]+")
+    lyn = {x.lower() for x in load_set(args.lyn_names)}
+    rows = build_rows(dll, lyn)
 
     if args.csv:
         with open(args.csv, "w", newline="") as f:

@@ -10,7 +10,7 @@
 // the music (the engine's, snd/snl/modifier.h, through snl::Interface). It plays one music at a
 // time by id (an entry's name in ZombiU_Musics.sld) and priority: a request plays when it names
 // another music with a higher priority than the one playing, which then holds the request's
-// "playing" priority. The level's rabbids::MusicPlayers ask for theirs (rabbids/music/music_player.h),
+// "playing" priority. The level's rabbids::MusicPlayers ask for theirs (rabbids/music/MusicPlayer.h),
 // the death's camera and the death's recap theirs. docs/formats/sound.md, Music.
 namespace rabbids {
 
@@ -52,6 +52,6 @@ private:
 
 // Tools only (rabbids/flow/flow_log.h, docs/deviations.md #7): a music request or its answer for
 // ZOMBI --headless --music (zd_FlowEvent::kMusic)
-void zd_MusicLog(i32 music, i32 priority, i32 what, zd_OBJ* object = nullptr);
+void musicLog(i32 music, i32 priority, i32 what, zd_OBJ* object = nullptr);
 
 }  // namespace rabbids
